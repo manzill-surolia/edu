@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI Manzill | AI Education Institute, Jaipur</title>
-<meta name="description" content="AI Manzill [AI Education Institute] teaches artificial intelligence in Malviya Nagar, Jaipur. Classroom programs for school students, college students, professionals and teachers.">
+<title>AI Education</title>
+<meta name="description" content="AI Education teaches artificial intelligence through classroom programs for school students, college students, working professionals and teachers.">
 <link rel="canonical" href="https://edu.manzill.com/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="AI Manzill">
-<meta property="og:title" content="AI Manzill | AI Education Institute, Jaipur">
-<meta property="og:description" content="Learn artificial intelligence in Jaipur, from first concepts to working projects.">
+<meta property="og:site_name" content="AI Education">
+<meta property="og:title" content="AI Education">
+<meta property="og:description" content="Learn artificial intelligence, from first concepts to working projects.">
 <meta property="og:url" content="https://edu.manzill.com/">
 <meta name="theme-color" content="#1a2049">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a2049'/%3E%3Cpath d='M16 6 26 16 16 26 6 16Z' fill='none' stroke='%234fd1c0' stroke-width='2'/%3E%3Ccircle cx='16' cy='6' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='26' cy='16' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='16' cy='26' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='6' cy='16' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffffff'/%3E%3C/svg%3E">
@@ -20,8 +20,8 @@
 {
   "@context": "https://schema.org",
   "@type": "EducationalOrganization",
-  "name": "AI Manzill [AI Education Institute]",
-  "alternateName": "AI Manzill",
+  "name": "AI Education",
+  "legalName": "AI Manzill [AI Education Institute]",
   "url": "https://edu.manzill.com/",
   "telephone": "+91-141-6655323",
   "address": {
@@ -34,7 +34,7 @@
 }
 </script>
 <style>
-/* Layout: one 1120px column. A deep indigo hero band carries a Jaipur jaali lattice that doubles as a neural network, with a lit path to the "manzil" (destination). Calm light sections follow. */
+/* Layout: one 1120px column. A deep indigo hero band carries a diamond lattice that doubles as a neural network, with a lit path to a destination node. Calm light sections follow. */
 :root {
   --bg: #f6f7fb;
   --surface: #ffffff;
@@ -98,7 +98,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 8px); }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
@@ -117,13 +117,21 @@ a:hover { color: var(--accent-strong); }
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; }
 p { margin: 0; }
 
-.wrap { max-width: var(--max); margin-inline: auto; padding-inline: clamp(16px, 4vw, 32px); }
-.skip { position: absolute; left: 16px; top: -48px; z-index: 20; background: var(--surface); color: var(--ink); padding: 8px 12px; border-radius: 6px; }
+.wrap {
+  max-width: var(--max); margin-inline: auto;
+  padding-left: max(clamp(16px, 4vw, 32px), env(safe-area-inset-left, 0px));
+  padding-right: max(clamp(16px, 4vw, 32px), env(safe-area-inset-right, 0px));
+}
+.skip { position: absolute; left: 16px; top: -60px; z-index: 20; background: var(--surface); color: var(--ink); padding: 11px 14px; border-radius: 6px; }
 .skip:focus { top: 8px; }
+
+/* Inline phone links: keep the text in flow but give it a 44px+ tap area. */
+a[href^="tel:"]:not(.btn) { display: inline-block; position: relative; white-space: nowrap; }
+a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px 0; }
 
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
@@ -143,6 +151,8 @@ p { margin: 0; }
 .btn-ghost:hover { border-color: var(--on-band); color: var(--on-band); background: color-mix(in srgb, var(--on-band) 8%, transparent); }
 .btn-solid { background: var(--accent); color: var(--on-accent); }
 .btn-solid:hover { background: var(--accent-strong); color: var(--on-accent); }
+.btn-outline { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.btn-outline:hover { border-color: var(--accent); color: var(--ink); }
 .btn svg { width: 18px; height: 18px; flex: none; }
 
 /* Header */
@@ -155,12 +165,11 @@ p { margin: 0; }
   border-bottom: 1px solid var(--line);
 }
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--header-h); }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; min-width: 0; }
 .brand:hover { color: var(--ink); }
 .brand-mark { width: 36px; height: 36px; flex: none; }
 .brand-text { display: grid; line-height: 1.15; min-width: 0; }
 .brand-name { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
-.brand-sub { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .nav-toggle {
   display: none;
@@ -172,7 +181,7 @@ p { margin: 0; }
 .nav-toggle svg { width: 22px; height: 22px; }
 .site-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
 .site-nav a {
-  display: block; padding: 8px 12px; border-radius: 6px;
+  display: block; padding: 10px 12px; border-radius: 6px;
   color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.97rem;
 }
 .site-nav a:hover { background: var(--accent-soft); color: var(--ink); }
@@ -183,7 +192,10 @@ p { margin: 0; }
     display: none;
     position: absolute; left: 0; right: 0; top: 100%;
     background: var(--bg); border-bottom: 1px solid var(--line);
-    padding: 8px clamp(16px, 4vw, 32px) 16px;
+    padding: 8px max(clamp(16px, 4vw, 32px), env(safe-area-inset-right, 0px)) 16px max(clamp(16px, 4vw, 32px), env(safe-area-inset-left, 0px));
+    max-height: calc(100vh - var(--header-h));
+    max-height: calc(100dvh - var(--header-h));
+    overflow-y: auto; overscroll-behavior: contain;
   }
   .site-nav.is-open { display: block; }
   .site-nav ul { flex-direction: column; }
@@ -218,11 +230,10 @@ p { margin: 0; }
 .hero .eyebrow { color: var(--lattice); }
 .hero h1 {
   margin-top: 14px;
-  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  font-size: clamp(2.25rem, 11vw, 4.6rem);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.hero h1 .tag { display: block; font-size: 0.42em; font-weight: 600; letter-spacing: 0; color: var(--on-band-muted); margin-top: 10px; }
 .hero-lede { margin-top: 20px; max-width: 34rem; font-size: clamp(1.1rem, 2.2vw, 1.3rem); color: var(--on-band); }
 .hero-actions { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; }
 .hero-facts {
@@ -236,12 +247,16 @@ p { margin: 0; }
 .hero-facts a { color: var(--on-band); text-decoration: none; font-variant-numeric: tabular-nums; }
 .hero-facts a:hover { color: var(--lattice); }
 
+@media (min-width: 761px) and (max-width: 960px) {
+  .hero-lede { max-width: 24rem; }
+  .hero-lattice { width: 46%; }
+  .hero-lattice .route { opacity: .6; }
+}
 @media (max-width: 760px) {
   .hero-lattice { width: 100%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%); mask-image: linear-gradient(to bottom, transparent, #000 70%); opacity: .55; }
 }
 
 /* Sections */
-section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 .section { padding-block: clamp(56px, 8vw, 96px); }
 .section + .section { border-top: 1px solid var(--line); }
 .section-head { display: grid; gap: 12px; max-width: 44rem; }
@@ -267,7 +282,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 24px; min-width: 0;
 }
-.program .level { align-self: flex-start; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
+.program .level { align-self: flex-start; font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
 .program h3 { font-size: 1.3rem; font-weight: 600; }
 .program .for { color: var(--muted); font-size: 0.97rem; }
 .program ul { margin: 4px 0 0; padding-left: 1.1rem; display: grid; gap: 6px; font-size: 0.97rem; }
@@ -310,7 +325,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 }
 .contact-details { margin: 0; padding: clamp(24px, 4vw, 40px); display: grid; gap: 20px; }
 .contact-details div { display: grid; gap: 4px; }
-.contact-details dt { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.contact-details dt { font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .contact-details dd { margin: 0; font-size: 1.1rem; }
 .contact-details .phone { font-family: var(--font-display); font-weight: 600; font-size: 1.6rem; text-decoration: none; font-variant-numeric: tabular-nums; }
 .contact-side {
@@ -332,6 +347,51 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 @media (max-width: 900px) {
   .about-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Quick actions bar: phones only */
+.action-bar { display: none; }
+@media (max-width: 760px) {
+  .action-bar {
+    display: flex; gap: 10px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+    padding: 10px max(clamp(16px, 4vw, 32px), env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(clamp(16px, 4vw, 32px), env(safe-area-inset-left, 0px));
+    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    border-top: 1px solid var(--line);
+  }
+  .action-bar .btn { flex: 1 1 0; min-width: 0; padding: 0 14px; }
+  body { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .hero-inner { padding-block: 40px 28px; }
+  .hero-lede { margin-top: 16px; }
+  .hero-actions { margin-top: 28px; flex-direction: column; gap: 10px; }
+  .hero-actions .btn { width: 100%; min-height: 52px; }
+  .hero-lattice {
+    top: auto; bottom: 0; height: 42%; opacity: .4;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 60%);
+            mask-image: linear-gradient(to bottom, transparent, #000 60%);
+  }
+  .hero-facts { margin-top: 28px; padding-top: 12px; flex-direction: column; gap: 0; }
+  .hero-facts span { min-height: 44px; }
+
+  .section { padding-block: 44px; }
+  .section-head { gap: 10px; }
+  .section-head h2, .section-title { font-size: clamp(1.6rem, 7.5vw, 2.5rem); }
+  .section-head p { font-size: 1.05rem; }
+  .programs-grid, .approach-grid, .steps, .contact-card { margin-top: 28px; }
+  .programs-grid { gap: 14px; }
+  .approach-grid { gap: 22px; }
+  .program, .audience { padding: 20px; }
+  .contact-details, .contact-side { padding: 22px 20px; }
+  .contact-side .btn { justify-self: stretch; }
+  .site-footer { padding-block: 24px; }
+}
 </style>
 </head>
 <body>
@@ -339,7 +399,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="AI Manzill, home">
+    <a class="brand" href="#top" aria-label="AI Education, home">
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
         <rect width="32" height="32" rx="7" fill="#1a2049"/>
         <path d="M16 6 26 16 16 26 6 16Z" fill="none" stroke="#4fd1c0" stroke-width="2"/>
@@ -350,8 +410,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
         <circle cx="16" cy="16" r="2" fill="#ffffff"/>
       </svg>
       <span class="brand-text">
-        <span class="brand-name">AI Manzill</span>
-        <span class="brand-sub">AI Education Institute</span>
+        <span class="brand-name">AI Education</span>
       </span>
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
@@ -373,7 +432,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
   <section class="hero" id="top" aria-labelledby="hero-title">
     <svg class="hero-lattice" viewBox="0 0 704 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <defs>
-        <pattern id="jaali" width="44" height="44" patternUnits="userSpaceOnUse">
+        <pattern id="lattice" width="44" height="44" patternUnits="userSpaceOnUse">
           <path d="M22 0 44 22 22 44 0 22Z" fill="none" stroke="currentColor" stroke-width="1"/>
           <circle cx="22" cy="0" r="2.4" fill="currentColor"/>
           <circle cx="0" cy="22" r="2.4" fill="currentColor"/>
@@ -382,7 +441,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
           <circle cx="22" cy="22" r="1.3" fill="currentColor"/>
         </pattern>
       </defs>
-      <rect class="grid" width="704" height="440" fill="url(#jaali)"/>
+      <rect class="grid" width="704" height="440" fill="url(#lattice)"/>
       <path class="route" pathLength="1" d="M176 418 198 396 220 374 242 352 264 330 242 308 264 286 286 264 308 242 330 220 352 198 374 176 396 154 418 132 440 110 462 132 484 110 506 88 528 66 550 44"/>
       <circle class="node" cx="176" cy="418" r="5"/>
       <circle class="node" cx="264" cy="330" r="4"/>
@@ -393,9 +452,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
     </svg>
 
     <div class="wrap hero-inner">
-      <p class="eyebrow">AI Education Institute · Jaipur</p>
-      <h1 id="hero-title">AI Manzill<span class="tag">[AI Education Institute]</span></h1>
-      <p class="hero-lede">Learn artificial intelligence in Jaipur, from first concepts to working projects, in a classroom with an instructor beside you.</p>
+      <p class="eyebrow">AI Education Institute</p>
+      <h1 id="hero-title">AI Education</h1>
+      <p class="hero-lede">Learn artificial intelligence, from first concepts to working projects, in a classroom with an instructor beside you.</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#programs">Explore programs</a>
         <a class="btn btn-ghost" href="tel:+911416655323">
@@ -420,8 +479,8 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
     <div class="wrap about-grid">
       <div class="about-copy">
         <p class="eyebrow">About the institute</p>
-        <h2 id="about-title" class="section-title">An institute in Jaipur dedicated to teaching AI</h2>
-        <p>AI Manzill [AI Education Institute] teaches artificial intelligence at our centre in Malviya Nagar, Jaipur. <em>Manzil</em> means destination, and our aim is to bring each learner to a clear, practical command of AI.</p>
+        <h2 id="about-title" class="section-title">An institute dedicated to teaching AI</h2>
+        <p>AI Education teaches artificial intelligence through in-person classes at our centre. Our aim is to bring each learner to a clear, practical command of AI.</p>
         <p>Our programs start from first principles and build towards projects learners make themselves. Classes are taught in person, combining concept sessions with hands-on lab work, and every program covers the responsible and ethical use of AI.</p>
       </div>
       <aside class="audience" aria-labelledby="audience-title">
@@ -441,7 +500,7 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
       <div class="section-head">
         <p class="eyebrow">Programs</p>
         <h2 id="programs-title">Programs of study</h2>
-        <p>Classroom programs held at the institute in Jaipur. Call us for current batch timings.</p>
+        <p>Classroom programs held at the institute. Call us for current batch timings.</p>
       </div>
       <div class="programs-grid">
         <article class="program">
@@ -540,12 +599,12 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
       <div class="section-head">
         <p class="eyebrow">Admissions</p>
         <h2 id="admissions-title">How to enrol</h2>
-        <p>Joining AI Manzill takes three steps.</p>
+        <p>Enrolling takes three steps.</p>
       </div>
       <ol class="steps">
         <li>
           <h3>Call or visit</h3>
-          <p>Call <a href="tel:+911416655323">0141 6655323</a> or visit us in Malviya Nagar, Jaipur.</p>
+          <p>Call <a href="tel:+911416655323">0141 6655323</a> or visit us at the address below.</p>
         </li>
         <li>
           <h3>Counselling</h3>
@@ -592,10 +651,21 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
 
 <footer class="site-footer">
   <div class="wrap">
-    <p><strong>AI Manzill [AI Education Institute]</strong><br>20, Navdurga Colony, Malviya Nagar, Jaipur, Rajasthan</p>
-    <p>Phone: <a href="tel:+911416655323">0141 6655323</a><br>© 2026 AI Manzill. All rights reserved.</p>
+    <p><strong>AI Education</strong><br>20, Navdurga Colony, Malviya Nagar, Jaipur, Rajasthan</p>
+    <p>Phone: <a href="tel:+911416655323">0141 6655323</a><br>© 2026 AI Education. All rights reserved.</p>
   </div>
 </footer>
+
+<nav class="action-bar" aria-label="Quick actions">
+  <a class="btn btn-solid" href="tel:+911416655323" aria-label="Call 0141 6655323">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>
+    Call
+  </a>
+  <a class="btn btn-outline" href="https://www.google.com/maps/search/?api=1&amp;query=20%2C%20Navdurga%20Colony%2C%20Malviya%20Nagar%2C%20Jaipur%2C%20Rajasthan" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>
+    Directions
+  </a>
+</nav>
 
 <script>
   (function () {
@@ -615,6 +685,13 @@ section[id] { scroll-margin-top: calc(var(--header-h) + 8px); }
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') setOpen(false);
     });
+    document.addEventListener('click', function (e) {
+      if (nav.classList.contains('is-open') && !nav.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+    });
+    var wide = window.matchMedia('(min-width: 761px)');
+    function closeWhenWide(e) { if (e.matches) setOpen(false); }
+    if (wide.addEventListener) wide.addEventListener('change', closeWhenWide);
+    else if (wide.addListener) wide.addListener(closeWhenWide);
   })();
 </script>
 </body>
