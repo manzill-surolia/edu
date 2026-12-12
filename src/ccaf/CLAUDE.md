@@ -57,7 +57,7 @@ py -3.14 -m venv .venv                                         # one-time setup;
    - A false positive in `CODE_PATTERNS` turns prose into code. `NOT_CODE` is the escape hatch (MCQ options, answer rationales such as `Why B is correct:`). Box-drawing characters always count as code.
    - `CODE_PATTERNS[5]` (`key: value`) does not fire for a capitalised one-word label followed by text (`LABEL`: `Situation: …`, `File: …`, `BEFORE: …`), unless the value looks like code (`LABEL_CODE_VALUE`).
    - `NUMBERED_HEADING` (Case Study / Question / Step N, optionally `**`-wrapped) are headings up to 220 characters. Other headings are capped at 110.
-4. `mine_meta(lead_lines(ws))` reads a serial, title, group, and sort key from the first lines of a sheet ("Scenario N: …" goes to Case Studies; "Task/Domain X.Y" goes to Task Statements). Title cleanup is regex-driven (`PREFIX`, `TRAIL`, `BAD_TITLE`, `DESC_SPLIT`).
+4. `mine_meta(lead_lines(ws))` reads a serial, title, group, and sort key from the first lines of a sheet ("Scenario N: …" goes to Case Studies; "Task/Domain X.Y" goes to Task Statements, which the builder then splits into "Domain X · <name>" groups for the left menu). Title cleanup is regex-driven (`PREFIX`, `TRAIL`, `BAD_TITLE`, `DESC_SPLIT`).
 5. `comment_spans(lines)` splits each code line into `(text, is_comment)` runs. The site colours comments blue (`.c`) and the PDF wraps them in a blue `<font>`, with code in white. It is language-aware (`_language`):
    - In Python, `//` is floor division, not a comment.
    - In JavaScript, `#` is a private field, not a comment.

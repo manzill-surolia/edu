@@ -595,7 +595,7 @@ def render_toc(toc: list[dict]) -> str:
 
 
 def render_nav(pages: list[dict], current: str | None) -> str:
-    """The left-rail index of all pages, grouped (Skills Measured, Case Studies, …).
+    """The left-rail index of all pages, grouped (one section per domain, Case Studies, …).
 
     `current` is the slug of the page being rendered (highlighted), or None for
     the index page, whose links point into pages/ instead of beside it.
