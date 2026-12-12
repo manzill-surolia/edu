@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "InstructionsLoaded": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/instructions_log.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

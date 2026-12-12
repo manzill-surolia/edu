@@ -1,0 +1,17 @@
+# Built by build.py (CI rebuilds it on every push to main)
+_site/
+
+# Each library's generated output; src/<lib>/site/assets/ is hand-written
+src/*/site/*.html
+src/*/site/data/
+src/*/site/pages/
+src/ccaf/course/site/*.html
+src/ccaf/course/site/data/
+src/ccaf/course/site/pages/
+
+# Local secrets and environments
+.env
+.venv/
+__pycache__/
+.backup/
+~$*

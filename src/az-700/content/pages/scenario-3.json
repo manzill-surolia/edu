@@ -1,0 +1,351 @@
+{
+  "serial": "Case study 3",
+  "title": "Tailwind Traders global web shop",
+  "modules": ["load-balancing-https-traffic-azure", "load-balancing-non-https-traffic-azure", "design-implement-network-security-monitoring"],
+  "intro": "Tailwind Traders' shop must feel local in Europe, North America and Asia, keep selling when an Azure region fails, and stop common web attacks before they reach a server. This case study picks the global entry point and its tier, keeps every origin off the internet with Private Link, balances the web and API tiers inside each region, and builds a Front Door WAF policy with managed rules, bot protection and a rate limit.",
+  "flow": {
+    "title": "From two regional stacks to one protected global shop",
+    "problem": "The shop runs in West Europe and East US 2 behind public load balancers, with Traffic Manager choosing a region by DNS. Asian customers wait seconds for product images, a regional outage took twenty minutes to drain because resolvers kept old answers, and a credential-stuffing run locked out thousands of accounts.",
+    "solution": "Internal load balancers front each tier, and the web tier is published through a Private Link service. Front Door Premium terminates TLS at the edge, caches images, routes to the fastest healthy region over Private Link, and applies one WAF policy with the Default Rule Set, Bot Manager and a rate limit on sign-in.",
+    "lanes": [
+      {
+        "label": "Regions",
+        "steps": [
+          "Front the web tier with an internal LB",
+          "Publish it as a Private Link service"
+        ]
+      },
+      {
+        "label": "Edge",
+        "steps": [
+          "Create a Front Door Premium profile",
+          "Add private origins in both regions",
+          "Route the site and cache /images/*"
+        ]
+      },
+      {
+        "label": "Protect",
+        "steps": [
+          "Build a WAF policy with DRS and bots",
+          "Rate-limit sign-in, attach the policy"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {"h": "The situation"},
+    {"p": [
+      "Tailwind Traders sells outdoor gear online. Of 2.4 million daily sessions, 55% come from Europe, 30% from North America and 15% from Asia (mostly Japan and Singapore). Sales events peak at about 18,000 requests a second, most of them for product images, which live in a storage account.",
+      "The shop runs active-active in West Europe (10.30.0.0/16) and East US 2 (10.40.0.0/16). In each region a web tier of VM scale set instances across zones 1-3 calls an API tier on TCP 8443, and the API tier uses Azure SQL Database with a geo-replica in the other region. Pages are HTTPS only.",
+      "The board's targets: pages load in under two seconds on every continent, a full regional outage moves all traffic to the other region in about a minute, and the OWASP top ten plus bots and credential stuffing are stopped at the edge. Security also wants no public IP addresses on any web or API server."
+    ]},
+    {"h": "Requirements"},
+    {"table": [
+      ["Requirement", "What it rules in or out"],
+      ["Fast pages and images in Asia with servers only in Europe and the US", "Rules in Front Door (edge TLS, caching, acceleration); rules out Traffic Manager, which only answers DNS"],
+      ["Fail over a whole region in about a minute", "Rules in Front Door health probes; rules out DNS-based failover that waits for cached answers to expire"],
+      ["No public IPs on web or API servers", "Rules in Private Link origins, which need the Premium tier; rules out service-tag locking, which needs a public origin"],
+      ["OWASP protection, bot control and credential-stuffing defence", "Rules in WAF on Front Door with managed DRS, Bot Manager and rate limiting (Premium)"],
+      ["API reached only by the web tier, spread across zones", "Rules in an internal Standard Load Balancer with a zone-redundant frontend; rules out a public LB or Application Gateway"],
+      ["Origin traffic through Private Link under 7,200 requests a second per region", "Rules in edge caching for images, so only page and API traffic reaches the origins"]
+    ]},
+    {"h": "Architecture"},
+    {
+      "code": [
+        "  Shoppers: Europe 55%  ·  North America 30%  ·  Asia 15%",
+        "                     │ HTTPS  shop.tailwindtraders.com",
+        " ┌───────────────────┴─────────────────────────────────────┐",
+        " │ Azure Front Door Premium: global anycast edge           │",
+        " │ WAF policy: DRS 2.1, Bot Manager, login rate limit      │",
+        " │ /images/*  → og-images (blob origin, cached at edge)    │",
+        " │ /*         → og-web, latency routing, probe /healthz    │",
+        " └──────────┬───────────────────────────────┬──────────────┘",
+        "            │ Private Link                  │ Private Link",
+        " ┌──────────┴──────────────┐     ┌──────────┴──────────────┐",
+        " │ West Europe 10.30/16    │     │ East US 2 10.40/16      │",
+        " │ pls-web → ilb-web :443  │     │ pls-web → ilb-web :443  │",
+        " │   web VMSS, zones 1-3   │     │   web VMSS, zones 1-3   │",
+        " │ ilb-api :8443           │     │ ilb-api :8443           │",
+        " │   API VMSS, zones 1-3   │     │   API VMSS, zones 1-3   │",
+        " │ Azure SQL primary       │◄───►│ Azure SQL geo-secondary │",
+        " └─────────────────────────┘     └─────────────────────────┘"
+      ],
+      "lang": "text",
+      "file": "tailwind-shop.txt",
+      "summary": "Front Door Premium is the only public entry; it reaches each region's internal web load balancer through a Private Link service.",
+      "notes": [
+        {"from": 1, "to": 2, "text": "Clients resolve one name and connect to the nearest Front Door edge, where TLS is terminated."},
+        {"from": 3, "to": 8, "text": "Two routes: images are served from the edge cache, everything else goes to the web origin group, which picks the lowest-latency healthy region."},
+        {"from": 9, "to": 12, "text": "Front Door reaches each region through a private endpoint in its own managed network, connected to the region's Private Link service. The web servers have no public IP."},
+        {"from": 13, "to": 17, "text": "Inside a region, layer 4 is enough: internal Standard load balancers spread web and API traffic across zones. SQL geo-replication covers the data tier."}
+      ]
+    },
+    {"h": "Design decisions"},
+    {"table": [
+      ["Decision", "Choice", "Why not the alternative"],
+      ["Global entry point", "Azure Front Door", "Traffic Manager is DNS only; a cross-region Load Balancer is layer 4 with no caching or WAF"],
+      ["Front Door tier", "Premium", "Standard has no Private Link origins and no managed WAF rule sets or Bot Manager"],
+      ["Origin protection", "Private Link service on the internal web LB", "Service tag AzureFrontDoor.Backend plus X-Azure-FDID header works only for public origins"],
+      ["Origin group routing", "Latency, 50 ms latency sensitivity, both origins priority 1", "Priority routing would leave East US 2 idle and slow for American shoppers"],
+      ["Regional load balancing", "Internal Standard Load Balancer per tier", "Application Gateway adds a second layer-7 hop and WAF the edge already provides"],
+      ["WAF rules", "DRS 2.1 + Bot Manager 1.1 + rate limit, Prevention after tuning", "Starting in Prevention blocks real customers before false positives are found"]
+    ]},
+    {"h": "Regional tiers and the Private Link service"},
+    {"p": [
+      "Each region gets an internal Standard Load Balancer for the web tier and another for the API tier. The frontend is zone-redundant, a health probe checks /healthz over HTTPS, and the rule disables outbound SNAT because outbound traffic leaves through a NAT gateway on the subnet.",
+      "A Private Link service in a small dedicated subnet publishes the web load balancer's frontend. Front Door's private endpoint connects to it, and the connection stays pending until Tailwind approves it."
+    ]},
+    {
+      "code": [
+        "$rg = 'rg-shop-weu'; $loc = 'westeurope'",
+        "$vnet = Get-AzVirtualNetwork -Name vnet-shop-weu -ResourceGroupName $rg",
+        "$web = Get-AzVirtualNetworkSubnetConfig -VirtualNetwork $vnet `",
+        "  -Name snet-web",
+        "$fe = New-AzLoadBalancerFrontendIpConfig -Name fe-web `",
+        "  -SubnetId $web.Id -PrivateIpAddress 10.30.1.10 -Zone 1, 2, 3",
+        "$pool = New-AzLoadBalancerBackendAddressPoolConfig -Name bp-web",
+        "$probe = New-AzLoadBalancerProbeConfig -Name hp-https `",
+        "  -Protocol Https -Port 443 -RequestPath /healthz `",
+        "  -IntervalInSeconds 5",
+        "$rule = New-AzLoadBalancerRuleConfig -Name r-https -Protocol Tcp `",
+        "  -FrontendPort 443 -BackendPort 443 -FrontendIpConfiguration $fe `",
+        "  -BackendAddressPool $pool -Probe $probe -DisableOutboundSNAT",
+        "$lb = New-AzLoadBalancer -Name ilb-web -ResourceGroupName $rg `",
+        "  -Location $loc -Sku Standard -FrontendIpConfiguration $fe `",
+        "  -BackendAddressPool $pool -Probe $probe -LoadBalancingRule $rule",
+        "$plsSub = Get-AzVirtualNetworkSubnetConfig -VirtualNetwork $vnet `",
+        "  -Name snet-pls",
+        "$plsSub.PrivateLinkServiceNetworkPolicies = 'Disabled'",
+        "$vnet | Set-AzVirtualNetwork | Out-Null",
+        "$ipcfg = New-AzPrivateLinkServiceIpConfig -Name plsip1 `",
+        "  -Subnet $plsSub",
+        "$lbfe = $lb.FrontendIpConfigurations[0]",
+        "New-AzPrivateLinkService -Name pls-web-weu -ResourceGroupName $rg `",
+        "  -Location $loc -LoadBalancerFrontendIpConfiguration $lbfe `",
+        "  -IpConfiguration $ipcfg"
+      ],
+      "lang": "powershell",
+      "file": "regional-web.ps1",
+      "summary": "Builds West Europe's internal web load balancer with a zone-redundant frontend and HTTPS probe, then publishes it through a Private Link service.",
+      "notes": [
+        {"from": 1, "to": 4, "text": "The web subnet in the West Europe spoke. East US 2 repeats this with 10.40.x addresses."},
+        {"from": 5, "to": 6, "text": "Step 1: a private frontend at a fixed IP, spread over zones 1, 2 and 3 so a zone failure doesn't take the address down."},
+        {"from": 7, "to": 10, "text": "The backend pool holds the web scale set; the probe marks an instance healthy only when /healthz answers over HTTPS."},
+        {"from": 11, "to": 13, "text": "A TCP 443 rule. Outbound SNAT is off because the subnet's NAT gateway handles outbound connections."},
+        {"from": 14, "to": 16, "text": "The Standard SKU is required: Basic is retired and never supported zones or Private Link service."},
+        {"from": 17, "to": 20, "text": "Step 2: the Private Link service's subnet must have its network policies for Private Link service disabled to hold the NAT IPs."},
+        {"from": 21, "to": 26, "text": "The Private Link service fronts the load balancer's frontend. Its IP configuration supplies the source NAT addresses the web servers will see."}
+      ]
+    },
+    {"h": "Front Door: profile, origins and routes"},
+    {"p": [
+      "One Premium profile serves the whole shop. The web origin group holds a private origin per region; with latency-based routing, Front Door sends each user to the fastest healthy origin, and the 50 ms latency sensitivity keeps both regions busy instead of chasing tiny differences.",
+      "Health probes run from Front Door's edge every 30 seconds. When three of the last four probes to West Europe fail, that origin leaves rotation and East US 2 takes all traffic with no DNS change at all."
+    ]},
+    {
+      "code": [
+        "FD=\"-g rg-shop-global --profile-name fd-tailwind\"",
+        "az afd profile create $FD --sku Premium_AzureFrontDoor",
+        "az afd endpoint create $FD --endpoint-name shop \\",
+        "  --enabled-state Enabled",
+        "az afd origin-group create $FD --origin-group-name og-web \\",
+        "  --probe-request-type HEAD --probe-protocol Https \\",
+        "  --probe-path /healthz --probe-interval-in-seconds 30 \\",
+        "  --sample-size 4 --successful-samples-required 3 \\",
+        "  --additional-latency-in-milliseconds 50",
+        "for r in weu:westeurope eus2:eastus2; do",
+        "  IFS=: read -r short region <<< \"$r\"",
+        "  PLS=$(az network private-link-service show \\",
+        "    -g \"rg-shop-$short\" -n \"pls-web-$short\" --query id -o tsv)",
+        "  az afd origin create $FD --origin-group-name og-web \\",
+        "    --origin-name \"web-$short\" \\",
+        "    --host-name \"web-$short.tailwindtraders.com\" \\",
+        "    --origin-host-header shop.tailwindtraders.com \\",
+        "    --priority 1 --weight 1000 --enabled-state Enabled \\",
+        "    --http-port 80 --https-port 443 \\",
+        "    --enforce-certificate-name-check true \\",
+        "    --enable-private-link true --private-link-resource \"$PLS\" \\",
+        "    --private-link-location \"$region\" \\",
+        "    --private-link-request-message \"Front Door shop origin\"",
+        "  PE=$(az network private-endpoint-connection list --id \"$PLS\" \\",
+        "    --query \"[0].id\" -o tsv)",
+        "  az network private-endpoint-connection approve --id \"$PE\"",
+        "done",
+        "az afd route create $FD --endpoint-name shop --route-name rt-web \\",
+        "  --origin-group og-web --patterns-to-match \"/*\" \\",
+        "  --supported-protocols Http Https --https-redirect Enabled \\",
+        "  --forwarding-protocol HttpsOnly --link-to-default-domain Enabled",
+        "az afd route create $FD --endpoint-name shop \\",
+        "  --route-name rt-images --origin-group og-images \\",
+        "  --patterns-to-match \"/images/*\" --supported-protocols Https \\",
+        "  --forwarding-protocol HttpsOnly --link-to-default-domain Enabled \\",
+        "  --enable-caching true \\",
+        "  --query-string-caching-behavior IgnoreQueryString"
+      ],
+      "lang": "bash",
+      "file": "frontdoor.sh",
+      "summary": "Creates the Premium profile and endpoint, a latency-routed origin group with one Private Link origin per region, approves the private endpoints, and adds the site and image routes.",
+      "notes": [
+        {"from": 1, "to": 4, "text": "Step 3: the Premium SKU is the one that allows Private Link origins and managed WAF rules. The endpoint gives a default *.azurefd.net host name; the custom domain is added to the routes later."},
+        {"from": 5, "to": 9, "text": "Probes every 30 seconds; an origin is healthy when 3 of the last 4 succeed. Origins within 50 ms of the fastest are treated as equally fast."},
+        {"from": 10, "to": 13, "text": "Loops over both regions and looks up each region's Private Link service ID."},
+        {"from": 14, "to": 23, "text": "Step 4: a private origin per region. The host name is used for SNI and must match the web servers' certificate; the name check is required with Private Link."},
+        {"from": 24, "to": 27, "text": "Front Door's request arrives at the Private Link service as a pending connection. Until it is approved, the origin returns errors."},
+        {"from": 28, "to": 31, "text": "Step 5: the default route sends all paths to og-web and redirects HTTP to HTTPS."},
+        {"from": 32, "to": 37, "text": "A more specific route for /images/* to the storage origin group (og-images, a blob origin with its own private endpoint), cached at the edge regardless of query strings."}
+      ]
+    },
+    {"h": "WAF policy on the edge"},
+    {"p": [
+      "The WAF policy is Premium too, because managed rule sets on Front Door need the Premium tier. DRS 2.1 uses anomaly scoring: each matching rule adds to a score, and the request is blocked once it reaches 5. Bot Manager sorts traffic into good, bad and unknown bots.",
+      "The policy ran in Detection mode for two weeks while the team removed false positives with targeted exclusions. The rate-limit rule counts sign-in requests per client IP over one minute; the security policy then attaches the WAF policy to the endpoint's domains."
+    ]},
+    {
+      "code": [
+        "P=\"-g rg-shop-global --policy-name wafTailwindShop\"",
+        "az network front-door waf-policy create -g rg-shop-global \\",
+        "  -n wafTailwindShop --sku Premium_AzureFrontDoor \\",
+        "  --mode Prevention",
+        "az network front-door waf-policy managed-rules add $P \\",
+        "  --type Microsoft_DefaultRuleSet --version 2.1 --action Block",
+        "az network front-door waf-policy managed-rules add $P \\",
+        "  --type Microsoft_BotManagerRuleSet --version 1.1",
+        "az network front-door waf-policy rule create $P -n LoginBurst \\",
+        "  --priority 100 --rule-type RateLimitRule \\",
+        "  --rate-limit-duration 1 --rate-limit-threshold 100 \\",
+        "  --action Block --defer",
+        "az network front-door waf-policy rule match-condition add $P \\",
+        "  -n LoginBurst --match-variable RequestUri --operator Contains \\",
+        "  --values /account/login",
+        "WAF=$(az network front-door waf-policy show -g rg-shop-global \\",
+        "  -n wafTailwindShop --query id -o tsv)",
+        "EP=$(az afd endpoint show -g rg-shop-global \\",
+        "  --profile-name fd-tailwind --endpoint-name shop \\",
+        "  --query id -o tsv)",
+        "az afd security-policy create -g rg-shop-global \\",
+        "  --profile-name fd-tailwind --security-policy-name sp-shop \\",
+        "  --domains \"$EP\" --waf-policy \"$WAF\""
+      ],
+      "lang": "bash",
+      "file": "frontdoor-waf.sh",
+      "summary": "Creates a Premium WAF policy in Prevention mode with the Default Rule Set, Bot Manager and a sign-in rate limit, then attaches it to the Front Door endpoint.",
+      "notes": [
+        {"from": 1, "to": 4, "text": "A Front Door WAF policy with the Premium SKU, in Prevention mode now that tuning in Detection mode is done."},
+        {"from": 5, "to": 8, "text": "Step 6: DRS 2.1 with Block as the anomaly action, plus the Bot Manager rule set for bad and unknown bots."},
+        {"from": 9, "to": 15, "text": "Step 7: a rate-limit rule. More than 100 requests to /account/login from one client IP in one minute are blocked for the rest of that window."},
+        {"from": 16, "to": 20, "text": "Resource IDs for the policy and the endpoint."},
+        {"from": 21, "to": 23, "text": "A security policy links the WAF policy to the endpoint; add the custom domain to the same security policy once it's validated."}
+      ]
+    },
+    {"h": "Exam traps"},
+    {"p": [
+      "Traffic Manager returns DNS answers only: no caching, no TLS termination, no WAF, and failover waits for the DNS TTL.",
+      "Private Link origins, managed WAF rule sets and Bot Manager all require Front Door Premium.",
+      "A Front Door origin group can't mix Private Link origins with public ones.",
+      "Detection mode only logs; switch to Prevention after tuning exclusions, not before.",
+      "Without Private Link, lock a public origin to your profile with the AzureFrontDoor.Backend service tag plus a check of the X-Azure-FDID header."
+    ]},
+    {
+      "mcq": {
+        "domain": 3,
+        "task": "3.3",
+        "title": "One global entry point for the shop",
+        "setup": [
+          "Tailwind Traders runs the shop active-active in West Europe and East US 2. Asian customers, 15% of sales, must get product images from a nearby cache, and TLS must be terminated close to users.",
+          "If a region fails, all traffic must move to the other region in about a minute, without waiting for clients' DNS caches to expire, and SQL injection must be filtered before requests reach Azure."
+        ],
+        "stem": "Which service should Tailwind Traders use as the entry point?",
+        "options": [
+          {"letter": "A", "text": "Azure Traffic Manager with the Performance routing method", "why": "It answers DNS queries only: no caching, no TLS at the edge, no WAF, and failover waits on the TTL."},
+          {"letter": "B", "text": "A cross-region Azure Load Balancer with both regions behind it", "why": "The global tier is layer 4: it can't cache images, terminate TLS or inspect requests."},
+          {"letter": "C", "text": "Application Gateway WAF_v2 in each region behind public DNS", "why": "App Gateway is regional; something global would still have to choose the region."},
+          {"letter": "D", "text": "Azure Front Door with an origin group holding both regions", "why": "Front Door terminates TLS at the edge, caches, fails over by health probe and runs WAF."}
+        ],
+        "answers": ["D"],
+        "why": ["Global and HTTP(S) with caching or WAF: Front Door. Global and DNS-only: Traffic Manager. Global layer 4: cross-region Load Balancer."]
+      }
+    },
+    {
+      "mcq": {
+        "domain": 3,
+        "task": "3.3",
+        "title": "Front Door tier for private origins",
+        "setup": [
+          "Tailwind Traders' web servers sit behind internal load balancers and must have no public IP addresses. The WAF must use Microsoft's managed Default Rule Set and bot protection.",
+          "Front Door will be the only way in for customers."
+        ],
+        "stem": "Which Front Door configuration meets the requirements?",
+        "options": [
+          {"letter": "A", "text": "Front Door Standard with a WAF policy of custom rules only", "why": "Standard supports custom WAF rules but no managed rule sets and no Private Link origins."},
+          {"letter": "B", "text": "Front Door Premium with Private Link to each region's origin", "why": "Premium adds Private Link origins, the managed DRS and Bot Manager."},
+          {"letter": "C", "text": "Front Door Standard with origins locked by the service tag", "why": "The service tag protects a public origin; it can't reach servers with no public IP."},
+          {"letter": "D", "text": "Front Door (classic) with a managed WAF rule set assigned", "why": "The classic tier is being retired and has no Private Link to origins."}
+        ],
+        "answers": ["B"],
+        "why": ["Premium = Standard plus Private Link origins, managed WAF rule sets and Bot Manager."]
+      }
+    },
+    {
+      "mcq": {
+        "domain": 3,
+        "task": "3.1",
+        "title": "Balancing the private API tier",
+        "setup": [
+          "In each Tailwind Traders region, web servers in snet-web call six API instances (a VM scale set across zones 1-3) on TCP 8443. The API must not be reachable from the internet and must survive the loss of a zone.",
+          "The API handles its own TLS, so no layer 7 features are needed."
+        ],
+        "stem": "What should you deploy in front of the API tier?",
+        "options": [
+          {"letter": "A", "text": "An internal Standard Load Balancer with a zone-redundant frontend", "why": "A private, zone-redundant layer 4 frontend is exactly what web-to-API traffic needs."},
+          {"letter": "B", "text": "A public Standard Load Balancer with an NSG allowing snet-web", "why": "It gives the API a public IP, which the requirement rules out even if NSGs filter it."},
+          {"letter": "C", "text": "An Application Gateway Standard_v2 with a private-only listener", "why": "It works, but it adds a layer 7 hop and cost the API doesn't need."},
+          {"letter": "D", "text": "A Traffic Manager profile with each API instance as an endpoint", "why": "Traffic Manager answers DNS for public endpoints; it doesn't balance private VM traffic."}
+        ],
+        "answers": ["A"],
+        "why": ["Private, layer 4, zone-resilient: internal Standard Load Balancer with a zone-redundant frontend."]
+      }
+    },
+    {
+      "mcq": {
+        "domain": 5,
+        "task": "5.3",
+        "title": "Tuning before switching to Prevention",
+        "setup": [
+          "Tailwind Traders' Front Door WAF policy has run DRS 2.1 in Detection mode for two weeks. The logs show rule 942430 (SQL special characters) matching normal searches, where the q query argument holds product names such as O'Brien & Sons (12-pack).",
+          "There are no other false positives. The team wants Prevention mode next and must keep SQL injection checks on every other input."
+        ],
+        "stem": "What should the team do before switching to Prevention mode?",
+        "options": [
+          {"letter": "A", "text": "Turn off the SQLI rule group in the managed rule set", "why": "That removes SQL injection checks from every input, not just the search argument."},
+          {"letter": "B", "text": "Add a custom allow rule for URIs that contain /search", "why": "An allow rule skips all WAF checks for search requests, which is far broader than one rule."},
+          {"letter": "C", "text": "Add an exclusion for the q query argument on rule 942430", "why": "It removes one argument from one rule; all other inputs keep full SQL injection checks."},
+          {"letter": "D", "text": "Change the managed rule set back to DRS 1.1 in Block mode", "why": "Older rule sets block on any single match, so the same searches would be blocked outright."}
+        ],
+        "answers": ["C"],
+        "why": ["Fix false positives with the narrowest exclusion (one rule, one match variable), then move from Detection to Prevention."]
+      }
+    },
+    {
+      "mcq": {
+        "domain": 5,
+        "task": "5.3",
+        "title": "Credential stuffing and scraper bots",
+        "setup": [
+          "After launch, some client IPs send over 400 requests a minute to Tailwind Traders' /account/login page, and scrapers that pose as browsers copy prices all day.",
+          "Tailwind Traders must block any client IP that sends more than 100 sign-in requests in a minute, block known bad bots, and keep selling in every country."
+        ],
+        "stem": "Which two features should you add to the Front Door WAF policy? (Select 2.)",
+        "select": 2,
+        "options": [
+          {"letter": "A", "text": "A rate-limit custom rule on /account/login, 100 a minute", "why": "Rate limiting counts requests per client IP in the window and blocks the excess."},
+          {"letter": "B", "text": "A geo-filter custom rule that blocks non-European traffic", "why": "Tailwind sells worldwide, so blocking whole regions turns away real customers."},
+          {"letter": "C", "text": "The Bot Manager managed rule set in the same WAF policy", "why": "Bot Manager classifies bots and blocks known bad ones; it needs the Premium tier."},
+          {"letter": "D", "text": "Detection mode on the policy for the sign-in path only", "why": "Mode is set for the whole policy, and Detection logs requests rather than blocking them."},
+          {"letter": "E", "text": "DDoS IP Protection on the public IPs of the web servers", "why": "The web servers have no public IPs, and DDoS protection works at layers 3 and 4."}
+        ],
+        "answers": ["A", "C"],
+        "why": ["Floods to one path: rate-limit custom rule. Bad bots: Bot Manager rule set. Both live in the WAF policy on Front Door Premium."]
+      }
+    }
+  ]
+}

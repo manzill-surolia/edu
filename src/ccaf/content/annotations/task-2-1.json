@@ -1,0 +1,1366 @@
+{
+ "slug": "task-2-1",
+ "blocks": [
+  {
+   "hash": "4e4fb6196c7d",
+   "first_line": "# tools/insurance_agent.py",
+   "summary": "BEFORE: three tools with one-line, overlapping descriptions and a single API call that never returns tool results. Exam takeaway: vague descriptions are the main cause of tool misrouting, because the description is what Claude reads to choose a tool.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Imports the Anthropic Python SDK client used to call the Messages API."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Imported for serializing tool results, though this version never sends any back."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Creates the API client; it reads ANTHROPIC_API_KEY from the environment by default."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Step 2: The tool list sent with each request. Claude picks among these using only names, descriptions and schemas, and here each description is one vague line."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "A catch-all name like analyze_content overlaps with every other document tool, inviting misrouting."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "One vague sentence with no purpose, boundaries or output contract; it matches almost any document question."
+    },
+    {
+     "from": 14,
+     "to": 16,
+     "text": "The input_schema is JSON Schema; an object with named properties defines what Claude must send."
+    },
+    {
+     "from": 17,
+     "to": 19,
+     "text": "A single generic string parameter with a description that adds no guidance about what content to pass."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "text": "Marks content as mandatory, but nothing here distinguishes this tool from the next one."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "text": "A more specific name, yet without a description saying when to prefer it, it competes with analyze_content."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "Barely more than the name restated; no examples, output shape or when-not-to-use guidance."
+    },
+    {
+     "from": 29,
+     "to": 31,
+     "text": "An identical schema shape to analyze_content, so the inputs give Claude no extra signal to tell them apart."
+    },
+    {
+     "from": 32,
+     "to": 34,
+     "text": "Same content parameter with an even vaguer description."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "text": "Requires content, the same contract as the overlapping tool."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "text": "Name is clear, but the description must still explain inputs and outputs."
+    },
+    {
+     "from": 42,
+     "to": 42,
+     "text": "Two words: Claude cannot tell what a claim or policy input should look like or what comes back."
+    },
+    {
+     "from": 44,
+     "to": 46,
+     "text": "Schema for the verification tool's inputs."
+    },
+    {
+     "from": 47,
+     "to": 48,
+     "text": "Untyped free-form strings with no descriptions, so Claude must guess what format each field expects."
+    },
+    {
+     "from": 50,
+     "to": 50,
+     "text": "Both inputs are required, the only real contract this tool states."
+    },
+    {
+     "from": 56,
+     "to": 57,
+     "text": "Generic system prompt that says nothing about which tool fits which question, so selection rests on weak descriptions."
+    },
+    {
+     "from": 59,
+     "to": 59,
+     "text": "Wrapper for a single request, not an agentic loop."
+    },
+    {
+     "from": 60,
+     "to": 60,
+     "text": "The docstring admits the flaw: one call with no loop control."
+    },
+    {
+     "from": 61,
+     "to": 61,
+     "text": "The conversation starts with just the user's question."
+    },
+    {
+     "from": 63,
+     "to": 63,
+     "text": "Single Messages API call offering the overlapping tools."
+    },
+    {
+     "from": 64,
+     "to": 65,
+     "text": "Model and output cap for the call."
+    },
+    {
+     "from": 66,
+     "to": 67,
+     "text": "Sends the generic system prompt and the ambiguous tool definitions."
+    },
+    {
+     "from": 68,
+     "to": 68,
+     "text": "Passes the one-message conversation; nothing will be appended later because there is no loop."
+    },
+    {
+     "from": 72,
+     "to": 72,
+     "text": "Detects a tool request but never executes it or sends a tool_result back, so the task can never complete."
+    },
+    {
+     "from": 73,
+     "to": 73,
+     "text": "Only prints the tool_use blocks; the conversation stops here with the tool call unanswered."
+    },
+    {
+     "from": 75,
+     "to": 75,
+     "text": "Returns the raw response, still mid-task, to the caller."
+    },
+    {
+     "from": 78,
+     "to": 78,
+     "text": "Step 1: A clear coverage-limit question that should route to extract_coverage_terms."
+    },
+    {
+     "from": 81,
+     "to": 81,
+     "text": "Step 3: Running it shows the misrouting: the vague analyze_content description wins this query 31% of the time."
+    }
+   ]
+  },
+  {
+   "hash": "8a2b2d50d367",
+   "first_line": "# tools/insurance_agent.py (REFACTORED)",
+   "summary": "AFTER: each tool's description states purpose, input format, output structure, when to use, when not to use, and an example; the system prompt adds routing guidance and the loop handles stop_reason properly. Exam takeaway: rich, differentiated descriptions fix misrouting.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Anthropic SDK client for the Messages API."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Literal is imported for typed enums but never used in this example."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "json serializes tool results into tool_result content."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Creates the API client from the ANTHROPIC_API_KEY environment variable."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "The refactored tool list; each entry now carries a detailed, non-overlapping description."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Specific verb-plus-object name signals exactly what the tool extracts."
+    },
+    {
+     "from": 13,
+     "to": 14,
+     "text": "Step 4: The rewritten description opens with a one-sentence summary of the tool's single job, followed by purpose, input, output and when / when-not sections."
+    },
+    {
+     "from": 16,
+     "to": 17,
+     "text": "PURPOSE names the exact user needs this tool serves: limits, deductibles, exclusions and benefit amounts."
+    },
+    {
+     "from": 19,
+     "to": 21,
+     "text": "INPUT FORMAT explains what text to pass, with concrete examples, so Claude sends the right section."
+    },
+    {
+     "from": 22,
+     "to": 23,
+     "text": "Lists the allowed coverage_type values, mirroring the enum in the schema below."
+    },
+    {
+     "from": 25,
+     "to": 26,
+     "text": "OUTPUT STRUCTURE tells Claude what data comes back, so it can judge whether this tool answers the question."
+    },
+    {
+     "from": 27,
+     "to": 29,
+     "text": "Numeric fields with example values signal this tool returns precise numbers, not prose."
+    },
+    {
+     "from": 30,
+     "to": 32,
+     "text": "Exclusions, effective date and a source quote let Claude cite policy language in its answer."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "Positive trigger conditions follow; these are the strongest routing signal for Claude."
+    },
+    {
+     "from": 35,
+     "to": 38,
+     "text": "Example phrasings of matching questions, which steer queries like 'what is the limit' to this tool."
+    },
+    {
+     "from": 40,
+     "to": 40,
+     "text": "Negative boundaries follow; telling Claude when not to use a tool prevents overlap."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "text": "Redirects general analysis to analyze_document, the tool it was previously confused with."
+    },
+    {
+     "from": 42,
+     "to": 42,
+     "text": "Redirects eligibility questions to the verification tool."
+    },
+    {
+     "from": 43,
+     "to": 43,
+     "text": "Comparisons need no extra tool: call this one per document and compare the results."
+    },
+    {
+     "from": 45,
+     "to": 47,
+     "text": "A worked example mapping a query to an exact call, including argument values."
+    },
+    {
+     "from": 49,
+     "to": 51,
+     "text": "Input schema; field descriptions here complement the prose description above."
+    },
+    {
+     "from": 52,
+     "to": 54,
+     "text": "Parameter description with a concrete example of the expected section reference."
+    },
+    {
+     "from": 56,
+     "to": 58,
+     "text": "An enum constrains coverage_type to valid categories, so Claude cannot invent values."
+    },
+    {
+     "from": 59,
+     "to": 59,
+     "text": "Short description of the enum parameter."
+    },
+    {
+     "from": 62,
+     "to": 62,
+     "text": "Both inputs are required, so Claude must supply the section and the coverage type."
+    },
+    {
+     "from": 66,
+     "to": 66,
+     "text": "Renamed from analyze_content to a clearly general-purpose analysis tool."
+    },
+    {
+     "from": 67,
+     "to": 68,
+     "text": "Opening sentence positions this tool for open-ended, prose-level analysis."
+    },
+    {
+     "from": 70,
+     "to": 71,
+     "text": "PURPOSE contrasts prose insight with structured extraction, the key boundary with extract_coverage_terms."
+    },
+    {
+     "from": 73,
+     "to": 74,
+     "text": "Takes full document text, unlike the section-focused extractor."
+    },
+    {
+     "from": 75,
+     "to": 76,
+     "text": "Enumerates the analysis modes, matching the schema enum."
+    },
+    {
+     "from": 78,
+     "to": 79,
+     "text": "Output section so Claude knows it gets prose findings, not numbers."
+    },
+    {
+     "from": 80,
+     "to": 81,
+     "text": "Echoed type and prose findings confirm this tool is for narrative understanding."
+    },
+    {
+     "from": 82,
+     "to": 83,
+     "text": "Key points and metadata give a summary, not policy limits."
+    },
+    {
+     "from": 85,
+     "to": 85,
+     "text": "When-to-use triggers for analysis questions, giving Claude positive signals for routing here."
+    },
+    {
+     "from": 86,
+     "to": 89,
+     "text": "Summary, theme and structure questions route here, never numeric limit questions."
+    },
+    {
+     "from": 91,
+     "to": 91,
+     "text": "When-not-to-use boundaries for the analysis tool."
+    },
+    {
+     "from": 92,
+     "to": 92,
+     "text": "Explicitly sends numeric limit questions to the extractor, fixing the original misrouting."
+    },
+    {
+     "from": 93,
+     "to": 93,
+     "text": "Sends claim matching to the verification tool."
+    },
+    {
+     "from": 95,
+     "to": 97,
+     "text": "Worked example mapping an overview request to a summary call."
+    },
+    {
+     "from": 99,
+     "to": 101,
+     "text": "Input schema for the analysis tool."
+    },
+    {
+     "from": 102,
+     "to": 104,
+     "text": "Free-text content parameter with a description."
+    },
+    {
+     "from": 106,
+     "to": 109,
+     "text": "Enum restricts analysis_type to the four supported modes."
+    },
+    {
+     "from": 112,
+     "to": 112,
+     "text": "Both content and analysis type are required."
+    },
+    {
+     "from": 116,
+     "to": 116,
+     "text": "Verification tool keeps its clear name; its description is what changes."
+    },
+    {
+     "from": 117,
+     "to": 118,
+     "text": "Opening sentence: decides coverage and finds exclusions for one specific claim."
+    },
+    {
+     "from": 120,
+     "to": 121,
+     "text": "PURPOSE frames this as eligibility for a specific claim, distinct from general extraction."
+    },
+    {
+     "from": 123,
+     "to": 125,
+     "text": "Claim description with a concrete example, so Claude includes service, reason and date."
+    },
+    {
+     "from": 126,
+     "to": 126,
+     "text": "The policy text the claim is checked against."
+    },
+    {
+     "from": 127,
+     "to": 128,
+     "text": "Claim categories, mirroring the schema enum."
+    },
+    {
+     "from": 130,
+     "to": 131,
+     "text": "Output section describing the verification result."
+    },
+    {
+     "from": 132,
+     "to": 133,
+     "text": "A boolean decision plus the supporting policy quote."
+    },
+    {
+     "from": 134,
+     "to": 135,
+     "text": "Applicable limit and deductible, nullable when they do not apply."
+    },
+    {
+     "from": 136,
+     "to": 138,
+     "text": "Exclusions, a confidence level and reasoning let Claude communicate uncertainty honestly."
+    },
+    {
+     "from": 140,
+     "to": 140,
+     "text": "When-to-use triggers for claim questions, the positive routing signals for verification."
+    },
+    {
+     "from": 141,
+     "to": 144,
+     "text": "Eligibility and exclusion questions about a specific claim route here."
+    },
+    {
+     "from": 146,
+     "to": 146,
+     "text": "When-not-to-use boundaries for verification, which stop it absorbing extraction or summary requests."
+    },
+    {
+     "from": 147,
+     "to": 148,
+     "text": "Sends extraction and summarization to their dedicated tools."
+    },
+    {
+     "from": 149,
+     "to": 149,
+     "text": "Comparing policies reuses extract_coverage_terms per policy; every redirect names a tool in this set."
+    },
+    {
+     "from": 151,
+     "to": 154,
+     "text": "Worked example mapping an ER claim question to a verification call with all three arguments."
+    },
+    {
+     "from": 156,
+     "to": 158,
+     "text": "Input schema for the verification tool."
+    },
+    {
+     "from": 159,
+     "to": 161,
+     "text": "Claim description parameter; its description repeats the INPUT FORMAT guidance at the schema level."
+    },
+    {
+     "from": 163,
+     "to": 165,
+     "text": "Policy section parameter, the text the claim is checked against."
+    },
+    {
+     "from": 167,
+     "to": 170,
+     "text": "Enum restricting claim_type to known categories."
+    },
+    {
+     "from": 173,
+     "to": 173,
+     "text": "All three inputs are required, matching the description's INPUT FORMAT."
+    },
+    {
+     "from": 179,
+     "to": 180,
+     "text": "System prompt sets the assistant's role around coverage and eligibility."
+    },
+    {
+     "from": 182,
+     "to": 182,
+     "text": "A dedicated routing section reinforces the tool descriptions at the system level."
+    },
+    {
+     "from": 184,
+     "to": 184,
+     "text": "Introduces explicit question-to-tool mappings that mirror the tool descriptions."
+    },
+    {
+     "from": 185,
+     "to": 186,
+     "text": "Limit and deductible questions map to the structured extractor."
+    },
+    {
+     "from": 187,
+     "to": 188,
+     "text": "Coverage-of-a-claim questions map to the verifier."
+    },
+    {
+     "from": 189,
+     "to": 190,
+     "text": "Summary requests map to the analysis tool."
+    },
+    {
+     "from": 192,
+     "to": 194,
+     "text": "Explicit negative rules close each overlap that caused misrouting."
+    },
+    {
+     "from": 196,
+     "to": 196,
+     "text": "Output requirements for the final answer."
+    },
+    {
+     "from": 197,
+     "to": 197,
+     "text": "Requiring direct quotes grounds answers in policy text."
+    },
+    {
+     "from": 198,
+     "to": 198,
+     "text": "Uses the tool's confidence field to surface uncertainty instead of overstating."
+    },
+    {
+     "from": 200,
+     "to": 200,
+     "text": "Entry point for a full agentic loop with optional reference documents."
+    },
+    {
+     "from": 202,
+     "to": 202,
+     "text": "Docstring: this loop checks stop_reason and feeds tool results back."
+    },
+    {
+     "from": 204,
+     "to": 206,
+     "text": "Argument documentation: the question and optional documents."
+    },
+    {
+     "from": 208,
+     "to": 209,
+     "text": "Returns Claude's final text once tool work is done."
+    },
+    {
+     "from": 211,
+     "to": 211,
+     "text": "Conversation history that grows each turn with assistant tool calls and user tool results."
+    },
+    {
+     "from": 213,
+     "to": 213,
+     "text": "First turn is from the user."
+    },
+    {
+     "from": 214,
+     "to": 214,
+     "text": "Embeds the user's question in a labeled prompt."
+    },
+    {
+     "from": 216,
+     "to": 216,
+     "text": "Appends trimmed reference documents as context."
+    },
+    {
+     "from": 221,
+     "to": 221,
+     "text": "Loop until Claude stops asking for tools."
+    },
+    {
+     "from": 222,
+     "to": 222,
+     "text": "Each iteration sends the full history, since the API is stateless."
+    },
+    {
+     "from": 223,
+     "to": 224,
+     "text": "Model and output cap per turn."
+    },
+    {
+     "from": 225,
+     "to": 226,
+     "text": "Step 5: The routing system prompt and the detailed tools are sent on every call, so Claude can compare clear boundaries."
+    },
+    {
+     "from": 227,
+     "to": 227,
+     "text": "Full conversation including previous tool calls and results."
+    },
+    {
+     "from": 231,
+     "to": 231,
+     "text": "Step 8: end_turn means Claude has answered from the tool result; this is the reliable signal to exit the loop."
+    },
+    {
+     "from": 233,
+     "to": 235,
+     "text": "Returns the first text block of the final response."
+    },
+    {
+     "from": 236,
+     "to": 236,
+     "text": "Fallback exit if the final response had no text block."
+    },
+    {
+     "from": 238,
+     "to": 238,
+     "text": "Step 6: stop_reason tool_use means Claude has chosen a tool, here extract_coverage_terms, and wants it run before it can continue."
+    },
+    {
+     "from": 240,
+     "to": 240,
+     "text": "Appends Claude's full response, including tool_use blocks, so the next turn has matching context."
+    },
+    {
+     "from": 243,
+     "to": 243,
+     "text": "Collects one tool_result per tool_use in this response."
+    },
+    {
+     "from": 244,
+     "to": 245,
+     "text": "Handles every tool_use block, since Claude may request several in one turn."
+    },
+    {
+     "from": 246,
+     "to": 246,
+     "text": "Step 7: Runs the requested tool with Claude's chosen inputs; the result goes back below as a tool_result."
+    },
+    {
+     "from": 247,
+     "to": 248,
+     "text": "Builds a tool_result content block, the required reply to a tool_use."
+    },
+    {
+     "from": 249,
+     "to": 249,
+     "text": "tool_use_id links each result to the exact call that requested it."
+    },
+    {
+     "from": 250,
+     "to": 250,
+     "text": "Serializes the structured result; failures should also set is_error true so Claude knows the call failed."
+    },
+    {
+     "from": 253,
+     "to": 253,
+     "text": "Tool results go back in a user message, then the loop calls the API again."
+    },
+    {
+     "from": 254,
+     "to": 254,
+     "text": "Any other stop_reason, such as max_tokens, refusal or pause_turn, lands here."
+    },
+    {
+     "from": 256,
+     "to": 256,
+     "text": "Exits instead of looping forever; production code should handle max_tokens and pause_turn explicitly."
+    },
+    {
+     "from": 258,
+     "to": 258,
+     "text": "Returns None when the loop ends without final text."
+    },
+    {
+     "from": 260,
+     "to": 260,
+     "text": "Dispatches a tool call by name and returns a dict."
+    },
+    {
+     "from": 261,
+     "to": 261,
+     "text": "Docstring: tools return structured results, not prose."
+    },
+    {
+     "from": 262,
+     "to": 262,
+     "text": "Branch for the coverage extractor; real code would call a policy service here."
+    },
+    {
+     "from": 264,
+     "to": 267,
+     "text": "Simulated output whose numeric fields match the OUTPUT STRUCTURE promised in the description."
+    },
+    {
+     "from": 268,
+     "to": 270,
+     "text": "Exclusions, date and a source quote let Claude cite the policy."
+    },
+    {
+     "from": 272,
+     "to": 273,
+     "text": "Branch for the analysis tool, returning its simulated structured result."
+    },
+    {
+     "from": 274,
+     "to": 277,
+     "text": "Simulated analysis result: prose findings plus key points and metadata."
+    },
+    {
+     "from": 279,
+     "to": 280,
+     "text": "Branch for the verification tool, returning its simulated structured result."
+    },
+    {
+     "from": 281,
+     "to": 283,
+     "text": "Coverage decision with supporting policy text and the applicable limit."
+    },
+    {
+     "from": 284,
+     "to": 287,
+     "text": "Deductible, exclusions, confidence and reasoning, as the description promised."
+    },
+    {
+     "from": 289,
+     "to": 289,
+     "text": "Unknown tool returns an error dict; flag it with is_error in the tool_result so Claude can recover."
+    },
+    {
+     "from": 291,
+     "to": 291,
+     "text": "Builds the documents section of the first prompt."
+    },
+    {
+     "from": 292,
+     "to": 292,
+     "text": "Docstring: keep injected context concise so it does not crowd out the task."
+    },
+    {
+     "from": 293,
+     "to": 294,
+     "text": "Returns nothing when no documents were supplied."
+    },
+    {
+     "from": 295,
+     "to": 295,
+     "text": "Header label so Claude knows these are reference materials."
+    },
+    {
+     "from": 296,
+     "to": 296,
+     "text": "Iterates over each named document so each excerpt can be labeled."
+    },
+    {
+     "from": 298,
+     "to": 298,
+     "text": "Trims documents to 500 characters to limit context; real systems should send the relevant section instead."
+    },
+    {
+     "from": 299,
+     "to": 299,
+     "text": "Labels each excerpt with its document name for attribution."
+    },
+    {
+     "from": 300,
+     "to": 300,
+     "text": "Returns the assembled context block for the first user message."
+    },
+    {
+     "from": 303,
+     "to": 303,
+     "text": "Routing test cases pairing queries with the tool they should trigger."
+    },
+    {
+     "from": 305,
+     "to": 307,
+     "text": "A numeric limit question must route to extract_coverage_terms."
+    },
+    {
+     "from": 310,
+     "to": 312,
+     "text": "An eligibility question must route to verify_claim_against_policy."
+    },
+    {
+     "from": 315,
+     "to": 317,
+     "text": "A summary request must route to analyze_document."
+    },
+    {
+     "from": 322,
+     "to": 323,
+     "text": "Sample policy text supplied as reference context."
+    },
+    {
+     "from": 326,
+     "to": 328,
+     "text": "Runs the agent on the originally misrouted question, which should now reach extract_coverage_terms."
+    },
+    {
+     "from": 330,
+     "to": 330,
+     "text": "Prints the final answer from the loop."
+    }
+   ]
+  },
+  {
+   "hash": "746d29b5b3e0",
+   "first_line": "insurance-agent/",
+   "summary": "Directory layout before and after the refactor: generic tool files become one module per tool, with output schemas, a selection guide and routing tests. Exam takeaway: treat tool descriptions and routing tests as first-class, versioned artifacts.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Before: one generic document_tools module with minimal schemas and a non-tool-specific system prompt."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Label for the reorganized layout below."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "After: one module per tool, explicit schemas, documented selection guidance and a routing test suite."
+    }
+   ]
+  },
+  {
+   "hash": "dad784565651",
+   "first_line": "## Tool: extract_coverage_terms",
+   "summary": "A reusable template for writing a tool description: purpose, input format and output structure. Exam takeaway: every description should answer what the tool does, what it takes and what it returns.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 4,
+     "text": "PURPOSE: one sentence naming the single task, which keeps the tool from overlapping with others."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "INPUT FORMAT: tells Claude exactly what to pass for each parameter."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Each field gets type, constraints and examples, so Claude formats arguments correctly."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Enum values with guidance on when each applies remove ambiguity between choices."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "OUTPUT STRUCTURE: tells Claude what it will get back before it calls the tool."
+    },
+    {
+     "from": 11,
+     "to": 12,
+     "text": "Typed result fields with ranges and examples help Claude decide whether this tool can answer the question."
+    }
+   ]
+  },
+  {
+   "hash": "c61504001bd7",
+   "first_line": "User: \"What's the medical coverage limit?\"",
+   "summary": "The EXAMPLE QUERY section of a description: a sample question, the exact call it should produce, and the result shape. Exam takeaway: concrete examples in descriptions anchor tool selection better than abstract prose.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "A realistic user question, so Claude can pattern-match similar queries to this tool."
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The exact call, including argument values, showing how to fill the schema."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "The returned shape confirms the tool yields a numeric limit plus a supporting quote."
+    }
+   ]
+  },
+  {
+   "hash": "e086797e72ae",
+   "first_line": "# ❌ WRONG: Generic, keyword-based instruction",
+   "summary": "Contrasts a system prompt that pushes one tool by keyword with one that tells Claude to choose by matching tool descriptions. Exam takeaway: system prompts should not override description-based selection with keyword-driven instructions.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Blanket instruction to always analyze, regardless of what the user asked."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Naming the analyze tool for every task biases Claude toward it and overrides better-matched tools."
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "text": "Tells Claude to pick the tool whose description matches the extraction type, keeping descriptions the source of truth."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Coverage questions map to the policy extraction tool."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Claim questions map to the claims extraction tool."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "General understanding maps to the analysis tool."
+    }
+   ]
+  },
+  {
+   "hash": "9e39d6c44ebe",
+   "first_line": "# Current (BROKEN) state",
+   "summary": "The exercise's starting point: three customer tools with near-identical names and one-line descriptions. Exam takeaway: overlapping names and thin descriptions leave Claude no basis for choosing a tool.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The broken tool list given to Claude."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Retrieves customer data: says nothing about inputs, outputs or when to use it."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "A near-synonym of lookup_customer, so Claude has no basis to choose between them."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "A third synonym; with three indistinguishable tools, selection becomes effectively random."
+    }
+   ]
+  },
+  {
+   "hash": "7e68d17a2861",
+   "first_line": "# REFACTORED tools with clear boundaries",
+   "summary": "The solution: the three overlapping customer tools are renamed by intent and given full descriptions, schemas, a routing prompt and test queries. Exam takeaway: distinct names plus when-to-use and when-not-to-use boundaries eliminate tool overlap.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Refactored tool list with intent-revealing names."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "The name states both the action and the required key, a customer ID."
+    },
+    {
+     "from": 6,
+     "to": 8,
+     "text": "Opening summary: account status and contact info for a known ID or account number."
+    },
+    {
+     "from": 10,
+     "to": 11,
+     "text": "PURPOSE frames this as the fast path for a customer who is already identified."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Input section for the lookup tool."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Gives the ID format by example, so Claude passes the right identifier."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Optional flag to include associated policies."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Output section describing the returned record."
+    },
+    {
+     "from": 19,
+     "to": 22,
+     "text": "Identity and contact fields Claude can rely on in its answer."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "text": "Enumerated status values tell Claude exactly which states to expect."
+    },
+    {
+     "from": 24,
+     "to": 25,
+     "text": "Policies appear only when requested; last_updated signals data freshness."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "When-to-use triggers for the lookup tool."
+    },
+    {
+     "from": 29,
+     "to": 31,
+     "text": "Use when the ID is known and account details or policies are needed."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "When-not-to-use boundaries for the lookup tool."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "Without an ID, send Claude to the search tool instead."
+    },
+    {
+     "from": 35,
+     "to": 36,
+     "text": "Claims and policy details belong to other tools; extract_policy_data is not in this tool set."
+    },
+    {
+     "from": 38,
+     "to": 40,
+     "text": "Input schema for the lookup tool."
+    },
+    {
+     "from": 41,
+     "to": 42,
+     "text": "Typed parameters; adding short descriptions here would reinforce the prose."
+    },
+    {
+     "from": 44,
+     "to": 44,
+     "text": "Only the customer ID is mandatory."
+    },
+    {
+     "from": 48,
+     "to": 48,
+     "text": "Name signals searching by attributes when the ID is unknown."
+    },
+    {
+     "from": 49,
+     "to": 51,
+     "text": "Opening summary: search by name, email, phone or date of birth."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "text": "PURPOSE: locate customers from partial information."
+    },
+    {
+     "from": 55,
+     "to": 55,
+     "text": "Input section for the search tool."
+    },
+    {
+     "from": 56,
+     "to": 56,
+     "text": "The searchable fields, matching the schema enum."
+    },
+    {
+     "from": 57,
+     "to": 57,
+     "text": "The value to search for, interpreted according to search_field."
+    },
+    {
+     "from": 58,
+     "to": 59,
+     "text": "Optional fuzzy matching, defaulting to false, documented so Claude knows matches may be approximate."
+    },
+    {
+     "from": 61,
+     "to": 61,
+     "text": "Output section for the search tool."
+    },
+    {
+     "from": 63,
+     "to": 63,
+     "text": "Returns a list, since several customers may match."
+    },
+    {
+     "from": 65,
+     "to": 68,
+     "text": "Each match carries an ID plus contact fields for disambiguation."
+    },
+    {
+     "from": 69,
+     "to": 69,
+     "text": "Match confidence helps Claude decide whether to ask the user which customer is meant."
+    },
+    {
+     "from": 72,
+     "to": 72,
+     "text": "Total count of matches, telling Claude whether disambiguation is needed."
+    },
+    {
+     "from": 75,
+     "to": 75,
+     "text": "When-to-use triggers for search, the positive routing signals for this tool."
+    },
+    {
+     "from": 76,
+     "to": 78,
+     "text": "Use when the ID is unknown or several customers must be disambiguated."
+    },
+    {
+     "from": 80,
+     "to": 80,
+     "text": "When-not-to-use boundaries for search, pointing to faster or more specific tools."
+    },
+    {
+     "from": 81,
+     "to": 81,
+     "text": "Prefer direct lookup when the ID is already known."
+    },
+    {
+     "from": 82,
+     "to": 82,
+     "text": "Claims go to the claims tool."
+    },
+    {
+     "from": 84,
+     "to": 86,
+     "text": "Input schema for the search tool."
+    },
+    {
+     "from": 87,
+     "to": 89,
+     "text": "Enum restricts searchable fields to the four supported attributes."
+    },
+    {
+     "from": 91,
+     "to": 92,
+     "text": "Search value and optional exact-match flag."
+    },
+    {
+     "from": 94,
+     "to": 94,
+     "text": "Field and value are required; exact_match is optional."
+    },
+    {
+     "from": 98,
+     "to": 98,
+     "text": "Name scopes this tool to claim history only."
+    },
+    {
+     "from": 99,
+     "to": 101,
+     "text": "Opening summary: a customer's claims with status, amounts and decisions."
+    },
+    {
+     "from": 103,
+     "to": 103,
+     "text": "PURPOSE: claim history and details for one customer."
+    },
+    {
+     "from": 105,
+     "to": 105,
+     "text": "Input section for the claims tool."
+    },
+    {
+     "from": 106,
+     "to": 106,
+     "text": "Requires a customer ID, implying search first when only a name is known."
+    },
+    {
+     "from": 107,
+     "to": 108,
+     "text": "Optional status filter with an explicit default of all."
+    },
+    {
+     "from": 109,
+     "to": 110,
+     "text": "Optional date range as ISO start and end dates."
+    },
+    {
+     "from": 112,
+     "to": 112,
+     "text": "Output section for claim history, so Claude knows what fields it can report."
+    },
+    {
+     "from": 114,
+     "to": 115,
+     "text": "Echoes the customer ID and lists claims."
+    },
+    {
+     "from": 117,
+     "to": 119,
+     "text": "Claim ID, submission date and an enumerated status."
+    },
+    {
+     "from": 120,
+     "to": 122,
+     "text": "Claimed and approved amounts plus a nullable decision date."
+    },
+    {
+     "from": 125,
+     "to": 125,
+     "text": "Total number of claims returned, useful for summary answers."
+    },
+    {
+     "from": 128,
+     "to": 128,
+     "text": "When-to-use triggers for claims, the positive routing signals for this tool."
+    },
+    {
+     "from": 129,
+     "to": 131,
+     "text": "Use for questions about filed claims, statuses or submission dates."
+    },
+    {
+     "from": 133,
+     "to": 133,
+     "text": "When-not-to-use boundaries for claims, keeping it from absorbing account or policy questions."
+    },
+    {
+     "from": 134,
+     "to": 136,
+     "text": "Account info, customer search and policy coverage go elsewhere, closing every overlap."
+    },
+    {
+     "from": 138,
+     "to": 140,
+     "text": "Input schema for the claims tool."
+    },
+    {
+     "from": 141,
+     "to": 141,
+     "text": "Customer ID parameter, required because claims are always fetched for a known customer."
+    },
+    {
+     "from": 142,
+     "to": 144,
+     "text": "Status filter constrained by an enum, including all."
+    },
+    {
+     "from": 146,
+     "to": 150,
+     "text": "Nested object for the optional date range."
+    },
+    {
+     "from": 154,
+     "to": 154,
+     "text": "Only customer_id is required; filters are optional."
+    },
+    {
+     "from": 160,
+     "to": 160,
+     "text": "System prompt sets the customer service role."
+    },
+    {
+     "from": 162,
+     "to": 162,
+     "text": "Explicit routing section backing up the descriptions."
+    },
+    {
+     "from": 164,
+     "to": 164,
+     "text": "Introduces a decision procedure for tool choice."
+    },
+    {
+     "from": 166,
+     "to": 168,
+     "text": "Branch on whether an ID is known: look up directly, or search first."
+    },
+    {
+     "from": 170,
+     "to": 171,
+     "text": "Claim questions always go to the claims tool."
+    },
+    {
+     "from": 173,
+     "to": 174,
+     "text": "Policy questions need a tool not in this set; the prompt admits the gap rather than misusing another tool."
+    },
+    {
+     "from": 176,
+     "to": 176,
+     "text": "A summary of boundaries between the three tools."
+    },
+    {
+     "from": 177,
+     "to": 179,
+     "text": "One line per tool restating its scope, reinforcing the when-not rules."
+    },
+    {
+     "from": 183,
+     "to": 183,
+     "text": "Five routing test cases, as the exercise required."
+    },
+    {
+     "from": 185,
+     "to": 187,
+     "text": "Has an ID and wants contact info, so lookup by ID."
+    },
+    {
+     "from": 190,
+     "to": 192,
+     "text": "No ID, only name and email, so search."
+    },
+    {
+     "from": 195,
+     "to": 197,
+     "text": "Explicit claim history request with an ID."
+    },
+    {
+     "from": 200,
+     "to": 202,
+     "text": "Multi-step: search to find the ID, then fetch claims, showing tools chained in order."
+    },
+    {
+     "from": 205,
+     "to": 207,
+     "text": "Claims tool with status and date filters."
+    },
+    {
+     "from": 211,
+     "to": 211,
+     "text": "Prints the validation header for the routing test output."
+    },
+    {
+     "from": 212,
+     "to": 212,
+     "text": "Iterates through test cases, numbered from 1."
+    },
+    {
+     "from": 213,
+     "to": 215,
+     "text": "Normalizes single tools to a list so multi-step cases print the same way."
+    },
+    {
+     "from": 216,
+     "to": 218,
+     "text": "Prints the query, expected tool chain and rationale; real tests should assert the tool Claude actually chose."
+    }
+   ]
+  }
+ ]
+}

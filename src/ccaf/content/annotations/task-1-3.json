@@ -1,0 +1,722 @@
+{
+ "slug": "task-1-3",
+ "blocks": [
+  {
+   "hash": "132d896e861b",
+   "first_line": "[",
+   "summary": "Raw web_search output where each claim and its citation are fused into one free-text string. Exam takeaway: pass findings between subagents as structured records so provenance survives the hand-off.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Claim, author and year live in one string, so the synthesis agent must re-parse text to recover the source."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Same problem: no URL, date field or confidence, so citations can be lost or mangled when findings are merged."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Without separate fields, a downstream agent cannot reliably group, de-duplicate or attribute claims; split these into claim and source fields."
+    }
+   ]
+  },
+  {
+   "hash": "dc2ea627936b",
+   "first_line": "coordinator_config = {",
+   "summary": "A coordinator agent can only spawn subagents if the subagent-spawning tool is in its allowed tools. Exam takeaway: no spawning tool in allowedTools means the coordinator cannot delegate at all.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Configuration for the coordinator agent, the only agent that should be able to delegate work to subagents."
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "text": "A clear role name helps identify this agent as the orchestrator in logs and in subagent definitions."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Placeholder for the coordinator's own domain tools; these alone do not grant the ability to spawn subagents."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Step 1: Subagents are spawned through the Agent tool (formerly named Task), so it must be allowed; without it the coordinator cannot delegate."
+    }
+   ]
+  },
+  {
+   "hash": "6063e4f9de0d",
+   "first_line": "# ANTI-PATTERN: Sequential, 3 round-trips",
+   "summary": "Anti-pattern: independent subtopics researched one after another, each waiting for the previous call. Exam takeaway: independent subagent work should be fanned out in parallel, not serialized.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Blocks until the climate subagent finishes, even though the next subtopic does not depend on this result."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Second sequential wait; economics research has no dependency on climate results, so this latency is wasted."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Third wait: total latency is the sum of all three calls instead of roughly the slowest one."
+    }
+   ]
+  },
+  {
+   "hash": "f75a5c96f56d",
+   "first_line": "# CORRECT: Parallel execution",
+   "summary": "The coordinator emits several subagent tool_use blocks in one assistant response, which Claude Code and the Agent SDK run concurrently. Exam takeaway: parallel delegation means multiple spawn calls in a single turn, not across turns.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Step 3: One assistant message's content list; putting every tool_use block here is what makes the calls eligible to run in parallel."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Step 2: Subagent tool call (Task, now named Agent) with subagent_type, description and a self-contained prompt, since subagents inherit no coordinator history."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Step 4: Second call in the same response; economics research is independent, so it runs concurrently with climate, each subagent in its own isolated context."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Third call; all three tool results come back together before the coordinator's next turn, where it aggregates them."
+    }
+   ]
+  },
+  {
+   "hash": "17722d1fd00a",
+   "first_line": "# coordinator_agent.py",
+   "summary": "BEFORE: a coordinator built on raw Messages API calls where subagents get no output contract and results are passed on as free text. Exam takeaway: unstructured hand-offs lose provenance; subagents must receive explicit context and a required output format.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Imports the Anthropic Python SDK client used for every agent call in this example."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Creates the API client; it reads ANTHROPIC_API_KEY from the environment by default."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Declared but never used, hinting that the coordinator keeps no structured record of what subagents found."
+    },
+    {
+     "from": 10,
+     "to": 11,
+     "text": "The coordinator's conversation starts with only the user's research request as a single user message."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "First Messages API call: the coordinator decides how to delegate the research request."
+    },
+    {
+     "from": 15,
+     "to": 16,
+     "text": "Model choice and output cap for the coordinator; a small cap can truncate a delegation plan, surfacing as stop_reason max_tokens."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "System prompt names the subagents but gives no rules about what context or output format to pass to them."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "Passes the conversation so far; the coordinator sees only the user's request."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "Declares client tools; with the raw API, defining a tool only lets Claude request it, and your code must run it."
+    },
+    {
+     "from": 21,
+     "to": 22,
+     "text": "A custom tool named Task; on the raw API this spawns nothing automatically, your loop must handle the tool_use."
+    },
+    {
+     "from": 23,
+     "to": 25,
+     "text": "JSON Schema for the tool input: an object whose properties define what the coordinator may send."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "text": "An enum restricts the agent choice to the three known subagents, preventing invented agent names."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "The only payload is a free-text prompt, with no field for prior findings or a required output format."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "text": "Separate call standing in for the web_search subagent; the coordinator's tool_use from above is never actually read."
+    },
+    {
+     "from": 37,
+     "to": 38,
+     "text": "Model and token cap for the search subagent; no output format is requested anywhere."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "text": "System prompt states the task but not the output shape, so the subagent will return freeform prose."
+    },
+    {
+     "from": 40,
+     "to": 41,
+     "text": "The subagent's only context is one vague instruction; it gets no schema, no source requirements and no coordinator history."
+    },
+    {
+     "from": 52,
+     "to": 52,
+     "text": "Synthesis subagent call, receiving whatever unstructured text the search agent produced."
+    },
+    {
+     "from": 53,
+     "to": 54,
+     "text": "Model and a small output cap for synthesis; a long report could hit max_tokens and be cut off."
+    },
+    {
+     "from": 55,
+     "to": 55,
+     "text": "Generic instruction with no requirement to preserve or cite sources, so attribution is likely dropped."
+    },
+    {
+     "from": 56,
+     "to": 57,
+     "text": "Concatenates the search agent's prose into the prompt; claims and sources are mixed, so provenance is lost here."
+    },
+    {
+     "from": 62,
+     "to": 62,
+     "text": "Prints the first content block's text, assuming it is a text block and that the run succeeded."
+    }
+   ]
+  },
+  {
+   "hash": "716fac565031",
+   "first_line": "# coordinator_agent.py",
+   "summary": "AFTER: subagents get explicit system prompts with a required JSON output shape, and prior findings are passed as structured JSON with provenance fields. Exam takeaway: pass complete, structured context to each subagent, since none inherits the coordinator's conversation.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Anthropic SDK client for making each coordinator and subagent call."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "json is used to serialize findings into prompts and parse subagent replies."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "ThreadPoolExecutor runs the two independent subagent calls concurrently."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "TypedDict documents the expected shape of findings for readers and type checkers; it does not validate at runtime."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Single shared API client; it reads ANTHROPIC_API_KEY from the environment."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Schema for one finding, the unit of context every subagent must hand back."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "The claim is stored apart from its evidence and source, so synthesis can cite it precisely."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "A supporting quote lets the synthesis agent and reviewers verify the claim against the source text."
+    },
+    {
+     "from": 13,
+     "to": 14,
+     "text": "URL and title are separate fields, so provenance survives every hand-off between agents."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Publication date lets synthesis prefer newer evidence and explain conflicts between sources by date."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Confidence lets the synthesis agent separate well-supported claims from weak ones."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Records which subagent produced the finding, useful for debugging and for weighting sources."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "Envelope every research subagent returns: findings plus metadata about the search itself."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "List of structured findings, never a prose paragraph."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "The queries the subagent tried, so the coordinator can see coverage and avoid repeating searches."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "text": "Explicit gaps let the coordinator decide whether to dispatch another subagent for missing areas."
+    },
+    {
+     "from": 25,
+     "to": 26,
+     "text": "Coordinator system prompt defining its orchestration role."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "Decomposing the question first gives each subagent a narrow, well-defined task."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "Lists the specialists the coordinator may delegate to."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "The coordinator is responsible for telling each subagent exactly what output shape to return."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "Aggregation must keep source tracking intact, not summarize it away."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "Independent subtasks go out as multiple subagent tool calls in one response so they run in parallel."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "Key rule: everything a subagent needs must be in its prompt, because nothing is shared implicitly."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "States the core fact: subagents start with a fresh context and never inherit the coordinator's conversation."
+    },
+    {
+     "from": 38,
+     "to": 39,
+     "text": "Search subagent system prompt, defining a narrow specialist role."
+    },
+    {
+     "from": 40,
+     "to": 40,
+     "text": "The task itself: find recent research on the topic it is given."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "text": "Step 5: Demands an exact JSON structure so the coordinator can parse results without guessing."
+    },
+    {
+     "from": 42,
+     "to": 42,
+     "text": "Metadata is mandatory, so provenance is captured at the source rather than reconstructed later."
+    },
+    {
+     "from": 44,
+     "to": 44,
+     "text": "Introduces an inline example of the required output, which works better than describing the format in prose."
+    },
+    {
+     "from": 46,
+     "to": 46,
+     "text": "Top-level findings array matching the StructuredFinding schema defined above."
+    },
+    {
+     "from": 48,
+     "to": 50,
+     "text": "Claim, supporting quote and source location, each in its own field so nothing is mixed into prose."
+    },
+    {
+     "from": 51,
+     "to": 52,
+     "text": "Title and date fields, with an explicit date format so later agents can compare recency."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "text": "Confidence is tied to source credibility, giving synthesis a basis for weighting claims."
+    },
+    {
+     "from": 54,
+     "to": 54,
+     "text": "Stamps each finding with the agent that produced it."
+    },
+    {
+     "from": 57,
+     "to": 57,
+     "text": "Queries attempted, so the coordinator can judge search coverage."
+    },
+    {
+     "from": 58,
+     "to": 58,
+     "text": "Gaps are reported explicitly instead of silently omitted."
+    },
+    {
+     "from": 61,
+     "to": 61,
+     "text": "Forbids prose, though prompts alone cannot guarantee valid JSON; structured outputs or a tool schema enforce it reliably."
+    },
+    {
+     "from": 65,
+     "to": 66,
+     "text": "Synthesis subagent system prompt, defining its role."
+    },
+    {
+     "from": 67,
+     "to": 67,
+     "text": "Tells the agent its input is structured JSON with source metadata, not free text."
+    },
+    {
+     "from": 68,
+     "to": 68,
+     "text": "Attribution must survive combination; this is the provenance requirement in action."
+    },
+    {
+     "from": 69,
+     "to": 69,
+     "text": "Conflicts are surfaced with their sources instead of being silently resolved."
+    },
+    {
+     "from": 70,
+     "to": 70,
+     "text": "Step 7: The deliverable is a cited report, the final product of the research pipeline."
+    },
+    {
+     "from": 72,
+     "to": 72,
+     "text": "Introduces concrete rules for merging findings."
+    },
+    {
+     "from": 73,
+     "to": 73,
+     "text": "Keeps URL and date attached to every claim in the final report."
+    },
+    {
+     "from": 74,
+     "to": 74,
+     "text": "Shows the exact pattern for reporting conflicting sources, which is clearer than an abstract rule."
+    },
+    {
+     "from": 75,
+     "to": 75,
+     "text": "Thematic grouping makes the report readable without losing per-claim citations."
+    },
+    {
+     "from": 76,
+     "to": 76,
+     "text": "Separating contested from well-supported claims gives readers an honest picture of evidence strength."
+    },
+    {
+     "from": 78,
+     "to": 78,
+     "text": "Defines the output wrapper for the synthesis report."
+    },
+    {
+     "from": 79,
+     "to": 81,
+     "text": "XML-style tags make the report easy to extract from the response programmatically."
+    },
+    {
+     "from": 84,
+     "to": 84,
+     "text": "One helper invokes any subagent, passing its task plus optional prior findings explicitly."
+    },
+    {
+     "from": 86,
+     "to": 86,
+     "text": "Docstring: context and output format are both supplied explicitly on every call."
+    },
+    {
+     "from": 88,
+     "to": 88,
+     "text": "Documents each argument, making the context-passing contract explicit to readers."
+    },
+    {
+     "from": 89,
+     "to": 89,
+     "text": "Selects which specialist system prompt to use."
+    },
+    {
+     "from": 90,
+     "to": 90,
+     "text": "The task-specific instruction for this subagent."
+    },
+    {
+     "from": 91,
+     "to": 91,
+     "text": "Prior structured findings to forward; this is how context reaches an isolated subagent."
+    },
+    {
+     "from": 93,
+     "to": 94,
+     "text": "Returns parsed JSON so the coordinator can work with fields, not prose."
+    },
+    {
+     "from": 98,
+     "to": 99,
+     "text": "Search subagent gets the system prompt containing the strict JSON contract."
+    },
+    {
+     "from": 100,
+     "to": 100,
+     "text": "Document analysis branch, which gets its own specialist prompt below."
+    },
+    {
+     "from": 101,
+     "to": 102,
+     "text": "Reuses the same JSON contract as web_search, so findings from different agents can be merged uniformly."
+    },
+    {
+     "from": 103,
+     "to": 104,
+     "text": "Synthesis gets the provenance-preserving prompt defined above."
+    },
+    {
+     "from": 105,
+     "to": 106,
+     "text": "Fails fast on an unknown agent name instead of silently falling back to a generic prompt."
+    },
+    {
+     "from": 109,
+     "to": 109,
+     "text": "Starts the user message from the task prompt itself."
+    },
+    {
+     "from": 112,
+     "to": 112,
+     "text": "Only adds prior context when there is some, keeping first-stage prompts lean."
+    },
+    {
+     "from": 113,
+     "to": 113,
+     "text": "Step 6: Serializes prior findings as JSON in the prompt, so sources, dates and confidence reach the next agent intact."
+    },
+    {
+     "from": 114,
+     "to": 114,
+     "text": "Explicitly asks the subagent to keep attribution, reinforcing the system prompt."
+    },
+    {
+     "from": 117,
+     "to": 117,
+     "text": "Each subagent is a fresh Messages API call; its only context is what is passed here."
+    },
+    {
+     "from": 118,
+     "to": 119,
+     "text": "Model and output cap; a large findings list could hit max_tokens and produce truncated, unparseable JSON."
+    },
+    {
+     "from": 120,
+     "to": 120,
+     "text": "Uses the specialist system prompt selected above."
+    },
+    {
+     "from": 121,
+     "to": 122,
+     "text": "A single user turn carrying the task plus serialized prior findings, with no hidden shared history."
+    },
+    {
+     "from": 127,
+     "to": 127,
+     "text": "Takes the first content block's text; assumes it is a text block, which holds when no tools are offered."
+    },
+    {
+     "from": 130,
+     "to": 130,
+     "text": "Parsing is guarded because prompt-only JSON instructions can still be violated."
+    },
+    {
+     "from": 131,
+     "to": 133,
+     "text": "Synthesis output is a prose report, so it is wrapped rather than parsed."
+    },
+    {
+     "from": 134,
+     "to": 134,
+     "text": "Other agents are expected to return JSON."
+    },
+    {
+     "from": 136,
+     "to": 137,
+     "text": "Parses the structured reply; fails if the model added prose or code fences around the JSON."
+    },
+    {
+     "from": 138,
+     "to": 138,
+     "text": "Catches malformed JSON instead of crashing the whole pipeline."
+    },
+    {
+     "from": 140,
+     "to": 141,
+     "text": "Logs and returns a flagged error object with the raw text, so the coordinator can retry or report the gap."
+    },
+    {
+     "from": 144,
+     "to": 144,
+     "text": "Coordinator entry point: decompose, delegate, aggregate, synthesize."
+    },
+    {
+     "from": 146,
+     "to": 146,
+     "text": "Docstring summarizing the coordinator's three stages."
+    },
+    {
+     "from": 149,
+     "to": 149,
+     "text": "Coordinator conversation begins with the user's research question."
+    },
+    {
+     "from": 151,
+     "to": 152,
+     "text": "User turn carrying the research question and the expectation of a cited report."
+    },
+    {
+     "from": 157,
+     "to": 157,
+     "text": "Asks the coordinator to plan; note no tools are passed, so it cannot emit subagent tool calls here."
+    },
+    {
+     "from": 158,
+     "to": 159,
+     "text": "Model and output cap for the planning call."
+    },
+    {
+     "from": 160,
+     "to": 160,
+     "text": "Coordinator system prompt with the context-passing rules."
+    },
+    {
+     "from": 161,
+     "to": 161,
+     "text": "The coordinator's messages; its response is not used further in this simplified example."
+    },
+    {
+     "from": 168,
+     "to": 168,
+     "text": "The label is accurate: the two independent calls below run at the same time in a thread pool."
+    },
+    {
+     "from": 172,
+     "to": 174,
+     "text": "Submits the search subagent call to the pool; it has no prior findings because it is first."
+    },
+    {
+     "from": 175,
+     "to": 176,
+     "text": "The search task's agent name and self-contained prompt."
+    },
+    {
+     "from": 177,
+     "to": 179,
+     "text": "Submits document analysis alongside it; it does not depend on web search, so the two run concurrently."
+    },
+    {
+     "from": 180,
+     "to": 181,
+     "text": "The document task's agent name and prompt."
+    },
+    {
+     "from": 183,
+     "to": 184,
+     "text": "Waits for both results; total time is about the slower call, not the sum."
+    },
+    {
+     "from": 186,
+     "to": 187,
+     "text": "Uses .get with defaults so a flagged error object does not crash the count."
+    },
+    {
+     "from": 190,
+     "to": 192,
+     "text": "Keeps findings grouped by producing agent with all metadata intact, rather than summarizing them into prose."
+    },
+    {
+     "from": 197,
+     "to": 197,
+     "text": "Synthesis runs after both research agents because it depends on their output."
+    },
+    {
+     "from": 198,
+     "to": 199,
+     "text": "Self-contained synthesis task naming the research question explicitly."
+    },
+    {
+     "from": 200,
+     "to": 200,
+     "text": "Passes the complete structured findings, the key fix that preserves provenance into the final report."
+    },
+    {
+     "from": 203,
+     "to": 203,
+     "text": "Marks the final report section in the console output."
+    },
+    {
+     "from": 204,
+     "to": 204,
+     "text": "The report should cite sources because synthesis received them as structured fields."
+    },
+    {
+     "from": 206,
+     "to": 206,
+     "text": "Returns the synthesis result to the caller."
+    },
+    {
+     "from": 209,
+     "to": 210,
+     "text": "Runs the coordinator end-to-end on a sample research question."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,522 @@
+{
+  "about": "The 12 sample questions from section 9 of the official Claude Certified Architect - Foundations Exam Guide (v1.1, November 2026), verbatim, used in the practice assessments and labelled as official there. Each option's reason is the guide's own explanation, split by sentence: a sentence that names several options sits under each of them. The titles are ours. Shown verbatim at the repository owner's request (2026-12-09).",
+  "source": "Claude_Certified_Architect_-_Foundations_Exam_Guide.pdf, section 9",
+  "questions": [
+    {
+      "n": 1,
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.4",
+      "title": "Verify the customer before order actions",
+      "stem": [
+        "Production data shows that in 12% of cases, your agent skips get_customer entirely and calls lookup_order using only the customer's stated name, occasionally leading to misidentified accounts and incorrect refunds. What change would most effectively address this reliability issue?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add a programmatic prerequisite that blocks lookup_order and process_refund calls until get_customer has returned a verified customer ID.",
+          "why": [
+            "When a specific tool sequence is required for critical business logic (like verifying customer identity before processing refunds), programmatic enforcement provides deterministic guarantees that prompt-based approaches cannot."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Enhance the system prompt to state that customer verification via get_customer is mandatory before any order operations.",
+          "why": [
+            "Options B and C rely on probabilistic LLM compliance, which is insufficient when errors have financial consequences."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add few-shot examples showing the agent always calling get_customer first, even when customers volunteer order details.",
+          "why": [
+            "Options B and C rely on probabilistic LLM compliance, which is insufficient when errors have financial consequences."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Implement a routing classifier that analyzes each request and enables only the subset of tools appropriate for that request type.",
+          "why": [
+            "Option D addresses tool availability rather than tool ordering, which is not the actual problem."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 2,
+      "scenario": 1,
+      "domain": 2,
+      "task": "2.1",
+      "title": "The agent picks the wrong lookup tool",
+      "stem": [
+        "Production logs show the agent frequently calls get_customer when users ask about orders (e.g., \"check my order #12345\"), instead of calling lookup_order. Both tools have minimal descriptions (\"Retrieves customer information\" / \"Retrieves order details\") and accept similar identifier formats. What's the most effective first step to improve tool selection reliability?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add few-shot examples to the system prompt demonstrating correct tool selection patterns, with 5-8 examples showing order-related queries routing to lookup_order.",
+          "why": [
+            "Few-shot examples (A) add token overhead without fixing the underlying issue."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Expand each tool's description to include input formats it handles, example queries, edge cases, and boundaries explaining when to use it versus similar tools.",
+          "why": [
+            "Tool descriptions are the primary mechanism LLMs use for tool selection. When descriptions are minimal, models lack the context to differentiate between similar tools. Option B directly addresses this root cause with a low-effort, high-leverage fix."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Implement a routing layer that parses user input before each turn and pre-selects the appropriate tool based on detected keywords and identifier patterns.",
+          "why": [
+            "A routing layer (C) is over-engineered and bypasses the LLM's natural language understanding."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Consolidate both tools into a single lookup_entity tool that accepts any identifier and internally determines which backend to query.",
+          "why": [
+            "Consolidating tools (D) is a valid architectural choice but requires more effort than a \"first step\" warrants when the immediate problem is inadequate descriptions."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ]
+    },
+    {
+      "n": 3,
+      "scenario": 1,
+      "domain": 5,
+      "task": "5.2",
+      "title": "Escalation calibration below target",
+      "stem": [
+        "Your agent achieves 55% first-contact resolution, well below the 80% target. Logs show it escalates straightforward cases (standard damage replacements with photo evidence) while attempting to autonomously handle complex situations requiring policy exceptions. What's the most effective way to improve escalation calibration?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add explicit escalation criteria to your system prompt with few-shot examples demonstrating when to escalate versus resolve autonomously.",
+          "why": [
+            "Adding explicit escalation criteria with few-shot examples directly addresses the root cause: unclear decision boundaries. This is the proportionate first response before adding infrastructure."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Have the agent self-report a confidence score (1-10) before each response and automatically route requests to humans when confidence falls below a threshold.",
+          "why": [
+            "Option B fails because LLM self-reported confidence is poorly calibrated—the agent is already incorrectly confident on hard cases."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Deploy a separate classifier model trained on historical tickets to predict which requests need escalation before the main agent begins processing.",
+          "why": [
+            "Option C is over-engineered, requiring labeled data and ML infrastructure when prompt optimization hasn't been tried."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Implement sentiment analysis to detect customer frustration levels and automatically escalate when negative sentiment exceeds a threshold.",
+          "why": [
+            "Option D solves a different problem entirely; sentiment doesn't correlate with case complexity, which is the actual issue."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 4,
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.2",
+      "title": "A shared /review command",
+      "stem": [
+        "You want to create a custom /review slash command that runs your team's standard code review checklist. This command should be available to every developer when they clone or pull the repository. Where should you create this command file?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "In the .claude/commands/ directory in the project repository",
+          "why": [
+            "Project-scoped custom slash commands should be stored in the .claude/commands/ directory within the repository. These commands are version-controlled and automatically available to all developers when they clone or pull the repo."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "In ~/.claude/commands/ in each developer's home directory",
+          "why": [
+            "Option B (~/.claude/commands/) is for personal commands that aren't shared via version control."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "In the CLAUDE.md file at the project root",
+          "why": [
+            "Option C (CLAUDE.md) is for project instructions and context, not command definitions."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "In a .claude/config.json file with a commands array",
+          "why": [
+            "Option D describes a configuration mechanism that doesn't exist in Claude Code."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 5,
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.4",
+      "title": "Monolith to microservices",
+      "stem": [
+        "You've been assigned to restructure the team's monolithic application into microservices. This will involve changes across dozens of files and requires decisions about service boundaries and module dependencies. Which approach should you take?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Enter plan mode to explore the codebase, understand dependencies, and design an implementation approach before making changes.",
+          "why": [
+            "Plan mode is designed for complex tasks involving large-scale changes, multiple valid approaches, and architectural decisions—exactly what monolith-to-microservices restructuring requires. It enables safe codebase exploration and design before committing to changes."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Start with direct execution and make changes incrementally, letting the implementation reveal the natural service boundaries.",
+          "why": [
+            "Option B risks costly rework when dependencies are discovered late."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Use direct execution with comprehensive upfront instructions detailing exactly how each service should be structured.",
+          "why": [
+            "Option C assumes you already know the right structure without exploring the code."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Begin in direct execution mode and only switch to plan mode if you encounter unexpected complexity during implementation.",
+          "why": [
+            "Option D ignores that the complexity is already stated in the requirements, not something that might emerge later."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 6,
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.3",
+      "title": "Conventions for tests spread across the tree",
+      "stem": [
+        "Your codebase has distinct areas with different coding conventions: React components use functional style with hooks, API handlers use async/await with specific error handling, and database models follow a repository pattern. Test files are spread throughout the codebase alongside the code they test (e.g., Button.test.tsx next to Button.tsx), and you want all tests to follow the same conventions regardless of location. What's the most maintainable way to ensure Claude automatically applies the correct conventions when generating code?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Create rule files in .claude/rules/ with YAML frontmatter specifying glob patterns to conditionally apply conventions based on file paths",
+          "why": [
+            "Option A is correct because .claude/rules/ with glob patterns (e.g., **/*.test.tsx) allows conventions to be automatically applied based on file paths regardless of directory location, essential for test files spread throughout the codebase."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Consolidate all conventions in the root CLAUDE.md file under headers for each area, relying on Claude to infer which section applies",
+          "why": [
+            "Option B relies on inference rather than explicit matching, making it unreliable."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Create skills in .claude/skills/ for each code type that include the relevant conventions in their SKILL.md files",
+          "why": [
+            "Option C requires manual skill invocation or relies on Claude choosing to load them, contradicting the need for deterministic \"automatic\" application based on file paths."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Place a separate CLAUDE.md file in each subdirectory containing that area's specific conventions",
+          "why": [
+            "Option D can't easily handle files spread across many directories since CLAUDE.md files are directory-bound."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 7,
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.2",
+      "title": "Research reports miss whole sectors",
+      "stem": [
+        "After running the system on the topic \"impact of AI on creative industries,\" you observe that each subagent completes successfully: the web search agent finds relevant articles, the document analysis agent summarizes papers correctly, and the synthesis agent produces coherent output. However, the final reports cover only visual arts, completely missing music, writing, and film production. When you examine the coordinator's logs, you see it decomposed the topic into three subtasks: \"AI in digital art creation,\" \"AI in graphic design,\" and \"AI in photography.\" What is the most likely root cause?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The synthesis agent lacks instructions for identifying coverage gaps in the findings it receives from other agents.",
+          "why": [
+            "Options A, C, and D incorrectly blame downstream agents that are working correctly within their assigned scope."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The coordinator agent's task decomposition is too narrow, resulting in subagent assignments that don't cover all relevant domains of the topic.",
+          "why": [
+            "The coordinator's logs reveal the root cause directly: it decomposed \"creative industries\" into only visual arts subtasks (digital art, graphic design, photography), completely omitting music, writing, and film. The subagents executed their assigned tasks correctly—the problem is what they were assigned."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The web search agent's queries are not comprehensive enough and need to be expanded to cover more creative industry sectors.",
+          "why": [
+            "Options A, C, and D incorrectly blame downstream agents that are working correctly within their assigned scope."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The document analysis agent is filtering out sources related to non-visual creative industries due to overly restrictive relevance criteria.",
+          "why": [
+            "Options A, C, and D incorrectly blame downstream agents that are working correctly within their assigned scope."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ]
+    },
+    {
+      "n": 8,
+      "scenario": 3,
+      "domain": 5,
+      "task": "5.3",
+      "title": "Search subagent timeout",
+      "stem": [
+        "The web search subagent times out while researching a complex topic. You need to design how this failure information flows back to the coordinator agent. Which error propagation approach best enables intelligent recovery?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Return structured error context to the coordinator including the failure type, the attempted query, any partial results, and potential alternative approaches.",
+          "why": [
+            "Structured error context gives the coordinator the information it needs to make intelligent recovery decisions—whether to retry with a modified query, try an alternative approach, or proceed with partial results."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Implement automatic retry logic with exponential backoff within the subagent, returning a generic \"search unavailable\" status only after all retries are exhausted.",
+          "why": [
+            "Option B's generic status hides valuable context from the coordinator, preventing informed decisions."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Catch the timeout within the subagent and return an empty result set marked as successful.",
+          "why": [
+            "Option C suppresses the error by marking failure as success, which prevents any recovery and risks incomplete research outputs."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Propagate the timeout exception directly to a top-level handler that terminates the entire research workflow.",
+          "why": [
+            "Option D terminates the entire workflow unnecessarily when recovery strategies could succeed."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 9,
+      "scenario": 3,
+      "domain": 2,
+      "task": "2.3",
+      "title": "Synthesis round trips for fact checks",
+      "stem": [
+        "During testing, you observe that the synthesis agent frequently needs to verify specific claims while combining findings. Currently, when verification is needed, the synthesis agent returns control to the coordinator, which invokes the web search agent, then re-invokes synthesis with results. This adds 2-3 round trips per task and increases latency by 40%. Your evaluation shows that 85% of these verifications are simple fact-checks (dates, names, statistics) while 15% require deeper investigation. What's the most effective approach to reduce overhead while maintaining system reliability?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Give the synthesis agent a scoped verify_fact tool for simple lookups, while complex verifications continue delegating to the web search agent through the coordinator.",
+          "why": [
+            "Option A applies the principle of least privilege by giving the synthesis agent only what it needs for the 85% common case (simple fact verification) while preserving the existing coordination pattern for complex cases."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Have the synthesis agent accumulate all verification needs and return them as a batch to the coordinator at the end of its pass, which then sends them all to the web search agent at once.",
+          "why": [
+            "Option B's batching approach creates blocking dependencies since synthesis steps may depend on earlier verified facts."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Give the synthesis agent access to all web search tools so it can handle any verification need directly without round-trips through the coordinator.",
+          "why": [
+            "Option C over-provisions the synthesis agent, violating separation of concerns."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Have the web search agent proactively cache extra context around each source during initial research, anticipating what the synthesis agent might need to verify.",
+          "why": [
+            "Option D relies on speculative caching that cannot reliably predict what the synthesis agent will need to verify."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 10,
+      "scenario": 5,
+      "domain": 3,
+      "task": "3.6",
+      "title": "The pipeline job hangs",
+      "stem": [
+        "Your pipeline script runs claude \"Analyze this pull request for security issues\" but the job hangs indefinitely. Logs indicate Claude Code is waiting for interactive input. What's the correct approach to run Claude Code in an automated pipeline?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add the -p flag: claude -p \"Analyze this pull request for security issues\"",
+          "why": [
+            "The -p (or --print) flag is the documented way to run Claude Code in non-interactive mode. It processes the prompt, outputs the result to stdout, and exits without waiting for user input—exactly what CI/CD pipelines require."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Set the environment variable CLAUDE_HEADLESS=true before running the command",
+          "why": [
+            "The other options reference non-existent features (CLAUDE_HEADLESS environment variable, --batch flag) or use Unix workarounds that don't properly address Claude Code's command syntax."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Redirect stdin from /dev/null: claude \"Analyze this pull request for security issues\" < /dev/null",
+          "why": [
+            "The other options reference non-existent features (CLAUDE_HEADLESS environment variable, --batch flag) or use Unix workarounds that don't properly address Claude Code's command syntax."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add the --batch flag: claude --batch \"Analyze this pull request for security issues\"",
+          "why": [
+            "The other options reference non-existent features (CLAUDE_HEADLESS environment variable, --batch flag) or use Unix workarounds that don't properly address Claude Code's command syntax."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 11,
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.5",
+      "title": "Batches API for two workflows",
+      "stem": [
+        "Your team wants to reduce API costs for automated analysis. Currently, real-time Claude calls power two workflows: (1) a blocking pre-merge check that must complete before developers can merge, and (2) a technical debt report generated overnight for review the next morning. Your manager proposes switching both to the Message Batches API for its 50% cost savings. How should you evaluate this proposal?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Use batch processing for the technical debt reports only; keep real-time calls for pre-merge checks.",
+          "why": [
+            "The Message Batches API offers 50% cost savings but has processing times up to 24 hours with no guaranteed latency SLA. This makes it unsuitable for blocking pre-merge checks where developers wait for results, but ideal for overnight batch jobs like technical debt reports."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Switch both workflows to batch processing with status polling to check for completion.",
+          "why": [
+            "Option B is wrong because relying on \"often faster\" completion isn't acceptable for blocking workflows."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Keep real-time calls for both workflows to avoid batch result ordering issues.",
+          "why": [
+            "Option C reflects a misconception—batch results can be correlated using custom_id fields."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Switch both to batch processing with a timeout fallback to real-time if batches take too long.",
+          "why": [
+            "Option D adds unnecessary complexity when the simpler solution is matching each API to its appropriate use case."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    },
+    {
+      "n": 12,
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.6",
+      "title": "Inconsistent 14-file review",
+      "stem": [
+        "A pull request modifies 14 files across the stock tracking module. Your single-pass review analyzing all files together produces inconsistent results: detailed feedback for some files but superficial comments for others, obvious bugs missed, and contradictory feedback—flagging a pattern as problematic in one file while approving identical code elsewhere in the same PR. How should you restructure the review?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Split into focused passes: analyze each file individually for local issues, then run a separate integration-focused pass examining cross-file data flow.",
+          "why": [
+            "Splitting reviews into focused passes directly addresses the root cause: attention dilution when processing many files at once. File-by-file analysis ensures consistent depth, while a separate integration pass catches cross-file issues."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Require developers to split large PRs into smaller submissions of 3-4 files before the automated review runs.",
+          "why": [
+            "Option B shifts burden to developers without improving the system."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Switch to a higher-tier model with a larger context window to give all 14 files adequate attention in one pass.",
+          "why": [
+            "Option C misunderstands that larger context windows don't solve attention quality issues."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Run three independent review passes on the full PR and only flag issues that appear in at least two of the three runs.",
+          "why": [
+            "Option D would actually suppress detection of real bugs by requiring consensus on issues that may only be caught intermittently."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ]
+    }
+  ]
+}

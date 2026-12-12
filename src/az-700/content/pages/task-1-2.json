@@ -1,0 +1,622 @@
+{
+  "serial": "Skill 1.2",
+  "title": "Name resolution",
+  "domain": 1,
+  "modules": [
+    "introduction-to-azure-virtual-networks"
+  ],
+  "objectives": [
+    "1.2.s1",
+    "1.2.s2",
+    "1.2.s3",
+    "1.2.s4",
+    "1.2.s5",
+    "1.2.s6",
+    "1.2.s7"
+  ],
+  "intro": "Almost every connectivity problem in a hybrid design turns out to be a DNS problem first: a private endpoint that resolves to its public address, a spoke that can't see a VM name, an on-premises server that can't find anything in Azure. This page covers what Azure resolves for you by default, how to change a VNet's DNS servers, public zones and delegation, alias records, private zones and their VNet links, and the DNS Private Resolver that joins Azure and on-premises DNS without DNS server VMs.",
+  "flow": {
+    "title": "From a public domain to hybrid private DNS",
+    "problem": "Contoso hosts its web domain at a registrar, runs VMs in a hub and spoke, and keeps Active Directory DNS on-premises. Spoke VMs can't resolve each other by name across VNets, on-premises users get the public IP of a storage account that has a private endpoint, and Azure VMs can't find corp names.",
+    "solution": "Host the public domain in an Azure DNS zone with alias records, give Azure names a private DNS zone linked to the right VNets, and put a DNS Private Resolver in the hub: its inbound endpoint answers on-premises and spoke queries, its outbound endpoint forwards corp names to the domain controllers.",
+    "lanes": [
+      {
+        "label": "Public zone",
+        "steps": [
+          "Create the public DNS zone",
+          "Delegate the zone and a child zone",
+          "Alias the apex to the public IP"
+        ]
+      },
+      {
+        "label": "Private zones",
+        "steps": [
+          "Create the private DNS zones",
+          "Link VNets, registering the spoke"
+        ]
+      },
+      {
+        "label": "Hybrid",
+        "steps": [
+          "Deploy resolver inbound and outbound",
+          "Forward corp names with a ruleset",
+          "Point spoke DNS at the inbound IP"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "h": "How VMs resolve names"
+    },
+    {
+      "p": [
+        "Out of the box, every VNet uses Azure-provided DNS. VMs receive 168.63.129.16 through DHCP, a fixed virtual IP that answers from inside every VNet, and Azure registers each VM's host name under a suffix that ends in internal.cloudapp.net.",
+        "That default has hard limits: names resolve only inside the same VNet (not across peerings), you can't add your own records, and you can't change the suffix. It is fine for a single VNet and wrong for almost anything larger.",
+        "When a VM asks a question, Azure works through a fixed order. If the VNet lists custom DNS servers, the query goes to them and nothing else. Otherwise Azure DNS checks private DNS zones linked to the VNet, then any DNS forwarding ruleset linked to the VNet, and finally resolves the name recursively on the internet."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Option",
+          "Resolves across VNets",
+          "On-premises can query it",
+          "Pick it when"
+        ],
+        [
+          "Azure-provided DNS (168.63.129.16)",
+          "No",
+          "No",
+          "One VNet, host names only, nothing to manage"
+        ],
+        [
+          "Private DNS zones",
+          "Yes, every linked VNet",
+          "Only through a resolver or forwarder",
+          "You need your own names or private endpoint records"
+        ],
+        [
+          "DNS server VMs (AD DS, BIND)",
+          "Yes, if they forward to 168.63.129.16",
+          "Yes",
+          "Domain controllers already live in Azure; you patch and scale them"
+        ],
+        [
+          "DNS Private Resolver",
+          "Yes",
+          "Yes, through the inbound endpoint",
+          "Hybrid resolution with no VMs to run"
+        ]
+      ]
+    },
+    {
+      "h": "DNS settings on a virtual network"
+    },
+    {
+      "p": [
+        "A VNet's DNS servers setting is either Default (Azure-provided) or Custom, with up to 20 server addresses. A NIC can carry its own list, which beats the VNet's list for that VM.",
+        "Custom servers replace Azure DNS completely for those VMs. A DNS server VM must therefore forward everything it does not own to 168.63.129.16, or private DNS zones and private endpoint names stop resolving.",
+        "VMs pick up a changed list only when they renew their DHCP lease: restart them or run ipconfig /renew. Never type DNS servers into the guest OS; Azure can overwrite them when it services the host.",
+        "In hub-and-spoke designs the usual custom value is the IP of a DNS Private Resolver inbound endpoint (or a firewall acting as DNS proxy) in the hub, so every spoke shares one resolution path."
+      ]
+    },
+    {
+      "h": "Public DNS zones and delegation"
+    },
+    {
+      "p": [
+        "A public DNS zone in Azure DNS hosts the records for a domain you own; Azure does not sell domains. Creating the zone gives it SOA and NS records and four Azure name servers (one each in azure-dns.com, .net, .org and .info).",
+        "The zone answers internet queries only after delegation: you replace the name servers at your registrar with the four Azure ones. To hand a subdomain such as eu.contoso.com to another team, create it as a separate zone and add an NS record set for it in the parent; the CLI does this for you with --parent-name.",
+        "A record set is every record with the same name and type, and the TTL belongs to the set. Azure DNS supports A, AAAA, CAA, CNAME, MX, NS, PTR, SOA, SRV and TXT. CNAME can't sit at the zone apex, which is where alias records come in.",
+        "Default limits: 250 public zones per subscription and 10,000 record sets per zone."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Alias target",
+          "Record types",
+          "Why use it"
+        ],
+        [
+          "Standard public IP resource",
+          "A, AAAA",
+          "The record follows the IP; if the IP is deleted the set empties instead of dangling"
+        ],
+        [
+          "Traffic Manager profile",
+          "A, AAAA, CNAME",
+          "Puts the apex (contoso.com) behind Traffic Manager, which a CNAME can't do"
+        ],
+        [
+          "Azure Front Door or CDN endpoint",
+          "A, AAAA, CNAME",
+          "Apex domain for a global web front end"
+        ],
+        [
+          "Another record set in the same zone",
+          "Same type as the target",
+          "Change one set and every alias of it follows"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "# Public zone; Azure assigns four name servers to it",
+        "az network dns zone create -g rg-dns -n contoso.com",
+        "# Hand these four names to the registrar",
+        "az network dns zone show -g rg-dns -n contoso.com \\",
+        "  --query nameServers -o tsv",
+        "# Child zone; --parent-name writes the NS records into the parent",
+        "az network dns zone create -g rg-dns -n eu.contoso.com \\",
+        "  --parent-name contoso.com",
+        "# Apex alias that tracks a Standard public IP resource",
+        "PIP_ID=$(az network public-ip show -g rg-web -n pip-web \\",
+        "  --query id -o tsv)",
+        "az network dns record-set a create -g rg-dns -z contoso.com \\",
+        "  -n \"@\" --target-resource \"$PIP_ID\" --ttl 300",
+        "# Ordinary CNAME below the apex",
+        "az network dns record-set cname set-record -g rg-dns \\",
+        "  -z contoso.com -n www -c contoso-web.z01.azurefd.net"
+      ],
+      "lang": "bash",
+      "file": "public-dns.sh",
+      "summary": "Creates a public zone, delegates a child zone, points the apex at a public IP with an alias record and adds a normal CNAME for www.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 1: the zone is created with its SOA and NS record sets. Internet users still reach the old name servers until the registrar changes."
+        },
+        {
+          "from": 4,
+          "to": 8,
+          "text": "Step 2: read the four Azure name servers to give to the registrar, then create eu.contoso.com; --parent-name adds the matching NS record set in contoso.com so the child is delegated at once."
+        },
+        {
+          "from": 10,
+          "to": 13,
+          "text": "Step 3: \"@\" is the apex. --target-resource makes it an alias, so the A record follows the public IP and empties if the IP is deleted."
+        },
+        {
+          "from": 15,
+          "to": 16,
+          "text": "Below the apex a plain CNAME is allowed; here www points at a Front Door endpoint host name."
+        }
+      ]
+    },
+    {
+      "h": "Private DNS zones and virtual network links"
+    },
+    {
+      "p": [
+        "A private DNS zone is a global resource that answers only for VNets linked to it. A zone can hold your own names (azure.contoso.com) or a privatelink zone that private endpoints write into (privatelink.blob.core.windows.net, privatelink.database.windows.net and so on).",
+        "Linked VNets resolve the zone whether or not they are peered, and in any region. The zone's name may match a public zone you own, which gives split-horizon DNS: Azure VMs get private answers, the internet gets public ones.",
+        "Each link has one switch: auto-registration. With it on, Azure creates an A record for each VM's primary NIC in that VNet and removes it when the VM is deallocated or deleted. It covers VMs only; load balancers and other resources need records you create.",
+        "Limits that the exam likes: 1,000 VNet links per zone, 100 of them with auto-registration, and a VNet can auto-register into only one zone (it can be linked to resolve up to 1,000)."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Link type",
+          "What the VNet gets",
+          "Limit"
+        ],
+        [
+          "Resolution link (registration off)",
+          "Its VMs can query the zone's records",
+          "A VNet can be linked to up to 1,000 zones"
+        ],
+        [
+          "Registration link (auto-registration on)",
+          "Query plus automatic A records for its VMs",
+          "One zone per VNet; up to 100 registration links per zone"
+        ],
+        [
+          "No link",
+          "Nothing, even if the VNet is peered to a linked VNet",
+          "Peering never carries private zone resolution"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "param hubVnetId string",
+        "param spokeVnetId string",
+        "",
+        "resource appZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {",
+        "  name: 'azure.contoso.com'",
+        "  location: 'global'",
+        "  resource spokeReg 'virtualNetworkLinks' = {",
+        "    name: 'link-spoke-app'",
+        "    location: 'global'",
+        "    properties: {",
+        "      virtualNetwork: { id: spokeVnetId }",
+        "      registrationEnabled: true",
+        "    }",
+        "  }",
+        "  resource hubRes 'virtualNetworkLinks' = {",
+        "    name: 'link-hub'",
+        "    location: 'global'",
+        "    properties: {",
+        "      virtualNetwork: { id: hubVnetId }",
+        "      registrationEnabled: false",
+        "    }",
+        "  }",
+        "}",
+        "",
+        "resource blobZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {",
+        "  name: 'privatelink.blob.core.windows.net'",
+        "  location: 'global'",
+        "  resource blobHub 'virtualNetworkLinks' = {",
+        "    name: 'link-hub'",
+        "    location: 'global'",
+        "    properties: {",
+        "      virtualNetwork: { id: hubVnetId }",
+        "      registrationEnabled: false",
+        "    }",
+        "  }",
+        "}"
+      ],
+      "lang": "bicep",
+      "file": "private-dns.bicep",
+      "summary": "Two private zones: one for Contoso's own Azure names with the spoke auto-registering, and the blob privatelink zone, both linked to the hub where the resolver lives.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "The VNet resource IDs come in as parameters, so the zones can sit in a central DNS subscription."
+        },
+        {
+          "from": 4,
+          "to": 6,
+          "text": "Step 4: private zones are global, so location is always 'global' whatever the VNets' regions."
+        },
+        {
+          "from": 7,
+          "to": 12,
+          "text": "Step 5: the spoke's link registers its VMs (registrationEnabled: true). This is the one zone the spoke can auto-register into."
+        },
+        {
+          "from": 15,
+          "to": 20,
+          "text": "The hub link is for resolution only. The resolver's inbound endpoint answers from the hub, so the hub must be linked to every zone that spokes or on-premises will ask about."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "The privatelink zone holds the A records that private endpoints for blob storage create in it."
+        },
+        {
+          "from": 28,
+          "to": 33,
+          "text": "Linked to the hub only: spokes reach it through the inbound endpoint, so they need no link of their own."
+        }
+      ]
+    },
+    {
+      "h": "DNS Private Resolver"
+    },
+    {
+      "p": [
+        "Azure DNS Private Resolver is a managed, zone-redundant service that does what DNS forwarder VMs used to do. It is deployed into one VNet (one resolver per VNet, same region) and has two kinds of endpoint, each in its own dedicated subnet delegated to Microsoft.Network/dnsResolvers, sized /28 to /24.",
+        "The inbound endpoint gets a private IP (static or dynamic) that answers queries with Azure DNS from the resolver's VNet, so it sees every private zone linked to that VNet. On-premises DNS servers conditionally forward to it, and spokes can use it as their custom DNS server.",
+        "The outbound endpoint sends queries out of Azure. It does nothing alone: a DNS forwarding ruleset, attached to the outbound endpoint and linked to VNets in the same region, says which domains go to which target servers. The longest matching domain wins.",
+        "Never link a ruleset to the resolver's own VNet if a rule targets that resolver's inbound endpoint: the queries loop. And 168.63.129.16 can't be a rule target."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Component",
+          "Direction",
+          "Key facts"
+        ],
+        [
+          "Inbound endpoint",
+          "Into Azure (on-premises or spokes ask Azure)",
+          "Private IP in a dedicated /28+ subnet; up to 5 per resolver; 10,000 queries per second each"
+        ],
+        [
+          "Outbound endpoint",
+          "Out of Azure (Azure asks on-premises or another DNS)",
+          "Dedicated /28+ subnet, no IP to target; up to 5 per resolver"
+        ],
+        [
+          "Forwarding ruleset",
+          "Decides what the outbound endpoint forwards",
+          "Up to 1,000 rules; linked to up to 500 VNets in the same region; up to 2 outbound endpoints"
+        ],
+        [
+          "Forwarding rule",
+          "One domain to its target servers",
+          "Dot-terminated domain (corp.contoso.local.), up to 6 target IP:port pairs"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "$rg  = 'rg-dns'",
+        "$loc = 'westeurope'",
+        "$hub = Get-AzVirtualNetwork -Name vnet-hub -ResourceGroupName rg-net",
+        "$inSnet  = \"$($hub.Id)/subnets/snet-dns-in\"",
+        "$outSnet = \"$($hub.Id)/subnets/snet-dns-out\"",
+        "New-AzDnsResolver -Name dnspr-hub -ResourceGroupName $rg `",
+        "  -Location $loc -VirtualNetworkId $hub.Id",
+        "$ipcfg = New-AzDnsResolverIPConfigurationObject `",
+        "  -PrivateIPAllocationMethod Static -PrivateIPAddress 10.10.3.4 `",
+        "  -SubnetId $inSnet",
+        "New-AzDnsResolverInboundEndpoint -DnsResolverName dnspr-hub `",
+        "  -Name in-hub -ResourceGroupName $rg -Location $loc `",
+        "  -IpConfiguration $ipcfg",
+        "$out = New-AzDnsResolverOutboundEndpoint `",
+        "  -DnsResolverName dnspr-hub -Name out-hub `",
+        "  -ResourceGroupName $rg -Location $loc -SubnetId $outSnet",
+        "# Ruleset: corp.contoso.local goes to the on-premises DCs",
+        "New-AzDnsForwardingRuleset -Name rs-hub -ResourceGroupName $rg `",
+        "  -Location $loc -DnsResolverOutboundEndpoint @{ id = $out.Id }",
+        "$dc1 = New-AzDnsResolverTargetDnsServerObject `",
+        "  -IPAddress 10.0.0.10 -Port 53",
+        "New-AzDnsForwardingRulesetForwardingRule -ResourceGroupName $rg `",
+        "  -DnsForwardingRulesetName rs-hub -Name corp `",
+        "  -DomainName 'corp.contoso.local.' -ForwardingRuleState Enabled `",
+        "  -TargetDnsServer $dc1",
+        "New-AzDnsForwardingRulesetVirtualNetworkLink `",
+        "  -ResourceGroupName $rg -DnsForwardingRulesetName rs-hub `",
+        "  -VirtualNetworkLinkName link-hub -VirtualNetworkId $hub.Id",
+        "# Spokes send every query to the inbound endpoint",
+        "$spoke = Get-AzVirtualNetwork -Name vnet-spoke-app `",
+        "  -ResourceGroupName rg-net",
+        "if (-not $spoke.DhcpOptions) {",
+        "  $spoke.DhcpOptions = New-Object `",
+        "    Microsoft.Azure.Commands.Network.Models.PSDhcpOptions",
+        "}",
+        "$spoke.DhcpOptions.DnsServers = @('10.10.3.4')",
+        "$spoke | Set-AzVirtualNetwork"
+      ],
+      "lang": "powershell",
+      "file": "resolver.ps1",
+      "summary": "Deploys a DNS Private Resolver in the hub with a static inbound IP and an outbound endpoint, forwards corp.contoso.local to on-premises, and makes the spoke use the inbound endpoint as its DNS server.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 5,
+          "text": "Variables for the hub VNet and its two resolver subnets: 10.10.3.0/28 for inbound and 10.10.3.16/28 for outbound, both delegated to Microsoft.Network/dnsResolvers."
+        },
+        {
+          "from": 6,
+          "to": 16,
+          "text": "Step 6: the resolver binds to one VNet. The inbound endpoint gets static IP 10.10.3.4, the address on-premises forwarders and spokes will use; the outbound endpoint needs only its subnet."
+        },
+        {
+          "from": 18,
+          "to": 28,
+          "text": "Step 7: the ruleset hangs off the outbound endpoint. The rule's domain ends with a dot, the target is the domain controller, and linking the ruleset to the hub applies it to every query the hub's Azure DNS handles, including those arriving at the inbound endpoint."
+        },
+        {
+          "from": 30,
+          "to": 37,
+          "text": "Step 8: the spoke's custom DNS server becomes the inbound endpoint. A VNet that has never had custom DNS has no DhcpOptions object yet, so create one first. VMs see the change after a restart or DHCP renew."
+        }
+      ]
+    },
+    {
+      "h": "Hybrid resolution end to end"
+    },
+    {
+      "p": [
+        "On-premises to Azure: on the on-premises DNS servers, add conditional forwarders that send Azure names to the inbound endpoint IP. For private endpoints, forward the public service zone (blob.core.windows.net, database.windows.net), not the privatelink name, because clients ask for the public name and Azure DNS follows the CNAME into privatelink for them.",
+        "Azure to on-premises: a ruleset rule sends corp.contoso.local. to the domain controllers through the outbound endpoint. Any VNet linked to the ruleset, or any VNet whose DNS server is the inbound endpoint of a VNet linked to the ruleset, now resolves corp names.",
+        "Both directions need a network path: VPN or ExpressRoute private peering to the resolver's VNet, and NSGs or firewalls that allow UDP and TCP 53."
+      ]
+    },
+    {
+      "h": "Exam traps"
+    },
+    {
+      "p": [
+        "Peering does not share private DNS zones or Azure-provided names; each VNet needs its own link or a path to a resolver whose VNet is linked.",
+        "A VNet can auto-register into only one private zone. A second registration link fails; make it a resolution link.",
+        "On-premises servers can't send queries to 168.63.129.16. They need a DNS Private Resolver inbound endpoint (or a forwarder VM) inside a VNet.",
+        "Inbound endpoint = queries come into Azure. Outbound endpoint plus ruleset = Azure sends queries out. Mixing them up is the most common wrong answer.",
+        "CNAME can't live at the zone apex; use an alias record to a public IP, Traffic Manager or Front Door."
+      ]
+    },
+    {
+      "mcq": {
+        "title": "On-premises resolving a private endpoint",
+        "setup": [
+          "Storage account stcontoso has a blob private endpoint in the hub. The privatelink.blob.core.windows.net zone is linked to the hub, and Azure VMs resolve the private IP.",
+          "On-premises servers, connected over ExpressRoute, still get the public IP. The hub already has a DNS Private Resolver with an inbound endpoint at 10.10.3.4."
+        ],
+        "stem": "What should you configure so that on-premises servers get the private IP?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Auto-registration on the hub's link to the privatelink zone",
+            "why": "Auto-registration adds VM records; the endpoint record is already there and on-premises never asks Azure."
+          },
+          {
+            "letter": "B",
+            "text": "The on-premises DNS servers as the hub VNet's DNS servers",
+            "why": "That changes how Azure VMs resolve, not where on-premises servers send their queries."
+          },
+          {
+            "letter": "C",
+            "text": "An on-premises forwarder for blob.core.windows.net to 10.10.3.4",
+            "why": "The inbound endpoint resolves with the hub's linked zones, so on-premises clients follow the CNAME to the private IP."
+          },
+          {
+            "letter": "D",
+            "text": "A ruleset rule for blob.core.windows.net on the outbound endpoint",
+            "why": "Outbound rules send Azure queries out of Azure; they do nothing for queries starting on-premises."
+          }
+        ],
+        "answers": [
+          "C"
+        ],
+        "why": [
+          "On-premises to Azure: conditional forwarder for the public service zone to the resolver's inbound endpoint."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "A second registration link fails",
+        "setup": [
+          "vnet-app is linked to the private zone apps.contoso.com with auto-registration on. An engineer now links vnet-app to data.contoso.com, also with auto-registration on, and the deployment fails."
+        ],
+        "stem": "Why does the second link fail?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A virtual network can auto-register into only one private zone",
+            "why": "Correct: the second link must be a resolution link, or the first one must lose registration."
+          },
+          {
+            "letter": "B",
+            "text": "Auto-registration works only when the VNets are peered",
+            "why": "Private zone links need no peering; linked VNets resolve the zone wherever they are."
+          },
+          {
+            "letter": "C",
+            "text": "A private zone accepts only one link with registration on",
+            "why": "A zone takes up to 100 registration links; the limit is per VNet, not per zone."
+          },
+          {
+            "letter": "D",
+            "text": "Auto-registration needs a resolver inside the linked VNet",
+            "why": "Registration is done by Azure's DHCP service; no resolver is involved."
+          }
+        ],
+        "answers": [
+          "A"
+        ],
+        "why": [
+          "One registration zone per VNet; up to 1,000 resolution links per VNet and 100 registration links per zone."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "What an apex alias can point to",
+        "setup": [
+          "Contoso hosts contoso.com in Azure DNS and wants the bare domain, with no www, to reach its application. The record must update itself if the target's address changes."
+        ],
+        "stem": "Which two targets can an alias record set at the apex of contoso.com point to? (Select 2.)",
+        "select": 2,
+        "options": [
+          {
+            "letter": "A",
+            "text": "The private frontend IP of an internal load balancer",
+            "why": "Alias records target public resources; an internal frontend has no public address to publish."
+          },
+          {
+            "letter": "B",
+            "text": "A Standard SKU public IP resource used by the web tier",
+            "why": "An A alias tracks the public IP resource and empties if the IP is deleted."
+          },
+          {
+            "letter": "C",
+            "text": "A CNAME record set for the App Service host name",
+            "why": "A CNAME can't exist at the apex at all, alias or not."
+          },
+          {
+            "letter": "D",
+            "text": "The network interface of a storage private endpoint",
+            "why": "Private endpoint addresses belong in a private DNS zone, not in the public zone."
+          },
+          {
+            "letter": "E",
+            "text": "A Traffic Manager profile with external endpoints",
+            "why": "Alias records let the apex use Traffic Manager, which a CNAME can't do."
+          }
+        ],
+        "answers": [
+          "B",
+          "E"
+        ],
+        "why": [
+          "Alias targets: Standard public IP, Traffic Manager profile, Front Door or CDN endpoint, another record set in the zone."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Azure VMs resolving on-premises names",
+        "setup": [
+          "Spoke VMs use Azure-provided DNS. They must resolve corp.fabrikam.local, hosted only on on-premises DNS at 10.0.0.10 and reached over a VPN through the hub.",
+          "The hub has a DNS Private Resolver with an outbound endpoint and a forwarding ruleset in the same region as the spokes."
+        ],
+        "stem": "What should you configure so the spoke VMs resolve corp.fabrikam.local?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A private zone named corp.fabrikam.local linked to the spokes",
+            "why": "An empty private zone with that name answers NXDOMAIN and hides the on-premises records."
+          },
+          {
+            "letter": "B",
+            "text": "On-premises forwarding of corp.fabrikam.local to the inbound IP",
+            "why": "That sends on-premises queries into Azure, the opposite direction to the one needed."
+          },
+          {
+            "letter": "C",
+            "text": "Peering from each spoke to the VNet that holds the resolver",
+            "why": "Peering carries traffic, not DNS behaviour; the spokes still ask Azure DNS without any rule."
+          },
+          {
+            "letter": "D",
+            "text": "A ruleset rule for corp.fabrikam.local. and links to the spokes",
+            "why": "Linked VNets use the ruleset, which forwards that domain through the outbound endpoint to 10.0.0.10."
+          }
+        ],
+        "answers": [
+          "D"
+        ],
+        "why": [
+          "Azure to on-premises: forwarding rule on a ruleset attached to the outbound endpoint, linked to the VNets that need it."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "New DNS servers not picked up",
+        "setup": [
+          "An administrator sets the custom DNS server of vnet-spoke-app to 10.10.3.4, the resolver's inbound endpoint. An hour later the running VMs still send queries to 168.63.129.16."
+        ],
+        "stem": "What must happen before the VMs use the new DNS server?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Change the inbound endpoint to a dynamic IP and redeploy it",
+            "why": "Static or dynamic makes no difference to how VMs learn their DNS server."
+          },
+          {
+            "letter": "B",
+            "text": "Restart each VM or renew its DHCP lease inside the guest OS",
+            "why": "DNS servers arrive through DHCP, so VMs see the new list only after a renew or restart."
+          },
+          {
+            "letter": "C",
+            "text": "Add a route to 10.10.3.4 in the spoke subnets' route table",
+            "why": "Peering already routes to the hub; routing was never the problem here."
+          },
+          {
+            "letter": "D",
+            "text": "Link vnet-spoke-app to the hub's DNS forwarding ruleset",
+            "why": "A ruleset link adds forwarding rules; it does not change the DNS server the VMs use."
+          }
+        ],
+        "answers": [
+          "B"
+        ],
+        "why": [
+          "VNet DNS server changes reach VMs through DHCP: restart or renew the lease."
+        ]
+      }
+    }
+  ]
+}

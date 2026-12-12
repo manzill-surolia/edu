@@ -1,0 +1,2308 @@
+{
+  "slug": "scenario-6",
+  "blocks": [
+    {
+      "hash": "03a1c1a71ffb",
+      "first_line": "# claims_schema.json",
+      "summary": "A rigid extraction schema: every field is required, dates must be ISO, and there is no way to express uncertainty. The exam point is that when sources vary, required non-nullable fields push the model to fabricate values or fail. This design succeeded only 77% of the time.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The root of a JSON Schema object. Used as a tool input_schema, it defines the shape Claude must return."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "properties lists every field to extract, with its type."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "claimId, the identifier that anchors every claim record."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "String only, so a missing identifier has no valid null representation."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "A short description that doesn't say where the ID appears or what to do when it's absent."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "One date field has to serve as both the raw source text and the normalized value."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "String only, so a missing date can't be null and the model has to output something."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "format date demands ISO YYYY-MM-DD, so 'Jan 15' or an ambiguous 03/04 must be guessed. JSON itself doesn't allow # comments."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Gives no normalization rules for the many date formats real claims use."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "claimAmount is a required number, so 'TBD' or a range can't be represented."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Number only, not nullable: a missing amount forces either a fabricated value or a schema failure."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Assumes USD, so foreign-currency claims lose their original currency."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "policyNumber is a bare string with no description at all, which gives the model no guidance."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "All four fields are required, so any document missing one fails validation or gets an invented value."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "A generic instruction with no rules for varied formats, ambiguity or missing data."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Contradicts the schema: the fields are required and not nullable, so 'mark it null' can't be obeyed."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "'Focus on accuracy' is vague. Explicit criteria and examples change behavior, and exhortations don't."
+        }
+      ]
+    },
+    {
+      "hash": "7eb5b6f5864c",
+      "first_line": "# claims_schema.json (UPDATED)",
+      "summary": "A flexible schema that keeps the raw source date, adds a normalized date with an explicit confidence enum, and requires only the truly essential field, plus a prompt with concrete normalization rules. The exam point is to capture raw values, allow nulls, and give the model an honest way to express uncertainty.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The same JSON Schema object root, now designed around source variability."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Field definitions follow. Note that dates are split into raw and normalized values."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "claimId remains the one field every claim must have."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A string identifier that anchors tracking and routing for each claim."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Says the ID must come from the document, which discourages generated identifiers."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "claimDateRaw keeps the date exactly as written, so nothing is lost before normalization."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Typed string only. The 'nullable' comment below needs type ['string', 'null'], as the step 1 code uses."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Asks for verbatim capture in any format, which gives reviewers the original evidence."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "A separate normalized field, so a guess never overwrites the raw value."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Typed string only, yet the prompt says to set it to null when ambiguous. The type should allow null."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "format date requests ISO 8601 YYYY-MM-DD for downstream systems."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Ties ambiguity handling to dateConfidence instead of forcing a guess."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "dateConfidence records how sure the model is about the normalized date."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Stored as a string chosen from a fixed list of values."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "The enum limits output to three values that downstream routing can branch on reliably."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Scopes the confidence to the date normalization, not to the whole claim."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "claimAmount stays numeric so downstream code can calculate with it."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Typed number only. To allow the null the description mentions, the type must include null."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Explicitly allows null when no amount is stated, which discourages invented values."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "currencyCode keeps the original currency instead of silently assuming USD."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "A string type, so a quoted 'null' in the description risks being emitted as the literal text."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Ambiguous instruction. Make the type nullable and say to use a real null for USD amounts."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "policyNumber stays a simple string field, still without a description."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Only claimId is required. Any other field may be absent rather than fabricated."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "additionalProperties false rejects undeclared fields, which keeps the output predictable."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Sets the context: documents arrive in varied formats, so normalization is expected."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Rule for written-out dates: normalize them, but mark the confidence probable."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "With a day above 12, a US numeric date is unambiguous, so 'certain' is justified."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Day 15 can't be a month, so this date is unambiguous too. Real ambiguity is a date like 03/04/2024."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Ambiguous or conflicting dates get null and 'unclear', which routes them to a human instead of a guess."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Raw capture is unconditional: whenever a date appears, claimDateRaw is filled."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Normalize only when parsing is confident. Otherwise leave the normalized field empty."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "An explicit anti-fabrication rule: an unclear source yields null, not a plausible-looking date."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Reserves 'unclear' for truly ambiguous sources, so the confidence signal stays meaningful."
+        }
+      ]
+    },
+    {
+      "hash": "029ba1b1b51d",
+      "first_line": "// step-1-extract.js (Extraction handler)",
+      "summary": "A Node.js pipeline. It extracts with a forced tool whose input_schema is the nullable claim schema and routes by dateConfidence. The exam point is that tool use with a JSON schema yields structured output, and confidence fields decide between auto-processing and human review.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Loads the Anthropic JavaScript SDK with a CommonJS require."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Creates the client. The API key comes from ANTHROPIC_API_KEY."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Defines the JSON Schema that becomes the tool's input_schema."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The extracted claim is a single JSON object."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Step 1: Field definitions. Nullable fields use type arrays, and dateConfidence is an enum."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "claimId is a non-null string, the one guaranteed field."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "A type array that includes null lets the model return null when no date appears."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The normalized date may be null when parsing isn't confident."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The enum limits confidence to three values the validator can switch on."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "The amount may be null instead of invented when the document doesn't state it."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Currency is nullable: null means the amount was stated in USD or not given."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The policy number is optional and nullable."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Only claimId is required, matching the flexible schema."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "An async function that sends one document and returns the extracted claim object."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Calls the Messages API and waits for the complete response."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Forcing a specific tool works on claude-opus-4-8. Opus and Sonnet 5.5 reject a forced tool_choice."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "The output cap. A tool call cut off here ends with stop_reason max_tokens and incomplete input."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Declares the available tools, here a single extraction tool."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "The tool name, which tool_choice refers to below."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "A short description of the tool's purpose for the model."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "The schema becomes the tool's arguments. Adding strict: true would also guarantee the output matches the schema."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Step 2: Forces Claude to call extract_claim, so a tool_use block comes back instead of free text."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "The messages array, with a single user turn."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "The document is sent in the user role."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "A template literal places the full document text after a short instruction."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Finds the tool_use block instead of assuming content[0], which is the robust pattern."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "The tool input object is the structured claim, so there's no JSON string to parse."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Step 3: The post-extraction validation step routes each claim: certain is auto-approved, unclear goes to human review."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Collects validation issues for the final result."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Checks the one field that is required."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Records a missing claimId, but the early returns below ignore issues, so the problem gets lost."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "A certain date sends the claim straight to automatic processing."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Returns valid without consulting issues, so a claim with no claimId could still be auto-approved."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "An unclear date has to go to a human instead of being guessed."
+        },
+        {
+          "from": 59,
+          "to": 63,
+          "text": "Returns a human-review action with a note naming the field that needs attention, at low confidence."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "A probable date proceeds, flagged as medium confidence."
+        },
+        {
+          "from": 69,
+          "to": 73,
+          "text": "Returns proceed-with-caution, so downstream steps can add spot checks or sampling."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Fallback when confidence is missing: validity depends only on the recorded issues."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Exports both functions for the pipeline and its tests."
+        }
+      ]
+    },
+    {
+      "hash": "23e5b3e3c468",
+      "first_line": "# .claude/rules/extraction.md",
+      "summary": "A path-scoped rule file with the team's extraction standards: capture the raw value, add confidence fields, allow nulls, state normalization rules and never fabricate, plus a date example. The exam point is that a .claude/rules/ file with paths frontmatter loads only when Claude works on matching files.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "paths limits this rule to matching files. It targets .ts files, although these examples are .js."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "States when these standards apply: whenever an extraction prompt is written."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Keep the source text first, so normalization can never destroy the evidence."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "A fixed confidence enum gives downstream code a value it can branch on."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Nullable fields remove the pressure to invent a value the source lacks."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Concrete normalization rules in the prompt beat a bare instruction to normalize."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Null plus \"unclear\" is the honest answer when the source is ambiguous."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "US numeric dates are treated as certain. 01/15/24 is unambiguous only because 15 can't be a month."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Marks EU dates probable, but 15/01/24 is unambiguous too. 03/04/24 is the truly ambiguous case."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "A written-out month is easy to parse. Marking it probable is a conservative policy choice, not a parsing limit."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Conflicting dates in one document are the clearest case for 'unclear' and human review."
+        }
+      ]
+    },
+    {
+      "hash": "72eef20ad91e",
+      "first_line": "totalRevenue: 5000000",
+      "summary": "Scenario setup: an extraction that passes schema validation but is internally inconsistent. The exam point is that schema checks only catch shape errors. Semantic validation has to check business rules such as sums.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Extracted revenue matches the source and is a valid number."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Extracted expenses are also correct and schema-valid."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Net income is wrong: 5,000,000 minus 3,000,000 is 2,000,000, yet the value still passes type checks."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Schema validation checks types and required fields. Semantic validation checks relationships, and this failure needs a retry with specific feedback."
+        }
+      ]
+    },
+    {
+      "hash": "c3e4bfc97fc7",
+      "first_line": "{",
+      "summary": "An extraction that includes a check field computed by the model, next to the extracted values. The exam point is that asking for a calculated total alongside the stated value exposes inconsistencies that code can detect.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Revenue as extracted from the document."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Expenses as extracted from the document."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Net income as stated, or as misread. This is the value under test."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The model's own revenue minus expenses. A mismatch with netIncome flags an error for validation or retry."
+        }
+      ]
+    },
+    {
+      "hash": "31a00a616b80",
+      "first_line": "# extraction_pipeline.py",
+      "summary": "A validation-retry loop. It extracts with a forced tool, checks that net income equals revenue minus expenses, re-prompts with the specific discrepancy on failure, and escalates to human review when retries run out. The exam point is that retries help when the feedback is specific and the information exists in the source.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "json is imported for serializing results. The loop itself works with dicts taken from the tool input."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Imports the Anthropic Python SDK client."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Creates the client, which reads ANTHROPIC_API_KEY from the environment."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The schema used as the extraction tool's input_schema."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The tool input is a single JSON object."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Field definitions for the financial figures."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Revenue may be null when the document doesn't state it."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Expenses are nullable too, so figures are never invented."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Net income as stated in the document, the value under test."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "A cross-check computed by the model. Comparing it with netIncome reveals reading errors."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "A self-reported confidence enum. It helps routing, but should be calibrated before you trust it."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Free-form flags let the model note anomalies such as unclear or conflicting figures."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "All three figures are required but may be null: required means the key is present, not that it has a value."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "A semantic validator that checks business rules a schema can't express."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "The goal is internal consistency, not just correct types."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Returns a tuple, so the caller gets a verdict and a specific message to use as retry feedback."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "errors is never used. The function returns at the first failed check instead."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Reads revenue from the tool's input dict."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Reads expenses from the tool's input dict."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Reads the stated net income to be checked."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Any missing figure makes the cross-check impossible."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Fails here. Missing data usually needs human review, because a retry can't create information that isn't there."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Step 4: Recomputes net income in code instead of trusting the model's calculatedTotal."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "The absolute difference between stated and computed net income."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Allows 1% for rounding. For a net loss, calculated is negative, so the tolerance needs abs(calculated)."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "Builds a detailed error message. Specific feedback is what makes a retry effective."
+        },
+        {
+          "from": 43,
+          "to": 46,
+          "text": "Shows expected and extracted net income and the gap, telling the model exactly what to re-check."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Returns failure together with the detailed message for the retry prompt."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Consistent figures pass, with no error message."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "The retry wrapper. Because of the check further down, max_retries actually caps total attempts at two."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Extraction runs inside a validate-and-retry loop."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Specific error feedback is the key. A generic 'try again' rarely fixes an extraction error."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "The message history grows across attempts, so the model sees its previous output."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "An attempt counter for the loop and the escalation check."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "The loop condition allows three passes, but the attempt >= max_retries check exits after the second."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Increments first, so the first pass counts as attempt 1."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "The first attempt uses the standard extraction prompt."
+        },
+        {
+          "from": 66,
+          "to": 68,
+          "text": "Includes the document and asks the model to compute calculatedTotal as a self-check."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Later attempts use a correction prompt instead."
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "text": "Step 5: Feeds back the exact validation error and the document inside a tool_result for the failed call, so the model corrects that extraction."
+        },
+        {
+          "from": 84,
+          "to": 86,
+          "text": "Adds the user turn: the prompt on the first attempt, the is_error tool_result on retries."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Step 6: Calls the Messages API with the whole accumulated conversation, so a retry sees the failed extraction and its error."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "claude-opus-4-8 supports the forced tool_choice this call depends on."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "An output cap that leaves enough room for a small JSON object."
+        },
+        {
+          "from": 93,
+          "to": 96,
+          "text": "Declares one extraction tool whose input_schema is the financial schema."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "Forces extract_financial_data, so the reply contains a tool_use block unless max_tokens cuts it off."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Sends the full history, including earlier attempts and their outputs."
+        },
+        {
+          "from": 100,
+          "to": 102,
+          "text": "The system prompt defines a specialist role focused on accurate extraction."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Asks the model to cross-check calculated fields against the document."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Prefers null to guessing, which fits the nullable schema types."
+        },
+        {
+          "from": 109,
+          "to": 111,
+          "text": "Finds the first tool_use block, or None, instead of assuming content[0]."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Guards against a reply without a tool call, for example a refusal or a reply cut off by max_tokens."
+        },
+        {
+          "from": 115,
+          "to": 118,
+          "text": "Returns an error status with the attempt number instead of crashing."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "The tool input is the extraction as a Python dict, already parsed."
+        },
+        {
+          "from": 124,
+          "to": 124,
+          "text": "Runs the semantic validator on the extracted figures."
+        },
+        {
+          "from": 126,
+          "to": 126,
+          "text": "A valid result ends the loop immediately."
+        },
+        {
+          "from": 127,
+          "to": 131,
+          "text": "Returns success with the data and the number of retries needed, which helps track retry rates."
+        },
+        {
+          "from": 135,
+          "to": 135,
+          "text": "Stops after max_retries attempts. Persistent failure suggests ambiguity that retrying won't fix."
+        },
+        {
+          "from": 136,
+          "to": 141,
+          "text": "Returns the last extraction and its error, with an explicit route_to_human_review action."
+        },
+        {
+          "from": 145,
+          "to": 146,
+          "text": "Saves the error and the failed call's id, so the next attempt can answer that tool_use."
+        },
+        {
+          "from": 149,
+          "to": 151,
+          "text": "Adds the full assistant turn with the failed tool call; the next attempt's user turn answers it with an is_error tool_result."
+        },
+        {
+          "from": 154,
+          "to": 157,
+          "text": "A fallback return that is unreachable here, because the loop always returns once attempt reaches max_retries."
+        }
+      ]
+    },
+    {
+      "hash": "8480c3b0a8f4",
+      "first_line": "# Usage",
+      "summary": "Running the retry pipeline, and the CLAUDE.md guidance that encodes when to retry and when to escalate. The exam point is to retry format, reading and consistency errors when the information is in the source, and to escalate when it is absent or ambiguous, or when retries are exhausted.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "A sample document held in a triple-quoted string."
+        },
+        {
+          "from": 3,
+          "to": 6,
+          "text": "A consistent summary: $5M revenue minus $3M expenses equals the $2M net income, so validation should pass on the first try."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Runs the extraction with the default retry limit."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Branches on the status field the pipeline returns."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Reports success and which attempt produced it, which is useful for tracking retry rates."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Prints the extracted figures as formatted JSON."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Validation failed after the retries, so the claim needs a human."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Reports how many attempts were made before giving up."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Shows the specific validation error to the reviewer."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Shows the route_to_human_review action the pipeline set."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "A prose label introducing the project CLAUDE.md that teaches Claude Code these retry rules."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Retrying pays off when the answer is in the source and the feedback can point to it."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Format errors can be fixed by re-extracting with explicit format feedback."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "A misread number can be corrected when the error names the wrong value."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Sum or cross-field failures give concrete, checkable feedback for a retry."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Retrying helps only when the information is actually in the source."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "The escalation criteria: cases a retry can't fix."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Retrying can't produce missing information. It only encourages fabrication."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Ambiguous sources need human judgment, not repeated attempts."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "A retry cap prevents endless loops and runaway cost."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Low confidence on critical fields should go to review, ideally using calibrated thresholds."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "The template opens by naming the previous error explicitly."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "A placeholder for the validator's exact message, such as expected versus extracted net income."
+        }
+      ]
+    },
+    {
+      "hash": "a67513aa4ae9",
+      "first_line": "[RELEVANT SOURCE TEXT]",
+      "summary": "The rest of the error-feedback template: quote the source excerpt around the error. The exam point is that pointing the model at the exact source location makes a retry targeted instead of a blind re-extraction.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "A placeholder for the document excerpt near the error, so the model re-reads the right part of the source."
+        }
+      ]
+    },
+    {
+      "hash": "a913975fd733",
+      "first_line": "# confidence_calibration.py",
+      "summary": "Calibrating model-reported confidence against human-labeled samples for each claim type. The exam point is that self-reported confidence is often too high. Validate it on a labeled set, split by type, before using it to auto-process.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "dataclass gives a concise container for each labeled validation sample."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The List type hint for the collection of samples."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "numpy supplies the mean and percentile used for the confidence statistics."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "scikit-learn's calibration_curve compares predicted probabilities with observed outcomes, bin by bin."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "json prints the calibration report in a readable form."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The decorator generates __init__ and repr for the sample class."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "One labeled sample: the model's output paired with the human-verified truth."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Ground truth makes calibration possible. Without labels, confidence can't be checked."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The claim identifier, so each sample can be traced."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "The source document text that the extraction came from."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The model's extraction, including its self-reported confidence for each field."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The human-verified values the extraction is scored against."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Claim type allows a per-type analysis, since accuracy differs from one type to another."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Scores one field of one sample against the ground truth."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "A field-level correctness check, the basic unit of accuracy."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Reads the model's value for the field."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Reads the verified true value for the field."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "A null truth means the field was genuinely absent from the source."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Correct only if the model also returned null. Any value would be fabricated."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "The model returned nothing for a field that does exist."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Counts as wrong, because the extraction missed a field."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Numeric fields are compared with a tolerance."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Accepts values within 2% of the truth. A zero or negative true value would break this tolerance."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Non-numeric fields such as names must match exactly."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Builds calibration statistics separately for each claim type."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Per-type curves show where confidence and accuracy diverge."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "The output: per-type accuracy, confidence and a recommended threshold."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Results are keyed by claim type, one summary per type."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Finds the distinct claim types in the labeled set."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Step 7: Loops by type. Per-type evaluation avoids an overall average that hides weak types."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Selects the samples of the current type."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Each sample's average confidence goes here."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Each sample's measured accuracy goes here."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Scores each labeled sample of this type."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Reads the model's per-field confidences from its extraction."
+        },
+        {
+          "from": 54,
+          "to": 55,
+          "text": "Averages the field confidences, defaulting to 0.5 when the model gave none."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Stores the sample's confidence for the calibration curve."
+        },
+        {
+          "from": 59,
+          "to": 63,
+          "text": "Counts correctly extracted fields by scoring each one against the ground truth."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Only fields that carry a reported confidence are scored."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Field-level accuracy for this sample, or zero when there were no fields."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Stores the measured accuracy for the calibration curve."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Computes the calibration curve: observed frequency against predicted confidence in each bin."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Turns accuracy into a yes-or-no outcome: a sample counts as correct only above 90% field accuracy."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "The predicted probabilities are the model's average confidences."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Five bins. Small per-type sample sets make each bin noisy, so plenty of labeled data matters."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Stores this type's calibration summary under its type name."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "The sample count shows how much evidence backs the numbers."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "The mean measured accuracy for this type."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "The mean self-reported confidence for this type."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "The calibration gap: how far stated confidence is from actual accuracy."
+        },
+        {
+          "from": 82,
+          "to": 83,
+          "text": "A heuristic threshold at the 75th percentile of confidence. A real threshold should be chosen against target accuracy on labeled data."
+        },
+        {
+          "from": 84,
+          "to": 86,
+          "text": "Keeps the curve points for plotting and later review."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Returns the calibration results for every type."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Labeled examples. The comment below implies 50 to 100 per type for meaningful calibration."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Constructs one labeled vehicle sample for the calibration set."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "The sample ID, used to trace results."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "The document text, elided in this example."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "The model's extraction for this document."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "The claim amount the model extracted from the document."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "The vehicle make the model extracted from the document."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "The per-field confidence list that calibration reads."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "The model's stated confidence for claimAmount."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "The model's stated confidence for vehicleMake."
+        },
+        {
+          "from": 105,
+          "to": 107,
+          "text": "The human-verified truth. Here both fields match the extraction."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "Labels the sample's type so results can be split by type."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Runs calibration across all the labeled samples."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Prints a header for the calibration report."
+        },
+        {
+          "from": 117,
+          "to": 117,
+          "text": "Prints the per-type results. The sample output below shows vehicle claims are overconfident."
+        }
+      ]
+    },
+    {
+      "hash": "aa413521f78a",
+      "first_line": "# extraction_prompt_with_fewshot.py",
+      "summary": "Few-shot examples for vehicle claims, one clean and one ambiguous, placed before each extraction, then routing by the calibrated thresholds. The exam point is that examples returning null for a range or a missing date teach restraint better than instructions alone.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Step 8: Vehicle few-shot examples, written as alternating user and assistant turns."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A sample user turn that shows the kind of input to expect."
+        },
+        {
+          "from": 6,
+          "to": 10,
+          "text": "A clean, complete vehicle claim as the first demonstration."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "A sample assistant turn showing the desired output."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The content is a Python dict, but the API requires a string or content blocks, so serialize it with json.dumps."
+        },
+        {
+          "from": 15,
+          "to": 20,
+          "text": "A clean extraction with normalized fields. The loss date is converted to ISO format."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "High per-field confidences, which fit because every value is explicit in the source."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "The second demonstration: an ambiguous document."
+        },
+        {
+          "from": 30,
+          "to": 34,
+          "text": "A range amount and an unclear loss date, exactly the cases where models tend to fabricate."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "An assistant turn that demonstrates restraint."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Again a dict, which must be serialized to a string before it is sent."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "A range isn't a single value, so the example returns null instead of picking a number."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "Clearly stated fields are still extracted normally."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "The missing date stays null instead of being invented."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Per-field confidences show what calibrated uncertainty should look like."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Low confidence for the ambiguous range amount."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "High confidence for the explicitly stated make."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Very low confidence for the missing date."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Flags explain why the fields are null, which helps reviewers."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Builds the message list for a new extraction."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "The few-shot examples come before the real request."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "A shallow copy prevents appending to the shared example list."
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "text": "Appends the real document as the final user turn, after the examples."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Returns the messages for a messages.create call."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "extract_vehicle_claim isn't defined here. It presumably calls the API with build_extraction_messages."
+        },
+        {
+          "from": 67,
+          "to": 68,
+          "text": "Averages the per-field confidences from the extraction."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Step 9: Auto-process only at or above the calibrated 0.96 threshold."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "High-confidence claims skip human review entirely, which is where cost savings come from."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "The middle confidence band gets a routine review."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "A routine human review action for the middle band."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Everything below 0.80 confidence falls through to here."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "A detailed human review for the least reliable extractions."
+        }
+      ]
+    },
+    {
+      "hash": "d4a25b129e33",
+      "first_line": "# .claude/rules/vehicle-claims.md",
+      "summary": "The path-scoped rule content for vehicle claims: which few-shot examples to include, calibrated thresholds, and field-level confidence. The exam point is that few-shot examples should cover ambiguous and missing cases, and thresholds come from calibration, not intuition.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "paths loads this rule only when Claude works on matching vehicle extraction Python files."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Records why the rule exists: sampling found vehicle claims to be the weak claim type."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Three or four examples is the usual sweet spot: enough variety without bloating the prompt."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "A clean case anchors the expected output format."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Examples with missing fields teach the model to return null instead of fabricating."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Range examples stop the model from collapsing '8k to 12k' into a made-up single number."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Thresholds come from calibration against labeled data, split by type."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Auto-process only at very high calibrated confidence."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Mid-band claims get standard review. Note the small gap between 0.95 and 0.96."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Low-confidence claims get a detailed review."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Field-level confidence pinpoints which values need checking."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Amounts are often ranges or estimates."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Loss dates are often missing from the paperwork."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Model names have variants that are easy to misread."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "An overall average can hide one badly wrong critical field, so split by type and field."
+        }
+      ]
+    },
+    {
+      "hash": "0c21885b031b",
+      "first_line": "# batch_processing_handler.py",
+      "summary": "Overnight extraction with the Message Batches API: one request per claim with a custom_id, polling until processing ends, separating successes from errors, and resubmitting failures. The exam point is that batches cost 50% less but can take up to 24 hours. Use them only for work that can wait, and match results by custom_id.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "json for serializing results and logging them."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "time for the polling interval and the local wait timeout."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The Anthropic Python SDK. Batch methods live under client.messages.batches."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "datetime timestamps each submission for tracking and auditing."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "hashlib builds a short hash suffix for each custom_id."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Creates the client, which reads ANTHROPIC_API_KEY from the environment."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The entry point, which chooses synchronous or batch processing by urgency."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Submits a set of claims for extraction."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Urgent work needs synchronous calls, because batches have no latency guarantee."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Step 10: Urgent claims use the standard Messages API for immediate results. process_synchronous isn't shown."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Step 11: Everything else goes to the cheaper, asynchronous Message Batches API."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Builds and submits one Message Batch."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Batches cost 50% of standard prices, which suits bulk work that can wait."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Submission returns a batch ID immediately, and results are fetched later."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Collects one request object per claim for the batch."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Iterates over the claims. idx is never used."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "custom_id ties each result to its claim, since results can arrive in any order. It allows 1 to 64 letters, digits, hyphens or underscores."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "A batch request pairs a custom_id with ordinary Messages API params."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Unique per request and used to match results."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "params holds exactly what a messages.create call would take."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "The model is set per request, inside params."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "The output cap for each request."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "The conversation for this request, in normal Messages API format."
+        },
+        {
+          "from": 40,
+          "to": 41,
+          "text": "A user turn that carries the claim's document text."
+        },
+        {
+          "from": 44,
+          "to": 47,
+          "text": "The same tool definition as synchronous extraction. The schema is elided with a placeholder."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Forces the extraction tool, so each result contains a tool_use block."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Adds the request to the batch."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Submits the whole batch in one call to client.messages.batches.create."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Wrong: batches.create takes only requests. The model belongs inside each request's params, as above."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "The list of request objects. One batch holds up to 100,000 requests or 256 MB."
+        },
+        {
+          "from": 61,
+          "to": 65,
+          "text": "Returns the batch ID for polling, plus metadata about the submission."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Polls until the batch ends or a local timeout passes."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Waits for the batch to finish processing."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Results are re-keyed by claim ID for routing."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "The start time for the local wait limit."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Waits up to an hour. Most batches finish sooner, but they can run for up to 24 hours."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Retrieves the batch object to check its processing_status."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "'ended' means processing finished. Individual requests may still have errored or expired."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Fetches and sorts the per-request results."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Covers in_progress and canceling. A failed request doesn't fail the batch: it shows up as an errored, canceled or expired result after the batch ends."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "request_counts.processing reports how many requests are still running."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Waits 30 seconds between polls to avoid unnecessary requests."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "A local timeout. The batch keeps running and can be polled again later."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Processes the results of a batch that has ended."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Handles every per-request result in the batch."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Separates outcomes by claim for downstream routing."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "A map of per-claim results, keyed by claim ID."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Failed claims, collected here so they can be retried."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "Streams results with client.messages.batches.results. Their order isn't guaranteed."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "custom_id identifies which claim this result belongs to."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Splitting on underscores to get the claim ID breaks if a claim ID itself contains an underscore."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "A result's type is succeeded, errored, canceled or expired."
+        },
+        {
+          "from": 103,
+          "to": 105,
+          "text": "Finds the tool_use block in the successful message."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Records success only when a tool call is present."
+        },
+        {
+          "from": 109,
+          "to": 112,
+          "text": "Stores the tool input as the extracted data, keyed by claim ID."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Any other result type: errored, canceled or expired."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Errored results carry an error object; canceled and expired ones carry only their type, which stands in as the error."
+        },
+        {
+          "from": 117,
+          "to": 118,
+          "text": "Records the failed claim so it can be retried."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Records the error object, or the result type for canceled and expired requests."
+        },
+        {
+          "from": 121,
+          "to": 123,
+          "text": "Marks the claim failed, storing the error as a string."
+        },
+        {
+          "from": 126,
+          "to": 129,
+          "text": "Summary counts: how many were processed and how many succeeded."
+        },
+        {
+          "from": 130,
+          "to": 132,
+          "text": "The failure count, the full results, and the list of retry candidates for recovery."
+        },
+        {
+          "from": 135,
+          "to": 135,
+          "text": "Step 12: The recovery step resubmits only the failed claims (found through custom_id), adjusted by error type."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Retries with changes instead of resubmitting blindly."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Example: oversized documents are split before the retry."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Gets the failed claims from the results summary."
+        },
+        {
+          "from": 143,
+          "to": 144,
+          "text": "There's nothing to retry when every claim succeeded."
+        },
+        {
+          "from": 146,
+          "to": 146,
+          "text": "The claims to include in the retry batch."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Goes through each failure in turn."
+        },
+        {
+          "from": 149,
+          "to": 149,
+          "text": "The claim ID of the failed request."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "Looks up the original claim so its request can be rebuilt."
+        },
+        {
+          "from": 152,
+          "to": 153,
+          "text": "Skips failures that can't be matched to an original claim."
+        },
+        {
+          "from": 155,
+          "to": 155,
+          "text": "The error as text, so the substring checks below work."
+        },
+        {
+          "from": 158,
+          "to": 158,
+          "text": "A prompt that is too long fails as invalid_request_error with 'prompt is too long'; those documents are chunked."
+        },
+        {
+          "from": 160,
+          "to": 160,
+          "text": "Takes the original document text so it can be split."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "Splits the document into chunks of about 12,000 characters or fewer."
+        },
+        {
+          "from": 163,
+          "to": 163,
+          "text": "Each chunk becomes its own retry request."
+        },
+        {
+          "from": 164,
+          "to": 168,
+          "text": "Chunk requests carry a derived ID and the original claim ID. The underscore in the derived ID breaks the custom_id split above."
+        },
+        {
+          "from": 171,
+          "to": 171,
+          "text": "Invalid requests aren't retried blindly. They need a fix first."
+        },
+        {
+          "from": 173,
+          "to": 173,
+          "text": "Logs for manual investigation instead of auto-retrying a malformed request."
+        },
+        {
+          "from": 175,
+          "to": 175,
+          "text": "Treats every remaining error as transient."
+        },
+        {
+          "from": 177,
+          "to": 177,
+          "text": "Transient failures, such as api_error or expiry, are safe to resubmit unchanged."
+        },
+        {
+          "from": 180,
+          "to": 180,
+          "text": "Reports how many claims are being retried."
+        },
+        {
+          "from": 181,
+          "to": 181,
+          "text": "Resubmits the failures as a new batch. Check that retry_claims isn't empty first."
+        },
+        {
+          "from": 183,
+          "to": 186,
+          "text": "Returns the new batch ID, so the retry batch can be polled too."
+        },
+        {
+          "from": 189,
+          "to": 189,
+          "text": "Splits long text on paragraph boundaries."
+        },
+        {
+          "from": 190,
+          "to": 190,
+          "text": "Chunks oversized documents for a retry."
+        },
+        {
+          "from": 191,
+          "to": 191,
+          "text": "The list of finished chunks to return."
+        },
+        {
+          "from": 192,
+          "to": 192,
+          "text": "The chunk currently being built from paragraphs."
+        },
+        {
+          "from": 194,
+          "to": 194,
+          "text": "Goes through the paragraphs, keeping each one intact."
+        },
+        {
+          "from": 195,
+          "to": 195,
+          "text": "Starts a new chunk if adding this paragraph would exceed the limit."
+        },
+        {
+          "from": 196,
+          "to": 197,
+          "text": "Saves the current chunk if it has any content."
+        },
+        {
+          "from": 198,
+          "to": 198,
+          "text": "Starts the next chunk. A single paragraph longer than the limit still becomes an oversized chunk."
+        },
+        {
+          "from": 199,
+          "to": 200,
+          "text": "Otherwise appends the paragraph to the current chunk."
+        },
+        {
+          "from": 202,
+          "to": 203,
+          "text": "Keeps the last, partly filled chunk."
+        },
+        {
+          "from": 205,
+          "to": 205,
+          "text": "Returns the list of chunks, each sent as its own request."
+        },
+        {
+          "from": 208,
+          "to": 208,
+          "text": "The top-level workflow that ties submission, polling and recovery together."
+        },
+        {
+          "from": 210,
+          "to": 210,
+          "text": "Runs the batch workflow end to end."
+        },
+        {
+          "from": 213,
+          "to": 213,
+          "text": "Logs how many claims are being processed."
+        },
+        {
+          "from": 216,
+          "to": 216,
+          "text": "Submits all the claims as one batch."
+        },
+        {
+          "from": 217,
+          "to": 217,
+          "text": "Keeps the batch ID for polling."
+        },
+        {
+          "from": 218,
+          "to": 218,
+          "text": "Logs the batch ID so the job can be traced."
+        },
+        {
+          "from": 221,
+          "to": 221,
+          "text": "Blocks while polling. That's fine for an overnight job, not for user-facing work."
+        },
+        {
+          "from": 222,
+          "to": 224,
+          "text": "A timeout result has no counts, so it is returned for a later poll instead of being printed."
+        },
+        {
+          "from": 225,
+          "to": 225,
+          "text": "Reports success counts once the batch has ended."
+        },
+        {
+          "from": 228,
+          "to": 228,
+          "text": "Retries only when some claims failed."
+        },
+        {
+          "from": 229,
+          "to": 229,
+          "text": "Resubmits the failures with error-specific handling."
+        },
+        {
+          "from": 230,
+          "to": 230,
+          "text": "Logs the retry submission and its new batch ID."
+        },
+        {
+          "from": 232,
+          "to": 232,
+          "text": "Returns the first batch's results. Retry results must be polled and merged separately."
+        }
+      ]
+    },
+    {
+      "hash": "b0c1b41f6374",
+      "first_line": "# Batch Processing Configuration",
+      "summary": "CLAUDE.md guidance on when the Message Batches API fits and how to recover from failures. The exam point is that batches suit work that can wait, such as overnight reports, and not blocking workflows such as pre-merge checks.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Batches fit when nobody is waiting. Results arrive within 24 hours, usually much sooner."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Overnight reporting can wait for batch results and benefits from the 50% discount."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Weekly audits are a classic batch workload."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Bulk extraction is a fit when next-day results are acceptable."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Batches have no latency guarantee, so anything a person waits on should use synchronous calls."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Pre-merge checks block developers, so they need fast synchronous calls."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Real-time customer service needs an immediate response."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Same-day work before human review can miss its deadline if a batch runs long."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The table header mapping error types to causes and recovery actions."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Over-long input returns invalid_request_error with 'prompt is too long'. Chunking the document fixes it."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Any other invalid request is a bug in the request itself. Retrying it unchanged would fail again."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Expired requests and transient api_error results can be resubmitted unchanged."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "The API's actual error type is rate_limit_error. Batches manage their own throughput, so a per-request rate error is unusual."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Introduces the step-by-step recovery workflow for a batch run."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "custom_id is the only reliable way to map results back to claims."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Poll processing_status periodically until it reads ended."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Split results by type: succeeded versus errored, canceled or expired."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "The error type decides which recovery path to take."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Oversized documents are chunked before they are resubmitted."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Failures go out again as a new batch."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "The custom_id mapping merges original and retry results correctly."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "The goal: every claim ends up succeeded, retried, or flagged for investigation."
+        }
+      ]
+    }
+  ]
+}

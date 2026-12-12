@@ -1,0 +1,1452 @@
+{
+  "slug": "scenario-4",
+  "blocks": [
+    {
+      "hash": "4a93e82a8cb1",
+      "first_line": "# ~/.mcp/tools_config.py",
+      "summary": "BEFORE: three search tools with one-line descriptions and bare schemas. Because the descriptions overlap and give no boundaries, the model cannot tell which tool fits a query, which is the root cause of tool misrouting.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The tool list the model chooses from; each entry's name, description and input_schema are all it sees."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "search_codebase: the name alone overlaps with the other two search tools."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Vague: \"symbols\" is undefined and nothing says how it differs from grep_files or find_references."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Bare schema: query has no description, no required list and no format guidance."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "grep_files: another search tool whose purpose overlaps with the first."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Describes the mechanism, not when to prefer it over the symbol-aware tools."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "pattern has no description, so the model cannot tell whether regex is supported."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "find_references: overlaps with search_codebase and states no boundary."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "\"Finds references\" versus \"searches for symbols\" is ambiguous, so usage queries get misrouted."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Another bare schema; minimal descriptions are the main cause of tool misselection."
+        }
+      ]
+    },
+    {
+      "hash": "9ff6c9693666",
+      "first_line": "# ~/.mcp/tools_config.py",
+      "summary": "AFTER: the same three tools with structured descriptions (purpose, input, output, examples, boundaries, and explicit \"do not use for\" redirects). Descriptions are the primary lever for reliable tool selection; note the import-query examples still conflict between two tools.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 2: Claude picks from this list by comparing descriptions. Only the descriptions changed from BEFORE; the tools and schemas are the same."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The name is unchanged; the whole fix lives in the description."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Multi-line description organized into labelled sections the model can scan."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The opening line claims a query type: symbol-based lookups of definitions and declarations."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "PURPOSE states the single job in one line, separating it from sibling tools."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "INPUT gives exact identifier examples, showing the model what to pass."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "OUTPUT tells the model what comes back, so it can plan the next step."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "EXAMPLES map natural-language requests to the correct call."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "A definition lookup mapped to a concrete call with its argument."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Import lookup sent here conflicts with line 65, which sends imports to find_references; overlapping examples reintroduce ambiguity."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "BOUNDARIES state what the tool does not cover."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Declarations only, not every occurrence: the key distinction from find_references."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Case sensitivity tells the model to pass exact identifiers."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Positions the tool for learning the structure of unfamiliar code."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Explicit negative guidance with redirects to the right sibling tool."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Usage queries are redirected to find_references."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Content pattern matching is redirected to grep_files."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Strings and comments are redirected to grep_files."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Schema unchanged; describing query and marking it required would tighten the contract further."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "grep_files, now clearly positioned as the text-search tool."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Structured description for the content-search tool."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Claims content-based queries over any text pattern."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Covers comments, strings and values, which symbol-aware tools ignore."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "INPUT accepts regex or literal text, with examples."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "OUTPUT promises every match with line numbers and surrounding context."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "EXAMPLES map requests to grep calls."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "TODO markers exist only in comments, so text search is the right tool."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "A regex example; the doubled backslash is a Python string escape that yields \\s."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "A literal string match across all files."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "BOUNDARIES describe the trade-offs of text matching."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Returns every occurrence, including comments and strings."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Regex is supported, so special characters must be escaped."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Warns about false positives so the model knows results need filtering."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Negative guidance redirecting to the other tools."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Declaration lookups are redirected to search_codebase, which returns only definitions."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Usage tracking is redirected to find_references, which skips comments and strings."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Schema unchanged; documenting regex flavor in a property description would help further."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "find_references, now clearly the usage-tracking tool."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Structured description for the usage tool."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Claims usage-based queries for already-defined symbols."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "PURPOSE: every place a symbol is referenced or called."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "INPUT is an exact symbol name, like search_codebase."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "OUTPUT shows each usage with context."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "EXAMPLES map usage questions to calls."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Step 3: The motivating query, now routed to find_references instead of grep_files."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Finding every call site of a function."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Import tracking here contradicts line 14; the two descriptions should agree on which tool owns imports."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "BOUNDARIES describe how this tool differs from text search."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Ignores comments and strings, unlike grep_files."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Semantic awareness of imports, calls and instantiation."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "States why to prefer it over grep for usage questions."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Negative guidance redirecting to the other tools."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Definition lookups are redirected to search_codebase, completing the three-way split."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Comment and text searches go to grep_files."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Schema unchanged; only the description changed."
+        }
+      ]
+    },
+    {
+      "hash": "7db199afdc40",
+      "first_line": "~/.claude/",
+      "summary": "User-level ~/.claude layout mapped to the C-C-E-R lens. Key facts: MCP tool descriptions come from the server via tools/list (.mcp.json only registers servers), and session transcripts are what --resume restores.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "User-level directory: personal configuration that applies to every project and is not shared through the repo."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Maps the files above onto the Config, Conversation, Extensibility, Runtime lens."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Correct: the server supplies tool descriptions through tools/list; .mcp.json only tells Claude Code how to start or reach it."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Conversation: context accumulates across tool calls within the session."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Extensibility: custom commands reuse tools; they are Markdown files such as commands/explore.md."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Runtime: per-session JSONL transcripts let claude --resume restore earlier tool calls and context."
+        }
+      ]
+    },
+    {
+      "hash": "b15f3b92095c",
+      "first_line": "# .claude/CLAUDE.md (Before)",
+      "summary": "Contrasts one monolithic CLAUDE.md holding frontend, API and database test conventions with path-scoped files in .claude/rules whose paths frontmatter loads each only for matching files. Path scoping replaces guessing with deterministic, file-based selection.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "BEFORE: frontend conventions in the root CLAUDE.md load into every session, whatever file is being tested."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A library rule mixed in with every other area's rules."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "A good principle, but always loaded even for API or database work."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Inline examples add more always-loaded tokens."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Fence opening an embedded JSX example."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Test named after user-visible behavior, not after implementation details."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Renders the component with a handler prop."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Simulates a click on the element found by accessible role."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Asserts that the handler was called."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "API section lives in the same file; its heading formatting was lost in pasting."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "API conventions are also loaded for every task."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Tooling choice for API tests, loaded even when Claude is doing frontend work."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Contract-focused principle for HTTP endpoints, mixed into the same always-loaded file."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Label for an example that follows."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Example collapsed onto one line; it still costs context on every task."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Database section, also in the same always-loaded file."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "ORM model conventions loaded for every task."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "In-memory SQLite for fast, isolated tests."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "What to test in ORM models."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Label for an example that follows."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Another collapsed example adding always-loaded tokens."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "The core problem: Claude must infer which conventions apply, and ambiguous requests get the wrong set."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Labelled yaml, but this is a Markdown rule file whose frontmatter is YAML."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Step 4: paths frontmatter holds globs; the rule loads only when Claude works with files matching them."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Behavior-focused principle, now loaded only for frontend test files."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Render real components and assert on what users see."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Avoid coupling tests to internal state or props."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Fenced JSX example inside the rule file."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Imports the Testing Library helpers for rendering, querying and firing events."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Imports the component under test from its sibling module."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "describe groups related tests for one component."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Test named after what the user sees, which keeps it resilient to refactors."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Renders the component with a name prop."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Asserts visible text with a case-insensitive regex; toBeInTheDocument requires jest-dom."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Test for the click interaction, again described in user terms."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "jest.fn creates a mock handler to observe calls."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Renders the component with the mock handler."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Uses fireEvent, contradicting rule 2 below; examples in a rule file should follow its own rules."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Asserts exactly one call, catching accidental double-firing of the handler."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Rules section listing the frontend conventions Claude must follow."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Role queries mirror how users and assistive tech find elements."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "userEvent simulates full interaction sequences; the example above should use it too."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Accessibility checks are part of frontend quality."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Module-level jest.mock isolates components from network calls."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Bans snapshot tests, which assert on implementation details."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Second rule file, with the same yaml mislabel."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Globs scope this rule to API, route and middleware test files."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Contract principle: status codes, formats and headers."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Mocks the database to test route logic in isolation."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Requires error and edge-case coverage, not just the happy path."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "Fenced JavaScript example showing the API test structure."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "supertest drives HTTP requests against the app."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "Imports the Express app under test."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "describe groups all tests for the GET /users endpoint."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Success-path test checking both status and response shape."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "Issues a GET request to the route."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Asserts the 200 status code, part of the HTTP contract."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Asserts the body is an array."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Asserts item shape; this fails on an empty list, so seed data is needed."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Error-path test confirming bad input is rejected cleanly."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "Sends a non-numeric limit parameter to trigger validation."
+        },
+        {
+          "from": 110,
+          "to": 110,
+          "text": "Expects a 400 for bad input."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Expects an error property in the body."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Verifies the route delegates to the service."
+        },
+        {
+          "from": 115,
+          "to": 115,
+          "text": "Calls the endpoint so the service interaction can be checked."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "UserService is never imported or mocked here, so this assertion fails without jest.mock."
+        },
+        {
+          "from": 120,
+          "to": 120,
+          "text": "Rules section listing the API testing conventions."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Mock external dependencies before each test."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "Cover both success and error status codes."
+        },
+        {
+          "from": 124,
+          "to": 124,
+          "text": "Verify response structure, not just status."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "Realistic data catches more bugs than hardcoded IDs."
+        },
+        {
+          "from": 126,
+          "to": 126,
+          "text": "Clearing mocks between tests stops call counts leaking from one test into another."
+        },
+        {
+          "from": 128,
+          "to": 128,
+          "text": "Third rule file, scoped to database tests."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Globs scope this rule to model and db test files."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Lists the model behaviors worth testing: hooks, validations and associations."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "In-memory SQLite keeps tests isolated and fast."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Tests the ORM layer, not the database server."
+        },
+        {
+          "from": 142,
+          "to": 142,
+          "text": "Fenced JavaScript example showing the model test structure."
+        },
+        {
+          "from": 143,
+          "to": 143,
+          "text": "Imports the User and Post models under test."
+        },
+        {
+          "from": 145,
+          "to": 145,
+          "text": "Groups tests for the User model."
+        },
+        {
+          "from": 146,
+          "to": 146,
+          "text": "beforeEach runs setup before every test for a clean state."
+        },
+        {
+          "from": 147,
+          "to": 147,
+          "text": "sync with force true drops and recreates tables; sequelize itself is never imported in this snippet."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "Validation test for a required field."
+        },
+        {
+          "from": 151,
+          "to": 152,
+          "text": "Creating a user without email must reject with the validation message."
+        },
+        {
+          "from": 155,
+          "to": 155,
+          "text": "Hook test: passwords must be hashed before saving."
+        },
+        {
+          "from": 156,
+          "to": 158,
+          "text": "Creates a user with a plaintext password."
+        },
+        {
+          "from": 160,
+          "to": 160,
+          "text": "Stored password must differ from the plaintext."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "Length check is a rough proxy for a hash."
+        },
+        {
+          "from": 164,
+          "to": 164,
+          "text": "Association test confirming the hasMany relationship works."
+        },
+        {
+          "from": 165,
+          "to": 165,
+          "text": "Creates the parent user that will own the post."
+        },
+        {
+          "from": 166,
+          "to": 166,
+          "text": "Creates a post linked by foreign key."
+        },
+        {
+          "from": 167,
+          "to": 167,
+          "text": "getPosts is the accessor that hasMany generates."
+        },
+        {
+          "from": 168,
+          "to": 168,
+          "text": "Asserts exactly one associated post comes back through the association."
+        },
+        {
+          "from": 172,
+          "to": 172,
+          "text": "Rules section listing the database testing conventions."
+        },
+        {
+          "from": 174,
+          "to": 174,
+          "text": "Sequelize storage set to :memory: keeps the database in RAM."
+        },
+        {
+          "from": 175,
+          "to": 175,
+          "text": "Resetting before each test prevents cross-test leakage."
+        },
+        {
+          "from": 176,
+          "to": 176,
+          "text": "Test required fields and format checks."
+        },
+        {
+          "from": 177,
+          "to": 177,
+          "text": "Test lifecycle hooks such as beforeCreate."
+        },
+        {
+          "from": 178,
+          "to": 178,
+          "text": "Test associations such as hasMany and belongsTo."
+        },
+        {
+          "from": 179,
+          "to": 179,
+          "text": "Keeps tests on ORM behavior, not database internals."
+        },
+        {
+          "from": 181,
+          "to": 181,
+          "text": "Heading for the outcome of path scoping."
+        },
+        {
+          "from": 183,
+          "to": 183,
+          "text": "Steps 5-6: Work on Button.test.tsx matches the frontend globs, so only that rule is added; CLAUDE.md and rules without paths still load as usual."
+        },
+        {
+          "from": 184,
+          "to": 184,
+          "text": "Editing an API test pulls in only the API rule."
+        },
+        {
+          "from": 185,
+          "to": 185,
+          "text": "Editing a model test pulls in only the database rule."
+        },
+        {
+          "from": 187,
+          "to": 187,
+          "text": "Conventions are chosen by file path, not inferred, and unrelated rules no longer consume context."
+        }
+      ]
+    },
+    {
+      "hash": "e43bfaaac18c",
+      "first_line": "project/",
+      "summary": "Project layout after the refactor: test conventions moved out of CLAUDE.md into three path-scoped files in .claude/rules, each loaded only when Claude works with files matching its globs.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root; test conventions now live in .claude/rules instead of the root CLAUDE.md."
+        }
+      ]
+    },
+    {
+      "hash": "fe8dd3a07dea",
+      "first_line": "stop_reason == \"tool_use\": Model requested tools; execute them and continue",
+      "summary": "The agentic loop contract: stop_reason, not response text, tells you whether to run tools and continue or to return the answer.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "tool_use: run each requested tool, send the tool_result blocks back, and call the model again."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "end_turn: the model is done; other values such as max_tokens, pause_turn and refusal need their own handling."
+        }
+      ]
+    },
+    {
+      "hash": "603d6c8e089e",
+      "first_line": "# agent/explorer.py (Before)",
+      "summary": "BEFORE: a loop that stops on an arbitrary iteration cap, on the word \"summary\", or when no tools are called, and never checks stop_reason. These are the anti-patterns the exam targets.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Explorer function whose loop control contains several anti-patterns."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring flags this as the buggy version."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Starts the conversation with the user's question."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Counter used by the arbitrary cap."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A fixed cap as the primary stop cuts complex explorations off mid-task."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Loop condition driven by a count instead of by stop_reason."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Increments the counter each round, moving toward the arbitrary cap."
+        },
+        {
+          "from": 12,
+          "to": 17,
+          "text": "Messages API call with system prompt, tools and history; this part is fine."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Bug 1: treats \"summary\" in any text block as completion; wording is unreliable and can appear mid-task."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Prints a guess; the exit depends on wording, not on the API's signal."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Returns early on a wording match and drops any pending tool calls."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Collects results for this round's tool calls."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Iterates the response's content blocks looking for tool requests."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Selects tool_use blocks; text blocks need no execution."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Executes the requested tool with the model-supplied input."
+        },
+        {
+          "from": 36,
+          "to": 39,
+          "text": "Correct tool_result shape: tool_use_id links each result to its request."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Bug 3: no tool calls is taken as done, ignoring stop_reason; a max_tokens cutoff looks identical."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Returns possibly incomplete text as the final answer."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Appends the assistant turn so the tool_use blocks stay in history."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Sends tool results back as the next user message."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Hitting the cap is only printed; the caller is never told the answer is incomplete."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Returns the last response as if it were finished."
+        }
+      ]
+    },
+    {
+      "hash": "9e73ff2edd6c",
+      "first_line": "# agent/explorer.py (After)",
+      "summary": "AFTER: a loop driven entirely by stop_reason. It returns on end_turn, runs every tool on tool_use, appends assistant and tool results, and normalizes verbose tool output to protect the context window.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Same signature as before; only the loop control changes."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring marks this as the corrected version."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Starts the conversation with the user's question."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "stop_reason ends the loop; a generous safety cap is still sensible as a backstop, just not as the stop signal."
+        },
+        {
+          "from": 8,
+          "to": 10,
+          "text": "Messages API call with model and output token limit."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "System prompt sets the explorer role."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Guidance for tracing a code flow step by step."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Begin at the entry point so the trace follows real control flow."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Read the entry point before branching out."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Follow imports through helper functions to trace the full path."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Look for database calls and external integrations."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Synthesize only once the picture is complete."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Encourages persistence; termination still comes from end_turn, not from this wording."
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "text": "Step 7: Tools and the full history are sent on every call."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Step 11: Fix 1, end_turn is the reliable signal that the model has finished."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Step 12: Returns the text of the final answer."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Step 8: tool_use means the model wants tools run before it continues."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Collects every result for this round."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Step 9: Iterates all blocks, because one response can request several tools."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Selects tool_use blocks; any text blocks need no execution."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Executes the requested tool with the model's arguments."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Trims the output before it enters the context."
+        },
+        {
+          "from": 42,
+          "to": 45,
+          "text": "tool_result blocks keyed by tool_use_id, with JSON string content."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Appends the assistant turn including its tool_use blocks, so results can be paired with them."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Step 10: Returns all tool results together in a single user message; the loop then calls Claude again."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Any other stop_reason ends up here."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Raising is safe but blunt; max_tokens, pause_turn and refusal deserve explicit handling, such as resending on pause_turn."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Helper that trims verbose tool output."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Docstring stating that verbose outputs are trimmed before reaching the model."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Reason: verbose output bloats context and buries relevant details."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "read_file branch for long file contents."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Splits the file content into lines so head and tail can be kept."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Trims only files longer than 60 lines."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Keeps head and tail with a marker, so the model knows content was cut."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Rejoins the trimmed lines and replaces the original content."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "grep_files branch, where long match lists are the bloat risk."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Keeps the first 20 matches; telling the model results were capped would help."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Returns the trimmed result, which is what gets serialized into the tool_result."
+        }
+      ]
+    },
+    {
+      "hash": "439e69821680",
+      "first_line": "Line 26-28: ✓ Terminates when stop_reason == \"end_turn\"",
+      "summary": "Checklist of what makes the corrected loop work, with line numbers into the AFTER listing: stop_reason drives continuation and termination, all tool calls are answered, and output is trimmed.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Ending on end_turn lets the model, not a heuristic, decide when it is done."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Continuing on tool_use keeps the loop going while the model still needs information."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Every tool_use block needs a matching tool_result in the next message, or the API rejects the request."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Appending both the assistant turn and the tool results preserves the context for the next step."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "No cap as the primary stop; a high safety limit is still prudent against runaway loops."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Normalizing tool output keeps long explorations within the context window."
+        }
+      ]
+    },
+    {
+      "hash": "674856eabac1",
+      "first_line": "# test_explorer.py",
+      "summary": "Unit tests for loop control: mock the client to return tool_use, tool_use, end_turn and assert three calls, plus a normalization test. The third test only exercises its own inline code, so it proves little.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Verifies that the loop stops when the model returns end_turn."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring describing the behavior under test."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Patches the client where agent.explorer uses it, so explore_codebase calls the mock."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "side_effect returns responses in order; MessageResponse is a stand-in for the SDK's Message type."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Runs the real loop against the mocked client."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Exactly three calls proves the loop continued on tool_use and stopped on end_turn."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Verifies that verbose tool output gets trimmed."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Docstring describing the behavior under test."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Builds a 1000-line file to trigger trimming."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "Calls the normalizer directly with a read_file result."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "A loose bound; asserting the exact 61 lines would be a stricter test."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Intends to verify that the loop continues on tool_use."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Docstring describing the intended behavior: keep looping on tool_use."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Patches the same client again for this test."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "Always returns tool_use; ToolUseBlock here lacks the id that a tool_result must reference."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Builds a starting history by hand."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Calls the client directly, so the test exercises its own code, not explore_codebase."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Collects results by hand instead of running the real loop."
+        },
+        {
+          "from": 42,
+          "to": 43,
+          "text": "Iterates blocks and selects tool_use ones."
+        },
+        {
+          "from": 44,
+          "to": 48,
+          "text": "Wraps each result in a tool_result block keyed by the tool_use id, the shape the API expects."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Appends the assistant turn by hand."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Appends the tool results by hand."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Tautological: it checks the test's own appends, not the loop's behavior."
+        }
+      ]
+    },
+    {
+      "hash": "cd7d239f6e80",
+      "first_line": "project/",
+      "summary": "Project layout for the explorer agent mapped to C-C-E-R: CLAUDE.md and rules configure tool usage, the messages list carries conversation, tools.py extends capability, and explorer.py runs a stop_reason-driven loop.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root for the codebase explorer agent."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Maps the layout onto the C-C-E-R lens."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Config: the system prompt and CLAUDE.md say when to use each tool and where its limits are."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Conversation: the messages list carries assistant turns and tool results into each next call."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Extensibility: tools.py defines capabilities; the model chooses among them by reasoning."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Runtime: explorer.py runs the loop, and stop_reason decides when it ends."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,951 @@
+{
+ "slug": "task-4-1",
+ "blocks": [
+  {
+   "hash": "5aaab86ff64a",
+   "first_line": "# File: scripts/code_review.py",
+   "summary": "BEFORE: a code review prompt built from vague, subjective criteria and a request to be conservative. Exam takeaway: words like best practices or high confidence do not reduce false positives; explicit categories of what to report and what to skip do.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Step 1: The review prompt the CI script sends to Claude with each diff, held in a Python string."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Generic goal with no definition of quality or correctness, leaving the model to invent its own standard."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Introduces a checklist whose items are all subjective categories."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Step 3: Well-written and best practices are undefined and context-dependent, so the model reports style nitpicks as findings, 55% of all findings in the review data."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "No bugs or logic errors gives no examples or boundaries, so each run interprets it differently."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Security issues without naming which kinds lets the model flag mere mentions of risk."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Proper error handling is undefined; the model may demand try/except everywhere, producing noisy findings."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Comment clarity is pure style; including it invites exactly the low-value nitpicks that erode developer trust."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Asking for conservatism or high confidence does not fix false positives; the model still lacks a shared definition of what counts."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Step 2: Issues that matter is undefined, so Claude decides what matters, which is the root of the inconsistency."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Diagnosis: subjective terms make the model invent its own category hierarchy; the fix is explicit report and skip categories with examples."
+    }
+   ]
+  },
+  {
+   "hash": "0c57ed392779",
+   "first_line": "# File: scripts/code_review.py",
+   "summary": "AFTER: the review prompt lists exactly which categories to report and which to skip, each with a code example, plus severity guidance and an output format, and is sent as the system prompt. Exam takeaway: explicit inclusion and exclusion criteria with concrete examples are the primary lever for precision.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Opens the fixed prompt string; it will be passed as the system parameter so the criteria frame every review."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Opens with a hard scope: report only the categories listed, so anything outside them is out of bounds."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Step 5: The REPORT section lists the categories worth posting to the PR; explicit inclusion criteria replace subjective judgment."
+    },
+    {
+     "from": 7,
+     "to": 8,
+     "text": "Category 1 is defined by concrete failure types (dead paths, off-by-one, uninitialized variables, races) rather than a vague bugs label."
+    },
+    {
+     "from": 9,
+     "to": 12,
+     "text": "A worked example anchors the category: an off-by-one range that silently skips the last item."
+    },
+    {
+     "from": 15,
+     "to": 16,
+     "text": "Category 2 names specific vulnerability classes, so the model flags exploitable code rather than text that merely mentions security."
+    },
+    {
+     "from": 17,
+     "to": 19,
+     "text": "Step 7: Each category gets a code example; this one, SQL built with an f-string from user input, is a clear injection pattern that must be reported."
+    },
+    {
+     "from": 22,
+     "to": 23,
+     "text": "Category 3 covers resource problems: unbounded loops, leaks, unclosed handles and missing connection pooling."
+    },
+    {
+     "from": 24,
+     "to": 27,
+     "text": "Example: an infinite loop appending large objects, unbounded memory growth that is worth reporting."
+    },
+    {
+     "from": 30,
+     "to": 31,
+     "text": "Category 4 limits error-handling findings to critical paths and silent I/O failures, not every missing try/except."
+    },
+    {
+     "from": 32,
+     "to": 35,
+     "text": "Example: an HTTP call with no timeout or exception handling, whose failure would surface as an unhandled crash."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "Step 6: Explicit exclusion section; telling the model what NOT to report is what removes the style nitpicks."
+    },
+    {
+     "from": 39,
+     "to": 42,
+     "text": "Excludes naming, import order, comment wording and formatting, the categories behind most of the false positives."
+    },
+    {
+     "from": 43,
+     "to": 44,
+     "text": "Excludes type annotations and docstring style, with a carve-out when a missing annotation actually breaks type safety."
+    },
+    {
+     "from": 45,
+     "to": 45,
+     "text": "Excludes comparisons with local conventions, which the model cannot judge reliably from a single diff."
+    },
+    {
+     "from": 47,
+     "to": 50,
+     "text": "A concrete SKIP example of a naming preference to ignore; negative examples calibrate as strongly as positive ones."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "text": "Severity section maps finding types to an action, removing guesswork about what is worth posting."
+    },
+    {
+     "from": 55,
+     "to": 57,
+     "text": "Wrong output, security vulnerabilities and silent failures under load are always reported as-is."
+    },
+    {
+     "from": 58,
+     "to": 58,
+     "text": "Style, naming and formatting are skipped entirely, restating the exclusion so it cannot be missed."
+    },
+    {
+     "from": 60,
+     "to": 60,
+     "text": "Defines one output format so every finding is consistent and easy to post or parse."
+    },
+    {
+     "from": 62,
+     "to": 63,
+     "text": "Step 9: Each finding needs a file:line location and one of the four fixed category labels, making findings actionable and countable."
+    },
+    {
+     "from": 64,
+     "to": 65,
+     "text": "Asks for the bug itself and expected versus actual behavior, steering the model away from style advice."
+    },
+    {
+     "from": 68,
+     "to": 68,
+     "text": "Lead-in: the prompt is now sent along with each review request."
+    },
+    {
+     "from": 70,
+     "to": 72,
+     "text": "Messages API call; indentation was lost in the source sheet, but the arguments are model, max_tokens, system and messages."
+    },
+    {
+     "from": 73,
+     "to": 73,
+     "text": "Step 8: The criteria go in the system parameter, so they frame every review instead of competing with the diff in the user turn."
+    },
+    {
+     "from": 74,
+     "to": 74,
+     "text": "The conversation holds a single user turn; a one-shot review needs no multi-turn history."
+    },
+    {
+     "from": 76,
+     "to": 77,
+     "text": "The user turn carries only the PR diff, keeping the data separate from the review rules."
+    }
+   ]
+  },
+  {
+   "hash": "744a47e20167",
+   "first_line": ".github/",
+   "summary": "The proposed file layout, followed by the rest of Case Study 1 (C-C-E-R table and metric) and Case Study 2's setup and question, pasted as one markdown listing. The layout keeps the review criteria in version-controlled files the review script reads.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 3,
+     "text": "A GitHub Actions workflow runs scripts/code_review.py on each PR; the script calls the Messages API directly, with no Claude Code CLI involved."
+    },
+    {
+     "from": 4,
+     "to": 6,
+     "text": "Category definitions kept in a version-controlled markdown file that the script reads into the system prompt; Claude Code does not auto-load this custom folder."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "C-C-E-R table header: the Config, Conversation, Extensibility and Runtime layers of the solution."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Config: the criteria live in the system prompt, sourced from a version-controlled categories file."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Conversation: a single user turn holding the diff; no history is needed."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "No tools here, so the format is prompt-only and unenforced; strict tool use or a JSON schema would guarantee parseable findings."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Runtime: the CI job runs the script, which calls the API non-interactively; claude -p with --output-format json would do the same through the Claude Code CLI."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "text": "Baseline: over half of all findings were style nitpicks, which teaches developers to ignore the reviewer."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "text": "Explicit criteria cut false positives sharply; the residual errors are edge-case misclassifications, not category confusion."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "Higher precision restores trust, so developers act on findings again, the real goal of reducing false positives."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "Case Study 2 setup: an extraction prompt that confuses security discussions with actual vulnerabilities."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "text": "The vague current prompt: it never defines what counts as a security concern."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "The symptom: many findings are flagged on ambiguous text."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "text": "A stored password is a real concern, correctly flagged."
+    },
+    {
+     "from": 40,
+     "to": 40,
+     "text": "bcrypt hashing is a mitigation, yet it was flagged: a false positive."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "text": "Without a definition the model cannot tell an actual exposure from a discussion of one."
+    },
+    {
+     "from": 47,
+     "to": 47,
+     "text": "The failure analysis points to a definitional gap, not a confidence problem."
+    },
+    {
+     "from": 48,
+     "to": 49,
+     "text": "The two classes to separate: implementation that enables an attack versus text that mentions a risk or how to mitigate it."
+    },
+    {
+     "from": 51,
+     "to": 51,
+     "text": "Most flagged findings are discussions, so fixing the definition targets the majority of errors directly."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "text": "Asks for the most effective fix, which on this exam usually means addressing the root cause at the lowest cost."
+    },
+    {
+     "from": 55,
+     "to": 55,
+     "text": "A is wrong: keyword filters are brittle, dropping real vulnerabilities described with words like avoid while missing discussions that use none of them."
+    },
+    {
+     "from": 57,
+     "to": 57,
+     "text": "B is wrong: a strict schema guarantees every finding has an is_vulnerability field, not that its value is right."
+    },
+    {
+     "from": 59,
+     "to": 59,
+     "text": "C is wrong: self-reported confidence is poorly calibrated, and the model can be confidently wrong when the category itself is unclear."
+    },
+    {
+     "from": 61,
+     "to": 61,
+     "text": "D is correct: explicit criteria plus contrasting examples supply the missing distinction, fixing the cause in the prompt."
+    }
+   ]
+  },
+  {
+   "hash": "f7dd7a75bcbd",
+   "first_line": "### **Correct Answer: D**",
+   "summary": "Answer key: explicit criteria with concrete contrasting examples. Exam takeaway: when precision fails because a category is ambiguous, clarify the category in the prompt first.",
+   "notes": []
+  },
+  {
+   "hash": "047aa0505e9a",
+   "first_line": "### **Developer Implementation: Before → After**",
+   "summary": "BEFORE: a security extraction prompt that asks for all potential risks with no definition of what counts. Exam takeaway: a prompt that rewards thoroughness without a definition turns every mention of a risk into a false positive.",
+   "notes": [
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Markdown fence opening the snippet; the code that follows is the BEFORE extraction module."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "System prompt for the extractor, sent as the system parameter on every call."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Security concerns is undefined, so a document that discusses risks yields the same findings as one that contains them."
+    },
+    {
+     "from": 9,
+     "to": 11,
+     "text": "Asks only for a description and a severity, with no category or location, so findings cannot be verified or de-duplicated."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Be thorough and report all potential risks pushes recall at the expense of precision, inviting false positives."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Function making one extraction call per document."
+    },
+    {
+     "from": 17,
+     "to": 20,
+     "text": "Messages API call with the vague prompt as system; the call itself is fine, the criteria are the problem."
+    },
+    {
+     "from": 21,
+     "to": 24,
+     "text": "A single user turn passing the document to analyze."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "Parses free text into findings; without a schema the format can drift between runs."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "Diagnosis: potential risks is too broad, and a discussion of a risk is not a risk, so precision collapses."
+    }
+   ]
+  },
+  {
+   "hash": "38879b396f36",
+   "first_line": "# File: security_extraction.py",
+   "summary": "AFTER: the extractor defines a vulnerability as something that exists and enables attack now, gives three reportable and three skip examples on the same topics, and calibrates categories and severity. Exam takeaway: contrasting examples on near-identical topics teach the boundary; post-filters are only a light backstop.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 4,
+     "text": "The fixed prompt narrows the target from concerns to actual VULNERABILITIES, the first step in excluding discussions."
+    },
+    {
+     "from": 6,
+     "to": 8,
+     "text": "An explicit definition: a vulnerability enables an attack or exposes data and exists in the present state, the distinction the BEFORE prompt lacked."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Positive examples follow; concrete samples calibrate the model better than an abstract definition alone."
+    },
+    {
+     "from": 11,
+     "to": 12,
+     "text": "Example 1: passwords ARE stored in plaintext describes the present state, so it is reportable."
+    },
+    {
+     "from": 14,
+     "to": 15,
+     "text": "Example 2: keys actually hardcoded in a file are an existing exposure."
+    },
+    {
+     "from": 17,
+     "to": 19,
+     "text": "Example 3: a concrete concatenated SQL query is real injectable code, not advice about injection."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "Exclusion section for discussions and mitigations, the source of 62 percent of the false positives."
+    },
+    {
+     "from": 22,
+     "to": 23,
+     "text": "Counter-example: advice never to store plaintext passwords is guidance, so it must be skipped."
+    },
+    {
+     "from": 25,
+     "to": 26,
+     "text": "Counter-example: a key rotation recommendation describes a practice, not an existing weakness."
+    },
+    {
+     "from": 28,
+     "to": 30,
+     "text": "Counter-example: describing a defense is evidence of protection, not a flaw; pairing near-identical topics sharpens the boundary."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "Restricts output to a fixed list of vulnerability categories."
+    },
+    {
+     "from": 33,
+     "to": 37,
+     "text": "Five categories with concrete sub-types, so each finding maps to a known class instead of a model-invented label."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "text": "Severity calibration defines each level by exploitability, keeping severity consistent across documents."
+    },
+    {
+     "from": 40,
+     "to": 43,
+     "text": "Critical through Low are tied to concrete conditions (immediate full compromise, setup needed, posture only, edge case) rather than vague impact words."
+    },
+    {
+     "from": 45,
+     "to": 49,
+     "text": "Required fields per finding: location, category, what is exposed, and actual versus intended behavior, which makes findings verifiable."
+    },
+    {
+     "from": 52,
+     "to": 55,
+     "text": "Same call shape as before; only the system prompt changed, showing the fix is prompt design, not new infrastructure."
+    },
+    {
+     "from": 56,
+     "to": 56,
+     "text": "The system prompt now carries the vulnerability definition and the contrasting examples."
+    },
+    {
+     "from": 57,
+     "to": 60,
+     "text": "The user turn also asks for actual vulnerabilities, reinforcing the definition."
+    },
+    {
+     "from": 64,
+     "to": 64,
+     "text": "Parses the model's text into finding dicts; parse_findings is assumed to exist elsewhere."
+    },
+    {
+     "from": 68,
+     "to": 68,
+     "text": "Optional light post-filter; the prompt does most of the filtering, so this only catches stragglers."
+    },
+    {
+     "from": 70,
+     "to": 71,
+     "text": "Helper that drops findings phrased as recommendations rather than descriptions of present state."
+    },
+    {
+     "from": 72,
+     "to": 72,
+     "text": "Lowercases the description for keyword matching; a missing description becomes an empty string."
+    },
+    {
+     "from": 75,
+     "to": 79,
+     "text": "Keywords typical of guidance phrasing (should, ensure, implement, follow) that signal advice rather than an existing flaw."
+    },
+    {
+     "from": 80,
+     "to": 82,
+     "text": "Phrases like consider, designed to prevent and best practice indicate mitigations or recommendations."
+    },
+    {
+     "from": 88,
+     "to": 89,
+     "text": "Drops a finding only when it STARTS with a guidance word, a narrow check that keeps real vulnerabilities which mention a fix."
+    },
+    {
+     "from": 91,
+     "to": 91,
+     "text": "Everything else is kept; keyword filtering is a backstop here, unlike the keyword-filter option, where it was the whole strategy."
+    }
+   ]
+  },
+  {
+   "hash": "ef5214452f29",
+   "first_line": "security_extraction/",
+   "summary": "Proposed layout: the extractor, a rules file holding the vulnerability definition, and regression tests for false positives.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 2,
+     "text": "Package holding the extraction module with the updated system prompt."
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "text": "Rules file under .claude; for Claude Code sessions, reference it from CLAUDE.md with an @path line so it actually loads."
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "text": "Regression tests pairing real vulnerabilities with discussions to confirm the false positive rate stays down."
+    }
+   ]
+  },
+  {
+   "hash": "f13fb23b1dab",
+   "first_line": "High = significant impact.",
+   "summary": "The vague severity rubric under test: levels defined by circular words like significant and minor. Exam takeaway: severity needs concrete, context-based criteria and examples to be applied consistently.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Significant impact is undefined, so the same pattern can be rated High in one run and Low in the next."
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Minor issue gives no criteria either; without context-based rules or examples, severity ratings stay inconsistent."
+    }
+   ]
+  },
+  {
+   "hash": "51c0b7252e87",
+   "first_line": "# File: severity_classifier.py",
+   "summary": "BEFORE: a severity rubric with vague level definitions gives the same High rating to a critical error path and a harmless logging branch. Exam takeaway: identical code patterns need context-based criteria to receive different, correct severities.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "BEFORE severity prompt held in a Python string."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Asks for a severity without saying which context should drive it."
+    },
+    {
+     "from": 5,
+     "to": 7,
+     "text": "Levels described with vague words (significant, notable, minor) give no rule for deciding between them."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Use your judgment hands the rubric to the model, which is exactly what produces inconsistent ratings."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Sample findings showing the output of the vague rubric."
+    },
+    {
+     "from": 14,
+     "to": 16,
+     "text": "A missing else in error handling rated High, which is right because the error path is critical."
+    },
+    {
+     "from": 19,
+     "to": 21,
+     "text": "The same missing-else pattern in an info logger also rated High, which is wrong: the vague rubric ignores context."
+    }
+   ]
+  },
+  {
+   "hash": "68fd27eed6fa",
+   "first_line": "# File: severity_classifier.py",
+   "summary": "AFTER: severity is defined by context, with two examples per level showing the same missing-else pattern earning different verdicts, a step-by-step decision framework and consistency tests. Exam takeaway: explicit, context-based criteria with contrasting examples make classifications consistent.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 4,
+     "text": "Step 10: The fixed prompt ties severity to impact context, so the same code pattern can earn different levels depending on where it lives."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Section header for concrete definitions of each level."
+    },
+    {
+     "from": 8,
+     "to": 9,
+     "text": "HIGH means silent failure or wrong output in a critical path, an objective test instead of a vague label."
+    },
+    {
+     "from": 10,
+     "to": 13,
+     "text": "Lists critical areas (auth, unvalidated writes, transaction error handling, injection) so the model knows which contexts make an issue High."
+    },
+    {
+     "from": 15,
+     "to": 16,
+     "text": "Worked HIGH example with a concrete file location."
+    },
+    {
+     "from": 17,
+     "to": 20,
+     "text": "A charge runs only for positive amounts, and with no else, invalid amounts are silently ignored in a payment path."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "text": "The why line explains the verdict, teaching the reasoning rather than just the label."
+    },
+    {
+     "from": 24,
+     "to": 25,
+     "text": "Second HIGH example: the same missing-else pattern in the main error handler."
+    },
+    {
+     "from": 27,
+     "to": 29,
+     "text": "Returns success when there is no error but never handles the error branch."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "Rated HIGH because the error path is undefined and users get no feedback."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "MEDIUM level header, introducing issues that are real but limited in impact."
+    },
+    {
+     "from": 35,
+     "to": 35,
+     "text": "MEDIUM means incorrect code whose impact is limited by mitigations or scope."
+    },
+    {
+     "from": 37,
+     "to": 40,
+     "text": "Concrete MEDIUM conditions: workaroundable edge cases, fallbacks, non-core type issues and eventually consistent data."
+    },
+    {
+     "from": 42,
+     "to": 43,
+     "text": "MEDIUM example located in a cache module."
+    },
+    {
+     "from": 45,
+     "to": 47,
+     "text": "A cache miss falls through to recomputation: slower, but still correct."
+    },
+    {
+     "from": 49,
+     "to": 49,
+     "text": "Rated MEDIUM because a fallback exists and the impact is performance only."
+    },
+    {
+     "from": 51,
+     "to": 51,
+     "text": "LOW level header, introducing issues with little or no behavioral impact."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "text": "LOW covers defensive code and unlikely edge cases."
+    },
+    {
+     "from": 55,
+     "to": 58,
+     "text": "Concrete LOW conditions: informational logging, edge-case warnings, best-effort paths and incomplete code with no behavioral effect."
+    },
+    {
+     "from": 60,
+     "to": 61,
+     "text": "LOW example: the very logger case that the BEFORE rubric wrongly rated High."
+    },
+    {
+     "from": 63,
+     "to": 65,
+     "text": "Logs only non-empty messages; skipping empty ones is harmless."
+    },
+    {
+     "from": 67,
+     "to": 67,
+     "text": "Step 11: Rated LOW because empty messages are not errors; the missing-else pattern that is HIGH in the payment example gets a different verdict here because of its context."
+    },
+    {
+     "from": 69,
+     "to": 70,
+     "text": "Second LOW example in an analytics module."
+    },
+    {
+     "from": 72,
+     "to": 74,
+     "text": "Sends only tracked events; the missing else is intentional filtering."
+    },
+    {
+     "from": 76,
+     "to": 76,
+     "text": "Rated LOW because it is by design; examples also show the model when a pattern is not a bug."
+    },
+    {
+     "from": 78,
+     "to": 78,
+     "text": "A step-by-step decision procedure makes classification reproducible across runs."
+    },
+    {
+     "from": 80,
+     "to": 81,
+     "text": "First check: anything in a critical path such as auth, payment or data modification is HIGH."
+    },
+    {
+     "from": 83,
+     "to": 84,
+     "text": "Second check: silent failure or wrong output is HIGH or MEDIUM."
+    },
+    {
+     "from": 86,
+     "to": 87,
+     "text": "Third check: an existing fallback or mitigation lowers it to MEDIUM."
+    },
+    {
+     "from": 89,
+     "to": 90,
+     "text": "Fourth check: defensive or informational code is LOW; anything left over defaults to MEDIUM."
+    },
+    {
+     "from": 92,
+     "to": 92,
+     "text": "Output requirements for each classified finding."
+    },
+    {
+     "from": 94,
+     "to": 95,
+     "text": "Severity and category must come from fixed lists, which keeps outputs comparable."
+    },
+    {
+     "from": 96,
+     "to": 96,
+     "text": "Requiring reasoning that cites the decision framework makes each verdict auditable."
+    },
+    {
+     "from": 99,
+     "to": 99,
+     "text": "Classifier function; indentation was flattened in the source sheet, but the lines below form its body."
+    },
+    {
+     "from": 100,
+     "to": 102,
+     "text": "Messages API call with a small max_tokens, since a severity verdict is short."
+    },
+    {
+     "from": 103,
+     "to": 103,
+     "text": "The context-based rubric and examples go in the system parameter, applying to every classification."
+    },
+    {
+     "from": 104,
+     "to": 104,
+     "text": "One user turn per finding; no history is needed."
+    },
+    {
+     "from": 106,
+     "to": 111,
+     "text": "User turn supplies location, issue and, crucially, the surrounding code context the rubric needs to tell critical paths from defensive code."
+    },
+    {
+     "from": 116,
+     "to": 116,
+     "text": "Parses the model's text into a severity dict; a strict tool with a severity enum would guarantee that shape instead."
+    },
+    {
+     "from": 117,
+     "to": 117,
+     "text": "Merges the original finding and the severity result into one record."
+    },
+    {
+     "from": 119,
+     "to": 119,
+     "text": "Heading: a consistency test for the classifier."
+    },
+    {
+     "from": 121,
+     "to": 121,
+     "text": "Test fixtures pairing the same pattern with different contexts and expected verdicts."
+    },
+    {
+     "from": 123,
+     "to": 126,
+     "text": "Error handler case: the context says errors are critical, so the expected severity is High."
+    },
+    {
+     "from": 129,
+     "to": 132,
+     "text": "Logger case: the same missing-else pattern in best-effort logging, so the expected severity is Low."
+    },
+    {
+     "from": 136,
+     "to": 137,
+     "text": "Runs each case through the classifier."
+    },
+    {
+     "from": 138,
+     "to": 139,
+     "text": "Asserts the expected level. Split across lines without parentheses this is a syntax error, and since outputs vary, run cases repeatedly."
+    }
+   ]
+  },
+  {
+   "hash": "f0e231d501f5",
+   "first_line": "code_review/",
+   "summary": "Proposed layout for the severity classifier and its rubric, followed by the case's C-C-E-R table and metric and the page's summary table of anti-patterns and fixes.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 2,
+     "text": "The classifier module holds the updated, context-based prompt."
+    },
+    {
+     "from": 3,
+     "to": 4,
+     "text": "The rubric lives in a reusable markdown file; Claude Code would load it through an @path line in CLAUDE.md."
+    },
+    {
+     "from": 5,
+     "to": 6,
+     "text": "Tests that feed the same patterns in different contexts and check the resulting severities."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "C-C-E-R table header for the severity solution."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Config: the system prompt encodes the framework mapping context to HIGH, MEDIUM or LOW."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Conversation: each request carries location, issue and code context, all three needed for the decision."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Extensibility: an enum in a tool schema is only guidance unless the tool sets strict: true, which enforces schema-valid values."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Runtime: the test suite checks that the same patterns get the expected severities in their contexts."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "text": "Baseline: about a third of identical patterns received different severities."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "text": "Context-based criteria cut inconsistency to around five percent, mostly on novel patterns."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "Consistent severities restore trust, so developers use the ratings to prioritize review."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "Summary table header: anti-pattern, symptom and fix."
+    },
+    {
+     "from": 35,
+     "to": 35,
+     "text": "Vague criteria produce nitpicks; fix them with explicit report and skip lists."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "text": "Without examples the model invents interpretations; fix with a few concrete examples per category."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "text": "Confidence scoring does not fix a definitional gap; clarify the semantic distinction instead."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "An ML classifier needs labeled data and upkeep; try prompt clarification first, which is cheaper and usually enough."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "text": "Overloaded categories give inconsistent verdicts; add context-based sub-criteria."
+    },
+    {
+     "from": 43,
+     "to": 43,
+     "text": "Leftover chat text from generating this material; it is not part of the code or the lesson."
+    }
+   ]
+  }
+ ]
+}

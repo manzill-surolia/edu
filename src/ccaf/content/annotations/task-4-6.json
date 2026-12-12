@@ -1,0 +1,1262 @@
+{
+  "slug": "task-4-6",
+  "blocks": [
+    {
+      "hash": "7d81928428f0",
+      "first_line": "# WRONG - Couples Pass 2 to Pass 1 findings",
+      "summary": "Contrasts a Pass 2 prompt that includes Pass 1 findings, which anchors the second reviewer, with an independent Pass 2 that sees only the files. Independence is what lets the second pass catch what the first missed.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Runs the first pass and keeps its findings in a variable."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Starts building the second-pass prompt as an f-string."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Asks for cross-file issues, which is the right scope for Pass 2."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "Injects Pass 1 conclusions, anchoring the second reviewer to them and making it less likely to question or go beyond them."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Supplies the files under review alongside the earlier findings."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "claude_api.analyze is a placeholder wrapper, not a real SDK method; in practice this is a client.messages.create call."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Independent version of the Pass 2 prompt."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Frames the reviewer as independent and focused on cross-file dependencies."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Explicitly forbids relying on or assuming any earlier conclusions."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Introduces a focused checklist for this pass."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Data flow between modules is invisible to a per-file review."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Contract consistency between callers and the APIs they use."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Shared state is a frequent source of integration bugs."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Only the files are provided, never the previous findings."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "A separate call with a fresh context; nothing from Pass 1 is carried over."
+        }
+      ]
+    },
+    {
+      "hash": "1577cb06893d",
+      "first_line": "# WRONG - Relies only on aggregate metric",
+      "summary": "Aggregate accuracy can hide failing segments. Stratifying by document type and field lets automation be enabled only where each segment's measured accuracy justifies it.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "A single overall number blends easy and hard segments into one misleading figure."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "A threshold on the aggregate passes even though some segments fail badly."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Automating everything sends the failing scanned documents straight through unchecked."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Accuracy is measured per document type and field segment."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "PDF price extraction is highly reliable and a candidate for automation."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Supplier names from PDFs are noticeably weaker than prices."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "HTML prices are good but below the full-automation bar."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "HTML supplier names are unreliable and need human handling."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Scanned documents fail most of the time, which the 94% aggregate completely hid."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The policy is built per segment rather than globally."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Iterates over each segment's measured accuracy."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "Only segments at 95% accuracy or higher are fully automated."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "The middle band is processed automatically but routed to human review."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Low-accuracy segments stay fully manual with no automation."
+        }
+      ]
+    },
+    {
+      "hash": "dca1a46b35ca",
+      "first_line": "{",
+      "summary": "Field-level confidence output: each field carries its own score so routing can send only the uncertain fields to humans. Scores are meaningful only after calibration against labeled data.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "High confidence on price; it still needs a calibrated threshold before it can be trusted."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Moderate confidence on supplier; it may go to review depending on that field's threshold."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Low confidence on dimensions makes it a likely candidate for human review."
+        }
+      ]
+    },
+    {
+      "hash": "d87a2b6faa48",
+      "first_line": "# Calibration process",
+      "summary": "Calibrates a per-field confidence threshold on 100 labeled documents by choosing the lowest threshold at which accuracy reaches 95%. Thresholds come from validation data, not assumptions; the listed results are illustrative.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Loads a labeled validation set; ground truth is what makes calibration possible at all."
+        },
+        {
+          "from": 3,
+          "to": 6,
+          "text": "One list per field to collect confidence and correctness pairs."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Iterates over every labeled document in the set."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Runs the same extraction used in production on the document."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Human-labeled correct values used for comparison."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Evaluates each field separately, since reliability differs by field."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The value the model extracted for this field."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The confidence score the model reported for this field."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The correct value from the human labels."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Exact match; real pipelines usually normalize formats before comparing values."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "Records whether a prediction at this confidence level was correct."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Will hold the chosen threshold for each field."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Processes the collected data for each field in turn."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Sorting is not needed by the filter below but makes inspection easier."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Candidate thresholds tried from lowest to highest; 0.85 is included because the price field lands there."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Keeps only predictions at or above the candidate threshold."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Accuracy of accepted predictions; divides by zero if none qualify, which the later per-category version guards against."
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "text": "The first threshold reaching 95% is chosen; a field that never reaches it gets no entry and should default to human review."
+        }
+      ]
+    },
+    {
+      "hash": "698be9d30440",
+      "first_line": "# Monitoring system",
+      "summary": "Monitors per-field error counts and flags large spikes for root-cause investigation, not immediate policy changes. A checklist guides what to inspect before remediating.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Takes a mapping of field to monthly error counts."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Collects any fields that get flagged."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Checks each field separately, consistent with stratified monitoring."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The latest month's error count, taken from the end of the list."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Average of earlier months as the baseline; it fails if only one month of data exists."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Flags when errors exceed three times the baseline, which is an increase above 200% (the comment's 300% is loose)."
+        },
+        {
+          "from": 11,
+          "to": 15,
+          "text": "Records the baseline, current count, percentage increase and an investigate action for the flagged field."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Returns the flagged fields for human follow-up."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Checklist stored as text for whoever investigates the spike."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Scope of the checklist: spikes in supplier field errors."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Start by examining the actual failing extractions for a common pattern."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "New suppliers may use unfamiliar layouts the prompts never covered."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "A change in extraction tooling can alter the text Claude receives."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "A model version change can shift extraction behavior."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Preprocessing changes can silently alter the inputs."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Segmenting by document type locates the problem before any fix is chosen."
+        }
+      ]
+    },
+    {
+      "hash": "96a44be8cb21",
+      "first_line": "findings_analysis = {",
+      "summary": "Data showing that confidence does not track usefulness: high-confidence findings were ignored 31% of the time while low-confidence findings were fixed 96% of the time. Self-reported confidence must be validated before routing on it.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Summary of how developers acted on 500 review findings."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Findings the model scored as high confidence."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Most of the findings were scored high confidence."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Only 69% fixed, so high confidence did not mean correct."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "31% ignored as false positives, a high noise rate for confident output."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Findings the model scored as low confidence."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "A small group of only 50 findings."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "96% fixed, so low confidence did not mean wrong."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Almost no false positives, the opposite of what the scores implied."
+        }
+      ]
+    },
+    {
+      "hash": "4630b04c4962",
+      "first_line": "# WRONG - Confidence-based routing",
+      "summary": "Routing on raw confidence posts noise and suppresses real issues; routing on category and severity maps each finding type to a deliberate action.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Router that uses confidence as its only input."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Gates on the model's self-reported score, which the data showed is poorly calibrated."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Confident findings are posted, including the many false positives seen above."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "Everything else is suppressed, discarding real bugs that happened to get low confidence."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Replacement router based on what the finding is."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Step 10: Policy table keyed by a category and severity pair, replacing the raw confidence gate."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Critical security issues block the merge outright."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "High-severity security issues are posted as PR comments."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "High-severity memory leaks are posted as PR comments."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Medium memory leaks are logged for later triage."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The 'any' key never matches a real severity; style findings are suppressed only because the default is suppress."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "High-severity race conditions are posted as PR comments."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Low-severity race conditions are suppressed as too speculative."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Builds the lookup key from the finding's category and severity."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Unlisted combinations default to suppress; log_for_triage would be a safer default."
+        }
+      ]
+    },
+    {
+      "hash": "2d4c025e9d6e",
+      "first_line": "# Calibration process",
+      "summary": "Per-category calibration: each finding category gets its own confidence threshold from validation data, and findings below it go to human review.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Takes labeled validation samples grouped by finding category."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Will hold one threshold per category."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Calibrates each category independently of the others."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Sorting is optional here; the filter below does not depend on order."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Target accuracy that accepted findings must reach before automation."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Candidate thresholds tried from lowest to highest."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Keeps samples at or above the candidate threshold."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Skips thresholds with no samples, avoiding a division by zero."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Accuracy of the samples that would be auto-accepted."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "Records the first threshold that meets the target, then stops searching."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Returns the calibrated thresholds for use in routing."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Example output of calibration, one threshold per category."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Security bugs need very high confidence before auto-acceptance."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Memory leak findings need moderately high confidence."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Style violations are low-risk, so a low threshold is acceptable."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "0.40 is below the candidate list, so this value could not come from the function above; treat it as illustrative."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Router that applies the calibrated thresholds to each finding."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Reads the finding's category to pick its threshold."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Reads the confidence the model reported for the finding."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Uncalibrated categories fall back to a conservative default threshold."
+        },
+        {
+          "from": 40,
+          "to": 41,
+          "text": "Findings below their category threshold go to a human."
+        },
+        {
+          "from": 42,
+          "to": 43,
+          "text": "Findings at or above the threshold are accepted automatically."
+        }
+      ]
+    },
+    {
+      "hash": "f701d4e3576d",
+      "first_line": "project/",
+      "summary": "Layout for a multi-pass review project: CLAUDE.md and path-scoped rules under .claude, command files for the review workflows, and a skill for orchestration. Command files are really named review-multi-pass.md and review-verify-confidence.md.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root; the .claude directory holds Claude Code configuration shared through version control."
+        }
+      ]
+    },
+    {
+      "hash": "8adbe0bf5214",
+      "first_line": "#!/usr/bin/env python3",
+      "summary": "Multi-pass orchestrator: Pass 1 reviews each file in its own API call, Pass 2 reviews all files together without Pass 1 findings, then results are merged. main creates one Anthropic client and passes it to both passes.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Module docstring describing what the orchestrator script does."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Pass 1 is per-file and looks only for local issues."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Pass 2 is cross-file and runs as an independent instance."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "json is used for parsing findings and printing results."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "os reads ANTHROPIC_API_KEY from the environment."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The Anthropic SDK; main creates the client both passes use."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Step 5: The Pass 1 system prompt restricts scope to local issues in a single file."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Introduces the local-issue checklist for Pass 1."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Syntax and type problems are visible within one file."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Logic bugs that can be found within one file."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Security issues detectable without other files."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Resource leaks such as unclosed files or connections."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Requested output fields; asking in prose is weaker than structured outputs."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Explicitly forbids cross-file comparison to keep Pass 1 focused."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "The Pass 2 system prompt targets integration issues only."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "States independence from any earlier findings."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Introduces the integration checklist for Pass 2."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Step 8: Data flow consistency across module boundaries, the first of the cross-file checks."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Contract violations between callers and callees."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Shared state mutations and race conditions across modules."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Circular dependencies between modules, invisible when files are reviewed alone."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Inconsistent error handling patterns across modules."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "affected_files in the output shows each issue's cross-file scope."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Excludes local issues to avoid overlapping with Pass 1."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Pass 1 function; it receives the Anthropic client used for every call."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Docstring: Pass 1 runs an independent analysis per file."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Each file gets its own request, so attention is not diluted across many files."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Dictionary of results keyed by each file path."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Iterates over each changed file in the PR."
+        },
+        {
+          "from": 48,
+          "to": 49,
+          "text": "Reads the file contents from disk."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Builds the user prompt for this one file only."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Names the file in the prompt for context."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Inlines the full file content into the prompt."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Asks for findings formatted as JSON."
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "text": "Step 4: A separate Messages API call per file with the Pass 1 system prompt, so each file starts from a fresh context."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Assumes the first content block is text; check block.type when thinking or other blocks may come first."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Parses the findings and stores them under the file path."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Returns all Pass 1 results keyed by file."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Receives pass1_results but deliberately never puts them in the prompt."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Docstring stresses that Pass 2 is independent."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Step 7: Pass 1 results are excluded from the prompt on purpose."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "That exclusion keeps the second reviewer's perspective fresh."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Accumulates the contents of every file."
+        },
+        {
+          "from": 82,
+          "to": 84,
+          "text": "Concatenates each file with a header so Claude can tell the files apart."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "Pass 2 user prompt focused on integration issues."
+        },
+        {
+          "from": 88,
+          "to": 89,
+          "text": "Lists the file names so Claude knows the review scope."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Inlines all file contents for cross-file analysis."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Asks for findings formatted as JSON."
+        },
+        {
+          "from": 97,
+          "to": 101,
+          "text": "Step 6: One Messages API call with the Pass 2 system prompt and only the files, keeping it independent of Pass 1."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Reads the first block's text, with the same assumption as Pass 1."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Parses the Pass 2 findings with the same helper."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "Returns the Pass 2 results to the caller."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "Step 9: Merges both passes after each has run independently."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Docstring: combine local and integration findings."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "States dedupe and contradiction flagging as goals; the code below does neither yet."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Builds the merged result structure as a dict."
+        },
+        {
+          "from": 115,
+          "to": 115,
+          "text": "Local findings kept separate and labeled by pass."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Integration findings kept separate and labeled by pass."
+        },
+        {
+          "from": 117,
+          "to": 117,
+          "text": "Placeholder list that nothing in this version populates."
+        },
+        {
+          "from": 120,
+          "to": 120,
+          "text": "Returns the merged structure for printing or storage."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Helper that pulls JSON out of free-form model text."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "Docstring describing what the parsing helper does."
+        },
+        {
+          "from": 124,
+          "to": 124,
+          "text": "Wraps the parsing in a try block."
+        },
+        {
+          "from": 126,
+          "to": 127,
+          "text": "Extracts JSON from a json-labelled markdown fence."
+        },
+        {
+          "from": 128,
+          "to": 129,
+          "text": "Falls back to any markdown fence."
+        },
+        {
+          "from": 130,
+          "to": 131,
+          "text": "Otherwise treats the whole text as JSON."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "Parses the extracted string into Python objects."
+        },
+        {
+          "from": 134,
+          "to": 135,
+          "text": "A bare except hides every error; returning the raw text helps debugging. Structured outputs would avoid this parsing entirely."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Script entry point when run from the command line."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "sys gives access to the command-line arguments."
+        },
+        {
+          "from": 140,
+          "to": 140,
+          "text": "The files to review come from the command line."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Creates the Anthropic client from the ANTHROPIC_API_KEY environment variable."
+        },
+        {
+          "from": 143,
+          "to": 143,
+          "text": "Header for the Pass 1 output."
+        },
+        {
+          "from": 144,
+          "to": 144,
+          "text": "Runs Pass 1 with the shared client."
+        },
+        {
+          "from": 145,
+          "to": 145,
+          "text": "Prints the Pass 1 results as formatted JSON."
+        },
+        {
+          "from": 147,
+          "to": 147,
+          "text": "Header for the Pass 2 output."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Runs Pass 2; pass1 is passed in but never used in its prompt."
+        },
+        {
+          "from": 149,
+          "to": 149,
+          "text": "Prints the Pass 2 results as formatted JSON."
+        },
+        {
+          "from": 151,
+          "to": 151,
+          "text": "Prints a header for the merged output section."
+        },
+        {
+          "from": 152,
+          "to": 152,
+          "text": "Merges the results of both passes."
+        },
+        {
+          "from": 153,
+          "to": 153,
+          "text": "Prints the combined report as formatted JSON."
+        }
+      ]
+    },
+    {
+      "hash": "ec716727649f",
+      "first_line": "paths: [\"extraction/**/*\", \"pipelines/**/*\"]",
+      "summary": "A path-scoped rule file: the paths frontmatter makes Claude Code apply these calibration rules only when working with matching files. It records per-field thresholds, routing rules, monitoring practice and the exam principles.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "paths frontmatter in a .claude/rules file scopes the rule to these globs, so it loads only for extraction and pipeline files."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "States that the thresholds come from labeled validation data."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Table header: thresholds vary by both field and document type."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Price from PDF sheets needs 0.85 confidence for 95% accuracy."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Price from HTML catalogs needs 0.80 confidence."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Supplier from PDFs needs 0.70 at a 90% accuracy target."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Supplier from HTML needs 0.60 at a 90% target."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Dimensions use 0.50 for any document type at 85%."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Opens a code fence that is never closed, so the rest of the file renders as code."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Routing table keyed by field and document type."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Price from PDFs below 0.85 goes to human review."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Price from HTML below 0.80 goes to human review."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Supplier from PDFs below 0.70 goes to human review."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Supplier from HTML below 0.60 goes to human review."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Dimensions below 0.50 go to human review."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Monitoring uses stratified samples rather than aggregate metrics."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Samples even high-confidence output, because confident errors are the costly ones."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Tracks accuracy separately per document type and field."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Alert threshold for a sudden error spike against the baseline."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Investigate the root cause before changing any routing policy."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Aggregate metrics hide failing segments, so never automate on them."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Marks the wrong approach that follows."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "One global threshold would automate segments that are failing."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Marks the correct approach that follows."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Evaluate each document type and field segment separately."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Automate only the segments that meet their own threshold."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Route every other segment to human review."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Header row of the answer summary table."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Q1: single-pass review of large PRs dilutes attention."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Q2: Pass 2 must not see Pass 1 findings."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Q3: code review and integration testing are different tools."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Q4: segment metrics instead of trusting the aggregate."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Q5: calibrate thresholds per field on labeled data."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Q6: investigate an error spike before remediating it."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Q7: confidence is not the same as severity."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Q8: each category needs its own threshold."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Heading for the principles to remember."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Split large reviews into multiple focused passes."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Independent instances avoid the bias of self-review."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Stratify metrics by segment instead of using aggregates."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Set thresholds from labeled validation data, not assumptions."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Route by category and severity, not by confidence alone."
+        }
+      ]
+    }
+  ]
+}

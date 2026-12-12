@@ -1,0 +1,1323 @@
+{
+  "slug": "task-4-5",
+  "blocks": [
+    {
+      "hash": "f7194a5956ff",
+      "first_line": "# BEFORE: No batch strategy exists",
+      "summary": "Audit script that sorts logged API traffic by latency requirement and estimates the savings from batching the non-blocking part. Exam takeaway: blocking workflows like pre-merge checks stay synchronous, while overnight and weekly jobs move to the Message Batches API at 50 percent cost.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 6,
+          "text": "json parses the JSONL usage log; datetime is imported here but never used."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Audit class that splits logged workloads by their latency requirement."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Core rule: blocking workflows stay synchronous, because a batch can take up to 24 hours to finish."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Loads and parses the usage log once, at construction time."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Groups the logged requests by workflow type."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "Pre-merge checks block developers, so they need the synchronous API; reports nobody waits on suit the Message Batches API."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Pre-merge checks need a synchronous answer within the 5-minute SLA."
+        },
+        {
+          "from": 25,
+          "to": 26,
+          "text": "Overnight reports and weekly audits tolerate the batch window, so they are batch candidates."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Reads the workflow type of each log entry."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "Pre-merge checks are routed to the synchronous bucket."
+        },
+        {
+          "from": 34,
+          "to": 35,
+          "text": "Daily and weekly jobs both land in overnight_reports, so the weekly_audits bucket is never filled."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Returns the buckets of segmented log entries."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Estimates the savings from moving one segment to batch."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "Batch requests cost 50 percent of standard prices for input and output; the flat per-token price here is a simplification."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Sums token usage across the segment."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "One illustrative price per 1K tokens; real pricing differs by model and between input and output tokens."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Applies the 50 percent Message Batches discount."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Multiplies by 30 as if the log covered one day, although the file is a monthly log and is labelled per month below."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "Returns the token total and the synchronous cost, formatted as dollars."
+        },
+        {
+          "from": 52,
+          "to": 55,
+          "text": "Batch cost plus monthly and annual savings, the ROI figures used to justify the migration."
+        },
+        {
+          "from": 57,
+          "to": 59,
+          "text": "Reads the JSONL log, one JSON object per line."
+        },
+        {
+          "from": 62,
+          "to": 63,
+          "text": "Runs the audit over a month of logs and segments the entries."
+        },
+        {
+          "from": 64,
+          "to": 65,
+          "text": "Prints how many requests stay synchronous and how many could move to batch."
+        },
+        {
+          "from": 67,
+          "to": 68,
+          "text": "Prints the estimated monthly savings for the batch-eligible segment."
+        }
+      ]
+    },
+    {
+      "hash": "4cb2aa5e7c6b",
+      "first_line": "{",
+      "summary": "Routing config with a synchronous path for pre-merge checks and a Message Batches path for reports and audits. Exam takeaway: route by latency tolerance; anything a person waits on stays synchronous, everything else can take the 50 percent batch discount.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Top-level routing config that separates blocking work from non-blocking work."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "Synchronous path for interactive, latency-bound work such as pre-merge checks."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The standard Messages endpoint, which returns the response within the same HTTP request."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Model and output cap used for synchronous calls."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "A 300-second request timeout matching the 5-minute SLA."
+        },
+        {
+          "from": 11,
+          "to": 14,
+          "text": "Retry policy for transient failures. A retry after a full 300-second timeout would break the SLA, so retries only suit fast errors."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "Batch path for overnight and weekly work with a loose deadline."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Message Batches endpoint: submit many requests at once and fetch the results asynchronously."
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "text": "The same model and limits work in batch; each request's params mirror a normal Messages call."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "A batch ends within 24 hours; requests not processed by then expire and must be resubmitted."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Polls status every 5 minutes, since the Batches API offers no completion webhook."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "The 50 percent discount is the trade for giving up any latency guarantee."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Per-workflow routing table keyed by latency tolerance."
+        },
+        {
+          "from": 32,
+          "to": 34,
+          "text": "Step 1: Developers wait on this check, so it must use the synchronous API."
+        },
+        {
+          "from": 37,
+          "to": 39,
+          "text": "Results are read the next morning, so the batch window is acceptable."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "A weekly cadence leaves ample time, so cost wins and batch is used."
+        }
+      ]
+    },
+    {
+      "hash": "ebb5185f4ccc",
+      "first_line": "import anthropic",
+      "summary": "Batch processor covering submission with custom_id, status polling, result retrieval keyed by custom_id and failure handling. Exam takeaway: results arrive unordered so custom_id is essential, and only errored or expired requests should be resubmitted.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 5,
+          "text": "Imports the SDK, json, time and datetime."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Encapsulates the batch lifecycle for non-blocking workflows."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "The lifecycle: submit, poll until ended, match results by custom_id, then handle the failures."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Creates the SDK client from a passed-in key; omit api_key and the SDK reads ANTHROPIC_API_KEY instead."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Local JSONL file tracking submitted batch IDs, so polling can resume after a restart."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Submits one batch of report requests and returns its ID."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Results can come back in any order, so custom_id is the only reliable way to match a result to its request."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Builds one request entry per document."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "custom_id must be unique within the batch and use only letters, digits, - and _; repo ID plus short commit SHA identifies each document."
+        },
+        {
+          "from": 28,
+          "to": 31,
+          "text": "params holds exactly the body of a normal Messages API call: model, max_tokens and messages."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "A single user turn embedding the source code to analyze."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "One API call submits every request; processing then happens asynchronously at half price."
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "text": "Appends a tracking record, keyed by batch ID, to the status log."
+        },
+        {
+          "from": 49,
+          "to": 52,
+          "text": "Submission time, request count and workflow name."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Returns the batch ID used for polling and result retrieval."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Polls until the batch is done or max_wait_minutes passes, defaulting to 24 hours."
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "text": "There is no completion webhook for batches, so polling retrieve() every few minutes is the standard pattern."
+        },
+        {
+          "from": 62,
+          "to": 64,
+          "text": "Tracks elapsed time with a 5-minute interval between checks."
+        },
+        {
+          "from": 66,
+          "to": 67,
+          "text": "Step 6: Each loop fetches the current batch status with retrieve(), since the Batches API has no completion webhook."
+        },
+        {
+          "from": 69,
+          "to": 72,
+          "text": "Prints per-request counts from request_counts: processing, succeeded, errored, canceled and expired."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Done when processing_status is ended, the documented signal that every request has a result to retrieve."
+        },
+        {
+          "from": 76,
+          "to": 81,
+          "text": "Returns a completion summary with the succeeded and errored counts and a timestamp."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Sleeps 5 minutes between polls; polling more often gains nothing against a 24-hour window."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Gives up after the wait limit, although the batch keeps processing server-side."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Fetches the results and indexes them by custom_id."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Rebuilds the custom_id to outcome map, because result order does not match submission order."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Map from each custom_id to its outcome."
+        },
+        {
+          "from": 97,
+          "to": 98,
+          "text": "results() streams each request's outcome; custom_id ties it back to the source document."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Result types are succeeded, errored, canceled and expired, and each needs different handling."
+        },
+        {
+          "from": 102,
+          "to": 105,
+          "text": "For successes, the full Message sits in result.message; this keeps the first content block's text."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Errored requests were not processed; the cause may be an invalid request or a server error."
+        },
+        {
+          "from": 110,
+          "to": 113,
+          "text": "Records the error from result.error.error.message, the wrapped API error, and flags the request for resubmission."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Expired requests were never processed within the 24-hour window, so they can be resubmitted unchanged."
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "text": "Flags expired requests for resubmission under their original custom_id."
+        },
+        {
+          "from": 123,
+          "to": 125,
+          "text": "Canceled requests never reached the model and are not billed; they are recorded but not resubmitted, since someone stopped the batch on purpose."
+        },
+        {
+          "from": 127,
+          "to": 127,
+          "text": "Returns the outcome map, with an entry for every custom_id across all four result types."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "Decides which failures to retry and how to retry them."
+        },
+        {
+          "from": 131,
+          "to": 134,
+          "text": "Three strategies: resubmit transient errors unchanged, split oversized documents, and escalate non-retryable errors."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Accumulates entries for a follow-up batch."
+        },
+        {
+          "from": 139,
+          "to": 141,
+          "text": "Looks up the original document by custom_id, which is why IDs must be meaningful."
+        },
+        {
+          "from": 143,
+          "to": 144,
+          "text": "Errored results are triaged below; expired ones are resubmitted unchanged in the elif branch."
+        },
+        {
+          "from": 147,
+          "to": 152,
+          "text": "Context-length errors trigger chunking, with chunk indexes in custom_id. Matching error text is fragile; checking error.error.type is sturdier."
+        },
+        {
+          "from": 156,
+          "to": 159,
+          "text": "Transient errors such as timeouts are resubmitted unchanged; reusing the custom_id is fine in a new batch."
+        },
+        {
+          "from": 162,
+          "to": 162,
+          "text": "Everything else is treated as non-retryable."
+        },
+        {
+          "from": 164,
+          "to": 164,
+          "text": "Non-retryable errors are escalated for human review instead of being retried blindly."
+        },
+        {
+          "from": 165,
+          "to": 167,
+          "text": "Expired requests never ran, so they go into the retry batch unchanged."
+        },
+        {
+          "from": 169,
+          "to": 169,
+          "text": "Returns the follow-up list, though its custom_id and document entries do not match what submit_overnight_report_batch expects."
+        },
+        {
+          "from": 171,
+          "to": 172,
+          "text": "Placeholder chunking helper; real chunking should count tokens and respect document structure."
+        },
+        {
+          "from": 174,
+          "to": 174,
+          "text": "Returns the document unchanged, so chunked resubmissions would fail the same way again."
+        },
+        {
+          "from": 177,
+          "to": 177,
+          "text": "Creates the processor; prefer an environment variable over a literal key."
+        },
+        {
+          "from": 180,
+          "to": 182,
+          "text": "Loads queued reports, submits them as one batch and logs the batch ID."
+        },
+        {
+          "from": 185,
+          "to": 186,
+          "text": "Blocks while polling, so it belongs in a background or cron job, never in a request path."
+        },
+        {
+          "from": 189,
+          "to": 190,
+          "text": "Retrieves results by custom_id and works out which failures to retry."
+        },
+        {
+          "from": 192,
+          "to": 194,
+          "text": "Resubmits only the failed subset as a new batch, so successful requests are not paid for twice."
+        }
+      ]
+    },
+    {
+      "hash": "51936a2df1c6",
+      "first_line": "import anthropic",
+      "summary": "Pre-merge security check kept on the synchronous Messages API with a timeout and a fail-closed path. Exam takeaway: workflows that block a developer need synchronous calls; the Message Batches API, which can take up to 24 hours, is only for latency-tolerant work.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "Anthropic Python SDK for synchronous Messages API calls; time measures latency."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Pre-merge checker that must stay on the synchronous API."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "Developers wait on this result within 5 minutes and a batch can take up to 24 hours, so batching is ruled out."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Creates the SDK client for synchronous calls."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Runs one blocking security review of a PR diff."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Blocks until the response arrives; a timeout blocks the merge, which is the safe direction to fail."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "Step 2: Records the start time, then makes the synchronous messages.create call in a try block."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Model and output cap for the review."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Per-request timeout in seconds; the SDK also retries timeouts twice by default, so set max_retries to keep the total within the SLA."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "One user turn carries the review request."
+        },
+        {
+          "from": 28,
+          "to": 29,
+          "text": "User turn embedding the diff in the prompt."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "The PR diff under review, interpolated into the prompt text."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Prompt-only JSON format; doubled braces become literal braces in the f-string. Strict tool use would guarantee the shape."
+        },
+        {
+          "from": 38,
+          "to": 41,
+          "text": "Returns the raw text as issues, with the measured wall-clock latency."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "The SDK raises APITimeoutError when the request exceeds its timeout."
+        },
+        {
+          "from": 46,
+          "to": 49,
+          "text": "Step 3: Returns a timeout status that blocks the merge and escalates to the security team."
+        },
+        {
+          "from": 53,
+          "to": 54,
+          "text": "Runs the check in CI against the current PR diff."
+        },
+        {
+          "from": 56,
+          "to": 58,
+          "text": "A timeout exits non-zero, which fails the CI job and blocks the merge."
+        },
+        {
+          "from": 59,
+          "to": 60,
+          "text": "Otherwise reports success; real code should also fail the build on critical issues in the findings."
+        }
+      ]
+    },
+    {
+      "hash": "00c83d494351",
+      "first_line": "config/",
+      "summary": "Before and after file layout plus the cost math of splitting traffic into synchronous and batch paths. Exam takeaway: only the latency-tolerant half moves to batch, yet the 50 percent discount still cuts the total bill by 25 percent.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "BEFORE: config sends every call to the synchronous endpoint, including work nobody waits on."
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "text": "One monolithic API client gives no place to route by latency requirement."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "Code analysis and report generation both pay full synchronous prices; the reports are the waste."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The pre-merge checker was already correct to use the synchronous API."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "AFTER: two paths, synchronous for blocking work and batch for the rest."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "Settings are unchanged; the new audit script measures which workloads can move to batch."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "A synchronous client now handles only blocking checks, while the new batch processor owns submission, polling and failures."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Each caller routes by latency need: pre-merge analysis goes synchronous, overnight reports go to batch."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The pre-merge checker needs no change at all."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "New data files track batch IDs and failures so polling and resubmission survive restarts."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Cost comparison before and after the split."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Baseline: all traffic synchronous at $280 per day."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "AFTER costs, split by which path each half of the traffic now uses."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "The pre-merge half of the traffic stays synchronous at full price."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "The report half moves to batch at half price, $140 down to $70 per day."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "New total: $210 per day, or $6,300 per month."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Saves $2,100 a month, a quarter of the bill, without touching the latency-critical path."
+        }
+      ]
+    },
+    {
+      "hash": "c05ef3cf0c8f",
+      "first_line": "import anthropic",
+      "summary": "End-to-end batch extraction of 1,000 invoices: custom_id equal to invoice_id, classified failures, retry batches containing only the failed subset, chunking for oversized inputs and a final merge. Exam takeaway: custom_id is what makes result correlation and targeted resubmission possible.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 4,
+          "text": "SDK, json, typing and datetime imports; datetime timestamps the results."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Extractor for a large invoice backlog sent through the Message Batches API."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "1,000 invoices go in one batch, and custom_id equal to invoice_id lets every result be traced to its invoice."
+        },
+        {
+          "from": 12,
+          "to": 13,
+          "text": "Creates the SDK client used for batch submission and retrieval."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Builds and submits the batch, returning the batch ID."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Using the business key as custom_id means a failed result names the exact invoice to fix."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Request list plus a local map from invoice_id to invoice, kept for retries."
+        },
+        {
+          "from": 25,
+          "to": 26,
+          "text": "Iterates the invoices and reads each one's ID."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Step 4: custom_id is the invoice ID. It must be unique within the batch, up to 64 letters, digits, - or _; an ID like INV-2024-05847 qualifies."
+        },
+        {
+          "from": 31,
+          "to": 34,
+          "text": "params is a standard Messages request body: model, max_tokens and messages."
+        },
+        {
+          "from": 36,
+          "to": 37,
+          "text": "User turn that starts the extraction instruction."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Embeds the raw invoice text in the prompt."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Prompt-only JSON format with doubled braces escaping the f-string; it is not enforced, so json.loads may fail later."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Records the invoice under its ID for later lookup."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Step 5: Submits every request in one batches.create call; processing is asynchronous at half price."
+        },
+        {
+          "from": 52,
+          "to": 56,
+          "text": "Persists the batch ID and invoice map to disk so recovery still works after a restart."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Returns the batch ID for polling."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Fetches results and sorts them into outcome buckets."
+        },
+        {
+          "from": 62,
+          "to": 63,
+          "text": "Classifies each result by custom_id as succeeded, retryable (errored or expired) or permanent (errored or canceled, never retried automatically)."
+        },
+        {
+          "from": 66,
+          "to": 68,
+          "text": "Three buckets keyed by custom_id: parsed data, retryable failures and permanent failures."
+        },
+        {
+          "from": 70,
+          "to": 71,
+          "text": "Step 7: Streams the results, which can arrive in any order; custom_id is the invoice ID, so each result maps straight back to its invoice."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Successful requests carry a full Message object."
+        },
+        {
+          "from": 75,
+          "to": 76,
+          "text": "Parses the JSON text; a reply that is not pure JSON raises here and would stop the whole loop."
+        },
+        {
+          "from": 78,
+          "to": 79,
+          "text": "Errored results expose their details at result.error.error, the wrapped API error."
+        },
+        {
+          "from": 82,
+          "to": 87,
+          "text": "Context-length errors are retryable only after chunking, because the request must change before it can succeed."
+        },
+        {
+          "from": 89,
+          "to": 93,
+          "text": "Timeouts and service-unavailable errors are transient, so the same request can be resubmitted as is."
+        },
+        {
+          "from": 96,
+          "to": 100,
+          "text": "Any other error is treated as permanent and routed to manual review instead of being retried."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Expired results were never processed before the 24-hour window ended."
+        },
+        {
+          "from": 105,
+          "to": 108,
+          "text": "Expired requests are safe to resubmit unchanged because they were never processed."
+        },
+        {
+          "from": 111,
+          "to": 117,
+          "text": "A canceled batch's unsent requests go to manual review rather than an automatic retry, since the cancel was deliberate; every invoice still lands in a bucket."
+        },
+        {
+          "from": 119,
+          "to": 123,
+          "text": "Returns the count in each bucket for reporting."
+        },
+        {
+          "from": 124,
+          "to": 127,
+          "text": "Also returns the detailed buckets used by the retry and merge steps."
+        },
+        {
+          "from": 131,
+          "to": 133,
+          "text": "Builds a retry batch from the retryable failures only."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "New custom_ids distinguish retry and chunk attempts from the originals, enabling multi-attempt tracking."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Collects the requests for the retry batch."
+        },
+        {
+          "from": 141,
+          "to": 142,
+          "text": "Looks up each failed invoice's original. This expects a dict keyed by ID, but the workflow below passes a list."
+        },
+        {
+          "from": 144,
+          "to": 144,
+          "text": "Oversized invoices are chunked before resubmission."
+        },
+        {
+          "from": 146,
+          "to": 146,
+          "text": "Splits the raw text into 8,000-character chunks."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Iterates over the chunks of one invoice."
+        },
+        {
+          "from": 150,
+          "to": 155,
+          "text": "Each chunk gets a custom_id of invoice ID plus chunk index, so results can be stitched back together later."
+        },
+        {
+          "from": 157,
+          "to": 158,
+          "text": "The chunk prompt names the chunk index."
+        },
+        {
+          "from": 160,
+          "to": 160,
+          "text": "Embeds the chunk text in the prompt."
+        },
+        {
+          "from": 162,
+          "to": 162,
+          "text": "Same prompt-only JSON instruction as the original request."
+        },
+        {
+          "from": 168,
+          "to": 168,
+          "text": "Transient failures and expired requests are resubmitted unchanged."
+        },
+        {
+          "from": 170,
+          "to": 175,
+          "text": "A __retry_1 suffix marks the attempt while keeping the base invoice ID recoverable."
+        },
+        {
+          "from": 177,
+          "to": 178,
+          "text": "Same extraction prompt as the original request."
+        },
+        {
+          "from": 180,
+          "to": 180,
+          "text": "Embeds the original invoice text again."
+        },
+        {
+          "from": 182,
+          "to": 182,
+          "text": "Same JSON-only output instruction as before."
+        },
+        {
+          "from": 189,
+          "to": 189,
+          "text": "Step 8: Submits only the failed subset as a new batch, so successes are not reprocessed or paid for twice."
+        },
+        {
+          "from": 192,
+          "to": 194,
+          "text": "Appends an audit record linking the original batch to its retry batch."
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "text": "Request count and timestamp; datetime.now fails without a datetime import."
+        },
+        {
+          "from": 200,
+          "to": 200,
+          "text": "Returns the retry batch ID for polling."
+        },
+        {
+          "from": 202,
+          "to": 204,
+          "text": "Merges original and retry results into one record per invoice."
+        },
+        {
+          "from": 206,
+          "to": 207,
+          "text": "Combines both batches and reassembles chunked invoices into single records."
+        },
+        {
+          "from": 210,
+          "to": 210,
+          "text": "Final map keyed by invoice ID."
+        },
+        {
+          "from": 213,
+          "to": 213,
+          "text": "Starts with the invoices that succeeded the first time."
+        },
+        {
+          "from": 216,
+          "to": 216,
+          "text": "Adds the successes from the retry batch."
+        },
+        {
+          "from": 218,
+          "to": 218,
+          "text": "Strips the __ suffix to recover the base invoice ID from the custom_id."
+        },
+        {
+          "from": 220,
+          "to": 220,
+          "text": "Chunk results need special merging logic."
+        },
+        {
+          "from": 222,
+          "to": 222,
+          "text": "Parses the chunk index, but never uses it, so chunk order is not guaranteed."
+        },
+        {
+          "from": 224,
+          "to": 225,
+          "text": "Starts an empty record for invoices first seen as chunks."
+        },
+        {
+          "from": 228,
+          "to": 228,
+          "text": "Appends each chunk's items; vendor, amount and date from the chunks are dropped."
+        },
+        {
+          "from": 230,
+          "to": 232,
+          "text": "Plain retries replace the record for that invoice."
+        },
+        {
+          "from": 234,
+          "to": 234,
+          "text": "Returns the merged records keyed by invoice ID."
+        },
+        {
+          "from": 236,
+          "to": 237,
+          "text": "Naive fixed-size chunking that can split mid-line; real code should split on page or line boundaries."
+        },
+        {
+          "from": 238,
+          "to": 241,
+          "text": "Slices the text into max_chars pieces and returns them."
+        },
+        {
+          "from": 246,
+          "to": 248,
+          "text": "Creates the extractor and the batch poller, and loads 1,000 invoices."
+        },
+        {
+          "from": 249,
+          "to": 250,
+          "text": "Submits them as one batch and logs the batch ID."
+        },
+        {
+          "from": 253,
+          "to": 254,
+          "text": "Polls with the BatchProcessor created above, then reports the counts."
+        },
+        {
+          "from": 257,
+          "to": 260,
+          "text": "Classifies results and prints the three counts."
+        },
+        {
+          "from": 263,
+          "to": 267,
+          "text": "Starts with an empty retry result, then resubmits retryable failures, passing the full invoice list and the classified buckets."
+        },
+        {
+          "from": 269,
+          "to": 269,
+          "text": "Logs the size of the retry batch."
+        },
+        {
+          "from": 272,
+          "to": 273,
+          "text": "Polls the retry batch and classifies its results the same way."
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "text": "Merges original and retry successes; retry_results is empty when nothing was retried."
+        },
+        {
+          "from": 281,
+          "to": 281,
+          "text": "Reports how many invoices were extracted in total."
+        },
+        {
+          "from": 284,
+          "to": 285,
+          "text": "Permanent failures become manual review tickets with the error attached."
+        },
+        {
+          "from": 287,
+          "to": 287,
+          "text": "Reports how many manual review tickets were created."
+        }
+      ]
+    },
+    {
+      "hash": "3f805349eeb2",
+      "first_line": "  batch_extractor.py        # Submits 1,000 invoices; no correlation tracking",
+      "summary": "Before and after layout for custom_id-driven failure tracking. Exam takeaway: meaningful custom_ids turn an opaque failure count into a precise list of items to resubmit.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "BEFORE: custom_ids carried no meaning (every batch request needs one), so the 47 failures could not be mapped to invoices."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "AFTER: custom_id equals invoice_id, so each result maps directly to its invoice."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "A persisted map from batch ID to invoice data enables recovery after restarts."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Audit log of retry batches, linking each retry to its original batch."
+        }
+      ]
+    },
+    {
+      "hash": "b69f43443977",
+      "first_line": "Submit: 2 PM today",
+      "summary": "Timing check for submitting at 2 PM against a 2 PM next-day deadline. Exam takeaway: plan around the 24-hour worst case plus time for retries, not the typical under-an-hour completion.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The correct option submits the batch at 2 PM today."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Worst case: a batch can take up to 24 hours, finishing at 2 PM tomorrow."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The SLA deadline is also 2 PM tomorrow."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "It meets the SLA in the worst case only exactly at the deadline."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Zero margin means any retry of failed or expired requests misses the SLA; submit earlier, or in smaller, more frequent batches."
+        }
+      ]
+    },
+    {
+      "hash": "07a5eff01ae8",
+      "first_line": "from datetime import datetime, timedelta",
+      "summary": "Scheduler that works backward from a 2 PM SLA using the 24-hour batch worst case. Exam takeaway: latest submission time is deadline minus 24 hours minus a retry margin; this code omits its own margin and has scheduling bugs.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "datetime for the deadline math and the third-party schedule library for daily jobs."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Schedules batch submissions so that results meet the SLA."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Key rule: submit early enough that the 24-hour worst case plus a retry margin still lands before the deadline."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "The SLA deadline held as a clock time, 2 PM the next day."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Step 9: Plans for the 24-hour maximum, not the typical completion time."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Two hours of safety margin for retries, but the calculation below never uses it."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Submitting at 2 PM equals the deadline minus 24 hours, leaving zero margin."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Works backward from the SLA to the latest safe submission time."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "Step 10: The documented formula subtracts both the batch window and the margin from the deadline."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Parses the deadline as a bare time of day, without a date."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Subtracts only the 24-hour window; leaving out safety_margin yields 2 PM, contradicting the formula above."
+        },
+        {
+          "from": 30,
+          "to": 32,
+          "text": "Prints the deadline, the batch window and the computed submission time."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Returns the computed latest submission time to the caller."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Registers the daily batch submission job with the scheduler."
+        },
+        {
+          "from": 38,
+          "to": 39,
+          "text": "Submitting at 2 PM finishes by 2 PM next day only in the worst case, with no room for retries."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Runs submit_nightly_batch every day at 14:00."
+        },
+        {
+          "from": 44,
+          "to": 45,
+          "text": "Runs due jobs forever; without a time.sleep in the loop this busy-waits at full CPU."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "The daily job that submits the queued reports."
+        },
+        {
+          "from": 49,
+          "to": 50,
+          "text": "Submits today's reports for processing over the following 24 hours."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Logs the submission timestamp for later SLA auditing."
+        },
+        {
+          "from": 54,
+          "to": 56,
+          "text": "Loads queued reports, submits them through the BatchProcessor and logs the batch ID."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Schedules polling for the batch that was just submitted."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Registers a polling job for one batch."
+        },
+        {
+          "from": 63,
+          "to": 64,
+          "text": "Starts checking at 8 AM, six hours before the deadline, leaving time to react."
+        },
+        {
+          "from": 67,
+          "to": 68,
+          "text": "Closure that polls the batch and then retrieves its results."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Polls for up to 12 hours using the method's max_wait_minutes parameter."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Logs that the batch finished processing before retrieval."
+        },
+        {
+          "from": 72,
+          "to": 73,
+          "text": "Fetches the results by custom_id and publishes them to the dashboard."
+        },
+        {
+          "from": 75,
+          "to": 76,
+          "text": "On timeout, logs and waits for the next scheduled run."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Registers a daily 8 AM poll, not hourly as documented; it is never cancelled, so jobs pile up with each submission."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "SLA table columns: submission time, worst-case finish, deadline and status."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "A 2 PM submission finishes exactly at the deadline in the worst case: on time with zero margin."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "An 8 PM submission finishes six hours late in the worst case."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "A noon submission finishes two hours early, the only row with real retry margin."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "2 PM is the latest possible submission; submitting earlier, such as noon, is what actually guarantees the SLA."
+        }
+      ]
+    }
+  ]
+}

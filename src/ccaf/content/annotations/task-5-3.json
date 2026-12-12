@@ -1,0 +1,1584 @@
+{
+  "slug": "task-5-3",
+  "blocks": [
+    {
+      "hash": "323deffc4641",
+      "first_line": "# ❌ POOR: Generic error response prevents coordinator recovery",
+      "summary": "Poor error propagation: the subagent collapses a timeout into a generic failed string, so the coordinator cannot tell whether to retry, reroute or escalate. Exam takeaway: generic error statuses hide the information recovery depends on.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "A subagent tool that analyses one document and reports back to the coordinator."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Wraps the work so failures become a returned value rather than a crash."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Loading can fail or time out on large files."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The model analysis step, the most likely place for a timeout."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Success returns a status plus the analysis payload."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Only timeouts are caught; any other exception escapes uncaught, with no structure at all."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "Returns just failed plus a vague message: no category, no retryability, no partial work, no suggested next step."
+        }
+      ]
+    },
+    {
+      "hash": "f98e4f6c33e9",
+      "first_line": "{",
+      "summary": "What the coordinator receives from the poor version: a status and a generic message, so it cannot tell whether to retry, reroute or escalate.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "With only this, the coordinator cannot distinguish a transient blip from a permanent problem, so it must guess."
+        }
+      ]
+    },
+    {
+      "hash": "94552fdf07aa",
+      "first_line": "# ✅ GOOD: Structured error context with recovery hints",
+      "summary": "Good error propagation: the subagent returns a structured error with category, attempted operation, input context, partial results, a retryable flag and alternative approaches. Exam takeaway: structured, categorised errors with partial results let the coordinator choose the right recovery.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "dataclass and typing imports for the structured error types."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "PartialResult captures progress made before failure, so work is not thrown away."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Docstring: partial work is preserved for resumption or partial reporting."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "Which sections finished, how many tokens were processed, and the findings gathered so far."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "StructuredError is the contract between subagent and coordinator for failures."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Docstring: the structure exists so the coordinator can recover intelligently."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "The category is the first routing decision: context limit, transient timeout or permission problem."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Names what was being attempted, so the coordinator knows which step failed."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "The input that failed, such as file and size, needed to decide an alternative."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Optional partial results, None when nothing useful was completed."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "The key flag: False means the same input will fail again, so do not retry blindly."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Suggested alternatives; use Optional[List[str]] or field(default_factory=list) instead of a None default."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "A human-readable summary for logs or escalation."
+        },
+        {
+          "from": 35,
+          "to": 36,
+          "text": "to_dict serializes the error, including nested partial results, with dataclasses.asdict."
+        },
+        {
+          "from": 38,
+          "to": 39,
+          "text": "The exception analyze_document raises when a document is too large; it is caught below and turned into a structured error."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Same subagent entry point, now returning structured errors."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Wraps the analysis so every failure is converted into a structured result."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Reads metadata first, so size can be checked before spending a model call."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Step 1: Pre-flight check against a 200K-token limit; set it from the context window of the model actually used."
+        },
+        {
+          "from": 47,
+          "to": 48,
+          "text": "Raises the dedicated ContextExceeded exception so this failure gets its own category."
+        },
+        {
+          "from": 51,
+          "to": 52,
+          "text": "Normal path once the document fits."
+        },
+        {
+          "from": 53,
+          "to": 55,
+          "text": "Success result carries the analysis back to the coordinator."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Handles the context-limit case separately from timeouts."
+        },
+        {
+          "from": 60,
+          "to": 62,
+          "text": "Returns an error status plus a StructuredError describing exactly what happened."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Step 2: Category context_exceeded tells the coordinator this input is too large."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Records which operation failed, so the coordinator can choose a substitute."
+        },
+        {
+          "from": 65,
+          "to": 67,
+          "text": "Includes file name and token count, the facts needed to pick a splitting strategy."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Nothing was processed, so there is no partial result to pass on."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Step 3: Marked not retryable, since sending the same oversized document again would fail the same way; alternatives follow."
+        },
+        {
+          "from": 71,
+          "to": 74,
+          "text": "Concrete alternatives: chunk by sections, summarise first, or escalate to a human."
+        },
+        {
+          "from": 76,
+          "to": 79,
+          "text": "Readable explanation with numbers and a suggested fix."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "to_dict() (defined with dataclasses.asdict) serializes the error for the coordinator."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Timeouts get a different category because they behave differently on retry."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "Fetches the checkpoint state so completed work is not lost."
+        },
+        {
+          "from": 87,
+          "to": 89,
+          "text": "Returns an error with a StructuredError for the transient case."
+        },
+        {
+          "from": 90,
+          "to": 92,
+          "text": "Category transient_timeout, the operation, and the input file."
+        },
+        {
+          "from": 93,
+          "to": 96,
+          "text": "Partial results: completed sections, tokens processed and interim findings, enough to resume rather than restart."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "Retryable, because a timeout may succeed on a second attempt."
+        },
+        {
+          "from": 99,
+          "to": 101,
+          "text": "Recovery options: retry with backoff or continue from the checkpoint."
+        },
+        {
+          "from": 103,
+          "to": 105,
+          "text": "Readable message stating that retrying or resuming is possible."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "Serializes the structured error for the coordinator."
+        }
+      ]
+    },
+    {
+      "hash": "fcf02992e70f",
+      "first_line": "# Coordinator makes intelligent recovery decisions based on error structure",
+      "summary": "Coordinator recovery logic driven by the structured error: split oversized documents, resume or back off on transient timeouts, and escalate permission or unrecoverable cases with full context. Exam takeaway: the coordinator decides recovery from category and is_retryable, and respects a non-retryable verdict.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The coordinator's single entry point for a subagent result."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Docstring: interprets the structured error returned by the subagent."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Success path: process the analysis normally."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Pulls out the structured error context and the file it concerns."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Step 4: Branches on category first, because each category implies a different recovery."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Uses the subagent's suggested alternative instead of guessing a strategy."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Step 5: Splits the file named in the error context into sections, following the subagent's chunk_by_sections suggestion."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Collects per-section results for the later synthesis step."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Processes each section as its own smaller task."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Each section goes to the subagent separately, so each fits within the context window."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Keeps every section's result, including any failures, for synthesis."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Combines per-section findings into one result."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "No splitting option was suggested, so hand off to a human."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Step 7: Escalates with the full structured context, not just a bare failure message."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Timeout branch: a potentially temporary failure."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Step 6: For a timeout, checks the subagent's retryable verdict before resuming or retrying with backoff."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "If partial_results is present but None, .get returns None; use 'or {}' to be safe."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Some sections finished, so resuming is cheaper than restarting."
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "text": "Continues from the checkpoint, skipping completed sections; file_path again needs to come from error_ctx."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "No progress yet, so a fresh retry is fine."
+        },
+        {
+          "from": 41,
+          "to": 44,
+          "text": "Retries with backoff and a cap of three attempts, avoiding a tight retry loop."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "The structured error from the subagent says this is not retryable."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Respects the verdict and escalates rather than retrying something known to fail."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Permission problems cannot be fixed by retrying; unknown categories fall through and return None, so add an else."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Access issues need a human to grant or change permissions."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Builds the payload a human receives when the coordinator escalates."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Docstring: give the human enough context to act."
+        },
+        {
+          "from": 56,
+          "to": 57,
+          "text": "Wraps everything in an escalation object."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "The readable explanation from the subagent."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "What was being attempted when it failed."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Which file was involved, read from the input context."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Any partial progress, so the human does not redo work."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "The subagent's suggested alternatives, giving the human ready options."
+        }
+      ]
+    },
+    {
+      "hash": "a5ad7c5593d4",
+      "first_line": "# ❌ POOR: All errors treated identically",
+      "summary": "Poor search error handling: a catch-all except turns every failure into the same failed status plus a string. Exam takeaway: a service outage and an invalid query need opposite responses, so they must not look identical.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Search subagent entry point called by the coordinator."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Wraps the API call in a try block."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The external call that can fail in many different ways."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Success returns a status plus the search results."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Catches every exception type the same way, discarding which kind of failure occurred."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "Generic failed plus str(e): the coordinator cannot tell retryable outages from permanent input errors."
+        }
+      ]
+    },
+    {
+      "hash": "5742bb87ce09",
+      "first_line": "# ✅ GOOD: Error categorization enabling intelligent recovery",
+      "summary": "Good search error handling: errors are classified into transient, validation, permission and resource categories, each with a retryable flag, recovery suggestion and optional wait time. Exam takeaway: categorise at the source and say whether retry can help.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "dataclass for the error record and asdict for serializing it."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Enum provides a fixed set of category names."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Optional for the wait time that only rate limits have."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Mixing in str makes values serialise as plain strings in JSON."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Transient: temporary outages that a retry may fix."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Validation: bad input that will fail again unchanged."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Permission: auth or access problems that need a human to change settings."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Resource: rate limits or quota, retryable after waiting."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Structured error record for search failures."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The category drives the coordinator's routing decision."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Explicit retry verdict, so the coordinator does not have to infer it."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "The query that failed, so it can be fixed or retried."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Original error text kept for debugging."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Plain advice on what the coordinator should do next."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "How long to wait before retrying, mainly for rate limits."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Serializes the error for the coordinator, with the enum stored as its string value."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "Rebuilds a SearchError from that dict, turning the category back into the enum; the coordinator calls this."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Same search subagent, now returning categorised errors."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Wraps the work so each failure type can be caught separately."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Validates locally before calling the API, catching bad input cheaply."
+        },
+        {
+          "from": 33,
+          "to": 35,
+          "text": "Returns an error status with a SearchError."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Validation category: the query itself is the problem."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Not retryable, since the same query will fail again."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Echoes the failing query back to the coordinator."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "States specifically which operators are unsupported."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "Tells the coordinator to fix and resubmit the query."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "to_dict is not built into dataclasses; dataclasses.asdict does the conversion."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "The real API call, reached only with a valid query."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Success returns a status plus the search results."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "A hypothetical client exception for service outages, handled separately from other errors."
+        },
+        {
+          "from": 52,
+          "to": 54,
+          "text": "Error status with a SearchError for the outage."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Transient: the service is expected to recover."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Retryable: the same query may succeed later."
+        },
+        {
+          "from": 57,
+          "to": 58,
+          "text": "The query and the raw error text."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Advises the coordinator to retry with exponential backoff."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Uses the server's retry hint when present, otherwise waits five seconds."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Serialises the dataclass for the response."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Rate limiting is a separate case with an explicit reset time."
+        },
+        {
+          "from": 66,
+          "to": 68,
+          "text": "Error status with a SearchError for the rate limit."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Resource category distinguishes quota from an outage."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Retryable, but only after the limit resets."
+        },
+        {
+          "from": 71,
+          "to": 72,
+          "text": "Query and a message stating the limit."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Tells the coordinator exactly how long to wait."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Structured wait time, so code does not parse the message."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Serialises the dataclass for the response."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Authentication failure, a permanent condition until someone fixes it."
+        },
+        {
+          "from": 80,
+          "to": 82,
+          "text": "Error status with a SearchError for the auth failure."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Permission category routes this toward a human."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Not retryable: retrying with the same credentials cannot succeed."
+        },
+        {
+          "from": 85,
+          "to": 86,
+          "text": "Echoes the query and keeps the raw error text."
+        },
+        {
+          "from": 87,
+          "to": 89,
+          "text": "Advises escalating to an operator to grant the needed permission."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Serialises the dataclass for the response."
+        }
+      ]
+    },
+    {
+      "hash": "971ce15f81d0",
+      "first_line": "def handle_search_subagent_error(error_response: dict) -> dict:",
+      "summary": "Coordinator routing by error category: retry transient errors with backoff, fix and resubmit validation errors, wait out rate limits, and escalate permission errors. Exam takeaway: each category gets a different recovery, and retries are bounded and end in escalation.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The coordinator's handler for search subagent errors."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Docstring: recovery depends on the error category."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Rebuilds the typed error; from_dict is a helper you would write, as dataclasses do not provide one."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Transient errors are safe to retry after a wait."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Retries with the suggested wait and a cap of three attempts."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Validation errors: retrying the same query is pointless."
+        },
+        {
+          "from": 17,
+          "to": 22,
+          "text": "Rewrites the query using the subagent's suggestion and resubmits it once, as different input; only a validation error it cannot fix is escalated (see the coordinator rules)."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Rate-limit errors: wait for the reset window."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "One retry after the stated reset time, respecting the limit instead of hammering the API."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Permission errors need a human to change access."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "Escalates to an operator with the raw error details."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Bounded retry helper shared by the transient and rate-limit branches."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Docstring: retry the search with exponential backoff between attempts."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Never loops forever; max_retries caps the attempts."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Doubles the wait on each attempt; adding jitter avoids many clients retrying in sync."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Re-invokes the subagent with the same query."
+        },
+        {
+          "from": 44,
+          "to": 45,
+          "text": "Returns as soon as one attempt succeeds."
+        },
+        {
+          "from": 48,
+          "to": 50,
+          "text": "After retries are exhausted, escalate with context instead of failing silently."
+        }
+      ]
+    },
+    {
+      "hash": "48f473afdced",
+      "first_line": "# ❌ POOR: Silencing errors creates coverage gaps",
+      "summary": "Anti-pattern: errors are silently converted into empty results, so the synthesis agent writes a confident report with hidden gaps. Exam takeaway: never suppress subagent failures; an empty result and a failed call must remain distinguishable.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Coordinator that fans out research to three subagents."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "Invokes three subagents; the comment says parallel, but as written these run one after another."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Builds the findings dict handed to the synthesis agent."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "The .get defaults turn a failure into an empty list or dict, indistinguishable from found nothing."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "The synthesis agent cannot know a source failed, so it presents partial coverage as complete."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Returns a report that silently overstates its coverage."
+        }
+      ]
+    },
+    {
+      "hash": "7957ef360d58",
+      "first_line": "# ✅ GOOD: Error propagation preserves coverage awareness",
+      "summary": "Good propagation: each subagent result carries status, data, errors and coverage, and the coordinator passes explicit coverage gaps to the synthesis agent, which must disclose them. Exam takeaway: preserve partial results and annotate gaps so the final output is honest about what it covers.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Uniform result type for every subagent."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Docstring: covers success, failure and partial progress."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Three-way status; partial means some data is usable despite errors."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Whatever succeeded, kept even when errors occurred."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The structured error when something failed."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "What was covered, such as sources or domains, so completeness can be judged."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Which areas failed, listed explicitly so they cannot be overlooked."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Same coordinator entry point, now coverage-aware."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Docstring: tracks coverage, including failures, across all subagents."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "Each call has its own timeout so one slow subagent cannot stall the run; written sequentially despite the comment."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Aggregates results with their error context; its coverage metadata is passed to synthesis below."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Findings annotated with status and coverage for synthesis."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Web search section with results, status and coverage."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Results, empty when the call failed."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Status travels with the data, so empty because failed stays distinguishable."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Coverage metrics show how broad the search was."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Document analysis section, the one that failed in this scenario."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Analysis data, which is empty if the call failed."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Status, failed in the timeout scenario."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "The structured error is passed along, not swallowed."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "The coverage gaps come from the subagent's own result, so a successful analysis reports none."
+        },
+        {
+          "from": 40,
+          "to": 43,
+          "text": "Citations section with verified items, status and coverage counts."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Adds compile_findings' coverage metadata, listing which components failed, to the synthesis input."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "Passes the annotated findings to the synthesis subagent."
+        },
+        {
+          "from": 52,
+          "to": 56,
+          "text": "Step 10: Instructs synthesis to state where data collection failed, so the report discloses its limits."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Returns a report that is honest about coverage."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Helper that merges results without losing error context."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Docstring: aggregate results while preserving the context of each error."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "The compiled findings dict, filled per subagent below."
+        },
+        {
+          "from": 68,
+          "to": 69,
+          "text": "Step 8: Web results are kept under their own key, including a partial result's usable data."
+        },
+        {
+          "from": 70,
+          "to": 71,
+          "text": "Failed web search is recorded as an error entry, not dropped."
+        },
+        {
+          "from": 72,
+          "to": 74,
+          "text": "Category, message and attempted operation from the structured error."
+        },
+        {
+          "from": 78,
+          "to": 79,
+          "text": "Document analysis results, full or partial, are included under their own key."
+        },
+        {
+          "from": 80,
+          "to": 81,
+          "text": "Step 9: Failed analysis is recorded explicitly as an error entry, not dropped."
+        },
+        {
+          "from": 82,
+          "to": 84,
+          "text": "Error details, including whether a retry is viable."
+        },
+        {
+          "from": 88,
+          "to": 89,
+          "text": "Citations, full or partial, are kept; a failed citations call records no citations_error, so it would be counted as succeeded."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Explicit coverage summary for synthesis and audit."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Lists every component that was attempted in this run."
+        },
+        {
+          "from": 94,
+          "to": 96,
+          "text": "Succeeded means no matching error key, which is only reliable if every failure path writes one."
+        },
+        {
+          "from": 98,
+          "to": 100,
+          "text": "Components with recorded errors, the gaps the report must disclose."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Returns findings together with coverage metadata."
+        }
+      ]
+    },
+    {
+      "hash": "04254d85cdda",
+      "first_line": "project/",
+      "summary": "Project layout, a .mcp.json server registration, the search_web tool definition as the MCP server advertises it, and a path-scoped Claude Code rules file defining error categories and recovery policy. Exam takeaway: .mcp.json only registers servers under mcpServers (tools come from the server itself), and .claude/rules files with paths frontmatter load only for matching files.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root: MCP config, path-scoped rules, source and the root CLAUDE.md."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Labels the project-scoped MCP configuration file below."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "mcpServers is the key that registers MCP servers for the project."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "The server's name, which also prefixes its tools in Claude Code."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "A stdio server: Claude Code launches this command and talks MCP over stdin and stdout."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Environment variables passed to the server process."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "${VAR} expansion pulls the key from the environment, keeping secrets out of the committed file."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Passed to the server as an environment variable; the _MS suffix carries the unit, since JSON allows no comments."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "The whole .mcp.json: only mcpServers; there is no tools key."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "The tool itself is defined in the MCP server and reaches Claude through tools/list."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Tool name as the server advertises it."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "A description naming the error categories helps Claude interpret results."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "inputSchema: the JSON Schema for the tool's arguments."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "Input is an object with one string query."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "outputSchema, optional in MCP, describes the structured result the tool returns."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "Output object with a fixed status enum."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Results array, populated when status is success."
+        },
+        {
+          "from": 44,
+          "to": 46,
+          "text": "Structured error object, populated when status is error."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Lists only three categories, omitting resource_limit used by the subagent; keep schema and code in sync."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "is_retryable hands the coordinator the retry verdict directly, so it need not guess."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Recovery advice travels with every error."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Labels the path-scoped rules file below."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "paths frontmatter: this rule loads only when Claude works on files under src/agents."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Categorise errors so recovery can be chosen by type."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Keep partial results rather than discarding work on failure."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Handle transient failures locally in the subagent before propagating."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Send structured context up, so the coordinator decides with facts."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Disclose coverage gaps in final reports instead of hiding them."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Examples of temporary failures that may clear on retry."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Bounded retry budget: three attempts within 30 seconds."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Propagate only after local retries are exhausted."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "The coordinator continues with partial results or retries at a higher level."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Examples of input problems that retrying cannot fix."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "No retry, since the same input will fail again."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Propagate immediately with a suggested fix."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Coordinator fixes the input or escalates."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Examples of access failures caused by credentials or scope."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "No retry: needs a permission change."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Propagate immediately, with context a human needs to fix access."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Coordinator escalates to a human or operator."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Local recovery lives in subagents, keeping the coordinator focused on decisions."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "References a shared schema file, which is not shown in the project tree above."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Every error must say whether retry can help."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "The coordinator's recovery choice is driven by these flags."
+        }
+      ]
+    },
+    {
+      "hash": "280ffd779072",
+      "first_line": "paths: [\"src/agents/coordinator.py\"]",
+      "summary": "A coordinator-scoped rules file plus an error normalisation hook that converts malformed tool errors into the standard structure before the agent sees them. Exam takeaway: normalising results after tool execution (the PostToolUse position) gives the agent consistent, categorised errors.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Narrowly scoped rule: loads only when Claude works on the coordinator file."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Defines the coordinator's procedure for subagent errors."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Step 1: route by category and retry flag."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Retry only when both the flag and the category say it can help."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Non-retryable errors: a validation error gets its input fixed and resubmitted; others are escalated or handled with an alternative approach."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Partial results are merged rather than discarded."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Step 2: track coverage so gaps reach the final report."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Every subagent error becomes a recorded gap."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Gaps are passed to the synthesis agent as context."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "The final report must state its gaps."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Step 3: when to hand off to a human."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "Escalate for permission errors, unresolvable validation, and repeated transient failure."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Introduces runtime enforcement after tool calls."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Labels the file that holds the hook implementation."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Typing import; Any is not actually used below."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Real Anthropic SDK type for tool_result blocks; imported here but never used."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Hook class that normalises tool results."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Docstring: intercepts tool results before the agent processes them."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Pre-execution hook point, the PreToolUse position, where input could be validated or blocked."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "No-op here; only the post-execution side is implemented."
+        },
+        {
+          "from": 40,
+          "to": 43,
+          "text": "Post-execution hook receiving the tool name, input and result, the PostToolUse position."
+        },
+        {
+          "from": 45,
+          "to": 46,
+          "text": "Whatever this returns is what the agent sees, so it can repair malformed errors."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Only error results are touched; successes pass through."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Pulls out the error payload; if it is a plain string, as in the poor example, later .get calls fail."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Checks the error against the required-fields contract."
+        },
+        {
+          "from": 56,
+          "to": 58,
+          "text": "Replaces a malformed error with a normalised one."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Successes and well-formed errors pass through unchanged."
+        },
+        {
+          "from": 63,
+          "to": 64,
+          "text": "Validation helper for the error contract."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "The minimum fields every error must have."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Valid only if all required fields are present."
+        },
+        {
+          "from": 68,
+          "to": 69,
+          "text": "Converts arbitrary error shapes into the standard structure."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Looks for a nested error string, which a flat error dict may not have, leaving error_str empty."
+        },
+        {
+          "from": 74,
+          "to": 76,
+          "text": "Outage or timeout keywords map to transient and retryable."
+        },
+        {
+          "from": 77,
+          "to": 79,
+          "text": "Format or syntax keywords map to validation, not retryable."
+        },
+        {
+          "from": 80,
+          "to": 82,
+          "text": "Auth codes or keywords map to permission, not retryable."
+        },
+        {
+          "from": 83,
+          "to": 85,
+          "text": "Anything unrecognised is unknown and not retryable, the safe default."
+        },
+        {
+          "from": 87,
+          "to": 88,
+          "text": "Returns the standard structure with the inferred category."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "The retry verdict inferred from the matched keywords."
+        },
+        {
+          "from": 90,
+          "to": 91,
+          "text": "Keeps the raw error and the failing tool for debugging."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Attaches a recovery suggestion that matches the category."
+        },
+        {
+          "from": 95,
+          "to": 96,
+          "text": "Maps each category to a recovery suggestion."
+        },
+        {
+          "from": 97,
+          "to": 101,
+          "text": "One suggestion per category, ending in manual review for unknowns."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Lookup with a fallback for unexpected categories."
+        }
+      ]
+    },
+    {
+      "hash": "b5ab361ddff3",
+      "first_line": "def create_agent_with_error_handling(coordinator_definition):",
+      "summary": "Wiring the normalisation hook into the coordinator; the docstring sketches Agent SDK registration under the PostToolUse event. Exam takeaway: in the Agent SDK, hooks are registered by event name with HookMatcher entries; the sketch's Agent(definition=...) is not the real API.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Factory that builds a coordinator configuration with error handling attached."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring: the coordinator gets the error normalisation hook."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Introduces how this maps onto the Agent SDK."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "Simplified sketch: the Python SDK takes ClaudeAgentOptions(hooks={'PostToolUse': [HookMatcher(hooks=[...])]}); there is no Agent(definition=...)."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Creates the hook instance whose method will be registered."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Returns a plain configuration dict carrying the coordinator definition."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Custom key; the SDK expects the PostToolUse event name and async callbacks wrapped in HookMatcher."
+        }
+      ]
+    }
+  ]
+}

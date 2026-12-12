@@ -1,0 +1,1783 @@
+{
+ "slug": "task-4-2",
+ "blocks": [
+  {
+   "hash": "4e9cf3fa6364",
+   "first_line": "# agent_review.py",
+   "summary": "BEFORE: a code-review prompt that pairs a rigid flagging rule with a vague 'be conservative' instruction. The exam point is that confidence-style instructions don't reduce false positives. The model needs concrete examples of what to flag and what not to flag.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Imports the Anthropic Python SDK used to call the review model."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "The review function returns the model's unstructured text, which is hard to filter or score."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "The docstring names the flaw: vague instructions plus filtering on the model's confidence."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Creates a client on every call. That's fine for a demo, but production code should reuse one client."
+    },
+    {
+     "from": 8,
+     "to": 10,
+     "text": "One Messages API call. Model and output budget are standard; the problem is entirely in the prompt."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Sets the role and the task: review async/await error handling."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Step 1: A rigid rule: any await without a local try/catch gets flagged. Errors handled by the caller become guaranteed false positives."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Step 2: 'Be conservative' gives no criteria and conflicts with the rule above, so the model can't tell real issues from false ones."
+    },
+    {
+     "from": 14,
+     "to": 15,
+     "text": "The code under review goes in the user turn, with no information about who calls it."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "Returns the first block's text as free-form prose, so findings can't be parsed or filtered reliably."
+    }
+   ]
+  },
+  {
+   "hash": "fa61f88c009c",
+   "first_line": "# Example code being reviewed (actually correct—error handling upstream)",
+   "summary": "Test input that is actually correct: processOrder's errors bubble up to a caller with try/catch. The exam point is that the BEFORE prompt flags it anyway, and false positives like this make developers stop trusting the tool.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The test snippet, written as a Python string sent to the reviewer."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Step 3: The async function under review has no local try/catch, so the BEFORE prompt flags it even though its caller handles the errors."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "An await without local handling. A rejection here propagates to whoever called processOrder."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "A second await, which also lets its errors propagate upward."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Returns the refund to the caller only when both awaits succeed."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "A JavaScript comment introducing the caller, the context that decides whether to flag."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "The caller, which owns error handling for this operation."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "A try block around the call to processOrder."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Any rejection from processOrder's awaits is caught at this call site."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Returns the result when processing succeeds."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "The catch handles every error propagated from processOrder."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Logs the error, so it isn't silently lost."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Notifies an admin, so the failure is handled and visible. Flagging processOrder is a false positive."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "text": "A label introducing why the BEFORE prompt produces false positives on this code."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "text": "Vague guidance can't tell the model which patterns are acceptable, so it falls back to the rigid rule."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "Without contrasting examples, the model never learns where the boundary is between a real issue and upstream handling."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "False positives teach developers to ignore every finding, including the real ones."
+    }
+   ]
+  },
+  {
+   "hash": "ac8beae2c281",
+   "first_line": "# agent_review.py (IMPROVED)",
+   "summary": "AFTER: four contrasting examples (two to flag, two not to), each with its reasoning and an action, are embedded in the system prompt along with explicit decision criteria and an output format. The exam point is that examples showing the boundary between similar cases are the most effective fix for inconsistent judgment.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Imports the Anthropic Python SDK that sends the request to Claude."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Step 5: Two FLAG and two DO NOT FLAG examples live in one constant, so they can be versioned, reviewed and reused."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Example 1 states its expected verdict up front: a genuine missing-handling issue."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "A function that performs three async operations."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "An await with no local handling and, as shown below, no handling upstream either."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "A second unhandled await: a database update that can fail."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "A third unhandled await: sending the email can fail too."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Returns the updated record only if all three operations succeed."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Shows the caller, because whether to flag depends on where errors end up."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "An Express route handler, the HTTP boundary where errors must be handled."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Awaits the function with no try/catch, so nothing catches its rejections."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Sends the response, which is reached only on success."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "Step 6: Each example's REASONING traces the error path instead of just stating a verdict."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "The deciding fact: there is no handler anywhere along the path."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "text": "The consequence: in Express 4 the rejection goes unhandled, which by default crashes Node 15 and later. Express 5 forwards it to error middleware."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "text": "An explicit action and severity show the model exactly what output is expected."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "Example 2 is the contrasting case: the same local code shape, but the opposite verdict."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "Deliberately the same function as the test case, so the boundary is unmistakable."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "An await without try/catch, just like Example 1."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "A second await, also without local handling."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "Returns the refund when both awaits succeed."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "As before, the caller decides the verdict."
+    },
+    {
+     "from": 35,
+     "to": 35,
+     "text": "The caller that wraps processOrder and takes responsibility for its errors."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "text": "A try block wraps the call."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "text": "Rejections from processOrder are caught here."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "Sends a success notification only when processing works."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "text": "The catch handles every error that propagates up."
+    },
+    {
+     "from": 40,
+     "to": 40,
+     "text": "Logs the error, so the diagnostic detail is kept."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "text": "Escalates to an admin so someone sees the failure."
+    },
+    {
+     "from": 42,
+     "to": 42,
+     "text": "Returns a structured failure, so error context reaches the caller's caller."
+    },
+    {
+     "from": 46,
+     "to": 46,
+     "text": "The reasoning names the deciding factor: the try/catch at the call site."
+    },
+    {
+     "from": 47,
+     "to": 47,
+     "text": "Lists what the caller does, establishing that the handling is complete."
+    },
+    {
+     "from": 48,
+     "to": 48,
+     "text": "Names the valid pattern, error bubbling, so the model can recognize it elsewhere."
+    },
+    {
+     "from": 49,
+     "to": 49,
+     "text": "An explicit DO NOT FLAG verdict teaches the negative side of the boundary."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "text": "Example 3 shows a different failure mode: errors that are caught but swallowed."
+    },
+    {
+     "from": 54,
+     "to": 54,
+     "text": "A function that does have try/catch, which a naive rule would accept."
+    },
+    {
+     "from": 55,
+     "to": 55,
+     "text": "The try block covers both operations."
+    },
+    {
+     "from": 56,
+     "to": 56,
+     "text": "The validation await runs inside the try."
+    },
+    {
+     "from": 57,
+     "to": 57,
+     "text": "The save await also runs inside the try."
+    },
+    {
+     "from": 58,
+     "to": 58,
+     "text": "The catch receives the error object."
+    },
+    {
+     "from": 59,
+     "to": 59,
+     "text": "Logs only 'caught' and throws away the error details."
+    },
+    {
+     "from": 60,
+     "to": 60,
+     "text": "Returns a bare failure flag with no reason attached."
+    },
+    {
+     "from": 64,
+     "to": 64,
+     "text": "The caller section shows how the swallowed error affects callers."
+    },
+    {
+     "from": 65,
+     "to": 65,
+     "text": "Awaits the result object, which never says what went wrong."
+    },
+    {
+     "from": 66,
+     "to": 66,
+     "text": "Checks the success flag, which is all the information it gets."
+    },
+    {
+     "from": 67,
+     "to": 68,
+     "text": "The caller learns that it failed, never why. That lost context is the real defect."
+    },
+    {
+     "from": 71,
+     "to": 71,
+     "text": "The reasoning identifies the pattern: the error is caught but silently swallowed."
+    },
+    {
+     "from": 72,
+     "to": 72,
+     "text": "The caller has no context about which step failed."
+    },
+    {
+     "from": 73,
+     "to": 73,
+     "text": "Nothing follows the try/catch here, so this extra claim is weak. Lost error context is the real issue."
+    },
+    {
+     "from": 74,
+     "to": 74,
+     "text": "Severity high, with a concrete fix: log the error details."
+    },
+    {
+     "from": 78,
+     "to": 78,
+     "text": "Example 4 is another do-not-flag case: a data-layer contract."
+    },
+    {
+     "from": 79,
+     "to": 79,
+     "text": "A utility loader function, a thin data-access layer with no business logic."
+    },
+    {
+     "from": 80,
+     "to": 80,
+     "text": "A comment stating the function's role in the architecture."
+    },
+    {
+     "from": 81,
+     "to": 81,
+     "text": "The contract: return the value, or let the caller handle errors."
+    },
+    {
+     "from": 82,
+     "to": 82,
+     "text": "A single await with no local handling, by design."
+    },
+    {
+     "from": 83,
+     "to": 83,
+     "text": "Returns the user, or null if none exists."
+    },
+    {
+     "from": 86,
+     "to": 86,
+     "text": "The caller section shows the contract being honored."
+    },
+    {
+     "from": 87,
+     "to": 87,
+     "text": "A UI function that consumes the loader."
+    },
+    {
+     "from": 88,
+     "to": 88,
+     "text": "A try block wraps the loader call."
+    },
+    {
+     "from": 89,
+     "to": 89,
+     "text": "Awaits the loader inside the protected region."
+    },
+    {
+     "from": 90,
+     "to": 90,
+     "text": "Handles 'not found' separately from errors, which is a correct distinction."
+    },
+    {
+     "from": 91,
+     "to": 91,
+     "text": "Renders the profile on success, outside any error path."
+    },
+    {
+     "from": 92,
+     "to": 92,
+     "text": "The catch handles any error the loader throws."
+    },
+    {
+     "from": 93,
+     "to": 93,
+     "text": "Shows an error view, so the failure is handled."
+    },
+    {
+     "from": 97,
+     "to": 97,
+     "text": "The reasoning grounds the verdict in the function's contract."
+    },
+    {
+     "from": 98,
+     "to": 98,
+     "text": "The caller relies on that contract and wraps the call accordingly."
+    },
+    {
+     "from": 99,
+     "to": 99,
+     "text": "Handling errors inside the utility would duplicate the caller's responsibility."
+    },
+    {
+     "from": 100,
+     "to": 100,
+     "text": "DO NOT FLAG: errors bubble up by design."
+    },
+    {
+     "from": 103,
+     "to": 103,
+     "text": "The improved review function keeps the same signature, so callers don't change."
+    },
+    {
+     "from": 104,
+     "to": 104,
+     "text": "The docstring credits few-shot examples for teaching pattern discrimination."
+    },
+    {
+     "from": 105,
+     "to": 105,
+     "text": "Still creates a client per call, as in the BEFORE version."
+    },
+    {
+     "from": 107,
+     "to": 109,
+     "text": "Same API call, model and output budget. Only the system prompt changes."
+    },
+    {
+     "from": 110,
+     "to": 110,
+     "text": "The system prompt is an f-string, so the examples can be inserted into it."
+    },
+    {
+     "from": 112,
+     "to": 112,
+     "text": "States the task narrowly: genuine issues only, guided by the patterns."
+    },
+    {
+     "from": 114,
+     "to": 114,
+     "text": "Step 7: Inserts all four examples into the system prompt, so every review call sees the same reference cases."
+    },
+    {
+     "from": 116,
+     "to": 116,
+     "text": "Explicit criteria follow the examples and summarize what they teach."
+    },
+    {
+     "from": 117,
+     "to": 117,
+     "text": "Step 10: Flag only if errors can propagate uncaught or their context is lost, as in Examples 1 and 3."
+    },
+    {
+     "from": 118,
+     "to": 118,
+     "text": "Don't flag errors that bubble up to a caller that handles them properly."
+    },
+    {
+     "from": 119,
+     "to": 119,
+     "text": "Don't flag utility functions whose contract is to let errors bubble."
+    },
+    {
+     "from": 120,
+     "to": 120,
+     "text": "Step 8: Each flag must explain the error path, the way the examples do, which makes findings verifiable."
+    },
+    {
+     "from": 122,
+     "to": 122,
+     "text": "Defines a consistent output format for every finding."
+    },
+    {
+     "from": 123,
+     "to": 123,
+     "text": "The function name identifies where the finding applies."
+    },
+    {
+     "from": 124,
+     "to": 124,
+     "text": "Severity is limited to three levels, which keeps triage consistent."
+    },
+    {
+     "from": 125,
+     "to": 125,
+     "text": "The reasoning field forces an explained error path, not just a label."
+    },
+    {
+     "from": 126,
+     "to": 126,
+     "text": "An actionable fix suggestion for each finding."
+    },
+    {
+     "from": 127,
+     "to": 128,
+     "text": "The code under review goes in the user turn. The examples stay in the system prompt."
+    },
+    {
+     "from": 131,
+     "to": 131,
+     "text": "Returns the findings as text in the defined format. Structured output would make parsing safer."
+    }
+   ]
+  },
+  {
+   "hash": "acb14cf804a7",
+   "first_line": "# SAME TEST CODE as before",
+   "summary": "The same test input, run through the improved prompt, is no longer flagged because Example 2 matches it. The exam point is that an example that mirrors the hard case teaches the model where the boundary sits.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The same test snippet as the BEFORE run, so the comparison is fair."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "The function under review, still without local try/catch."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "The bare await that the BEFORE rule wrongly flagged."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "A second await, also left to propagate to the caller."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Returns the result when both awaits succeed."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "The caller, whose handling decides the verdict."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Step 9: A try block wraps the call, the exact pattern from Example 2, so processOrder is no longer flagged."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Errors from processOrder are caught here, so they never go unhandled."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Returns the result when processing succeeds."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "The catch handles every propagated error."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Logs the error, so diagnostic detail is kept."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Notifies an admin, completing the handling that makes this correct."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "text": "A label introducing the before-and-after comparison."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "BEFORE: a generic instruction produced many false positives."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "text": "AFTER: concrete examples with reasoning taught the model to tell the patterns apart."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "A label introducing what each example contributes."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "Example 1 anchors the true positive: errors reaching the HTTP boundary uncaught."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "Example 2 mirrors the test case, which resolves the false positive directly."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "Example 3 covers a different defect: errors that are caught but swallowed."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "Example 4 shows that bubbling errors by contract is acceptable in utilities."
+    }
+   ]
+  },
+  {
+   "hash": "faa31da7538f",
+   "first_line": "project/",
+   "summary": "The project layout for the review agent. Shared examples can live in CLAUDE.md, or in a .claude/rules file whose paths frontmatter loads it when Claude works on matching files. A custom command would be .claude/commands/review-async.md (or a skill); a path-scoped rule loads because Claude works with matching files, not because a command ran.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Project root. .claude/CLAUDE.md is a valid project memory location, just like ./CLAUDE.md."
+    }
+   ]
+  },
+  {
+   "hash": "ec9bc0a86dee",
+   "first_line": "# invoice_extractor.py",
+   "summary": "BEFORE: one generic prompt for every invoice format, with abstract instructions about dates. The exam point is that an instruction like 'handle varied date formats' is too abstract. Models extract consistently when they see concrete examples of each format.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Imports the Anthropic Python SDK that sends the request to Claude."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "json is imported but never used in this version."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Optional is imported but never used either."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "The extraction function returns the fields as a dict."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "The docstring names the flaw: one generic prompt for every document format."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Creates a client on each call. Reusing one client is better in production."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "This schema becomes the tool's input_schema, which defines the output shape."
+    },
+    {
+     "from": 11,
+     "to": 12,
+     "text": "The output is one object with named fields."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Invoice number, with only a minimal description."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Asks for ISO 8601 but gives no guidance for the formats that actually appear."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "The total as a number, so currency symbols must be stripped."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Vendor name, with no hint about which labels it may appear under."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "Required, non-nullable fields leave no honest option when a format isn't recognized."
+    },
+    {
+     "from": 21,
+     "to": 23,
+     "text": "One Messages API call with a small output budget for four fields."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "text": "The system prompt opens with a specialist role."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "Lists the formats abstractly but shows none of them."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "text": "Abstract: nothing shows how 'Mar 15, 2024' or prose dates should become ISO."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "Duplicates what the tool schema already enforces."
+    },
+    {
+     "from": 28,
+     "to": 31,
+     "text": "The user turn carries the raw document text."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "Declares one extraction tool, used here only to get structured output."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "text": "The tool name that tool_choice refers to."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "text": "A minimal description. For a forced tool, the schema matters more."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "Uses the schema above as the tool's input contract."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "text": "Forces this tool, so the reply always contains a structured tool_use block."
+    },
+    {
+     "from": 45,
+     "to": 45,
+     "text": "Finds the tool_use block. next() raises StopIteration if none exists."
+    },
+    {
+     "from": 46,
+     "to": 46,
+     "text": "Returns the tool input, already parsed into a dict."
+    }
+   ]
+  },
+  {
+   "hash": "d73dba550332",
+   "first_line": "# Test data: Three formats, same logical invoice",
+   "summary": "Three formats of the same invoice. The generic prompt handles only the structured one. The exam point is that inconsistent results across formats point to missing examples, not a weak model.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Structured layout with an ISO date, the easy baseline."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "A clearly labeled invoice number that any prompt can find."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Already in ISO format, so it extracts correctly."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "A clearly labeled vendor name using the expected label."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "The total, with a currency symbol and decimals."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "The OCR version of the same invoice."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "The same invoice number, still labeled."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "An abbreviated month plus OCR noise. The generic prompt returned null here."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Vendor unchanged from the structured version."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "The total without a currency symbol."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "The prose version of the same invoice."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "The date is embedded in a sentence, and the generic prompt missed it."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "The invoice number is labeled Reference, not Invoice."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "The vendor is labeled From, an unfamiliar label."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "The total is labeled Amount Due, with no decimals."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "A label introducing the failure analysis."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "Abstract instructions never show the model what success looks like."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "Extraction from prose was never demonstrated."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "Robustness to OCR noise was never demonstrated."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "Unrecognized formats default to null instead of being normalized."
+    }
+   ]
+  },
+  {
+   "hash": "3d6d2227a574",
+   "first_line": "# invoice_extractor.py (IMPROVED)",
+   "summary": "Few-shot examples covering four invoice formats. Each has the source text, the expected extraction and the reasoning, and all are assembled into a system prompt. The exam point is that varied examples with reasoning teach the model to generalize its normalization to formats it hasn't seen.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Imports the Anthropic Python SDK that sends the request to Claude."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "json serializes each example's expected output into the prompt."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Optional is imported but never used in this file."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Examples are stored as data, so they can be versioned or moved to a JSON file."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Format label for the structured baseline example."
+    },
+    {
+     "from": 10,
+     "to": 13,
+     "text": "The source text exactly as it appears in this format."
+    },
+    {
+     "from": 14,
+     "to": 18,
+     "text": "The exact expected extraction, with the amount as a number."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "The reasoning explains why extraction is direct here."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "text": "Format label for the OCR example."
+    },
+    {
+     "from": 24,
+     "to": 27,
+     "text": "OCR source with an abbreviated month name."
+    },
+    {
+     "from": 28,
+     "to": 32,
+     "text": "The expected output matches the baseline, with the abbreviated date normalized to ISO."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "The reasoning names the normalization step explicitly."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "text": "Format label for the prose example."
+    },
+    {
+     "from": 38,
+     "to": 41,
+     "text": "Source where the date sits inside a sentence and the labels differ."
+    },
+    {
+     "from": 42,
+     "to": 46,
+     "text": "The same expected values. Identical output across formats is the goal."
+    },
+    {
+     "from": 48,
+     "to": 48,
+     "text": "The reasoning shows how to parse a natural-language date step by step."
+    },
+    {
+     "from": 51,
+     "to": 51,
+     "text": "A fourth format: a European date and an unusual invoice number."
+    },
+    {
+     "from": 52,
+     "to": 55,
+     "text": "Source with a day.month.year date and a slash-style invoice number."
+    },
+    {
+     "from": 56,
+     "to": 60,
+     "text": "The expected output keeps the odd invoice number verbatim and normalizes the date."
+    },
+    {
+     "from": 62,
+     "to": 62,
+     "text": "The reasoning names the pattern. 15.03 is unambiguous only because 15 can't be a month."
+    },
+    {
+     "from": 66,
+     "to": 66,
+     "text": "Builds the system prompt from the example data."
+    },
+    {
+     "from": 67,
+     "to": 67,
+     "text": "The docstring states the function's single job."
+    },
+    {
+     "from": 68,
+     "to": 68,
+     "text": "Accumulates the formatted example text that goes into the prompt."
+    },
+    {
+     "from": 69,
+     "to": 69,
+     "text": "Numbers the examples from 1 for readable labels."
+    },
+    {
+     "from": 70,
+     "to": 70,
+     "text": "Appends each example as its own text section."
+    },
+    {
+     "from": 71,
+     "to": 71,
+     "text": "A header showing which format this example demonstrates."
+    },
+    {
+     "from": 72,
+     "to": 73,
+     "text": "The source document text for the example."
+    },
+    {
+     "from": 75,
+     "to": 76,
+     "text": "The expected output, serialized as indented JSON."
+    },
+    {
+     "from": 78,
+     "to": 79,
+     "text": "The reasoning is appended too, so the model learns why, not just what."
+    },
+    {
+     "from": 83,
+     "to": 83,
+     "text": "The system prompt opens by naming all supported formats."
+    },
+    {
+     "from": 85,
+     "to": 85,
+     "text": "Explicit guidelines state the rules that the examples then demonstrate."
+    },
+    {
+     "from": 86,
+     "to": 86,
+     "text": "One target format for every date."
+    },
+    {
+     "from": 87,
+     "to": 87,
+     "text": "Names the date variants, each matching one of the examples."
+    },
+    {
+     "from": 88,
+     "to": 88,
+     "text": "Invoice numbers may use unconventional formats, such as the slash style."
+    },
+    {
+     "from": 89,
+     "to": 89,
+     "text": "Currency parsing: strip symbols and codes, keep the number."
+    },
+    {
+     "from": 90,
+     "to": 90,
+     "text": "Lists the vendor label variants seen across formats."
+    },
+    {
+     "from": 92,
+     "to": 93,
+     "text": "The examples are inserted after the guidelines."
+    },
+    {
+     "from": 95,
+     "to": 95,
+     "text": "Asks the model to generalize to unseen formats, which is the point of varied examples."
+    }
+   ]
+  },
+  {
+   "hash": "28077b3fdc11",
+   "first_line": "def extract_invoice_metadata(document_text: str) -> dict:",
+   "summary": "The improved extractor keeps the same schema and forced tool, but its system prompt now carries the few-shot examples. The exam point is that only the prompt changed, which isolates the examples as the cause of the consistency gain.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Same signature as before, so callers need no changes."
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The docstring credits the examples for the improvement."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Creates a client on each call, as in the BEFORE version."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "The same schema, used as the tool's input_schema."
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "text": "The output is one object with named properties."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Invoice number, kept verbatim whatever its format."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "The date is described as ISO 8601. The examples show how to get there."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "A numeric total, so currency symbols are stripped."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Vendor name, whatever label it appears under."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "The same required fields as the BEFORE version."
+    },
+    {
+     "from": 16,
+     "to": 18,
+     "text": "Same API call, model and output budget as before."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "The only real change: a system prompt built from the few-shot examples."
+    },
+    {
+     "from": 20,
+     "to": 23,
+     "text": "The user turn carries the document text."
+    },
+    {
+     "from": 26,
+     "to": 30,
+     "text": "A single extraction tool that uses the schema above."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "Forces the tool, so a structured tool_use block always comes back."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "text": "Finds the tool_use block in the response content."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "text": "Returns the extracted fields as a dict."
+    }
+   ]
+  },
+  {
+   "hash": "46a7e1757e9b",
+   "first_line": "# SAME TEST DATA",
+   "summary": "The same three test documents, now extracted consistently. The exam point is that each fix traces back to a specific example, which is how you debug gaps in few-shot coverage.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 5,
+     "text": "The structured baseline, covered by Example 1."
+    },
+    {
+     "from": 7,
+     "to": 10,
+     "text": "The OCR version, now normalized because Example 2 shows 'Mar 15, 2024'."
+    },
+    {
+     "from": 12,
+     "to": 15,
+     "text": "The prose version, now parsed because Example 3 shows dates inside sentences."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "text": "A label introducing the summary of changes."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "text": "One concrete example for each format variant."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "Each example's reasoning shows the normalization strategy."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "text": "Varied examples let the model generalize to new formats."
+    }
+   ]
+  },
+  {
+   "hash": "44cc6ef3871e",
+   "first_line": "project/",
+   "summary": "The deployment layout: examples in a versioned JSON file, a path-scoped rule, and a test suite that checks extraction is consistent across formats. The exam point is to treat few-shot examples as versioned data with regression tests.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Project root. Examples, rules and tests are kept together under version control."
+    }
+   ]
+  },
+  {
+   "hash": "7609601ba0d0",
+   "first_line": "search_web: \"Search the web for recent information\"",
+   "summary": "Question setup: three overlapping tool descriptions are causing 40% misrouting. The exam point is that when better descriptions alone don't resolve the ambiguity, few-shot examples of boundary cases teach the routing.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Overlaps with the others, since almost any research question involves recent information."
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Doesn't say when papers should be preferred over a web search."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Doesn't say it is for conflicting sources, so simple fact checks get routed here."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Expanding descriptions and reordering didn't work, so the next lever is examples of ambiguous requests with reasoning."
+    }
+   ]
+  },
+  {
+   "hash": "63c43eb4b4d1",
+   "first_line": "# coordinator.py (IMPROVED)",
+   "summary": "Few-shot routing examples for three overlapping research tools. Each gives a request, the reasoning, a tool sequence and an action, and explicit decision rules follow. The exam point is that examples of ambiguous requests with explicit reasoning fix routing that descriptions alone can't.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Imports the Anthropic Python SDK that sends the request to Claude."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Enum gives the valid tool names a fixed set of values."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "An enum of the three valid research tools."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "The web search tool, for broad and recent information."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "The academic paper tool, for peer-reviewed sources."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "The fact reconciliation tool, for sources that disagree."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "The routing examples, kept in one prompt string."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Example 1: a discovery question starts with web search."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "An open-ended request about trends and impacts."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "The reasoning steps follow, showing why, not just which tool."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Identifies the request type: open-ended exploration."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Web search shows which sources exist before going deeper."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Then fetches papers for depth once key sources are known."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "Shows the full tool sequence, not just the first call."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "A concrete action that includes the query to use."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "text": "Example 2: a factual question still starts with a search."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "text": "A simple yes-or-no fact. Anthropic was founded in 2021, so one search settles it."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "The reasoning steps for this request."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "text": "It has a definitive answer, so this is a lookup."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "Search finds the founding date directly."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "Explicitly rules out the tempting but wrong tool."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "Defines verify_fact's real purpose with a concrete conflict."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "Discovery versus conflict resolution is the deciding distinction."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "A short sequence: search, then answer."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "A concrete search action with a query."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "text": "Example 3: paper-first research starts with fetch_document."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "text": "The request explicitly asks for peer-reviewed research."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "The reasoning steps for this request."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "text": "The cue: 'peer-reviewed' signals academic papers."
+    },
+    {
+     "from": 40,
+     "to": 40,
+     "text": "So fetch_document is the right starting tool."
+    },
+    {
+     "from": 41,
+     "to": 41,
+     "text": "Explains why web search would return the wrong kind of source."
+    },
+    {
+     "from": 42,
+     "to": 42,
+     "text": "A follow-up web search can add recent conference news."
+    },
+    {
+     "from": 43,
+     "to": 43,
+     "text": "A sequence that starts with papers and ends with news."
+    },
+    {
+     "from": 44,
+     "to": 44,
+     "text": "A concrete fetch action with a query."
+    },
+    {
+     "from": 48,
+     "to": 48,
+     "text": "Example 4: conflicting sources go to verify_fact."
+    },
+    {
+     "from": 49,
+     "to": 49,
+     "text": "The request quotes two conflicting figures from different sources."
+    },
+    {
+     "from": 50,
+     "to": 50,
+     "text": "The reasoning steps for this request."
+    },
+    {
+     "from": 51,
+     "to": 51,
+     "text": "The cue: two sources disagree about the same fact."
+    },
+    {
+     "from": 52,
+     "to": 52,
+     "text": "Reconciling a disagreement is exactly what verify_fact is for."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "text": "Rules out treating it as an open discovery question."
+    },
+    {
+     "from": 54,
+     "to": 54,
+     "text": "Rules out treating it as a simple lookup."
+    },
+    {
+     "from": 55,
+     "to": 55,
+     "text": "Restates the deciding factor in plain words."
+    },
+    {
+     "from": 56,
+     "to": 56,
+     "text": "Goes straight to verify_fact, with no search first."
+    },
+    {
+     "from": 57,
+     "to": 57,
+     "text": "Passes both claims so the tool can reconcile them."
+    },
+    {
+     "from": 61,
+     "to": 61,
+     "text": "Example 5: ambiguous requests get a safe default."
+    },
+    {
+     "from": 62,
+     "to": 62,
+     "text": "A request whose intent is unclear."
+    },
+    {
+     "from": 63,
+     "to": 63,
+     "text": "The reasoning steps for this request."
+    },
+    {
+     "from": 64,
+     "to": 64,
+     "text": "Both readings are plausible, so neither cue applies."
+    },
+    {
+     "from": 65,
+     "to": 65,
+     "text": "Defaults to the broader, faster tool."
+    },
+    {
+     "from": 66,
+     "to": 66,
+     "text": "Search results can point to papers later if depth is needed."
+    },
+    {
+     "from": 67,
+     "to": 67,
+     "text": "Keeps fetch_document for explicit paper requests."
+    },
+    {
+     "from": 68,
+     "to": 68,
+     "text": "A sequence with a conditional follow-up."
+    },
+    {
+     "from": 69,
+     "to": 69,
+     "text": "A concrete search action with a query."
+    },
+    {
+     "from": 72,
+     "to": 72,
+     "text": "Annotated to return a list of enum values, but it actually returns raw text."
+    },
+    {
+     "from": 73,
+     "to": 73,
+     "text": "The docstring states the goal: disambiguate tool selection."
+    },
+    {
+     "from": 74,
+     "to": 74,
+     "text": "Creates a client on each call."
+    },
+    {
+     "from": 76,
+     "to": 76,
+     "text": "The system prompt for the routing coordinator."
+    },
+    {
+     "from": 78,
+     "to": 78,
+     "text": "Introduces sharper tool descriptions that state each tool's scope."
+    },
+    {
+     "from": 79,
+     "to": 79,
+     "text": "search_web is scoped to news, trends and blogs."
+    },
+    {
+     "from": 80,
+     "to": 80,
+     "text": "fetch_document is limited to peer-reviewed sources."
+    },
+    {
+     "from": 81,
+     "to": 81,
+     "text": "verify_fact is limited to sources that contradict each other."
+    },
+    {
+     "from": 83,
+     "to": 83,
+     "text": "Introduces the worked examples that teach routing by demonstration."
+    },
+    {
+     "from": 85,
+     "to": 85,
+     "text": "Inserts the examples into the prompt."
+    },
+    {
+     "from": 87,
+     "to": 87,
+     "text": "Decision rules restate the examples as explicit criteria."
+    },
+    {
+     "from": 88,
+     "to": 88,
+     "text": "Rule 1: a specific factual claim goes to search_web."
+    },
+    {
+     "from": 89,
+     "to": 89,
+     "text": "Rule 2: conflicting sources go to verify_fact."
+    },
+    {
+     "from": 90,
+     "to": 90,
+     "text": "Rule 3: papers or peer review go to fetch_document."
+    },
+    {
+     "from": 91,
+     "to": 91,
+     "text": "Rule 4: open-ended exploration starts with search_web."
+    },
+    {
+     "from": 92,
+     "to": 92,
+     "text": "Rule 5: ambiguous requests default to search_web."
+    },
+    {
+     "from": 94,
+     "to": 94,
+     "text": "Defines a fixed response format that code can parse."
+    },
+    {
+     "from": 95,
+     "to": 95,
+     "text": "A TOOL line that code can parse."
+    },
+    {
+     "from": 96,
+     "to": 96,
+     "text": "A reasoning line for auditing routing decisions."
+    },
+    {
+     "from": 97,
+     "to": 97,
+     "text": "The planned follow-up tool, if one is needed."
+    },
+    {
+     "from": 99,
+     "to": 101,
+     "text": "One Messages API call with a small budget for a short routing decision."
+    },
+    {
+     "from": 102,
+     "to": 102,
+     "text": "Sends the examples and rules as the system prompt."
+    },
+    {
+     "from": 103,
+     "to": 104,
+     "text": "The user turn holds the request plus the routing question."
+    },
+    {
+     "from": 108,
+     "to": 108,
+     "text": "Takes the first block's text without checking its type."
+    },
+    {
+     "from": 111,
+     "to": 111,
+     "text": "Returns raw text. Production code should use a forced tool or structured output to get a reliable tool name."
+    }
+   ]
+  },
+  {
+   "hash": "a46f031b8e20",
+   "first_line": "# Test ambiguous requests",
+   "summary": "A test harness with one request for each routing case, plus the reported improvement. The exam point is that a small labeled set of ambiguous requests shows whether the examples actually fixed misrouting.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Test requests, one for each routing case in the examples."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Exploration request. The expected tool is search_web."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "A simple fact check. Expected search_web, not the tempting verify_fact."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "A paper request. The expected tool is fetch_document."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Conflicting sources. The expected tool is verify_fact."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "An ambiguous request. Expected the default, search_web."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Runs every test request through the router."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Gets the routing decision as raw text."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Prints the request, so each decision can be checked."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Prints the decision for manual comparison. An automated test would parse the TOOL line and assert it."
+    }
+   ]
+  }
+ ]
+}

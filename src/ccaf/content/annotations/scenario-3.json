@@ -1,0 +1,1497 @@
+{
+  "slug": "scenario-3",
+  "blocks": [
+    {
+      "hash": "9771a29fa81b",
+      "first_line": "# Multi-Agent Research Coordinator",
+      "summary": "A coordinator system prompt that forces broad topic decomposition before delegating, fixing narrow research coverage. Takeaway: coverage gaps usually originate in the coordinator's decomposition, not in the subagents.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Makes the coordinator responsible for full coverage, the root-cause fix when reports miss whole subtopics."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Step 1: Asks for all domains first, so delegation is driven by the topic rather than a fixed category list."
+        },
+        {
+          "from": 7,
+          "to": 12,
+          "text": "A worked example of breadth: five distinct domains for one topic, each with concrete subtopics, showing what complete decomposition looks like."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Non-overlapping scopes avoid duplicated work and duplicate, possibly conflicting, findings."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Step 2: Several Agent (formerly Task) tool calls in one response run subagents in parallel; one call per turn runs them sequentially."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "A heuristic floor: very few delegations for a complex topic signals a too-narrow decomposition."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Documenting the rationale makes coverage decisions auditable when gaps appear later."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Prevents the original failure: assuming a predefined category list covers the whole topic."
+        }
+      ]
+    },
+    {
+      "hash": "db7f6f7b6dbb",
+      "first_line": "{",
+      "summary": "The coordinator definition shown as JSON. Real Claude Code subagents are Markdown files with YAML frontmatter (name, description, tools, model) and the prompt as body, so read these keys as concepts, not as a working format.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "name identifies the agent; in a real subagent file it is a frontmatter field."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "description tells Claude when to delegate to this agent; it is required in real subagent frontmatter."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Not real syntax: there is no systemPrompt key or @import directive. The Markdown body of the file is the prompt."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Model choice; a strong model suits orchestration. Frontmatter also accepts aliases such as opus or inherit."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Concept: the coordinator needs the Agent tool (formerly Task) to spawn subagents. Claude Code subagents cannot spawn subagents, so coordinators run as the main agent."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "Not a subagent field; this guidance belongs in the prompt body. It asks for decomposition first and parallel spawning."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Agent files cannot define tools inline; custom tools come from MCP servers, including in-process SDK MCP servers."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "A reasoning tool whose only job is to make the coordinator lay out domains before delegating."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "input_schema defines the arguments Claude must supply whenever it calls the tool."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "The original topic, kept alongside the plan for traceability."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "An array of domain objects, one per planned subagent."
+        },
+        {
+          "from": 23,
+          "to": 26,
+          "text": "Each domain records its rationale and intended subagent, making the decomposition explicit and reviewable."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Requiring both fields means the tool cannot be called without a list of domains."
+        }
+      ]
+    },
+    {
+      "hash": "087552e22901",
+      "first_line": "## Your Task",
+      "summary": "The task section of the coordinator prompt template: tell the coordinator explicitly not to rely on predefined categories.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Explicitly blocks reliance on preset categories, the cause of the narrow coverage in this scenario."
+        }
+      ]
+    },
+    {
+      "hash": "fd00c815d5e8",
+      "first_line": "## Step 1: Brainstorm Domains",
+      "summary": "Step 1 of the prompt template: a generic checklist of dimensions that widens decomposition for any topic.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 7,
+          "text": "Generic dimensions (financial, data, operational, regulatory, emerging, industry) make the coordinator check each angle before delegating."
+        }
+      ]
+    },
+    {
+      "hash": "c2fa387bc586",
+      "first_line": "## Step 2: Map Subagent Assignments",
+      "summary": "Step 2 of the prompt template: what each subagent assignment must contain.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 5,
+          "text": "Each subagent gets a clear scope, deliverables and source hints; subagents do not inherit the coordinator's context, so the task prompt must carry it."
+        }
+      ]
+    },
+    {
+      "hash": "10ee36dd6c70",
+      "first_line": "## Step 3: Spawn Subagents in Parallel",
+      "summary": "Step 3 of the prompt template: spawn all domain subagents in parallel.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Several Agent (formerly Task) tool_use blocks in a single response let the subagents run in parallel."
+        }
+      ]
+    },
+    {
+      "hash": "515bef84c0b4",
+      "first_line": "## Step 4: Synthesis Coordination",
+      "summary": "Step 4 of the prompt template: synthesis must report coverage gaps rather than hide them.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Gaps should be annotated in the final report rather than silently left out."
+        }
+      ]
+    },
+    {
+      "hash": "6dadfc94d701",
+      "first_line": "{",
+      "summary": "Domain subagents shown as one JSON array. Real Claude Code subagents are separate Markdown files with name and description frontmatter (or SDK AgentDefinition entries); the point is one focused subagent per domain.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Not a supported format: each subagent needs its own file, or an entry in the SDK agents option."
+        },
+        {
+          "from": 4,
+          "to": 7,
+          "text": "Payments agent with a scoped prompt and search-only tools (the built-ins are WebSearch and WebFetch). Real definitions also need a description."
+        },
+        {
+          "from": 10,
+          "to": 13,
+          "text": "Data management agent covering records, interoperability and privacy, a separate non-overlapping scope."
+        },
+        {
+          "from": 16,
+          "to": 19,
+          "text": "Clinical operations agent covering trials, supply chain and device provenance."
+        },
+        {
+          "from": 22,
+          "to": 25,
+          "text": "Regulatory agent: compliance gets its own subagent instead of being folded into other domains."
+        },
+        {
+          "from": 28,
+          "to": 31,
+          "text": "Emerging applications agent catches novel uses that fixed category lists usually miss."
+        }
+      ]
+    },
+    {
+      "hash": "b9e7544192cf",
+      "first_line": "## Coordinator Response Structure",
+      "summary": "A response template: list the domains with rationale, then spawn all subagents in one response.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Prescribes the shape of the coordinator's decomposition output."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Each domain carries an explicit rationale, making coverage decisions reviewable."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "Multiple Agent (formerly Task) tool calls in one response launch the subagents in parallel instead of one per turn."
+        }
+      ]
+    },
+    {
+      "hash": "836f92e8808d",
+      "first_line": "{",
+      "summary": "JSON Schema for one research finding: every claim travels with its excerpt, source, type, date and domain. Takeaway: structured findings are how provenance survives subagent handoffs.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "A draft-07 JSON Schema describing a single finding object."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "properties defines the fields every finding carries."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "The claim itself; the description gives an example of the expected granularity."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Verbatim evidence lets synthesis and human reviewers verify the claim."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "The source URL makes the claim traceable to its origin."
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "text": "A human-readable source name for citations in the report."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "Enumerated source types enable credibility ranking during synthesis."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "An ISO date format makes dates comparable when resolving temporal conflicts."
+        },
+        {
+          "from": 31,
+          "to": 34,
+          "text": "Confidence level; optional here, since it is missing from the required list."
+        },
+        {
+          "from": 36,
+          "to": 38,
+          "text": "The domain tag ties each finding to the decomposition, so coverage per domain can be checked."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Required fields: a finding without source, excerpt, type, date or domain is invalid."
+        }
+      ]
+    },
+    {
+      "hash": "608c8b0de72d",
+      "first_line": "# Web Search Subagent System Prompt",
+      "summary": "Web search subagent prompt requiring JSON findings that follow the shared schema, with credibility classes and a full example. As a .claude/agents file it would also need name and description frontmatter.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Sets the core contract: structured output, never narrative."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Every finding must match the shared schema so synthesis can merge reliably."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Shows the exact output shape inline in the prompt."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The findings array holds one object per claim."
+        },
+        {
+          "from": 13,
+          "to": 16,
+          "text": "Step 4: Claim, evidence, URL and document name keep each claim linked to its source."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Source type and date use a fixed vocabulary and format, so synthesis can rank and compare them."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Confidence and domain tag support weighting and coverage tracking."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Introduces the numbered instructions for producing findings."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "One object per finding keeps claims separable for merging later."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Verbatim excerpts preserve the evidence exactly; paraphrase can distort what a source said."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Checking URLs reduces broken or fabricated citations."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Publication date, not retrieval date, is what matters for temporal comparison."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Introduces the source-type vocabulary used for classification."
+        },
+        {
+          "from": 32,
+          "to": 37,
+          "text": "Credibility tiers from peer-reviewed down to unverified; synthesis uses them to order and weigh evidence."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "A full example anchors the format better than a description alone."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "The example output contains one complete finding."
+        },
+        {
+          "from": 44,
+          "to": 47,
+          "text": "A concrete claim with a verbatim excerpt, URL and document name."
+        },
+        {
+          "from": 48,
+          "to": 51,
+          "text": "Type, date, confidence and domain filled with valid enumerated values."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Forbids prose, which would lose the per-claim attribution."
+        }
+      ]
+    },
+    {
+      "hash": "fb0763443a09",
+      "first_line": "# Document Analysis Subagent",
+      "summary": "Document analysis subagent prompt using the same finding schema, plus page numbers and methodology notes. Consistent formats across subagents let synthesis merge without loss.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The same structured contract as the web search agent."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Requests all findings, so nothing is silently dropped."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Opens the inline format example for document findings."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The findings array holds one object per claim."
+        },
+        {
+          "from": 13,
+          "to": 16,
+          "text": "Claim and evidence, plus a document ID or DOI and a title, since documents may lack URLs."
+        },
+        {
+          "from": 17,
+          "to": 20,
+          "text": "The same type, date, confidence and domain fields as web findings, so both merge uniformly."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Introduces the instructions that are specific to analyzing documents."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Using the same attribution format across agents avoids lossy conversion during synthesis."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Page numbers make document citations verifiable."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Methodology context explains why studies may disagree."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Conflicts are kept as separate claims, not merged or resolved at this stage."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Introduces the rule about keeping the structure intact."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Prose would destroy the structure that synthesis depends on."
+        }
+      ]
+    },
+    {
+      "hash": "11a63c67f2ee",
+      "first_line": "# Synthesis Subagent - Claim-Source Preservation",
+      "summary": "Synthesis subagent prompt: merge by claim, preserve every source, flag conflicts with dates, and order by credibility. Takeaway: synthesis must keep claim-source mappings rather than rewrite findings into unattributed prose.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Role: combine structured inputs from several subagents into one report."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Introduces the structure of the input synthesis will receive."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Opens the example of the input format."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "Findings grouped by originating subagent, so the source pipeline stays visible."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Lists the fields each finding carries, all of which synthesis must preserve."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Heading that marks the following synthesis rules as critical."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Never drop source URLs or dates; once removed, attribution cannot be recovered."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Step 11: Merge supporting sources under one claim rather than rewriting them into a single unattributed sentence."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Conflicts are shown with both sides, dates and types, never resolved silently."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Credibility ordering puts the strongest evidence first."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Dates often explain contradictions, because newer data may supersede older figures."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Introduces the layout the report should follow."
+        },
+        {
+          "from": 30,
+          "to": 33,
+          "text": "Evidence listed per source with excerpt, date and a confidence tied to the source type."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "The coverage line states how many credible sources support the claim."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "Conflicting sources quoted side by side with their dates."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Temporal note; newer is not automatically better, so methodology still matters."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Introduces the specification of the structured output."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "The report must be structured data with the fields below."
+        },
+        {
+          "from": 50,
+          "to": 53,
+          "text": "The claim with all supporting sources, a source count and a breakdown by source type."
+        },
+        {
+          "from": 54,
+          "to": 56,
+          "text": "Confidence, temporal considerations and coverage gaps make uncertainty explicit."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "A final guardrail against unattributed narrative."
+        }
+      ]
+    },
+    {
+      "hash": "54825389c525",
+      "first_line": "## Coordinator → Subagent Context Passing",
+      "summary": "What the coordinator passes to each subagent. Subagents do not see the coordinator's context, so each task prompt must include the topic, scope, schema and output rules.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Context passing is explicit: subagents start fresh and know only what the prompt gives them."
+        },
+        {
+          "from": 7,
+          "to": 10,
+          "text": "Step 3: Topic, domain, schema path and field list give the web search agent everything it needs."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The output contract: JSON only, with no prose."
+        },
+        {
+          "from": 16,
+          "to": 19,
+          "text": "Documents, schema, page numbers and methodology flags for the document agent."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "The same JSON-only contract for the document agent."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "Synthesis receives structured findings and the schema, followed by its rules."
+        },
+        {
+          "from": 29,
+          "to": 32,
+          "text": "Preservation, merge-by-claim, conflict flagging and credibility ordering, repeated so synthesis does not depend on other context."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Attribution must survive at claim level in the final report."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Every handoff passes structured data; no step converts findings to prose."
+        }
+      ]
+    },
+    {
+      "hash": "85971ad7462f",
+      "first_line": "# Research System - Context Preservation",
+      "summary": "CLAUDE.md records the subagent output contracts and imports the finding schema. Note that @path imports resolve relative to the file that contains them.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 7,
+          "text": "A project-wide contract: every subagent returns structured findings with the full attribution fields."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "@path import: relative paths resolve from the importing file, so from .claude/CLAUDE.md this loads .claude/schemas/structured_finding.json."
+        },
+        {
+          "from": 13,
+          "to": 16,
+          "text": "Synthesis rules recorded once in project memory, so every session applies them."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Fix attribution loss where it starts, in the subagent, rather than patching the synthesis layer."
+        }
+      ]
+    },
+    {
+      "hash": "fdb50699c67d",
+      "first_line": "{",
+      "summary": "JSON Schema for structured subagent errors: type, description, attempted query, partial results, retryability and suggestions. Takeaway: errors must carry enough context for the coordinator to choose a recovery.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "A draft-07 schema describing an error response object."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "properties lists the fields of the structured error."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "Mirrors MCP's isError flag, which MCP sets on the tool result itself; const true means this schema only describes failures."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "Enumerated categories let the coordinator choose a recovery strategy per error type."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "A human-readable description of what actually failed."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "The attempted query tells the coordinator exactly what to retry or reroute."
+        },
+        {
+          "from": 23,
+          "to": 26,
+          "text": "Partial results preserve whatever was retrieved before the failure."
+        },
+        {
+          "from": 27,
+          "to": 31,
+          "text": "Each partial item keeps its source and retrieval time, so partial data stays attributable."
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "text": "Distinguishes transient failures from permanent ones, preventing pointless retries."
+        },
+        {
+          "from": 39,
+          "to": 43,
+          "text": "Concrete alternative approaches the coordinator can act on."
+        },
+        {
+          "from": 46,
+          "to": 49,
+          "text": "An impact estimate helps decide whether to retry, proceed or escalate."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Required fields guarantee every error carries its type, description, query and retryability."
+        }
+      ]
+    },
+    {
+      "hash": "c2fd172709d7",
+      "first_line": "# Document Analysis Subagent - Error Handling",
+      "summary": "Document agent prompt with structured error examples (timeout, access denied) and a valid empty result. Key exam distinction: an access failure is an error, while a successful search with no matches is not.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Errors are returned as structured data, never hidden or reported as vague text."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The timeout case: a document fetch exceeded its time limit."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Opens a concrete example of a timeout error."
+        },
+        {
+          "from": 12,
+          "to": 14,
+          "text": "Step 7: Instead of an empty success, the timeout returns the error flag, its category and a specific description that includes the timeout value."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "States exactly what was attempted, so a retry can be adjusted."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The partial results array for data retrieved before the failure."
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "text": "The document retrieved before the timeout, with its source and retrieval time."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Timeouts are usually transient, so this error is marked retryable."
+        },
+        {
+          "from": 24,
+          "to": 27,
+          "text": "Actionable suggestions: narrow the query, try another source, or proceed with partial results."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "High impact, because the missing data is central to the regulatory domain."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "The access-denied case, with its own error type."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Applies when authentication to the data source fails."
+        },
+        {
+          "from": 37,
+          "to": 41,
+          "text": "A specific cause (expired key) and no partial results."
+        },
+        {
+          "from": 42,
+          "to": 45,
+          "text": "Not retryable, since the same call fails until someone replaces the key; the suggestions name who can fix it and a fallback source with known limitations."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "High impact, since regulatory coverage depends on this source."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "An empty search result, which is handled differently from real errors."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "The search ran and nothing matched: a valid result. not_found is kept for a specific resource that is missing."
+        },
+        {
+          "from": 55,
+          "to": 56,
+          "text": "isError false with empty findings: a valid empty result, not a failure."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Introduces the key distinction between errors and empty results."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "An unavailable database is an error and may be retried."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "A completed search with zero results is a success the coordinator can record as covered."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Introduces the error-handling anti-patterns to avoid."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Reporting an access failure as an empty success hides a coverage gap."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Generic messages give the coordinator nothing to act on."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Endless silent retries waste time and hide the problem from the coordinator."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Swallowed timeouts make incomplete research look complete."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Introduces the recommended practices for handling subagent errors."
+        },
+        {
+          "from": 73,
+          "to": 76,
+          "text": "Return structured errors with suggestions, let the coordinator decide, keep partial results, and surface gaps in the report."
+        }
+      ]
+    },
+    {
+      "hash": "e5c591ef0b18",
+      "first_line": "# Coordinator - Error Recovery Strategy",
+      "summary": "Coordinator recovery logic driven by structured errors: retry with changes, proceed with partial results, or escalate, and always annotate gaps in the report.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Step 9: Recovery decisions belong to the coordinator, which sees the whole research plan."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "First option: retry, but modified according to the suggestions."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Maps suggestions to concrete actions: adjust parameters, or spawn a subagent for an alternative source."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Second option: continue with whatever was retrieved."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Use partial data but annotate the gap, so the report is honest about coverage."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Third option: escalate the problem to a human."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Escalate only when impact is high and retries have failed."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "No blind retry: escalate for new credentials, switch to another source, or document the access gap."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "A valid empty result: record coverage as complete. The agent prompt returns this case with isError false, not as an error."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Error context flows into synthesis, so the report reflects it."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Opens an example annotation written in Markdown."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "States the failure, what was included, and what may be missing."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Placeholder for the partial findings that follow the note."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "An explicit coverage gap with a date boundary."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Silent omission makes incomplete research look complete."
+        }
+      ]
+    },
+    {
+      "hash": "4999ec3698f6",
+      "first_line": "{",
+      "summary": "An error-aware coordinator config with a tool for recording recovery decisions. Shown as JSON for illustration: real subagent files cannot define tools inline, and a $ref to a local file path will not resolve.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Agent identity; this JSON is illustrative rather than a real subagent file format."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Agent (formerly Task) spawns subagents; in the SDK, allowedTools only pre-approves tools rather than restricting them."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "In practice a custom tool like this would come from an MCP server."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Tool name and description tell Claude when it should call the tool."
+        },
+        {
+          "from": 8,
+          "to": 10,
+          "text": "input_schema for the recorded recovery decision."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Identifies which subagent failed, so the recovery targets the right task."
+        },
+        {
+          "from": 12,
+          "to": 13,
+          "text": "The API will not load a $ref to a local file path; inline the error schema instead."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Enumerated recovery actions force an explicit, auditable choice."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "Parameters for a modified retry, such as a narrower date range."
+        }
+      ]
+    },
+    {
+      "hash": "6a9cd39dc823",
+      "first_line": "# Synthesis Subagent - Gap Annotation",
+      "summary": "Synthesis prompt for gap annotation: findings arrive together with subagent errors, and the report states where gaps exist and why.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Synthesis receives error context and must reflect it in the report."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Opens the example of the synthesis input."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The regular findings, passed as usual."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Step 10: Errors are passed alongside findings instead of being dropped by the coordinator."
+        },
+        {
+          "from": 12,
+          "to": 15,
+          "text": "Which subagent failed, how, what partial data exists and the impact: enough to annotate precisely."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Introduces the rule for annotating affected report sections."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Step 12: Every domain affected by an error, such as the regulatory timeout, gets an annotation."
+        },
+        {
+          "from": 27,
+          "to": 30,
+          "text": "The confidence note lists sources retrieved, known gaps, temporal coverage and a recommended follow-up."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Normal synthesis for the well-supported part of the domain."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Explicitly states that the section may be incomplete."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Gaps must state where and why, so readers can judge reliability."
+        }
+      ]
+    },
+    {
+      "hash": "884c9e1b86f3",
+      "first_line": "# Multi-Agent Research - Error Management",
+      "summary": "CLAUDE.md capturing the error contract, coordinator recovery steps and synthesis gap annotation as project-wide rules.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A contract that applies to every subagent in the system."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "Error flag, the six error categories from the schema, and a human-readable description."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Attempted query, partial results, retryability and suggestions give the coordinator everything needed to decide."
+        },
+        {
+          "from": 16,
+          "to": 20,
+          "text": "A recovery checklist: check retryability, read suggestions, apply a recovery, then forward error context to synthesis."
+        },
+        {
+          "from": 24,
+          "to": 28,
+          "text": "Synthesis must say which errors affected a section, what was available, the gaps and the follow-ups."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Losing error context is a contract violation, to be fixed where it originates."
+        }
+      ]
+    },
+    {
+      "hash": "2536c7846975",
+      "first_line": "{",
+      "summary": "Schema for compact subagent output: a summary, a capped list of key findings, and a pointer to full findings stored outside the context. Takeaway: keep the coordinator's context small to prevent degradation in long sessions.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "A draft-07 schema describing compact subagent output."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "properties lists the top-level fields of the compact output."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "A summary object designed for the coordinator's decisions, not for the final report."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "The total count tells the coordinator how much exists without including it all."
+        },
+        {
+          "from": 14,
+          "to": 18,
+          "text": "maxItems 5 caps the key claims, so summaries stay compact."
+        },
+        {
+          "from": 20,
+          "to": 23,
+          "text": "Covered domains, to check against the planned decomposition."
+        },
+        {
+          "from": 25,
+          "to": 28,
+          "text": "Uncovered domains drive the coordinator's next round of delegation."
+        },
+        {
+          "from": 30,
+          "to": 35,
+          "text": "Source-type counts summarize credibility without listing every source."
+        },
+        {
+          "from": 38,
+          "to": 40,
+          "text": "The covered date range shows freshness at a glance."
+        },
+        {
+          "from": 44,
+          "to": 47,
+          "text": "Compact findings capped at 5, matching the subagent's 3-5 rule, with the full details stored externally."
+        },
+        {
+          "from": 48,
+          "to": 50,
+          "text": "Each compact finding is a small object."
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "text": "Even compact findings keep their source URL and date, so attribution survives compression."
+        },
+        {
+          "from": 57,
+          "to": 59,
+          "text": "A pointer to the full findings stored outside the context."
+        },
+        {
+          "from": 60,
+          "to": 63,
+          "text": "Location, access method and count let synthesis fetch the full details on demand."
+        },
+        {
+          "from": 66,
+          "to": 68,
+          "text": "Explicit next-step guidance for the coordinator."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Required fields: the summary, compact findings and the external pointer."
+        }
+      ]
+    },
+    {
+      "hash": "392e631ceaa9",
+      "first_line": "# Web Search Subagent - Compact Output for Coordinator",
+      "summary": "Example compact output from the web search subagent, plus its rules. Takeaway: return summaries, gaps and guidance to the coordinator and keep the full findings in external storage.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Step 6: The subagent returns compact output tailored to coordinator decisions, not to the final report."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Opens the example JSON of a compact output."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "The summary starts with the total finding count."
+        },
+        {
+          "from": 11,
+          "to": 14,
+          "text": "Three key claims stand in for all 47 findings."
+        },
+        {
+          "from": 16,
+          "to": 20,
+          "text": "The research domains this web search actually covered."
+        },
+        {
+          "from": 22,
+          "to": 25,
+          "text": "Uncovered domains signal where the coordinator should delegate more research."
+        },
+        {
+          "from": 27,
+          "to": 30,
+          "text": "The source mix indicates overall credibility."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "The time span the sources cover."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "The compact findings list, kept short."
+        },
+        {
+          "from": 36,
+          "to": 38,
+          "text": "Each compact finding keeps its source URL and publication date."
+        },
+        {
+          "from": 41,
+          "to": 43,
+          "text": "A second compact finding, also with attribution."
+        },
+        {
+          "from": 46,
+          "to": 49,
+          "text": "Step 5: Where the full 47 findings are stored outside the coordinator's context, and how to fetch them."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "A concrete recommendation for the coordinator's next step."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Introduces the rules for compact output."
+        },
+        {
+          "from": 56,
+          "to": 60,
+          "text": "Summary first, few findings, explicit gaps, external storage and guidance: the five properties of compact output."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Introduces the token budget reasoning behind the pattern."
+        },
+        {
+          "from": 64,
+          "to": 66,
+          "text": "The coordinator loads about 500 tokens instead of about 10,000; full detail is fetched only when needed."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Embedding all findings would bloat the coordinator's context."
+        }
+      ]
+    },
+    {
+      "hash": "5de267ed8e97",
+      "first_line": "{",
+      "summary": "A session manifest tracking each subagent's output location, compact summary and the coordinator's state. It prevents duplicate searches and makes the session's state recoverable.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Session ID, start time and topic identify the research session."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Per-subagent outputs, keyed by the subagent that produced them."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Web search results are stored externally; only the path is kept here."
+        },
+        {
+          "from": 8,
+          "to": 12,
+          "text": "A compact summary with the finding count and key claims."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Covered and uncovered domains for planning the next delegation."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Completion time of the web search subagent."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Document analysis output, also stored externally."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Its compact summary with count and key claim."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "Domains covered and still missing for document analysis."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Completion time of the document analysis subagent."
+        },
+        {
+          "from": 32,
+          "to": 35,
+          "text": "The coordinator's last decision and task counts, so orchestration can resume."
+        },
+        {
+          "from": 36,
+          "to": 39,
+          "text": "Coverage status lists the remaining research, which prevents duplicate searches."
+        }
+      ]
+    },
+    {
+      "hash": "e86250fb887c",
+      "first_line": "# Coordinator - External Reference Pattern",
+      "summary": "Coordinator prompt for the external reference pattern: decide from compact summaries and fetch full findings only when needed.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The core pattern: compact output in context, full details stored externally."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Introduces the shape of a subagent's response."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Opens the example of a compact subagent response."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Summary and top findings; the /* */ comments are placeholders, not valid JSON."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "A pointer to the full findings and their count."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Introduces the steps the coordinator follows to make decisions."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Step 8: Read the summary, check gaps, decide, and fetch full findings only when synthesis needs them."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Introduces a worked example of the decision flow."
+        },
+        {
+          "from": 28,
+          "to": 30,
+          "text": "A subagent result containing findings and uncovered domains."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "The coordinator prioritizes the uncovered, high-priority domains."
+        },
+        {
+          "from": 35,
+          "to": 36,
+          "text": "It does not load the full findings, only references their location if needed later."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Introduces how synthesis receives the external findings."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "What synthesis is given when it starts."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "Compact summaries, links to the full findings, and guidance on when to merge them."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Synthesis fetches details itself, keeping the coordinator's context light."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Introduces why the pattern prevents session degradation."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Compact outputs keep the coordinator's context small."
+        },
+        {
+          "from": 52,
+          "to": 54,
+          "text": "Claimed benefits: longer productive sessions, consistent decisions, and findings preserved externally."
+        }
+      ]
+    },
+    {
+      "hash": "c349cc67cc49",
+      "first_line": "# Multi-Agent Research - Context Management",
+      "summary": "CLAUDE.md summarizing context management: two-tier subagent output, limits on the coordinator's context, a session manifest, and tests for long-session quality.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 8,
+          "text": "Compact output: a small summary with claims, coverage and guidance, the only part kept in the coordinator's context."
+        },
+        {
+          "from": 10,
+          "to": 13,
+          "text": "Full findings are stored externally and fetched by synthesis only when detail is needed."
+        },
+        {
+          "from": 17,
+          "to": 20,
+          "text": "The coordinator sees only summaries, keeping its context well below capacity in long sessions."
+        },
+        {
+          "from": 24,
+          "to": 28,
+          "text": "The manifest tracks completed subagents, output locations and coverage, preventing duplicate searches."
+        },
+        {
+          "from": 32,
+          "to": 34,
+          "text": "Tests check that orchestration quality holds over long sessions and full findings stay accessible."
+        }
+      ]
+    }
+  ]
+}

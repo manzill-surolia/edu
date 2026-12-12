@@ -6,44 +6,54 @@ Website for **AI Education**, served at [edu.manzill.com](https://edu.manzill.co
 - **Address:** 20, Navdurga Colony, Malviya Nagar, Jaipur, Rajasthan, India
 - **Phone:** 0141 6655323
 
-## What's here
+## What's on the site
 
-A single static page with no build step:
+| URL | What it is | Source |
+| --- | --- | --- |
+| `/` | The institute homepage (nav: CCAF · AZ-305 · AZ-700) | `index.html` |
+| `/CCAF/` | Claude Certified Architect — Foundations: exam-task library merged with the course guide | `src/ccaf/` (+ `src/ccaf/course/`) |
+| `/AZ-305/` | AZ-305 Azure architect design study library | `src/az-305/` |
+| `/AZ-700/` | AZ-700 Azure networking study guide | `src/az-700/` |
 
-| File | Purpose |
-| --- | --- |
-| `index.html` | The whole site: content, styles and a few lines of script |
-| `CNAME` | Records the custom domain `edu.manzill.com` (it must also be set in the Pages settings, see below) |
-| `.nojekyll` | Makes GitHub Pages serve the files exactly as they are |
+Page URLs are short and have no `.html`: `/CCAF/task-3b` is Task 3.2 (the minor number
+becomes a letter), `/CCAF/scenario-1`, `/AZ-305/found-1`, `/AZ-700/assessment-2`.
+The rule lives in `src/sitekit.py` and every builder uses it.
 
-To change the wording, programs or contact details, edit `index.html` directly.
-The name, address and phone also appear in the `application/ld+json` block in
-the `<head>`, which search engines read, so keep them in sync.
+The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` repositories
+(snapshot of 2026-12-12). Those repositories and their github.io sites were left unchanged.
 
-## Publishing on GitHub Pages
+### CCAF: tasks + course in one library
 
-These steps follow GitHub's official documentation, in GitHub's recommended order.
+- Each exam task page (`/CCAF/task-1a` … `task-5f`) shows the workbook content first, then
+  **From the course**: the course-guide lectures on the same topic, with their description,
+  flow and sample code.
+- `src/ccaf/content/course-map.json` decides, per lecture, which task page it goes on and which
+  parts are shown. A lecture the task page already covers as well or better is left out.
+  The build fails if a lecture is missing from the map.
+- Lectures that fit no task statement are on `/CCAF/course-extras` ("More from the course").
+- `src/ccaf/content/course-merge-review.md` lists the decisions and the issues the review found.
 
-1. **Verify `manzill.com` (recommended first).** Click your profile picture →
-   **Settings → Pages → Add a domain**, enter `manzill.com`, add the DNS TXT record
-   GitHub shows, then click **Verify**. Keep the TXT record in place. Verification
-   also covers immediate subdomains such as `edu.manzill.com`.
-   [Verifying your custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages#verifying-a-domain-for-your-user-site)
-2. **Turn on Pages.** In this repository, go to **Settings → Pages → Build and deployment**,
-   set Source to **Deploy from a branch**, choose `main` and `/ (root)`, then **Save**.
-   Pages for a private repository needs GitHub Pro (or Team / Enterprise Cloud).
-   [Publishing from a branch](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site#publishing-from-a-branch)
-3. **Add the custom domain.** On the same page, under **Custom domain**, enter
-   `edu.manzill.com` and click **Save**. The `CNAME` file alone does not set the domain.
-4. **Add the DNS record** at the DNS provider for `manzill.com`: a **CNAME** record
-   `edu` → `manzill-surolia.github.io`. Don't include the repository name, don't point
-   it at `manzill.com`, and don't add wildcard (`*.manzill.com`) records.
-   [Configuring a subdomain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site#configuring-a-subdomain)
-5. **Check it:** `dig edu.manzill.com +nostats +nocomments +nocmd` should show a CNAME
-   to `manzill-surolia.github.io`. DNS changes can take up to 24 hours to propagate.
-6. **Enforce HTTPS.** Tick **Enforce HTTPS** in the Pages settings. It can take up to
-   24 hours before the option is available.
-   [Securing your site with HTTPS](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https)
+## Build and preview
 
-To preview locally, run `python3 -m http.server` in this folder and open
-<http://localhost:8000>.
+Python 3.12+. CCAF reads its workbooks with `openpyxl`.
+
+```bash
+pip install openpyxl==3.1.5
+python build.py            # build everything into _site/ and check every link
+python build.py --strict   # also fail on any builder warning (CI runs this)
+python serve.py            # preview at http://localhost:8000/ (serves /CCAF/task-3b like Pages does)
+```
+
+`build.py` runs each library's `build_site.py`, copies the results into `_site/`, then checks
+that every internal link and `#anchor` resolves, no link still uses `pages/` or `.html`, and no
+page has an AI key baked in. Each library's own notes are in its `CLAUDE.md`.
+
+## Publishing
+
+`.github/workflows/pages.yml` builds and deploys `_site/` on every push to `main`.
+
+- In this repository: **Settings → Pages → Build and deployment → Source = GitHub Actions**.
+- Custom domain: `edu.manzill.com` (Settings → Pages → Custom domain), with a DNS **CNAME**
+  record `edu` → `manzill-surolia.github.io`, and **Enforce HTTPS** ticked.
+- `src/` is never published; only the built `_site/` is. The CCAF exam guide PDF is not in
+  this repository.

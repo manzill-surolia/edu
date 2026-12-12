@@ -1,0 +1,1726 @@
+{
+  "slug": "scenario-2",
+  "blocks": [
+    {
+      "hash": "b645904f8865",
+      "first_line": "# Team lead runs this to verify their config",
+      "summary": "The team lead checks where the team standards currently live. Exam takeaway: standards in ~/.claude/CLAUDE.md apply only to that one user and are never shared through the repo.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Prints the user-level memory file; whatever is here loads for this person only, in every project, and teammates never receive it."
+        }
+      ]
+    },
+    {
+      "hash": "9e0da1910339",
+      "first_line": "# Team Development Standards",
+      "summary": "A new project-level .claude/CLAUDE.md that moves team standards into version control, with concrete GOOD examples. Exam takeaway: project memory is shared through git and loads for everyone; examples make conventions unambiguous.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Step 1: Now in the project's .claude/CLAUDE.md, these rules load for every teammate; this list holds the component rules Claude applies whenever it writes React code."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Functional components with hooks: a specific, checkable rule rather than vague style advice."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Requires typed props, so generated components document their contract."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Named exports only; precise rules like this are easy for Claude to follow and reviewers to verify."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "JSDoc only for complex logic, which avoids noisy comments on trivial code."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Opens a code example; showing a GOOD sample teaches the pattern faster than describing it."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Named export of a functional component, demonstrating the rules listed above."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "Simple JSX with a conditional, showing the expected component shape and className usage."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Second section: conventions for API handlers."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Introduces mandatory rules for every API route Claude writes."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "async/await with error handling, so failures never surface as unhandled promise rejections."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "A single response envelope lets clients handle every endpoint the same way."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Validation in middleware keeps handlers focused on business logic."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Logging with context makes production failures diagnosable."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Labels the handler sample below as the pattern to copy."
+        },
+        {
+          "from": 38,
+          "to": 39,
+          "text": "Async handler wrapped in try so database errors become structured responses."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Awaits the lookup; a rejection jumps to the catch block below."
+        },
+        {
+          "from": 43,
+          "to": 47,
+          "text": "Not found is an expected outcome, returned as a structured error with a machine-readable code."
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "text": "Success path uses the same envelope with data populated."
+        },
+        {
+          "from": 55,
+          "to": 56,
+          "text": "Unexpected errors are logged with the input that caused them."
+        },
+        {
+          "from": 57,
+          "to": 60,
+          "text": "Returns a generic message so internal details never leak to clients."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Third section: testing standards every generated test must meet."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Introduces mandatory requirements every generated test must satisfy."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Covers success, error and edge cases, not just the happy path."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Descriptive names make failures readable in CI output."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Behavior-focused tests survive refactors that preserve behavior."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "A measurable coverage bar Claude and CI can both check."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Labels the test sample below as the pattern to copy."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "One describe block per function under test."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Test name states the observable behavior being verified."
+        },
+        {
+          "from": 79,
+          "to": 80,
+          "text": "Arrange: fake user data returned by a mocked database call."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Act: calls the function exactly as production code would."
+        },
+        {
+          "from": 86,
+          "to": 87,
+          "text": "Assert: checks the returned envelope, not internal implementation."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Error-path test, required by the standards above."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Mocks a missing user to drive the not-found branch."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Calls the function with an ID that does not exist."
+        },
+        {
+          "from": 98,
+          "to": 99,
+          "text": "Asserts the structured failure and its message."
+        }
+      ]
+    },
+    {
+      "hash": "7f2fdb6c7e7e",
+      "first_line": "# Clone/pull the repo",
+      "summary": "Each teammate pulls the repo and confirms the project memory file loads. Exam takeaway: /memory is how you verify which CLAUDE.md files are active in a session.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 4: Pulling brings the checked-in .claude/CLAUDE.md, so every teammate gets identical standards; /memory below confirms it loaded."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Typed inside a Claude Code session, /memory lists the loaded memory files and lets you open them for editing."
+        }
+      ]
+    },
+    {
+      "hash": "20523e0f59a0",
+      "first_line": "paths: [\"**/*.test.tsx\", \"**/*.test.ts\", \"**/*.spec.js\"]",
+      "summary": "Two path-scoped rules files: testing.md loads only for test files and api-conventions.md only for API files, verified with /memory. Exam takeaway: paths frontmatter keeps domain rules out of context until Claude works on matching files.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Step 2: YAML paths frontmatter: these rules apply only when Claude works with files matching one of these globs."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Arrange-Act-Assert structure keeps every generated test readable."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "One describe per unit under test keeps output organized."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "A concrete minimum of three cases forces error and edge coverage."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Opens an example inside the rule; examples clarify exactly what a good test name looks like."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "describe names the component, and the test name states visible behavior."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Renders with realistic props using Testing Library."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Asserts what the user sees, not internal state."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Section on what to mock and what to keep real."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Mock external boundaries such as APIs and databases for deterministic tests."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Keep business logic real so tests catch actual bugs."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Reset mocks between tests to prevent leakage between cases."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "clearAllMocks in beforeEach resets call history before every test."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Example test for a component that fetches data on mount."
+        },
+        {
+          "from": 35,
+          "to": 36,
+          "text": "Stubs fetch with a fake JSON response, mocking the external boundary."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Renders the component, which triggers the fetch."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Asserts the request URL; a full test would also await and check the rendered name."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Second rules file, scoped to API code."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Despite the yaml label, the file is markdown with YAML frontmatter at the top."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Scopes API conventions to src/api and server files only."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Requires one response shape for every endpoint."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Opens the shape definition, written as annotated pseudo-JSON."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "success tells the client which branch to take."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "data carries the payload, null on error."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "error is a human-readable message, null on success."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "code is a stable identifier for programmatic error handling."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Marks error handling as mandatory, not optional."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Every async operation must catch and log with structured context."
+        },
+        {
+          "from": 67,
+          "to": 68,
+          "text": "Handler template whose logic goes inside the try block."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "The catch block receives any thrown error."
+        },
+        {
+          "from": 71,
+          "to": 75,
+          "text": "Structured log entry capturing endpoint, method, message and stack."
+        },
+        {
+          "from": 78,
+          "to": 81,
+          "text": "Returns a 500 with the standard envelope and no internal details."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "Section on validating user input before any handler logic runs."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Never trust input before validating it."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Invalid input gets a 400, separating client mistakes from server failures."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "A small, pure validator that returns a result object instead of throwing."
+        },
+        {
+          "from": 92,
+          "to": 94,
+          "text": "Checks presence, type and length, each with a specific error message."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Valid input returns a simple success flag."
+        },
+        {
+          "from": 98,
+          "to": 99,
+          "text": "Handler validates the route parameter before doing any work."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Stops early when validation fails, so invalid input never reaches business logic."
+        },
+        {
+          "from": 101,
+          "to": 104,
+          "text": "Returns 400 with the validation message and a VALIDATION_ERROR code."
+        },
+        {
+          "from": 110,
+          "to": 110,
+          "text": "Verification steps follow, confirming each rule loads only for its paths."
+        },
+        {
+          "from": 112,
+          "to": 113,
+          "text": "Rules load when Claude reads a matching file in the session, not when the editor opens it."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "/memory should list testing.md once Claude has worked on the test file, alongside project CLAUDE.md, which always loads."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "Second check, using an API file."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "Now api-conventions.md should appear instead of testing.md, proving path scoping works."
+        }
+      ]
+    },
+    {
+      "hash": "7b9673156262",
+      "first_line": "# In your repo root",
+      "summary": "A project custom slash command at .claude/commands/review.md, shared through git, with a review template and false-positive rules. Exam takeaway: checked-in commands give the whole team the same repeatable workflow.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 3: Project commands live in .claude/commands/; files here are shared with everyone who clones the repo."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The filename sets the command name, so review.md becomes /review."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Not needed for commands; the name comes from the filename, and a leading slash is not a valid name anyway."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "description appears in the slash-command menu and helps teammates pick the right command."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "argument-hint shows expected arguments in autocomplete; the body would use $ARGUMENTS to read them."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The command body is the prompt; it starts by setting a reviewer role."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Scope rules: review the named files, or the current file when none are given."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Per-file analysis then a cross-file pass, which catches integration issues single-file reviews miss."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "@ file references include these rules files' contents in the command prompt."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "A fixed output template makes reviews consistent across runs."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "Issues carry an explicit severity so readers can prioritize."
+        },
+        {
+          "from": 33,
+          "to": 35,
+          "text": "Location, problem and fix make each finding actionable."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "Positive observations balance the review and show what to keep doing."
+        },
+        {
+          "from": 40,
+          "to": 41,
+          "text": "Ambiguities are surfaced instead of guessed."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Explicit criteria for what counts as a finding."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Real bugs: crashes and logic errors."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Security issues such as injection or unvalidated input."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Violations of documented standards, grounding the review in CLAUDE.md."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Explicit exclusions reduce false positives, which erode trust in automated review."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Style belongs to linters, not reviewers."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Micro-optimizations are noise in review and bury the real issues."
+        },
+        {
+          "from": 55,
+          "to": 56,
+          "text": "Unfamiliar but correct code is not a defect."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "A GOOD finding example: a real bug with user impact."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Precise location with function name and line."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Explains the failure mode, not just the symptom."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "A concrete, copyable fix the developer can apply immediately."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "A BAD finding example the reviewer should skip."
+        },
+        {
+          "from": 66,
+          "to": 67,
+          "text": "A trivial style change that linters already enforce."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "States why to skip it, teaching the judgment rather than just the rule."
+        }
+      ]
+    },
+    {
+      "hash": "3a1cc4a30990",
+      "first_line": "# Commit and push",
+      "summary": "Shares the command through git so every teammate gets /review. Exam takeaway: project-scoped commands are distributed by committing .claude/commands/.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Stages the command file; anything under .claude/commands/ is shareable project configuration."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Commits the command so it is versioned with the code."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Pushes so teammates can pull it."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "A teammate pulls and now has the same command available."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Typing / shows the command with its description; Claude Code also has a built-in /review, so a distinct name avoids confusion."
+        }
+      ]
+    },
+    {
+      "hash": "0540c45e7038",
+      "first_line": "name: analyze_codebase",
+      "summary": "A skill whose frontmatter sets context: fork so verbose discovery runs in an isolated subagent and only a compact summary returns. Exam takeaway: forked context keeps exploration noise out of the main conversation.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Skill names must use lowercase letters, numbers and hyphens, so analyze-codebase rather than an underscore."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The description tells Claude when the skill is relevant and appears in the command menu."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Step 5: context: fork runs the skill in a separate subagent context; only its final output returns to the main session."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "allowed-tools pre-approves these read and search tools while the skill runs, avoiding permission prompts."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "argument-hint documents the optional focus area passed when invoking the skill."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Explains why forking matters: discovery output stays in the subagent's context."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Instructions for the discovery phase follow."
+        },
+        {
+          "from": 16,
+          "to": 19,
+          "text": "Step 6: Inside the forked subagent, discovery maps files, entry points and directory layout with Glob."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Build a dependency picture with Grep, including circular imports."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "Look for duplication, inconsistent conventions and dead code."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Step 7: Only the structured summary goes back, which is what keeps the main context clean."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Opens the JSON summary format the skill must return."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Top-level summary object returned to the main session."
+        },
+        {
+          "from": 38,
+          "to": 40,
+          "text": "Compact facts: entry points, file count and languages."
+        },
+        {
+          "from": 41,
+          "to": 45,
+          "text": "Directory map with a one-line purpose for each area."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Findings list carrying actionable observations back to the main session."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "Each finding has a description, severity and recommended action."
+        }
+      ]
+    },
+    {
+      "hash": "05aed936ddfa",
+      "first_line": "# User runs the skill",
+      "summary": "Invoking the forked skill: the main session sees only the short summary. Exam takeaway: context isolation preserves main-session context for the actual task.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Skills are invoked as slash commands by name; a hyphenated name like /analyze-codebase follows the naming rules."
+        }
+      ]
+    },
+    {
+      "hash": "abf41c12ed8c",
+      "first_line": "# In Claude Code",
+      "summary": "Starting Claude Code in plan mode for a large migration; Claude investigates read-only and proposes a phased plan. Exam takeaway: use plan mode for large, multi-file changes with design decisions before any edits happen.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 8: --permission-mode plan starts a session where Claude can read and analyze but makes no edits until the plan is approved."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Plan mode produces a structured plan instead of immediately changing files."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Illustrative header for the plan output."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Investigation comes first, so decisions rest on facts about the codebase."
+        },
+        {
+          "from": 11,
+          "to": 14,
+          "text": "Map routes, middleware and database connections before choosing an approach."
+        },
+        {
+          "from": 16,
+          "to": 19,
+          "text": "Check breaking changes, plugin equivalents and deployment needs for the target framework."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Evaluates a compatibility wrapper with its trade-offs."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "Evaluates a full replacement with its trade-offs."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Design phase follows investigation, so choices are grounded in findings."
+        },
+        {
+          "from": 30,
+          "to": 32,
+          "text": "Migration order, error strategy and test approach are decided before coding."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Implementation happens last, after the plan is reviewed."
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "text": "Incremental execution with validation at each step limits risk."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Claude asks for approval before proceeding, keeping the human in control."
+        }
+      ]
+    },
+    {
+      "hash": "651f3fed4e0e",
+      "first_line": "============================",
+      "summary": "Claude's recommendation from plan mode, with reasoning, phases, effort and risk. Exam takeaway: a good plan states its decision, evidence and incremental steps so a human can review it.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "A clear recommendation that resolves the wrapper-versus-replacement question."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Reasoning follows, making the decision reviewable."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Evidence from investigation: tightly coupled custom middleware."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Cost of the alternative approach, quantified."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Feasibility evidence: plugins cover most middleware."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Breaks the work into phases that can each be validated."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Core routes first for fast feedback, then business logic."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Middleware, then cross-cutting error handling and logging."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Testing and validation complete the migration."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "An effort estimate helps the reviewer weigh the plan."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "States risk with justification, inviting the reviewer to challenge it."
+        }
+      ]
+    },
+    {
+      "hash": "77d7d0eb34f0",
+      "first_line": "(No—too much complexity. Cut over per-phase instead.)",
+      "summary": "The developer's answers to Claude's plan questions before approving it. Exam takeaway: plan mode is a dialogue; the human resolves open design questions before execution.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Rejects running both frameworks in parallel, preferring per-phase cutover to reduce complexity."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Raises an operational risk the plan must address."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Decides how connections are handled during cutover."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Step 9: Explicit approval to move from planning to execution."
+        }
+      ]
+    },
+    {
+      "hash": "8b6d9acccf90",
+      "first_line": "====================",
+      "summary": "Claude's implementation guide shows a before and after for one Express route converted to Fastify. Exam takeaway: reviewing a concrete before and after for one file validates the approach before changing the rest.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Phase 1 is small, three files, so the approach is validated cheaply."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Names the exact file being changed."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "The original Express code follows, shown for side-by-side comparison."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Express route with authenticate as middleware before the handler."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Fetches the user inside try so database errors are caught."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Express sends the JSON envelope with res.json."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Error path returns 500 with the message."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "The Fastify version follows, preserving the same behavior."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Fastify registers the route with an options object before the handler."
+        },
+        {
+          "from": 21,
+          "to": 25,
+          "text": "A JSON Schema for params gives built-in request validation."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "preHandler runs auth; Express-style (req, res, next) middleware must be rewritten as a Fastify hook."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "The handler receives request and reply instead of req and res."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Same lookup logic, unchanged by the migration."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Fastify sends via reply.send, or by returning the object from an async handler."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Error path sets the status with reply.code before sending."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Summarizes the mechanical changes for review."
+        },
+        {
+          "from": 40,
+          "to": 41,
+          "text": "Router and response API renames, the mechanical part of the migration."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Express middleware becomes a Fastify preHandler hook on the route."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Schema validation is a gain from the migration."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Pauses for approval before continuing to the next file or phase."
+        }
+      ]
+    },
+    {
+      "hash": "88042a98a4bd",
+      "first_line": "# Review plan is solid. Switch to direct execution.",
+      "summary": "Switching from plan mode to execution once the plan is approved. Exam takeaway: plan first, then execute with a permission mode that lets Claude edit iteratively.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 10: acceptEdits auto-approves file edits, so Claude can apply the approved plan without prompting for each change."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Outcome of executing the first phase."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The first phase produces working routes."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Tests confirm behavior was preserved after the framework change."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Success validates the plan before the larger phases."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Later phases reuse the same plan-then-execute pattern."
+        }
+      ]
+    },
+    {
+      "hash": "b8c8fe501f46",
+      "first_line": "Input: { date: \"25/12/2023\", email: \"  alice@example.com  \" }",
+      "summary": "A single input/output pair that defines a transformation precisely. Exam takeaway: concrete examples remove ambiguity that prose descriptions leave open.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Input shows the source date format and padded whitespace explicitly."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Output shows ISO date format and trimmed email, defining the exact transformation."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The example communicates format and whitespace behavior without any prose specification."
+        }
+      ]
+    },
+    {
+      "hash": "6b54e9391fde",
+      "first_line": "// EXPECTED TRANSFORMATIONS (copy this to Claude Code)",
+      "summary": "Three expected transformations given to Claude as a specification: a happy path and two edge cases. Exam takeaway: input/output examples covering edge cases are the most effective way to specify behavior.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 7,
+          "text": "Step 11: Concrete examples replace prose requirements; this happy-path input has a DD/MM/YYYY date and padded strings."
+        },
+        {
+          "from": 10,
+          "to": 13,
+          "text": "Expected output: ISO date and trimmed fields."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Edge case input for invalid email handling."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "A valid date, so only the email should fail."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Malformed email with whitespace; the inline comment states the expected failure."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Name with padding, still trimmed normally."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Valid fields are still transformed when another field fails."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Invalid email becomes null instead of being passed through."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "An errors array reports what failed without throwing."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Edge case input with an impossible date."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Day 32 and month 13 should both be rejected."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Other fields are valid and should pass through unchanged."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "The invalid date becomes null rather than a bogus ISO string."
+        },
+        {
+          "from": 39,
+          "to": 40,
+          "text": "Valid fields pass through unchanged despite the date failure."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "The error message includes the offending value for debugging."
+        }
+      ]
+    },
+    {
+      "hash": "314135f5e498",
+      "first_line": "function transformUserData(input) {",
+      "summary": "Claude's implementation derived from the examples. Exam takeaway: generated code must be checked against the examples and further edge cases; this version still accepts some invalid dates.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Function implementing the transformation from the examples."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Collects validation errors instead of throwing on the first failure."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Builds the output object field by field."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Only processes the date when one is provided."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Unanchored regex, so strings with extra characters can still match; anchoring with ^ and $ is stricter."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "If the regex fails, no error is recorded and the date is silently omitted, an untested gap."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Destructures day, month and year strings from the match."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Date rolls invalid values over, for example Feb 30 becomes Mar 2, which the next check exploits."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Day comparison catches rollover, but 31/13/2023 keeps day 31 and passes; also compare month and year."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Formats as ISO YYYY-MM-DD with zero padding."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Invalid dates become null and record an error containing the input."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Only processes email when present; a missing email adds no error."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Trims whitespace first, matching the examples."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "A simple email regex: no whitespace and an @ followed by a dotted domain."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Valid emails are stored trimmed, matching the expected outputs."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "Invalid emails become null with an error message."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Names are trimmed, with no further validation."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "Attaches errors only when there are any, matching the expected outputs."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Returns the transformed object, with errors attached if any occurred."
+        }
+      ]
+    },
+    {
+      "hash": "6f4047fa326e",
+      "first_line": "// Test Case 1",
+      "summary": "Runs the three examples and compares actual output with expected output. Exam takeaway: iterate by running the examples as tests and feeding concrete failures back to Claude.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 5,
+          "text": "Runs test case 1 with the happy-path input."
+        },
+        {
+          "from": 24,
+          "to": 27,
+          "text": "Runs test case 2 with the invalid email input."
+        },
+        {
+          "from": 41,
+          "to": 44,
+          "text": "Runs test case 3 with the impossible date input."
+        }
+      ]
+    },
+    {
+      "hash": "947dacb5dfac",
+      "first_line": "Input: \"31/13/2023\"  // Month 13 doesn't exist",
+      "summary": "A failing test case shared with Claude as concrete input, expected and actual output. Exam takeaway: precise failure reports let Claude fix the exact gap; here the generated code checks only the day, so month 13 slips through.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "A new edge case: month 13 does not exist."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Expected result: null date with an error."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Step 12: new Date rolls 31/13/2023 over to 31 January 2024, the day still matches, so the impossible date is accepted; posting it next to the expected output is the concrete failure to report."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Sharing the failing example pinpoints that validation must check real calendar dates, not just the format."
+        }
+      ]
+    },
+    {
+      "hash": "ede91628547b",
+      "first_line": "{",
+      "summary": "A JSON Schema for PR review output, used with claude -p --json-schema so CI receives validated, machine-readable findings. Exam takeaway: a schema turns review output into data a workflow can act on, such as inline comments.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "The top-level result is an object with named properties."
+        },
+        {
+          "from": 4,
+          "to": 6,
+          "text": "A summary string for the overall review."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "files is an array, one entry per reviewed file."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Each file entry is an object."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "path is relative to the repo root so the workflow can target the file."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Each file carries an array of issues."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "Each issue is an object with typed fields."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "An integer line number lets the workflow post an inline comment at that line."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "An enum constrains severity to four levels, so downstream counting is reliable."
+        },
+        {
+          "from": 31,
+          "to": 34,
+          "text": "An enum constrains category, which enables filtering and reporting."
+        },
+        {
+          "from": 36,
+          "to": 38,
+          "text": "The message explains the issue in enough detail to act on."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "An optional suggested fix, not listed in required below."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Required fields guarantee every issue can be placed and triaged."
+        },
+        {
+          "from": 48,
+          "to": 52,
+          "text": "Optional list of positive observations as strings."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Only path is required, so files without issues are valid."
+        },
+        {
+          "from": 59,
+          "to": 62,
+          "text": "Overall verdict constrained to three statuses the workflow can act on."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "All three top-level fields must be present; add additionalProperties false to forbid unexpected keys."
+        }
+      ]
+    },
+    {
+      "hash": "188fbb385149",
+      "first_line": "# CI/CD Code Review Instructions",
+      "summary": "CI-specific instructions added to project CLAUDE.md for headless reviews. Exam takeaway: --json-schema enforces the output shape; these instructions reinforce format and scope.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Applies to headless runs with -p, where output is consumed by a script, not a person."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Points Claude at the schema; with --json-schema the CLI also validates the result."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Explicit list of output to avoid."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Prose around the JSON would break parsing."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Markdown fences around JSON would break JSON.parse."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Nothing outside the JSON object, so a script can parse the whole output."
+        },
+        {
+          "from": 14,
+          "to": 17,
+          "text": "Defined severity levels make classifications consistent across runs."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "Scope matches the /review command: bugs, security and documented standards."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Exclusions cut false positives in automated review."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Opens a full example of valid output."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Example summary naming the most important issue."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Per-file results array, one object for each reviewed file."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "The file path and its issues list."
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "text": "Line, severity and category for placing and triaging the comment."
+        },
+        {
+          "from": 38,
+          "to": 39,
+          "text": "Message and an actionable suggestion for fixing the issue."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "Positive observations balance the review and show what to keep doing."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "The overall status drives the workflow's verdict."
+        }
+      ]
+    },
+    {
+      "hash": "aa082052f98c",
+      "first_line": "name: Claude Code Review",
+      "summary": "A GitHub Actions workflow that runs claude -p with --output-format json and --json-schema, then posts inline and summary PR comments. Exam takeaway: headless Claude Code with a schema produces structured_output a CI script can parse reliably.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Workflow name shown in the Actions tab."
+        },
+        {
+          "from": 3,
+          "to": 5,
+          "text": "Runs on new PRs and new pushes; secrets are not passed to PRs from forks, so those runs lack the API key."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "A single review job on a hosted Linux runner; it also needs pull-requests write permission to post comments."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The job runs the steps below in order."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "Checks out full history so the diff against main works; checkout v4 is the current major version."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "A step with an ID so later steps can read its outputs."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Lists files changed between main and the PR head."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "A multi-line value breaks this name=value format; multi-line outputs need the heredoc delimiter syntax."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "The review step, with an ID for its outcome."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Passes the API key from repository secrets, never hard-coded in the workflow."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Starts a multi-line shell script for the review commands."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "-p runs Claude Code non-interactively; the CLI must be installed first, which this workflow never does."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "--output-format json wraps the result in a JSON envelope with metadata."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Step 13: --json-schema validates output against the schema; the result appears in the structured_output field."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "The prompt; interpolating PR-controlled values directly into run scripts risks injection, so pass them through env vars."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Saves the JSON envelope to a file for later steps."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Overwrites GITHUB_OUTPUT with raw JSON, which is not name=value format; later steps read the file, so drop this."
+        },
+        {
+          "from": 37,
+          "to": 39,
+          "text": "Posts inline comments only if the review step succeeded."
+        },
+        {
+          "from": 40,
+          "to": 41,
+          "text": "github-script runs JavaScript with an authenticated Octokit client."
+        },
+        {
+          "from": 42,
+          "to": 43,
+          "text": "Step 14: Reads the file and takes structured_output, where --json-schema results are placed."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Head commit SHA, required to anchor review comments."
+        },
+        {
+          "from": 48,
+          "to": 49,
+          "text": "Iterates over every issue in every file."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Step 15: Creates a line comment, awaited so the script waits for it; lines outside the diff are rejected by GitHub."
+        },
+        {
+          "from": 52,
+          "to": 54,
+          "text": "Identifies the repository and PR number from the event context."
+        },
+        {
+          "from": 55,
+          "to": 57,
+          "text": "Commit, file path and line anchor the comment to the exact location."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Comment body with severity, category, message and suggestion."
+        },
+        {
+          "from": 63,
+          "to": 65,
+          "text": "Second step posts an overall summary when the review succeeded."
+        },
+        {
+          "from": 66,
+          "to": 67,
+          "text": "Another github-script block with its own JavaScript."
+        },
+        {
+          "from": 68,
+          "to": 69,
+          "text": "Parses the same structured_output again from the saved file."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Tally object counting issues by severity level."
+        },
+        {
+          "from": 73,
+          "to": 75,
+          "text": "Counts each issue under its severity level."
+        },
+        {
+          "from": 80,
+          "to": 81,
+          "text": "Builds a markdown summary starting with the overall status."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Formats counts per severity, such as 1 HIGH, 2 MEDIUM."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Appends Claude's prose summary from the schema's summary field."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "Posts a regular PR comment, also awaited."
+        },
+        {
+          "from": 87,
+          "to": 90,
+          "text": "PR comments use the issues API with the PR number as the issue number."
+        }
+      ]
+    },
+    {
+      "hash": "fdef1162903d",
+      "first_line": "│",
+      "summary": "Flow diagram of the CI review: changed files, a headless Claude run with a schema, then inline and summary comments. Exam takeaway: structured output is what lets the workflow place comments at exact lines.",
+      "notes": [
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Example of an inline comment produced from one issue."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Severity, category and message from the structured issue fields."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The suggestion field rendered under the issue."
+        }
+      ]
+    },
+    {
+      "hash": "7fc2397169f9",
+      "first_line": "## Claude Code Review Results",
+      "summary": "The summary comment the workflow posts on the PR: overall status, issue counts by severity and Claude's summary text. Exam takeaway: each value comes from a field of the structured output, so a script can build the comment reliably.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The overall_status value from the schema."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Counts by severity, computed by the workflow script."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Claude's prose summary field, appended at the end."
+        }
+      ]
+    }
+  ]
+}

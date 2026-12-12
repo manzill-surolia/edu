@@ -1,0 +1,334 @@
+{
+  "id": "2.2",
+  "title": "Semi-structured and unstructured data",
+  "summary": "Match each data shape to a store (Cosmos DB API, Blob tier, Azure Files, NetApp Files or a managed disk), size it for cost and speed, then protect it with redundancy, soft delete, versioning, immutability, customer-managed keys and private endpoints.",
+  "explainer": {
+    "title": "Placing documents, objects and files",
+    "problem": "An online retailer keeps its product catalogue as JSON with a different shape per category, 40 TB of product images and scanned invoices, file shares in 12 branch offices and SAP on virtual machines. Everything sits on one tier with default settings, so the bill keeps growing, a bad script once overwrote thousands of invoices, and auditors want proof that invoices can't be changed for 7 years.",
+    "solution": "Classify each dataset by shape and access pattern first. Documents go to Azure Cosmos DB with a well-chosen API, partition key and throughput model. Objects go to Blob storage with a tier and a lifecycle policy. Shared files go to Azure Files or Azure NetApp Files, and VM data goes to the right managed disk. Then add protection: redundancy, soft delete, versioning, point-in-time restore, immutability, customer-managed keys and private endpoints.",
+    "lanes": [
+      {"label": "Classify", "steps": [
+        "Name the shape: document, file, object",
+        "Note latency, size and access pattern"
+      ]},
+      {"label": "Place", "steps": [
+        "Documents: Cosmos DB API + partition key",
+        "Objects: Blob tier + lifecycle policy",
+        "Files: Azure Files or NetApp Files"
+      ]},
+      {"label": "Protect", "steps": [
+        "Pick redundancy, LRS up to RA-GZRS",
+        "Soft delete, versioning, immutability",
+        "Customer-managed keys, private endpoints"
+      ]}
+    ]
+  },
+  "blocks": [
+    {"h": "Semi-structured data in Azure Cosmos DB", "skill": 1},
+    {"p": "Semi-structured data has a shape, but not a fixed schema: JSON orders where each item has different fields, device readings, user profiles, graphs of relationships. **Azure Cosmos DB** is the default answer when the requirement adds single-digit-millisecond reads and writes, elastic scale or replication to many regions. You pick an **API** when you create the account, and it can't be changed later."},
+    {"table": [
+      ["API", "Pick it when", "Watch out for"],
+      ["NoSQL", "New applications that store JSON documents and query them with SQL-like syntax", "The native API; new features such as vector search arrive here first"],
+      ["MongoDB (RU)", "An existing MongoDB app moves to Azure with few code changes", "The vCore-based MongoDB offer is now a separate product, Azure DocumentDB"],
+      ["Apache Cassandra", "An existing Cassandra app uses CQL and a wide-column model", "Continuous backup isn't supported; periodic backup only"],
+      ["Apache Gremlin", "The questions are about relationships: friends of friends, fraud rings, bills of materials", "Graph traversals cost more RU as they fan out"],
+      ["Table", "An app written for Azure Table storage needs global distribution, low latency and indexes on every property", "Same SDK and data model as Table storage, so moving is mostly a connection-string change"]
+    ]},
+    {"p": "**Azure Table storage** and **Azure Cosmos DB for Table** use the same key-value model and SDK. Table storage is very cheap and lives in a storage account, but it indexes only PartitionKey and RowKey, has no latency guarantee, and tops out at about 20,000 operations per second per account. Cosmos DB for Table indexes every property, offers five consistency levels and many regions, and is billed by throughput. Pick Table storage for cheap, simple lookups by key; pick Cosmos DB for Table when the same app needs global scale or queries on other properties."},
+    {"p": "Every container has a **partition key**. Items with the same key value form a logical partition that can hold up to 20 GB, and Cosmos DB spreads logical partitions over physical partitions that each serve up to 10,000 RU/s. A good key has many distinct values, spreads reads and writes evenly, and appears in the filter of most queries (for example `/customerId`, not `/country`). A **hierarchical partition key** (up to three levels, such as `/tenantId` then `/userId`) avoids the 20 GB ceiling when one tenant is very large."},
+    {"warn": "You can't change the partition key of an existing container. Fixing a bad key means creating a new container and copying the data, for example with the container copy feature or a change feed job."},
+    {"table": [
+      ["Throughput model", "How you pay", "Fits"],
+      ["Provisioned (manual)", "A fixed RU/s per hour, whether you use it or not", "Steady, predictable traffic; reserved capacity cuts the price further"],
+      ["Autoscale", "The highest RU/s reached in each hour, between 10% of the maximum and the maximum", "Variable traffic with known peaks; pays off when the peak is used in fewer than about two hours out of three"],
+      ["Serverless", "Only the request units each operation consumes, plus storage", "Dev/test and spiky apps that sit idle most of the time; one region only, up to 5,000 RU/s per physical partition"]
+    ]},
+    {"p": "**Consistency** trades freshness for latency, availability and cost. From strongest to weakest:"},
+    {"ul": [
+      "**Strong**: every read sees the latest committed write. Reads cost twice the RU, and it isn't available with multi-region writes.",
+      "**Bounded staleness**: reads lag by at most K versions or T seconds. Also doubles read cost; meant for single-write-region accounts.",
+      "**Session** (the default): a client always reads its own writes, in order, through a session token. The usual right answer.",
+      "**Consistent prefix**: reads never see writes out of order, but may be behind.",
+      "**Eventual**: no ordering guarantee; cheapest and fastest reads."
+    ]},
+    {"p": "For a global app, add regions to the account and enable **multi-region writes** so every region accepts writes locally. Each region then gives single-digit-millisecond writes, and conflicts are settled by last-writer-wins on a timestamp unless you supply a custom policy."},
+    {"exam": "\"Users must always see their own changes\" with \"lowest latency\" points to Session consistency. \"Writes in under 10 ms on every continent\" points to multi-region writes, which rules out Strong."},
+    {"code": [
+      "param location string = 'westeurope'",
+      "",
+      "resource account 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' = {",
+      "  name: 'cosmos-catalog-prod'",
+      "  location: location",
+      "  kind: 'GlobalDocumentDB'",
+      "  properties: {",
+      "    databaseAccountOfferType: 'Standard'",
+      "    consistencyPolicy: { defaultConsistencyLevel: 'Session' }",
+      "    locations: [",
+      "      { locationName: 'westeurope', failoverPriority: 0, isZoneRedundant: true }",
+      "      { locationName: 'northeurope', failoverPriority: 1, isZoneRedundant: true }",
+      "    ]",
+      "    enableAutomaticFailover: true",
+      "    backupPolicy: {",
+      "      type: 'Continuous'",
+      "      continuousModeProperties: { tier: 'Continuous7Days' }",
+      "    }",
+      "  }",
+      "}",
+      "",
+      "resource db 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024-11-15' = {",
+      "  parent: account",
+      "  name: 'catalog'",
+      "  properties: { resource: { id: 'catalog' } }",
+      "}",
+      "",
+      "resource products 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-11-15' = {",
+      "  parent: db",
+      "  name: 'products'",
+      "  properties: {",
+      "    resource: {",
+      "      id: 'products'",
+      "      partitionKey: {",
+      "        paths: ['/tenantId', '/categoryId']",
+      "        kind: 'MultiHash'",
+      "        version: 2",
+      "      }",
+      "    }",
+      "    options: { autoscaleSettings: { maxThroughput: 4000 } }",
+      "  }",
+      "}"
+    ], "lang": "bicep", "file": "cosmos-catalog.bicep",
+     "summary": "A NoSQL account in two zone-redundant regions with Session consistency, continuous backup, and a container with a hierarchical key and autoscale.",
+     "notes": [
+       {"from": 1, "to": 1, "text": "The primary region; the first entry in `locations` must match it."},
+       {"from": 3, "to": 6, "text": "Step 3: `GlobalDocumentDB` is the NoSQL API. The API is fixed for the life of the account."},
+       {"from": 7, "to": 8, "text": "`Standard` is the only offer type; throughput is set on databases or containers, not here."},
+       {"from": 9, "to": 9, "text": "Session: each client reads its own writes at the price of a normal read."},
+       {"from": 10, "to": 12, "text": "Step 6: Two regions, each spread over availability zones. Failover priority 0 is the write region."},
+       {"from": 14, "to": 14, "text": "Lets Cosmos DB promote North Europe on its own if West Europe has an outage."},
+       {"from": 15, "to": 17, "text": "Continuous backup for point-in-time restore; the 7-day tier has no backup storage charge."},
+       {"from": 22, "to": 25, "text": "A database groups containers; no throughput is shared here, so each container gets its own."},
+       {"from": 28, "to": 33, "text": "The container that holds product documents for many tenants."},
+       {"from": 34, "to": 37, "text": "A hierarchical key: tenant first, then category, so one large tenant can grow past 20 GB."},
+       {"from": 40, "to": 40, "text": "Autoscale between 400 and 4,000 RU/s; you pay for the peak reached in each hour."}
+     ]},
+    {"h": "Unstructured data in Blob storage and file services", "skill": 2},
+    {"p": "Unstructured data is anything you store and fetch as a whole: images, video, PDFs, backups, logs, data lake files. **Blob storage** is the default. It has three blob types: **block blobs** for almost everything, **append blobs** for logs that only grow at the end, and **page blobs** for random read/write access (they sit behind unmanaged VM disks)."},
+    {"table": [
+      ["Access tier", "Use it for", "Minimum stay", "Reading data"],
+      ["Hot", "Data in active use", "None", "Instant; cheapest reads, priciest storage"],
+      ["Cool", "Data read now and then, kept at least a month", "30 days", "Instant; higher read cost"],
+      ["Cold", "Data read rarely, kept at least a quarter", "90 days", "Instant; higher read cost again"],
+      ["Archive", "Data kept for years and almost never read", "180 days", "Offline: rehydrate first, which can take up to 15 hours"]
+    ]},
+    {"p": "Tiers apply to block blobs in standard general-purpose v2 accounts. Moving a blob out of cool, cold or archive before its minimum stay adds an early-deletion charge for the remaining days. Archive also needs an LRS, GRS or RA-GRS account; zone-redundant accounts can't archive. **Smart tier** is the hands-off alternative: on a zone-redundant account it moves each blob from hot to cool and then cold as it goes unused, with no early-deletion or retrieval charges."},
+    {"p": "A **lifecycle management** policy automates tiering and clean-up. Rules filter by blob type, prefix or blob index tags, then act on age since creation, last modification or last access (access tracking must be on). The same rule can clean up old versions and snapshots. A policy can't rehydrate archived blobs, and changes take up to 24 hours to apply."},
+    {"code": [
+      "{",
+      "  \"rules\": [",
+      "    {",
+      "      \"name\": \"invoices-age-out\",",
+      "      \"enabled\": true,",
+      "      \"type\": \"Lifecycle\",",
+      "      \"definition\": {",
+      "        \"filters\": {",
+      "          \"blobTypes\": [\"blockBlob\"],",
+      "          \"prefixMatch\": [\"invoices/\"]",
+      "        },",
+      "        \"actions\": {",
+      "          \"baseBlob\": {",
+      "            \"tierToCool\": {\"daysAfterModificationGreaterThan\": 30},",
+      "            \"tierToCold\": {\"daysAfterModificationGreaterThan\": 90},",
+      "            \"tierToArchive\": {\"daysAfterModificationGreaterThan\": 365},",
+      "            \"delete\": {\"daysAfterModificationGreaterThan\": 2555}",
+      "          },",
+      "          \"version\": {",
+      "            \"delete\": {\"daysAfterCreationGreaterThan\": 90}",
+      "          }",
+      "        }",
+      "      }",
+      "    }",
+      "  ]",
+      "}"
+    ], "lang": "json", "file": "lifecycle-invoices.json",
+     "summary": "One lifecycle rule that walks invoices down the tiers, deletes them after 7 years and trims old versions.",
+     "notes": [
+       {"from": 2, "to": 6, "text": "A policy holds up to 100 rules; each has a name and can be switched off without deleting it."},
+       {"from": 7, "to": 10, "text": "Only block blobs under the invoices/ prefix match this rule."},
+       {"from": 12, "to": 13, "text": "Actions on the current version of each blob."},
+       {"from": 14, "to": 15, "text": "Step 4: Cool after a month without changes, cold after a quarter."},
+       {"from": 16, "to": 16, "text": "Archive after a year. The account must be LRS, GRS or RA-GRS for this action to work."},
+       {"from": 17, "to": 17, "text": "Delete after about 7 years, once the retention duty ends."},
+       {"from": 19, "to": 20, "text": "Previous versions left by overwrites are removed 90 days after they were created."}
+     ]},
+    {"p": "**Azure Data Lake Storage Gen2** is Blob storage with the **hierarchical namespace** switched on. Folders become real objects, so renaming or deleting a folder is one atomic operation, and POSIX-style ACLs can be set on folders and files. Choose it for analytics (Spark, Synapse, Fabric shortcuts). Plain Blob storage is fine for app content, media and backups. Some blob features, such as point-in-time restore, don't work with the hierarchical namespace."},
+    {"p": "When an app needs a **file share** rather than an object API, use **Azure Files**. It serves SMB 3.x shares for Windows and Linux, with identity-based access through AD DS, Microsoft Entra Domain Services or Microsoft Entra Kerberos. NFS 4.1 shares are for Linux and are reached only over a private or service endpoint. **Azure File Sync** caches a share on Windows file servers: hot files stay local, cold ones are tiered to the cloud, and many branch servers can sync to the same share."},
+    {"table": [
+      ["Service", "Protocols", "Best for", "Limits to know"],
+      ["Azure Files, HDD (standard)", "SMB", "General shares, lift and shift, File Sync targets", "Supports LRS, ZRS, GRS and GZRS"],
+      ["Azure Files, SSD (premium)", "SMB and NFS 4.1", "Latency-sensitive shares, databases on SMB, Linux NFS workloads", "LRS or ZRS only"],
+      ["Azure NetApp Files", "NFSv3, NFSv4.1, SMB, dual-protocol", "SAP HANA, Oracle, HPC and VDI that need sub-millisecond latency at high throughput", "Capacity pools with Standard, Premium, Ultra or Flexible service levels"]
+    ]},
+    {"p": "VM disks are the other block storage choice. Pick by the IOPS and throughput the workload needs:"},
+    {"table": [
+      ["Managed disk", "Max IOPS", "Max throughput", "Notes"],
+      ["Ultra Disk", "400,000", "10,000 MB/s", "Data disks only; change performance without a restart"],
+      ["Premium SSD v2", "80,000", "2,000 MB/s", "Data disks only; set size, IOPS and throughput separately"],
+      ["Premium SSD", "20,000", "900 MB/s", "Production OS and data disks; supports ZRS"],
+      ["Standard SSD", "6,000", "750 MB/s", "Web servers and light production"],
+      ["Standard HDD", "2,000", "500 MB/s", "Dev/test and backups; being retired in September 2028"]
+    ]},
+    {"exam": "\"Branch offices need fast local access and a central copy in Azure\" is Azure File Sync with cloud tiering. \"SAP HANA or Oracle shared storage with sub-millisecond latency\" is Azure NetApp Files."},
+    {"h": "Balancing features, performance and cost", "skill": 3},
+    {"p": "Most storage questions are trade-offs. Read the requirement for its strongest word (latency, throughput, protocol, global, lowest cost) and remove options that miss it before comparing prices."},
+    {"ul": [
+      "**Performance tier**: premium block blob and premium file accounts run on SSD for low latency, but cost more per GB and can't use cool, cold or archive tiers.",
+      "**Access tier**: the less you read, the colder the tier, as long as the data stays past the minimum period and read delays are acceptable.",
+      "**Redundancy**: LRS is cheapest; ZRS survives a zone outage; GRS and GZRS add a copy in the paired region; RA- variants let you read that copy at any time.",
+      "**Cosmos DB throughput**: serverless for idle-most-of-the-time, autoscale for spiky but busy, provisioned plus reserved capacity for steady load.",
+      "**Reserved capacity**: Blob storage, Azure Files and Cosmos DB all offer 1-year or 3-year reservations for predictable volumes."
+    ]},
+    {"tip": "Turn on last-access-time tracking before you write rules on access age. Without it, a lifecycle rule can only use modification or creation time, so a file that is still read every day could be moved to a cold tier."},
+    {"warn": "Archive is not a backup. A blob in archive can still be overwritten or deleted, and reading it takes hours. Use it for cost, and add soft delete or immutability for protection."},
+    {"h": "Protection and durability", "skill": 4},
+    {"p": "Durability comes from **redundancy** (how many copies, where). Protection comes from features that stop or undo mistakes and attacks. You usually need both."},
+    {"ul": [
+      "**Soft delete** for blobs, containers and file shares keeps deleted data for 1 to 365 days so it can be undeleted.",
+      "**Versioning** saves the previous state each time a blob is overwritten, so a bad write can be rolled back.",
+      "**Point-in-time restore** returns whole containers or prefixes to an earlier time. It needs soft delete, versioning and change feed, a standard GPv2 account and no hierarchical namespace, and its window must be shorter than the soft delete period.",
+      "**Immutable storage** (WORM) stops anyone, including account owners, from changing or deleting data. A **time-based retention policy** keeps data for a set period and, once locked, can't be shortened; a **legal hold** keeps it until the hold is cleared.",
+      "**Encryption at rest** is always on with Microsoft-managed keys. Use **customer-managed keys** in Key Vault or Managed HSM when you must control rotation or be able to revoke access.",
+      "**Private endpoints** give the account a private IP in your virtual network; then turn off public network access.",
+      "**Resource locks** (CanNotDelete) protect the storage account itself from being deleted."
+    ]},
+    {"code": [
+      "az storage account blob-service-properties update \\",
+      "  --resource-group rg-media --account-name stinvoicesprod \\",
+      "  --enable-delete-retention true --delete-retention-days 14 \\",
+      "  --enable-container-delete-retention true \\",
+      "  --container-delete-retention-days 14 \\",
+      "  --enable-versioning true --enable-change-feed true \\",
+      "  --enable-restore-policy true --restore-days 7",
+      "",
+      "az storage account update \\",
+      "  --resource-group rg-media --name stinvoicesprod \\",
+      "  --identity-type UserAssigned --user-identity-id \"$UAMI_ID\" \\",
+      "  --encryption-key-source Microsoft.Keyvault \\",
+      "  --encryption-key-vault https://kv-media.vault.azure.net \\",
+      "  --encryption-key-name cmk-storage \\",
+      "  --key-vault-user-identity-id \"$UAMI_ID\"",
+      "",
+      "az network private-endpoint create \\",
+      "  --resource-group rg-media --name pe-stinvoices-blob \\",
+      "  --vnet-name vnet-hub --subnet snet-pe \\",
+      "  --private-connection-resource-id \"$STORAGE_ID\" \\",
+      "  --group-id blob --connection-name stinvoices-blob",
+      "",
+      "az storage account update \\",
+      "  --resource-group rg-media --name stinvoicesprod \\",
+      "  --public-network-access Disabled"
+    ], "lang": "bash", "file": "protect-invoices.sh",
+     "summary": "Turn on the blob recovery features, switch encryption to a customer-managed key, and make the account private.",
+     "notes": [
+       {"from": 1, "to": 2, "text": "Data protection settings live on the blob service of the account."},
+       {"from": 3, "to": 3, "text": "Step 7: Deleted blobs can be undeleted for 14 days."},
+       {"from": 4, "to": 5, "text": "Deleted containers are kept for 14 days too; point-in-time restore can't bring them back."},
+       {"from": 6, "to": 6, "text": "Versioning keeps every overwritten state; change feed logs every change. Both are needed for point-in-time restore."},
+       {"from": 7, "to": 7, "text": "A 7-day restore window, shorter than the 14-day soft delete period as required."},
+       {"from": 9, "to": 11, "text": "A user-assigned managed identity that has the Key Vault Crypto Service Encryption User role on the vault."},
+       {"from": 12, "to": 15, "text": "Step 8: The account now wraps its data keys with your key. With no key version given, it picks up new versions automatically."},
+       {"from": 17, "to": 21, "text": "A private endpoint for the blob sub-resource; a private DNS zone resolves the account name to the private IP."},
+       {"from": 23, "to": 25, "text": "With the endpoint working, block all traffic from public networks."}
+     ]},
+    {"exam": "Match the threat to the feature: accidental delete, soft delete; bad overwrite, versioning; mass corruption by a script, point-in-time restore; regulator or ransomware, a locked immutability policy; deleted storage account, a resource lock or a vaulted backup."},
+    {"warn": "Geo-redundancy copies mistakes too. If a script overwrites or deletes blobs, the change reaches the secondary region within minutes, so failing over doesn't bring the data back."},
+    {"h": "Practice questions"},
+    {"mcq": {
+      "title": "Bursty app, one region",
+      "setup": ["A startup is building a recipe app on Azure Cosmos DB for NoSQL. The app sits idle for most of the day, then gets bursts of up to 3,000 RU/s for a few minutes when a recipe trends. All users are in one region, the data stays under 20 GB, and the account free tier is already used by another project."],
+      "stem": "Which throughput option should you recommend to minimize cost?",
+      "options": [
+        {"text": "Provisioned throughput of 3,000 RU/s set on the container", "why": "This pays for the peak every hour of the day, although the app is idle most of the time."},
+        {"text": "A serverless account billed per request unit consumed", "why": "Correct. Serverless charges only for the RUs used, so idle hours cost almost nothing, and short bursts of 3,000 RU/s fit within its per-partition limit. A single region is all the app needs."},
+        {"text": "Autoscale throughput on the container with a 30,000 RU/s maximum", "why": "Autoscale never drops below 10% of its maximum, so this bills at least 3,000 RU/s every hour, idle or not."},
+        {"text": "Provisioned throughput of 400 RU/s shared by the database", "why": "Cheap, but a burst of 3,000 RU/s would be throttled with HTTP 429 errors."}
+      ],
+      "answers": ["B"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "See your own changes",
+      "setup": ["A ticketing site uses Azure Cosmos DB for NoSQL with one write region and two read regions. After a user changes a seat, that user must see the change on the next page load. Other users can see it a few seconds later. Reads must stay as cheap and as fast as possible."],
+      "stem": "Which default consistency level should you recommend?",
+      "options": [
+        {"text": "Strong consistency for the whole account", "why": "Every reader sees the latest write, but reads cost twice the RU and must wait on other regions. That is more than the requirement asks for."},
+        {"text": "Bounded staleness with a 5-second lag limit", "why": "This also doubles the RU cost of every read, which is more than the requirement needs."},
+        {"text": "Eventual consistency for the whole account", "why": "Cheapest, but a user could load the page from a replica that hasn't received their change yet."},
+        {"text": "Session consistency for the whole account", "why": "Correct. Session guarantees read-your-own-writes for each client at the normal read price, and other clients may see the change a little later."}
+      ],
+      "answers": ["D"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Claims kept for audits",
+      "setup": ["An insurer keeps 400 TB of scanned claim documents in a standard general-purpose v2 account with LRS. After 60 days a document is opened about once a year, but when an auditor asks for one it must open within seconds. Documents are kept for 7 years."],
+      "stem": "Which lifecycle rule should you recommend to minimize cost?",
+      "options": [
+        {"text": "Move blobs to the cold tier 60 days after they were last modified", "why": "Correct. Cold storage is cheaper than cool, stays online so reads are instant, and the 90-day minimum is no problem for documents kept 7 years."},
+        {"text": "Move blobs to the archive tier 60 days after they were last modified", "why": "Archive is cheapest to store, but it is offline. Rehydrating a document can take hours, which fails the within-seconds requirement."},
+        {"text": "Move blobs to the cool tier 60 days after they were last modified", "why": "Cool works, but it charges more per GB than cold for data that is read about once a year."},
+        {"text": "Move blobs to a premium block blob account 60 days after creation", "why": "Premium storage costs more per GB and has no access tiers. It is built for low latency, not for cheap retention."}
+      ],
+      "answers": ["A"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Branch file servers",
+      "setup": ["A retailer has 12 branch offices, each with a Windows Server 2022 file server holding 3 TB of shares. The WAN links are slow, users need fast access to the files they work on, and the company wants one central copy in Azure so it can stop tape backups. The local disks can't be expanded."],
+      "stem": "Which solution should you recommend?",
+      "options": [
+        {"text": "Map an Azure file share over SMB in each branch and retire the servers", "why": "Every file open would cross the slow WAN link. There is no local cache, so users lose the fast access they have today."},
+        {"text": "Copy the shares to Blob storage each night with an AzCopy scheduled task", "why": "A nightly one-way copy gives no sync between branches and no space relief on the local disks."},
+        {"text": "Deploy Azure File Sync with cloud tiering on each branch file server", "why": "Correct. File Sync keeps one Azure file share as the central copy, caches hot files on each server, and tiers cold files to the cloud to free local disk space."},
+        {"text": "Move the shares to Azure NetApp Files volumes and map drives to them", "why": "NetApp Files is built for low-latency workloads inside Azure. Branch users would still reach it over the slow WAN with no local cache."}
+      ],
+      "answers": ["C"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Writes close to every player",
+      "setup": ["A game studio stores player profiles in one Azure Cosmos DB for NoSQL account in East US, with Session consistency and provisioned throughput. Players in Europe and Asia wait more than 200 ms when they save progress. Saves must finish in under 20 ms in every geography, and the game must keep working if a whole region goes down."],
+      "stem": "Which two actions should you take? (Pick two.)",
+      "options": [
+        {"text": "Add West Europe and Southeast Asia as regions of the account", "why": "Correct. Each new region holds a full replica close to its players and can take over if another region fails."},
+        {"text": "Change the default consistency level of the account to Strong", "why": "Strong makes writes slower because they wait on other regions, and it can't be combined with multi-region writes."},
+        {"text": "Convert the account to serverless throughput to absorb bursts", "why": "Serverless accounts run in a single region, which fails the latency and outage requirements."},
+        {"text": "Enable multi-region writes for the account", "why": "Correct. With multi-region writes, each region accepts saves locally instead of sending them to East US."},
+        {"text": "Create one account per continent and sync them with change feed", "why": "This builds replication and conflict handling by hand, which Cosmos DB already provides inside one account."}
+      ],
+      "answers": ["A", "D"],
+      "why": ["Key point: regions bring reads close; multi-region writes bring writes close."]
+    }},
+    {"mcq": {
+      "title": "A script overwrote the invoices",
+      "setup": ["Yesterday at 14:00 a faulty batch job overwrote about 50,000 block blobs across three containers in a standard general-purpose v2 account without hierarchical namespace. Blob soft delete (14 days), versioning, change feed and a 7-day restore policy are on."],
+      "stem": "You must return the three containers to their state at 13:55 with the least effort. What should you do?",
+      "options": [
+        {"text": "Write a script that promotes the previous version of every changed blob", "why": "This would work, because each overwrite left a version, but scripting 50,000 restores is far more effort than one restore operation."},
+        {"text": "Run a point-in-time restore of the three containers to 13:55", "why": "Correct. Point-in-time restore uses the change feed and versions to put every blob in the chosen containers back to how it was at 13:55, in one operation."},
+        {"text": "Undelete the soft-deleted snapshots in each of the three containers", "why": "With versioning on, overwrites create versions, not soft-deleted snapshots, so there is nothing to undelete."},
+        {"text": "Start a customer-managed failover of the account to its secondary region", "why": "Replication copies overwrites to the secondary region within minutes, so failing over brings back the same damaged blobs."}
+      ],
+      "answers": ["B"],
+      "why": []
+    }}
+  ],
+  "sources": [
+    {"title": "Consistency levels in Azure Cosmos DB", "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels"},
+    {"title": "How to choose between provisioned throughput and serverless", "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/throughput-serverless"},
+    {"title": "Access tiers for blob data", "url": "https://learn.microsoft.com/en-us/azure/storage/blobs/access-tiers-overview"},
+    {"title": "Azure Blob Storage lifecycle management overview", "url": "https://learn.microsoft.com/en-us/azure/storage/blobs/lifecycle-management-overview"},
+    {"title": "Plan for an Azure Files deployment", "url": "https://learn.microsoft.com/en-us/azure/storage/files/storage-files-planning"},
+    {"title": "Data protection overview for Blob storage", "url": "https://learn.microsoft.com/en-us/azure/storage/blobs/data-protection-overview"},
+    {"title": "Azure managed disk types", "url": "https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types"}
+  ]
+}

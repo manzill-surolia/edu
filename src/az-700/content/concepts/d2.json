@@ -1,0 +1,499 @@
+{
+  "domains": {
+    "2": {
+      "summary": "Domain 2 is about joining Azure to everything outside it: whole sites over site-to-site VPN, individual devices over point-to-site VPN, datacentres over private ExpressRoute circuits, and many of each at once through Virtual WAN hubs. Expect SKU and limit questions, high-availability designs, routing decisions (BGP, weights, prefixes, route tables) and 'most likely cause' troubleshooting.",
+      "lastHour": [
+        "New VPN gateways are VpnGw1AZ-5AZ: 30 tunnels up to 3AZ, 100 tunnels on 4AZ/5AZ; more than 100 tunnels means Virtual WAN. Basic has no BGP, active-active, RADIUS or custom IPsec policy.",
+        "Active-active = two Standard static public IPs and a tunnel to each instance; dual redundancy adds a second LNG and connection per on-premises device, with BGP.",
+        "Policy-based device on the far end: route-based gateway plus UsePolicyBasedTrafficSelectors and a custom IPsec/IKE policy, which is per connection and must match exactly.",
+        "P2S: Entra ID needs OpenVPN and the Azure VPN Client; SSTP is Windows only, 128 clients and retiring; Always On device tunnel = IKEv2 + machine certificate; regenerate the profile after any routing change.",
+        "ExpressRoute SKUs: Local (nearby region, unlimited data), Standard (geopolitical area, 4,000 routes, 10 VNets), Premium (global, 10,000 routes, up to 100 VNets). Metered can go to unlimited, not back.",
+        "Microsoft peering shows no prefixes until a route filter is attached; FastPath needs ErGw3AZ or ErGwScale 10+; MACsec needs ExpressRoute Direct; BFD speeds failover.",
+        "Longest prefix wins first, then connection weight, then AS path; ExpressRoute beats VPN only for identical prefixes.",
+        "Virtual WAN: Basic = S2S only; hub /24 minimum, /22 with Azure Firewall, fixed at creation; VPN unit 500 Mbps, ER unit 2 Gbps; routing intent needs a next hop in the hub and no custom route tables."
+      ]
+    }
+  },
+  "tasks": {
+    "task-2-1": {
+      "concepts": [
+        {
+          "ref": "2.1.s1",
+          "text": "Design for availability in layers: active-active gives each gateway instance its own public IP and tunnel, dual redundancy adds a second on-premises device with its own LNG and connection, and an AZ SKU with zone-redundant Standard IPs spreads the instances across zones. BGP is what lets the paths fail over by themselves.",
+          "to": "task-2-1#step-2"
+        },
+        {
+          "ref": "2.1.s2",
+          "text": "Size by tunnels, throughput and features: VpnGw1AZ-3AZ allow 30 tunnels, VpnGw4AZ-5AZ allow 100, with 650 Mbps up to 10 Gbps aggregate. Non-AZ SKUs can't be created any more, and Basic lacks BGP, active-active and custom policies.",
+          "to": "task-2-1#step-1"
+        },
+        {
+          "ref": "2.1.s3",
+          "text": "A site-to-site connection of type IPsec joins the virtual network gateway to a local network gateway and carries the pre-shared key, the BGP switch, any custom IPsec/IKE policy and the connection mode.",
+          "to": "task-2-1#step-6"
+        },
+        {
+          "ref": "2.1.s4",
+          "text": "Route-based gateways use the routing table to choose what enters a tunnel and support IKEv1 and IKEv2, BGP, active-active, P2S and coexistence. Policy-based exists only on Basic with IKEv1 and one tunnel, can't be converted, and is rarely the right answer.",
+          "to": "task-2-1"
+        },
+        {
+          "ref": "2.1.s5",
+          "text": "The local network gateway describes the remote site: the device's public IP or FQDN, and either its prefixes for static routing or its BGP peer address and ASN. With BGP its prefix list needs only the peer's /32.",
+          "to": "task-2-1#step-5"
+        },
+        {
+          "ref": "2.1.s6",
+          "text": "A custom IPsec/IKE policy is set per connection, sets every phase 1 and phase 2 field at once and replaces the default proposals, so the device must match it exactly. GCM encryption needs the same GCM integrity, and the phase 1 lifetime stays at 28,800 seconds.",
+          "to": "task-2-1#step-6"
+        },
+        {
+          "ref": "2.1.s7",
+          "text": "The virtual network gateway lives in GatewaySubnet (/27 or larger), is type Vpn and route-based, uses Standard static public IPs, and can take 45 minutes or more to deploy. A VNet holds one VPN gateway.",
+          "to": "task-2-1#step-4"
+        },
+        {
+          "ref": "2.1.s8",
+          "text": "Diagnose with VPN troubleshoot in Network Watcher (gateway or connection, results to a storage account), the gateway's tunnel, IKE and route diagnostic logs, learned routes and packet capture; reset an instance only after the configuration is confirmed.",
+          "to": "task-2-1#step-7"
+        },
+        {
+          "ref": "2.1.s9",
+          "text": "Azure Extended Network stretches an on-premises subnet into Azure over VXLAN between two appliance VMs (Windows Server 2022 Azure Edition in Azure), managed from Windows Admin Center over an existing VPN or ExpressRoute path, for up to 250 addresses.",
+          "to": "task-2-1"
+        }
+      ],
+      "antipatterns": [
+        {
+          "mistake": "Creating a policy-based gateway because the partner's firewall is policy-based.",
+          "why": "Policy-based means Basic: one tunnel, no BGP, no P2S, no active-active, and no way to convert later.",
+          "fix": "Use a route-based gateway and enable UsePolicyBasedTrafficSelectors with a custom IPsec/IKE policy on that connection.",
+          "to": "task-2-1"
+        },
+        {
+          "mistake": "Turning on active-active but configuring only one tunnel on the on-premises device.",
+          "why": "When the instance that owns that tunnel is serviced, the connection drops; the second instance has no tunnel to carry traffic.",
+          "fix": "Configure the device with a tunnel to each gateway instance's public IP, ideally with BGP.",
+          "to": "task-2-1#step-2"
+        },
+        {
+          "mistake": "Applying a custom IPsec/IKE policy without matching the device's settings field by field.",
+          "why": "The policy replaces the default proposals, so any mismatched algorithm, group or lifetime stops phase 1 or phase 2 or causes drops at rekey.",
+          "fix": "Agree one combination with the device owner and set exactly that on both sides.",
+          "to": "task-2-1#step-6"
+        },
+        {
+          "mistake": "Resetting the gateway as the first response to a tunnel that won't connect.",
+          "why": "A reset restarts the instance but fixes nothing if the key, policy or LNG address is wrong, and it interrupts working tunnels.",
+          "fix": "Run VPN troubleshoot and read the IKE and tunnel logs first; reset only once the configuration is verified.",
+          "to": "task-2-1#step-7"
+        }
+      ],
+      "exact": [
+        {
+          "name": "GatewaySubnet",
+          "note": "Exact subnet name for VPN and ExpressRoute gateways; /27 or larger, no NSG, no 0.0.0.0/0 UDR."
+        },
+        {
+          "name": "VpnGw1AZ-VpnGw5AZ",
+          "note": "The VPN gateway SKUs for new deployments; non-AZ VpnGw1-5 can't be created since 1 Nov 2025."
+        },
+        {
+          "name": "30 / 100 tunnels",
+          "note": "Site-to-site tunnel limit: VpnGw1AZ-3AZ 30, VpnGw4AZ-5AZ 100."
+        },
+        {
+          "name": "65515",
+          "note": "Default ASN of an Azure VPN gateway; 65515 and 65517-65520 are reserved and can't be used on-premises."
+        },
+        {
+          "name": "169.254.21.0 - 169.254.22.255",
+          "note": "Range allowed for custom APIPA BGP peer addresses on a VPN gateway."
+        },
+        {
+          "name": "UsePolicyBasedTrafficSelectors",
+          "note": "Connection setting that lets a route-based gateway talk to policy-based devices; used with a custom IPsec/IKE policy."
+        },
+        {
+          "name": "28,800 s / 27,000 s",
+          "note": "Phase 1 SA lifetime (fixed) and the default phase 2 SA lifetime; phase 2 size default 102,400,000 KB."
+        },
+        {
+          "name": "az network watcher troubleshooting start",
+          "note": "Runs VPN troubleshoot; --resource-type vnetGateway or vpnConnection, plus a storage account and path."
+        },
+        {
+          "name": "TunnelDiagnosticLog / IKEDiagnosticLog",
+          "note": "Gateway log categories for tunnel connect/disconnect events and IKE negotiation detail."
+        },
+        {
+          "name": "Windows Server 2022 Azure Edition",
+          "note": "Required OS of the Azure-side appliance for Azure Extended Network; VXLAN on UDP 4789, up to 250 addresses."
+        }
+      ]
+    },
+    "task-2-2": {
+      "concepts": [
+        {
+          "ref": "2.2.s1",
+          "text": "Pick the SKU from concurrent users: IKEv2 and OpenVPN share a limit of 250 (VpnGw1AZ), 500, 1,000, 5,000 or 10,000 (VpnGw5AZ); SSTP is a separate 128 on every SKU. Basic has no OpenVPN, RADIUS or Entra ID.",
+          "to": "task-2-2#step-1"
+        },
+        {
+          "ref": "2.2.s2",
+          "text": "OpenVPN (TLS on TCP 443) works on every client OS and is the only tunnel for Entra ID; IKEv2 (UDP 500/4500) is native on Windows and macOS; SSTP is Windows only and retiring. OpenVPN and SSTP can't be enabled together.",
+          "to": "task-2-2#step-2"
+        },
+        {
+          "ref": "2.2.s3",
+          "text": "Choose certificates for devices and pre-logon tunnels, RADIUS to reuse Active Directory or a third-party MFA server, and Microsoft Entra ID when users need MFA and Conditional Access. Several methods can be enabled on one gateway.",
+          "to": "task-2-2"
+        },
+        {
+          "ref": "2.2.s4",
+          "text": "With RADIUS the gateway passes authentication through to a server such as NPS, which must be reachable from GatewaySubnet (over S2S or ExpressRoute if on-premises) and must list the GatewaySubnet range as a RADIUS client.",
+          "to": "task-2-2"
+        },
+        {
+          "ref": "2.2.s5",
+          "text": "Entra ID authentication needs OpenVPN, the Azure VPN Client, the tenant and issuer URIs and an audience; the Microsoft-registered audience c632b3df-fb67-4d84-bdcf-b95ad541b5c8 needs no app registration.",
+          "to": "task-2-2#step-3"
+        },
+        {
+          "ref": "2.2.s6",
+          "text": "The profile package is generated from the gateway and holds native client settings, an OpenVPN profile and azurevpnconfig.xml for the Azure VPN Client. Regenerate and redistribute it after any change to tunnels, authentication, pool or routes.",
+          "to": "task-2-2#step-4"
+        },
+        {
+          "ref": "2.2.s7",
+          "text": "Separate 'can't connect' (certificate missing or unchained, blocked UDP 500/4500, wrong Entra values, unreachable RADIUS) from 'connected but can't reach' (stale profile, overlapping pool). Use P2SDiagnosticLog, session health and the client's own logs.",
+          "to": "task-2-2#step-6"
+        },
+        {
+          "ref": "2.2.s8",
+          "text": "Always On needs a route-based gateway with IKEv2 and certificate authentication. A device tunnel connects before sign-in and needs domain-joined Windows Enterprise or Education with a machine certificate; a user tunnel connects after sign-in.",
+          "to": "task-2-2"
+        },
+        {
+          "ref": "2.2.s9",
+          "text": "Azure Network Adapter is a one-click P2S connection for a Windows Server from Windows Admin Center, which must be registered with Azure; it uses certificate authentication and creates the gateway if the VNet has none.",
+          "to": "task-2-2"
+        }
+      ],
+      "antipatterns": [
+        {
+          "mistake": "Enabling Entra ID authentication with IKEv2 or SSTP as the tunnel type.",
+          "why": "Entra ID sign-in is supported only over OpenVPN with the Azure VPN Client.",
+          "fix": "Set the tunnel type to OpenVPN (optionally with IKEv2 for other methods) before enabling Entra ID.",
+          "to": "task-2-2#step-3"
+        },
+        {
+          "mistake": "Planning a large remote workforce on SSTP.",
+          "why": "SSTP is Windows only, capped at 128 clients on every SKU, can't be enabled after 31 August 2026 and stops working on 31 March 2027.",
+          "fix": "Use OpenVPN and IKEv2 and size the SKU for the IKEv2/OpenVPN limit.",
+          "to": "task-2-2#step-2"
+        },
+        {
+          "mistake": "Adding a peered VNet or custom route and expecting existing P2S clients to reach it.",
+          "why": "Clients learn their routes from the profile they installed, which is a snapshot of the old configuration.",
+          "fix": "Regenerate the client package and redistribute it, for example through Intune.",
+          "to": "task-2-2#step-4"
+        },
+        {
+          "mistake": "Pointing the gateway at an on-premises RADIUS server with no site-to-site path.",
+          "why": "The gateway must reach the server privately, and NPS rejects requests from addresses it doesn't know.",
+          "fix": "Provide S2S or ExpressRoute connectivity and register the GatewaySubnet range as a RADIUS client.",
+          "to": "task-2-2"
+        }
+      ],
+      "exact": [
+        {
+          "name": "OpenVPN / IKEv2 / SSTP",
+          "note": "P2S tunnel types: TCP 443 TLS / UDP 500 and 4500 / TCP 443 TLS (Windows only, retiring)."
+        },
+        {
+          "name": "128",
+          "note": "Maximum SSTP connections on any SKU, separate from the IKEv2/OpenVPN limit."
+        },
+        {
+          "name": "250 / 500 / 1,000 / 5,000 / 10,000",
+          "note": "IKEv2 + OpenVPN client limits for VpnGw1AZ to VpnGw5AZ."
+        },
+        {
+          "name": "c632b3df-fb67-4d84-bdcf-b95ad541b5c8",
+          "note": "Microsoft-registered Azure VPN Client audience for Entra ID authentication."
+        },
+        {
+          "name": "https://sts.windows.net/<tenant-id>/",
+          "note": "Issuer URI format for Entra ID P2S; tenant URI is https://login.microsoftonline.com/<tenant-id>/."
+        },
+        {
+          "name": "azurevpnconfig.xml",
+          "note": "Profile file in the AzureVPN folder of the package, imported into the Azure VPN Client."
+        },
+        {
+          "name": "New-AzVpnClientConfiguration",
+          "note": "PowerShell cmdlet that builds the client package; az network vnet-gateway vpn-client generate in the CLI."
+        },
+        {
+          "name": "P2SDiagnosticLog",
+          "note": "Gateway log category with point-to-site connection and authentication events."
+        },
+        {
+          "name": "DeviceTunnel / AlwaysOn",
+          "note": "ProfileXML elements for an Always On device tunnel; IKEv2 with a machine certificate in Local Machine."
+        }
+      ]
+    },
+    "task-2-3": {
+      "concepts": [
+        {
+          "ref": "2.3.s1",
+          "text": "Pick the connectivity model by where your network meets Microsoft: cloud exchange co-location, point-to-point Ethernet or any-to-any IPVPN through a provider, or ExpressRoute Direct ports of 10 or 100 Gbps. Layer 3 providers run BGP for you.",
+          "to": "task-2-3"
+        },
+        {
+          "ref": "2.3.s2",
+          "text": "Local reaches the nearby region with unlimited data, Standard the whole geopolitical area, Premium every region with 10,000 routes and more VNet links. Metered charges outbound data; unlimited doesn't; you can switch metered to unlimited but not back.",
+          "to": "task-2-3#step-1"
+        },
+        {
+          "ref": "2.3.s3",
+          "text": "One circuit is resilient only within one peering location. For site resilience use circuits at two peering locations (or ExpressRoute Metro), a zone-redundant gateway, connection weights for the preferred path, and a site-to-site VPN as last resort.",
+          "to": "task-2-3#step-7"
+        },
+        {
+          "ref": "2.3.s4",
+          "text": "Global Reach joins on-premises sites through their circuits; FastPath bypasses the gateway's data path (ErGw3AZ or ErGwScale 10+); ExpressRoute Direct gives dedicated 10 or 100 Gbps ports, physical isolation and MACsec.",
+          "to": "task-2-3"
+        },
+        {
+          "ref": "2.3.s5",
+          "text": "Private peering reaches VNets and is enough for most designs. Microsoft peering reaches Microsoft public services, needs public addresses and a route filter, and is added only when on-premises users must reach those services over the circuit.",
+          "to": "task-2-3"
+        },
+        {
+          "ref": "2.3.s6",
+          "text": "Private peering needs two /30s (one per link), a VLAN ID and your ASN; you take the first usable address of each /30 and Microsoft the second, and both BGP sessions must be up for the SLA.",
+          "to": "task-2-3#step-3"
+        },
+        {
+          "ref": "2.3.s7",
+          "text": "Microsoft peering uses public /30s and public prefixes you own, verified in a routing registry, and advertises nothing until a route filter with the wanted BGP communities is attached.",
+          "to": "task-2-3#step-4"
+        },
+        {
+          "ref": "2.3.s8",
+          "text": "The ExpressRoute gateway sits in GatewaySubnet; ErGw1AZ, 2AZ and 3AZ give 1, 2 and 10 Gbps for 4, 8 and 16 circuits, and ErGwScale scales 1 to 40 units of 1 Gbps. AZ SKUs are zone-redundant and their public IP is managed by Microsoft.",
+          "to": "task-2-3#step-5"
+        },
+        {
+          "ref": "2.3.s9",
+          "text": "A connection of type ExpressRoute links the gateway to a circuit, in another subscription through an authorisation key if needed; up to 4 circuits from one peering location per VNet, and FastPath is a connection setting.",
+          "to": "task-2-3#step-6"
+        },
+        {
+          "ref": "2.3.s10",
+          "text": "Control paths with longest prefix first, then connection weight in Azure, AS path prepending on routes you send and local preference on routes you receive. Summarise to stay under 4,000 (or 10,000) on-premises routes and 1,000 VNet routes.",
+          "to": "task-2-3#step-7"
+        },
+        {
+          "ref": "2.3.s11",
+          "text": "ExpressRoute is private but unencrypted. MACsec on ExpressRoute Direct encrypts the link to the MSEEs at line rate with keys in Key Vault; IPsec over private peering encrypts end to end to a VPN gateway, limited by its SKU.",
+          "to": "task-2-3"
+        },
+        {
+          "ref": "2.3.s12",
+          "text": "BFD detects a failed link in under a second instead of waiting for the BGP hold timer. Microsoft enables it on the MSEEs; you enable it on your own routers' peering interfaces.",
+          "to": "task-2-3"
+        },
+        {
+          "ref": "2.3.s13",
+          "text": "Troubleshoot up the stack: circuit and provider state, ARP tables per link, BGP route tables and summaries, connection state and VM effective routes, then traffic statistics, metrics and Connection Monitor.",
+          "to": "task-2-3#step-8"
+        }
+      ],
+      "antipatterns": [
+        {
+          "mistake": "Treating one circuit with two links as fully redundant.",
+          "why": "Both links terminate in the same peering location, so an outage at that site takes down the whole circuit.",
+          "fix": "Add a circuit at a second peering location (or use ExpressRoute Metro) and weight the connections.",
+          "to": "task-2-3#step-7"
+        },
+        {
+          "mistake": "Advertising a more specific prefix over the backup VPN than over ExpressRoute.",
+          "why": "Longest prefix match is decided before the ExpressRoute-over-VPN preference, so the VPN carries production traffic.",
+          "fix": "Advertise the same or shorter prefixes over the VPN than over the circuit.",
+          "to": "task-2-3"
+        },
+        {
+          "mistake": "Configuring Microsoft peering and waiting for routes without a route filter.",
+          "why": "On circuits configured since August 2017, Microsoft sends no prefixes until a filter selects the communities.",
+          "fix": "Create a route filter with the needed community values and attach it to the Microsoft peering.",
+          "to": "task-2-3#step-4"
+        },
+        {
+          "mistake": "Choosing MACsec to encrypt traffic all the way to Azure VMs over a provider circuit.",
+          "why": "MACsec runs only on ExpressRoute Direct ports and stops at Microsoft's edge routers.",
+          "fix": "Use IPsec over private peering to a VPN gateway for end-to-end encryption.",
+          "to": "task-2-3"
+        },
+        {
+          "mistake": "Enabling FastPath on an ErGw1AZ or ErGw2AZ gateway.",
+          "why": "FastPath needs ErGw3AZ, UltraPerformance or ErGwScale with at least 10 scale units.",
+          "fix": "Upgrade the gateway SKU first, then enable FastPath on the connection.",
+          "to": "task-2-3#step-6"
+        }
+      ],
+      "exact": [
+        {
+          "name": "Local / Standard / Premium",
+          "note": "Circuit SKU tiers; families MeteredData and UnlimitedData (Local is unlimited only)."
+        },
+        {
+          "name": "4,000 / 10,000",
+          "note": "On-premises IPv4 prefixes accepted on private peering: Standard and Local / Premium."
+        },
+        {
+          "name": "1,000",
+          "note": "Maximum VNet prefixes an ExpressRoute gateway advertises to the circuit."
+        },
+        {
+          "name": "12076",
+          "note": "Microsoft's ASN on both peerings; ASNs 65515-65520 are reserved."
+        },
+        {
+          "name": "AzurePrivatePeering / MicrosoftPeering",
+          "note": "Peering type names used in the CLI and PowerShell."
+        },
+        {
+          "name": "Provisioned",
+          "note": "ServiceProviderProvisioningState the circuit must reach before peerings can be configured."
+        },
+        {
+          "name": "ErGw1AZ / ErGw2AZ / ErGw3AZ / ErGwScale",
+          "note": "ExpressRoute gateway SKUs: 1, 2, 10 Gbps for 4, 8, 16 circuits; ErGwScale 1-40 units of 1 Gbps."
+        },
+        {
+          "name": "-ExpressRouteGatewayBypass",
+          "note": "Connection setting that enables FastPath (--express-route-gateway-bypass in the CLI)."
+        },
+        {
+          "name": "12076:51002",
+          "note": "Example route filter community: Azure West Europe on Microsoft peering; 12076:5010 is Exchange Online."
+        },
+        {
+          "name": "CAK / CKN",
+          "note": "MACsec keys for ExpressRoute Direct, stored as Key Vault secrets and read through a user-assigned identity."
+        },
+        {
+          "name": "/29 for Global Reach",
+          "note": "Non-overlapping range needed for each Global Reach connection between two circuits."
+        }
+      ]
+    },
+    "task-2-4": {
+      "concepts": [
+        {
+          "ref": "2.4.s1",
+          "text": "Basic supports only site-to-site VPN; Standard adds User VPN, ExpressRoute, VNet and hub-to-hub transit, Azure Firewall and NVAs. Basic can be upgraded to Standard, never downgraded back.",
+          "to": "task-2-4#step-1"
+        },
+        {
+          "ref": "2.4.s2",
+          "text": "A virtual WAN holds regional hubs joined in a full mesh; each hub has a router and can host S2S, User VPN and ExpressRoute gateways plus a firewall, partner NVA or SaaS. Spokes, branches, users and circuits all attach to hubs.",
+          "to": "task-2-4"
+        },
+        {
+          "ref": "2.4.s3",
+          "text": "Create a hub with an address space that can't change later: /24 minimum, /23 recommended, /22 if Azure Firewall will run there. Set its routing preference and routing infrastructure units for the expected VM count.",
+          "to": "task-2-4#step-2"
+        },
+        {
+          "ref": "2.4.s4",
+          "text": "Size each gateway on its own: a site-to-site VPN scale unit is 500 Mbps (up to 20 Gbps), User VPN units add throughput and concurrent users, and an ExpressRoute unit is 2 Gbps (up to 10 units).",
+          "to": "task-2-4#step-3"
+        },
+        {
+          "ref": "2.4.s5",
+          "text": "Hub gateways are deployed into the hub, not into VNets: site-to-site gateways are always active-active, sites connect with up to four links each, and circuits and spokes connect to the hub through connections.",
+          "to": "task-2-4#step-3"
+        },
+        {
+          "ref": "2.4.s6",
+          "text": "Each connection associates with one route table and propagates to any number; labels group tables across hubs; static routes can point at an NVA in a spoke. Routing intent replaces all that with an Internet and a Private policy whose next hop sits in the hub.",
+          "to": "task-2-4#step-6"
+        },
+        {
+          "ref": "2.4.s7",
+          "text": "Partner NVAs and security SaaS can run inside the hub as managed services and act as routing-intent next hops; an NVA in a spoke is reached through static routes or BGP peering with the hub router.",
+          "to": "task-2-4"
+        }
+      ],
+      "antipatterns": [
+        {
+          "mistake": "Creating a Basic virtual WAN for a design that will later need ExpressRoute or remote users.",
+          "why": "Basic hubs can only hold site-to-site VPN gateways and offer no transit.",
+          "fix": "Create Standard from the start, or upgrade Basic to Standard before adding those services.",
+          "to": "task-2-4#step-1"
+        },
+        {
+          "mistake": "Giving a hub a /24 and planning to add Azure Firewall later.",
+          "why": "The hub's address space can't be changed after creation, and the firewall needs a /22 to scale fully.",
+          "fix": "Create the hub with a /22 (or at least /23) from the start.",
+          "to": "task-2-4#step-2"
+        },
+        {
+          "mistake": "Enabling routing intent on a hub that already relies on custom route tables.",
+          "why": "Routing intent takes over associations and propagation and can't be combined with custom route tables or VNet-connection static routes in the Default table.",
+          "fix": "Remove the custom tables first and let the policies handle inspection, or keep custom routing without routing intent.",
+          "to": "task-2-4#step-6"
+        },
+        {
+          "mistake": "Pointing a routing-intent policy at a firewall VM in a spoke.",
+          "why": "Routing intent next hops must be Azure Firewall, an NVA or a SaaS solution inside the hub.",
+          "fix": "Deploy the firewall or partner NVA into the hub, or steer to the spoke NVA with static routes instead.",
+          "to": "task-2-4"
+        }
+      ],
+      "exact": [
+        {
+          "name": "Basic / Standard",
+          "note": "Virtual WAN types; Basic is site-to-site VPN only, and the upgrade is one-way."
+        },
+        {
+          "name": "/24, /23, /22",
+          "note": "Hub address space: minimum, recommended, and required with Azure Firewall."
+        },
+        {
+          "name": "500 Mbps / 2 Gbps",
+          "note": "One scale unit of a site-to-site VPN gateway / of an ExpressRoute gateway in a hub."
+        },
+        {
+          "name": "20 Gbps / 1,000 connections",
+          "note": "Site-to-site VPN ceiling per hub (2,000 tunnels)."
+        },
+        {
+          "name": "defaultRouteTable / noneRouteTable",
+          "note": "Built-in route tables of every hub; the Default table carries the label 'default'."
+        },
+        {
+          "name": "InternetTraffic / PrivateTraffic",
+          "note": "Destinations of the two routing-intent policies; private covers RFC 1918 by default."
+        },
+        {
+          "name": "AZFW_Hub",
+          "note": "Azure Firewall SKU name for a firewall deployed inside a virtual hub (a secured hub)."
+        },
+        {
+          "name": "Routing infrastructure units",
+          "note": "Hub router capacity: default 2 units for about 3 Gbps and 2,000 VMs, +1 Gbps and 1,000 VMs per extra unit."
+        },
+        {
+          "name": "hubRoutingPreference",
+          "note": "Hub setting that picks ExpressRoute, VpnGateway or ASPath when routes tie; ExpressRoute by default."
+        }
+      ]
+    }
+  }
+}

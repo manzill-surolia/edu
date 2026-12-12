@@ -1,0 +1,696 @@
+{
+  "slug": "task-1-2",
+  "blocks": [
+    {
+      "hash": "7ef730812dfe",
+      "first_line": "{",
+      "summary": "A structured error payload that a subagent returns instead of a bare failure string. The exam point is that the error category, retryability and partial results let the coordinator choose to retry, degrade or escalate, rather than failing the whole task.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "isError marks the payload as a failure, so the coordinator can branch on a field. MCP tool results use the same isError flag."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "errorCategory separates transient faults from validation or permission errors. Each needs different handling: retry, fix the input, or escalate."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "isRetryable tells the coordinator whether repeating the same call can help, so it never blindly retries a permanent failure."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A specific description (which service, how long, what query) beats a generic 'search failed' for both logs and the coordinator's reasoning."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Records exactly what was attempted, so the coordinator can retry or try an alternative query without guessing."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "partial_results carries anything gathered before the failure. Null means nothing usable came back, which is different from an empty but successful search."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Proposes a graceful-degradation path: continue with reduced scope and a caveat instead of escalating the whole claim."
+        }
+      ]
+    },
+    {
+      "hash": "adbb18488ad7",
+      "first_line": "# coordinator_agent_bad.py",
+      "summary": "Anti-pattern coordinator. It always runs search, analysis and synthesis in a fixed order, signals errors with a magic string, and never passes one subagent's findings to the next. The exam point is that static decomposition wastes time on routine claims, and a binary timeout check forces the whole task to escalate.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Imports the Anthropic Python SDK client that every subagent call below goes through."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "One shared client. It reads ANTHROPIC_API_KEY from the environment."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Coordinator entry point. Returning a bare string gives callers no structured status, no findings and no error metadata."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The docstring names the flaw: every claim triggers every subagent in sequence, whatever its complexity."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Builds a coordinator message list that is never used. The subagents receive only their own one-line prompts."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "Always launches the search subagent first, even for routine claims that need no external research, which adds latency and cost."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Passes only the raw claim text, with no scope, output format or success criteria for the subagent."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Tool names are passed as strings, and invoke_subagent only mentions them in the system prompt. No real tool definitions are ever provided."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Detects failure by comparing against a magic string. Any other error shape, or a partial result, is invisible to the coordinator."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "One subagent timeout escalates the whole claim, giving up the options to retry or to continue with policy-only analysis."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "Analysis always runs second, in a fixed order, although it doesn't depend on search and could run in parallel."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "The prompt leaves out search_result entirely, so the analysis subagent never sees what search found."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Tools are again just names in the prompt text, not callable tool definitions."
+        },
+        {
+          "from": 38,
+          "to": 39,
+          "text": "Synthesis is hard-wired as the final step of the same fixed pipeline for every claim."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Says 'based on search and analysis' but includes neither result. The synthesizer has nothing to synthesize and can only guess."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "write_report is only text in the system prompt, so the subagent can't actually call it."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Returns the synthesizer's raw text, with no record of which subagents ran, what failed or how confident the result is."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "One generic helper for every subagent. Each call starts a fresh, single-turn conversation."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Each call already starts with an empty history, so nothing is inherited. The real gap is that the findings a subagent needs are never passed in."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "A single Messages API call with no tool-use loop, so even real tools could never be executed and their results fed back."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "The same top model for every subagent. Simpler roles such as search could often use a smaller, cheaper model."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "A tight output cap. A long synthesis can stop with stop_reason max_tokens, which this code never checks."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "The system prompt lists tool names as text. Without a tools parameter, Claude can't call any of them."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "The only user turn is this prompt, so the subagent knows nothing about the coordinator or its sibling subagents unless that context is written in explicitly."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Assumes the first content block is text and never checks stop_reason. Truncated or non-text replies go unnoticed."
+        }
+      ]
+    },
+    {
+      "hash": "425556f5ed36",
+      "first_line": "# coordinator_agent_good.py",
+      "summary": "The improved coordinator classifies claim complexity first, calls only the subagents a claim needs, retries a transient error once, falls back to partial results, and builds an explicit context for synthesis. The exam point is that dynamic decomposition with structured error handling beats a fixed pipeline.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The Anthropic SDK client used for the classifier and every subagent call."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Optional types search_findings in the synthesis helper, because routine claims skip search entirely."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "json parses the JSON that each subagent is told to return."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "One shared client, but each subagent call still builds its own isolated messages list."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Returns a dict instead of a string, so callers get the rating plus which decomposition ran and how long it took."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Fix 1: classify the task before delegating, so the coordinator decides how much work the claim really needs."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Fix 2: pick subagents by claim type instead of always running all of them."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Fix 3: give each subagent a purpose-built prompt that contains only the context it needs."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Fix 4: errors come back as structured objects the coordinator can reason about and recover from."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Fix 5: the coordinator keeps its own history, and subagents never receive it."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Step 1: A cheap classification call runs first, and its verdict decides which subagents are invoked."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Step 2: Branches on the classifier's is_routine flag so routine claims skip the expensive search step."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "Routine claims call only the analysis subagent, with an explicit policy_only scope that narrows its job."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "Synthesis still runs, but it receives only the claim and the analysis findings."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Passing None on purpose tells synthesis that search was skipped, not silently lost."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Hands the analysis subagent's structured output directly to synthesis as an input."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Tells the synthesizer why the assessment is policy-only, so it doesn't invent search evidence."
+        },
+        {
+          "from": 32,
+          "to": 35,
+          "text": "Returns the rating plus which decomposition ran. The illustrative latency shows the routine path is about three times faster."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Step 3: Complex claims run the full pipeline, starting with the search subagent."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Checks the structured isError flag instead of comparing the result to a magic string."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Reads the error context the subagent returned: category, retryability, attempted query and partial results."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Step 4: Retries only when the error is both transient and marked retryable. Any other category (unknown, permission, validation) is never retried."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Exactly one retry of the same search. Bounded retries avoid hammering a service that keeps failing."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Step 5: If the retry also fails, fall back to partial results rather than escalating the whole claim."
+        },
+        {
+          "from": 52,
+          "to": 55,
+          "text": "Replaces the error with any partial findings and a coverage note, then clears isError so the pipeline continues with reduced evidence."
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "text": "Full-scope policy analysis for complex claims. It doesn't depend on search output, so it could run in parallel with search."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Builds an explicit, minimal context for synthesis instead of forwarding the coordinator's conversation history."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "The claim text is the one input that every subagent receives."
+        },
+        {
+          "from": 67,
+          "to": 71,
+          "text": "Keeps specific search fields, including source URLs and the collection date, so provenance survives the handoff."
+        },
+        {
+          "from": 73,
+          "to": 76,
+          "text": "Keeps only the policy fields synthesis needs: coverage, exclusions and the analysis date."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Calls synthesis with the curated synthesis_context rather than the raw subagent outputs."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "The claim is passed explicitly, never pulled from coordinator history."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Search findings trimmed to findings, sources, date and coverage note."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Only coverage, exclusions and date from the analysis."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "The function's note parameter records why prior history is excluded."
+        },
+        {
+          "from": 87,
+          "to": 90,
+          "text": "Returns the rating with metadata showing the full pipeline ran, so logs can compare latency across both paths."
+        }
+      ]
+    },
+    {
+      "hash": "e7bfec3c9cfd",
+      "first_line": "def analyze_claim_complexity(claim: str) -> dict:",
+      "summary": "A lightweight classification call decides whether a claim is routine or novel before anything is delegated. The exam point is that a cheap upfront analysis step lets the coordinator scale its decomposition to the task's complexity.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The classifier function. The dict it returns drives the coordinator's routing decision."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Ties this function to Fix 1: analyze first, then decide how to decompose."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "One Messages API call is enough here. Classification needs no tools and no agent loop."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Uses the same model as the subagents. A smaller, faster model is often enough for a simple two-way classification."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A small output budget fits a short JSON verdict and keeps this extra step cheap."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The system prompt gives the call a single job: label the claim routine or novel."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "The user message is an f-string that carries the claim together with the classification criteria."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Inserts the claim text to be classified."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Concrete routine indicators make the criteria explicit instead of leaving 'routine' to the model's judgment."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Novel indicators such as new claim types or multi-state jurisdiction send the claim down the full pipeline."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Asks for a fixed JSON shape. The doubled braces put literal braces into the f-string."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Parses the reply as JSON. Without a forced tool or structured outputs, any stray prose makes json.loads raise."
+        }
+      ]
+    },
+    {
+      "hash": "343a75966a6b",
+      "first_line": "def invoke_search_subagent(claim: str) -> dict:",
+      "summary": "A search subagent with an explicit, isolated prompt and an exception handler that returns structured error context. The exam point is that subagents should report failure as data (category, retryability, partial results) so the coordinator can decide how to recover.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Search subagent wrapper. It returns either findings or a structured error dict, so the coordinator never sees a raw exception."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Fix 4: failures become structured data the coordinator can act on."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Fix 3: the prompt carries only the current claim, with no coordinator history."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Wraps the call so timeouts, API errors and parse failures all become an error result."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "One Messages API call with no tools parameter. This 'search' therefore relies on model knowledge alone; a real one would add a web search tool."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The system prompt gives the subagent a narrow research role."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Defines the output contract, including source URLs and the collection date for provenance."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "An explicit isolation rule: the subagent must not draw on other claims or coordinator notes."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "The user turn is built fresh and holds only this claim, so no earlier conversation can leak in."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Repeats the scope rule in the user turn: findings for this claim only."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Parses the JSON reply. A malformed reply raises too, and that exception also lands in the except branch below."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Catches any exception. Production code would catch specific SDK errors such as timeouts and rate limits."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Sets isError True so the coordinator branches on a field instead of parsing an error message."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "error_context groups the metadata the coordinator uses for its retry and degradation decisions."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Classifies by matching text: a timeout is labeled transient, and any other failure is labeled unknown rather than guessed as a permission error."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Only timeouts are marked retryable, so the coordinator never retries other failures."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "The raw exception message, kept for logging and for the coordinator's reasoning."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Echoes the claim that was searched, so a retry or alternative query can be built from it."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Empty partial results: this simple wrapper has gathered nothing before failing."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Suggests falling back to policy-only analysis, which matches the coordinator's fallback path."
+        }
+      ]
+    },
+    {
+      "hash": "ce45ce423ea2",
+      "first_line": "def invoke_analysis_subagent(claim: str, scope: str) -> dict:",
+      "summary": "A policy analysis subagent whose scope the coordinator sets explicitly. The exam point is that scope and output format go into the subagent's own prompt, because a subagent never sees the coordinator's context.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Step 6: The policy analysis subagent runs for every claim; the scope argument lets the coordinator narrow its job, to policy_only for routine claims."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Fix 3: an explicit scope and an isolated context for this call."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Turns the coordinator's scope flag into a plain-language instruction the model can follow."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "One Messages API call with an output budget sized for a JSON policy analysis."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The system prompt embeds the scope instruction, so the same code behaves differently per call."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Defines the JSON output contract. The doubled braces put literal braces into the f-string."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "An explicit isolation rule: no coordinator context and no prior claims."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "A fresh user turn that contains only the current claim."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Parses the JSON reply. Production code would validate it or use a forced, strict tool to guarantee structure."
+        }
+      ]
+    },
+    {
+      "hash": "bed7ef446c4b",
+      "first_line": "def invoke_synthesis_subagent(claim: str, search_findings: Optional[dict],",
+      "summary": "A synthesis subagent that receives a hand-built context block containing only the claim, the findings and a note. The exam point is that the coordinator assembles exactly the context each subagent needs, and nothing is inherited.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "Every input is an explicit parameter. search_findings is Optional because routine claims skip search."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Fix 3: the synthesis context is built here, not inherited."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "States the isolation rule: synthesis works only from the inputs passed in."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Step 7: Builds one text block from this claim's inputs only; it becomes the subagent's entire view of the task."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Labels the claim clearly so the model knows exactly what it is rating."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The section header warns that search findings may be missing."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Serializes the findings as JSON, or substitutes an explicit unavailable status when search was skipped."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Header that separates policy evidence from search evidence."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Embeds the analysis findings as indented JSON so the structure stays readable."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Passes the coordinator's note through, for example why this is a policy-only assessment."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Repeats the isolation rule inside the prompt itself."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Limits the rating to the evidence provided, which reduces invented justification."
+        },
+        {
+          "from": 21,
+          "to": 23,
+          "text": "Step 8: One Messages API call with a small output budget for the risk rating."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Defines the role but never specifies an output format, yet the reply is parsed as JSON below."
+        },
+        {
+          "from": 25,
+          "to": 26,
+          "text": "The constructed context block is the only user message."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Parsing JSON that was never requested is fragile. A forced tool with a schema, or structured outputs, would make it reliable."
+        }
+      ]
+    },
+    {
+      "hash": "149c88742dff",
+      "first_line": "└─ No separation; everything in one flow",
+      "summary": "The project layout maps the pattern onto Claude Code. CLAUDE.md and a rule in .claude/rules handle configuration, a custom command and a skill (.claude/skills/<name>/SKILL.md) add extensibility, and the coordinator and subagent modules sit in separate folders with tests for decomposition, error propagation and isolation.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Heading for the improved layout. The right-hand comments tag each file with the guide's C-C-E-R category."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Project root. CLAUDE.md, .claude/commands, .claude/rules and .claude/skills are all standard Claude Code locations."
+        }
+      ]
+    }
+  ]
+}

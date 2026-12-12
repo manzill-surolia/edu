@@ -1,0 +1,41 @@
+{
+  "about": "The six exam scenarios that frame the practice assessments (exam guide section 5). Each assessment uses four of them, 15 questions each. The intros are in our own words; `page` is the site's case-study page for the scenario.",
+  "scenarios": {
+    "1": {
+      "title": "Customer Support Resolution Agent",
+      "page": "scenario-1",
+      "domains": [1, 2, 5],
+      "intro": "An Agent SDK support agent resolves returns, billing disputes and account problems through MCP tools such as get_customer, lookup_order, process_refund and escalate_to_human. The goal is a high first-contact resolution rate without missing the cases a human must handle."
+    },
+    "2": {
+      "title": "Code Generation with Claude Code",
+      "page": "scenario-2",
+      "domains": [3, 5],
+      "intro": "A development team uses Claude Code day to day for writing, refactoring, debugging and documenting code. You decide how CLAUDE.md files, custom commands, skills, rules and plan mode fit into their workflow."
+    },
+    "3": {
+      "title": "Multi-Agent Research System",
+      "page": "scenario-3",
+      "domains": [1, 2, 5],
+      "intro": "A coordinator agent built on the Agent SDK hands research work to subagents that search the web, analyse documents, synthesise findings and write reports. The output is a cited report on the topic the user asked about."
+    },
+    "4": {
+      "title": "Developer Productivity with Claude",
+      "page": "scenario-4",
+      "domains": [2, 3, 1],
+      "intro": "An Agent SDK assistant helps engineers find their way around unfamiliar and legacy code, write boilerplate and automate chores. It works with the built-in tools (Read, Write, Edit, Bash, Grep, Glob) and with MCP servers."
+    },
+    "5": {
+      "title": "Claude Code for Continuous Integration",
+      "page": "scenario-5",
+      "domains": [3, 4],
+      "intro": "Claude Code runs inside the CI/CD pipeline: it reviews pull requests, writes test cases and comments on changes. The feedback has to be actionable, and false positives have to stay low enough that developers keep reading it."
+    },
+    "6": {
+      "title": "Structured Data Extraction",
+      "page": "scenario-6",
+      "domains": [4, 5],
+      "intro": "Claude extracts fields from unstructured documents such as invoices, contracts and reports into JSON that is checked against a schema. Accuracy has to stay high, edge cases must not break it, and the output feeds downstream systems."
+    }
+  }
+}

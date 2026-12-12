@@ -1,0 +1,399 @@
+{
+  "domains": {
+    "3": {
+      "summary": "Domain 3 is about getting application traffic to healthy backends: Azure Load Balancer (regional, global tier and Gateway) and Traffic Manager for any protocol, Application Gateway for regional HTTP(S), and Front Door for global HTTP(S) at the edge. Most questions hinge on picking the right service by protocol and scope, then the setting that solves the symptom: probes, rules, SNAT ports, listeners, host name override, caching or origin priority.",
+      "lastHour": [
+        "HTTP(S) and one region: Application Gateway. HTTP(S) and global: Front Door. Any protocol, one region: Load Balancer. Any protocol, several regions: global tier LB (one anycast IP, seconds) or Traffic Manager (DNS, probe time plus TTL).",
+        "Basic Load Balancer and Basic public IPs are retired; HA ports is for internal Standard and Gateway load balancers only, used to front NVAs.",
+        "SNAT: 64,000 ports per frontend IP; default allocation caps at 1,024 per VM. Fix exhaustion with an outbound rule (multiples of 8, disableOutboundSnat on the LB rule) or a NAT gateway.",
+        "Inbound NAT rule V2 maps a frontend port range to every pool member; NAT pools on scale sets are retiring (no new ones after 15 November 2026).",
+        "Traffic Manager: Priority = failover, Weighted = canary, Performance = lowest latency, Geographic = sovereignty (add World), MultiValue = several IPs, Subnet = by client range; nested profiles combine them.",
+        "Application Gateway v2: own subnet (/24 advised), autoscale min 0–100 and max up to 125, rule priority on every rule, user-assigned identity plus versionless secret ID for Key Vault certificates.",
+        "App Service behind App Gateway or Front Door needs its own host name sent (host name override / origin host header), or it returns 404.",
+        "Front Door Premium = Private Link origins, managed WAF rules and bot protection. Origin choice: health → lowest priority → latency sensitivity → weight. Redirect is seen by the browser; rewrite is not."
+      ]
+    }
+  },
+  "tasks": {
+    "task-3-1": {
+      "concepts": [
+        {
+          "ref": "3.1.s1",
+          "text": "Turn requirements into Load Balancer features: a probe for health, a load-balancing rule for a port, session persistence for stateful apps, HA ports for NVAs, floating IP for SQL listeners, NAT rules for admin access and outbound rules for egress.",
+          "to": "task-3-1"
+        },
+        {
+          "ref": "3.1.s2",
+          "text": "Use Load Balancer for any TCP or UDP workload that needs very low latency inside a region, for internal tiers, and to give a pair of NVAs one next-hop address; HTTP routing or WAF needs Application Gateway or Front Door instead.",
+          "to": "task-3-1"
+        },
+        {
+          "ref": "3.1.s3",
+          "text": "Standard is the general SKU (Basic is retired), Gateway is the SKU for chaining appliances, and the global tier of Standard spreads one anycast IP over regional load balancers.",
+          "to": "task-3-1#step-2"
+        },
+        {
+          "ref": "3.1.s4",
+          "text": "A public load balancer uses a public IP frontend for internet clients; an internal one takes a private IP from a subnet for clients in the VNet, peered VNets or on-premises, and gives the backends no outbound access.",
+          "to": "task-3-1"
+        },
+        {
+          "ref": "3.1.s5",
+          "text": "The global tier puts regional public Standard load balancers behind one static anycast IP, checks their health every 5 seconds and keeps the client IP; it has no internal frontend and no outbound rules.",
+          "to": "task-3-1"
+        },
+        {
+          "ref": "3.1.s6",
+          "text": "Build a load balancer from a frontend IP, a backend pool (NIC-based for secure-by-default, or IP-based in the same VNet) and a TCP, HTTP or HTTPS health probe allowed through the NSG from AzureLoadBalancer.",
+          "to": "task-3-1#step-3"
+        },
+        {
+          "ref": "3.1.s7",
+          "text": "Traffic Manager answers DNS with a healthy endpoint chosen by Priority, Weighted, Performance, Geographic, MultiValue or Subnet routing; endpoints are Azure, external or nested profiles, probed by HTTP, HTTPS or TCP every 30 or 10 seconds.",
+          "to": "task-3-1#step-7"
+        },
+        {
+          "ref": "3.1.s8",
+          "text": "Gateway Load Balancer inserts an NVA pool in the path of a public LB frontend or a VM's public IP through a chain, using VXLAN tunnel interfaces and an HA ports rule, with no UDRs and symmetric flows.",
+          "to": "task-3-1#step-6"
+        },
+        {
+          "ref": "3.1.s9",
+          "text": "A load-balancing rule maps frontend IP and port to a backend pool and port with a probe; choose the distribution (five-tuple, client IP or client IP and protocol), idle timeout, TCP reset, floating IP and whether it may do outbound SNAT.",
+          "to": "task-3-1#step-4"
+        },
+        {
+          "ref": "3.1.s10",
+          "text": "Inbound NAT rules forward a frontend port to one VM's port (V1) or a frontend port range across every member of a backend pool (V2), the replacement for retiring scale set NAT pools.",
+          "to": "task-3-1#step-5"
+        },
+        {
+          "ref": "3.1.s11",
+          "text": "Outbound rules give a backend pool explicit SNAT through chosen frontend IPs or a prefix, with a port count per instance in multiples of 8 (64,000 per IP), protocol and idle timeout up to 120 minutes.",
+          "to": "task-3-1"
+        }
+      ],
+      "antipatterns": [
+        {
+          "mistake": "Relying on the load-balancing rule's default SNAT for busy VMs that call external APIs.",
+          "why": "Default allocation gives at most 1,024 ports per VM, falling to 32 in large pools, so outbound calls start failing under load.",
+          "fix": "Disable outbound SNAT on the rule and add an outbound rule with an explicit port count, or attach a NAT gateway to the subnet.",
+          "to": "task-3-1"
+        },
+        {
+          "mistake": "Using Traffic Manager when the requirement is a single static IP and failover in seconds.",
+          "why": "Traffic Manager hands out each endpoint's own address, and clients keep a cached answer until the TTL expires.",
+          "fix": "Use the global tier of Azure Load Balancer in front of the regional load balancers.",
+          "to": "task-3-1"
+        },
+        {
+          "mistake": "Blocking the AzureLoadBalancer service tag in the backend subnet's NSG.",
+          "why": "Health probes come from 168.63.129.16; when they fail every VM is marked down and no new flows arrive.",
+          "fix": "Keep the default rule that allows AzureLoadBalancer inbound, or add an explicit allow for the probe port.",
+          "to": "task-3-1"
+        },
+        {
+          "mistake": "Geographic routing with mappings only for the countries you serve.",
+          "why": "Users from unmapped locations get no answer, and a mapped endpoint that fails has no automatic fallback.",
+          "fix": "Add a World mapping as a catch-all and use nested profiles with several endpoints per geography.",
+          "to": "task-3-1"
+        },
+        {
+          "mistake": "Pointing UDRs at a Gateway Load Balancer frontend to insert firewalls.",
+          "why": "A Gateway Load Balancer can't be a UDR next hop; it only receives traffic through a chain.",
+          "fix": "Chain the public LB frontend or VM public IP configuration to the gateway, or use an internal Standard LB with HA ports as the next hop.",
+          "to": "task-3-1"
+        }
+      ],
+      "exact": [
+        {
+          "name": "Standard / Gateway (SKU), Regional / Global (tier)",
+          "note": "Load Balancer SKU and tier names; Global is the tier for cross-region load balancing and needs a Global tier public IP."
+        },
+        {
+          "name": "168.63.129.16 (AzureLoadBalancer)",
+          "note": "Source of Load Balancer health probes; the NSG must allow the AzureLoadBalancer service tag."
+        },
+        {
+          "name": "HA ports",
+          "note": "Rule with protocol All, frontend and backend port 0; internal Standard and Gateway load balancers only."
+        },
+        {
+          "name": "64,000 SNAT ports",
+          "note": "Per frontend public IP; outbound rules allocate them per instance in multiples of 8."
+        },
+        {
+          "name": "1,024 ports",
+          "note": "Maximum default SNAT allocation per instance, for pools of 1–50 instances."
+        },
+        {
+          "name": "--disable-outbound-snat",
+          "note": "CLI flag on az network lb rule create that hands egress to an outbound rule."
+        },
+        {
+          "name": "--frontend-port-range-start / -end",
+          "note": "Inbound NAT rule V2 flags that map a port range across a backend pool."
+        },
+        {
+          "name": "4–100 / 4–120 minutes",
+          "note": "Idle timeout range for inbound load-balancing and NAT rules / for outbound rules; default 4."
+        },
+        {
+          "name": "VXLAN 10800 / 10801",
+          "note": "Typical internal and external tunnel interface ports on a Gateway Load Balancer pool."
+        },
+        {
+          "name": "Priority, Weighted, Performance, Geographic, MultiValue, Subnet",
+          "note": "The six Traffic Manager routing methods."
+        },
+        {
+          "name": "AzureEndpoints, ExternalEndpoints, NestedEndpoints",
+          "note": "Traffic Manager endpoint types; nested needs MinChildEndpoints and, for Performance, EndpointLocation."
+        },
+        {
+          "name": "30 s / 10 s probing",
+          "note": "Traffic Manager normal and fast probing intervals; tolerated failures 0–9, default 3."
+        }
+      ]
+    },
+    "task-3-2": {
+      "concepts": [
+        {
+          "ref": "3.2.s1",
+          "text": "Map HTTP requirements to features: path-based rules for URL routing, multi-site listeners for several hosts, HTTPS listeners for offload, HTTPS backend settings for end-to-end TLS, cookie affinity, rewrites and WAF_v2.",
+          "to": "task-3-2"
+        },
+        {
+          "ref": "3.2.s2",
+          "text": "Use Application Gateway for regional HTTP(S) apps that need layer 7 routing, TLS handling or a WAF in front of VMs, scale sets, App Service or on-premises servers; global users point to Front Door, non-HTTP to Load Balancer.",
+          "to": "task-3-2"
+        },
+        {
+          "ref": "3.2.s3",
+          "text": "v2 autoscales between a minimum (0–100, kept warm and billed) and a maximum (up to 125), or runs a fixed count of 1–125 instances; set the minimum to cover spikes faster than scale-out.",
+          "to": "task-3-2#step-2"
+        },
+        {
+          "ref": "3.2.s4",
+          "text": "A backend pool lists NICs, scale sets, IP addresses, FQDNs or App Services, in the VNet, a peered VNet, on-premises or on the internet, as long as the gateway can reach them.",
+          "to": "task-3-2#step-5"
+        },
+        {
+          "ref": "3.2.s5",
+          "text": "The default probe checks / every 30 seconds and accepts 200–399; a custom probe sets protocol, host, path, interval, timeout, threshold and match conditions on status codes and body text.",
+          "to": "task-3-2"
+        },
+        {
+          "ref": "3.2.s6",
+          "text": "A listener is frontend IP, port, protocol and certificate; basic listeners accept any host, multi-site listeners accept up to five listed host names with wildcards, sharing one IP and port.",
+          "to": "task-3-2#step-7"
+        },
+        {
+          "ref": "3.2.s7",
+          "text": "A basic rule sends a listener's traffic to one pool; a path-based rule uses a URL path map with a default; rules can redirect instead, and on v2 each needs a priority from 1 to 20,000.",
+          "to": "task-3-2"
+        },
+        {
+          "ref": "3.2.s8",
+          "text": "Backend settings set protocol, port, timeout, probe, cookie-based affinity, connection draining (1–3,600 s) and the host name sent to the backend, which App Service needs overridden.",
+          "to": "task-3-2"
+        },
+        {
+          "ref": "3.2.s9",
+          "text": "Terminate TLS on an HTTPS listener or re-encrypt for end-to-end TLS; load listener certificates from Key Vault with a user-assigned identity and versionless secret ID, and choose a 2022 or CustomV2 TLS policy.",
+          "to": "task-3-2#step-3"
+        },
+        {
+          "ref": "3.2.s10",
+          "text": "Rewrite rule sets (v2) add, change or remove request and response headers and rewrite URL paths and query strings, with conditions on server variables and headers, attached to basic or path rules.",
+          "to": "task-3-2#step-6"
+        }
+      ],
+      "antipatterns": [
+        {
+          "mistake": "Deploying the gateway into a subnet shared with VMs or sized at /28.",
+          "why": "The subnet may hold only application gateways and needs one IP per instance, so it blocks scaling or deployment.",
+          "fix": "Give the gateway its own subnet, /24 recommended, with an NSG that allows GatewayManager on 65200–65535.",
+          "to": "task-3-2"
+        },
+        {
+          "mistake": "Leaving host name override off for an App Service backend.",
+          "why": "App Service routes by Host header, so it receives the gateway's host name and returns 404 or a certificate mismatch.",
+          "fix": "Pick the host name from the backend target in backend settings and let the probe take its host from those settings.",
+          "to": "task-3-2"
+        },
+        {
+          "mistake": "Referencing a Key Vault certificate by a versioned secret ID.",
+          "why": "The gateway keeps using that exact version, so a renewed certificate in the vault is never picked up.",
+          "fix": "Use the secret ID without a version; the gateway checks for new versions every four hours.",
+          "to": "task-3-2"
+        },
+        {
+          "mistake": "Relying on the default probe for an app whose root page returns 200 when it is broken.",
+          "why": "The default probe only checks / for a 200–399 status, so failing servers stay in the pool.",
+          "fix": "Add a custom probe on a health path with a body match condition.",
+          "to": "task-3-2"
+        }
+      ],
+      "exact": [
+        {
+          "name": "Standard_v2 / WAF_v2",
+          "note": "Application Gateway v2 SKUs; v1 (Standard, WAF) is retiring."
+        },
+        {
+          "name": "0–100 min, up to 125 max",
+          "note": "Autoscale instance bounds; manual mode 1–125; default maximum 10."
+        },
+        {
+          "name": "GatewayManager 65200–65535",
+          "note": "Inbound ports the v2 subnet's NSG must allow from the GatewayManager service tag."
+        },
+        {
+          "name": "Rule priority 1–20,000",
+          "note": "Required on every v2 routing rule; lower numbers are evaluated first."
+        },
+        {
+          "name": "ApplicationGatewayAffinity",
+          "note": "Cookie set by cookie-based affinity in backend settings."
+        },
+        {
+          "name": "Key Vault Secrets User",
+          "note": "RBAC role the gateway's user-assigned identity needs on the vault."
+        },
+        {
+          "name": "AppGwSslPolicy20220101 / 20220101S",
+          "note": "2022 predefined TLS policies (TLS 1.2 minimum, 1.3 allowed); the first is the default from API 2023-02-01."
+        },
+        {
+          "name": "CustomV2",
+          "note": "Custom TLS policy type that supports TLS 1.3."
+        },
+        {
+          "name": "{var_uri_path_1}",
+          "note": "Rewrite syntax for the first capture group of a condition on var_uri_path."
+        },
+        {
+          "name": "http_req_* / http_resp_*",
+          "note": "Rewrite condition variables for request and response headers."
+        }
+      ]
+    },
+    "task-3-3": {
+      "concepts": [
+        {
+          "ref": "3.3.s1",
+          "text": "Map needs to Front Door features: routes for path and domain routing, origin groups for failover and load sharing, caching and compression for speed, rules for redirects and rewrites, WAF and Private Link for protection.",
+          "to": "task-3-3"
+        },
+        {
+          "ref": "3.3.s2",
+          "text": "Use Front Door for public HTTP(S) apps with users worldwide that need global failover, edge caching, faster dynamic content or one WAF over several regions; regional apps fit Application Gateway.",
+          "to": "task-3-3"
+        },
+        {
+          "ref": "3.3.s3",
+          "text": "Standard covers delivery, caching, rules and WAF custom rules; Premium adds Private Link origins, the managed WAF rule set and bot protection. Classic can no longer be created.",
+          "to": "task-3-3#step-1"
+        },
+        {
+          "ref": "3.3.s4",
+          "text": "A profile holds endpoints; routes match domain, path and protocol to an origin group; origins carry host header, priority (1–5) and weight (1–1,000), and the group sets probes and latency sensitivity.",
+          "to": "task-3-3#step-2"
+        },
+        {
+          "ref": "3.3.s5",
+          "text": "Clients reach Front Door over TLS 1.2 or later with a managed or Key Vault certificate; end-to-end TLS forwards over HTTPS to an origin whose publicly trusted certificate matches the origin host header.",
+          "to": "task-3-3#step-3"
+        },
+        {
+          "ref": "3.3.s6",
+          "text": "Caching is per route for GET responses, honours Cache-Control, uses one of four query string behaviours for the cache key, compresses listed MIME types, and can be purged by path.",
+          "to": "task-3-3#step-5"
+        },
+        {
+          "ref": "3.3.s7",
+          "text": "Anycast routes users to the nearest edge, split TCP ends their TCP and TLS handshakes there, and warm connections over Microsoft's backbone carry requests to the origin, which speeds up even uncached content.",
+          "to": "task-3-3"
+        },
+        {
+          "ref": "3.3.s8",
+          "text": "Rule sets attach to routes; rules match conditions and run actions such as URL redirect (301, 302, 307, 308), URL rewrite, header changes and route configuration override.",
+          "to": "task-3-3#step-4"
+        },
+        {
+          "ref": "3.3.s9",
+          "text": "On Premium, Front Door connects to App Service, Storage, API Management, internal load balancers and more through a managed private endpoint that the origin owner approves, so public access can be closed.",
+          "to": "task-3-3#step-6"
+        }
+      ],
+      "antipatterns": [
+        {
+          "mistake": "Choosing Front Door Standard when origins must have public access disabled.",
+          "why": "Standard reaches origins only over public endpoints; Private Link origins are Premium-only.",
+          "fix": "Use Premium and add each origin with Private Link, then approve the connections.",
+          "to": "task-3-3"
+        },
+        {
+          "mistake": "Locking an origin to the AzureFrontDoor.Backend service tag and nothing else.",
+          "why": "Every customer's Front Door shares that tag, so another profile could still reach your origin.",
+          "fix": "Also check the X-Azure-FDID header for your profile ID, or use Private Link on Premium.",
+          "to": "task-3-3"
+        },
+        {
+          "mistake": "Caching a route that returns personalised or signed-in pages with Ignore query string.",
+          "why": "Responses that should differ per user or parameter can be served to the wrong people.",
+          "fix": "Put dynamic paths on a route with caching off and let origins send Cache-Control: private or no-store.",
+          "to": "task-3-3"
+        },
+        {
+          "mistake": "Using URL rewrite to retire old URLs that users and search engines have bookmarked.",
+          "why": "A rewrite is invisible to the browser, so the old address stays in use and indexed.",
+          "fix": "Use a URL redirect with 301 or 308 so clients learn the new address.",
+          "to": "task-3-3"
+        }
+      ],
+      "exact": [
+        {
+          "name": "Standard_AzureFrontDoor / Premium_AzureFrontDoor",
+          "note": "SKU names of a Front Door profile (Microsoft.Cdn/profiles)."
+        },
+        {
+          "name": "_dnsauth.<subdomain>",
+          "note": "TXT record name used to validate a custom domain."
+        },
+        {
+          "name": "Priority 1–5, weight 1–1,000",
+          "note": "Origin settings inside an origin group; lower priority value wins."
+        },
+        {
+          "name": "additionalLatencyInMilliseconds",
+          "note": "Latency sensitivity of an origin group; 0 sends traffic only to the fastest origin."
+        },
+        {
+          "name": "HttpOnly / HttpsOnly / MatchRequest",
+          "note": "Route forwarding protocol values towards the origin."
+        },
+        {
+          "name": "IgnoreQueryString, UseQueryString, IgnoreSpecifiedQueryStrings, IncludeSpecifiedQueryStrings",
+          "note": "The four query string caching behaviours on a route."
+        },
+        {
+          "name": "Moved 301, Found 302, TemporaryRedirect 307, PermanentRedirect 308",
+          "note": "URL redirect types in the rules engine."
+        },
+        {
+          "name": "AzureFrontDoor.Backend + X-Azure-FDID",
+          "note": "Service tag and header used together to lock a public origin to your profile."
+        },
+        {
+          "name": "az afd endpoint purge",
+          "note": "CLI command that removes cached content by path, such as /images/*."
+        },
+        {
+          "name": "1–3 days",
+          "note": "Random cache duration Front Door applies when the origin sends no caching headers."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,926 @@
+{
+ "title": "Practice Assessment 2",
+ "sections": [
+  {
+   "scenario": "S3",
+   "items": [
+    {
+     "ref": "scenario-3#1",
+     "task": "1.3"
+    },
+    {
+     "ref": "scenario-3#2",
+     "task": "1.2"
+    },
+    {
+     "ref": "scenario-3#3",
+     "task": "3.1"
+    },
+    {
+     "ref": "scenario-3#4",
+     "task": "2.2"
+    },
+    {
+     "ref": "scenario-3#5",
+     "task": "4.4"
+    },
+    {
+     "ref": "scenario-3#6",
+     "task": "3.1"
+    },
+    {
+     "id": "a2-c3-1",
+     "task": "4.1",
+     "title": "Cutting the EHR compute bill",
+     "setup": [
+      "Kinloch's EHR runs on 24 Windows Server 2022 VMs in Australia East around the clock, and the vendor certifies the EHR only on VMs.",
+      "Kinloch's Windows Server Datacenter licences are covered by Software Assurance, and the VM sizes won't change for at least three years."
+     ],
+     "stem": "You need to lower the compute cost of the EHR VMs without reducing their availability. Which two actions should you take? (Pick two.)",
+     "options": [
+      {
+       "text": "Convert the EHR VMs to Spot VMs with the Deallocate eviction policy",
+       "why": "Spot capacity can be taken back at any time, and a clinical system that runs around the clock can't be evicted. Spot suits interruptible batch work."
+      },
+      {
+       "text": "Move the EHR tiers into Azure Container Apps environments with scale to zero",
+       "why": "The vendor certifies the EHR only on VMs, and an app that is busy around the clock gains little from scaling to zero."
+      },
+      {
+       "text": "Apply Azure Hybrid Benefit to the Windows Server licences on every VM",
+       "why": "Correct. Licences with Software Assurance can cover the Windows Server charge, so the VMs are billed at the base compute rate."
+      },
+      {
+       "text": "Buy three-year reserved instances for the VM sizes in Australia East",
+       "why": "Correct. VMs of fixed sizes that run all the time for three years are exactly where a reservation gives its largest discount."
+      },
+      {
+       "text": "Deallocate the VMs each night with an Automation schedule",
+       "why": "The hospitals use the EHR around the clock, so stopping it at night breaks availability. Schedules suit dev/test VMs."
+      }
+     ],
+     "answers": [
+      "C",
+      "D"
+     ],
+     "why": [
+      "Key point: steady 24x7 VMs are cut with reservations and licence benefits; Spot and schedules are for work that can stop."
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "S4",
+   "items": [
+    {
+     "ref": "scenario-4#1",
+     "task": "4.2"
+    },
+    {
+     "ref": "scenario-4#3",
+     "task": "2.3"
+    },
+    {
+     "ref": "scenario-4#5",
+     "task": "3.2"
+    },
+    {
+     "id": "a2-c4-2",
+     "task": "1.1",
+     "title": "A plant server goes quiet",
+     "setup": [
+      "Brightforge's 140 MES servers are Arc-enabled and send Windows events and Syslog to one Log Analytics workspace through the Azure Monitor Agent.",
+      "The four-person operations team must be alerted when any server stops sending data for 15 minutes. Servers added later must be covered with no extra work."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A metric alert rule on each server's CPU metric that fires on missing data",
+       "why": "One rule per server means a new rule for every server added, which breaks the no-extra-work requirement, and a CPU value doesn't show whether the agent still sends logs."
+      },
+      {
+       "text": "An activity log alert on write and delete operations in the Arc resource group",
+       "why": "The Activity log records control-plane changes such as a resource being deleted, not a server that has stopped sending data."
+      },
+      {
+       "text": "A diagnostic setting on each Arc-enabled server that sends its heartbeat to the workspace",
+       "why": "Diagnostic settings export platform logs and metrics; they don't collect data from inside the guest. The agent already writes the heartbeat."
+      },
+      {
+       "text": "One log search alert rule that finds computers with no Heartbeat row in 15 minutes",
+       "why": "Correct. The Azure Monitor Agent writes a Heartbeat row every minute, so one query over the workspace covers every server, including servers added later."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-c4-3",
+     "task": "2.1",
+     "title": "Traceability data that keeps growing",
+     "setup": [
+      "Brightforge will keep part-to-machine traceability records in a new SQL database in Central US so that customers can audit any part.",
+      "The database is expected to reach 60 TB within four years. The developers want one database with no sharding logic in the app, and the least administration."
+     ],
+     "stem": "Which database option should you recommend?",
+     "options": [
+      {
+       "text": "Azure SQL Managed Instance in the Next-gen General Purpose tier",
+       "why": "An instance tops out at 32 TB of storage, well short of 60 TB."
+      },
+      {
+       "text": "Azure SQL Database in the Hyperscale tier, vCore model",
+       "why": "Correct. Hyperscale grows one database to 128 TB with storage added automatically, and it's PaaS, so administration stays low."
+      },
+      {
+       "text": "Azure SQL Database General Purpose databases in an elastic pool",
+       "why": "General Purpose databases and pools stop at 4 TB, so the data would have to be split, which the developers ruled out."
+      },
+      {
+       "text": "Azure SQL Database shards managed with the Elastic Database tools",
+       "why": "Sharding puts routing logic in the application, which the developers don't want."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "Key point: \"one database beyond 4 TB\" in Azure SQL is Hyperscale."
+     ]
+    },
+    {
+     "id": "a2-c4-4",
+     "task": "3.2",
+     "title": "A runtime that survives one server",
+     "setup": [
+      "Each plant runs a Data Factory self-hosted integration runtime on one Windows server to copy its quality database every night.",
+      "Plants allow no inbound connections from the internet. If that server fails, the nightly copy must still run without anyone stepping in."
+     ],
+     "stem": "What should you recommend for each plant?",
+     "options": [
+      {
+       "text": "Run the copy on the Azure integration runtime with a managed virtual network",
+       "why": "The Azure runtime runs in Azure and would need a way into the plant network, which the plants don't allow."
+      },
+      {
+       "text": "Protect the runtime server with Azure Backup and restore it if it fails",
+       "why": "A backup has to be restored by someone, so the nightly copy is missed until a person steps in."
+      },
+      {
+       "text": "Create a second data factory in East US 2 with its own runtime per plant",
+       "why": "A second factory guards against losing the Azure region, not the plant server, and it doubles the pipelines to maintain."
+      },
+      {
+       "text": "Install the runtime on a second plant server and join it as another node",
+       "why": "Correct. A self-hosted runtime can have up to four nodes; jobs go to the nodes that are up, and each node connects outbound only."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-c4-5",
+     "task": "4.3",
+     "title": "The servers that stay in the plants",
+     "setup": [
+      "Brightforge's 140 MES servers must stay in the plants, next to the machines they control.",
+      "Brightforge wants Azure to be the single control plane for these servers, and it is classifying every workload with the Cloud Adoption Framework."
+     ],
+     "stem": "Which migration strategy should you assign to the MES servers?",
+     "options": [
+      {
+       "text": "Rehost: replicate them to Azure VMs in Central US with Azure Migrate",
+       "why": "Rehosting moves the servers out of the plants, which the constraint forbids."
+      },
+      {
+       "text": "Replatform: move the MES databases to Azure SQL Managed Instance",
+       "why": "This still moves the workload's data out of the plants, away from the machines."
+      },
+      {
+       "text": "Retain: keep them in the plants and manage them through Azure Arc",
+       "why": "Correct. Retain fits a hard constraint that keeps a workload where it is, and Azure Arc makes Azure the control plane for it."
+      },
+      {
+       "text": "Replace: swap them for a SaaS MES product run by a vendor",
+       "why": "A SaaS product runs outside the plants, and the machines need their servers on site."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": null,
+   "items": [
+    {
+     "ref": "task-1-1#2"
+    },
+    {
+     "ref": "task-1-2#1"
+    },
+    {
+     "ref": "task-1-2#6"
+    },
+    {
+     "ref": "task-1-3#5"
+    },
+    {
+     "ref": "task-2-1#4"
+    },
+    {
+     "ref": "task-2-2#3"
+    },
+    {
+     "ref": "task-2-3#2"
+    },
+    {
+     "ref": "task-3-1#1"
+    },
+    {
+     "ref": "task-3-1#6"
+    },
+    {
+     "ref": "task-3-2#5"
+    },
+    {
+     "ref": "task-4-1#4"
+    },
+    {
+     "ref": "task-4-2#3"
+    },
+    {
+     "ref": "task-4-3#2"
+    },
+    {
+     "ref": "task-4-4#1"
+    },
+    {
+     "ref": "task-4-4#6"
+    },
+    {
+     "id": "a2-q6",
+     "task": "1.1",
+     "title": "Who talks to the payment VMs?",
+     "setup": [
+      "Halvorsen Freight's security team must record every IP flow into and out of the 40 VMs in its payments VNet, including whether network security group rules allowed or denied it. It also wants maps and charts of top talkers and of traffic to known malicious IPs.",
+      "The design must use a feature that stays supported after 2027, with the least administrative effort."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "NSG flow logs on each network security group, sent to a storage account",
+       "why": "NSG flow logs retire on September 30, 2027, and new ones can no longer be created, so they fail the support requirement."
+      },
+      {
+       "text": "Connection monitor tests from the VMs to the payment endpoints",
+       "why": "Connection monitor measures reachability and latency on chosen paths; it doesn't record every flow or show top talkers."
+      },
+      {
+       "text": "Packet capture sessions on each VM, saved to a storage account",
+       "why": "Packet capture records full packets for a short troubleshooting window. Running it nonstop on 40 VMs is heavy and gives no traffic maps."
+      },
+      {
+       "text": "VNet flow logs on the VNet, with traffic analytics to a workspace",
+       "why": "Correct. Virtual network flow logs record all IP flows and the rule decisions at the VNet level and replace NSG flow logs. Traffic analytics turns them into maps, top talkers and malicious-IP views in Log Analytics."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-q7",
+     "task": "2.1",
+     "title": "A database used two hours a day",
+     "setup": [
+      "Quarry Lane Insurance runs a 40 GB Azure SQL database for an internal reporting tool. Analysts use it for about two hours each weekday morning, when it needs up to 8 vCores; it sits idle the rest of the time.",
+      "A delay of up to a minute on the first connection of the day is acceptable."
+     ],
+     "stem": "Which configuration should you recommend to minimize cost?",
+     "options": [
+      {
+       "text": "General Purpose provisioned compute with 8 vCores and a three-year reservation",
+       "why": "A reservation lowers the rate, but provisioned compute is still billed every hour for a database that is idle most of the week."
+      },
+      {
+       "text": "General Purpose serverless compute with an 8 vCore maximum and auto-pause",
+       "why": "Correct. Serverless bills compute per second while the database is busy and pauses it when idle, so only storage is billed overnight and at weekends."
+      },
+      {
+       "text": "Hyperscale provisioned compute with 8 vCores and one high-availability replica",
+       "why": "Hyperscale is for very large databases; provisioned compute and an extra replica are billed around the clock."
+      },
+      {
+       "text": "A General Purpose elastic pool of 8 vCores with this database as its member",
+       "why": "A pool shares compute between many databases. For one database it is billed around the clock like provisioned compute."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a2-q8",
+     "task": "3.2",
+     "title": "SQL Server VMs through a zone failure",
+     "setup": [
+      "Ostrava Parcel runs its routing database on SQL Server 2022 Enterprise on one Azure VM, because the app uses SQL Server features that the PaaS services don't offer. The region has three availability zones.",
+      "The database must survive the loss of a zone, failing over automatically within a minute with no committed transactions lost. A second region isn't required, and the database must stay on SQL Server on Azure VMs."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A second VM in the same zone, joined to a failover cluster instance",
+       "why": "Both nodes would sit in one zone, so a zone failure takes down the whole cluster."
+      },
+      {
+       "text": "Azure Site Recovery replication of the VM to another availability zone",
+       "why": "Zone-to-zone Site Recovery is asynchronous and needs a failover to start, so it misses the automatic one-minute failover with no data lost."
+      },
+      {
+       "text": "Azure Backup for SQL Server with log backups every 15 minutes",
+       "why": "Backups allow a restore, not an automatic failover, and up to 15 minutes of transactions could be lost."
+      },
+      {
+       "text": "An availability group with synchronous replicas on VMs in two zones",
+       "why": "Correct. A synchronous-commit availability group keeps a secondary in another zone in step with the primary, and automatic failover brings it online in seconds with no committed data lost."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-q9",
+     "task": "4.1",
+     "title": "Operators and Helm charts",
+     "setup": [
+      "Tamsin Robotics is moving 30 containerized services to Azure. The platform team deploys them with Helm charts and runs two custom Kubernetes operators that watch custom resources through the Kubernetes API.",
+      "The team wants to keep these tools and minimize changes."
+     ],
+     "stem": "Which compute service should you recommend?",
+     "options": [
+      {
+       "text": "Azure Container Apps, with one environment for the 30 services",
+       "why": "Container Apps runs on Kubernetes but doesn't expose its API, so custom resources, operators and Helm charts can't be used."
+      },
+      {
+       "text": "Azure Container Instances, with one container group per service",
+       "why": "Container Instances has no orchestrator and no Kubernetes API for the operators to watch."
+      },
+      {
+       "text": "Azure Kubernetes Service, with the services in one cluster",
+       "why": "Correct. AKS gives the full Kubernetes API, so the Helm charts and custom operators keep working unchanged."
+      },
+      {
+       "text": "App Service Web App for Containers, with one plan for the services",
+       "why": "App Service runs containers without Kubernetes, so Helm and the operators would have to be replaced."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a2-q10",
+     "task": "1.3",
+     "title": "One VM outside the rule for a while",
+     "setup": [
+      "Pemberton Mills assigns a Deny policy at the Corp management group that blocks VMs without encryption at host. A vendor appliance VM can't support it until the vendor ships an update, expected within 90 days.",
+      "Auditors must see a documented reason for the exception, and the policy must apply to the VM again automatically when the exception ends."
+     ],
+     "stem": "What should you do?",
+     "options": [
+      {
+       "text": "Add the VM's resource group to the assignment's excluded scopes",
+       "why": "An exclusion has no end date and no recorded reason, and it removes the rule for everything else in the resource group too."
+      },
+      {
+       "text": "Change the assignment's effect from Deny to Audit at Corp",
+       "why": "That weakens the rule for every subscription under Corp, not for one VM."
+      },
+      {
+       "text": "Set the assignment's enforcement mode to Do not enforce for 90 days",
+       "why": "Turning off enforcement switches the rule off for the whole management group, and nothing turns it back on by itself."
+      },
+      {
+       "text": "Create a Waiver exemption for the VM that expires in 90 days",
+       "why": "Correct. An exemption scoped to the VM records its category and reason, and once it expires the policy applies to the VM again."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-q11",
+     "task": "2.2",
+     "title": "Partners who send files by SFTP",
+     "setup": [
+      "Larkspur Logistics receives daily manifest files from 40 carriers. The carriers' systems can upload only by SFTP, and each carrier must see only its own files.",
+      "The files must land in Azure Blob Storage, and the team wants no servers to patch."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Enable SFTP on a storage account with hierarchical namespace and local users",
+       "why": "Correct. Blob Storage has a built-in SFTP endpoint on accounts with the hierarchical namespace; each carrier gets a local user limited to its own container."
+      },
+      {
+       "text": "Run an SFTP server on a Linux VM that copies the files to Blob Storage with AzCopy",
+       "why": "It works, but it adds a VM to patch and an extra copy step, which the team wants to avoid."
+      },
+      {
+       "text": "Create an Azure Files share and give each carrier a storage account key",
+       "why": "Azure Files serves SMB and NFS, not SFTP, and an account key gives full access to everything in the account."
+      },
+      {
+       "text": "Deploy Azure Data Box Gateway at each carrier and map it to a container",
+       "why": "Data Box Gateway is an appliance that serves SMB and NFS on site; it doesn't give carriers an SFTP endpoint."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a2-q12",
+     "task": "3.1",
+     "title": "Hourly copies of one data disk",
+     "setup": [
+      "Wexford Dental runs an imaging app on an Azure VM. Its 2 TB Premium SSD data disk holds scanned X-rays, and the practice wants a recovery point every hour, kept for 7 days. The OS disk doesn't need backing up.",
+      "The app doesn't support Volume Shadow Copy Service, so crash-consistent points are acceptable. Security policy forbids installing extra agents on the VM, and the backup must not slow the app down."
+     ],
+     "stem": "Which backup solution should you recommend?",
+     "options": [
+      {
+       "text": "An Enhanced Azure VM backup policy with selective disk backup",
+       "why": "Enhanced VM backup runs at most every 4 hours, so it can't give a recovery point every hour."
+      },
+      {
+       "text": "The MARS agent on the VM, backing up the data volume to a vault",
+       "why": "MARS is an agent installed in the guest, which the security policy forbids, and it runs at most three times a day."
+      },
+      {
+       "text": "Azure Disk Backup in a Backup vault, with an hourly policy",
+       "why": "Correct. Disk Backup takes agentless, crash-consistent incremental snapshots of the chosen disk as often as every hour, with no effect on the app's performance."
+      },
+      {
+       "text": "Azure Site Recovery replication of the VM to another region",
+       "why": "Site Recovery is for failover, not a 7-day backup history of one disk, and it replicates the whole VM."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a2-q13",
+     "task": "4.2",
+     "title": "Photos from 30 storage accounts",
+     "setup": [
+      "Cobalt Claims stores accident photos in 30 storage accounts. Each new photo must be resized by an Azure Functions app within seconds of upload.",
+      "The team wants no polling and the least custom code."
+     ],
+     "stem": "What should you recommend to start the function?",
+     "options": [
+      {
+       "text": "A timer-triggered function that lists new blobs in every account each minute",
+       "why": "That is polling: custom listing code, a delay of up to a minute and wasted runs when nothing is uploaded."
+      },
+      {
+       "text": "Diagnostic settings on each account that stream blob logs to Event Hubs",
+       "why": "Resource logs arrive in batches after minutes and need parsing; they're built for auditing, not for triggering work."
+      },
+      {
+       "text": "A Service Bus queue that each upload client writes to after the upload",
+       "why": "It means changing every client to send a message, which adds custom code the platform can do for you."
+      },
+      {
+       "text": "Event Grid subscriptions on each account for BlobCreated events",
+       "why": "Correct. Each storage account publishes BlobCreated events to Event Grid, which pushes them to the function within seconds with no code to poll."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-q14",
+     "task": "1.1",
+     "title": "Exporting app data and alerting on odd latency",
+     "setup": [
+      "Ferrow Books sends its web store's Application Insights data to a workspace-based resource in West Europe. The data science team wants every new row of the AppRequests and AppExceptions tables copied continuously, as it arrives, to a storage account in West Europe for its own tools.",
+      "Operations wants an alert when the store's server response time is unusual for the hour and weekday. Traffic follows a strong weekly pattern, and nobody wants to set or retune thresholds."
+     ],
+     "stem": "Which two actions should you take? (Pick two.)",
+     "options": [
+      {
+       "text": "Create a data export rule in the workspace for the two tables, targeting the storage account",
+       "why": "Correct. A data export rule copies the selected tables continuously, as data arrives, to a storage account in the workspace's region, with no queries or code to schedule."
+      },
+      {
+       "text": "Schedule a Logic App that runs a KQL query each hour and writes the results to storage",
+       "why": "It works, but it adds a workflow to maintain and copies data in hourly batches rather than as it arrives."
+      },
+      {
+       "text": "Create a metric alert rule on server response time with dynamic thresholds",
+       "why": "Correct. Dynamic thresholds learn the metric's history, including hourly and weekly seasonality, and set the boundaries themselves, so nobody tunes a fixed value."
+      },
+      {
+       "text": "Create a metric alert rule with a static threshold set from last month's peak",
+       "why": "A fixed value ignores the weekly pattern: it misses slowdowns at quiet times, and someone must retune it as traffic grows."
+      },
+      {
+       "text": "Add a diagnostic setting on the App Service app that streams logs to the storage account",
+       "why": "A diagnostic setting exports the App Service platform logs, not the Application Insights request and exception tables."
+      }
+     ],
+     "answers": [
+      "A",
+      "C"
+     ],
+     "why": [
+      "Key point: \"continuously, as it arrives\" from a workspace is a **data export rule**; \"unusual for the time of day\" is a **dynamic threshold**."
+     ]
+    },
+    {
+     "id": "a2-q15",
+     "task": "2.3",
+     "title": "Analytics on live orders",
+     "setup": [
+      "Juniper Outfitters stores orders in an Azure Cosmos DB for NoSQL account with one write region. Analysts want Power BI reports and T-SQL queries over orders that are no more than a few minutes old.",
+      "The analytics must not use the request units the shop needs, and the data team doesn't want ETL pipelines to maintain. This is a new design."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Azure Synapse Link for Cosmos DB with a serverless SQL pool",
+       "why": "Synapse Link for Cosmos DB is no longer offered for new projects; Fabric mirroring replaces it."
+      },
+      {
+       "text": "Mirroring the Cosmos DB database into Microsoft Fabric",
+       "why": "Correct. Mirroring copies changes into OneLake in near real time without using the account's request units, with no pipeline to build; continuous backup must be on."
+      },
+      {
+       "text": "A Data Factory copy pipeline every 15 minutes into a dedicated SQL pool",
+       "why": "That is an ETL pipeline to maintain, and each copy reads the container and uses request units."
+      },
+      {
+       "text": "A change feed function that writes each order to Azure SQL Database",
+       "why": "It is custom code to maintain, and reading the change feed uses request units."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a2-q16",
+     "task": "4.3",
+     "title": "Out of the datacenter in four months",
+     "setup": [
+      "Brennick Shipping must leave its colocation datacenter in four months. It runs 450 VMs on vSphere, and its operations team wants to keep using vCenter, its VMware runbooks and the VMs' IP addresses during the move.",
+      "No application changes are allowed before the exit."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Migrate the VMs to Azure VMs with Azure Migrate agentless replication",
+       "why": "The VMs land as native Azure VMs, so the team loses vCenter and its VMware runbooks, and addresses usually change."
+      },
+      {
+       "text": "Replatform the apps on the VMs to App Service and Azure SQL Managed Instance",
+       "why": "Replatforming needs application changes and testing, which the deadline and the no-change rule don't allow."
+      },
+      {
+       "text": "Assess the VMs with Azure Migrate and buy reservations before moving them",
+       "why": "An assessment and reservations plan the cost; they don't move any VM out of the datacenter."
+      },
+      {
+       "text": "Move the VMs to an Azure VMware Solution private cloud with VMware HCX",
+       "why": "Correct. Azure VMware Solution runs vSphere in Azure, and HCX moves VMs in bulk and can stretch networks so they keep their IP addresses."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-q17",
+     "task": "1.2",
+     "title": "Partners who already use MFA",
+     "setup": [
+      "Harrowgate Foods has invited 900 users from a logistics partner as B2B guests. A Conditional Access policy requires MFA for every user who opens Harrowgate's supply-chain apps.",
+      "The partner's users already complete MFA in their own Microsoft Entra tenant, and they complain about registering a second method in Harrowgate's tenant. Harrowgate must keep requiring MFA for these guests, with the least administrative effort."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Exclude the partner's guests from the Conditional Access policy for the apps",
+       "why": "This removes the MFA requirement for the guests, which Harrowgate must keep."
+      },
+      {
+       "text": "Move the guests into a new external tenant set up with Microsoft Entra External ID",
+       "why": "External tenants are for customer identities and separate apps; the guests would still not use their home-tenant MFA in the workforce apps."
+      },
+      {
+       "text": "Trust MFA from the partner's tenant in the inbound cross-tenant access settings",
+       "why": "Correct. Inbound trust settings for the partner organization let Conditional Access accept the MFA claim from the guests' home tenant, so MFA is still enforced but done only once."
+      },
+      {
+       "text": "Set up B2B direct connect with the partner's tenant for the supply-chain apps",
+       "why": "B2B direct connect works for Teams shared channels; it doesn't give the partner's users access to other apps."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a2-q18",
+     "task": "2.1",
+     "title": "Reports without slowing payments",
+     "setup": [
+      "Kestrel Pay runs its payments database on Azure SQL Database in the Business Critical tier. Daytime finance reports cause lock waits and CPU spikes on the primary replica.",
+      "The reports only read data and can be a few seconds behind. The company wants to move them off the primary at no extra cost, changing nothing but the reports' connection string."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Add a Hyperscale named replica on its own server for the report users",
+       "why": "Named replicas exist only in Hyperscale, so this needs a tier change and adds the cost of the replica's compute."
+      },
+      {
+       "text": "Use the built-in read scale-out replica with ApplicationIntent=ReadOnly",
+       "why": "Correct. Business Critical includes a readable secondary at no extra cost. Adding `ApplicationIntent=ReadOnly` to the reports' connection string routes them to it, away from the primary."
+      },
+      {
+       "text": "Create an active geo-replica in the paired region for the report users",
+       "why": "A geo-replica can serve reads, but it's a second database you pay for, so it fails the no-extra-cost requirement."
+      },
+      {
+       "text": "Move the database into an elastic pool sized for the report peaks",
+       "why": "A pool shares compute among databases; the reports would still run on the same primary and compete with payments."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a2-q19",
+     "task": "4.1",
+     "title": "Choosing a VM family for analytics",
+     "setup": [
+      "Aldermoor Labs runs an in-memory analytics engine on VMs. Each node needs about 8 GiB of memory per vCPU, uses no GPU and keeps no data on local disks; the data sits on Premium SSD v2 managed disks.",
+      "Cost must be as low as possible for the memory required."
+     ],
+     "stem": "Which VM family should you recommend?",
+     "options": [
+      {
+       "text": "The D-series general purpose family",
+       "why": "D-series gives about 4 GiB per vCPU, so you would pay for twice the vCPUs to get the memory."
+      },
+      {
+       "text": "The L-series storage optimized family",
+       "why": "L-series has a similar memory ratio but adds large local NVMe disks the engine doesn't use, which raises the price."
+      },
+      {
+       "text": "The F-series compute optimized family",
+       "why": "F-series gives about 2 GiB per vCPU, far below the memory the engine needs."
+      },
+      {
+       "text": "The E-series memory optimized family",
+       "why": "Correct. E-series sizes give 8 GiB per vCPU without paying for GPUs or local storage."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-q20",
+     "task": "1.3",
+     "title": "Guests nobody remembers inviting",
+     "setup": [
+      "Saltmarsh Media has 1,800 guest users spread across 300 Microsoft 365 groups and Teams. Every quarter, each group's owners must confirm which guests still need access, and guests who are denied or not reviewed must lose access automatically.",
+      "The tenant has Microsoft Entra ID P2 licences."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A recurring access review of guests in every Microsoft 365 group",
+       "why": "Correct. One quarterly review can cover the guests of every group, with group owners as reviewers and auto-apply removing denied or unreviewed guests."
+      },
+      {
+       "text": "PIM eligible assignments for guest membership in each group",
+       "why": "PIM for Groups controls when a membership is active; it doesn't ask owners to confirm access each quarter."
+      },
+      {
+       "text": "An entitlement management access package with a 90-day expiry",
+       "why": "An access package governs access requested through it, not the guests already invited into 300 groups, and owners don't confirm anything."
+      },
+      {
+       "text": "A Conditional Access policy that requires MFA for guest users",
+       "why": "MFA strengthens the sign-in, but it doesn't remove guests who no longer need access."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a2-q21",
+     "task": "2.2",
+     "title": "Cheap lookups by meter and time",
+     "setup": [
+      "Brightwell Meters stores status records for 200,000 smart meters. The app reads and writes them by meter ID and timestamp only, at up to 2,000 operations a second, from one region.",
+      "There is no latency SLA and no need for secondary indexes or global distribution. Cost must be as low as possible."
+     ],
+     "stem": "Which data store should you recommend?",
+     "options": [
+      {
+       "text": "Azure Cosmos DB for Table with standard provisioned throughput",
+       "why": "It adds indexes on every property, an SLA and global distribution, none of which are needed, and throughput is billed every hour."
+      },
+      {
+       "text": "Azure Cosmos DB for NoSQL in serverless mode with one container",
+       "why": "Serverless suits apps that are idle most of the time; steady traffic of 2,000 operations a second makes request-unit charges high."
+      },
+      {
+       "text": "Azure Table storage in a general-purpose v2 storage account",
+       "why": "Correct. Lookups by PartitionKey and RowKey are all the app needs, an account handles about 20,000 operations a second, and the price is the lowest."
+      },
+      {
+       "text": "Azure SQL Database serverless with a clustered index on both columns",
+       "why": "A relational database is more than key lookups need, and its compute and storage cost more than Table storage."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a2-q22",
+     "task": "4.2",
+     "title": "A small partner API",
+     "setup": [
+      "Penhallow Travel will expose three Azure Functions to partners as one managed API with subscription keys. Traffic is low and irregular, about 300,000 calls a month, and the backends have public endpoints.",
+      "The API needs a production SLA, and the fixed monthly cost must be as low as possible."
+     ],
+     "stem": "Which API Management tier should you recommend?",
+     "options": [
+      {
+       "text": "The Developer tier, with one gateway unit",
+       "why": "Developer has no SLA and is meant for evaluation and non-production use."
+      },
+      {
+       "text": "The Standard v2 tier, with one scale unit",
+       "why": "Standard v2 carries a fixed monthly charge for capacity that would sit idle most of the time."
+      },
+      {
+       "text": "The Premium tier (classic), with one unit",
+       "why": "Premium adds multi-region and self-hosted gateways that aren't needed, at the highest fixed cost."
+      },
+      {
+       "text": "The Consumption tier, billed per call",
+       "why": "Correct. Consumption is serverless with an SLA and bills per call, so low, irregular traffic has no fixed monthly charge."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a2-q23",
+     "task": "1.1",
+     "title": "Two years of searchable logs",
+     "setup": [
+      "Marlow Utilities sends firewall logs to a Log Analytics table on the Analytics plan and alerts on them. The security team queries the last 90 days often. Auditors occasionally search older data from the last two years.",
+      "Cost and administrative effort must be as low as possible."
+     ],
+     "stem": "How should you configure retention for the table?",
+     "options": [
+      {
+       "text": "Set interactive retention for the table to two years",
+       "why": "It meets the need, but every month past 90 days is kept at the interactive price for data that is rarely queried."
+      },
+      {
+       "text": "Keep 90 days interactive and set total retention to two years",
+       "why": "Correct. Data older than 90 days moves to cheaper long-term retention in the same table, and auditors reach it with search jobs or a restore."
+      },
+      {
+       "text": "Move the table to the Basic plan and keep its default retention",
+       "why": "Basic keeps 30 days of interactive data, short of the 90 days the team queries often, and the default doesn't keep two years."
+      },
+      {
+       "text": "Export the table to a storage account with a data export rule",
+       "why": "Export adds a second store and other tools for auditors, which is more work than retention settings in the workspace."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a2-q24",
+     "task": "4.3",
+     "title": "Trying the VMs before cutover",
+     "setup": [
+      "Rowanberry Clinics is replicating 60 VMware VMs to Azure with the Migration and modernization tool in Azure Migrate. Replication is healthy.",
+      "Before cutover, the app team must start the replicated VMs in Azure and check that the apps work, without shutting down the on-premises VMs, without stopping replication and without the test VMs touching the production network."
+     ],
+     "stem": "What should you do before the cutover?",
+     "options": [
+      {
+       "text": "Run a test migration of the VMs into an isolated virtual network",
+       "why": "Correct. A test migration starts copies of the replicating VMs in a VNet you choose while replication continues and the sources keep running. An isolated VNet keeps the test VMs away from production."
+      },
+      {
+       "text": "Migrate a pilot wave of the VMs and move back if the checks fail",
+       "why": "A real migration shuts down the source VMs and ends their replication, which the test must not do."
+      },
+      {
+       "text": "Export the replicated disks and attach them to new VMs in a lab",
+       "why": "This rebuilds by hand what the tool already does in one step, with far more effort and room for mistakes."
+      },
+      {
+       "text": "Run a Site Recovery test failover from a separate recovery vault",
+       "why": "Site Recovery would need a second, parallel replication of the same VMs, when the migration tool already offers a test migration."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a2-q25",
+     "task": "1.2",
+     "title": "Restart but don't delete",
+     "setup": [
+      "Operators at Fenwick Glass must start, stop and restart the VMs in the rg-erp-prod resource group. They must not create, delete or resize VMs, and they need no access to any other resource group.",
+      "No built-in role grants exactly these actions."
+     ],
+     "stem": "What should you recommend to follow the principle of least privilege?",
+     "options": [
+      {
+       "text": "A custom role with VM read, start, restart and deallocate actions, assigned at rg-erp-prod",
+       "why": "Correct. The custom role holds just the needed actions, and assigning it at the resource group limits it to these VMs."
+      },
+      {
+       "text": "The Virtual Machine Contributor role assigned at the rg-erp-prod resource group",
+       "why": "Virtual Machine Contributor can also create, delete and resize VMs, which the operators must not do."
+      },
+      {
+       "text": "A custom role with VM read, start, restart and deallocate actions, assigned at the subscription",
+       "why": "The actions are right, but subscription scope reaches VMs in every other resource group."
+      },
+      {
+       "text": "PIM eligible assignments of the Contributor role at the rg-erp-prod resource group",
+       "why": "PIM limits when rights are active, but Contributor still allows creating and deleting resources."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a2-q26",
+     "task": "4.4",
+     "title": "Private endpoint names from the datacenter",
+     "setup": [
+      "Sorrel Genomics connects its datacenter to an Azure hub VNet over ExpressRoute. Its storage accounts and key vaults now use private endpoints, with privatelink private DNS zones linked to the hub.",
+      "On-premises servers resolve names through Windows DNS servers and get the public IP addresses of these services. They must get the private endpoint IPs instead, with no DNS servers to run in Azure and the least administrative effort."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Host files on every on-premises server that map each name to its private IP",
+       "why": "Static host entries must be edited for every new endpoint and IP change, which is the opposite of least effort."
+      },
+      {
+       "text": "A DNS Private Resolver inbound endpoint, with on-premises conditional forwarders",
+       "why": "Correct. On-premises DNS forwards the service zones to the resolver's inbound endpoint, which answers from the linked private DNS zones. It's a managed service, so there are no DNS VMs to run."
+      },
+      {
+       "text": "Two Windows DNS server VMs in the hub VNet that forward queries to Azure DNS",
+       "why": "This works, but it adds servers to patch and keep available, which the requirement rules out."
+      },
+      {
+       "text": "Link the privatelink zones to the on-premises network over the ExpressRoute circuit",
+       "why": "Private DNS zones link to Azure virtual networks; there's no way to link one to an on-premises network."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,488 @@
+{
+  "slug": "task-1-7",
+  "blocks": [
+    {
+      "hash": "6e659bd4779f",
+      "first_line": "# developer_session.py (BEFORE - Day 1)",
+      "summary": "BEFORE: Day 2 replays the Day 1 conversation, stale tool results included, after eight files changed, so Claude repeats a finding the refactor already fixed. Exam takeaway: when files have changed, resuming with old tool results is unreliable; start fresh with a structured summary or tell the agent exactly what changed.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring framing the BEFORE scenario: a Day 1 analysis whose context the developer will later try to reuse after the code changes."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Imports the Anthropic Python SDK; this example uses the raw Messages API, which keeps no session state between calls."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Creates the client, reading ANTHROPIC_API_KEY from the environment; the client itself stores no conversation history."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Marks the Day 1 run; everything Claude learns here exists only in this one request and its response."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Sends a single Messages API request; the API persists nothing, so any later continuity means resending history yourself."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Model ID and output cap are required parameters; max_tokens limits only the length of the reply, not the context."
+        },
+        {
+          "from": 15,
+          "to": 19,
+          "text": "System prompt sets the analyzer role and its three goals; it applies to this request only and must be resent on every call."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "messages holds the conversation turns; on Day 1 it contains just this first user turn."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "The first turn comes from the user role; turns then alternate between user and assistant."
+        },
+        {
+          "from": 23,
+          "to": 26,
+          "text": "User turn naming the module, entry point and dependency folders; the findings it produces describe the code exactly as it is today."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Prints the analysis text from the first content block; nothing persists unless the script itself saves the messages and response."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "Docstring states the core failure: Day 2 reuses old context although eight files changed, so the model reasons about code that no longer exists."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Labels the Day 2 run as broken: it resumes old context instead of grounding the model in the current files."
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "text": "Another stateless call with the same model and limits; nothing in it tells the model which files changed or how."
+        },
+        {
+          "from": 49,
+          "to": 53,
+          "text": "Same role and goals as Day 1, resent because the API does not remember the earlier system prompt."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "The [NEW] instruction asks the model to notice changes, but it never sees the new code, so it has no way to detect them."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Opens the messages list; the literal list holds only comments, so it adds no new user turn at all."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "PROBLEM: replays the Day 1 transcript, stale tool results included, as if it were current. Note prior_session_messages is never defined in this script."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Prints Day 2 output that repeats the already-fixed DB connection issue, because the stale tool results outweighed the prompt instruction."
+        }
+      ]
+    },
+    {
+      "hash": "1af2e0a8a508",
+      "first_line": "# developer_session_v2.py (AFTER - Correct Pattern)",
+      "summary": "AFTER: Day 1 saves a compact structured summary, and Day 2 starts a fresh session that injects that summary plus the current contents of the changed files. Exam takeaway: after code changes, a new session with a structured summary and an explicit change list beats resuming with stale tool results.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring: Day 1 ends by distilling its findings into a structured summary instead of keeping the full transcript for reuse."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Anthropic SDK client for raw Messages API calls; continuity between sessions is handled by this script, not by the API."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "dataclass gives the summary a typed container, so the saved findings always have a fixed, predictable shape."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "List type hint for the fields that hold class names and risks."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "json serializes the summary to disk on Day 1 and loads it back on Day 2."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Creates the API client; every messages.create call made with it is independent and stateless."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Defines SessionSummary, the structured hand-off between sessions that replaces replaying the raw conversation."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Docstring stresses what is excluded: raw tool results, which go stale as soon as the code changes."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "Carries forward conclusions only: key classes, the import graph and the risks found, compact enough to re-inject cheaply."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Records how and when the analysis was done, so the next session can judge how old each finding is."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "to_prompt renders the summary as text to inject into a brand-new session's first user message."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Starts an f-string with a header that labels this text as a prior-session summary, not as current facts."
+        },
+        {
+          "from": 27,
+          "to": 28,
+          "text": "Puts the date and methodology first, giving the model the temporal context it needs to treat findings as possibly outdated."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Lists the critical classes as pretty-printed JSON so the model reads them as discrete items."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Injects the dependency graph; module relationships usually survive a refactor better than line-level details do."
+        },
+        {
+          "from": 36,
+          "to": 37,
+          "text": "Injects prior risks, labelled as coming from the earlier analysis, so Day 2 re-verifies each one against current code."
+        },
+        {
+          "from": 39,
+          "to": 41,
+          "text": "Explicit caveat: the summary is high level and may be outdated, so the model must re-analyze current code before trusting it."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Starts the Day 1 run that produces the findings to be summarized."
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "text": "First stateless call; model and max_tokens are required, and nothing from this exchange persists unless the script saves it."
+        },
+        {
+          "from": 49,
+          "to": 54,
+          "text": "System prompt sets the analyzer role and, crucially, asks for JSON output so the findings can be parsed into the summary."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Day 1 messages hold just one user turn; no prior history exists yet."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "The first message in the conversation uses the user role."
+        },
+        {
+          "from": 58,
+          "to": 63,
+          "text": "Requests a JSON object with exactly the keys SessionSummary needs; a format request in the prompt is not enforced, so parsing can still fail."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Parses the Day 1 reply as JSON. Prompt-only JSON can arrive wrapped in prose; strict tool use or structured outputs guarantee shape."
+        },
+        {
+          "from": 70,
+          "to": 75,
+          "text": "Builds the summary from parsed conclusions only, deliberately dropping raw tool output that would go stale; the session date is hard-coded here."
+        },
+        {
+          "from": 79,
+          "to": 80,
+          "text": "Step 6: Persists only the compact summary; this folder is the app's own convention, not a Claude Code feature, and must already exist."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Confirms the save; the summary is now the only state carried from Day 1 into Day 2."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "Docstring: files changed, so Day 2 deliberately starts a fresh session and injects the summary rather than resuming."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Labels the Day 2 run; no Day 1 messages will be replayed."
+        },
+        {
+          "from": 92,
+          "to": 93,
+          "text": "Loads the saved summary from disk, the only state carried over between the two sessions."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Rebuilds the SessionSummary object from the saved dict so to_prompt can render it."
+        },
+        {
+          "from": 98,
+          "to": 101,
+          "text": "Lists the changed files explicitly; telling the agent exactly what changed enables targeted re-analysis instead of a blind full re-scan."
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "text": "Reads each changed file's current contents under a CURRENT label, so the model reasons from today's code, not remembered code."
+        },
+        {
+          "from": 112,
+          "to": 114,
+          "text": "Step 7: Day 2 call with a new, independent messages list: a fresh session that carries no stale tool results from Day 1."
+        },
+        {
+          "from": 115,
+          "to": 116,
+          "text": "System prompt tells the model to treat the summary as reference only, so current code wins any conflict."
+        },
+        {
+          "from": 117,
+          "to": 120,
+          "text": "Defines three checks against current code: which old risks remain, which were addressed, and what the refactor introduced."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Asks for explicit temporal framing, so the report separates fixed, remaining and new issues instead of blending them."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "The messages list contains a single new user turn; no Day 1 history is replayed."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "The first and only turn comes from the user role."
+        },
+        {
+          "from": 126,
+          "to": 127,
+          "text": "Step 8: The content starts with the rendered prior summary, clearly labelled as a high-level reference; the current code of the changed files follows."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "Section header marking what follows as the current, post-refactor code."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Injects the current code of every changed file, the ground truth the prior findings must be checked against."
+        },
+        {
+          "from": 133,
+          "to": 134,
+          "text": "Step 9: Closing question asks the model to reconcile old findings with new code: still valid, already addressed, or newly introduced."
+        },
+        {
+          "from": 140,
+          "to": 141,
+          "text": "Prints the Day 2 result, which can now correctly report the DB connection risk as fixed by the refactor."
+        }
+      ]
+    },
+    {
+      "hash": "b747743faf66",
+      "first_line": ".claude/",
+      "summary": "A named baseline session is explored once, then forked twice with --resume plus --fork-session so two refactoring designs diverge from identical context. Exam takeaway: fork a session to compare alternatives from a shared baseline; each fork gets a new session ID and never affects the original or the other fork.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project .claude folder for this example. Claude Code itself stores transcripts as JSONL under ~/.claude/projects/<project>/; session_logs is a custom convention."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Heading: the CLI workflow for naming a baseline session and then forking it twice."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Step 1: Starts an interactive Claude Code session named refactor-baseline with --name (or -n), so it can later be resumed by that name."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Inside the session the user requests the shared analysis: request and response handling across two folders plus a coupling map, which both forks will need."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Claude explores and reports. No explicit save is needed: Claude Code records every session transcript automatically, so the baseline is resumable."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Step 2: --resume loads the baseline and --fork-session gives it a new session ID, leaving the original untouched; /rename then names the fork."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "The fork starts with the full baseline history, so the expensive exploration is reused rather than repeated."
+        },
+        {
+          "from": 28,
+          "to": 30,
+          "text": "Approach A prompt: build on the shared dependency map to design a dependency-injected service layer."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Step 3: Second fork from the same baseline; it has its own session ID and never sees anything done in fork A."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Independence is the point of forking: each approach diverges from an identical starting context without contaminating the other."
+        },
+        {
+          "from": 38,
+          "to": 40,
+          "text": "Approach B prompt: same baseline, different direction, an event-driven design with an async event bus."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Heading for a Python wrapper that scripts the same baseline-and-fork commands."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Docstring: the class automates the fork-from-baseline workflow shown above."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "subprocess launches the claude CLI and json loads saved findings; datetime is imported but never used."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Groups the baseline, the two forks and the comparison step into one manager class."
+        },
+        {
+          "from": 55,
+          "to": 57,
+          "text": "Launches the baseline session. Caution: an interactive session cannot run usefully under capture_output; scripted runs need -p with a prompt (print mode)."
+        },
+        {
+          "from": 59,
+          "to": 60,
+          "text": "Command arguments: the claude executable plus --name, giving the session a name it can be resumed by."
+        },
+        {
+          "from": 63,
+          "to": 64,
+          "text": "Captures stdout and stderr as text instead of printing them to the terminal."
+        },
+        {
+          "from": 67,
+          "to": 69,
+          "text": "Fork A method: starts Approach A from the shared baseline."
+        },
+        {
+          "from": 71,
+          "to": 73,
+          "text": "Correct fork syntax: --resume names the parent, --fork-session takes no argument and creates a new session ID, and --name labels the fork."
+        },
+        {
+          "from": 76,
+          "to": 77,
+          "text": "Captures output as text; as above, a non-interactive run would also need -p with a prompt."
+        },
+        {
+          "from": 80,
+          "to": 82,
+          "text": "Fork B method: a second, independent branch off the same baseline."
+        },
+        {
+          "from": 84,
+          "to": 86,
+          "text": "Same resume-and-fork command under a different name; both forks start identical and diverge from here."
+        },
+        {
+          "from": 89,
+          "to": 90,
+          "text": "Captures the fork's output as text."
+        },
+        {
+          "from": 93,
+          "to": 94,
+          "text": "Collects both approaches' conclusions so they can be compared side by side."
+        },
+        {
+          "from": 95,
+          "to": 98,
+          "text": "Reads each fork's findings from JSON files this workflow must write itself, for example saved -p --output-format json results; Claude Code does not create them."
+        },
+        {
+          "from": 100,
+          "to": 104,
+          "text": "Returns the comparison: the shared baseline, each fork's findings, and the point where the two designs diverged."
+        }
+      ]
+    },
+    {
+      "hash": "f9e9f2f104ed",
+      "first_line": "┌─ File changes since last session?",
+      "summary": "Decision tree: changed files call for a fresh session plus a structured summary; unchanged code with divergent approaches calls for forking; unchanged code on the same thread calls for resuming. Exam takeaway: choose by whether the prior context is still valid.",
+      "notes": [
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Steps 4-5: Resume only when files are unchanged: --resume restores the full prior conversation, and its tool results are still accurate."
+        }
+      ]
+    }
+  ]
+}

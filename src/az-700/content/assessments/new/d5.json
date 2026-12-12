@@ -1,0 +1,936 @@
+{
+ "questions": [
+  {
+   "id": "d5-01",
+   "scenario": 1,
+   "domain": 5,
+   "task": "5.2",
+   "title": "A deny rule that never takes effect",
+   "setup": [
+    "Contoso's hub firewall policy has a network rule collection group (priority 200) that allows TCP 443 from 10.1.0.0/16 to any address. An application rule collection group (priority 100) denies *.fileshare-example.com.",
+    "Users in spoke 1 still reach the file-sharing site, and the firewall logs show their sessions as allowed."
+   ],
+   "stem": "What is the most likely cause?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "The deny rule needs TLS inspection to read the HTTPS host name",
+     "why": "For HTTPS, application rules match on the SNI, which is readable without TLS inspection."
+    },
+    {
+     "letter": "B",
+     "text": "The spoke's route table sends internet traffic straight out",
+     "why": "The firewall logs show the sessions, so the traffic does pass through the firewall."
+    },
+    {
+     "letter": "C",
+     "text": "The network rule matches first and ends rule processing",
+     "why": "Network rules are processed before application rules whatever the group priority, and a match stops processing, so the deny is never reached."
+    },
+    {
+     "letter": "D",
+     "text": "The application rule group needs a priority number below 100",
+     "why": "Priority only orders groups within a rule type; application rules still come after every network rule."
+    }
+   ],
+   "answers": [
+    "C"
+   ],
+   "why": [
+    "Azure Firewall order: DNAT, then network, then application rules; a match is terminal. Parent policy groups come before child ones."
+   ]
+  },
+  {
+   "id": "d5-02",
+   "scenario": 1,
+   "domain": 5,
+   "task": "5.1",
+   "title": "A central block spoke teams can't override",
+   "setup": [
+    "Contoso's three business units own their spoke NSGs. The central team must block inbound TCP 3389 and 22 from the internet in every spoke, now and in spokes added later.",
+    "Spoke teams must not be able to override the block with their own NSG rules. All spokes are in a Virtual Network Manager network group."
+   ],
+   "stem": "What should the central team configure?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "A security admin rule with the Deny action for the spokes' network group",
+     "why": "Security admin rules are evaluated before NSGs, and a Deny can't be reopened by any NSG rule the spoke teams write."
+    },
+    {
+     "letter": "B",
+     "text": "An NSG with deny rules at priority 100 attached to every spoke subnet",
+     "why": "Spoke teams own their NSGs, so they could change or detach this one; it isn't enforced from above."
+    },
+    {
+     "letter": "C",
+     "text": "An Azure Policy assignment that audits NSGs for open management ports",
+     "why": "An audit effect reports non-compliant NSGs; it doesn't block the traffic."
+    },
+    {
+     "letter": "D",
+     "text": "A security admin rule with the Allow action for the spokes' network group",
+     "why": "Allow passes the traffic on to the spoke NSGs, so whether it is blocked is still up to the spoke teams."
+    }
+   ],
+   "answers": [
+    "A"
+   ],
+   "why": [
+    "AVNM security admin rules run before NSGs: Deny can't be overridden, Allow hands off to NSGs, Always Allow skips them."
+   ]
+  },
+  {
+   "id": "d5-03",
+   "scenario": 2,
+   "domain": 5,
+   "task": "5.1",
+   "title": "Inbound rules for the Bastion subnet",
+   "setup": [
+    "Fabrikam deploys Azure Bastion in its hub so that administrators can reach VMs without public IPs. The security team insists on an NSG on AzureBastionSubnet and wants to allow only what Bastion needs."
+   ],
+   "stem": [
+    "Which two of these inbound rules does the NSG on AzureBastionSubnet need? (Select 2.)"
+   ],
+   "select": 2,
+   "options": [
+    {
+     "letter": "A",
+     "text": "Allow TCP 3389 from the Internet service tag",
+     "why": "Users reach Bastion over HTTPS; RDP leaves Bastion towards the VMs and is never opened from the internet."
+    },
+    {
+     "letter": "B",
+     "text": "Allow TCP 443 from the Internet service tag",
+     "why": "Admins connect to Bastion's public endpoint over HTTPS, so 443 must be open from the internet."
+    },
+    {
+     "letter": "C",
+     "text": "Allow TCP 22 from the VirtualNetwork service tag",
+     "why": "SSH goes out from Bastion to the target VMs, so it belongs in an outbound rule, not an inbound one."
+    },
+    {
+     "letter": "D",
+     "text": "Allow TCP 443 from the AzureCloud service tag",
+     "why": "AzureCloud on 443 is an outbound requirement, used for diagnostics and metering."
+    },
+    {
+     "letter": "E",
+     "text": "Allow TCP 443 from the GatewayManager service tag",
+     "why": "The control plane reaches Bastion from GatewayManager on 443; without it the deployment fails or breaks."
+    }
+   ],
+   "answers": [
+    "B",
+    "E"
+   ],
+   "why": [
+    "Bastion inbound: 443 from Internet, 443 from GatewayManager, 443 from AzureLoadBalancer, 8080 and 5701 from VirtualNetwork. Outbound: 22/3389 to VirtualNetwork, 443 to AzureCloud."
+   ]
+  },
+  {
+   "id": "d5-04",
+   "scenario": 2,
+   "domain": 5,
+   "task": "5.2",
+   "title": "Firewall egress through the datacentre",
+   "setup": [
+    "Fabrikam's compliance team requires all internet-bound traffic from Azure to leave through the datacentre's proxies. The hub firewall must send it to on-premises, which advertises 0.0.0.0/0 over BGP.",
+    "The firewall hasn't been deployed yet."
+   ],
+   "stem": "What must you configure when you create the firewall?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "A route table with 0.0.0.0/0 to on-premises on GatewaySubnet",
+     "why": "A default route on GatewaySubnet isn't supported and doesn't give the firewall a separate path for its own management traffic."
+    },
+    {
+     "letter": "B",
+     "text": "The Premium SKU with TLS inspection turned on for all traffic",
+     "why": "SKU and TLS inspection don't change where the firewall sends traffic or how it stays manageable."
+    },
+    {
+     "letter": "C",
+     "text": "A NAT gateway associated with the AzureFirewallSubnet",
+     "why": "A NAT gateway sends egress straight to the internet, the opposite of tunnelling it to the datacentre."
+    },
+    {
+     "letter": "D",
+     "text": "The management NIC, with AzureFirewallManagementSubnet",
+     "why": "A management NIC keeps the firewall's own control traffic on a separate subnet and public IP while user traffic is tunnelled on-premises."
+    }
+   ],
+   "answers": [
+    "D"
+   ],
+   "why": [
+    "Forced tunnelling on Azure Firewall needs the management NIC: AzureFirewallManagementSubnet (/26 or larger) with its own public IP, set when the firewall is created."
+   ]
+  },
+  {
+   "id": "d5-05",
+   "scenario": 2,
+   "domain": 5,
+   "task": "5.2",
+   "title": "Signature-based blocking for hybrid traffic",
+   "setup": [
+    "Fabrikam's auditors require known exploit patterns to be detected and blocked in traffic between both datacentres and Azure workloads, including SMB and RDP flows.",
+    "The team wants the lowest-priced Azure Firewall option that meets the requirement."
+   ],
+   "stem": "Which firewall configuration should you deploy?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Standard, with threat intelligence set to Alert and deny",
+     "why": "Threat intelligence blocks known bad IPs and domains; it doesn't inspect traffic for exploit signatures."
+    },
+    {
+     "letter": "B",
+     "text": "Premium, with IDPS set to Alert and deny",
+     "why": "IDPS is a Premium feature that matches traffic against signatures and blocks it, across protocols and directions."
+    },
+    {
+     "letter": "C",
+     "text": "Basic, with threat intelligence set to Alert",
+     "why": "Basic only alerts on threat intelligence and has no signature-based inspection."
+    },
+    {
+     "letter": "D",
+     "text": "Standard, with a WAF policy linked to it",
+     "why": "WAF policies attach to Application Gateway or Front Door, not to Azure Firewall, and cover only HTTP."
+    }
+   ],
+   "answers": [
+    "B"
+   ],
+   "why": [
+    "Premium adds IDPS, TLS inspection, URL filtering and full web categories; Standard has threat intelligence and FQDN filtering."
+   ]
+  },
+  {
+   "id": "d5-06",
+   "scenario": 2,
+   "domain": 5,
+   "task": "5.1",
+   "title": "Which rule blocks a branch user?",
+   "setup": [
+    "A user at a Fabrikam branch (192.168.40.10) can't reach a SQL Server VM at 10.1.2.4 on TCP 1433 over the site-to-site VPN. Routing has been checked and is correct.",
+    "You must name the NSG rule that blocks the traffic, from Azure, without installing anything or sending test traffic from the branch."
+   ],
+   "stem": "Which Network Watcher tool should you use?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Next hop, from the SQL VM towards 192.168.40.10",
+     "why": "Next hop shows routing, which is already known to be correct, and says nothing about NSG rules."
+    },
+    {
+     "letter": "B",
+     "text": "Packet capture on the SQL VM, filtered on port 1433",
+     "why": "A capture needs an extension on the VM and shows packets, not which rule dropped them."
+    },
+    {
+     "letter": "C",
+     "text": "IP flow verify, inbound from 192.168.40.10 to 1433",
+     "why": "IP flow verify tests a five-tuple against the VM's effective rules and names the rule that allows or denies it."
+    },
+    {
+     "letter": "D",
+     "text": "Connection troubleshoot, from the branch PC to the VM",
+     "why": "Connection troubleshoot starts from an Azure resource, so it can't use a branch PC as the source."
+    }
+   ],
+   "answers": [
+    "C"
+   ],
+   "why": [
+    "IP flow verify: allowed or denied, and by which NSG rule. Next hop: where it's routed."
+   ]
+  },
+  {
+   "id": "d5-07",
+   "scenario": 3,
+   "domain": 5,
+   "task": "5.3",
+   "title": "Stopping price-scraping bots at the edge",
+   "setup": [
+    "Tailwind Traders runs Front Door Standard with a WAF policy that holds two custom rules. Bots now scrape prices thousands of times an hour from many addresses.",
+    "Security wants Microsoft's managed bot rules and the Default Rule Set applied at the edge, before traffic reaches either region."
+   ],
+   "stem": "What should you do?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Move the profile to Premium and add the Bot Manager rule set to the policy",
+     "why": "Managed rule sets, including Bot Manager, are available only on Front Door Premium."
+    },
+    {
+     "letter": "B",
+     "text": "Add the Bot Manager rule set to the WAF policy on the Standard profile",
+     "why": "Standard WAF policies support custom rules only; managed rule sets need Premium."
+    },
+    {
+     "letter": "C",
+     "text": "Deploy WAF_v2 Application Gateways behind Front Door in both regions",
+     "why": "That filters traffic in each region, after it has crossed Front Door, not at the edge as required."
+    },
+    {
+     "letter": "D",
+     "text": "Change the current WAF policy from Detection mode to Prevention mode",
+     "why": "Mode decides whether matches are blocked; it doesn't add the managed bot or DRS rules."
+    }
+   ],
+   "answers": [
+    "A"
+   ],
+   "why": [
+    "Front Door Standard: custom WAF rules only. Premium: DRS and Bot Manager managed rule sets as well."
+   ]
+  },
+  {
+   "id": "d5-08",
+   "scenario": 4,
+   "domain": 5,
+   "task": "5.1",
+   "title": "NSG ignored for private endpoint traffic",
+   "setup": [
+    "Woodgrove Bank's SQL private endpoint is at 10.30.1.5 in the data subnet. An NSG on that subnet denies inbound TCP 1433 from the test subnet 10.20.5.0/24.",
+    "Test VMs still connect to 10.30.1.5 on 1433. The deny rule is correct, and no higher-priority rule allows the traffic."
+   ],
+   "stem": "What is the most likely cause?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "NSGs can't be associated with a subnet that holds private endpoints",
+     "why": "They can; the NSG is attached and applies to other resources in the subnet already."
+    },
+    {
+     "letter": "B",
+     "text": "The SQL server's IP firewall allows the 10.20.5.0/24 range",
+     "why": "The server's IP firewall governs its public endpoint, not traffic that arrives through a private endpoint."
+    },
+    {
+     "letter": "C",
+     "text": "The test VMs reach SQL through a service endpoint instead",
+     "why": "A service endpoint targets the public endpoint, but the VMs are connecting to the private IP 10.30.1.5."
+    },
+    {
+     "letter": "D",
+     "text": "Private endpoint network policies are turned off on the subnet",
+     "why": "Until network policies are enabled for NSGs on the subnet, NSG rules don't apply to private endpoint traffic."
+    }
+   ],
+   "answers": [
+    "D"
+   ],
+   "why": [
+    "Set privateEndpointNetworkPolicies to Enabled or NetworkSecurityGroupEnabled before expecting NSG rules to filter private endpoint traffic."
+   ]
+  },
+  {
+   "id": "d5-09",
+   "scenario": 4,
+   "domain": 5,
+   "task": "5.1",
+   "title": "Allowing only the loan API to reach data",
+   "setup": [
+    "Woodgrove's loan API runs on a scale set whose VM addresses change as it scales. Batch VMs share the same subnet (10.20.1.0/24).",
+    "Only the loan API VMs may reach the private endpoint subnet on TCP 1433 and 443, with the least ongoing administration."
+   ],
+   "stem": "How should you define the source of the NSG allow rule?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "The address prefix 10.20.1.0/24 of the API subnet",
+     "why": "The batch VMs share that prefix, so they'd be allowed too."
+    },
+    {
+     "letter": "B",
+     "text": "An ASG that the loan API NICs are members of",
+     "why": "An application security group follows the NICs as instances come and go, with no IP addresses to maintain."
+    },
+    {
+     "letter": "C",
+     "text": "A service tag that represents the scale set",
+     "why": "Service tags cover Azure services' address ranges; there's no tag you create for your own scale set."
+    },
+    {
+     "letter": "D",
+     "text": "The current private IP of each loan API VM",
+     "why": "Addresses change as the scale set grows and shrinks, so the rule would need constant edits."
+    }
+   ],
+   "answers": [
+    "B"
+   ],
+   "why": [
+    "ASGs group NICs by role; rules use the ASG as source or destination. NICs and the ASG must be in the same VNet."
+   ]
+  },
+  {
+   "id": "d5-10",
+   "scenario": 4,
+   "domain": 5,
+   "task": "5.2",
+   "title": "Patching VMs behind a deny-all firewall",
+   "setup": [
+    "Woodgrove's hub firewall denies all internet egress. The loan platform's Windows VMs must still download Microsoft updates.",
+    "The update service's host names change over time, and the team wants the least maintenance."
+   ],
+   "stem": "Which firewall rule should you add?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "An application rule using the WindowsUpdate FQDN tag",
+     "why": "Microsoft maintains the host names behind the FQDN tag, so the rule keeps working as they change."
+    },
+    {
+     "letter": "B",
+     "text": "A network rule allowing TCP 80 and 443 to any address",
+     "why": "This opens all web egress, which breaks the bank's deny-by-default stance."
+    },
+    {
+     "letter": "C",
+     "text": "A DNAT rule mapping the update servers to the VMs",
+     "why": "DNAT handles inbound connections to the firewall's public IP, not outbound downloads."
+    },
+    {
+     "letter": "D",
+     "text": "An application rule listing each update host from logs",
+     "why": "A hand-kept list misses new host names and needs frequent edits."
+    }
+   ],
+   "answers": [
+    "A"
+   ],
+   "why": [
+    "FQDN tags (WindowsUpdate, WindowsDiagnostics, AzureBackup and others) are Microsoft-maintained groups of FQDNs for application rules."
+   ]
+  },
+  {
+   "id": "d5-11",
+   "scenario": 4,
+   "domain": 5,
+   "task": "5.2",
+   "title": "FQDN network rule fails for a private endpoint",
+   "setup": [
+    "Woodgrove's firewall has a network rule allowing TCP 1433 to the FQDN woodgrove-loans.database.windows.net. Spoke VMs use the bank's domain controllers for DNS and resolve the name to the private endpoint.",
+    "Connections fail, and the firewall logs show it resolved the same name to a public address."
+   ],
+   "stem": "What should you configure?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Replace the rule with an application rule for MSSQL",
+     "why": "Application rules also resolve names on the firewall, so the two answers can still differ."
+    },
+    {
+     "letter": "B",
+     "text": "Link the privatelink zone to AzureFirewallSubnet",
+     "why": "Private DNS zones link to virtual networks, not to subnets."
+    },
+    {
+     "letter": "C",
+     "text": "DNS proxy, with the VNets' DNS set to the firewall",
+     "why": "With DNS proxy, clients and firewall share one resolver, so the rule's FQDN resolves to the same private address."
+    },
+    {
+     "letter": "D",
+     "text": "A DNAT rule for the private endpoint's IP address",
+     "why": "DNAT translates inbound traffic to the firewall's public IP; it doesn't fix name resolution."
+    }
+   ],
+   "answers": [
+    "C"
+   ],
+   "why": [
+    "FQDNs in network rules need DNS proxy, so the firewall and clients resolve names the same way."
+   ]
+  },
+  {
+   "id": "d5-12",
+   "scenario": 4,
+   "domain": 5,
+   "task": "5.2",
+   "title": "Filtering outbound HTTPS by URL path",
+   "setup": [
+    "Woodgrove runs Azure Firewall Premium. The loan platform may call only https://api.creditbureau.example/v2/reports/ and nothing else on that host.",
+    "An application rule with that URL never matches, and requests fall through to the default deny."
+   ],
+   "stem": "What should you configure?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "IDPS in Alert and deny mode for the policy",
+     "why": "IDPS matches exploit signatures; it doesn't let application rules see URL paths."
+    },
+    {
+     "letter": "B",
+     "text": "A threat intelligence allow list for the host",
+     "why": "Threat intelligence handles known bad addresses and domains, not URL matching."
+    },
+    {
+     "letter": "C",
+     "text": "A network rule for the bureau's FQDN on 443",
+     "why": "Network rules work on addresses and ports and would allow the whole host, not one path."
+    },
+    {
+     "letter": "D",
+     "text": "TLS inspection with a CA certificate in Key Vault",
+     "why": "Paths sit inside the encrypted request; the firewall must decrypt HTTPS with an intermediate CA certificate before URL rules can match."
+    }
+   ],
+   "answers": [
+    "D"
+   ],
+   "why": [
+    "URL filtering on HTTPS needs Premium plus TLS inspection: an intermediate CA in Key Vault and a managed identity on the policy."
+   ]
+  },
+  {
+   "id": "d5-13",
+   "scenario": 4,
+   "domain": 5,
+   "task": "5.1",
+   "title": "Logging all flows into the data network",
+   "setup": [
+    "Woodgrove's auditors want a record of every IP flow into the data VNet, including flows to private endpoints and through subnets that have no NSG.",
+    "An engineer's attempt to create NSG flow logs is refused by Azure."
+   ],
+   "stem": "What should you configure?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "NSG flow logs on a new NSG attached to each subnet",
+     "why": "New NSG flow logs can no longer be created, and subnets without an NSG still wouldn't be covered."
+    },
+    {
+     "letter": "B",
+     "text": "Virtual network flow logs on the data VNet",
+     "why": "VNet flow logs are set once on the VNet, cover every workload in it, and replace NSG flow logs."
+    },
+    {
+     "letter": "C",
+     "text": "NSG diagnostic settings sent to Log Analytics",
+     "why": "NSG diagnostic logs record rule events and counters, not individual flows."
+    },
+    {
+     "letter": "D",
+     "text": "Packet capture sessions on each VM in the VNet",
+     "why": "Captures are short, per-VM and need an extension; they can't run on private endpoints."
+    }
+   ],
+   "answers": [
+    "B"
+   ],
+   "why": [
+    "Virtual network flow logs replace NSG flow logs (no new NSG flow logs since 30 June 2025); the storage account must be in the VNet's region."
+   ]
+  },
+  {
+   "id": "d5-14",
+   "scenario": 4,
+   "domain": 5,
+   "task": "5.3",
+   "title": "False positives on a loan form field",
+   "setup": [
+    "Woodgrove's loan application form sits behind a WAF_v2 Application Gateway using DRS 2.1 in Prevention mode. The free-text field employmentNotes often triggers SQL injection rule 942430, blocking real customers.",
+    "All other fields and rules must stay fully protected."
+   ],
+   "stem": "What should you configure in the WAF policy?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "An exclusion for the employmentNotes field, scoped to rule 942430",
+     "why": "A per-rule exclusion stops that rule inspecting this one field while every other field and rule keeps working."
+    },
+    {
+     "letter": "B",
+     "text": "Detection mode on the WAF policy that covers the loan site",
+     "why": "Detection mode stops blocking every attack on the site, not only this false positive."
+    },
+    {
+     "letter": "C",
+     "text": "Rule 942430 turned off across the whole managed rule set",
+     "why": "That removes the check for every field, which goes beyond what the false positive needs."
+    },
+    {
+     "letter": "D",
+     "text": "A custom allow rule for requests from customer IP ranges",
+     "why": "Customers come from anywhere, and an allow custom rule bypasses all managed rules for matched requests."
+    }
+   ],
+   "answers": [
+    "A"
+   ],
+   "why": [
+    "Fix false positives with the narrowest exclusion: one field, one rule; keep Prevention mode."
+   ]
+  },
+  {
+   "id": "d5-15",
+   "scenario": 4,
+   "domain": 5,
+   "task": "5.1",
+   "title": "Reading a virtual network flow log tuple",
+   "setup": [
+    "Woodgrove's VNet flow log contains this tuple under rule UserRule_DenyTestToVault:",
+    {
+     "code": [
+      "1765443600,10.20.7.4,10.30.1.6,50122,443,6,O,D,NX,0,0,0,0"
+     ],
+     "lang": "json"
+    }
+   ],
+   "stem": "What does the tuple record?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "An outbound HTTPS flow from 10.20.7.4 that was allowed and ended",
+     "why": "An ended flow shows E and a byte count; D means the flow was denied."
+    },
+    {
+     "letter": "B",
+     "text": "An inbound HTTPS flow to 10.20.7.4 that the rule denied",
+     "why": "10.20.7.4 is the source and the direction field is O, outbound."
+    },
+    {
+     "letter": "C",
+     "text": "An outbound HTTPS flow from 10.20.7.4 that the rule denied",
+     "why": "Source 10.20.7.4, destination port 443, protocol 6 (TCP), direction O and state D: an outbound flow denied by the rule."
+    },
+    {
+     "letter": "D",
+     "text": "An encrypted HTTPS session from 10.20.7.4 that was refused",
+     "why": "NX means the flow wasn't encrypted by virtual network encryption."
+    }
+   ],
+   "answers": [
+    "C"
+   ],
+   "why": [
+    "Tuple order: time, source IP, destination IP, source port, destination port, protocol, direction (I/O), state (B/C/E/D), encryption, then packet and byte counts."
+   ]
+  },
+  {
+   "id": "d5-16",
+   "scenario": 5,
+   "domain": 5,
+   "task": "5.2",
+   "title": "Inspecting all traffic in secured hubs",
+   "setup": [
+    "Adventure Works has three Virtual WAN hubs, each with Azure Firewall deployed through Firewall Manager. Branch-to-VNet, VNet-to-VNet, inter-hub and internet traffic must all pass a firewall.",
+    "The team wants the least routing configuration to maintain."
+   ],
+   "stem": "What should you configure in each hub?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Custom route tables with static routes to the firewall",
+     "why": "Hand-built route tables take ongoing upkeep and don't handle inter-hub inspection the way routing intent does."
+    },
+    {
+     "letter": "B",
+     "text": "UDRs on every spoke subnet that point at the hub firewall",
+     "why": "UDRs cover only VNet traffic, not branches, and must be kept on every subnet."
+    },
+    {
+     "letter": "C",
+     "text": "A Route Server in the hub, peered with the firewall",
+     "why": "Route Server can't be deployed in a Virtual WAN hub, and Azure Firewall doesn't speak BGP."
+    },
+    {
+     "letter": "D",
+     "text": "Routing intent with private and internet traffic policies",
+     "why": "Routing intent sends private and internet traffic through the hub firewall, including between hubs, with no route tables to manage."
+    }
+   ],
+   "answers": [
+    "D"
+   ],
+   "why": [
+    "Secured hub plus routing intent: one setting per hub sends private and internet traffic to the firewall."
+   ]
+  },
+  {
+   "id": "d5-17",
+   "scenario": 5,
+   "domain": 5,
+   "task": "5.2",
+   "title": "Global baseline with regional additions",
+   "setup": [
+    "Adventure Works' global security team writes baseline rules for the firewalls in all three hubs. Regional teams in Europe, America and Asia need to add their own rules.",
+    "Regional teams must not be able to weaken or override the baseline."
+   ],
+   "stem": "How should you structure the firewall policies?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "One policy per hub, with the baseline copied into each",
+     "why": "Copies drift apart, and each regional team could edit the baseline rules in its own policy."
+    },
+    {
+     "letter": "B",
+     "text": "A parent baseline policy inherited by regional child policies",
+     "why": "Child policies inherit the parent's rules, which are processed first and can't be changed from the child."
+    },
+    {
+     "letter": "C",
+     "text": "One shared policy for all hubs, edited by every regional team",
+     "why": "Anyone who can edit the shared policy can change the baseline as well."
+    },
+    {
+     "letter": "D",
+     "text": "Classic rules on each firewall, managed by each regional team",
+     "why": "Secured hubs use firewall policies, and classic rules offer no inheritance."
+    }
+   ],
+   "answers": [
+    "B"
+   ],
+   "why": [
+    "Firewall Manager hierarchy: a parent policy's rule collection groups always take precedence over the child's."
+   ]
+  },
+  {
+   "id": "d5-18",
+   "scenario": 5,
+   "domain": 5,
+   "task": "5.2",
+   "title": "200 store prefixes in many firewall rules",
+   "setup": [
+    "Adventure Works' 30 firewall rules across three hub policies all refer to the 200 store address ranges. Stores open and close every week.",
+    "The team wants one place to update the store list."
+   ],
+   "stem": "What should you use as the source in the rules?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "IP Groups that hold the store address prefixes",
+     "why": "An IP Group is a reusable list of prefixes; change it once and every rule that refers to it follows."
+    },
+    {
+     "letter": "B",
+     "text": "Application security groups for the store prefixes",
+     "why": "ASGs group NICs inside a VNet for NSGs; they can't hold branch address ranges or feed firewall rules."
+    },
+    {
+     "letter": "C",
+     "text": "A custom service tag that you define for the stores",
+     "why": "Service tags are defined by Microsoft for Azure services; you can't create your own."
+    },
+    {
+     "letter": "D",
+     "text": "The store prefixes typed into each rule as they change",
+     "why": "Thirty rules to edit every week is the upkeep the team wants to avoid."
+    }
+   ],
+   "answers": [
+    "A"
+   ],
+   "why": [
+    "IP Groups: shared address lists for Azure Firewall rules, reusable across firewalls and policies."
+   ]
+  },
+  {
+   "id": "d5-19",
+   "scenario": 5,
+   "domain": 5,
+   "task": "5.3",
+   "title": "A stricter WAF policy for one domain",
+   "setup": [
+    "Adventure Works' Front Door Premium profile serves shop.adventure-works.com and partners.adventure-works.com. The partner portal needs a stricter WAF policy with geo-filtering custom rules.",
+    "The shop must keep its current WAF policy unchanged."
+   ],
+   "stem": "How should you apply the stricter WAF policy?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "Attach the stricter WAF policy to the partner portal's origin group",
+     "why": "WAF policies attach to domains through security policies, not to origin groups."
+    },
+    {
+     "letter": "B",
+     "text": "Create a second Front Door profile only for the partner portal",
+     "why": "A second profile works but doubles cost and management when one profile can hold both policies."
+    },
+    {
+     "letter": "C",
+     "text": "Add a security policy that links the new WAF policy to the partners domain",
+     "why": "Security policies tie a WAF policy to chosen domains, so each domain can have its own policy."
+    },
+    {
+     "letter": "D",
+     "text": "Apply the geo-filtering rules in an NSG on the partner portal's origins",
+     "why": "NSGs can't filter by country, and the traffic reaching the origins comes from Front Door, not clients."
+    }
+   ],
+   "answers": [
+    "C"
+   ],
+   "why": [
+    "Front Door: a security policy associates one WAF policy with one or more domains of the profile."
+   ]
+  },
+  {
+   "id": "d5-20",
+   "scenario": 5,
+   "domain": 5,
+   "task": "5.1",
+   "title": "Where to filter store traffic in Virtual WAN",
+   "setup": [
+    "Adventure Works' inventory VMs run in a spoke VNet connected to a Virtual WAN hub. Only store ranges in 10.128.0.0/10 may reach the VMs on TCP 8080."
+   ],
+   "stem": "Where should you apply the NSG that enforces this?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "On the address space of the virtual hub itself",
+     "why": "The virtual hub is a managed network; you can't attach NSGs to it."
+    },
+    {
+     "letter": "B",
+     "text": "On the hub's VPN connection for the store sites",
+     "why": "NSGs attach to subnets and NICs, not to VPN connections."
+    },
+    {
+     "letter": "C",
+     "text": "On a GatewaySubnet created in the spoke VNet",
+     "why": "Spokes connected to a Virtual WAN hub can't have their own gateway, and the NSG must sit by the VMs."
+    },
+    {
+     "letter": "D",
+     "text": "On the inventory VMs' subnet in the spoke VNet",
+     "why": "NSGs filter where the workload lives; the spoke subnet's NSG controls what reaches the VMs."
+    }
+   ],
+   "answers": [
+    "D"
+   ],
+   "why": [
+    "In Virtual WAN, filter with NSGs in the spokes or with Azure Firewall in a secured hub; the hub takes no NSGs."
+   ]
+  },
+  {
+   "id": "d5-21",
+   "scenario": 6,
+   "domain": 5,
+   "task": "5.1",
+   "title": "Database VM unreachable despite a subnet allow",
+   "setup": [
+    "Litware's app VM 10.4.1.10 times out connecting to a database VM 10.4.2.20 on TCP 1433. Both subnets are in the same VNet, and the database subnet's NSG allows 1433 from 10.4.1.0/24.",
+    "The app subnet's NSG has only default outbound rules. Effective security rules on the database VM list rules from two NSGs."
+   ],
+   "stem": "What is the most likely cause?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "The app subnet's NSG blocks outbound 1433 to the database",
+     "why": "Only default outbound rules exist there, and AllowVnetOutBound permits the flow."
+    },
+    {
+     "letter": "B",
+     "text": "An NSG on the database VM's NIC denies inbound 1433",
+     "why": "Inbound traffic must pass the subnet NSG and then the NIC NSG; a deny on the NIC drops it even though the subnet allows it."
+    },
+    {
+     "letter": "C",
+     "text": "The two subnets need peering to reach each other",
+     "why": "Subnets in the same VNet route to each other by default; peering joins separate VNets."
+    },
+    {
+     "letter": "D",
+     "text": "The database subnet's NSG needs an outbound reply rule",
+     "why": "NSGs are stateful, so replies to an allowed flow are allowed automatically."
+    }
+   ],
+   "answers": [
+    "B"
+   ],
+   "why": [
+    "Inbound: subnet NSG, then NIC NSG; outbound: NIC, then subnet. Both must allow the flow."
+   ]
+  },
+  {
+   "id": "d5-22",
+   "scenario": 6,
+   "domain": 5,
+   "task": "5.3",
+   "title": "Credential stuffing against a login page",
+   "setup": [
+    "Litware's login page sits behind a WAF_v2 Application Gateway. Thousands of POST requests an hour hit /login from a few hundred addresses, and the managed rules don't flag them.",
+    "Each client address must be limited to 100 requests a minute to /login, without affecting other pages."
+   ],
+   "stem": "What should you add to the WAF policy?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "A rate-limit custom rule for /login, grouped by client address",
+     "why": "Rate-limit rules count matching requests per client address over a window and block those over the threshold."
+    },
+    {
+     "letter": "B",
+     "text": "An NSG rule on the gateway subnet that caps TCP 443 connections",
+     "why": "NSGs allow or deny flows; they can't count requests or cap rates."
+    },
+    {
+     "letter": "C",
+     "text": "An exclusion for the /login path in the managed rule set",
+     "why": "Exclusions reduce inspection, which weakens protection instead of limiting abuse."
+    },
+    {
+     "letter": "D",
+     "text": "The bot protection rule set, set to Detection mode in the policy",
+     "why": "Detection mode only logs matches, so the attempts would still reach the login page."
+    }
+   ],
+   "answers": [
+    "A"
+   ],
+   "why": [
+    "WAF rate limiting: a custom rule with a threshold, a 1- or 5-minute window and a group-by such as client address."
+   ]
+  },
+  {
+   "id": "d5-23",
+   "scenario": 6,
+   "domain": 5,
+   "task": "5.3",
+   "title": "WAF logs attacks but they still get through",
+   "setup": [
+    "Litware's WAF_v2 Application Gateway logs show SQL injection rule matches on hundreds of requests, all with the action Detected. The same requests reach the backend and appear in its logs.",
+    "The WAF policy is associated with the gateway and uses DRS 2.1."
+   ],
+   "stem": "What is the most likely cause?",
+   "options": [
+    {
+     "letter": "A",
+     "text": "DRS 2.1 can't block SQL injection on its own",
+     "why": "DRS 2.1 includes SQL injection rules that block in the right mode; the logs show they match."
+    },
+    {
+     "letter": "B",
+     "text": "The policy isn't linked to the gateway's listener",
+     "why": "The setup shows the policy associated, and the logs prove it is inspecting traffic."
+    },
+    {
+     "letter": "C",
+     "text": "The WAF policy is running in Detection mode",
+     "why": "Detection mode logs matches without blocking; Prevention mode is needed to stop the requests."
+    },
+    {
+     "letter": "D",
+     "text": "The backend's NSG allows the gateway's subnet",
+     "why": "The backend should accept traffic from the gateway; blocking belongs to the WAF before that."
+    }
+   ],
+   "answers": [
+    "C"
+   ],
+   "why": [
+    "Start a new WAF in Detection to tune exclusions, then switch to Prevention so matches are blocked."
+   ]
+  }
+ ]
+}

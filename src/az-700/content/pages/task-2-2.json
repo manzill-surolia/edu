@@ -1,0 +1,597 @@
+{
+  "serial": "Skill 2.2",
+  "title": "Point-to-site VPN",
+  "domain": 2,
+  "modules": [
+    "design-implement-hybrid-networking"
+  ],
+  "objectives": [
+    "2.2.s1",
+    "2.2.s2",
+    "2.2.s3",
+    "2.2.s4",
+    "2.2.s5",
+    "2.2.s6",
+    "2.2.s7",
+    "2.2.s8",
+    "2.2.s9"
+  ],
+  "intro": "Point-to-site (P2S) VPN connects individual devices, not whole sites, to a virtual network: remote staff, engineers on the move, or a single server. The exam wants you to match a gateway SKU to the number of users, pick a tunnel type that the clients' operating systems support, choose between certificate, RADIUS and Microsoft Entra ID authentication, hand out the right client profile and fix the usual client-side failures. It also checks what Azure needs for Windows Always On VPN and for Azure Network Adapter.",
+  "flow": {
+    "title": "From a remote laptop to a signed-in tunnel",
+    "problem": "Home workers use an SSTP profile tied to self-signed certificates. The gateway turns users away after 128 connections, Mac users can't connect at all, nobody can enforce MFA, and staff who leave keep working certificates until someone remembers to revoke them.",
+    "solution": "Size the gateway for peak concurrent users, switch the tunnel type to OpenVPN, and authenticate with Microsoft Entra ID so Conditional Access and MFA apply. Keep certificate or RADIUS authentication only for the clients that need it, publish a fresh client profile, and use P2S logs and session health to diagnose problems.",
+    "lanes": [
+      {
+        "label": "Gateway",
+        "steps": [
+          "Size the SKU for concurrent users",
+          "Set the address pool and tunnel type",
+          "Turn on Entra ID authentication"
+        ]
+      },
+      {
+        "label": "Clients",
+        "steps": [
+          "Generate the client profile package",
+          "Import azurevpnconfig.xml in the client",
+          "Read P2S logs and session health"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "h": "Gateway SKU for point-to-site"
+    },
+    {
+      "p": [
+        "Point-to-site needs a route-based VPN gateway. The SKU sets how many clients can be connected at the same time, per protocol family. IKEv2 and OpenVPN share one limit; SSTP has its own fixed limit of 128 on every SKU, and the two limits add up.",
+        "The client address pool is a private range that doesn't overlap the VNet, peered VNets or on-premises; each connected client takes one address from it. A pool smaller than the user count caps you below the SKU's limit."
+      ]
+    },
+    {
+      "table": [
+        [
+          "SKU",
+          "IKEv2 + OpenVPN clients",
+          "SSTP clients",
+          "RADIUS",
+          "Entra ID (needs OpenVPN)"
+        ],
+        [
+          "Basic",
+          "IKEv2 only, no OpenVPN",
+          "128",
+          "No",
+          "No"
+        ],
+        [
+          "VpnGw1AZ",
+          "250",
+          "128",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "VpnGw2AZ",
+          "500",
+          "128",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "VpnGw3AZ",
+          "1,000",
+          "128",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "VpnGw4AZ",
+          "5,000",
+          "128",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "VpnGw5AZ",
+          "10,000",
+          "128",
+          "Yes",
+          "Yes"
+        ]
+      ]
+    },
+    {
+      "h": "Tunnel types and client operating systems"
+    },
+    {
+      "p": [
+        "OpenVPN runs over TLS on TCP 443, so it passes almost any firewall, and it is the only tunnel type that supports Microsoft Entra ID sign-in. IKEv2 is standards-based IPsec on UDP 500 and 4500, built into Windows and macOS, and it is what Always On device tunnels use. SSTP is Microsoft's TLS tunnel for Windows only.",
+        "SSTP is being retired: since 31 August 2026 it can't be enabled on a gateway, and existing SSTP connections stop working on 31 March 2027. Migrate to IKEv2, OpenVPN or both.",
+        "Allowed combinations are IKEv2 with OpenVPN, or IKEv2 with SSTP. OpenVPN and SSTP can't run together because both use TLS on port 443. A Windows client with both IKEv2 and SSTP profiles tries IKEv2 first and falls back to SSTP."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Tunnel type",
+          "Transport",
+          "Clients",
+          "Exam notes"
+        ],
+        [
+          "OpenVPN",
+          "TLS 1.2 or 1.3 on TCP 443",
+          "Windows, macOS 13+, iOS 11+, Android, Linux",
+          "Required for Entra ID; can't coexist with SSTP"
+        ],
+        [
+          "IKEv2",
+          "IPsec on UDP 500 and 4500",
+          "Windows, macOS 13+ (native clients)",
+          "Blocked by some hotel and guest networks; used by Always On device tunnels"
+        ],
+        [
+          "SSTP",
+          "TLS on TCP 443",
+          "Windows only",
+          "128 clients on any SKU; retiring, can't be enabled after 31 Aug 2026"
+        ]
+      ]
+    },
+    {
+      "h": "Authentication: certificate, RADIUS or Entra ID"
+    },
+    {
+      "p": [
+        "A gateway can enable more than one method at once, and each client uses whichever method its profile and tunnel type allow.",
+        "Certificate: you upload the public key (Base64 .cer) of a trusted root, and every client holds a client certificate issued from it, with its private key. Revoke individual client certificates by thumbprint on the gateway.",
+        "RADIUS: the gateway passes authentication through to a RADIUS server such as NPS, which checks Active Directory or a third-party MFA service. The server can sit in Azure or on-premises; if on-premises, a site-to-site or ExpressRoute path must reach it. Requests come from the gateway's instance addresses, so register the GatewaySubnet range as a RADIUS client on the server. Basic SKU doesn't support RADIUS.",
+        "Microsoft Entra ID: users sign in with their organisation account, so Conditional Access and MFA apply. It works only with OpenVPN and the Azure VPN Client (Windows and macOS). Use the Microsoft-registered audience c632b3df-fb67-4d84-bdcf-b95ad541b5c8, which needs no app registration; manually registered client apps retire on 31 March 2028. A gateway supports one audience value."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Method",
+          "Tunnel types",
+          "You maintain",
+          "Pick it when"
+        ],
+        [
+          "Azure certificate",
+          "IKEv2, OpenVPN, SSTP",
+          "Root public key in Azure, client certificates, revocation list",
+          "Devices or servers with no user sign-in; Always On device tunnels"
+        ],
+        [
+          "RADIUS (with AD)",
+          "IKEv2, OpenVPN, SSTP",
+          "A RADIUS server the GatewaySubnet can reach",
+          "Existing NPS or third-party MFA; enterprise certificates checked by RADIUS"
+        ],
+        [
+          "Microsoft Entra ID",
+          "OpenVPN only",
+          "Tenant, issuer and audience settings; Conditional Access",
+          "User sign-in with MFA and Conditional Access"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "$gw = Get-AzVirtualNetworkGateway -ResourceGroupName rg-net `",
+        "  -Name vpngw-hub",
+        "$gw = Resize-AzVirtualNetworkGateway -VirtualNetworkGateway $gw `",
+        "  -GatewaySku VpnGw2AZ",
+        "$tenant = \"00000000-0000-0000-0000-000000000000\"",
+        "Set-AzVirtualNetworkGateway -VirtualNetworkGateway $gw `",
+        "  -VpnClientAddressPool \"172.16.200.0/22\" `",
+        "  -VpnClientProtocol OpenVPN `",
+        "  -VpnAuthenticationType AAD `",
+        "  -AadTenantUri \"https://login.microsoftonline.com/$tenant/\" `",
+        "  -AadIssuerUri \"https://sts.windows.net/$tenant/\" `",
+        "  -AadAudienceId \"c632b3df-fb67-4d84-bdcf-b95ad541b5c8\"",
+        "$pkg = New-AzVpnClientConfiguration -ResourceGroupName rg-net `",
+        "  -Name vpngw-hub -AuthenticationMethod EapTls",
+        "$pkg.VpnProfileSASUrl"
+      ],
+      "lang": "powershell",
+      "file": "p2s-entra.ps1",
+      "summary": "Resizes the hub gateway for 500 users, enables OpenVPN with Microsoft Entra ID sign-in, and generates the client profile package.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "Load the existing route-based gateway object."
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Step 1: VpnGw2AZ allows 500 concurrent IKEv2 or OpenVPN clients. Resizing within the AZ family is done in place."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Your Microsoft Entra tenant ID; it appears in the tenant and issuer URIs below."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "Step 2: a /22 pool gives about 1,000 client addresses, more than the SKU's 500, and must not overlap any connected network. OpenVPN is the tunnel type Entra ID requires."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Step 3: Entra ID authentication. Tenant URI ends with a slash; issuer is sts.windows.net; the audience is the Microsoft-registered Azure VPN Client app, so no app registration is needed."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Step 4: build the profile package and print its download URL. The zip's AzureVPN folder holds azurevpnconfig.xml for the Azure VPN Client."
+        }
+      ]
+    },
+    {
+      "h": "The VPN client configuration package"
+    },
+    {
+      "p": [
+        "You generate the package from the gateway (portal, PowerShell or CLI) as a zip. Its contents depend on the tunnel and authentication types: WindowsAmd64 and WindowsX86 installers for the native IKEv2/SSTP client, a Generic folder with VpnSettings.xml (gateway name, tunnel types, routes) and the gateway's root certificate, an OpenVPN folder with a .ovpn profile, and an AzureVPN folder with azurevpnconfig.xml.",
+        "Users import azurevpnconfig.xml into the Azure VPN Client, or you push it with Intune. For certificate authentication the client certificate is installed separately; it isn't in the package.",
+        "The profile is a snapshot. After you change the tunnel type, authentication, address pool or custom routes, add a peered VNet, or after Microsoft rotates the gateway's server certificate, generate the package again and redistribute it. A stale profile is the classic cause of 'connected, but can't reach the new network'."
+      ]
+    },
+    {
+      "code": [
+        "# Engineers' gateway: certificate auth over IKEv2 and OpenVPN",
+        "az network vnet-gateway update -g rg-net -n vpngw-ops \\",
+        "  --address-prefixes 172.16.210.0/24 \\",
+        "  --client-protocol IkeV2 OpenVPN --vpn-auth-type Certificate",
+        "# Trust the issuing root: public key only, never the private key",
+        "az network vnet-gateway root-cert create -g rg-net \\",
+        "  --gateway-name vpngw-ops -n P2SRootCA \\",
+        "  --public-cert-data ./P2SRootCA.cer",
+        "# A contractor left: block that one client certificate",
+        "az network vnet-gateway revoked-cert create -g rg-net \\",
+        "  --gateway-name vpngw-ops -n leaver-contractor \\",
+        "  --thumbprint 3a5f0c9d2e7b41a6c8d09e1f2b3c4d5e6f708192",
+        "# Who is connected now, with assigned IPs and traffic",
+        "az network vnet-gateway vpn-client show-health -g rg-net \\",
+        "  -n vpngw-ops"
+      ],
+      "lang": "bash",
+      "file": "p2s-cert.sh",
+      "summary": "Sets up certificate authentication on a second gateway, uploads the root, revokes one client certificate and lists live sessions.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "A separate client pool, IKEv2 for the native clients plus OpenVPN for everything else, and Azure certificate authentication."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "Upload the root's public key. Any client certificate chained to it is trusted until revoked; you can upload several roots."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Revoking by thumbprint blocks one certificate without reissuing everyone's. Deleting the root would cut off every user at once."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Step 6: session health lists each connected client's username or certificate, its pool address and its traffic, the quickest check of who is actually on."
+        }
+      ]
+    },
+    {
+      "h": "Diagnose client and authentication problems"
+    },
+    {
+      "p": [
+        "Split the problem first: does the client fail to connect at all (authentication, protocol, certificate), or connect and then fail to reach something (routes, profile, address pool)? The Azure VPN Client has its own diagnostics and log view, and the gateway's P2SDiagnosticLog records each attempt.",
+        "On Windows, the native client needs local administrator rights to start the connection, and the client certificate must sit in the user's Personal store with its private key."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Symptom",
+          "Likely cause",
+          "Fix"
+        ],
+        [
+          "'A certificate could not be found' on Windows",
+          "Client certificate missing, lacks its private key, or isn't chained to an uploaded root",
+          "Reinstall the .pfx in the user's Personal store; check the root in Azure"
+        ],
+        [
+          "Works at home, fails on hotel Wi-Fi with IKEv2",
+          "UDP 500 and 4500 blocked by the network",
+          "Use OpenVPN on TCP 443"
+        ],
+        [
+          "Entra ID sign-in fails or loops",
+          "Wrong tenant, issuer or audience; user not allowed; Conditional Access blocks",
+          "Compare the three values; read the Entra sign-in logs"
+        ],
+        [
+          "RADIUS logins time out",
+          "Server unreachable from GatewaySubnet, or GatewaySubnet not a RADIUS client",
+          "Check the S2S route and the NPS client list"
+        ],
+        [
+          "Connected, but a peered VNet or new site is unreachable",
+          "Client holds an old profile without the new routes",
+          "Regenerate and redistribute the profile"
+        ],
+        [
+          "New users rejected at peak times",
+          "SKU connection limit or exhausted address pool",
+          "Larger pool or a bigger SKU"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "AzureDiagnostics",
+        "| where Category == \"P2SDiagnosticLog\"",
+        "| where TimeGenerated > ago(2h)",
+        "| where Message has \"fail\" or Message has \"error\"",
+        "| project TimeGenerated, Resource, OperationName, Message",
+        "| sort by TimeGenerated desc"
+      ],
+      "lang": "kql",
+      "file": "p2s-failures.kql",
+      "summary": "Shows the point-to-site connection attempts that failed in the last two hours, newest first.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "P2SDiagnosticLog holds the gateway's view of each client attempt, including authentication results."
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Recent attempts only, and only messages that mention a failure or an error."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "The message text names the cause, for example a certificate or RADIUS rejection; newest first while you test with the user."
+        }
+      ]
+    },
+    {
+      "h": "Always On VPN requirements"
+    },
+    {
+      "p": [
+        "Always On is the Windows feature that keeps a VPN profile connected automatically. It uses two kinds of tunnel, which can run side by side with different settings.",
+        "A device tunnel connects before anyone signs in, for domain logon, Group Policy and management. It needs a domain-joined Windows 10 or 11 Enterprise or Education device (1809 or later), the built-in Windows VPN client, IKEv2, and a machine certificate in the Local Machine store. Only one device tunnel per device.",
+        "A user tunnel connects after sign-in and gives the user access to resources. It uses the built-in client with IKEv2 (SSTP is retiring) and a user certificate or RADIUS.",
+        "On the Azure side you need a route-based gateway with point-to-site configured for IKEv2 and certificate authentication, with the root uploaded. The profile is a ProfileXML with AlwaysOn set to true (and DeviceTunnel set to true for the device tunnel), deployed through Intune or the MDM_VPNv2 WMI bridge run as SYSTEM."
+      ]
+    },
+    {
+      "h": "Azure Network Adapter"
+    },
+    {
+      "p": [
+        "Azure Network Adapter connects a single Windows Server to a VNet with a point-to-site VPN, configured end to end from Windows Admin Center. It suits a few servers at a branch where buying a VPN device and a public IP isn't worth it.",
+        "Requirements: Windows Admin Center registered with Azure (Azure integration), an existing VNet, and internet access from the server. In the Networks tool you choose the subscription, region and VNet, a client address space that doesn't overlap, and an authentication certificate.",
+        "If the VNet has no gateway yet, Windows Admin Center creates the GatewaySubnet and a route-based gateway of the SKU you pick, which can take up to 25 minutes. Authentication is Azure certificate based: the root's public key goes to the gateway and the client certificate to the server."
+      ]
+    },
+    {
+      "h": "Exam traps"
+    },
+    {
+      "p": [
+        "Microsoft Entra ID authentication means OpenVPN and the Azure VPN Client. IKEv2 or SSTP with Entra ID is never a valid answer.",
+        "SSTP is Windows only, capped at 128 clients on every SKU, and retiring. OpenVPN and SSTP can't be enabled together.",
+        "Basic: IKEv2 but no OpenVPN, no RADIUS, no Entra ID. Production P2S starts at VpnGw1AZ (250 clients).",
+        "RADIUS server on-premises needs a site-to-site or ExpressRoute path, and the GatewaySubnet must be a registered RADIUS client.",
+        "Network or routing changes reach clients only through a regenerated profile.",
+        "Always On device tunnel: IKEv2, machine certificate, domain-joined Enterprise or Education edition."
+      ]
+    },
+    {
+      "mcq": {
+        "title": "Remote access with MFA and Conditional Access",
+        "setup": [
+          "300 home workers on Windows 11 and macOS need access to a hub VNet. Security requires MFA and Conditional Access on every VPN sign-in, and wants no client certificates to manage."
+        ],
+        "stem": "Which point-to-site configuration should you use?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Azure certificate authentication with IKEv2 and SSTP",
+            "why": "Certificates don't evaluate Conditional Access, and the team wants no certificates to manage."
+          },
+          {
+            "letter": "B",
+            "text": "Microsoft Entra ID authentication with OpenVPN",
+            "why": "Entra ID sign-in brings MFA and Conditional Access, and the Azure VPN Client runs on Windows and macOS."
+          },
+          {
+            "letter": "C",
+            "text": "Microsoft Entra ID authentication with IKEv2",
+            "why": "Entra ID authentication works only over OpenVPN, not IKEv2."
+          },
+          {
+            "letter": "D",
+            "text": "RADIUS authentication with SSTP as the tunnel",
+            "why": "SSTP is Windows only and retiring, so the macOS users would be locked out."
+          }
+        ],
+        "answers": [
+          "B"
+        ],
+        "why": [
+          "MFA and Conditional Access for VPN users: Entra ID authentication, OpenVPN, Azure VPN Client."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Sizing the gateway for peak users",
+        "setup": [
+          "A company expects up to 900 users connected at the same time over OpenVPN. The gateway must be zone-redundant, and the client pool is a /21."
+        ],
+        "stem": "Which gateway SKU meets the need at the lowest cost?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "VpnGw2AZ, which supports 500 OpenVPN clients",
+            "why": "500 concurrent clients is well short of 900."
+          },
+          {
+            "letter": "B",
+            "text": "VpnGw1AZ with SSTP enabled for 128 extra clients",
+            "why": "250 plus 128 is still short, and SSTP can't be enabled any more or run alongside OpenVPN."
+          },
+          {
+            "letter": "C",
+            "text": "VpnGw4AZ, which supports 5,000 OpenVPN clients",
+            "why": "It works, but it costs more than a SKU that already fits 900 users."
+          },
+          {
+            "letter": "D",
+            "text": "VpnGw3AZ, which supports 1,000 OpenVPN clients",
+            "why": "1,000 IKEv2/OpenVPN clients covers 900 at the lowest price, and the /21 pool has room for all of them."
+          }
+        ],
+        "answers": [
+          "D"
+        ],
+        "why": [
+          "P2S limits: VpnGw1AZ 250, 2AZ 500, 3AZ 1,000, 4AZ 5,000, 5AZ 10,000; SSTP is 128 on every SKU."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Requirements for RADIUS authentication",
+        "setup": [
+          "A company will authenticate point-to-site users against its on-premises NPS server, which checks Active Directory. A site-to-site VPN already joins the hub VNet to the datacentre."
+        ],
+        "stem": "Which two requirements must be met for RADIUS authentication to work? (Select 2.)",
+        "select": 2,
+        "options": [
+          {
+            "letter": "A",
+            "text": "The NPS server is reachable from the hub's gateway",
+            "why": "The gateway forwards each authentication to the server, here over the site-to-site connection."
+          },
+          {
+            "letter": "B",
+            "text": "The gateway runs the Basic SKU in route-based mode",
+            "why": "Basic doesn't support RADIUS at all; use VpnGw1AZ or above."
+          },
+          {
+            "letter": "C",
+            "text": "NPS lists the GatewaySubnet range as a RADIUS client",
+            "why": "Requests arrive from the gateway instances' addresses, so NPS must accept clients from that range."
+          },
+          {
+            "letter": "D",
+            "text": "Clients use OpenVPN with the Azure VPN Client for sign-in",
+            "why": "RADIUS works with IKEv2, OpenVPN and SSTP; this describes an Entra ID setup."
+          },
+          {
+            "letter": "E",
+            "text": "The root CA public key is uploaded to the VPN gateway",
+            "why": "Uploading a root is for Azure certificate authentication; with RADIUS the server does the checking."
+          }
+        ],
+        "answers": [
+          "A",
+          "C"
+        ],
+        "why": [
+          "RADIUS: the gateway is a pass-through, so it must reach the server and the server must trust the GatewaySubnet as a client."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Users can't reach a newly peered spoke",
+        "setup": [
+          "P2S users installed their Azure VPN Client profile a month ago and reach hub VMs without trouble.",
+          "Last week a spoke VNet was peered to the hub with gateway transit on the hub side and use remote gateways on the spoke side. VMs in the spoke reach on-premises over the site-to-site VPN."
+        ],
+        "stem": "What is the most likely reason P2S users can't reach the spoke?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Clients still use a profile without the spoke's routes",
+            "why": "The profile was built before the peering, so clients don't route the spoke's range into the tunnel; regenerate and redistribute it."
+          },
+          {
+            "letter": "B",
+            "text": "The spoke peering needs use remote gateways turned off",
+            "why": "Use remote gateways is what lets the spoke reach through the hub gateway, as the working on-premises path shows."
+          },
+          {
+            "letter": "C",
+            "text": "The gateway has hit its point-to-site connection limit",
+            "why": "The users are connected and reach hub VMs, so the connection limit isn't the problem."
+          },
+          {
+            "letter": "D",
+            "text": "An NSG on GatewaySubnet blocks the spoke's address range",
+            "why": "NSGs aren't supported on GatewaySubnet, and the setup shows spoke traffic passing the gateway."
+          }
+        ],
+        "answers": [
+          "A"
+        ],
+        "why": [
+          "Any change to the networks reachable through the gateway means a new client profile."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Connecting laptops before user sign-in",
+        "setup": [
+          "Domain-joined Windows 11 Enterprise laptops must connect to Azure before anyone signs in, so that domain logon, Group Policy and password resets work for remote staff."
+        ],
+        "stem": "What should you configure on the gateway and the laptops?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "OpenVPN with Entra ID and the Azure VPN Client",
+            "why": "Entra ID sign-in happens as the user, after logon, so it can't build a pre-logon tunnel."
+          },
+          {
+            "letter": "B",
+            "text": "SSTP with RADIUS and a user tunnel profile",
+            "why": "A user tunnel starts after sign-in, and SSTP is retiring."
+          },
+          {
+            "letter": "C",
+            "text": "IKEv2 with certificates and a device tunnel",
+            "why": "An Always On device tunnel uses IKEv2 and a machine certificate, and connects before user sign-in."
+          },
+          {
+            "letter": "D",
+            "text": "OpenVPN with certificates and a user certificate",
+            "why": "A user certificate is only available once the user signs in, so logon still fails."
+          }
+        ],
+        "answers": [
+          "C"
+        ],
+        "why": [
+          "Device tunnel = pre-logon = IKEv2 + machine certificate in the Local Machine store."
+        ]
+      }
+    }
+  ]
+}

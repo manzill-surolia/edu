@@ -1,0 +1,2091 @@
+{
+  "slug": "task-4-4",
+  "blocks": [
+    {
+      "hash": "e3a3de588067",
+      "first_line": "def extract_from_document(doc_content: str, schema: dict) -> dict:",
+      "summary": "Anti-pattern: one extraction call with no validation, so a wrongly formatted date flows straight downstream. Exam takeaway: tool use guarantees schema-shaped JSON, not semantically correct values, so validate the output and retry with specific feedback.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Extraction function; note the schema argument is never actually used."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The docstring admits the flaw: fixable format errors are lost instead of retried."
+        },
+        {
+          "from": 4,
+          "to": 6,
+          "text": "A single request with no retry path if the output is wrong."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "Defines the extraction tool whose input schema shapes the model's output."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "The date is just a string; the required format lives only in a description the model may not follow."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "The amount is a number in US dollars."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Both fields required, which guarantees presence but not the correct format."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "A single user message containing the document."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Takes the tool_use input; without a forced tool_choice the model could reply in text and next() raises StopIteration."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Returns unvalidated data, so a MM/DD/YYYY date silently reaches downstream systems."
+        }
+      ]
+    },
+    {
+      "hash": "068a66452518",
+      "first_line": "from pydantic import BaseModel, ValidationError",
+      "summary": "A validation-retry loop: Pydantic checks the extraction, a format error triggers a retry that quotes the specific error, and absent information is returned as non-retryable. Each retry answers the failed tool_use with an is_error tool_result. Exam takeaway: retry with targeted feedback when the data exists; do not retry when it is missing.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Pydantic models validate the extraction; ValidationError signals missing fields or wrong types."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "json is imported for printing results in the usage example."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Validation model that mirrors the tool's input schema."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Docstring: this is the validation schema for claim extractions."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Typed only as str, so the format rule has to be checked by the method below."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The amount must coerce to a float or validation fails."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "A semantic check beyond types: is the date really in ISO 8601 form?"
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Docstring: returns an error message, or None when the date is valid."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Imports re locally; a module-level import would be more conventional."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The regex accepts only the exact YYYY-MM-DD shape."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Returns a precise, actionable message that can be fed back on retry."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "None signals that the date format is valid."
+        },
+        {
+          "from": 16,
+          "to": 19,
+          "text": "Signature with a retry budget; max_retries is the total number of attempts here."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Docstring: extraction wrapped in a validation-retry feedback loop."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Introduces the four-step flow the function implements."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "First item: the initial extraction attempt."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Second item: validate against both the schema and the format rule."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Third item: retry with the specific error message when the problem is fixable."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Fourth item: absent information is not retried, because retries cannot create missing data."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "The first user message opens with the extraction instruction."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "States the format requirement prominently in the prompt."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "Embeds the document after the instructions."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "A bounded loop: at most max_retries attempts in total."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "Step 1: Each attempt calls the API with the extraction tool and the accumulated messages."
+        },
+        {
+          "from": 45,
+          "to": 47,
+          "text": "The extraction tool definition, sent on every attempt."
+        },
+        {
+          "from": 48,
+          "to": 50,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "text": "The description now states the exact date format explicitly."
+        },
+        {
+          "from": 55,
+          "to": 57,
+          "text": "The amount field, documented as US dollars."
+        },
+        {
+          "from": 59,
+          "to": 61,
+          "text": "Self-reported confidence is poorly calibrated unless checked against labeled data, so use it cautiously for routing."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Confidence is optional; the date and amount are required."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Sends the conversation, including any earlier feedback turns."
+        },
+        {
+          "from": 70,
+          "to": 71,
+          "text": "Keeps the tool_use block (its id is needed for retries) and takes its input; forcing tool_choice to this tool would guarantee the block exists."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Validation errors raised in this block are caught below."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Pydantic validation raises on missing fields or wrong types."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Step 2: Then the format check that type annotations alone cannot express; a date like 05/15/2024 fails it."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "A format error is fixable because the information exists in the document."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Retry only while attempts remain in the budget."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Appends the full assistant turn, so the tool_use stays in history for the tool_result to answer."
+        },
+        {
+          "from": 82,
+          "to": 85,
+          "text": "Step 3: The feedback goes back as an is_error tool_result for the tool_use, telling the model exactly what failed; the loop then calls again."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Quotes the exact validation error, the most useful signal for a retry."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Hardcoded sample date; real feedback should quote the actual document, not a fixed value."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "A concrete instruction describing what to fix."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "The next iteration calls the API again with the feedback included."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Retries are exhausted on a format error."
+        },
+        {
+          "from": 95,
+          "to": 97,
+          "text": "Returns a structured failure classified as a format error."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "Keeps the precise error for logs or human review."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Preserves the failed extraction so a reviewer can see it."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Retryable because the data exists, so a later attempt or a human could still fix it."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Records the bad date value the model produced."
+        },
+        {
+          "from": 105,
+          "to": 106,
+          "text": "Steps 4-5: Once the date passes, the success path returns a status and the validated data."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "model_dump() serializes the validated model (Pydantic v2)."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Passes self-reported confidence through for downstream routing decisions."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "The attempt count shows how often retries were actually needed."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "Structural failures land here: a missing field or a wrong type."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "The Pydantic error as a string, reused in the feedback message."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "A missing date on the first attempt earns one targeted retry."
+        },
+        {
+          "from": 118,
+          "to": 118,
+          "text": "Appends the full assistant turn before the feedback."
+        },
+        {
+          "from": 119,
+          "to": 122,
+          "text": "The feedback goes back as an is_error tool_result quoting the validation error."
+        },
+        {
+          "from": 124,
+          "to": 124,
+          "text": "Asks the model to search the document before retrying."
+        },
+        {
+          "from": 125,
+          "to": 126,
+          "text": "Concrete search instructions listing likely date labels."
+        },
+        {
+          "from": 127,
+          "to": 127,
+          "text": "Doubled braces render literal JSON, giving the model a sanctioned not-found answer instead of inventing a date."
+        },
+        {
+          "from": 128,
+          "to": 128,
+          "text": "If a date exists, extract it in the required format."
+        },
+        {
+          "from": 130,
+          "to": 130,
+          "text": "Retries with the search guidance added."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Absent information, or a structural failure after the first attempt."
+        },
+        {
+          "from": 133,
+          "to": 135,
+          "text": "Returns a structured failure classified as missing information."
+        },
+        {
+          "from": 136,
+          "to": 136,
+          "text": "Keeps the validation message for diagnostics."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Not retryable: no number of retries can extract information the document lacks."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Keeps whatever was extracted for human review."
+        },
+        {
+          "from": 141,
+          "to": 144,
+          "text": "A safety net reached only when the final attempt ends in continue, for example with max_retries=1."
+        }
+      ]
+    },
+    {
+      "hash": "f9c54366529e",
+      "first_line": "# ===== USAGE EXAMPLE =====",
+      "summary": "Usage example: the document writes the date as May 15, 2024, so the first extraction may produce the wrong format, and the retry with feedback fixes it on attempt 2.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Runs the demo only when the file is executed directly."
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "text": "A sample claim document written as a multi-line string."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The claimant field in the sample document."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The date written in prose form, which is what triggers format errors."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Dollar sign and comma that the model must convert into a plain number."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Runs the extraction with the default retry budget."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Pretty-prints the structured result as indented JSON."
+        }
+      ]
+    },
+    {
+      "hash": "fc2b4eda1fa0",
+      "first_line": "from pydantic import BaseModel",
+      "summary": "A schema that forces one value hides conflicting data; the improved schema adds a conflict flag, every conflicting value with its source, and review-routing fields. Exam takeaway: design extraction schemas to surface ambiguity for human review instead of silently resolving it.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Pydantic provides the schema for the before example."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Before: a schema that allows only a single value."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The docstring states the flaw: conflict information is lost."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "One integer forces the model to pick a value and drop the alternatives."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A bare confidence number never explains why confidence is low."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "A page heading caught in the block; the improved schema follows."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Field adds descriptions and constraints that flow into the generated JSON schema."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Optional for nullable fields such as an unknown source date."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "date gives source dates a real type instead of free text."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "A model for one candidate value plus where it came from."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Docstring: a value together with its source context."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The candidate share count found at one place in the document."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Source date, nullable when the document does not give one."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Provenance text that tells the reviewer where the value appeared."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "After: a schema that preserves conflicts for review."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Docstring: preserves conflicting data for human review."
+        },
+        {
+          "from": 27,
+          "to": 28,
+          "text": "The primary value, with guidance to prefer the most authoritative source."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "An explicit conflict flag; Pydantic requires it because no default is given."
+        },
+        {
+          "from": 37,
+          "to": 39,
+          "text": "Every candidate value, nullable when there is no conflict."
+        },
+        {
+          "from": 43,
+          "to": 44,
+          "text": "The routing flag downstream code uses to send records to humans."
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "text": "An optional explanation written for the reviewer."
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "text": "Confidence constrained between 0 and 1 by the ge and le validators."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Pydantic v1 style config; v2 prefers model_config = ConfigDict(json_schema_extra=...)."
+        },
+        {
+          "from": 57,
+          "to": 58,
+          "text": "Adds an example to the generated JSON schema."
+        },
+        {
+          "from": 60,
+          "to": 61,
+          "text": "Example output: the primary value with the conflict flagged."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Both candidate values are listed rather than one being dropped."
+        },
+        {
+          "from": 64,
+          "to": 66,
+          "text": "The direct statement, dated March 31."
+        },
+        {
+          "from": 69,
+          "to": 71,
+          "text": "The inventory count, dated March 15."
+        },
+        {
+          "from": 74,
+          "to": 76,
+          "text": "Review flag, reason and reduced confidence complete the example."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Labels the module that performs the extraction."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Extraction function built around the conflict-aware schema."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Docstring: extraction with explicit conflict detection."
+        },
+        {
+          "from": 87,
+          "to": 89,
+          "text": "A single API call with a larger output budget for the richer schema."
+        },
+        {
+          "from": 90,
+          "to": 92,
+          "text": "The tool's name and description announce conflict detection to the model."
+        },
+        {
+          "from": 93,
+          "to": 95,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 96,
+          "to": 98,
+          "text": "The primary share count, with guidance on which source to prefer."
+        },
+        {
+          "from": 100,
+          "to": 102,
+          "text": "A boolean flag for conflicting share counts."
+        },
+        {
+          "from": 104,
+          "to": 105,
+          "text": "An array holding every conflicting value."
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "text": "Each array item is an object with its own properties."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "The integer value of one candidate."
+        },
+        {
+          "from": 110,
+          "to": 112,
+          "text": "The source date for that value, in ISO format."
+        },
+        {
+          "from": 114,
+          "to": 116,
+          "text": "Where the value came from, giving the reviewer traceability."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Each conflicting value must include its value and source description."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "Description of the conflicting_values array as a whole."
+        },
+        {
+          "from": 123,
+          "to": 125,
+          "text": "The review flag the model sets when a conflict exists."
+        },
+        {
+          "from": 127,
+          "to": 129,
+          "text": "Free-text reason explaining why review is needed."
+        },
+        {
+          "from": 131,
+          "to": 134,
+          "text": "Confidence bounded between 0 and 1 with JSON Schema minimum and maximum."
+        },
+        {
+          "from": 137,
+          "to": 140,
+          "text": "requires_human_review is not required here but is required by the Pydantic model, so omitting it fails validation."
+        },
+        {
+          "from": 144,
+          "to": 146,
+          "text": "The user message carries explicit conflict-handling rules."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Defines the trigger: more than one distinct share count."
+        },
+        {
+          "from": 149,
+          "to": 149,
+          "text": "Rule 1: set the conflict flag."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "Step 8: Rule 2 asks for every value with its source date, so both 5,000 and 4,950 reach the reviewer."
+        },
+        {
+          "from": 151,
+          "to": 151,
+          "text": "Rule 3: route the record to a human."
+        },
+        {
+          "from": 152,
+          "to": 152,
+          "text": "Rule 4: explain the conflict for the reviewer."
+        },
+        {
+          "from": 154,
+          "to": 154,
+          "text": "Explicitly forbids silent resolution, the core failure of the old schema."
+        },
+        {
+          "from": 156,
+          "to": 157,
+          "text": "The document is appended after the instructions."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "Takes the tool_use input from the response."
+        },
+        {
+          "from": 164,
+          "to": 164,
+          "text": "Validation happens inside a try block."
+        },
+        {
+          "from": 165,
+          "to": 165,
+          "text": "Validates the extraction against the conflict-aware Pydantic model."
+        },
+        {
+          "from": 166,
+          "to": 167,
+          "text": "Builds the success result envelope returned to the caller."
+        },
+        {
+          "from": 168,
+          "to": 168,
+          "text": "The validated data; model_dump() replaces .dict() in Pydantic v2."
+        },
+        {
+          "from": 169,
+          "to": 169,
+          "text": "Routes to human review whenever the flag is set, deterministically in code."
+        },
+        {
+          "from": 171,
+          "to": 171,
+          "text": "Catches the ValidationError imported at the top of the file."
+        },
+        {
+          "from": 172,
+          "to": 175,
+          "text": "Returns the error and raw extraction instead of crashing the pipeline."
+        }
+      ]
+    },
+    {
+      "hash": "ee78740d6ed8",
+      "first_line": "# ===== HUMAN REVIEW ROUTING =====",
+      "summary": "Deterministic routing: conflicts and low confidence go to human review, everything else is auto-processed. Exam takeaway: route on explicit schema flags in code rather than asking the model where a record should go.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Routing function that decides where an extraction goes next."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring: determines where the extraction should go."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Reads the validated extraction data produced by the schema-checked pass."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "Step 9: Conflicts always go to a human, because ambiguity should never be auto-resolved."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Low confidence also routes to review; the 0.7 threshold should be calibrated on labeled data."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Only clean, confident extractions are processed automatically."
+        }
+      ]
+    },
+    {
+      "hash": "c80829c433b6",
+      "first_line": "# ===== SAMPLE OUTPUT =====",
+      "summary": "Side-by-side output: the conflict-aware schema keeps both share counts with sources and routes to review, while the old schema reports only 5000 and the 4950 value disappears.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Output produced by the new conflict-aware schema."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Validation succeeded and the data is trustworthy in shape."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The extracted data payload follows, matching the conflict-aware schema."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The primary value, chosen from the most authoritative source."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The conflict is explicitly flagged rather than hidden."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Both candidate values are preserved for the reviewer."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "First candidate, with its date and a quoted source."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "Second candidate from the exhibit, kept visible instead of discarded."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "This flag drives the routing decision."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "The reason tells the reviewer exactly what to check."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Lower confidence reflects the unresolved ambiguity."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Final routing decision: send to human review."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Output produced by the old single-value schema."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "The same success status, despite information having been lost."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "Only one value and a confidence number; the conflict is invisible."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "The lesson: the old schema silently discards evidence a reviewer needs."
+        }
+      ]
+    },
+    {
+      "hash": "aac8713f0cd1",
+      "first_line": "from typing import Optional",
+      "summary": "Schema and retry classifier for employment history: it separates information that is explicitly not applicable (do not retry) from information present but incomplete (retry with guidance). Exam takeaway: retries help only when the data actually exists in the source.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Optional for nullable fields in the models below."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Pydantic models and model_validator; ValidationError is imported for the retry loop in the next block."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Model for a single employment record."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Company name, a required string with no default value."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Job title, a required string with no default value."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Start date as a string, with the format noted only in a comment."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Nullable end date; in Pydantic v2 Optional without a default is still required, so the key must be present."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Also required-but-nullable: omitting the key fails validation."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Top-level model for the whole extraction."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "List of employment records; the validator below rejects an empty list when the section applies."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "An explicit flag for sections that do not apply, distinguishing not applicable from missing."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "Records which fields could not be extracted instead of inventing values."
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "text": "A model-level check that runs after field validation."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "An empty history is an error only when the section applies, so the retry loop's empty-result feedback can fire."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Returns the validated model unchanged."
+        },
+        {
+          "from": 28,
+          "to": 32,
+          "text": "Classifier that returns whether to retry and the reason."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Docstring: decides whether an extraction failure is retryable."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Documents the returned tuple of decision and reason."
+        },
+        {
+          "from": 40,
+          "to": 44,
+          "text": "Exact phrases meaning not applicable; brittle, since none appears verbatim in the usage example's Document A."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Lowercases the document for case-insensitive matching."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Step 6: An explicit not-applicable signal is checked first, before any partial-information test."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Step 7: No retry: the information is intentionally absent from the document."
+        },
+        {
+          "from": 54,
+          "to": 59,
+          "text": "Keyword signals suggesting employment data exists in some form."
+        },
+        {
+          "from": 60,
+          "to": 62,
+          "text": "Very broad words like present will match many documents, so false positives are likely."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "True if any signal word appears anywhere in the document."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Partial information exists but nothing was extracted, so a retry is worthwhile."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Retry: the data exists and only needs better extraction."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "The error is about required fields that are missing."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Retry only if partial information was detected in the document."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Default: no employment data found, so retries would be wasted."
+        }
+      ]
+    },
+    {
+      "hash": "d3d3c979d6c2",
+      "first_line": "def extract_employment_with_smart_retry(",
+      "summary": "Extraction loop that retries only when the classifier says the data exists, with different feedback for empty versus partially invalid results. Each retry sends the full assistant turn and answers its tool_use with an is_error tool_result.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 4,
+          "text": "Signature with a budget counting total attempts."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Docstring: employment extraction with intelligent retry logic."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "The initial user message carrying the extraction rules."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Explicit rules handle edge cases up front instead of after failures."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Maps a Not applicable section to the boolean flag rather than an empty list."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Introduces the handling for roles with partial dates."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Current role: null end date plus currently_employed true, never a guessed date."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Vague: the model cannot ask questions mid-extraction, so it should use null and list the gap."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Discourages a blank company name when one can be identified."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "State explicitly when a field is absent rather than fabricating it."
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "text": "The document is appended after the rules."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "A bounded retry loop over attempts."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "API call with the accumulated messages."
+        },
+        {
+          "from": 29,
+          "to": 31,
+          "text": "The extraction tool definition sent on every attempt."
+        },
+        {
+          "from": 32,
+          "to": 34,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 35,
+          "to": 38,
+          "text": "employment_history is an array of record objects."
+        },
+        {
+          "from": 39,
+          "to": 41,
+          "text": "Company and job title as strings."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "Start date, nullable end date and a current-employment flag."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Required per record; end_date may be omitted here even though Pydantic requires the key."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "The applicability flag, exposed in the tool schema."
+        },
+        {
+          "from": 53,
+          "to": 56,
+          "text": "A list of fields that could not be filled from the document."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "The history and the applicability flag are both required."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Sends the history, including any feedback turns."
+        },
+        {
+          "from": 65,
+          "to": 66,
+          "text": "Keeps the tool_use block (its id is needed for retries) and takes its input; StopIteration if the model answered in text instead."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Validation happens inside a try block."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Validates the raw tool input against the EmploymentHistory Pydantic model."
+        },
+        {
+          "from": 72,
+          "to": 75,
+          "text": "Returns on success; an empty employment_history passes validation, so the empty-result retry below rarely fires."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Catches the ValidationError imported with the models above."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "The error text, reused for feedback and classification."
+        },
+        {
+          "from": 82,
+          "to": 85,
+          "text": "Classifies whether this failure is worth retrying, using the document and error."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Retries only when worthwhile and attempts remain."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Appends the full assistant turn so the tool_use stays in history for the tool_result to answer."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Branches on what failed, so the feedback can be targeted."
+        },
+        {
+          "from": 94,
+          "to": 97,
+          "text": "Feedback for an empty extraction, sent as an is_error tool_result for the tool_use."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Asserts the information exists, based on the classifier's keyword signals."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Concrete things the model should look for."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "Guidance for roles that have no stated end date."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Extract partial data and record what is missing."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Quotes the validation error so the model sees the exact failure."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "Use null for ongoing roles, matching the schema's nullable end_date."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "Some data was extracted but failed validation."
+        },
+        {
+          "from": 111,
+          "to": 114,
+          "text": "Feedback for a partially valid extraction, also sent as an is_error tool_result."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Acknowledges what succeeded, focusing the model on the fixes."
+        },
+        {
+          "from": 118,
+          "to": 118,
+          "text": "Echoes the current extraction so the model edits it rather than starting over."
+        },
+        {
+          "from": 120,
+          "to": 120,
+          "text": "Introduces the list of specific corrections."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "Every record needs company_name, job_title and start_date."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "null instead of an empty string, a common format error."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "Completeness: include every position mentioned in the document."
+        },
+        {
+          "from": 126,
+          "to": 126,
+          "text": "Retries with the targeted feedback included."
+        },
+        {
+          "from": 127,
+          "to": 127,
+          "text": "No retry warranted, or the budget is exhausted."
+        },
+        {
+          "from": 129,
+          "to": 131,
+          "text": "Returns a structured failure result instead of raising an exception."
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "text": "The classifier's reason, useful for diagnosing failures."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "The retryability flag lets callers or humans decide the next step."
+        },
+        {
+          "from": 134,
+          "to": 134,
+          "text": "The raw validation error message, kept for debugging."
+        },
+        {
+          "from": 135,
+          "to": 135,
+          "text": "The failed extraction, preserved for review."
+        },
+        {
+          "from": 136,
+          "to": 136,
+          "text": "An interpretation hint for downstream consumers of the result."
+        }
+      ]
+    },
+    {
+      "hash": "3c9baadccd51",
+      "first_line": "# ===== USAGE =====",
+      "summary": "Two contrasting documents: A says employment history is not applicable, B lists jobs with partial dates. Exam takeaway: do not retry for absent data; do retry with guidance when data exists but was extracted incompletely.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Runs the demo only when the file is executed directly."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "Document A: a visa class with no employment requirement."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Says the section is not required, though not in any exact phrase the classifier checks."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "An instruction telling applicants to skip the section."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The section header, marked as not applicable."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Likely succeeds with applicable set to false, so no retry is needed at all."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Prints a label for the Document A output."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Prints the status of the extraction."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "is_retryable exists only on failure results, so a successful extraction prints N/A here."
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "text": "Document B: a skilled worker application with real employment data."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Section header introducing the employment history."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "A complete current role whose end date is expressed as Currently employed."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "A past role with only year-level dates, a partial-information case."
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "text": "The earliest role, with a start date but no end date."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Runs extraction on the incomplete document."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Prints a label for the Document B output."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Prints the status of the extraction."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Only successful results carry attempts and data."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Shows how many attempts the extraction needed."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Counts extracted positions; three are expected from Document B."
+        }
+      ]
+    },
+    {
+      "hash": "42e8b547db25",
+      "first_line": "from pydantic import BaseModel, Field",
+      "summary": "Legacy schemas with no IDs or page references, so a recommendation cannot be linked back to the finding it addresses.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Pydantic building blocks for the models below."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Optional is imported for nullable fields, though unused here."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "uuid4 is used later to generate unique IDs."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Before: a finding with no ID and no source location."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The docstring states the flaw: cross-references are lost."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Only the finding text is captured."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Free-text severity that nothing validates against an allowed set."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Before: a recommendation with no field linking it to findings."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The docstring states the flaw: no link back to findings."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Only the recommendation text is captured."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The person or team responsible for the recommendation."
+        }
+      ]
+    },
+    {
+      "hash": "e33fad89d07a",
+      "first_line": "# ===== AFTER: With Structured Provenance =====",
+      "summary": "Provenance-aware schemas: each finding and recommendation gets a unique ID, a page range and a source section, and recommendations carry related_finding_ids. Exam takeaway: explicit IDs and source locations make cross-references verifiable.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Finding model that now carries provenance fields."
+        },
+        {
+          "from": 3,
+          "to": 5,
+          "text": "A short unique ID, generated only when the extraction omits one; a model-supplied ID is used otherwise."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The finding text itself, as described in the report."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Severity as free text; an enum would be stricter."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The affected area, useful for grouping related findings."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "The page range where the finding appears, for traceability."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "The section title, giving a second way to locate the source."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Recommendation model that now carries provenance fields."
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "text": "Recommendation ID, generated when the extraction does not supply one."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "The recommendation text itself, as written in the report."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "The person or team responsible for acting on it."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "The explicit cross-reference: IDs of the findings addressed, defaulting to an empty list."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "The page range where the recommendation appears."
+        }
+      ]
+    },
+    {
+      "hash": "08dc6a624941",
+      "first_line": "class AuditReport(BaseModel):",
+      "summary": "Report model with a referential-integrity check: every related_finding_id must match an extracted finding. Exam takeaway: validate cross-references in code, because the model can hallucinate IDs.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Container model for the whole audit report."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Docstring: a structured report that keeps provenance."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Every extracted finding, validated as Finding models."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Every extracted recommendation, validated as Recommendation models."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A programmatic check that the cross-references actually resolve."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Docstring: checks that every recommendation link is valid."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "A set of valid IDs makes each membership check fast."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Collects every problem rather than failing on the first."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Checks each extracted recommendation in turn for broken links."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Checks each finding ID that the recommendation references."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "A dangling reference: the ID matches no extracted finding."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Records a precise error naming both the recommendation and the missing finding."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "An empty list means every link resolves."
+        }
+      ]
+    },
+    {
+      "hash": "79da0d39f011",
+      "first_line": "# ===== MULTI-PASS EXTRACTION WITH PROVENANCE =====",
+      "summary": "Multi-pass extraction: findings first, then recommendations with the findings passed as context so links can reference real IDs, then a provenance check. Exam takeaway: order the passes so later ones can reference earlier outputs.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Orchestrates the extraction passes over one document."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Docstring: extracts audit findings with the ability to cross-reference them."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Pass 1 extracts findings along with their IDs."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "Pass 2 extracts controls, but its result is never used in the final report."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Pass 3 extracts recommendations from the document."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Supplying the findings lets the model link to real IDs instead of inventing them."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "The page label for this pass."
+        },
+        {
+          "from": 29,
+          "to": 31,
+          "text": "Assembles the report, which Pydantic validates on construction."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Runs the referential-integrity check across the passes."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Builds the result envelope returned to the caller."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "partial flags broken links instead of hiding them behind success."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "The report data, serialized with model_dump() (Pydantic v2)."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Lists any dangling references so a reviewer can fix them."
+        }
+      ]
+    },
+    {
+      "hash": "2f67b102a80d",
+      "first_line": "def extract_findings_pass(document: str, page_range: str) -> list[Finding]:",
+      "summary": "Pass 1 extracts findings with IDs, severity, area and source location through a tool schema. Exam takeaway: making provenance fields required forces the model to say where each finding came from.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The findings pass, run over one page range of the document."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Docstring: extracts findings from the executive summary."
+        },
+        {
+          "from": 4,
+          "to": 6,
+          "text": "API call with a generous output budget for many findings."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "The tool description signals that IDs exist for later cross-reference."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "findings is an array of objects."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Each array item is an object with these properties."
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "text": "A model-generated ID; generating IDs in code would avoid collisions and malformed values."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "The finding text, describing what the auditors identified."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "Severity constrained by an enum, unlike the free-text legacy field."
+        },
+        {
+          "from": 30,
+          "to": 32,
+          "text": "The affected system or process, used to group findings."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "The page range, recorded for provenance."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "The source section, recorded for provenance."
+        },
+        {
+          "from": 37,
+          "to": 39,
+          "text": "Every provenance field is required, so no finding can omit its source."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "The top level requires the findings array."
+        },
+        {
+          "from": 47,
+          "to": 49,
+          "text": "The user message with the extraction instructions."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Asks the model to generate an ID for each finding."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Shows the expected ID format with a concrete example."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Labels the page range inside the prompt."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Truncates by characters, not pages, so the page label is only approximate."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Reads the findings array from the tool_use input."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Validates each finding through the Pydantic model."
+        }
+      ]
+    },
+    {
+      "hash": "3198e8427e5b",
+      "first_line": "def extract_recommendations_pass(",
+      "summary": "Pass 3 extracts recommendations and supplies the known finding IDs in the prompt, so links reference real findings. Exam takeaway: give later passes the earlier outputs they must reference, then verify the links in code.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 5,
+          "text": "The signature takes the prior findings as context for linking."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Docstring: extracts recommendations and links them to findings."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "Builds a compact ID-to-description lookup for the prompt."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "API call for the recommendations pass."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "The tool definition for extracting recommendations with links."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "recommendations is an array of objects."
+        },
+        {
+          "from": 28,
+          "to": 29,
+          "text": "Each array item is an object with these properties."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "The recommendation's own ID, so other records can reference it."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "The recommendation text, as written in the report."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "The person or team responsible for it."
+        },
+        {
+          "from": 33,
+          "to": 36,
+          "text": "An array of finding IDs: the cross-reference field."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "The page range, recorded for provenance."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "Every field is required, though related_finding_ids may still be empty."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "The top level requires the recommendations array."
+        },
+        {
+          "from": 50,
+          "to": 52,
+          "text": "The user message with the extraction instructions."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Introduces the rules applied to each recommendation."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Generate an ID for every recommendation."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Match each recommendation against the known findings."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Record every match in the related_finding_ids array field."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "An empty list instead of an invented link when nothing matches."
+        },
+        {
+          "from": 60,
+          "to": 61,
+          "text": "Injects the known findings so links use real IDs."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Labels the page range inside the prompt."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Takes the second half by characters, only an approximation of pages 31 to 50."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Reads the recommendations array from the tool_use input."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Validates each recommendation through the Pydantic model."
+        }
+      ]
+    },
+    {
+      "hash": "119793945313",
+      "first_line": "# ===== USAGE & OUTPUT =====",
+      "summary": "Example of legacy output: a finding and a recommendation with nothing linking them.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Legacy output without provenance, despite the check-mark label."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "A finding with no ID or page reference."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "A recommendation with no link to any finding."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The gap: there is no traceable link between recommendation and finding."
+        }
+      ]
+    },
+    {
+      "hash": "7933331eeff9",
+      "first_line": "  [",
+      "summary": "Example of provenance-aware output, first the findings: each finding carries its own ID, which recommendations can point to.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "A unique finding ID that other records can reference."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The description of what the finding is about."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The system area the finding affects."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The pages where the finding appears."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The section where the finding appears."
+        }
+      ]
+    },
+    {
+      "hash": "46d05979f8a1",
+      "first_line": "  [",
+      "summary": "The recommendations of the same output: related_finding_ids points at the finding each one addresses, so the link is explicit and checkable.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The recommendation's own unique ID for later references."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The recommendation text, describing the action to take."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The owner responsible for implementing it."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The explicit link to finding a7f2b4e1, verifiable by validate_provenance."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The pages where the recommendation appears."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The result: every recommendation is traceable to its finding."
+        }
+      ]
+    }
+  ]
+}

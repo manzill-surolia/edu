@@ -1,0 +1,708 @@
+{
+  "serial": "Skill 3.2",
+  "title": "Azure Application Gateway",
+  "domain": 3,
+  "modules": [
+    "load-balancing-https-traffic-azure"
+  ],
+  "objectives": [
+    "3.2.s1",
+    "3.2.s2",
+    "3.2.s3",
+    "3.2.s4",
+    "3.2.s5",
+    "3.2.s6",
+    "3.2.s7",
+    "3.2.s8",
+    "3.2.s9",
+    "3.2.s10"
+  ],
+  "intro": "Application Gateway is Azure's regional layer 7 load balancer: it reads HTTP requests, so it can route on host names and URL paths, terminate or re-encrypt TLS, keep users on one server and rewrite headers and URLs. This page covers the v2 SKU and how it scales, the subnet it needs, and every object you build inside it: backend pools, health probes, backend settings, listeners, routing rules, certificates from Key Vault, TLS policy and rewrite rule sets.",
+  "flow": {
+    "title": "From an empty subnet to a routed HTTPS site",
+    "problem": "A shop puts its web VMs and an App Service API behind one gateway built with defaults. The gateway shares a crowded subnet and can't scale, the certificate is a PFX someone uploads by hand each year, the API returns 404 because it receives the wrong host name, and old catalogue links break after a redesign.",
+    "solution": "Give the gateway its own /24 and an autoscale range, load the certificate from Key Vault through a managed identity with a modern TLS policy, then build pools, probes and backend settings, a rewrite set, and a multi-site listener with path-based rules.",
+    "lanes": [
+      {
+        "label": "Plan",
+        "steps": [
+          "Give it a dedicated /24 subnet",
+          "Set autoscale minimum and maximum"
+        ]
+      },
+      {
+        "label": "Secure",
+        "steps": [
+          "Load the cert from Key Vault",
+          "Pick a modern TLS policy"
+        ]
+      },
+      {
+        "label": "Route",
+        "steps": [
+          "Add pools, probes and backend settings",
+          "Build a rewrite rule set",
+          "Add listeners and path-based rules"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "h": "When Application Gateway is the answer"
+    },
+    {
+      "p": [
+        "Choose Application Gateway when the traffic is HTTP(S), stays in one region, and the requirement mentions URLs, host names, cookies, TLS or web attacks. For TCP/UDP pick Load Balancer; for users spread over the world, edge caching or failover between regions pick Front Door.",
+        "It is a full reverse proxy: the client's TCP and TLS session ends at the gateway, and the gateway opens a new connection to the backend. That is what makes routing, rewriting and inspection possible, and why the backend sees the gateway's address unless you read X-Forwarded-For."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Requirement in the question",
+          "Feature to use"
+        ],
+        [
+          "Send /images/* and /api/* to different servers",
+          "Path-based routing rule with a URL path map"
+        ],
+        [
+          "Host several sites on one IP address and port",
+          "Multi-site listeners (host names, wildcards allowed)"
+        ],
+        [
+          "Offload TLS from the web servers",
+          "HTTPS listener with a certificate; HTTP backend settings"
+        ],
+        [
+          "Traffic must stay encrypted all the way",
+          "End-to-end TLS: HTTPS listener plus HTTPS backend settings"
+        ],
+        [
+          "Keep a user on the same server",
+          "Cookie-based affinity in backend settings"
+        ],
+        [
+          "Add security headers or fix URLs without code changes",
+          "Rewrite rule set"
+        ],
+        [
+          "Block SQL injection and cross-site scripting",
+          "WAF_v2 SKU with a WAF policy (Skill 5.3)"
+        ],
+        [
+          "Redirect HTTP to HTTPS",
+          "Redirect configuration from the port 80 listener to the 443 listener"
+        ]
+      ]
+    },
+    {
+      "h": "The v2 SKU, scaling and the subnet"
+    },
+    {
+      "p": [
+        "New gateways are Standard_v2 or WAF_v2; v1 is retiring. v2 adds autoscaling, zone redundancy, a static public IP, Key Vault certificates, header and URL rewrites, and faster updates.",
+        "Autoscaling takes a minimum of 0 to 100 instances and an optional maximum up to 125 (10 if you leave it out). The minimum is capacity you keep warm and pay for; a new instance takes a few minutes to arrive, so set the minimum to cover sudden peaks. Manual mode fixes the count between 1 and 125 and drops traffic it can't handle.",
+        "The gateway needs a subnet of its own. Only application gateways may share it, each instance takes one private IP, and a private frontend IP takes another, so Microsoft recommends a /24. The subnet's NSG must allow inbound TCP 65200–65535 from the GatewayManager service tag and traffic from AzureLoadBalancer."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Scaling mode",
+          "You set",
+          "Choose it when"
+        ],
+        [
+          "Autoscale",
+          "Minimum (0–100) and maximum (up to 125) instances",
+          "Traffic varies; you want to pay for what you use with a floor for spikes"
+        ],
+        [
+          "Manual",
+          "A fixed instance count (1–125)",
+          "Load is flat and well known, or a budget needs a fixed bill"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "# Dedicated subnet: only application gateways may live here",
+        "az network vnet subnet create -g rg-web --vnet-name vnet-web \\",
+        "  -n snet-agw --address-prefixes 10.30.0.0/24",
+        "az network public-ip create -g rg-web -n pip-agw \\",
+        "  --sku Standard --zone 1 2 3",
+        "# v2 gateway across three zones, autoscaling from 2 to 10",
+        "az network application-gateway create -g rg-web -n agw-shop \\",
+        "  --sku Standard_v2 --min-capacity 2 --max-capacity 10 \\",
+        "  --zones 1 2 3 --vnet-name vnet-web --subnet snet-agw \\",
+        "  --public-ip-address pip-agw --priority 1000 \\",
+        "  --servers 10.30.1.4 10.30.1.5"
+      ],
+      "lang": "bash",
+      "file": "agw-create.sh",
+      "summary": "Creates the gateway's dedicated subnet, a zone-redundant public IP and a Standard_v2 gateway that autoscales between 2 and 10 instances.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Step 1: a /24 just for the gateway. It holds one IP per instance, so 125 instances still fit, and nothing else may be deployed in it."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "v2 needs a Standard static public IP. Zones 1 2 3 makes the frontend zone-redundant like the gateway."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "Step 2: setting a minimum and maximum turns on autoscaling. Two instances stay warm; the gateway grows to ten under load."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Instances are spread over three zones. v2 requires a priority on every routing rule, including the default one created here."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "A starter backend pool with two web VMs; the routing objects are added in the samples below."
+        }
+      ]
+    },
+    {
+      "h": "TLS termination, Key Vault and TLS policy"
+    },
+    {
+      "p": [
+        "TLS termination: the HTTPS listener holds the certificate and decrypts, then the gateway talks plain HTTP to the backend. It saves CPU on the servers and lets the gateway (and WAF) see the request.",
+        "End-to-end TLS: the gateway decrypts, inspects, then re-encrypts with HTTPS backend settings. On v2 a backend certificate from a well-known public CA is trusted automatically; for a private CA you upload its root certificate as a trusted root. The name in the backend's certificate must match the host name the gateway sends.",
+        "Key Vault integration (v2 only) stores the listener certificate in a vault. The gateway reads it with a user-assigned managed identity (one per gateway) that has the Key Vault Secrets User role or a Get secret access policy. Reference the secret ID without a version: instances check the vault every four hours and pick up a renewed certificate on their own. If the gateway loses access, it disables the listener.",
+        "If the vault's firewall is on, allow trusted Microsoft services or use a private endpoint with the privatelink.vaultcore.azure.net zone linked to the gateway's VNet. Only software-protected PFX certificates are supported, not HSM-protected keys."
+      ]
+    },
+    {
+      "table": [
+        [
+          "TLS policy",
+          "Minimum version",
+          "Notes"
+        ],
+        [
+          "AppGwSslPolicy20220101",
+          "TLS 1.2 (1.3 allowed)",
+          "Default for gateways created with API 2023-02-01 or later"
+        ],
+        [
+          "AppGwSslPolicy20220101S",
+          "TLS 1.2 (1.3 allowed)",
+          "Stricter: drops the CBC cipher suites"
+        ],
+        [
+          "CustomV2",
+          "You choose (1.2 or 1.3)",
+          "Pick your own cipher list and order, with TLS 1.3 support"
+        ],
+        [
+          "AppGwSslPolicy20150501 and 20170401",
+          "TLS 1.0 / 1.1",
+          "Legacy; clients must use TLS 1.2 or later since 31 August 2025"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "$gw = Get-AzApplicationGateway -Name agw-shop -ResourceGroupName rg-web",
+        "$id = Get-AzUserAssignedIdentity -Name id-agw -ResourceGroupName rg-web",
+        "$kv = Get-AzKeyVault -VaultName kv-shop",
+        "New-AzRoleAssignment -ObjectId $id.PrincipalId `",
+        "  -RoleDefinitionName 'Key Vault Secrets User' -Scope $kv.ResourceId",
+        "Set-AzApplicationGatewayIdentity -ApplicationGateway $gw `",
+        "  -UserAssignedIdentityId $id.Id",
+        "# Versionless secret ID, so renewed certificates are picked up",
+        "$secret = Get-AzKeyVaultSecret -VaultName kv-shop -Name shop-tls",
+        "$sid = $secret.Id.Replace($secret.Version, '')",
+        "Add-AzApplicationGatewaySslCertificate -ApplicationGateway $gw `",
+        "  -Name cert-shop -KeyVaultSecretId $sid",
+        "# TLS 1.2 minimum, 1.3 allowed, no CBC cipher suites",
+        "Set-AzApplicationGatewaySslPolicy -ApplicationGateway $gw `",
+        "  -PolicyType Predefined -PolicyName AppGwSslPolicy20220101S",
+        "Set-AzApplicationGateway -ApplicationGateway $gw"
+      ],
+      "lang": "powershell",
+      "file": "agw-tls.ps1",
+      "summary": "Gives the gateway a managed identity with read access to Key Vault, loads the listener certificate from the vault and sets a strict TLS policy.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 3,
+          "text": "Load the gateway, an existing user-assigned identity and the vault into variables. Changes stay local until Set-AzApplicationGateway."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "The vault uses Azure RBAC, so the identity gets Key Vault Secrets User: enough to read the certificate's secret and nothing more."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Attach the user-assigned identity. Application Gateway can't use a system-assigned identity for Key Vault."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Strip the version from the secret ID. A versionless reference lets the gateway pick up each renewal in its four-hourly check."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Step 3: the certificate object cert-shop now points at the vault, ready for an HTTPS listener to use."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Step 4: the 2022 strict predefined policy sets TLS 1.2 as the floor and allows TLS 1.3."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "One call pushes the identity, certificate and policy to the gateway."
+        }
+      ]
+    },
+    {
+      "h": "Backend pools and health probes"
+    },
+    {
+      "p": [
+        "A backend pool lists the targets: NICs, scale sets, private or public IP addresses, FQDNs, and multi-tenant services such as App Service. Targets can be outside the VNet (in a peered VNet, on-premises, or on the internet) as long as the gateway can route to them.",
+        "Every backend settings object gets a default probe: GET / every 30 seconds, 30-second timeout, unhealthy after 3 failures, healthy on status 200–399. It sends the host name from the backend settings, or 127.0.0.1 if there isn't one.",
+        "A custom probe sets its own protocol, host, path, interval, timeout and threshold, plus match conditions: the status code ranges that count as healthy and a string the response body must contain. Use it when / doesn't prove the app works, or when the backend needs a specific host name."
+      ]
+    },
+    {
+      "h": "Backend settings"
+    },
+    {
+      "p": [
+        "Backend settings (called HTTP settings in older tools) say how the gateway talks to a pool: protocol and port, request timeout (20 seconds by default), which probe to use, and the host name to send.",
+        "Cookie-based affinity adds an ApplicationGatewayAffinity cookie so a user's later requests go to the same server. Connection draining (1–3,600 seconds) lets in-flight requests finish when a server leaves the pool or is marked unhealthy.",
+        "Host name override matters for multi-tenant backends such as App Service, which pick the app by Host header. Either pick the host name from the backend target (the app's azurewebsites.net name) or set a specific name. Without it, the backend receives the gateway's host and returns 404 or a certificate mismatch."
+      ]
+    },
+    {
+      "code": [
+        "# Two pools: web VMs by IP, the API on App Service by FQDN",
+        "az network application-gateway address-pool create -g rg-web \\",
+        "  --gateway-name agw-shop -n pool-web --servers 10.30.1.4 10.30.1.5",
+        "az network application-gateway address-pool create -g rg-web \\",
+        "  --gateway-name agw-shop -n pool-api \\",
+        "  --servers app-shop-api.azurewebsites.net",
+        "# Custom probe: healthy only on 200-399 and a body containing OK",
+        "az network application-gateway probe create -g rg-web \\",
+        "  --gateway-name agw-shop -n hp-api --protocol Https --path /health \\",
+        "  --host-name-from-http-settings true --interval 30 --timeout 30 \\",
+        "  --threshold 3 --match-status-codes 200-399 --match-body OK",
+        "# Web tier: HTTPS to the VMs, sticky sessions, 60 s draining",
+        "az network application-gateway http-settings create -g rg-web \\",
+        "  --gateway-name agw-shop -n set-web --port 443 --protocol Https \\",
+        "  --host-name www.contoso.com --cookie-based-affinity Enabled \\",
+        "  --connection-draining-timeout 60 --timeout 30",
+        "# API tier: send the App Service its own host name",
+        "az network application-gateway http-settings create -g rg-web \\",
+        "  --gateway-name agw-shop -n set-api --port 443 --protocol Https \\",
+        "  --host-name-from-backend-pool true --probe hp-api"
+      ],
+      "lang": "bash",
+      "file": "agw-backends.sh",
+      "summary": "Adds a VM pool and an App Service pool, a custom probe with match conditions, and two HTTPS backend settings for end-to-end TLS.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 6,
+          "text": "Step 5: one pool of VM IPs and one pool holding the App Service FQDN. Pools only list targets; settings decide how to reach them."
+        },
+        {
+          "from": 8,
+          "to": 10,
+          "text": "A custom HTTPS probe on /health that takes its host name from the backend settings it is attached to, so App Service accepts it."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Match conditions: a status of 200–399 is not enough on its own; the body must also contain OK."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "HTTPS on 443 to the VMs means end-to-end TLS. Their certificate comes from a public CA, so v2 trusts it with no upload."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The gateway sends www.contoso.com, matching the VMs' certificate. Cookie affinity keeps each shopper on one VM."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Draining gives in-flight requests 60 seconds when a VM is removed; requests time out after 30 seconds instead of 20."
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "text": "For App Service, pick the host name from the backend target, so the app receives its own azurewebsites.net name. The custom probe is attached here."
+        }
+      ]
+    },
+    {
+      "h": "Listeners and routing rules"
+    },
+    {
+      "p": [
+        "A listener is a frontend IP, port and protocol (plus a certificate for HTTPS). A basic listener accepts any host name. A multi-site listener accepts only the host names you list, up to five, with * and ? wildcards, so many sites can share one IP and port 443 using SNI.",
+        "A routing rule ties one listener to its targets. A basic rule sends everything to one pool with one backend settings object. A path-based rule uses a URL path map: each path pattern (such as /api/*) gets its own pool and settings, and a default pair catches the rest. A rule can redirect instead of forwarding, for example port 80 to the 443 listener.",
+        "On v2 every rule has a priority from 1 to 20,000, and lower numbers are evaluated first. Give multi-site rules lower numbers than a basic rule on the same port, or the basic listener catches everything."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Choice",
+          "Option",
+          "Matches on"
+        ],
+        [
+          "Listener",
+          "Basic",
+          "Any request on the frontend IP and port"
+        ],
+        [
+          "Listener",
+          "Multi-site",
+          "Listed host names (up to 5, wildcards allowed) on that IP and port"
+        ],
+        [
+          "Rule",
+          "Basic",
+          "Everything from the listener, to one pool and one settings object"
+        ],
+        [
+          "Rule",
+          "Path-based",
+          "URL path patterns in a path map, each to its own pool, with a default"
+        ]
+      ]
+    },
+    {
+      "h": "Rewrite rule sets"
+    },
+    {
+      "p": [
+        "A rewrite rule set (v2 only) changes requests and responses as they pass: add, change or remove request and response headers, and rewrite the URL path and query string before the request reaches the backend.",
+        "Each rewrite rule has a sequence number, optional conditions and actions. Conditions test server variables (var_uri_path, var_client_ip), request headers (http_req_name) or response headers (http_resp_name) against a pattern, and capture groups can be reused in the action as {var_uri_path_1}.",
+        "Common uses: add Strict-Transport-Security, remove Server or X-Powered-By, fix the Location header when an App Service redirects to its own name, and map old URLs to new paths. Setting a header to an empty value deletes it. A URL rewrite changes the path silently; the browser never sees it, unlike a redirect.",
+        "Attach the set to a basic rule, or to the path rules of a path map."
+      ]
+    },
+    {
+      "code": [
+        "# Rewrite set: HSTS header, hide Server, map old catalogue URLs",
+        "az network application-gateway rewrite-rule set create -g rg-web \\",
+        "  --gateway-name agw-shop -n rw-shop",
+        "az network application-gateway rewrite-rule create -g rg-web \\",
+        "  --gateway-name agw-shop --rule-set-name rw-shop -n hsts \\",
+        "  --sequence 100 \\",
+        "  --response-headers Strict-Transport-Security=\"max-age=31536000\"",
+        "az network application-gateway rewrite-rule create -g rg-web \\",
+        "  --gateway-name agw-shop --rule-set-name rw-shop -n no-server \\",
+        "  --sequence 110 --response-headers Server=\"\"",
+        "az network application-gateway rewrite-rule create -g rg-web \\",
+        "  --gateway-name agw-shop --rule-set-name rw-shop -n old-cat \\",
+        "  --sequence 120 --modified-path \"/products/{var_uri_path_1}\"",
+        "az network application-gateway rewrite-rule condition create \\",
+        "  -g rg-web --gateway-name agw-shop --rule-set-name rw-shop \\",
+        "  --rule-name old-cat --variable var_uri_path \\",
+        "  --pattern \"^/catalog/(.*)\" --ignore-case true",
+        "# Multi-site HTTPS listener: two host names, one IP and port",
+        "az network application-gateway frontend-port create -g rg-web \\",
+        "  --gateway-name agw-shop -n port-443 --port 443",
+        "az network application-gateway http-listener create -g rg-web \\",
+        "  --gateway-name agw-shop -n lis-shop --frontend-port port-443 \\",
+        "  --ssl-cert cert-shop --host-names www.contoso.com shop.contoso.com",
+        "# Path map: /api/* to App Service, everything else to the VMs",
+        "az network application-gateway url-path-map create -g rg-web \\",
+        "  --gateway-name agw-shop -n map-shop --rule-name api \\",
+        "  --paths \"/api/*\" --address-pool pool-api --http-settings set-api \\",
+        "  --default-address-pool pool-web --default-http-settings set-web \\",
+        "  --rewrite-rule-set rw-shop --default-rewrite-rule-set rw-shop",
+        "az network application-gateway rule create -g rg-web \\",
+        "  --gateway-name agw-shop -n rule-shop --priority 100 \\",
+        "  --rule-type PathBasedRouting --http-listener lis-shop \\",
+        "  --url-path-map map-shop"
+      ],
+      "lang": "bash",
+      "file": "agw-routing.sh",
+      "summary": "Builds a rewrite rule set, a multi-site HTTPS listener using the Key Vault certificate, and a path-based rule that splits the API from the web tier.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Step 6: an empty rewrite rule set; the rules below fill it and the path map attaches it."
+        },
+        {
+          "from": 4,
+          "to": 7,
+          "text": "Rule 100 adds Strict-Transport-Security to every response, so browsers use HTTPS for a year."
+        },
+        {
+          "from": 8,
+          "to": 10,
+          "text": "Rule 110 sets the Server header to an empty value, which removes it from responses."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "Rule 120 rewrites the path to /products/ plus whatever the condition captured."
+        },
+        {
+          "from": 14,
+          "to": 17,
+          "text": "The condition: the path must start with /catalog/; (.*) captures the rest as var_uri_path_1. Without a match, the rule does nothing."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "A frontend port object for 443; listeners reference ports by name."
+        },
+        {
+          "from": 21,
+          "to": 23,
+          "text": "Step 7: a multi-site HTTPS listener for two host names, using cert-shop from Key Vault. Other host names on 443 won't match it."
+        },
+        {
+          "from": 25,
+          "to": 28,
+          "text": "The path map sends /api/* to the App Service pool with set-api, and everything else to the VMs with set-web."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "The rewrite set applies to both the /api/* path rule and the default path."
+        },
+        {
+          "from": 30,
+          "to": 33,
+          "text": "A path-based rule joins the listener to the path map. Priority 100 is evaluated before the default rule at 1000."
+        }
+      ]
+    },
+    {
+      "h": "Exam traps"
+    },
+    {
+      "p": [
+        "Routing by URL path or host name is Application Gateway (regional) or Front Door (global), never Load Balancer.",
+        "Key Vault certificates need a user-assigned identity and a versionless secret ID; a system-assigned identity is not supported for this.",
+        "App Service backends need the host name override (pick from backend target); a 404 or certificate-name error from the backend usually means it was left off.",
+        "Autoscale minimum is reserved capacity, not a cost-free floor: 0 is cheapest but leaves the first minutes of a spike to a gateway that is still scaling.",
+        "A redirect tells the browser to go elsewhere; a rewrite changes the request on its way to the backend without the browser knowing."
+      ]
+    },
+    {
+      "mcq": {
+        "title": "Scaling for a sharp morning peak",
+        "setup": [
+          "A Standard_v2 gateway carries 2 instances' worth of traffic most of the day.",
+          "At 08:00 traffic jumps within a minute to about 4 instances' worth and can reach 25 on sale days. Cost should stay as low as possible."
+        ],
+        "stem": "How should you configure the gateway's capacity?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Manual scaling with a fixed count of 25 instances",
+            "why": "It handles every peak but pays for 25 instances around the clock."
+          },
+          {
+            "letter": "B",
+            "text": "Autoscaling with a minimum of 0 and a maximum of 125",
+            "why": "New instances take minutes to arrive, so the 08:00 jump would hit a gateway still scaling."
+          },
+          {
+            "letter": "C",
+            "text": "Autoscaling with a minimum of 4 and a maximum of 25",
+            "why": "Four warm instances absorb the sudden jump, and autoscaling adds more only on sale days."
+          },
+          {
+            "letter": "D",
+            "text": "A v1 Large gateway with a fixed count of 4 instances",
+            "why": "v1 is retiring and can't autoscale, so it can't reach sale-day load."
+          }
+        ],
+        "answers": [
+          "C"
+        ],
+        "why": [
+          "Autoscale minimum = load that arrives faster than scale-out; maximum = the ceiling you are willing to pay for."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "A probe that misses a broken app",
+        "setup": [
+          "Web servers behind Application Gateway return 200 on / even when their database is down. Their /health page returns 200 with the text DEGRADED or HEALTHY.",
+          "The gateway still sends users to servers whose database is down."
+        ],
+        "stem": "What should you configure so that those servers leave the pool?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A custom probe on /health that requires HEALTHY in the response body",
+            "why": "A body match condition fails the probe when the page says DEGRADED, even though the status is 200."
+          },
+          {
+            "letter": "B",
+            "text": "The default probe with an unhealthy threshold lowered from 3 to 1",
+            "why": "The default probe still checks / and still gets 200, so faster detection changes nothing."
+          },
+          {
+            "letter": "C",
+            "text": "Connection draining of 300 seconds in the backend settings object",
+            "why": "Draining only helps once a server is already leaving; it doesn't detect the failure."
+          },
+          {
+            "letter": "D",
+            "text": "An Azure Load Balancer HTTP probe pointed at the /health page instead",
+            "why": "Load Balancer probes accept any 200 and can't check the body; they also don't steer Application Gateway."
+          }
+        ],
+        "answers": [
+          "A"
+        ],
+        "why": [
+          "Custom probe match conditions: status code ranges plus a required string in the body."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Two sites on one gateway IP",
+        "setup": [
+          "One Application Gateway v2 has a single public IP. www.contoso.com must go to a VM pool and api.contoso.com to an App Service, both over HTTPS on port 443, each with its own certificate."
+        ],
+        "stem": "What should you configure on the gateway?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Two basic listeners on port 443, one for each of the two sites",
+            "why": "A basic listener accepts every host on the IP and port, so two of them on 443 can't tell the sites apart."
+          },
+          {
+            "letter": "B",
+            "text": "One basic listener and a path rule for /www/* and /api/* paths",
+            "why": "Path rules split by URL path, not host name, and one listener can present only one certificate."
+          },
+          {
+            "letter": "C",
+            "text": "A second Application Gateway so that each site gets its own IP",
+            "why": "It works but doubles cost and management; multi-site listeners do the job on one gateway."
+          },
+          {
+            "letter": "D",
+            "text": "Two multi-site listeners on 443, each with its own host and cert",
+            "why": "Multi-site listeners match on host name via SNI, so both sites share the IP and port with separate certificates."
+          }
+        ],
+        "answers": [
+          "D"
+        ],
+        "why": [
+          "Different host names on one IP and port: multi-site listeners. Different paths under one host: a path-based rule."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "App Service backend returns 404",
+        "setup": [
+          "Application Gateway forwards shop.contoso.com to app-shop.azurewebsites.net over HTTPS. The App Service has no custom domain configured.",
+          "The backend health shows the App Service as unhealthy, and requests through the gateway return 404."
+        ],
+        "stem": "What should you change to fix the routing?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Upload the App Service certificate as a trusted root in backend settings",
+            "why": "App Service uses a public CA certificate that v2 already trusts; trust isn't the problem."
+          },
+          {
+            "letter": "B",
+            "text": "Turn on host name override from the backend target in backend settings",
+            "why": "App Service picks the app by Host header; sending its azurewebsites.net name fixes both the probe and the 404."
+          },
+          {
+            "letter": "C",
+            "text": "Change the listener protocol to HTTP so that TLS ends before the backend",
+            "why": "The listener faces clients; the backend still receives the wrong host name and still returns 404."
+          },
+          {
+            "letter": "D",
+            "text": "Turn on cookie-based affinity so that each user stays on one instance",
+            "why": "Affinity changes which server a user reaches, not which host name the app receives."
+          }
+        ],
+        "answers": [
+          "B"
+        ],
+        "why": [
+          "Multi-tenant backends (App Service, Functions, API Management) need the host name override, and the probe should take the host from the settings."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Listener certificate from Key Vault",
+        "setup": [
+          "An Application Gateway v2 must use a certificate stored in a key vault that uses the Azure RBAC permission model. Renewed versions must be picked up automatically."
+        ],
+        "stem": "Which two items are required? (Select 2.)",
+        "select": 2,
+        "options": [
+          {
+            "letter": "A",
+            "text": "A system-assigned managed identity turned on for the gateway",
+            "why": "Application Gateway reads Key Vault only through a user-assigned identity."
+          },
+          {
+            "letter": "B",
+            "text": "A user-assigned managed identity attached to the gateway",
+            "why": "The gateway uses this identity (one per gateway) to read the certificate from the vault."
+          },
+          {
+            "letter": "C",
+            "text": "The Key Vault Certificates Officer role for the gateway's identity",
+            "why": "That role manages certificate objects; the gateway reads the certificate's secret, which needs a secrets role."
+          },
+          {
+            "letter": "D",
+            "text": "The Key Vault Secrets User role for that identity on the vault",
+            "why": "Read access to secrets is exactly what the gateway needs to fetch the PFX."
+          },
+          {
+            "letter": "E",
+            "text": "An HSM-protected certificate created with a versioned secret ID",
+            "why": "HSM-protected keys aren't supported, and a versioned ID stops automatic renewal."
+          }
+        ],
+        "answers": [
+          "B",
+          "D"
+        ],
+        "why": [
+          "User-assigned identity + Key Vault Secrets User (or Get secret policy) + versionless secret ID."
+        ]
+      }
+    }
+  ]
+}

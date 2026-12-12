@@ -1,0 +1,1241 @@
+{
+  "slug": "task-2-4",
+  "blocks": [
+    {
+      "hash": "331bb9f98275",
+      "first_line": "# BEFORE: Inconsistent per-developer configuration",
+      "summary": "The starting point: each developer keeps private, undocumented MCP configs. The exam point is that team servers belong in a project .mcp.json committed to the repo, while personal servers go in user scope.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Not a real Claude Code location: user-scope servers live in ~/.claude.json. Either way, personal configs are never shared with the team."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The core problem: without a committed project config, every developer has to rediscover and set up the same tools."
+        }
+      ]
+    },
+    {
+      "hash": "70951a5046de",
+      "first_line": "{",
+      "summary": "A project-scoped MCP configuration committed to version control, with secrets supplied through environment variable expansion. The exam point is that .mcp.json shares servers with the team while ${VAR} keeps credentials out of the repo. Claude Code asks each user to approve project servers before first use.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 1: mcpServers is the required top-level key of the committed .mcp.json, and each entry under it names one server that Claude Code starts."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The server name. Its tools appear in Claude Code with names like mcp__salesforce__<tool>."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Step 5: A stdio server: Claude Code launches it as a local process with npx and talks to it over stdin and stdout."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Arguments for the command, here the server package that npx runs."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "env sets environment variables for the server process only."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Step 2: ${SALESFORCE_API_TOKEN} is filled in from each developer's environment at launch, so no secret is ever committed."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Non-secret settings can be written as literal values that the whole team shares."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "A second server, the custom internal GraphQL one, declared in the same shared file."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Starts the server with Node instead of npx."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "A relative path to a server script in the repo, so everyone who clones the repo can run it."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The environment block for the internal server."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The API key is expanded from the environment. Writing ${VAR:-default} would supply a fallback when the variable is unset."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The endpoint isn't secret, so it is written literally."
+        }
+      ]
+    },
+    {
+      "hash": "f2c8638b8182",
+      "first_line": "{",
+      "summary": "A personal MCP server in user scope: available in all of this user's projects and never shared. The exam point is that experimental or personal servers go in ~/.claude.json and team servers go in the project's .mcp.json.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 4: The top-level mcpServers in ~/.claude.json is user scope. Running claude mcp add --scope user writes entries here."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "A personal server name, visible only to this user on this machine."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Runs a local Node script as a stdio server."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A relative path resolves from the current working directory. A user-scope server used across projects should use an absolute path."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Environment for this server, here just a non-secret port number."
+        }
+      ]
+    },
+    {
+      "hash": "d8c028cf44ce",
+      "first_line": "# Salesforce Integration",
+      "summary": "A committed template that lists the required variables without real values. The exam point is to commit .env.example and never .env, so each developer supplies their own secrets.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Step 3: A placeholder naming the variable .mcp.json expands. Expansion reads the environment Claude Code runs in, so export the real value or load .env into the shell."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "A second placeholder. The comments above say how to get the credential and when it expires."
+        }
+      ]
+    },
+    {
+      "hash": "7bbd40af7de1",
+      "first_line": "{",
+      "summary": "Combining a community MCP server for standard GitHub work with a custom server for proprietary claim logic. The exam point is to use an existing community or vendor server for common integrations, scoped through its own configuration, and build custom servers only for proprietary needs.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The top-level key for project MCP servers."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The server name. Its tools appear as mcp__github__<tool>."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Runs GitHub's official MCP server from its Docker image. Each -e passes that variable from the env block into the container."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The environment for the GitHub server."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The server reads GITHUB_PERSONAL_ACCESS_TOKEN. Its value is expanded from each developer's ${GITHUB_TOKEN}, so no token is committed."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "GITHUB_TOOLSETS limits the server to its issue and pull request tools. A community server is scoped in its configuration, not by wrapping it in a custom one."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "A custom server for proprietary claim validation."
+        },
+        {
+          "from": 12,
+          "to": 13,
+          "text": "Runs the in-repo Node server script."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The environment for the custom server."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The internal API base URL. It isn't secret, so it is written literally."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The API key, expanded from an environment variable with a different name."
+        }
+      ]
+    },
+    {
+      "hash": "3cea4fb2de0e",
+      "first_line": "# Command to list discovered tools",
+      "summary": "How to check which MCP servers loaded and what tools they expose. The exam point is that /mcp is the in-session view of server status and tools. The listing shown is illustrative.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 7: A slash command that shows each MCP server's connection status and tools, and handles authentication for remote servers."
+        }
+      ]
+    },
+    {
+      "hash": "2649a7391ea1",
+      "first_line": "# agents/compliance_agent.py",
+      "summary": "Anti-pattern: a subagent definition with a vague description and no tool scoping, and a coordinator given every discovered tool. The exam point is that too many tools hurts tool selection and exposes privileged tools, so each agent should get only the tools its role needs.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Imports the SDK and creates the client used below."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A plain dict describing an agent. No API reads it, so it scopes nothing."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The agent's name, the only identifying field."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "A vague description gives the coordinator little basis for deciding when to delegate."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "A short role prompt with no process, no criteria and no tool guidance."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The coordinator call. The compliance_agent dict above is never used."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "Model, output budget and a minimal coordinator system prompt with no delegation guidance."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "A single vague request, with no document attached and no review criteria."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Offers every discovered tool, privileged GraphQL and personal servers included. Tool selection gets worse and nothing prevents misuse."
+        }
+      ]
+    },
+    {
+      "hash": "a9ffe35d160c",
+      "first_line": "# agents/compliance_agent.py",
+      "summary": "Improved design: tool descriptions spell out purpose, inputs, outputs, when to use the tool, boundaries and an example, and each subagent gets its own tool list. The exam point is that descriptions drive tool choice, and scoping means a role gets only the tools it needs.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Imports the SDK. As in the BEFORE code, creating the client is left out."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Tool definitions in Claude's flat format: name, description and input_schema."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "A clear verb-noun name signals a single read operation."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "A multi-line description. Detailed descriptions are the strongest lever for correct tool selection."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The first line says what the tool does in one sentence."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "PURPOSE says why to call the tool, which helps Claude choose it over similar tools."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Describes the ID exactly as the schema pattern below requires: 18 characters starting with 001."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Lists the output fields so Claude knows what it can rely on downstream."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "WHEN TO USE sets the order: verify the customer before any order or claim action."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "BOUNDARIES says what the tool can't do, which prevents misuse and false expectations."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Read-only, so Claude won't try to update records with it."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Payment data is excluded, so Claude won't look for it here."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Health information is excluded too, which signals the compliance limits."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "An example shows the exact call and response shapes, which reduces argument errors."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "A sample call with a realistic ID."
+        },
+        {
+          "from": 26,
+          "to": 30,
+          "text": "Sample output. An empty compliance_flags list means no flags were raised."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "input_schema is the JSON Schema for the tool's arguments."
+        },
+        {
+          "from": 34,
+          "to": 35,
+          "text": "The arguments are an object with named properties."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Requires an 18-character Salesforce Account ID starting with 001, matching the description and examples above."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "customer_id is required, so Claude can't call the tool without an ID."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "A second tool, for sanctions and regulatory screening."
+        },
+        {
+          "from": 43,
+          "to": 44,
+          "text": "The description opens with what is queried: OFAC and sanctions lists."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "PURPOSE: screen the customer before any claim is processed."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Takes a name or an ID, but this tool has no input_schema, which every custom tool on the Claude API requires."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Enumerated statuses tell Claude exactly which outcomes to branch on."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "WHEN TO USE gives concrete triggers: new customers and refunds over $5000."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "BOUNDARIES for the screening tool, stating its limits as explicitly as the first tool's."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "A read-only external lookup with no side effects."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "The caching note warns that results can be up to a day old."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "An escalation rule inside a description is only guidance. Critical rules are better enforced in code, for example with a hook."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "The example section for this tool."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "A sample call that passes the ID as a keyword argument."
+        },
+        {
+          "from": 61,
+          "to": 64,
+          "text": "A sample clear result with a low risk level and a reason."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "The GraphQL tools are defined separately so they can be kept away from production agents."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "A schema introspection tool, the privileged one."
+        },
+        {
+          "from": 73,
+          "to": 74,
+          "text": "The description admits it exposes internal architecture details."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "PURPOSE limits it to architects exploring the schema."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "BOUNDARIES matter most here, because this tool exposes sensitive internals."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Keep it in personal ~/.claude.json, out of the shared project config."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Explains the risk: it reveals the database structure and private field names."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Steers agents toward specific lookup tools instead."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Experimental status warns that the schema can change without notice."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "The example line reinforces that the tool is not for agent workflows."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "A subagent definition with scoped tools."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "The name the coordinator uses when delegating."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "A more specific description of when to use this agent."
+        },
+        {
+          "from": 94,
+          "to": 95,
+          "text": "The system prompt opens with an explicit role statement."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "Item 1: review the documents for regulatory violations."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "Item 2 names the exact tool to use for identity checks."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "Item 3 names the sanctions screening tool."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Item 4: compare what the document claims with the customer record."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Item 5 gives an explicit escalation condition."
+        },
+        {
+          "from": 102,
+          "to": 103,
+          "text": "Tells the agent its tool limits. A prompt doesn't enforce access, though; only the tools actually provided do."
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "text": "Step 9: Lists only the two verification tools. This works only if your code passes just these tools to the subagent's API calls."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "A second subagent, for claims processing."
+        },
+        {
+          "from": 113,
+          "to": 113,
+          "text": "The name the coordinator uses to delegate claims work to this agent."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "A short description of the agent's job."
+        },
+        {
+          "from": 115,
+          "to": 116,
+          "text": "A role prompt for the claims processor."
+        },
+        {
+          "from": 117,
+          "to": 117,
+          "text": "Item 1: look up the claim record."
+        },
+        {
+          "from": 118,
+          "to": 118,
+          "text": "Item 2: confirm the customer is eligible."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Item 3: calculate the refund from the policy terms."
+        },
+        {
+          "from": 120,
+          "to": 120,
+          "text": "Item 4 gates the write action: process_refund runs only after every check passes."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "Item 5 asks for a structured summary the coordinator can merge."
+        },
+        {
+          "from": 124,
+          "to": 127,
+          "text": "A different tool set that includes write access through process_refund, but no schema introspection."
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "text": "The coordinator call, forced to delegate."
+        },
+        {
+          "from": 133,
+          "to": 134,
+          "text": "Model and a larger output budget for coordination."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "The system prompt opens the coordinator's role."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Item 1: parse the incoming request."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Item 2: split the work into a compliance check and claims processing."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Step 8: The coordinator delegates through the Agent tool (formerly Task). A subagent's tools come from its definition, not from a spawn-time argument."
+        },
+        {
+          "from": 140,
+          "to": 140,
+          "text": "The same goes for the processor: the parent passes only a prompt."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Item 5: combine the subagent results into one reply."
+        },
+        {
+          "from": 143,
+          "to": 143,
+          "text": "The conversation sent to the coordinator."
+        },
+        {
+          "from": 145,
+          "to": 146,
+          "text": "The request includes the customer, the policy and the claim amount."
+        },
+        {
+          "from": 149,
+          "to": 149,
+          "text": "The coordinator's tools: only the delegation tool."
+        },
+        {
+          "from": 151,
+          "to": 151,
+          "text": "A custom tool named Task. With the plain Messages API, your code has to run the subagent itself."
+        },
+        {
+          "from": 152,
+          "to": 152,
+          "text": "The description says the tool spawns a restricted subagent."
+        },
+        {
+          "from": 153,
+          "to": 155,
+          "text": "The argument schema for the delegation call."
+        },
+        {
+          "from": 156,
+          "to": 158,
+          "text": "agent_name is restricted by an enum to the two defined subagents."
+        },
+        {
+          "from": 160,
+          "to": 160,
+          "text": "The task prompt handed to the subagent."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "Lets the model choose its own subagents' tool lists, which undermines the scoping it is meant to enforce."
+        },
+        {
+          "from": 166,
+          "to": 166,
+          "text": "Forces a Task call on this turn. Forcing it on every turn would stop the coordinator from ever giving a final answer."
+        }
+      ]
+    },
+    {
+      "hash": "045e90358d17",
+      "first_line": "✅ Compliance agent cannot accidentally call introspect_schema()",
+      "summary": "The stated results of giving each agent its own tool list. Exam takeaway: these guarantees hold only because a tool an agent should not use is never passed to it.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "This prevention holds only if introspect_schema is never passed to that agent at all."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Keeps internal schema details out of production workflows."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Separate tool sets per agent make every logged tool call traceable to one role."
+        }
+      ]
+    },
+    {
+      "hash": "db160072179b",
+      "first_line": "project-root/",
+      "summary": "A layout that separates shared, committed MCP config and templates from local secrets and personal servers. The exam point is that .mcp.json and .env.example are committed, while .env and ~/.claude.json are not.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root. Everything below it is shared through version control except .env, which .gitignore excludes."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "User-scope config outside the project. Personal servers defined there are never shared with teammates."
+        }
+      ]
+    },
+    {
+      "hash": "7eb58f2b4885",
+      "first_line": "// mcp-servers/policy-catalog.js",
+      "summary": "A custom MCP server that exposes static policy data as a resource instead of a tool, and its .mcp.json entry. The exam point is that resources are read-only context the client chooses to load, while tools are actions the model calls. To run, the code also needs a declared resources capability and the schema imports.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Imports the low-level Server class from the MCP TypeScript SDK."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "stdio transport: the client launches this process and exchanges messages over stdin and stdout."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Creates the server. It also needs { capabilities: { resources: {} } } as a second argument, or registering the resource handlers throws."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The server name reported to the client during initialization."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The server version reported during initialization."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Resource metadata, returned when a client lists resources."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The URI clients use to read the resource. Custom schemes such as policy:// are allowed."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "A human-readable name shown in client UIs."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "The description tells the client, and the model, what the data contains."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Summarizes the catalog: coverage limits, refund eligibility and processing rules."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Documents the data format, so consumers know the structure before they read it."
+        },
+        {
+          "from": 25,
+          "to": 29,
+          "text": "Sample fields: policy ID, type, refund cap, deductible and covered perils."
+        },
+        {
+          "from": 30,
+          "to": 34,
+          "text": "More fields: claim limits, age requirement, eligible refund categories and exclusions."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Processing time in days, which the agent can quote to customers."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "The intended pattern: read the data once, then reason without repeated calls."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Sample check: the claim type against the covered perils."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Sample check: the refund amount against the annual cap."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Sample check: the customer's age against the policy requirement."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "The rationale: one read replaces many lookups, which saves latency and tokens."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "The MIME type tells clients how to parse the content."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Handles resources/list. ListResourcesRequestSchema must be imported from the SDK's types module."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Advertises the single policy catalog resource."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Step 10: Handles resources/read, returning the whole catalog in one read. ReadResourceRequestSchema must be imported too."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Serves only the known URI. Anything else falls through to the error below."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Static policy data. A production server would read it from a database."
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "text": "First policy: homeowners, with its refund cap, deductible and perils."
+        },
+        {
+          "from": 65,
+          "to": 68,
+          "text": "Its claim limit, age rule, refundable categories and processing time."
+        },
+        {
+          "from": 71,
+          "to": 75,
+          "text": "Second policy: auto, with a higher refund cap and a lower deductible."
+        },
+        {
+          "from": 76,
+          "to": 79,
+          "text": "Stricter limits: two claims a year and a minimum age of 21."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Returns the read result to the client."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "contents is an array of objects with uri, mimeType and text, as the MCP specification requires."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "This extra top-level mimeType isn't part of the read result. The one inside contents is what clients use."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Unknown URIs return an error to the client instead of empty data."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Creates the stdio transport that matches the command-based entry in .mcp.json."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Connects and starts serving. Top-level await requires the file to run as an ES module."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "Introduces the updated project config that registers this server."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "The same top-level mcpServers key used by every Claude Code MCP config."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "The server name. In Claude Code, users reference the resource as @policy-catalog:policy://policies.json."
+        },
+        {
+          "from": 101,
+          "to": 102,
+          "text": "Launches the resource server with Node from inside the repo. Clients learn about its resource from the server's resources/list response, not from this entry."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "The existing Salesforce server entry sits beside the new resource server in the same file."
+        },
+        {
+          "from": 105,
+          "to": 106,
+          "text": "Launched with npx using the server package. Its tools come from the server itself, through tools/list."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "The token is expanded from the environment, never committed."
+        }
+      ]
+    },
+    {
+      "hash": "eb962e0aeb37",
+      "first_line": "# agents/compliance_agent.py",
+      "summary": "A system prompt that tells the agent to read the policy data once and reason offline, plus the Messages API call. The exam point is that loading reference data once cuts repeated lookups, but a plain API call can't read MCP resources, so your client must put the data into the prompt.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The system prompt, defined once as a module constant."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "A one-line role statement that frames every instruction that follows."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Declares which reference data the agent can rely on."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Describes the catalog's contents, so the agent knows which questions it answers."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The process section sets an explicit order of operations."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Read the catalog first. In a raw API call this works only if your code inserts the catalog contents."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Parse the limits and rules out of the JSON."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The checks that follow run once per claim, against the data already loaded."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Match the claim type to the policy's eligible categories."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Check the amount against the annual refund cap."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Check how many claims were filed this year."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Act only when every check passes. Otherwise escalate."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Explicitly discourages a lookup call for every claim."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Reuse the data already in context."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The rationale: fewer calls means lower latency and fewer tokens."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "A summary of the expected workflow."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "A single read at the start."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "N claim reviews from the same data, with no further lookups."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Tools are reserved for actions and live customer data."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "The output contract section, so every decision comes back in the same shape."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Asks for a structured JSON result."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "The claim identifier, so each decision can be traced."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "The decision is limited to three values. The pipe syntax is a type hint, not valid JSON."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "A reason for each decision, which supports audits."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Records which policy the decision used. The # comment isn't valid inside JSON."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "The Messages API call."
+        },
+        {
+          "from": 38,
+          "to": 39,
+          "text": "The model and output token limit for the compliance agent; max_tokens is required."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Sends the resource-first instructions as the system prompt."
+        },
+        {
+          "from": 41,
+          "to": 44,
+          "text": "A user turn with the claim details. No tools parameter is passed, so the instructions about process_refund can't be followed."
+        }
+      ]
+    },
+    {
+      "hash": "c98909bf0c26",
+      "first_line": "// mcp-servers/claim-validator.js",
+      "summary": "A custom MCP server that exposes proprietary business logic as tools. The exam point is that a custom server is justified when no community server covers the logic. Each tool needs a clear description and an inputSchema, and every call returns content blocks.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Creates the server. It needs { capabilities: { tools: {} } } as a second argument before tool handlers can be registered."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The server name reported to clients."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The server version reported during initialization."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The tool definitions this server returns from tools/list."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "A specific, action-oriented name that doesn't overlap with community GitHub or Salesforce tools."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The description is what the model reads when it chooses a tool."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Says what the tool checks, in one sentence the model can match against a request."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Lists the return fields, so Claude knows what it will get back."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "Explains why this is custom: company rules that no community server has."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "MCP uses inputSchema (camelCase), the JSON Schema for the tool's arguments."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "The arguments form an object with named properties."
+        },
+        {
+          "from": 24,
+          "to": 26,
+          "text": "Three string inputs, but no required list, so the model may leave any of them out."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "A second tool, for fraud analysis."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "The fraud tool's description, the only selection signal Claude gets for it."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Describes the signals and outputs the fraud check returns."
+        },
+        {
+          "from": 36,
+          "to": 41,
+          "text": "inputSchema, which MCP requires for every tool: the fraud check takes a claim_id."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Step 6: Handles tools/list, which gives the client each tool's name, description and inputSchema. ListToolsRequestSchema and CallToolRequestSchema must be imported from the SDK's types module."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Returns the tool array to the client."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "One handler receives tools/call requests for every tool on this server."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Unpacks the requested tool name and its arguments."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Dispatches on the tool name. Each tool's business logic lives in its own branch."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Pulls the arguments for the internal API call."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Calls the internal claims API, where the proprietary business logic runs."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "A POST request to the validation endpoint."
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "text": "Headers: a bearer token from the server's environment and a JSON content type."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Sends only the fields the API needs."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Parses the response without checking response.ok, so HTTP errors look like valid results."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Returns MCP content blocks. On failure, the result should set isError true so Claude can see the tool failed."
+        }
+      ]
+    }
+  ]
+}

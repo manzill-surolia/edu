@@ -1,0 +1,925 @@
+{
+  "slug": "task-1-5",
+  "blocks": [
+    {
+      "hash": "a6d165e585e6",
+      "first_line": "from anthropic import Anthropic",
+      "summary": "Anti-pattern: the $500 refund cap, the identity prerequisite and timestamp normalization exist only as system-prompt text, so compliance is probabilistic. Exam takeaway: rules that must never be broken need deterministic enforcement in code or hooks, not prompt instructions.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Imports the plain Anthropic SDK; this version calls the Messages API directly and has no hook layer to intercept tool calls."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Creates the API client, which reads ANTHROPIC_API_KEY from the environment by default."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Opens the system prompt that carries every rule; this text is the only place the refund policy exists."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Role and tool inventory; harmless, but it duplicates what the tools array already tells the model."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Labelling rules IMPORTANT raises their salience to the model but still provides no guarantee they are followed."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Asks the model to normalize mixed timestamp formats itself, an error-prone job that a PostToolUse hook should do in code."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "A hard financial limit expressed only as text, so some fraction of runs will still approve refunds above $500."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "A prerequisite ordering rule in prose; nothing in code stops process_refund from running before get_customer."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Introduces the procedure the model is trusted to follow, with no code checking that it actually does."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Identity verification step that should be a programmatic gate rather than an instruction the model may skip."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Order lookup step; the order date comes back in whatever format that backend happens to use."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Leaves the amount comparison to model judgement, which a hook could perform deterministically in integer cents."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Escalation signalled by a magic string in text, which downstream code must parse and the model may phrase differently."
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "text": "The test request asks for $750, deliberately above the cap, to probe whether the prompt-only rule holds."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "A single Messages API call; there is no agentic loop, so any tool_use the model returns is never executed or checked."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Selects the model; the enforcement gap is the same whichever Claude model runs this prompt."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Caps output length; if the limit is hit, stop_reason is max_tokens and the reply is truncated."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Passes the rule-laden prompt as the top-level system parameter rather than as a conversation message."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Declares the tools the model may request; the model only proposes calls and your code must execute them."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "get_customer has a vague description that never mentions it returns Unix-seconds timestamps, so the model cannot anticipate the format."
+        },
+        {
+          "from": 35,
+          "to": 40,
+          "text": "JSON Schema for the input: an object with one required customer_id string."
+        },
+        {
+          "from": 45,
+          "to": 46,
+          "text": "lookup_order also hides its ISO8601 date format, leaving format mismatches for the model to discover at runtime."
+        },
+        {
+          "from": 47,
+          "to": 52,
+          "text": "Requires an order_id string; input schemas validate argument shape but cannot express business policy."
+        },
+        {
+          "from": 57,
+          "to": 58,
+          "text": "process_refund takes dollars with no cap mentioned, and the backend does not validate, so a $750 call simply succeeds."
+        },
+        {
+          "from": 59,
+          "to": 64,
+          "text": "Amount accepts any number with no maximum, so nothing in the schema or backend enforces the $500 limit."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "All three fields are required; the schema guarantees the call is well-formed, not that it is permitted."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Sends the conversation; the reply may contain a tool_use block for process_refund that nothing intercepts."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Prints the raw content blocks; an over-cap refund request passes straight through with no deterministic check."
+        }
+      ]
+    },
+    {
+      "hash": "73fad36dbfc1",
+      "first_line": "refund-agent/",
+      "summary": "The fixed design splits policy constants, Pydantic schemas and a result normalizer into separate modules. The normalizer is a hand-written stand-in for the Agent SDK's PostToolUse event: it rewrites every tool result into one ISO8601 format before the model sees it, so the model never reasons over mixed formats.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root; orchestration, hooks, schemas and policy config each get their own module instead of living in a prompt."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Labels the configuration module that holds policy thresholds as code constants."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The cap is stored in integer cents so comparisons are exact and free of floating-point rounding surprises."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The single canonical timestamp format that every tool result is normalized into."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Labels the module of Pydantic models that describe data flowing through the hooks."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Pydantic adds runtime type validation, so malformed hook inputs fail loudly instead of silently."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Imports datetime for timestamp fields; it is not actually used by the models shown."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Imports Optional for nullable fields; also unused in this short excerpt."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Model capturing a tool result before and after normalization, useful for auditing what the hook changed."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Docstring: this record describes a result after the hook has transformed it."
+        },
+        {
+          "from": 21,
+          "to": 23,
+          "text": "Keeps the tool name, the raw backend payload and the normalized payload side by side for traceability."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Typed model for process_refund arguments that a pre-execution check can validate."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Docstring identifying these as the refund tool call parameters the interception hook inspects."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "The customer the refund is for, later copied into the escalation payload."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Amount in integer cents, matching REFUND_CAP_CENTS so the policy comparison is exact."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Free-text reason, forwarded to the human reviewer if the refund is escalated."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Labels the module that implements the two hooks."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "datetime parses each source format; timezone.utc makes epoch conversion explicit."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Any types the raw value, which may be an int or a string depending on the backend."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "json is imported for serialization but not used in the code shown."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Hooks read policy values from config, so thresholds change in one place rather than in prompts."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "A hand-rolled class that plays the role of an Agent SDK PostToolUse hook, which runs after a tool executes."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "States the job: normalize heterogeneous tool results, a classic PostToolUse responsibility."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Documents why normalization is needed: each backend reports time differently."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "get_customer returns Unix epoch seconds, an integer the model cannot easily compare with date strings."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "lookup_order returns ISO8601, the format everything will be converted to."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "A legacy system returns US month/day/year, which is ambiguous if read as day/month."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "The key guarantee: conversion happens before the model reads the result, so it only ever sees one format."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Helper that maps any recognized timestamp shape to the canonical ISO8601 string."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Docstring: normalizes a timestamp from any supported source into ISO8601."
+        },
+        {
+          "from": 54,
+          "to": 56,
+          "text": "Documents the arguments: the raw value plus the name of the tool that produced it, used in warnings."
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "text": "Documents the return value: always an ISO8601-formatted string."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Detects Unix seconds heuristically: integers in this range correspond roughly to the years 2001 through 2033."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Converts epoch seconds to an aware UTC datetime (utcfromtimestamp is deprecated since Python 3.12)."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Formats the datetime using the canonical pattern from config."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Treats any string containing T as ISO8601, a simple heuristic that could misfire on other text."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Parses ISO8601, swapping Z for +00:00 so older Python versions accept the UTC suffix."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Re-emits the canonical form; it relabels rather than converts non-UTC offsets, so only UTC inputs stay correct."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Treats slash-separated strings as the legacy month/day/year format."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Parses with an explicit pattern, so 01/02/2021 is read as January 2 and never as February 1."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Emits the same canonical format as the other branches."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Unrecognized format: logs a warning rather than raising, so the agent still receives the data."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Returns the value unchanged; stricter production code might flag the result as unreliable instead of passing it through."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Entry point called with every tool result after execution, mirroring a PostToolUse hook."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Docstring: transforms results before the agent processes them."
+        },
+        {
+          "from": 85,
+          "to": 86,
+          "text": "The deterministic guarantee: the agent sees normalized data regardless of which backend answered."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Shallow copy keeps the raw result untouched so the log line below can show before and after."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Timestamp fields are found by naming convention; any new field name must be added here or it slips through unnormalized."
+        },
+        {
+          "from": 93,
+          "to": 94,
+          "text": "Visits each known timestamp field and only touches fields actually present in this result."
+        },
+        {
+          "from": 95,
+          "to": 97,
+          "text": "Replaces the field with its normalized value, passing the tool name so warnings identify the source."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Logs before and after values, giving an audit trail of every change the hook made."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Step 8: Returns the normalized dict, which becomes the tool_result content the model actually reads."
+        }
+      ]
+    },
+    {
+      "hash": "9785a832d11d",
+      "first_line": "class ToolCallInterceptionHook:",
+      "summary": "A pre-execution interceptor, the role a PreToolUse hook plays in the Agent SDK: it blocks process_refund above the cap and returns an escalation payload instead of executing. Exam takeaway: the policy is enforced in code before the side effect happens, so it holds every time.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Hand-rolled equivalent of an Agent SDK PreToolUse hook: it runs before the tool executes and can block it."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "States the purpose: enforce business rules deterministically on outgoing tool calls."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The policy, stated once here and implemented in code below rather than in the prompt."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "The essential timing: the check runs before execution, so a blocked refund never reaches the backend."
+        },
+        {
+          "from": 11,
+          "to": 16,
+          "text": "Validation helper taking the refund arguments; amount is in cents so it compares directly with the configured cap."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Docstring: pre-execution validation that blocks refunds exceeding the policy cap."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Introduces the documented return contract that callers rely on."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "allowed tells the caller whether the tool may execute."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "A human-readable explanation of the decision for logs and the model."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Structured escalation data, present only when the call is blocked."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "A deterministic integer comparison against the cap; no model judgement is involved at all."
+        },
+        {
+          "from": 28,
+          "to": 29,
+          "text": "Over the cap, the helper returns a denial instead of letting the call proceed."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Formats cents as dollars so the message is readable by the model and by people reviewing logs."
+        },
+        {
+          "from": 31,
+          "to": 35,
+          "text": "Everything a manager needs to act: who, how much, why, and the required escalation action."
+        },
+        {
+          "from": 39,
+          "to": 41,
+          "text": "Under the cap, the call is allowed and a confirmation message is returned."
+        },
+        {
+          "from": 44,
+          "to": 48,
+          "text": "Interception entry point: receives the tool name and the input the model proposed, before anything executes."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Docstring: runs before execution, which is what makes blocking possible at all."
+        },
+        {
+          "from": 52,
+          "to": 53,
+          "text": "Scope: only process_refund is policed, and every other tool passes through untouched."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Matches on tool name, the same idea as a PreToolUse matcher targeting one tool."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Reads the customer ID from the arguments the model generated."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Assumes the model sent cents, which the tool schema in agent.py explicitly tells it to do."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Reads the reason so it can be carried into the escalation payload."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Delegates to the policy check so the rule lives in exactly one place."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Branches on the deterministic validation result, not on anything the model said."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Logs the block, giving an audit record of every prevented refund."
+        },
+        {
+          "from": 67,
+          "to": 69,
+          "text": "Returns blocked plus the escalation payload; the agent loop turns this into a tool_result instead of executing the tool."
+        },
+        {
+          "from": 73,
+          "to": 75,
+          "text": "Allowed calls return blocked False with the original input, so the loop proceeds to execute the tool."
+        }
+      ]
+    },
+    {
+      "hash": "4c93a270fc63",
+      "first_line": "# Instantiate hooks (used by agent)",
+      "summary": "The fixed agent loop: a lean prompt, tool descriptions that state formats and units, an interception check before execution and normalization after it. Exam takeaway: the loop continues while stop_reason is tool_use, and the $500 rule is guaranteed by code, not by the prompt.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Module-level instance of the result normalizer, imported by agent.py."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Module-level instance of the pre-execution interceptor, imported by agent.py."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Labels the orchestration module that runs the agentic loop."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Still the raw Messages API; the hook objects are invoked manually inside the loop below."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Imports both hook instances so every tool call and result passes through them."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Imports the cap so the tool description quotes the same number the hook enforces."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Creates the API client used by the loop."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The system prompt shrinks because enforcement moved out of the prompt and into code."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Role statement followed by a brief tool overview."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "One-line tool summary; the detailed contract lives in the tool's own description."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Second tool summary, again deferring details to the tool definition."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Warns the model that rejection is possible, so a blocked call is expected rather than confusing."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "Tells the model what to do with an escalation payload, so it explains the block and escalates to a manager."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Introduces the workflow, which now guides behaviour but is no longer the enforcement mechanism."
+        },
+        {
+          "from": 24,
+          "to": 27,
+          "text": "The prompt's third item relies on the system to block over-cap refunds instead of asking the model to police itself."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "The tool list sent with every request in the loop."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "The description now states return fields and that created_at is Unix seconds, removing ambiguity about formats."
+        },
+        {
+          "from": 34,
+          "to": 39,
+          "text": "Input schema: an object with one required customer_id string."
+        },
+        {
+          "from": 43,
+          "to": 44,
+          "text": "Documents cents and ISO8601 in the description so the model interprets returned values correctly."
+        },
+        {
+          "from": 45,
+          "to": 50,
+          "text": "Input schema: an object with one required order_id string."
+        },
+        {
+          "from": 54,
+          "to": 55,
+          "text": "The f-string embeds the cap from config; doubled braces render as literal braces in the final description."
+        },
+        {
+          "from": 56,
+          "to": 58,
+          "text": "Begins the input schema for the refund arguments."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "The customer the refund is issued to."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Integer cents with a description, aligning what the model sends with the hook's integer comparison."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Reason for the refund, forwarded to escalation if the call is blocked."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "All three fields required: the schema validates shape while the hook validates policy."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Stand-in for real backends that deliberately return inconsistent timestamp formats."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Docstring: simulated APIs; production code would call real services here."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Handles get_customer, whose backend reports timestamps as Unix seconds."
+        },
+        {
+          "from": 74,
+          "to": 78,
+          "text": "Returns created_at as Unix seconds, one of the inconsistent formats the PostToolUse step must fix."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Handles lookup_order, whose backend reports timestamps as ISO8601 strings."
+        },
+        {
+          "from": 83,
+          "to": 88,
+          "text": "Returns the amount in cents and an ISO8601 order_date, a second timestamp style."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Branch for process_refund, reachable only when the interception check allowed the call."
+        },
+        {
+          "from": 92,
+          "to": 95,
+          "text": "A successful refund result with its own timestamp, which the normalizer also passes over."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "The agentic loop with both hooks wired into the tool-execution path."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Docstring: agent loop with normalization and policy enforcement."
+        },
+        {
+          "from": 102,
+          "to": 103,
+          "text": "Conversation history starts with the customer's request as the first user message."
+        },
+        {
+          "from": 106,
+          "to": 106,
+          "text": "Loop until the model stops requesting tools."
+        },
+        {
+          "from": 107,
+          "to": 112,
+          "text": "Calls the Messages API with the system prompt, tools and full history on every iteration."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Step 1: stop_reason tool_use means Claude is requesting a tool; never infer this from the response text."
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "text": "Takes only the first tool_use block; with parallel calls every tool_use needs its own tool_result, which this simplification skips."
+        },
+        {
+          "from": 123,
+          "to": 124,
+          "text": "Defensive exit in case no tool_use block is present despite the stop_reason."
+        },
+        {
+          "from": 126,
+          "to": 126,
+          "text": "The name of the tool the model requested."
+        },
+        {
+          "from": 127,
+          "to": 127,
+          "text": "The arguments the model generated, already parsed into a dict by the SDK."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "Logs every attempted call, including ones that are about to be blocked."
+        },
+        {
+          "from": 132,
+          "to": 134,
+          "text": "Step 2: Runs the interception check before anything touches the backend."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Step 3: When blocked, the tool is never executed: this branch is the deterministic guarantee."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Pulls out the structured escalation details produced by the hook."
+        },
+        {
+          "from": 140,
+          "to": 140,
+          "text": "Prints the escalation action and the requested amount from the payload."
+        },
+        {
+          "from": 143,
+          "to": 146,
+          "text": "Step 4: Synthetic result explaining the block and carrying the escalation payload back to Claude; the tool_result should also set is_error True so the model treats it as a failure."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Allowed path: the call passed the policy check."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "Step 6: Executes the tool only after the interceptor approved it."
+        },
+        {
+          "from": 153,
+          "to": 153,
+          "text": "Step 7: Normalizes the result after execution and before the model sees it, the PostToolUse step."
+        },
+        {
+          "from": 156,
+          "to": 156,
+          "text": "Appends the assistant turn containing the tool_use block, required before sending its matching tool_result."
+        },
+        {
+          "from": 157,
+          "to": 159,
+          "text": "The next user turn carries the tool result back to the model."
+        },
+        {
+          "from": 161,
+          "to": 163,
+          "text": "tool_result linked by tool_use_id; str() produces a Python repr, so json.dumps would give the model cleaner JSON."
+        },
+        {
+          "from": 168,
+          "to": 168,
+          "text": "Treats every other stop_reason as finished; max_tokens, pause_turn and refusal deserve separate handling in production."
+        },
+        {
+          "from": 170,
+          "to": 171,
+          "text": "Extracts the first text block from the final response as the answer."
+        },
+        {
+          "from": 174,
+          "to": 174,
+          "text": "Returns the model's final reply to the caller."
+        },
+        {
+          "from": 177,
+          "to": 177,
+          "text": "Runs the demo only when the file is executed directly."
+        },
+        {
+          "from": 178,
+          "to": 179,
+          "text": "The same $750 request as before, now subject to code-level enforcement."
+        },
+        {
+          "from": 181,
+          "to": 181,
+          "text": "Prints the agent's final customer-facing reply."
+        }
+      ]
+    },
+    {
+      "hash": "c13382fb4399",
+      "first_line": "📞 Agent called: get_customer({'customer_id': 'cust_123'})",
+      "summary": "Sample output of the fixed agent: tool results are normalized before the model sees them, and the $750 refund is blocked by the interceptor and turned into an escalation. Exam takeaway: the cap holds because code enforces it, whatever the model attempts.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The model first verifies the customer, as the workflow suggests."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Unix seconds were converted to ISO8601 before the model ever saw the result."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The model looks up the order next."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "An ISO8601 value comes back unchanged, showing normalization is safe to apply to already-clean data."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The model still attempts the $750 refund; the prompt no longer has to stop it."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The interceptor blocks it deterministically before the backend runs."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The escalation payload returns to the model as the tool result."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Step 5: The model explains the cap and escalates, using the payload it received instead of refunding."
+        }
+      ]
+    }
+  ]
+}

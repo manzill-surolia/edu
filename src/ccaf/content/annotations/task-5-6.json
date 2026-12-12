@@ -1,0 +1,1020 @@
+{
+  "slug": "task-5-6",
+  "blocks": [
+    {
+      "hash": "623b7e3dd424",
+      "first_line": "web_search_agent: Finds industry articles",
+      "summary": "Scenario setup: a coordinator with three subagents whose reports lose source attribution. Takeaway: provenance must be carried through every handoff, because it cannot be reconstructed at the end.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Web search subagent: produces claims from articles and must return each claim together with its source."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Document subagent: extracts data from PDFs, so document and page metadata must travel with each value."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Synthesis subagent: combines findings, but it can only attribute what upstream agents preserved."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The symptom: numbers survive synthesis but their sources do not, because attribution was dropped somewhere upstream."
+        }
+      ]
+    },
+    {
+      "hash": "889fd8378ac1",
+      "first_line": "\"market_size\": \"$2.5B\",",
+      "summary": "Bare key-value findings like these carry no source, date or excerpt, so synthesis cannot attribute them or reconcile disagreements.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "Values with no source, date or method: if two agents disagree, there is no basis to explain or resolve the conflict."
+        }
+      ]
+    },
+    {
+      "hash": "2aa9fc7d43b7",
+      "first_line": "# ❌ BEFORE: Subagent returns findings without source mapping",
+      "summary": "BEFORE: the web search subagent returns bare numbers and the synthesis step averages them. Attribution is lost at the first handoff, so no later step can recover it.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The subagent entry point returns an untyped dict, so nothing forces source fields to exist."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Search results arrive with URLs and publishers, but the code below throws that metadata away."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Accumulates findings without any schema that requires provenance."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "Each finding keeps only claim text and value; the result's URL, publisher and date are dropped here permanently."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "The query is returned at top level, detached from individual claims, so no finding can be traced to a source."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "The downstream file where the earlier loss of attribution becomes visible."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Synthesis receives two plain lists with no source metadata left to preserve."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Concatenating the lists also erases which agent each finding came from."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Substring filtering keeps only numbers; data_point is a string like $2.5B, so the sum below would actually fail."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Averaging conflicting values hides the disagreement and produces a number no source actually reported."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Returns prose with no citations: exactly the production issue described in the scenario."
+        }
+      ]
+    },
+    {
+      "hash": "4b99edf684b4",
+      "first_line": "# ✅ AFTER: Subagent returns structured claim-source mappings",
+      "summary": "AFTER: every layer carries claim-source mappings, from dataclasses in the subagents, through a synthesis step that keeps conflicts, to a coordinator with schemas, prompt rules and a validation check. Takeaway: provenance must be structural at every handoff.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Dataclasses give findings a fixed, typed shape instead of loose dictionaries."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Typing helpers for the list and optional fields used in the dataclasses."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "datetime is used to stamp access times and the payload timestamp."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "A dedicated type for source metadata, so attribution is a first-class object rather than optional text."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "URL and publisher name: the minimum a reader needs to locate the original source."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Publication date enables temporal interpretation, such as explaining why two figures differ."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "A verbatim excerpt lets reviewers confirm the source really says what the claim states."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Access date records when the data was retrieved, since web content can change later."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "A finding type that bundles a claim together with its provenance."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "The claim text and its value are kept as separate fields."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Self-reported confidence is a hint, not calibrated accuracy; useful for weighting but never a substitute for sources."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "The key design choice: each finding holds its own source object, so claim and source cannot be separated."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Optional methodology notes help explain conflicts, such as different scope definitions."
+        },
+        {
+          "from": 24,
+          "to": 26,
+          "text": "Same entry point as before, now building a typed list of sourced findings."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Step 1: Iterates over results; each one becomes exactly one sourced finding."
+        },
+        {
+          "from": 30,
+          "to": 33,
+          "text": "Claim, value and confidence come straight from the search result; the claim includes the industry for context."
+        },
+        {
+          "from": 34,
+          "to": 39,
+          "text": "Step 2: Source fields are filled from the same result object, so the claim-source link is created at extraction time."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "The methodology summary is optional, hence get() rather than indexing."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Appends the complete sourced finding, so nothing is dropped on the way out."
+        },
+        {
+          "from": 45,
+          "to": 49,
+          "text": "Step 3: Return payload: findings with embedded sources, a distinct-source count and a timestamp for the coordinator."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "The second subagent applies the same provenance pattern to documents."
+        },
+        {
+          "from": 55,
+          "to": 56,
+          "text": "Document analysis accepts a list of file paths and collects findings."
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "text": "Loads each document so its metadata, such as title and date, is available."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Each extracted data point becomes its own finding."
+        },
+        {
+          "from": 63,
+          "to": 66,
+          "text": "Claim, value and confidence from the extraction, in the same shape as web findings so synthesis treats both uniformly."
+        },
+        {
+          "from": 67,
+          "to": 70,
+          "text": "Document source: file:// URL, title falling back to the filename (needs from pathlib import Path) and creation date or unknown."
+        },
+        {
+          "from": 71,
+          "to": 72,
+          "text": "An excerpt with page context plus an access date, so each value can be checked against the exact page."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Putting the page number in the notes makes the citation precise."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Appends the finding with its source attached."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Returns the findings together with the document count."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Synthesis applies the same rule: merge findings without losing their sources."
+        },
+        {
+          "from": 83,
+          "to": 84,
+          "text": "Typed inputs: synthesis receives sourced findings from both subagents."
+        },
+        {
+          "from": 86,
+          "to": 87,
+          "text": "States the core principle: compression must never remove source information."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Combining the lists is safe here because each finding carries its own source."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Groups values by claim type while keeping attribution next to each value."
+        },
+        {
+          "from": 94,
+          "to": 95,
+          "text": "A simplification: every finding is keyed as market_size; real code would derive the claim type from each finding."
+        },
+        {
+          "from": 97,
+          "to": 100,
+          "text": "Initializes parallel lists for values and their sources."
+        },
+        {
+          "from": 103,
+          "to": 106,
+          "text": "Stores each value with its confidence and publication date."
+        },
+        {
+          "from": 109,
+          "to": 113,
+          "text": "Step 4: Stores the matching source details at the same index, so each value and its source stay aligned."
+        },
+        {
+          "from": 118,
+          "to": 121,
+          "text": "The report structure separates agreed findings, conflicts and coverage notes."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "Evaluates each claim group separately, deciding consensus or conflict per claim."
+        },
+        {
+          "from": 126,
+          "to": 126,
+          "text": "Checks whether all reported values are identical; agreement across sources, not a single source, makes a finding well-established."
+        },
+        {
+          "from": 128,
+          "to": 132,
+          "text": "Step 5: An agreed claim keeps the full source list and an averaged confidence."
+        },
+        {
+          "from": 134,
+          "to": 134,
+          "text": "Values disagree, so the claim is treated as contested rather than picking one value."
+        },
+        {
+          "from": 136,
+          "to": 138,
+          "text": "A conflict entry starts with the claim type and a per-value list."
+        },
+        {
+          "from": 140,
+          "to": 143,
+          "text": "Step 6: Each conflicting value keeps its confidence, date and only the source that reported it."
+        },
+        {
+          "from": 145,
+          "to": 145,
+          "text": "Pairs each value with its source, one entry per reported value."
+        },
+        {
+          "from": 147,
+          "to": 147,
+          "text": "Asks for human judgment on methodology instead of resolving the conflict silently."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "Returns structured findings and conflicts rather than prose."
+        },
+        {
+          "from": 152,
+          "to": 152,
+          "text": "The coordinator enforces provenance across the whole system."
+        },
+        {
+          "from": 155,
+          "to": 155,
+          "text": "Imports the official Anthropic Python SDK client."
+        },
+        {
+          "from": 157,
+          "to": 157,
+          "text": "The client reads the API key from the ANTHROPIC_API_KEY environment variable by default."
+        },
+        {
+          "from": 159,
+          "to": 159,
+          "text": "Coordinator entry point; note it actually returns the full response object, not the str its annotation promises."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "States the goal: provenance enforced at every layer of the system."
+        },
+        {
+          "from": 163,
+          "to": 164,
+          "text": "C-C-E-R is the course mnemonic mapping each part of this code to config, conversation, extensibility and runtime layers."
+        },
+        {
+          "from": 168,
+          "to": 170,
+          "text": "JSON Schema describing a single source object."
+        },
+        {
+          "from": 171,
+          "to": 172,
+          "text": "URL and source name as plain strings."
+        },
+        {
+          "from": 173,
+          "to": 173,
+          "text": "The pattern requires a YYYY-MM-DD prefix, making dates machine-comparable."
+        },
+        {
+          "from": 174,
+          "to": 175,
+          "text": "Excerpt and access date fields complete the source description."
+        },
+        {
+          "from": 177,
+          "to": 177,
+          "text": "A source must have URL, name, date and excerpt; only the access date is optional."
+        },
+        {
+          "from": 180,
+          "to": 182,
+          "text": "JSON Schema describing a single finding object."
+        },
+        {
+          "from": 183,
+          "to": 184,
+          "text": "The claim and its value as strings."
+        },
+        {
+          "from": 185,
+          "to": 185,
+          "text": "Confidence constrained to the range 0 to 1."
+        },
+        {
+          "from": 186,
+          "to": 186,
+          "text": "Embeds the source schema, so a finding without valid attribution fails validation."
+        },
+        {
+          "from": 187,
+          "to": 187,
+          "text": "Optional methodology notes may be a string or null."
+        },
+        {
+          "from": 189,
+          "to": 189,
+          "text": "Required fields make source_attribution mandatory for every finding."
+        },
+        {
+          "from": 193,
+          "to": 194,
+          "text": "The system prompt sets the synthesis role."
+        },
+        {
+          "from": 196,
+          "to": 201,
+          "text": "Explicit provenance rules: keep sources, annotate conflicts, include dates, quote exactly and report gaps."
+        },
+        {
+          "from": 203,
+          "to": 203,
+          "text": "Introduces the expected output structure the synthesis agent must follow."
+        },
+        {
+          "from": 205,
+          "to": 207,
+          "text": "Findings, conflicts and coverage notes: the same split used by the synthesis code."
+        },
+        {
+          "from": 212,
+          "to": 212,
+          "text": "The tools list; a tool's input_schema shapes the structured data Claude returns."
+        },
+        {
+          "from": 214,
+          "to": 215,
+          "text": "Tool name and description tell Claude when and how to call it."
+        },
+        {
+          "from": 216,
+          "to": 221,
+          "text": "input_schema requires an array of findings matching finding_schema. strict: true would guarantee schema-conformant input, but strict mode rejects finding_schema's minimum and maximum and needs additionalProperties false on every object."
+        },
+        {
+          "from": 229,
+          "to": 229,
+          "text": "The messages list starts with a single user turn."
+        },
+        {
+          "from": 231,
+          "to": 232,
+          "text": "The user turn names the topic and repeats the attribution requirement."
+        },
+        {
+          "from": 236,
+          "to": 236,
+          "text": "Calls the Messages API once with the prompt, tools and messages."
+        },
+        {
+          "from": 237,
+          "to": 237,
+          "text": "Model selection; claude-opus-4-8 is a current Opus model ID."
+        },
+        {
+          "from": 238,
+          "to": 238,
+          "text": "max_tokens caps the length of this response's output, not the context window."
+        },
+        {
+          "from": 239,
+          "to": 239,
+          "text": "The system prompt goes in the top-level system parameter, not inside the messages."
+        },
+        {
+          "from": 240,
+          "to": 240,
+          "text": "Makes the tool available to Claude."
+        },
+        {
+          "from": 241,
+          "to": 241,
+          "text": "tool_choice forces record_synthesis_finding, so a plain-text reply cannot skip the attribution check below."
+        },
+        {
+          "from": 242,
+          "to": 242,
+          "text": "Passes the conversation messages, here a single user turn."
+        },
+        {
+          "from": 246,
+          "to": 248,
+          "text": "Scans the response content for tool_use blocks and reads their parsed input."
+        },
+        {
+          "from": 249,
+          "to": 251,
+          "text": "Checks that every finding has attribution. Prefer raising an error: assert statements are stripped when Python runs with -O."
+        },
+        {
+          "from": 253,
+          "to": 253,
+          "text": "Returns the raw response; callers must still extract the tool_use input themselves."
+        }
+      ]
+    },
+    {
+      "hash": "21da1a377859",
+      "first_line": "# ✅ CORRECT: Preserve conflicts with full attribution",
+      "summary": "Contrasts preserving a conflict with full attribution (CORRECT) against silently picking one value (WRONG). Exam point: present contested values side by side with sources, dates and methodology, never pick one arbitrarily.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The function returns a report, not a single number, which leaves room for conflicts."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "The core rule: when sources disagree, annotate the conflict rather than choosing a winner."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Report sections separate well-established findings, contested findings and coverage gaps."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Example input keyed by source; each entry carries its value and full metadata."
+        },
+        {
+          "from": 18,
+          "to": 22,
+          "text": "McKinsey's figure with URL, date, methodology and verbatim excerpt: everything needed to justify or question it."
+        },
+        {
+          "from": 24,
+          "to": 29,
+          "text": "Gartner's conflicting figure with the same metadata, allowing a like-for-like comparison."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "Adds a contested finding with its claim type and a list of conflicting values."
+        },
+        {
+          "from": 38,
+          "to": 41,
+          "text": "First value with source name, date and URL; the date enables temporal interpretation."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "Excerpt, methodology and why_different explain the higher figure instead of discarding it."
+        },
+        {
+          "from": 47,
+          "to": 50,
+          "text": "The second value carries the same fields, so both sit side by side."
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "text": "Methodology and reason for difference: a conservative scope explains the lower number."
+        },
+        {
+          "from": 56,
+          "to": 59,
+          "text": "The interpretation explains the conflict (TAM versus SAM, a 7-month gap) and advises when to use each figure."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Returns the structured report with the conflict preserved."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "The anti-pattern, shown for comparison with the correct version above."
+        },
+        {
+          "from": 68,
+          "to": 70,
+          "text": "Picks one value with an unexplained confidence: no source, Gartner's figure discarded, and readers cannot see the disagreement."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Returns a clean-looking answer that hides the conflict, which is the trap option on the exam."
+        }
+      ]
+    },
+    {
+      "hash": "345a779f4d83",
+      "first_line": "paths: [\"**/*.py\"]",
+      "summary": "A path-scoped rule requiring explicit dates on findings, followed by an MCQ on enforcing provenance requirements. Exam point: structural schemas enforce requirements, while prompts and self-review only encourage them.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "paths frontmatter loads this rule only when Claude works with Python files; rules are context, not enforced validation."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Scopes the rule to the moment findings are captured from sources."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Every finding needs a machine-readable date, so conflicts can be explained by timing."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "A separate field can be sorted and compared; a date buried in prose cannot."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Validate dates before handoff, so bad values are caught at the source rather than in synthesis."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Opens an illustrative schema; the fence is never closed, so the rest of the file renders as code."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Class shape with the claim and an ISO 8601 publication date."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Collection date may differ from publication date, and both matter for freshness."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "URL and excerpt keep the claim traceable to its source."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Heading for the contrasting wrong and correct examples."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Label for the bad example that follows."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "A vague relative time and no source: the claim cannot be dated, compared or verified."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Label for the good example that follows."
+        },
+        {
+          "from": 31,
+          "to": 35,
+          "text": "A structured finding with explicit publication date, collection period and source, so freshness and origin are clear."
+        },
+        {
+          "from": 42,
+          "to": 43,
+          "text": "Question stem: a coordinator aggregating three subagents must preserve several provenance properties."
+        },
+        {
+          "from": 45,
+          "to": 48,
+          "text": "Requirements: traceable sources, consensus versus contested findings, coverage gaps, and structured output."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "The current failure is prose output; the question asks which change most effectively meets the requirements."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Wrong: prompt rules and a few-shot example make the structure likely, not guaranteed."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Correct: a schema with required fields enforces structure, ideally through strict tool use; it guarantees fields exist, not that contents are right."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Wrong: a validation agent checks prose after the fact and adds a round trip; a useful second layer once a schema exists."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Wrong: self-review by the same model is probabilistic and can miss the same gaps it created."
+        }
+      ]
+    },
+    {
+      "hash": "71200430ef9c",
+      "first_line": "### **Correct Answer: B**",
+      "summary": "Answer key heading for the MCQ: the output schema with required fields is the correct choice.",
+      "notes": []
+    },
+    {
+      "hash": "f0c8c27f9720",
+      "first_line": "## Implementation: Schema-Enforced Synthesis",
+      "summary": "Implements the correct answer: a JSON Schema kept in config, passed as a strict tool's input_schema, plus runtime validation of provenance. Takeaway: a forced strict tool guarantees the structure, and validation checks the content.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The schema lives in configuration, separate from code, so the contract can be versioned and reused."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Opens the contents of the JSON configuration file."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "Top-level schema describing the synthesis output object. additionalProperties false, which strict mode requires on every object, rejects keys the schema does not list."
+        },
+        {
+          "from": 9,
+          "to": 13,
+          "text": "All four sections are required, so omitting conflicts or gaps becomes a schema violation."
+        },
+        {
+          "from": 15,
+          "to": 18,
+          "text": "Agreed findings form an array, and the description guides how Claude fills it."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "Each agreed finding must include its claim, sources and consensus date."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Item properties start with the claim string."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "minItems 1 is the most strict mode accepts, so the schema guarantees at least one source; the two-source rule for well-established findings is checked in validate_provenance."
+        },
+        {
+          "from": 28,
+          "to": 31,
+          "text": "Every source object requires a URL, name, excerpt and publication date."
+        },
+        {
+          "from": 32,
+          "to": 36,
+          "text": "Source fields; the uri format and date pattern make values checkable rather than free text."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "Consensus date is the most recent agreeing publication, showing how current the agreement is."
+        },
+        {
+          "from": 47,
+          "to": 49,
+          "text": "Contested findings array for claims where sources disagree."
+        },
+        {
+          "from": 50,
+          "to": 54,
+          "text": "Each contested item has a claim type and an array of values."
+        },
+        {
+          "from": 55,
+          "to": 60,
+          "text": "The values array holds one object per conflicting value."
+        },
+        {
+          "from": 61,
+          "to": 66,
+          "text": "Each value keeps its own source name, date, URL, excerpt and reason, preserving per-value attribution."
+        },
+        {
+          "from": 73,
+          "to": 75,
+          "text": "Coverage gaps describe expected data that is missing."
+        },
+        {
+          "from": 76,
+          "to": 79,
+          "text": "Each gap is an object describing the missing data."
+        },
+        {
+          "from": 80,
+          "to": 83,
+          "text": "Topic, request, sources checked and an enumerated reason make every gap explicit and categorizable."
+        },
+        {
+          "from": 87,
+          "to": 90,
+          "text": "Temporal analysis describes how the age of the data affects conclusions."
+        },
+        {
+          "from": 91,
+          "to": 95,
+          "text": "A date range object for the evidence."
+        },
+        {
+          "from": 96,
+          "to": 98,
+          "text": "Earliest, latest and span in days quantify how spread out the evidence is."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "A free-text freshness assessment complements the numeric date range."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "The runtime layer: code that uses and validates the schema."
+        },
+        {
+          "from": 110,
+          "to": 110,
+          "text": "json is used to serialize the input findings into the prompt."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Optional is imported here but never used."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "Imports the Anthropic Python SDK client."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "The client reads ANTHROPIC_API_KEY from the environment by default."
+        },
+        {
+          "from": 116,
+          "to": 119,
+          "text": "Takes the agents' findings plus the schema from config, keeping the contract separate from the code."
+        },
+        {
+          "from": 121,
+          "to": 122,
+          "text": "The docstring overstates things: structure can be enforced, but content correctness still needs validation."
+        },
+        {
+          "from": 126,
+          "to": 127,
+          "text": "The system prompt sets the synthesis role."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "Restates the structure in the prompt; the strict tool schema is what actually guarantees it."
+        },
+        {
+          "from": 131,
+          "to": 134,
+          "text": "The four required sections, mirroring the config schema."
+        },
+        {
+          "from": 137,
+          "to": 141,
+          "text": "Mandatory rules describe content expectations that the schema alone cannot express."
+        },
+        {
+          "from": 143,
+          "to": 143,
+          "text": "Frames any missing attribution as an error, reinforcing the contract."
+        },
+        {
+          "from": 146,
+          "to": 146,
+          "text": "Serializes the findings to readable JSON for the user message."
+        },
+        {
+          "from": 149,
+          "to": 152,
+          "text": "Messages API call with a model, an output cap and a top-level system prompt."
+        },
+        {
+          "from": 153,
+          "to": 153,
+          "text": "Defines the tool Claude should call to return its results."
+        },
+        {
+          "from": 155,
+          "to": 158,
+          "text": "Step 7: Tool name, description, the config schema as input_schema, and strict: True, so every tool input matches the schema."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "tool_choice forces this tool, so Claude cannot reply in prose instead; claude-opus-4-8 accepts forced tool use (Opus 5.5 and Sonnet 5.5 reject it with a 400)."
+        },
+        {
+          "from": 162,
+          "to": 162,
+          "text": "A single user message carries the findings."
+        },
+        {
+          "from": 164,
+          "to": 165,
+          "text": "The user turn asks Claude to synthesize the serialized findings."
+        },
+        {
+          "from": 167,
+          "to": 167,
+          "text": "Injects the serialized findings into the prompt text."
+        },
+        {
+          "from": 169,
+          "to": 169,
+          "text": "Restates the requirement in the user turn; the forced strict tool already enforces it."
+        },
+        {
+          "from": 175,
+          "to": 179,
+          "text": "Finds the tool_use block for this tool and takes its parsed input."
+        },
+        {
+          "from": 181,
+          "to": 182,
+          "text": "A safety net that fails loudly when no structured output came back, for example when max_tokens cuts the tool call off, instead of passing prose downstream."
+        },
+        {
+          "from": 185,
+          "to": 186,
+          "text": "A content validator that collects every error rather than stopping at the first."
+        },
+        {
+          "from": 189,
+          "to": 191,
+          "text": "Each agreed finding needs at least two sources, the rule strict mode cannot express with minItems; claim is required, so the key exists."
+        },
+        {
+          "from": 192,
+          "to": 194,
+          "text": "Step 8: Each source must carry a URL, an excerpt and a publication date. Strict mode already requires these keys, so this check is a backstop."
+        },
+        {
+          "from": 197,
+          "to": 199,
+          "text": "A contested finding needs at least two values to be a real conflict."
+        },
+        {
+          "from": 202,
+          "to": 203,
+          "text": "Treats an empty gap list as an error, which may pressure the model to invent gaps; requiring the field may be wiser."
+        },
+        {
+          "from": 206,
+          "to": 207,
+          "text": "temporal_analysis is required, so under strict mode it is always present; this check catches an empty object with nothing in it."
+        },
+        {
+          "from": 209,
+          "to": 209,
+          "text": "Returns the collected list of errors."
+        },
+        {
+          "from": 211,
+          "to": 213,
+          "text": "Step 9: Runs validation and raises with every problem listed, blocking bad output from reaching the report."
+        },
+        {
+          "from": 215,
+          "to": 215,
+          "text": "Returns the validated structured output, ready for the report."
+        }
+      ]
+    }
+  ]
+}

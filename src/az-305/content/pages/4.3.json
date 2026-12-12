@@ -1,0 +1,262 @@
+{
+  "id": "4.3",
+  "title": "Design migrations",
+  "summary": "Decide what moves and how with the Cloud Adoption Framework strategies, measure the estate with Azure Migrate, then pick the right mover for each kind of workload: server replication, App Service migration, DMS, the Managed Instance link or Log Replay Service for databases, and AzCopy, Storage Mover or Data Box for files.",
+  "explainer": {
+    "title": "One migration wave, from inventory to decommission",
+    "problem": "An insurer must leave its datacenter in 14 months. It runs 600 VMware VMs, 45 SQL Server instances and 80 TB of file shares over a 500 Mbps internet link. Nobody knows which servers talk to each other, half the apps have no current owner, and the finance team wants a cost case before anything moves.",
+    "solution": "Rationalize first so dead workloads never move. Let the Azure Migrate appliance discover servers, SQL instances and web apps, map dependencies without agents and produce sized assessments and a business case. Group dependent servers into waves, then move each kind of workload with the tool built for it and the downtime it can tolerate, and retire the source once the wave is validated.",
+    "lanes": [
+      {"label": "Plan", "steps": [
+        "Rationalize: retire, retain or replace",
+        "Discover servers and map dependencies",
+        "Assess, size, cost; plan the waves"
+      ]},
+      {"label": "Migrate", "steps": [
+        "Replicate VMs, test, then cut over",
+        "Upload full and log backups to Blob",
+        "LRS restores each new log backup",
+        "Bulk-copy shares, then sync changes"
+      ]},
+      {"label": "Release", "steps": [
+        "Cut over, validate, retire the source"
+      ]}
+    ]
+  },
+  "blocks": [
+    {"h": "The Cloud Adoption Framework approach and the migration strategies", "skill": 1},
+    {"p": "The Cloud Adoption Framework (CAF) treats a migration as a programme, not a copy job. Before any server moves, the organization records **why** it is migrating (a datacenter exit date, a hardware refresh, a cost target), the **scope**, and who owns each workload. An **Azure landing zone** must exist first, so that migrated workloads arrive in a governed environment with networking, identity, policy and monitoring already in place."},
+    {"ol": [
+      "**Readiness and discovery**: drivers, scope, roles and skills, and an inventory of workloads (not just servers) with their owners, criticality and known dependencies.",
+      "**Rationalization**: decide whether each workload moves at all (retire, retain, replace or migrate).",
+      "**Strategy selection**: for each workload that moves, pick how much it changes (rehost through rebuild).",
+      "**Assessment**: business case, technical feasibility, Azure target and an approval decision.",
+      "**Roadmap**: group dependent workloads, sequence them into **waves**, agree the downtime approach, the data path (ExpressRoute, VPN, internet or Data Box) and a rollback plan.",
+      "**Execute each wave, then evaluate and decommission** the source once the business has signed off."
+    ]},
+    {"p": "Older CAF material, and many exam items, describe the work inside each wave as **assess, deploy, release**: assess the workload in detail, deploy it to Azure (replicate, remediate, test-migrate), then release it (cut over, hand it to operations, retire the source). The ideas are the same; the current guidance just front-loads more of the decision-making."},
+    {"table": [
+      ["Strategy", "What changes", "Pick it when", "Typical result in Azure"],
+      ["Retire", "Nothing moves; the workload is switched off", "Low value, duplicated or unused", "Data kept in an archive tier if retention requires it"],
+      ["Retain", "It stays where it is", "Regulation or a hard technical constraint; no driver to move", "Managed from Azure with Azure Arc; review the decision later"],
+      ["Replace", "Swapped for a SaaS product", "A SaaS offering meets the need with little customization", "Microsoft 365, Dynamics 365 or another SaaS"],
+      ["Rehost", "Hosting location only", "Stable app, tight deadline, little Azure experience", "Azure VMs or Azure VMware Solution"],
+      ["Replatform", "Hosting platform, small code changes", "Cut patching and infrastructure work without a rewrite", "App Service, Azure SQL Managed Instance, Azure SQL Database"],
+      ["Refactor", "Code structure, same architecture", "Technical debt drives maintenance cost", "Same services, cleaner code, Azure SDKs"],
+      ["Rearchitect", "Architecture and code", "The design blocks scale or new features", "Container Apps, AKS, Functions, messaging"],
+      ["Rebuild", "Everything; a new cloud-native solution", "The legacy system can't reasonably be modernized", "New app on PaaS and AI services"]
+    ]},
+    {"warn": "The names have shifted over the years. The classic \"5 Rs\" were rehost, refactor, rearchitect, rebuild and replace, and in that list **refactor** meant small changes to reach PaaS (for example, moving a web app to App Service). Current CAF calls that **replatform**. If an exam item says \"refactor\" for \"move to PaaS with minimal code changes\", read it as the older meaning."},
+    {"exam": "Map the wording to the strategy: \"datacenter exit in months\", \"no code changes\" or \"the vendor won't support changes\" means **rehost**. \"Stop patching operating systems with minimal code changes\" means replatform (refactor in older items). \"Must stay on premises for regulatory reasons but be managed from Azure\" means **retain** with Azure Arc. \"Nobody uses it any more\" means **retire**, which is the cheapest migration of all."},
+
+    {"h": "Discovering and assessing the estate with Azure Migrate", "skill": 2},
+    {"p": "**Azure Migrate** is the free hub for discovery, assessment and migration. In November 2026 Microsoft renamed it **Azure Catalyst**; projects, the appliance and the tools carried over unchanged, and exam items and this site still say Azure Migrate. Everything starts in a **project**, which holds the inventory, assessments, business cases and migration waves."},
+    {"ul": [
+      "**Azure Migrate appliance** (recommended): a lightweight VM you deploy on premises. It's agentless: it talks to vCenter Server, Hyper-V hosts or the servers themselves and installs nothing on them. One appliance registers with one project. Limits per appliance: up to **10,000 VMware servers** across up to 10 vCenter Servers, up to **5,000 Hyper-V servers** across up to 300 hosts, and up to **1,000 physical servers**. Larger estates need more appliances.",
+      "**What it collects**: configuration and performance data, installed software, SQL Server instances and databases, ASP.NET and Java Tomcat web apps, and network connections for dependency analysis.",
+      "**Import** (CSV or an RVTools export) gives a quick inventory and business case without an appliance, but with no measured performance, sizing is only \"as on premises\".",
+      "**Servers in AWS or Google Cloud** are discovered as physical servers. Their PaaS services aren't discovered; use the provider's own inventory tools."
+    ]},
+    {"p": "**Dependency analysis** shows which servers and processes talk to each other, so servers that must move together land in the same wave. **Agentless** analysis is the recommended option for VMware, Hyper-V and physical servers: the appliance polls TCP connections every five minutes, with nothing installed on the servers. The older **agent-based** option (Service Map with agents on every server) exists only in the classic experience, which is being deprecated, and new servers can't be onboarded to it."},
+    {"table": [
+      ["Assessment or report", "Question it answers", "Output"],
+      ["Azure VM", "Can each server run as an Azure VM, and on what size?", "Readiness, VM size, disk type, monthly compute and storage cost"],
+      ["Azure SQL", "Which Azure SQL target fits each instance and database?", "Readiness and blockers for SQL Managed Instance, SQL Database and SQL Server on Azure VMs, plus SKU and cost"],
+      ["Web apps", "Can IIS and Tomcat apps move to PaaS or containers?", "Readiness and blockers for App Service, AKS and (in preview) Container Apps, with plan size and cost"],
+      ["Azure VMware Solution", "How many AVS nodes would host the VMware estate as it is?", "Node count and type, utilization, cost"],
+      ["Business case", "Is the move worth it?", "On-premises vs Azure total cost of ownership, year-on-year cash flow, savings from Azure Hybrid Benefit and Extended Security Updates"]
+    ]},
+    {"p": "Each assessment uses one of two sizing criteria. **As on premises** copies the allocated CPU, memory and disk, which tends to oversize. **Performance-based** uses the utilization the appliance measured, so it right-sizes, but only if the appliance has collected data for long enough to include the busy periods, such as month-end processing."},
+    {"exam": "\"Identify servers that must be migrated together\" or \"find hidden dependencies before planning waves\" points to **dependency analysis**, and \"without installing agents\" points to the **agentless** option. \"Estimate savings and total cost of ownership to justify the move\" points to an Azure Migrate **business case**, not the pricing calculator."},
+    {"tip": "Arc-enabled servers and SQL Server instances can feed Azure Migrate assessments and business cases without an appliance (in preview). That's useful when a datacenter already uses Azure Arc for management."},
+
+    {"h": "Moving servers and apps: IaaS or PaaS", "skill": 3},
+    {"p": "Moving to IaaS (rehost) is the fastest and least risky route, because the app doesn't change, but the team keeps patching operating systems. Moving to PaaS (replatform) removes that work and usually adds built-in scaling and high availability, at the cost of compatibility testing and sometimes small code changes. Many programmes rehost first to meet a deadline, then modernize in Azure."},
+    {"p": "The **Migration and modernization** tool in Azure Migrate replicates servers to Azure managed disks, lets you run a **test migration** into an isolated virtual network, and then performs the **cutover**: it shuts down the source, runs a final sync and starts the Azure VM. How replication works depends on the source:"},
+    {"ul": [
+      "**VMware VMs**: **agentless** replication through the same appliance used for discovery (snapshot-based, nothing installed on the VMs), or agent-based replication through a separate replication appliance.",
+      "**Hyper-V VMs**: a provider installed on the Hyper-V hosts or clusters; nothing is installed inside the VMs.",
+      "**Physical servers and VMs in other clouds**: **agent-based** replication, with the Mobility service on each server and a replication appliance on premises.",
+      "**VMware estates that must keep running on VMware**: **Azure VMware Solution** (AVS), with VMware HCX moving VMs without converting them. It suits a fast exit when the team wants to keep its VMware tools and skills."
+    ]},
+    {"table": [
+      ["Workload today", "IaaS target", "PaaS target", "How it moves"],
+      ["Windows or Linux servers on VMware", "Azure VMs", "n/a", "Azure Migrate agentless replication, test migration, cutover"],
+      ["VMware VMs that must stay on VMware", "Azure VMware Solution", "n/a", "VMware HCX"],
+      ["ASP.NET apps on IIS", "Azure VMs", "App Service (code or containers)", "Azure Migrate web app assessment and bulk migration, or PowerShell scripts for one server"],
+      ["Java apps on Tomcat", "Azure VMs", "App Service or AKS", "Azure Migrate web app assessment, then containerize or deploy"],
+      ["SQL Server", "SQL Server on Azure VMs", "SQL Managed Instance or SQL Database", "DMS, the Managed Instance link or LRS (next section)"],
+      ["Windows file servers", "File server VM", "Azure Files", "Storage Mover, AzCopy or Azure File Sync"]
+    ]},
+    {"p": "For web apps, Azure Migrate discovers ASP.NET apps on IIS (agentless, for VMware), assesses them against App Service, AKS and Container Apps, and migrates ASP.NET apps that are rated ready to App Service in bulk, up to five App Service plans and their apps in one flow. The standalone **App Service Migration Assistant** is deprecated: it gets no fixes and was due to stop working by November 2026, so it's not the answer for a new design. For apps that need code changes, GitHub Copilot app modernization assesses .NET and Java code and helps apply the fixes."},
+    {"exam": "\"VMware VMs, no agents on the servers, least effort\" means Azure Migrate **agentless** replication. \"Exit the datacenter fast while keeping vSphere tools and processes\" means **Azure VMware Solution**. \"Physical servers\" or \"VMs in AWS\" means **agent-based** replication. \"Stop managing Windows servers for these web apps\" means **App Service**, migrated at scale with Azure Migrate."},
+    {"warn": "Test migration is the step people skip and regret. It boots the replica in an isolated network while replication continues, so the app team can validate it without affecting production. Plan a test for every wave."},
+
+    {"h": "Migrating databases", "skill": 4},
+    {"p": "Pick the target first, then the tool. **Azure SQL Database** suits single databases that don't need instance-level features. **Azure SQL Managed Instance** is close to fully compatible with SQL Server (SQL Agent, cross-database queries, CLR, Service Broker, linked servers), so it's the usual PaaS target for a lift with minimal change. **SQL Server on Azure VMs** keeps full control of the OS and engine, for features or versions that PaaS doesn't support."},
+    {"p": "Then decide on downtime. In an **offline** migration, downtime starts when the migration starts and lasts until the data is restored. In an **online** migration, the target keeps catching up while the source stays in use, and downtime shrinks to the final cutover."},
+    {"table": [
+      ["Tool", "Targets", "Mode", "Pick it when"],
+      ["Azure Database Migration Service (DMS)", "SQL Database (offline); SQL Managed Instance and SQL Server on VMs (online or offline); also MySQL, PostgreSQL, MongoDB to Cosmos DB", "Managed service, driven from the portal, PowerShell or CLI", "The default managed route at scale; it restores your full and log backups for Managed Instance and VM targets"],
+      ["Managed Instance link", "SQL Managed Instance", "Near real-time replication through a distributed availability group", "The least downtime, and the only true online path to the Business Critical tier; SQL Server 2016 or later"],
+      ["Log Replay Service (LRS)", "SQL Managed Instance", "Restores backups from Blob Storage, in autocomplete or continuous mode", "You need custom orchestration, differential backups, or can't run DMS components on premises; one job runs for 30 days at most"],
+      ["Native backup and restore", "SQL Server on VMs, SQL Managed Instance", "Offline", "A planned outage is acceptable and the setup must stay simple"],
+      ["SQL Server Migration Assistant (SSMA)", "Azure SQL targets", "Schema conversion plus data move", "The source is Oracle, Db2, MySQL, SAP ASE or Access"],
+      ["Transactional replication", "SQL Database as a subscriber", "Continuous", "Near-zero downtime into SQL Database, which DMS can only reach offline"]
+    ]},
+    {"p": "Assessment tooling changed in 2025-2026, and old answers linger in study material. **Data Migration Assistant** was retired in July 2025. **Azure Data Studio**, and with it the **Azure SQL migration extension**, was retired on 28 February 2026, and the classic version of DMS was retired for SQL scenarios in March 2026. Today you assess SQL Server with **Azure Migrate** (at scale) or the **SQL Server enabled by Azure Arc** migration assessment, and you migrate with DMS from the portal, PowerShell or the CLI, or with the Managed Instance link (also offered directly in the portal for Arc-enabled SQL Server)."},
+    {"code": [
+      "# Copy the full backup and the log backups taken so far into the database's folder",
+      "azcopy copy \"/backups/claims/*\" \\",
+      "  \"https://stmigbackups.blob.core.windows.net/lrs/claims?$SAS\"",
+      "",
+      "# Start LRS in continuous mode (no --auto-complete)",
+      "az sql midb log-replay start \\",
+      "  --resource-group rg-data --mi sqlmi-prod-weu --name claims \\",
+      "  --storage-uri \"https://stmigbackups.blob.core.windows.net/lrs/claims\" \\",
+      "  --storage-sas \"$SAS\"",
+      "",
+      "# Keep uploading log backups, and watch what has been restored",
+      "az sql midb log-replay show \\",
+      "  --resource-group rg-data --mi sqlmi-prod-weu --name claims",
+      "",
+      "# Cutover: stop the app, upload the tail-log backup, then complete",
+      "az sql midb log-replay complete \\",
+      "  --resource-group rg-data --mi sqlmi-prod-weu --name claims \\",
+      "  --last-backup-name \"claims_tail.trn\""
+    ], "lang": "bash", "file": "lrs-claims.sh",
+     "summary": "An online migration of one database to SQL Managed Instance with Log Replay Service.",
+     "notes": [
+       {"from": 2, "to": 3, "text": "Step 5: LRS reads standard backup files from Blob Storage. Each database needs its own flat folder; the SAS needs read and list rights."},
+       {"from": 6, "to": 9, "text": "Step 6: Without `--auto-complete`, LRS runs in continuous mode and keeps restoring each new log backup that lands in the folder. The database stays in a restoring state, so nobody can use it yet."},
+       {"from": 12, "to": 13, "text": "Shows the restore status and the last file restored, so you know the target is caught up before you schedule the cutover."},
+       {"from": 16, "to": 18, "text": "Step 8: After the tail-log backup is restored, `complete` brings the database online for reads and writes. Then repoint the connection strings. The whole job must finish within 30 days."}
+     ]},
+    {"exam": "Downtime wording picks the tool. \"Minimal downtime to SQL Managed Instance\" means DMS online or the **Managed Instance link**, and the link wins when the target is **Business Critical** or the downtime must be as short as possible. \"Minimal downtime to Azure SQL Database\" can't be DMS online, which doesn't support that target; use transactional replication. \"Downtime acceptable\" means an **offline** DMS migration or backup and restore."},
+    {"warn": "Data Migration Assistant, Azure Data Studio's migration extension and DMS (classic) are retired. In a new design they're wrong answers, even though older practice tests still offer them."},
+
+    {"h": "Migrating unstructured data", "skill": 5},
+    {"p": "For files and blobs, the first question is whether the network can carry the data in time. As a rough guide, 100 TB over a fully used 1 Gbps link takes about nine days; over a shared 200 Mbps link, it takes months. When the network can't make the deadline, ship the data on a device, then catch up the changes online."},
+    {"table": [
+      ["Tool", "Online or offline", "Source to target", "Pick it when"],
+      ["AzCopy", "Online", "Local disks, SMB/NFS mounts, S3 to Blob, Data Lake or Azure Files", "Scripted, one-off or scheduled copies you run yourself; `sync` sends only the changes"],
+      ["Azure Storage Mover", "Online", "SMB and NFS shares to Azure Files or Blob; AWS S3 to Blob; Blob to Blob across accounts or tenants", "A managed, centrally monitored migration of many shares, with incremental passes before cutover"],
+      ["Azure File Sync", "Online, ongoing", "Windows Server file shares to Azure Files", "Users keep a local server as a cache (cloud tiering) while Azure Files holds the full copy"],
+      ["Data Box Disk", "Offline, import only", "Up to five 8 TB SSDs per order, about 35 TB usable", "Tens of terabytes, limited bandwidth, small sites"],
+      ["Data Box", "Offline, import or export", "One device with 120 TB or 525 TB usable (the older 80 TB device is being phased out)", "More than about 40 TB with limited bandwidth; also for exporting data from Azure"],
+      ["Azure Import/Export", "Offline", "Your own drives, up to 10 per job; import to Blob or Azure Files, export from Blob only", "You want to ship disks you already own"]
+    ]},
+    {"p": "The usual pattern for a big share is **seed and sync**. A Data Box carries the bulk of the data, and while it's in transit, users keep changing files. **Storage Mover** (or AzCopy `sync`) then compares source and target and copies only what changed. If only a file's metadata changed, such as its permissions, Storage Mover sends just the metadata. A final short incremental pass during the cutover window finishes the job."},
+    {"code": [
+      "# Sign in with Microsoft Entra ID (needs Storage Blob Data Contributor on the account)",
+      "azcopy login --tenant-id \"$TENANT_ID\"",
+      "",
+      "# First pass: bulk copy the share's contents into the container",
+      "azcopy copy \"/mnt/claims-archive/*\" \\",
+      "  \"https://stclaimsarchive.blob.core.windows.net/archive\" --recursive",
+      "",
+      "# Cutover window: copy only changed files and remove deleted ones",
+      "azcopy sync \"/mnt/claims-archive\" \\",
+      "  \"https://stclaimsarchive.blob.core.windows.net/archive\" \\",
+      "  --recursive --delete-destination=true"
+    ], "lang": "bash", "file": "copy-claims-archive.sh",
+     "summary": "Moving a file share to Blob Storage with AzCopy: a bulk pass, then a delta sync at cutover.",
+     "notes": [
+       {"from": 2, "to": 2, "text": "Entra ID sign-in avoids long-lived SAS tokens; the identity needs a data-plane role on the storage account."},
+       {"from": 5, "to": 6, "text": "Step 7: The bulk copy runs while users keep working. The wildcard copies the folder's contents rather than the folder itself."},
+       {"from": 9, "to": 11, "text": "`sync` compares timestamps and copies only new or changed files. `--delete-destination=true` mirrors deletions, so the target matches the source at cutover."}
+     ]},
+    {"exam": "\"Hundreds of terabytes, limited bandwidth, deadline in weeks\" means **Data Box**, followed by an online catch-up with Storage Mover or AzCopy. \"Migrate many NAS shares with central tracking and minimal downtime\" means **Storage Mover**. \"Keep a local file server for fast access while the data lives in Azure\" means **Azure File Sync**. \"Export data from Azure on a device\" means Data Box or Import/Export, never Data Box Disk."},
+    {"warn": "Azure File Sync needs a Windows Server agent. It can't run on a NAS appliance, and it syncs to Azure Files, not to Blob Storage."},
+
+    {"h": "Practice questions"},
+    {"mcq": {
+      "title": "A lease that ends in nine months",
+      "setup": ["A manufacturer must leave its datacenter in nine months, when the lease ends. One workload is a vendor-supplied quality-tracking app that runs on Windows Server 2019 VMs with a SQL Server back end. The vendor doesn't allow any changes to the code, and the app is stable and fully supported."],
+      "stem": "Which migration strategy should you recommend for this workload?",
+      "options": [
+        {"text": "Refactor: tidy the code and move the web tier to Azure App Service", "why": "Refactoring changes the code, which the vendor doesn't allow, and adds testing time the deadline can't afford."},
+        {"text": "Rearchitect: split the app into services that run on Container Apps", "why": "Rearchitecting is the slowest strategy and also needs code changes. It fits apps whose design blocks scale, not a stable vendor product."},
+        {"text": "Rehost: replicate the VMs unchanged to Azure VMs with Azure Migrate", "why": "Correct. Rehosting moves the app unchanged, which keeps it supported by the vendor and fits a fixed exit date."},
+        {"text": "Retain: keep the VMs on premises and manage them with Azure Arc", "why": "Retain fits workloads that must stay put. Here the datacenter itself is closing, so the app has to move."}
+      ],
+      "answers": ["C"],
+      "why": ["Key point: a hard deadline plus \"no code changes\" points to rehost."]
+    }},
+    {"mcq": {
+      "title": "Which servers move together?",
+      "setup": ["You are planning migration waves for 900 VMware VMs managed by two vCenter Servers. Application owners don't know which servers communicate with each other. Security policy forbids installing new software on production servers."],
+      "stem": "What should you use to find the servers that must migrate in the same wave?",
+      "options": [
+        {"text": "Agentless dependency analysis from the Azure Migrate appliance", "why": "Correct. The appliance collects TCP connection data from the servers without installing anything on them and builds a dependency map you can group into waves."},
+        {"text": "Agent-based dependency analysis with the Dependency agent", "why": "It needs agents on every server, which policy forbids, and new servers can no longer be onboarded to it."},
+        {"text": "A performance-based Azure VM assessment in the Azure Migrate project", "why": "An assessment sizes and prices each server. It doesn't show which servers talk to each other."},
+        {"text": "An Azure Migrate business case built from an RVTools export", "why": "A business case compares costs. An RVTools import has no connection data, so it can't reveal dependencies."}
+      ],
+      "answers": ["A"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Forty ASP.NET sites off IIS",
+      "setup": ["A retailer runs 40 ASP.NET web apps on 12 IIS servers, which are VMware VMs already discovered by an Azure Migrate appliance. An Azure Migrate assessment rates all 40 apps as ready for Azure App Service. Management wants to stop patching Windows servers for these apps and to migrate them with the least administrative effort."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Install App Service Migration Assistant on each IIS server and move the apps one by one", "why": "The Migration Assistant is deprecated and no longer supported, and moving 40 apps one at a time is far more effort than a bulk migration."},
+        {"text": "Replicate the 12 IIS servers to Azure VMs with agentless VMware migration", "why": "Rehosting moves the servers quickly, but the team would still patch and manage Windows, which management wants to stop."},
+        {"text": "Repackage every app as a container and deploy it to an AKS cluster", "why": "Containerizing works, but running a Kubernetes cluster adds more operational work than App Service for apps that are already rated ready."},
+        {"text": "Use Azure Migrate to migrate the assessed web apps to App Service in bulk", "why": "Correct. Azure Migrate migrates ASP.NET apps rated ready from VMware-hosted IIS servers to App Service at scale, and App Service removes OS patching."}
+      ],
+      "answers": ["D"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Two databases, two downtime budgets",
+      "setup": ["You are migrating two SQL Server 2019 databases. **Orders** (2 TB) must move to Azure SQL Managed Instance in the Business Critical tier with no more than a few minutes of downtime. **Archive** (300 GB) must move to Azure SQL Database, and a weekend outage is acceptable for it. A site-to-site VPN connects the datacenter to Azure."],
+      "stem": "Which two actions should you take? (Pick two.)",
+      "options": [
+        {"text": "Run an online DMS migration for Archive to Azure SQL Database", "why": "DMS supports only offline migrations into Azure SQL Database, and Archive can accept downtime anyway."},
+        {"text": "Replicate Orders to the managed instance with the Managed Instance link", "why": "Correct. The link replicates continuously through a distributed availability group and is the only true online path to Business Critical, so downtime is limited to the cutover."},
+        {"text": "Migrate Orders with Log Replay Service in autocomplete mode", "why": "Autocomplete needs the whole backup chain uploaded before it starts, so the source must stop first, and Business Critical replicas still need seeding after cutover."},
+        {"text": "Migrate both databases with Data Migration Assistant over the VPN", "why": "Data Migration Assistant was retired in July 2025, and it never migrated databases to SQL Managed Instance."},
+        {"text": "Run an offline DMS migration for Archive to Azure SQL Database", "why": "Correct. An offline DMS migration is the managed, low-effort route into SQL Database when a planned outage is acceptable."}
+      ],
+      "answers": ["B", "E"],
+      "why": ["Key point: SQL Database has no online DMS path; Business Critical's best online path is the Managed Instance link."]
+    }},
+    {"mcq": {
+      "title": "Ninety terabytes over a thin link",
+      "setup": ["A media company must move 90 TB of video files from an on-premises NAS to Azure Blob Storage within three weeks. The office has a 200 Mbps internet link that is already 70% used during business hours. Editors keep changing files until the cutover weekend."],
+      "stem": "What should you recommend to meet the deadline?",
+      "options": [
+        {"text": "Copy the files with AzCopy over the internet link during evenings and weekends", "why": "Even with the whole 200 Mbps link, 90 TB takes about six weeks, and the link is shared during the day."},
+        {"text": "Seed the files with a Data Box, then sync the changes with Storage Mover", "why": "Correct. One Data Box holds the 90 TB without using the link, and Storage Mover then copies only the files that changed while the device was in transit."},
+        {"text": "Ship the files on one Data Box Disk order, then sync the changes with AzCopy", "why": "One Data Box Disk order holds about 35 TB, far short of 90 TB."},
+        {"text": "Install Azure File Sync on the NAS and let cloud tiering upload the files", "why": "File Sync needs a Windows Server, targets Azure Files rather than Blob, and would still push 90 TB through the same slow link."}
+      ],
+      "answers": ["B"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Sizing the discovery",
+      "setup": ["You must discover and assess 7,000 VMs that run on 120 Hyper-V hosts, plus 1,500 physical Windows and Linux servers. All of them will be assessed in one Azure Migrate project."],
+      "stem": "What is the minimum number of Azure Migrate appliances you need?",
+      "options": [
+        {"text": "Two appliances: one for the Hyper-V hosts and one for the physical servers", "why": "One Hyper-V appliance discovers up to 5,000 servers, and one physical appliance up to 1,000, so neither covers its whole group."},
+        {"text": "Three appliances: two for the Hyper-V hosts and one for the physical servers", "why": "Two Hyper-V appliances cover the 7,000 VMs, but one physical appliance stops at 1,000 servers."},
+        {"text": "Three appliances: one for the Hyper-V hosts and two for the physical servers", "why": "Two physical appliances cover the 1,500 servers, but one Hyper-V appliance stops at 5,000 VMs."},
+        {"text": "Four appliances: two for the Hyper-V hosts and two for the physical servers", "why": "Correct. Each appliance handles one environment type: Hyper-V needs two for 7,000 VMs (5,000 each) and physical needs two for 1,500 servers (1,000 each)."}
+      ],
+      "answers": ["D"],
+      "why": []
+    }}
+  ],
+  "sources": [
+    {"title": "Migration strategies (Cloud Adoption Framework)", "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/migration/rationalization-strategies"},
+    {"title": "About Azure Migrate (Azure Catalyst)", "url": "https://learn.microsoft.com/en-us/azure/migrate/migrate-services-overview"},
+    {"title": "Dependency analysis in Azure Migrate", "url": "https://learn.microsoft.com/en-us/azure/migrate/concepts-dependency-visualization"},
+    {"title": "Supported database migration scenarios in DMS", "url": "https://learn.microsoft.com/en-us/azure/dms/resource-scenario-status"},
+    {"title": "Managed Instance link overview", "url": "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/managed-instance-link-feature-overview"},
+    {"title": "Introduction to Azure Storage Mover", "url": "https://learn.microsoft.com/en-us/azure/storage-mover/service-overview"},
+    {"title": "Azure Data Box overview", "url": "https://learn.microsoft.com/en-us/azure/databox/data-box-overview"}
+  ]
+}

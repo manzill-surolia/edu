@@ -1,0 +1,680 @@
+{
+  "slug": "task-1-4",
+  "blocks": [
+    {
+      "hash": "1169efa24867",
+      "first_line": "# agent_config.py (BEFORE: No programmatic enforcement)",
+      "summary": "Prompt-only enforcement: the refund ordering rule lives only in the system prompt, and the loop executes whatever tool Claude picks. Exam takeaway: instructions are probabilistic, so a rule with financial impact needs a programmatic gate, not stronger wording.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Opens the system prompt string; everything inside is guidance the model usually follows, but nothing in code checks it."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "States the ordering rule (verify identity before refund) only as text, so compliance depends on the model every single time."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Emphatic wording like MUST and mandatory raises compliance but cannot make it 100 percent; that is why the page reports a 6 percent skip rate."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Starts the agentic loop; it keeps calling Claude until a response arrives that does not ask for tools."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Sends the full conversation to the Messages API on every iteration, since the API itself keeps no conversation state."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Model ID for the request; use whichever current Claude model your deployment targets."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Caps output tokens for this turn; if hit, stop_reason is max_tokens and the reply may be cut off mid tool call."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Passes the prompt as the top-level system parameter; this is where the unenforced verification rule reaches the model."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "All three tools are offered at once, so nothing at the API level stops Claude calling process_refund first."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The running message history; tool calls and results must be appended here for Claude to see what happened."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "stop_reason tool_use is the reliable signal that Claude wants tools run; checking it, not parsing text, drives the loop."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Appends Claude's turn once and starts the list of results for it."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Walks the content blocks and picks out tool_use blocks, since one response can mix text with several tool calls."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Runs the requested tool with no prerequisite check, so a refund executes even when identity was never verified."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Collects each result as a tool_result block keyed by its tool_use_id."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Sends all results back in one user turn after the loop."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Any other stop_reason ends the loop; end_turn means done, but max_tokens or pause_turn would deserve separate handling."
+        }
+      ]
+    },
+    {
+      "hash": "e839f87704fb",
+      "first_line": "# agent_config.py (AFTER: Prerequisite hook enforcement)",
+      "summary": "Programmatic prerequisite enforcement: state lives in code, every tool call is checked before it runs, and blocked calls return an is_error tool_result telling Claude what to do first. Exam takeaway: hooks make ordering deterministic, which prompts alone cannot; this is the PreToolUse/PostToolUse pattern.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Imports dataclass to declare a small typed state record without boilerplate."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "AgentState holds prerequisite facts outside the model, so enforcement does not depend on Claude remembering what it verified."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Docstring: this object is the source of truth for which prerequisite steps have actually completed."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Starts False so the refund gate is closed by default until a real verification result opens it."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Customer ID captured from the verification tool; typed str but defaults to None, so Optional[str] would be more precise."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Caches order details after lookup so later steps can rely on real data rather than the model's restatement."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The enforcer plays the role of a hook: code that sits between Claude's tool request and the actual execution."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Docstring states the contract: downstream tools stay blocked until their prerequisites have completed."
+        },
+        {
+          "from": 15,
+          "to": 16,
+          "text": "Each enforcer gets fresh state; create one per customer conversation so one session's verification never leaks into another."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Pre-execution check returning (allowed, reason); the reason string is what Claude will read if the call is blocked."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "Runs before the tool executes, the same position a PreToolUse hook occupies in the Agent SDK."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Gates process_refund on the verified flag, which only real tool output can set, so the model cannot talk its way past it."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "Returns a specific, actionable reason naming the missing step, so Claude can self-correct instead of retrying the same call."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "Second rule: lookup_order needs a customer ID, enforcing the full verify then lookup then refund sequence."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "Again explains which tool must run first, turning a hard block into guidance the model can act on."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Tools without a rule are allowed; only calls with prerequisites are gated, keeping the check narrow and predictable."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Post-execution update, the PostToolUse half of the pattern: state changes only from what the tool actually returned."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Docstring: this is where completed prerequisites get recorded after each successful tool call."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Step 3: Runs when Claude has called get_customer_identity. Only this tool can unlock verification; Claude claiming the customer is verified changes nothing."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Reads verified_status from the tool's own result; a failed or partial verification leaves the gate closed."
+        },
+        {
+          "from": 46,
+          "to": 47,
+          "text": "Step 4: verified_status is true, so the hook opens the refund gate and stores the customer ID that lookup_order now requires."
+        },
+        {
+          "from": 49,
+          "to": 50,
+          "text": "Keeps the looked-up order so later steps and any escalation handoff use verified data."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "One enforcer created outside the loop so prerequisite state persists across every turn of the conversation."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Same agentic loop shape as before; the difference is the check inserted between tool request and execution."
+        },
+        {
+          "from": 56,
+          "to": 61,
+          "text": "Same API call; the system prompt can still describe the order, but code now guarantees it."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Step 1: stop_reason tool_use tells the loop Claude is requesting tools, such as process_refund; this is the only point where enforcement needs to run."
+        },
+        {
+          "from": 65,
+          "to": 66,
+          "text": "Appends Claude's turn once per response, before the block loop, and starts the list that will hold every result of this turn."
+        },
+        {
+          "from": 67,
+          "to": 68,
+          "text": "Iterates each tool_use block so every individual call, including parallel ones, passes through the check."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Validates before execution: this is the deterministic gate that replaces trusting the prompt."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Step 2: Blocked path: the tool never runs, so an out-of-order refund is impossible regardless of what the model decided. The result below says why and what to call first."
+        },
+        {
+          "from": 74,
+          "to": 76,
+          "text": "Builds the error payload as plain data for Claude to read: a blocked status and the reason. The API's error flag is is_error on the tool_result block below, not a key in this dict."
+        },
+        {
+          "from": 77,
+          "to": 79,
+          "text": "retry_guidance tells Claude exactly which call to make next, so the block leads to recovery rather than a dead end."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Allowed path: prerequisites are satisfied, so the requested tool may run."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Step 5: Executes the tool only after the check passed, so the retried process_refund now runs."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Feeds the real result into the enforcer so the next call is judged against up-to-date state."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Collects a tool_result block with the matching tool_use_id; is_error: true on the block is what marks the blocked call as a failure for the API."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "After the loop, sends every result of this turn back in one user message, so parallel tool calls get all their results together."
+        },
+        {
+          "from": 90,
+          "to": 91,
+          "text": "Any non-tool_use stop_reason ends the loop; end_turn means Claude has finished its answer."
+        }
+      ]
+    },
+    {
+      "hash": "24443488ebce",
+      "first_line": "# Handling: \"Damaged order, billing error, duplicate account entry\"",
+      "summary": "Multi-concern decomposition: split one message into separate concerns, investigate each with shared customer context, then synthesize a single resolution before acting or escalating. Exam takeaway: decompose, investigate independently, and reconcile before deciding; also notice how fragile free-text parsing is in the synthesis step.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Step 6: Turns one compound request into a list of independent concerns, so none of the three issues gets lost or merged."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Docstring: each concern becomes its own line item with its own investigation plan."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Hard-coded for illustration; in practice Claude would produce this list, ideally as structured output against a schema."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "Each concern gets a stable ID, a type and a description, so findings can be tracked and reported per issue."
+        },
+        {
+          "from": 10,
+          "to": 13,
+          "text": "The investigation plan for the damage claim: look up the order, assess damage, then price a replacement."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Billing concern recorded separately, so its $25 shortfall is not confused with the damage claim amount."
+        },
+        {
+          "from": 20,
+          "to": 23,
+          "text": "Billing plan: pull history, compare charge versus refund, and name a root cause before recommending anything."
+        },
+        {
+          "from": 27,
+          "to": 29,
+          "text": "Duplicate-entry concern captured as its own item, since it may need no money movement at all."
+        },
+        {
+          "from": 30,
+          "to": 33,
+          "text": "Plan checks whether a reversal already happened, avoiding a double refund for something already fixed."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Despite the name this loop runs sequentially; real parallelism would use concurrent subagents or parallel tool calls."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Docstring: concerns are independent but should share one verified customer context."
+        },
+        {
+          "from": 40,
+          "to": 43,
+          "text": "Shared context means identity is verified once and reused; note this demo builds it but never actually reads it."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Results are keyed by concern_id so each issue's outcome stays separate until synthesis."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Step 7: One investigation per concern, keeping each issue's evidence and recommendation isolated."
+        },
+        {
+          "from": 48,
+          "to": 53,
+          "text": "Initialises a uniform findings record so every concern reports the same fields, which makes later synthesis mechanical."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Branches on concern type; a real system would call the tools listed in that concern's investigation_steps."
+        },
+        {
+          "from": 58,
+          "to": 61,
+          "text": "Simulated damage findings; real values would come from lookup_order and assess_damage tool results."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Recommendation stored as free text, which the synthesis step later has to parse."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Billing branch handles the charge versus refund discrepancy."
+        },
+        {
+          "from": 66,
+          "to": 70,
+          "text": "Findings name the root cause (shipping not refunded), which is what makes the recommended fix defensible."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Recommends a $25 credit; because it says credit, not refund, the synthesis step will silently skip this amount."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Account-issue branch handles the suspected duplicate purchase."
+        },
+        {
+          "from": 75,
+          "to": 79,
+          "text": "Investigation shows the duplicate was already reversed, so acting on it again would double-refund."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "No-action recommendation; investigating before acting is what prevents an unnecessary second reversal."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Returns all per-concern findings for one combined decision."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Step 8: Combines the findings and checks totals before executing or escalating anything."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "Docstring: contradictions and thresholds are resolved here, once, across all concerns."
+        },
+        {
+          "from": 87,
+          "to": 89,
+          "text": "Accumulators for the overall refund, escalation flag and per-concern summary lines."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Walks every concern so the final decision reflects all of them, not just the first."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Builds a one-line summary per concern for the customer reply or a human handoff."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Fragile filter: only actions containing the word refund count, so the $25 shipping credit is missed."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "Parses the amount out of prose; a numeric amount field in the findings would be far more reliable."
+        },
+        {
+          "from": 97,
+          "to": 98,
+          "text": "Adds the parsed amount to the running total."
+        },
+        {
+          "from": 99,
+          "to": 100,
+          "text": "Bare except with pass silently swallows parse errors, so a wrong total looks valid; log or fail instead."
+        },
+        {
+          "from": 103,
+          "to": 104,
+          "text": "Step 9: Explicit decision boundary: escalate when the combined refund exceeds $500, a code rule rather than model judgement."
+        },
+        {
+          "from": 106,
+          "to": 107,
+          "text": "Returns one consolidated resolution object instead of three disconnected answers."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Total formatted as text for display; keep a numeric copy if downstream code must compare it."
+        },
+        {
+          "from": 109,
+          "to": 110,
+          "text": "Escalation flag plus a stated reason, so a human reviewer sees why the case was routed to them."
+        }
+      ]
+    },
+    {
+      "hash": "f6ef10598083",
+      "first_line": "# Escalation handoff data structure",
+      "summary": "Structured escalation handoff: package identity, root causes, findings, a recommended range and the escalation reason into fixed fields so a human can act without rereading the transcript. Exam takeaway: hand off a concise, structured summary with the decision boundary stated, not the raw conversation.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "A dataclass fixes the handoff schema, so every escalation carries the same fields in the same place."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Docstring: this is the context a human agent receives, replacing the need to read the whole chat."
+        },
+        {
+          "from": 6,
+          "to": 10,
+          "text": "Identity and order facts first, so the human can locate the account and order immediately."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Root causes as a list, stating what went wrong rather than just what the customer said."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Concise findings per concern, deliberately a summary rather than the full conversation."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "A min-max range plus rationale gives the human a bounded decision instead of an open question."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Why escalation happened; this should name the concrete trigger, such as an amount over threshold or a policy gap."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "The decision boundary that was crossed, so the reviewer knows what authority the agent lacked."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Sentiment helps the human set tone; it should inform priority, not be the reason to escalate."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Short history summary instead of the transcript, keeping the handoff scannable."
+        },
+        {
+          "from": 32,
+          "to": 36,
+          "text": "Builds the handoff from three inputs: customer data, per-concern findings and investigation context."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Docstring: the handoff is assembled from investigation results, not regenerated from memory."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Step 10: Constructs the typed record; a missing field fails here, before a half-filled ticket reaches a human."
+        },
+        {
+          "from": 40,
+          "to": 41,
+          "text": "Customer identity copied from verified customer data."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Illustrative lookup: the earlier findings dict has no order_id key, so real code needs that field recorded first."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Also illustrative: charge_amount sits inside investigation_result as a string like $75, not a float on the finding."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Purchase date from customer data so the reviewer can check return windows."
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "text": "Root causes written as concrete facts with evidence, giving the human the why behind each concern."
+        },
+        {
+          "from": 51,
+          "to": 52,
+          "text": "One-line assessments per concern with the key numbers the reviewer needs."
+        },
+        {
+          "from": 54,
+          "to": 55,
+          "text": "Range from damage-only to damage plus shipping makes the human's choice explicit."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Rationale explains how the maximum was computed, so the reviewer can verify the arithmetic."
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "text": "The reason states the trigger (a chargeback threat after three contacts); the boundary records that the $145 refund is within the $500 limit, so the amount alone would not escalate."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Sentiment recorded as context for the human's tone, not as the escalation trigger."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Prior contacts and the chargeback deadline tell the reviewer how urgent the decision is."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Builds the structured handoff from the investigation outputs."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Renders the structured fields into a message for the human queue."
+        },
+        {
+          "from": 69,
+          "to": 71,
+          "text": "Header gives who and what at a glance: customer, ID, order, amount and date."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Root causes joined on one line so the reviewer sees all issues together."
+        },
+        {
+          "from": 75,
+          "to": 77,
+          "text": "Assessment section lists each concern's finding separately."
+        },
+        {
+          "from": 79,
+          "to": 81,
+          "text": "The recommendation with range and rationale is the decision the human is being asked to make."
+        },
+        {
+          "from": 83,
+          "to": 84,
+          "text": "States why this was escalated and which boundary applies, so the human knows what authority is needed."
+        },
+        {
+          "from": 86,
+          "to": 88,
+          "text": "Customer context (sentiment, history) for the human's approach to the conversation."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Clear ask and deadline, so the escalation results in a decision rather than another investigation."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Step 11: Routes the message to a human queue such as a ticketing system; the agent stops acting on this case."
+        }
+      ]
+    },
+    {
+      "hash": "3c24ebfa0eed",
+      "first_line": "project/",
+      "summary": "Suggested file layout separating enforcement (hook logic), the agent loop, decomposition and escalation handling, with tests that prove refunds cannot run unverified. Exam takeaway: keep deterministic enforcement in its own testable module rather than inside prompts.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root; the tree below separates agent logic, handlers and tests so enforcement can be tested on its own."
+        }
+      ]
+    }
+  ]
+}

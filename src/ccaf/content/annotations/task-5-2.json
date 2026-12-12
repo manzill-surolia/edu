@@ -1,0 +1,1461 @@
+{
+ "slug": "task-5-2",
+ "blocks": [
+  {
+   "hash": "f67c1f4d6af3",
+   "first_line": "# BEFORE: agent_config.py (PROBLEMATIC)",
+   "summary": "BEFORE: the prompt tells the agent to use best judgment when a lookup returns several customers, inviting a heuristic pick. Exam takeaway: ambiguous matches must trigger clarification, never a guess, especially before financial actions.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Agent configuration bundling the system prompt and the tools the agent may call."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Role statement only; it gives no criteria for when to stop and ask."
+    },
+    {
+     "from": 4,
+     "to": 5,
+     "text": "Best judgment on multiple matches is the flaw: the model will pick by recency or similarity and may act on the wrong account."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "process_refund is available with no ambiguity check, so a wrong guess can move money."
+    }
+   ]
+  },
+  {
+   "hash": "a228561a1f24",
+   "first_line": "# AFTER: agent_config.py (CORRECTED)",
+   "summary": "AFTER: the system prompt states an explicit ambiguity trigger (2+ matches), forbids heuristic selection, gives an ordered list of identifiers to ask for, and shows correct and incorrect examples. Exam takeaway: explicit criteria plus examples beat vague judgment instructions.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Same configuration object, now with explicit escalation rules."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Opens the system prompt; the rules below replace best judgment."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Labelled section makes the ambiguity rules easy for the model to find and apply."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Precise trigger: two or more matches, a countable condition rather than a feeling of uncertainty."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Forbids heuristic selection outright, closing the gap the BEFORE prompt left open."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Names the tempting heuristics (age, creation date, activity) so the model cannot rationalise one of them."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "The required action: ask the customer for more identifiers immediately."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Section defining what to ask for, so clarification is consistent across conversations."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Ask progressively until exactly one match remains, rather than demanding everything at once."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Email first because it is usually unique per account."
+    },
+    {
+     "from": 14,
+     "to": 16,
+     "text": "Fallback identifiers in order of reliability: phone, recent order number, account ID."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Last resort combination that is specific without asking for full payment details."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "A worked example shows the expected behaviour concretely."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "Example customer request that sounds simple but is ambiguous."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "47 matches makes the ambiguity obvious and the need to ask undeniable."
+    },
+    {
+     "from": 22,
+     "to": 23,
+     "text": "Model response that states the problem and asks for a specific identifier."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "A labelled counter-example; showing the wrong behaviour helps the model avoid it."
+    },
+    {
+     "from": 26,
+     "to": 26,
+     "text": "The exact anti-pattern: choosing by most recent or oldest account."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "States the consequence, giving the model the reason behind the rule."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "Tool list unchanged; the safeguard comes from the rules and the hook, not from removing tools."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "Application-level config; the Messages API has no such field, so your own code must read and enforce it."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "Threshold matches the prompt's 2+ rule, keeping the prompt and code consistent."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "Flag for the orchestration code to require clarification before continuing."
+    }
+   ]
+  },
+  {
+   "hash": "433667db71f5",
+   "first_line": "# NEW: hooks/ambiguity_resolution.py",
+   "summary": "A hook that intercepts lookup_customer results and replaces an ambiguous match list with an error instructing Claude to ask for identifiers. Exam takeaway: code enforces what the prompt asks for; transforming tool results before the model sees them is the PostToolUse pattern.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Type hints for the tool result dictionaries passed through the hook."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "The hook class sits between tool execution and the model."
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "text": "Purpose: make it impossible for the model to proceed on an ambiguous lookup by guessing."
+    },
+    {
+     "from": 10,
+     "to": 14,
+     "text": "Receives the tool name and raw result and returns what the model will actually see."
+    },
+    {
+     "from": 16,
+     "to": 17,
+     "text": "Runs after the tool but before Claude reads the result, the same position as a PostToolUse hook."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "Only customer lookups are inspected; other tools pass through unchanged."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "text": "Reads the match list, defaulting to empty so a malformed result does not crash the hook."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "Step 1: More than one match is the deterministic ambiguity trigger."
+    },
+    {
+     "from": 27,
+     "to": 27,
+     "text": "Step 2: Replaces the raw match list with a structured error the model must act on."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "Marks failure in the content; in the API, also set is_error on the tool_result block so Claude treats it as an error."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "A custom category lets the agent and logs distinguish ambiguity from technical failures."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "Not retryable: repeating the same lookup returns the same matches; new input from the customer is needed."
+    },
+    {
+     "from": 31,
+     "to": 32,
+     "text": "Machine-readable signals: clarification required, and how many accounts matched."
+    },
+    {
+     "from": 33,
+     "to": 37,
+     "text": "Step 3: The message tells Claude exactly what to do next: ask for an email, phone, order number or account ID, and never pick by heuristics."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "text": "Passes a few matches for context; consider sending only the count, since other customers' records should not reach the chat."
+    },
+    {
+     "from": 43,
+     "to": 43,
+     "text": "Step 4: Exactly one match is unambiguous and safe to act on."
+    },
+    {
+     "from": 44,
+     "to": 48,
+     "text": "Returns the single customer with its ID and an exact_match confidence label."
+    },
+    {
+     "from": 52,
+     "to": 52,
+     "text": "Zero matches is a valid outcome, not an error."
+    },
+    {
+     "from": 53,
+     "to": 56,
+     "text": "Empty result with a clear message, so Claude does not confuse not found with a failed lookup."
+    },
+    {
+     "from": 59,
+     "to": 59,
+     "text": "Results from all other tools are returned untouched."
+    }
+   ]
+  },
+  {
+   "hash": "21b3921cf91f",
+   "first_line": "# FILE: .claude/escalation_examples.md",
+   "summary": "Few-shot examples file showing correct clarification (ask, get email, single match, proceed) and the start of an escalation example. Exam takeaway: concrete examples of the desired dialogue make the ambiguity rule easy to imitate.",
+   "notes": [
+    {
+     "from": 7,
+     "to": 8,
+     "text": "Setup: a routine request and a lookup that returns three matches."
+    },
+    {
+     "from": 10,
+     "to": 12,
+     "text": "Correct response: explain the ambiguity and ask for a specific identifier."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "The customer supplies an email, a highly distinguishing identifier."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Re-running the lookup with the email narrows to exactly one match."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Only after a unique match does the agent act on the account."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "Second example: a request that will involve money."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "47 matches, far too many to guess safely."
+    },
+    {
+     "from": 23,
+     "to": 24,
+     "text": "The agent explains and starts asking for identifiers before doing anything."
+    },
+    {
+     "from": 26,
+     "to": 27,
+     "text": "Asks for a distinguishing identifier: the account email or a recent order number."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "Clarification fails: the customer cannot provide any identifier."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "Escalation is the correct next step when ambiguity cannot be resolved."
+    },
+    {
+     "from": 31,
+     "to": 33,
+     "text": "Explains why, avoiding a wrong-account refund, and routes to a human who can verify identity another way."
+    },
+    {
+     "from": 35,
+     "to": 35,
+     "text": "Structured metadata travels with the escalation so the specialist starts informed."
+    },
+    {
+     "from": 37,
+     "to": 37,
+     "text": "Reason code naming the trigger: unable to disambiguate."
+    },
+    {
+     "from": 38,
+     "to": 39,
+     "text": "How ambiguous the lookup was and how many clarification attempts were made."
+    },
+    {
+     "from": 40,
+     "to": 40,
+     "text": "Records why clarification failed, telling the specialist to use alternate verification."
+    },
+    {
+     "from": 45,
+     "to": 46,
+     "text": "Start of the incorrect example: a vague request and 12 matches, the situation where guessing is tempting."
+    }
+   ]
+  },
+  {
+   "hash": "cb1a1cc91f79",
+   "first_line": "# FILE: .claude/rules/escalation-ambiguity.md",
+   "summary": "A Claude Code rules file encoding ambiguity handling, escalation triggers and forbidden heuristics. Exam takeaway: a rules file without paths frontmatter loads at launch for every task, and its body is plain instructions for Claude, not a schema the tool parses.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "No frontmatter: without paths the rule loads at launch for every task, which suits a universal rule; Claude reads this YAML-like body as plain text."
+    },
+    {
+     "from": 4,
+     "to": 8,
+     "text": "Ambiguity rule: trigger at two or more matches, ask for an identifier, and list acceptable ones."
+    },
+    {
+     "from": 10,
+     "to": 12,
+     "text": "Lists the legitimate reasons to hand off to a human."
+    },
+    {
+     "from": 13,
+     "to": 14,
+     "text": "An explicit request for a human is honoured immediately, without trying to resolve first."
+    },
+    {
+     "from": 16,
+     "to": 17,
+     "text": "Ambiguous or silent policy is a judgement call beyond the agent's authority, so escalate with context."
+    },
+    {
+     "from": 19,
+     "to": 20,
+     "text": "After repeated failed clarification, escalate and record what was tried."
+    },
+    {
+     "from": 22,
+     "to": 23,
+     "text": "If identity cannot be confirmed, escalate with a note so the human verifies another way."
+    },
+    {
+     "from": 25,
+     "to": 27,
+     "text": "Forbidden selection heuristics named explicitly, so they cannot be rationalised as judgment."
+    },
+    {
+     "from": 28,
+     "to": 29,
+     "text": "Age and activity are tempting proxies, but they do not prove which account belongs to this customer."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "First match is the most common silent failure in lookup-driven agents."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "Name similarity cannot separate two customers with the same name."
+    }
+   ]
+  },
+  {
+   "hash": "60494e6ab26d",
+   "first_line": "# FILE: tests/test_ambiguity_resolution.py",
+   "summary": "Pytest suite for the ambiguity hook: one match proceeds, several matches are blocked with an ambiguity error, zero matches is an empty result, and the message carries instructions. Exam takeaway: deterministic hooks can be unit-tested, unlike prompt instructions.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "pytest supplies fixtures and assertion reporting."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "agent_config is imported but never used in these tests."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Imports the hook under test; it is plain code, so no model call is needed."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Groups the tests for the ambiguity hook."
+    },
+    {
+     "from": 9,
+     "to": 11,
+     "text": "Fixture gives each test a fresh hook instance."
+    },
+    {
+     "from": 13,
+     "to": 14,
+     "text": "Happy path: one match should pass through as a normal customer result."
+    },
+    {
+     "from": 15,
+     "to": 18,
+     "text": "Calls the hook directly with a single-match lookup result."
+    },
+    {
+     "from": 21,
+     "to": 22,
+     "text": "Asserts no error and that the matched customer is returned."
+    },
+    {
+     "from": 24,
+     "to": 25,
+     "text": "Core test: multiple matches must be blocked."
+    },
+    {
+     "from": 26,
+     "to": 27,
+     "text": "Simulates the result a lookup_customer call would return."
+    },
+    {
+     "from": 29,
+     "to": 32,
+     "text": "Three same-name customers, the classic ambiguity case."
+    },
+    {
+     "from": 36,
+     "to": 37,
+     "text": "Confirms the error flag and the ambiguity category."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "The match count is reported accurately."
+    },
+    {
+     "from": 39,
+     "to": 39,
+     "text": "The message must tell Claude to ask for identifiers, testing guidance and not just the flag."
+    },
+    {
+     "from": 41,
+     "to": 42,
+     "text": "Zero matches must not be treated as an error."
+    },
+    {
+     "from": 43,
+     "to": 45,
+     "text": "Calls the hook with an empty match list."
+    },
+    {
+     "from": 47,
+     "to": 48,
+     "text": "Not an error, and the empty list is preserved."
+    },
+    {
+     "from": 50,
+     "to": 51,
+     "text": "Tests the content of the instruction, since that is what steers Claude's next move."
+    },
+    {
+     "from": 52,
+     "to": 54,
+     "text": "Two placeholder matches are enough to trigger ambiguity."
+    },
+    {
+     "from": 56,
+     "to": 56,
+     "text": "Lowercases the message for case-insensitive checks."
+    },
+    {
+     "from": 57,
+     "to": 57,
+     "text": "The message must contain the clarification instruction for Claude."
+    },
+    {
+     "from": 58,
+     "to": 58,
+     "text": "Weak check: it passes whenever do not appears anywhere, so it barely constrains the heuristics wording."
+    }
+   ]
+  },
+  {
+   "hash": "52a9c0f38c8a",
+   "first_line": "# FILE: config/escalation_policies.py",
+   "summary": "A policy decision tree that labels each request type EXPLICIT, AMBIGUOUS or SILENT and says whether the agent may decide or must escalate. Exam takeaway: escalation should follow policy coverage, not customer sentiment or the agent's own confidence.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Lookup table the agent or a hook consults to decide autonomy versus escalation."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Category grouping all refund-related request types."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Standard refund: a case the written policy covers."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "EXPLICIT means the policy directly answers this case."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "The exact condition the policy covers."
+    },
+    {
+     "from": 8,
+     "to": 9,
+     "text": "Explicit policy lets the agent act autonomously with no escalation."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Concrete examples help match real requests to this rule."
+    },
+    {
+     "from": 12,
+     "to": 14,
+     "text": "Price errors on our own site are also explicitly covered."
+    },
+    {
+     "from": 15,
+     "to": 16,
+     "text": "So the agent may resolve them autonomously."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Even the refund method is specified, leaving nothing to guess."
+    },
+    {
+     "from": 19,
+     "to": 20,
+     "text": "Competitor price matching is not covered, so it is marked AMBIGUOUS."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "The request type that falls in the gap."
+    },
+    {
+     "from": 22,
+     "to": 24,
+     "text": "Must escalate, and names the manager as the decision maker."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "Reason: pricing against competitors is a business decision, not a policy lookup."
+    },
+    {
+     "from": 27,
+     "to": 28,
+     "text": "Restocking waiver is SILENT: the policy does not mention it at all."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "The request in question: waiving the restocking fee."
+    },
+    {
+     "from": 30,
+     "to": 32,
+     "text": "Silent policy also escalates to a manager."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "Reason recorded so the handoff explains why authorization is needed."
+    }
+   ]
+  },
+  {
+   "hash": "84a031ed41e8",
+   "first_line": "# FILE: agent_prompts/escalation_prompt.py",
+   "summary": "Escalation system prompt that classifies requests as EXPLICIT, AMBIGUOUS or SILENT policy, defines a structured escalation payload, and lists do and don't rules. Exam takeaway: escalate for policy gaps and explicit requests, not for complexity or sentiment, and preserve context in the handoff.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Role definition that frames escalation as part of the agent's authority, not a failure."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "The core rule: escalation depends on policy coverage, not on how hard or emotional a case feels."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Introduces a three-way framework the model can apply consistently."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Explicit policy: the agent decides on its own."
+    },
+    {
+     "from": 10,
+     "to": 12,
+     "text": "Examples of clear rules where a date or evidence settles the outcome."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Action: resolve using the policy as the guide."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Ambiguous policy: something related is covered, but this variant is not."
+    },
+    {
+     "from": 16,
+     "to": 18,
+     "text": "Examples where the policy covers a neighbouring case but not this one."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "Action: escalate with context instead of guessing an interpretation."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "Silent policy: the request is not addressed at all."
+    },
+    {
+     "from": 22,
+     "to": 24,
+     "text": "Examples of requests the policy never mentions."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "Action: escalate immediately, since the answer is a business decision."
+    },
+    {
+     "from": 27,
+     "to": 28,
+     "text": "Specifies the escalation payload so every handoff is complete and consistent."
+    },
+    {
+     "from": 30,
+     "to": 30,
+     "text": "States which framework category triggered escalation."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "The customer's exact words, so the human does not re-ask."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "The policy section checked, or SILENT, showing the gap."
+    },
+    {
+     "from": 33,
+     "to": 33,
+     "text": "Explicit status label from the three-way framework."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "What the agent already tried, so the human does not repeat it."
+    },
+    {
+     "from": 35,
+     "to": 38,
+     "text": "Customer context the human needs for a decision: order, loyalty and history."
+    },
+    {
+     "from": 42,
+     "to": 42,
+     "text": "Negative rules list the behaviours to avoid."
+    },
+    {
+     "from": 43,
+     "to": 43,
+     "text": "Agents must not grant exceptions; that authority belongs to humans."
+    },
+    {
+     "from": 44,
+     "to": 44,
+     "text": "No improvised partial deals outside written policy."
+    },
+    {
+     "from": 45,
+     "to": 45,
+     "text": "Customer sentiment never justifies breaking written policy."
+    },
+    {
+     "from": 46,
+     "to": 46,
+     "text": "Complexity alone is not a trigger; only policy gaps or explicit requests are."
+    },
+    {
+     "from": 47,
+     "to": 47,
+     "text": "Positive rule: escalate when policy has a gap or exception."
+    },
+    {
+     "from": 48,
+     "to": 48,
+     "text": "Carry the full context into the handoff."
+    },
+    {
+     "from": 49,
+     "to": 49,
+     "text": "Ask a clarifying question first when the request itself is unclear."
+    }
+   ]
+  },
+  {
+   "hash": "393c14042d8f",
+   "first_line": "# FILE: hooks/policy_gap_detector.py",
+   "summary": "A policy gap detector that checks whether policy sections cover a request, and a second check that blocks autonomous action when escalation is required. Exam takeaway: escalation decisions can be enforced in code; note how fragile keyword matching is and how risky a fail-open default is.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 5,
+     "text": "Enum, typing and dataclass imports for a typed analysis result."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Fixed status values prevent typos like silent versus Silent."
+    },
+    {
+     "from": 8,
+     "to": 10,
+     "text": "The three policy states from the framework."
+    },
+    {
+     "from": 12,
+     "to": 13,
+     "text": "Typed result record for one request's policy analysis."
+    },
+    {
+     "from": 14,
+     "to": 17,
+     "text": "Status, section, escalation decision and reason, everything a handoff needs."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "Detector class that encodes the escalation rules in code."
+    },
+    {
+     "from": 21,
+     "to": 22,
+     "text": "Docstring: decides whether a request is inside, near or outside documented policy."
+    },
+    {
+     "from": 25,
+     "to": 30,
+     "text": "Takes the request, the relevant policy text and the agent's proposed response, and returns an analysis."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "States the purpose: detect ambiguity or silence that requires escalation."
+    },
+    {
+     "from": 34,
+     "to": 37,
+     "text": "Documents the three inputs: request, policy text and proposed response."
+    },
+    {
+     "from": 39,
+     "to": 40,
+     "text": "Returns the structured analysis object with an escalation recommendation."
+    },
+    {
+     "from": 44,
+     "to": 44,
+     "text": "Keyword detection is brittle; paraphrases like beat their price would slip past it."
+    },
+    {
+     "from": 45,
+     "to": 47,
+     "text": "Step 5: Checks whether any policy section mentions price matching."
+    },
+    {
+     "from": 50,
+     "to": 50,
+     "text": "No section names price matching, so this request falls in a gap."
+    },
+    {
+     "from": 51,
+     "to": 54,
+     "text": "Step 6: Labels it AMBIGUOUS, as the decision tree does (price errors are covered, competitor matching is not), and escalates."
+    },
+    {
+     "from": 55,
+     "to": 58,
+     "text": "The reason explains it is a business decision, ready for the handoff."
+    },
+    {
+     "from": 63,
+     "to": 63,
+     "text": "Second rule: a restocking fee waiver request."
+    },
+    {
+     "from": 64,
+     "to": 66,
+     "text": "Checks whether policy mentions restocking at all."
+    },
+    {
+     "from": 69,
+     "to": 69,
+     "text": "If restocking is never mentioned, the policy is silent."
+    },
+    {
+     "from": 70,
+     "to": 73,
+     "text": "Returns SILENT status with escalation required, naming the Return Fees section."
+    },
+    {
+     "from": 74,
+     "to": 76,
+     "text": "Reason states that managerial discretion is needed."
+    },
+    {
+     "from": 81,
+     "to": 85,
+     "text": "Fail-open default: any unrecognised request is treated as explicitly covered, so unknown gaps are never escalated."
+    },
+    {
+     "from": 88,
+     "to": 92,
+     "text": "Second check: compares the agent's proposed action with the analysis."
+    },
+    {
+     "from": 94,
+     "to": 95,
+     "text": "Docstring: block autonomous resolution of a policy-gap request."
+    },
+    {
+     "from": 99,
+     "to": 99,
+     "text": "Step 7: Blocks an autonomous answer when escalation is required but the proposed action does not mention escalate, a crude substring check."
+    },
+    {
+     "from": 100,
+     "to": 100,
+     "text": "Returns an error the agent must act on."
+    },
+    {
+     "from": 101,
+     "to": 103,
+     "text": "Machine-readable flags: error, policy_gap category, escalation required."
+    },
+    {
+     "from": 104,
+     "to": 107,
+     "text": "The message tells the agent to escalate and not to approve or deny on its own."
+    },
+    {
+     "from": 109,
+     "to": 109,
+     "text": "Passes the dataclass itself; convert with dataclasses.asdict before sending it as JSON."
+    },
+    {
+     "from": 113,
+     "to": 113,
+     "text": "No gap, so the agent may act autonomously."
+    }
+   ]
+  },
+  {
+   "hash": "127a05266d8d",
+   "first_line": "# FILE: templates/escalation_handoff.py",
+   "summary": "A structured escalation handoff template: metadata, customer context, request details, policy analysis with the gap explained, attempts made, recommended actions, and pre-drafted replies. Exam takeaway: a good handoff lets the human decide without re-investigating.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Step 8: The handoff template every policy-gap escalation fills in, so the manager gets the request, the policy text and what was tried."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Metadata block used for routing and tracking the escalation."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Single-brace placeholder, while the rest use double braces; pick one syntax so the filler replaces every field."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "When the escalation happened, for SLA tracking."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Reason code that routes this to whoever owns policy decisions."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Priority may reflect urgency or mood, but whether to escalate must not depend on sentiment."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Customer context block: who the customer is."
+    },
+    {
+     "from": 12,
+     "to": 16,
+     "text": "Identity and account value fields, so the human can weigh goodwill without looking anything up."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "What the customer actually asked for."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "The original request verbatim, so nothing is lost in paraphrase."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "A specific category helps route to the right decision maker."
+    },
+    {
+     "from": 22,
+     "to": 25,
+     "text": "The order involved, with amount and item."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "The heart of the handoff: why policy did not settle it."
+    },
+    {
+     "from": 30,
+     "to": 31,
+     "text": "Names the section checked and its status, AMBIGUOUS here."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "Quotes the actual policy text, so the human verifies the gap directly."
+    },
+    {
+     "from": 33,
+     "to": 37,
+     "text": "Policy text with a note marking what is absent, which is the gap."
+    },
+    {
+     "from": 39,
+     "to": 43,
+     "text": "Explains the gap in plain language: our errors are covered, competitor matching is not."
+    },
+    {
+     "from": 47,
+     "to": 47,
+     "text": "What the agent did before escalating."
+    },
+    {
+     "from": 48,
+     "to": 51,
+     "text": "Lists attempts, including recognising when an action exceeded its authority."
+    },
+    {
+     "from": 53,
+     "to": 55,
+     "text": "A concise reason for escalation tied to the policy gap."
+    },
+    {
+     "from": 59,
+     "to": 63,
+     "text": "Suggested next steps for the human decision, with a fallback if denied."
+    },
+    {
+     "from": 66,
+     "to": 66,
+     "text": "Pre-drafted approval reply, so the manager's decision turns into a response quickly."
+    },
+    {
+     "from": 67,
+     "to": 67,
+     "text": "Personalised greeting filled from the customer_name placeholder."
+    },
+    {
+     "from": 69,
+     "to": 71,
+     "text": "Confirms the decision and the new price."
+    },
+    {
+     "from": 73,
+     "to": 74,
+     "text": "Concrete refund amount, method and timeline."
+    },
+    {
+     "from": 76,
+     "to": 77,
+     "text": "Closing that ties the decision to fair pricing."
+    },
+    {
+     "from": 79,
+     "to": 80,
+     "text": "Signed by the manager who made the call."
+    },
+    {
+     "from": 82,
+     "to": 82,
+     "text": "Pre-drafted denial reply, ready if the manager declines."
+    },
+    {
+     "from": 83,
+     "to": 83,
+     "text": "Same personalised greeting placeholder as the approval reply."
+    },
+    {
+     "from": 85,
+     "to": 87,
+     "text": "Declines politely and offers an alternative within policy."
+    },
+    {
+     "from": 89,
+     "to": 89,
+     "text": "Gives a concrete code so the alternative is actionable."
+    },
+    {
+     "from": 91,
+     "to": 92,
+     "text": "Signed by the manager, keeping the decision accountable."
+    }
+   ]
+  },
+  {
+   "hash": "2488f0193f74",
+   "first_line": "# FILE: .claude/CLAUDE.md",
+   "summary": "Project CLAUDE.md rules for policy gaps: definitions of explicit, ambiguous and silent policy, a decision rule for each, and the required handoff contents. Exam takeaway: put persistent behaviour rules in CLAUDE.md (here .claude/CLAUDE.md, a valid project location) so they load in every session.",
+   "notes": [
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Scope statement: these rules apply when a request may fall outside written policy."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Explicit: the policy clearly allows or clearly denies."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Ambiguous: similar cases are covered but this exception is not."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Silent: the scenario is not mentioned at all."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Explicit policy means the agent decides on its own."
+    },
+    {
+     "from": 15,
+     "to": 16,
+     "text": "Examples covering both an approval and a denial; clear policy can say no too."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "Ambiguous policy means escalate, carrying context."
+    },
+    {
+     "from": 19,
+     "to": 20,
+     "text": "Pairs a covered policy with an uncovered request to show the gap."
+    },
+    {
+     "from": 21,
+     "to": 23,
+     "text": "Model wording: explain the gap honestly and hand off to someone with authority."
+    },
+    {
+     "from": 25,
+     "to": 25,
+     "text": "Silent policy is always escalated, never improvised."
+    },
+    {
+     "from": 26,
+     "to": 28,
+     "text": "Examples of silent cases that must go to a human."
+    },
+    {
+     "from": 31,
+     "to": 31,
+     "text": "Minimum contents of every policy-gap handoff."
+    },
+    {
+     "from": 32,
+     "to": 33,
+     "text": "The exact request and the policy section checked, or SILENT."
+    },
+    {
+     "from": 34,
+     "to": 34,
+     "text": "Shows why this is a genuine gap, filtering out escalations for mere complexity."
+    },
+    {
+     "from": 35,
+     "to": 36,
+     "text": "Optional recommendation plus customer context to speed the human's decision."
+    }
+   ]
+  },
+  {
+   "hash": "93c1de5d3f13",
+   "first_line": "# FILE: hooks/sentiment_vs_complexity_filter.py",
+   "summary": "Anti-pattern guard: escalation is decided by case factors (explicit request, policy gap, repeated failures, judgment beyond authority), never by sentiment; frustration only changes the reply style. Exam takeaway: escalate for gaps, not mood, while still acknowledging the customer's emotions.",
+   "notes": [
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Class that keeps sentiment out of the escalation decision."
+    },
+    {
+     "from": 5,
+     "to": 7,
+     "text": "Purpose: block mood-based escalation and use concrete case factors instead."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Reference lists contrasting bad and good triggers."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Signals that must not trigger escalation on their own."
+    },
+    {
+     "from": 12,
+     "to": 16,
+     "text": "Tone markers like anger, caps and exclamation marks measure mood, not whether the agent can resolve the case."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "The legitimate escalation triggers, all based on case facts."
+    },
+    {
+     "from": 20,
+     "to": 23,
+     "text": "Explicit human request, policy gap, repeated failure and authority limits are all facts about the case."
+    },
+    {
+     "from": 27,
+     "to": 32,
+     "text": "Decision method; agent_confidence is unused, which is right since self-reported confidence is unreliable, and Dict and Any need importing."
+    },
+    {
+     "from": 34,
+     "to": 35,
+     "text": "Docstring states the principle: case factors, not emotional tone."
+    },
+    {
+     "from": 38,
+     "to": 39,
+     "text": "Step 10: Defaults to no escalation with no reason; only a case trigger below changes that, never tone."
+    },
+    {
+     "from": 49,
+     "to": 51,
+     "text": "Step 9: The checks look only at case facts, starting with trigger 1: an explicit request for a human is honoured immediately."
+    },
+    {
+     "from": 54,
+     "to": 56,
+     "text": "Trigger 2: a detected policy gap needs human authority."
+    },
+    {
+     "from": 59,
+     "to": 61,
+     "text": "Trigger 3: more than two failed resolution attempts means the agent is not making progress."
+    },
+    {
+     "from": 64,
+     "to": 66,
+     "text": "Trigger 4: the case needs discretion outside the agent's authority."
+    },
+    {
+     "from": 74,
+     "to": 76,
+     "text": "Returns the decision with a reason code for logging and handoff."
+    },
+    {
+     "from": 77,
+     "to": 80,
+     "text": "Sentiment only influences how to respond, never whether to escalate."
+    },
+    {
+     "from": 84,
+     "to": 84,
+     "text": "Detects an explicit request for a human."
+    },
+    {
+     "from": 85,
+     "to": 85,
+     "text": "Docstring for the explicit human-request check, trigger 1."
+    },
+    {
+     "from": 86,
+     "to": 91,
+     "text": "Phrases that signal a human request."
+    },
+    {
+     "from": 93,
+     "to": 93,
+     "text": "Simple substring match; phrasings like can I get a person would be missed, so consider model classification."
+    },
+    {
+     "from": 95,
+     "to": 97,
+     "text": "Reads a policy-gap flag set by an upstream detector such as PolicyGapDetector."
+    },
+    {
+     "from": 99,
+     "to": 101,
+     "text": "Reads a flag marking cases that need managerial discretion."
+    },
+    {
+     "from": 103,
+     "to": 108,
+     "text": "Chooses the reply style from tone and escalation status together."
+    },
+    {
+     "from": 110,
+     "to": 111,
+     "text": "Docstring: acknowledge emotion even when not escalating."
+    },
+    {
+     "from": 114,
+     "to": 114,
+     "text": "Frustrated customer, routine case: stay with the agent."
+    },
+    {
+     "from": 116,
+     "to": 116,
+     "text": "Step 11: Empathise, then resolve with the real status and timeline; frustration alone does not leave the agent's queue."
+    },
+    {
+     "from": 118,
+     "to": 118,
+     "text": "Frustrated customer with a real escalation trigger."
+    },
+    {
+     "from": 120,
+     "to": 120,
+     "text": "Empathise, then escalate, making clear it is for the policy reason."
+    },
+    {
+     "from": 122,
+     "to": 123,
+     "text": "No frustration signal detected, so respond plainly and resolve."
+    },
+    {
+     "from": 125,
+     "to": 125,
+     "text": "Page heading captured into the block; the response templates follow."
+    },
+    {
+     "from": 129,
+     "to": 129,
+     "text": "Templates keyed by the strategy codes returned above."
+    },
+    {
+     "from": 130,
+     "to": 130,
+     "text": "Template for a frustrated customer whose case the agent can resolve."
+    },
+    {
+     "from": 131,
+     "to": 135,
+     "text": "Structure: empathise, give accurate status, explain timing, offer actions within authority."
+    },
+    {
+     "from": 137,
+     "to": 137,
+     "text": "Opens with acknowledgement before the facts."
+    },
+    {
+     "from": 139,
+     "to": 141,
+     "text": "Concrete status and a realistic timeline address the real cause of frustration."
+    },
+    {
+     "from": 143,
+     "to": 146,
+     "text": "A step-by-step timeline makes progress visible and sets expectations."
+    },
+    {
+     "from": 148,
+     "to": 151,
+     "text": "Offers options within the agent's authority, including escalation only if there is an actual issue."
+    },
+    {
+     "from": 153,
+     "to": 153,
+     "text": "Lets the customer choose, which gives back a sense of control."
+    },
+    {
+     "from": 156,
+     "to": 156,
+     "text": "Template for a frustrated customer whose case does need escalation."
+    },
+    {
+     "from": 157,
+     "to": 161,
+     "text": "Structure: empathise, explain the real reason, give details and set expectations."
+    },
+    {
+     "from": 163,
+     "to": 164,
+     "text": "Acknowledges frustration and commits to a correct resolution."
+    },
+    {
+     "from": 166,
+     "to": 169,
+     "text": "Names the actual trigger, a policy decision beyond authority, rather than the customer's mood."
+    },
+    {
+     "from": 171,
+     "to": 171,
+     "text": "Sets a concrete expectation for the follow-up."
+    },
+    {
+     "from": 173,
+     "to": 173,
+     "text": "Reference number for tracking the escalation."
+    }
+   ]
+  },
+  {
+   "hash": "f7759f2427e3",
+   "first_line": "[ ] Update system prompt with explicit escalation criteria (not sentiment)",
+   "summary": "Implementation checklist for the escalation work on this page. Exam takeaway: escalate for policy gaps and explicit requests, not mood, and verify both sides with tests.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Explicit criteria in the system prompt replace vague best-judgment instructions."
+    },
+    {
+     "from": 2,
+     "to": 2,
+     "text": "A hook detects policy gaps in code rather than relying on the model's discretion."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Intercept multiple-match lookups so the agent must ask instead of guessing."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Persist escalation rules in .claude/rules files, optionally scoped with paths frontmatter."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Few-shot examples of correct and incorrect handling make the rule easy to imitate."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Negative test: an angry customer with a routine case must not escalate."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Positive test: a calm customer with a policy gap must escalate."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Define the handoff contents for each escalation reason code."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "A template guarantees every escalation carries the required metadata."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "The one-line principle: escalate for gaps, not mood."
+    }
+   ]
+  }
+ ]
+}

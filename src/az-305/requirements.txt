@@ -1,0 +1,1 @@
+# The build uses only the Python standard library (3.12+).

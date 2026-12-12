@@ -1,0 +1,1695 @@
+{
+  "slug": "task-2-2",
+  "blocks": [
+    {
+      "hash": "fb96931e5b7b",
+      "first_line": "{",
+      "summary": "Two structured error payloads from the same tool: a transient, retryable gateway timeout versus a non-retryable business-rule violation. The exam point is that category and retryability metadata, not message wording, tell the agent whether to retry, offer alternatives or escalate.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "isError true marks the result as a failure; in MCP the flag lives on the CallToolResult so the client knows the call failed."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "transient says the failure is temporary, like a timeout, not a problem with the request itself."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "isRetryable true is the explicit signal that calling again may succeed, so the agent does not have to guess."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Human-readable detail; useful to explain the failure, but the decision should key off the structured fields above."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Contrast: the same tool can fail in a fundamentally different way that needs different recovery."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Same failure flag; knowing that a call failed does not tell the agent what to do next."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "business means a policy rule blocked the request; resending identical input will fail the same way."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "isRetryable false tells the agent to stop retrying and pursue alternatives or escalation instead."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The message explains the policy and the path forward, manager approval, which the agent can relay to the customer."
+        }
+      ]
+    },
+    {
+      "hash": "c4f14295eae4",
+      "first_line": "def process_refund(customer_id: str, amount: float) -> dict:",
+      "summary": "Anti-pattern: every exception is collapsed into one generic \"Operation failed\" error with raw exception text, and the agent gets no category, retry flag or customer-safe message. The agent can only retry blindly or escalate everything.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Tool function with no structured error contract; callers learn only success or failure."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The docstring admits the design: success, or one generic error with nothing to reason about."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Wraps the gateway call, but the handler below treats every kind of failure identically."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The gateway can fail for many reasons: timeouts, declines, policy limits or locked accounts."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Success path returns the refund ID; this part is fine."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Step 1: Catching bare Exception lumps timeouts, validation errors and policy failures into one bucket."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "isError true signals failure but says nothing about category or whether a retry could work."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Step 2: \"Operation failed\" has no category, so the agent cannot tell a timeout from a policy violation."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Raw exception text is technical, may leak internals, and gives the agent nothing actionable."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Second file: the agent side that consumes this tool's results."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Agent request that registers the tool without any error-handling guidance."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "Model and token limit; neither helps when tool errors carry no structure."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "Vague one-line description; without input_schema, which is required, the API rejects this request outright."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "The user request; if the refund fails, the agent sees only the generic error."
+        }
+      ]
+    },
+    {
+      "hash": "1e959d2f7ff3",
+      "first_line": "from enum import Enum",
+      "summary": "Defines a closed set of error categories and one structured error type with retry flag, separate user and system messages, partial results and suggested alternatives. A shared schema gives every failure path the same machine-readable shape.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Enum gives a closed set of category values the agent can rely on."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "A dataclass gives every error response the same fields and shape."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Optional marks context fields that only some errors populate."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A str-based Enum serializes to plain JSON strings while staying type-safe in code."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Transient covers timeouts and temporary outages, the only category where retrying the same call makes sense."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Validation means bad input; retry only after the input has been corrected."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Business means a policy rule blocked the action; offer alternatives instead of retrying."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Permission means an access or compliance block; escalate rather than retry."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Authentication means invalid credentials; it needs a credential fix, not a retry with the same ones."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "The decorator generates the constructor, keeping error construction uniform across the tool."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "One response type is used for every failure path."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The purpose is to give the agent enough metadata to choose a recovery."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Failure flag included so the payload is self-describing."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "The category drives which recovery strategy the agent applies."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Explicit retry signal, so the agent never infers retryability from message wording."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Customer-safe text the agent can relay directly."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Internal diagnostics for the agent and logs, kept out of customer-facing text."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Reports what succeeded before the failure, so work is neither repeated nor lost."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Records the attempted operation, giving the agent and humans the failure context."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Suggested next steps steer the agent toward valid recovery actions."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Step 6: Every failure path returns this dict, with category, retry flag, messages and alternatives, ready for JSON serialization."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "The payload becomes the tool result's text content, while the MCP server also sets isError on the CallToolResult."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Builds the serialized payload returned to the caller."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Failure flag repeated in the payload for clients that only read the content."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": ".value emits the plain string such as \"transient\" instead of the Enum object."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Retry flag passed through unchanged for the agent."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "camelCase fields become snake_case keys here; keep one convention so prompts and docs match the actual payload."
+        },
+        {
+          "from": 33,
+          "to": 35,
+          "text": "Optional context fields serialize as null when unused, so the payload shape stays constant."
+        }
+      ]
+    },
+    {
+      "hash": "4898a4eae74a",
+      "first_line": "import asyncio",
+      "summary": "Refactored refund tool that classifies every failure path (validation, permission, transient, business) and returns structured errors instead of raising. Timeouts are retried inside the tool with backoff; only an exhausted retry budget returns a transient error to the agent.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "asyncio supplies the timeout wrapper around the gateway call."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Logging records each failure path for operators, separately from what the agent sees."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "datetime and timezone stamp successful refunds in UTC."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Imports the shared error type so every path returns the same shape."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Module logger; system details go to logs, never to customers."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Async tool that returns a success dict or a structured error dict."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "States the contract: every failure comes back categorized."
+        },
+        {
+          "from": 12,
+          "to": 16,
+          "text": "Lists the categories this tool can emit and what each implies for recovery."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Step 4: Validates input first, then the account lock and the $500 weekly limit below; invalid input should never reach the gateway."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Validation category, not retryable: resending the same bad amount will always fail."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Customer message states the valid range, telling the user how to fix the input."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "System message records the actual bad value for the agent and logs."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Records the attempted call for traceability."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Warning level, because bad input is expected rather than an outage."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Returns the error as a normal result instead of raising, so the agent can reason about it."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Looks up the customer account; note the coroutine is awaited despite its _sync name."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Any exception from the lookup lands here."
+        },
+        {
+          "from": 36,
+          "to": 39,
+          "text": "Labelled permission and not retryable; questionable, since a lookup timeout is really transient."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Customer-facing explanation of the lock and what to do next."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Raw exception detail stays in the system message, never shown to the customer."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Records which lookup operation failed, so the agent knows what to escalate."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Suggests escalation to compliance as the recovery path."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Logged as an error for operator visibility."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Returns the structured permission error to the agent."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Explicit locked-account check: a genuine permission block."
+        },
+        {
+          "from": 49,
+          "to": 52,
+          "text": "Permission category, not retryable: retrying can never unlock an account."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Customer message explains the next step, so the agent can relay it verbatim."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Internal context identifies the locked account for the agent."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Records the attempted refund call for traceability in logs and escalations."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Alternatives point to compliance actions rather than retries."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Warning log for a refund attempted on a locked account."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Returns the permission error to the agent."
+        },
+        {
+          "from": 62,
+          "to": 63,
+          "text": "Fetches the weekly refunded total needed to enforce the policy."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Failure here means the check could not run, not that the policy was violated."
+        },
+        {
+          "from": 66,
+          "to": 69,
+          "text": "Transient and retryable: a failed lookup may succeed shortly, so retrying is reasonable."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Customer message asks for a brief wait, with no technical detail."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Internal message explains which check failed and why."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Records the attempted limit check so the agent knows what failed."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Suggests backoff before retrying, to avoid hammering a struggling service."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Logs the transient failure for operators."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Returns the transient error to the agent."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "The weekly $500 cap is enforced deterministically in code, not left to the model's judgement."
+        },
+        {
+          "from": 80,
+          "to": 83,
+          "text": "Business category, not retryable: the same request will always violate the policy."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Customer message explains the limit and offers concrete options: a partial refund or escalation."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Internal message records the numbers behind the decision for audit."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "Records the attempted refund so the agent can cite the original request."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "partial_results tells the agent how much can still be refunded, enabling a partial-refund offer."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Alternatives give the agent valid next actions instead of a dead end."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Info-level log: a policy decision, not a system fault."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Returns the business error to the agent."
+        },
+        {
+          "from": 94,
+          "to": 96,
+          "text": "Step 5: Retry loop around the gateway call; a timeout before the last attempt backs off and tries again."
+        },
+        {
+          "from": 98,
+          "to": 100,
+          "text": "A 5-second timeout turns a hung gateway call into a TimeoutError that can be classified."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Logs the successful refund with its identifiers."
+        },
+        {
+          "from": 105,
+          "to": 109,
+          "text": "Success payload with isError False and a timezone-aware UTC timestamp."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "A timeout is the classic transient failure."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Early attempts retry here; only the last attempt returns an error to the agent."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Logs this timeout attempt with its attempt number for operators."
+        },
+        {
+          "from": 117,
+          "to": 118,
+          "text": "Waits 1 s, then 2 s and so on before the next attempt, then continues the loop."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Final attempt: retries are exhausted, so the error goes back to the agent as not retryable."
+        },
+        {
+          "from": 121,
+          "to": 124,
+          "text": "Still transient, but isRetryable False because retries are exhausted, so the agent should stop retrying."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "Sets a follow-up expectation instead of asking the customer to retry."
+        },
+        {
+          "from": 126,
+          "to": 126,
+          "text": "Internal message records that every attempt failed."
+        },
+        {
+          "from": 127,
+          "to": 127,
+          "text": "Records the failing gateway call for the payment operations team."
+        },
+        {
+          "from": 128,
+          "to": 128,
+          "text": "Suggests escalation to payment operations, since automated retries are exhausted."
+        },
+        {
+          "from": 130,
+          "to": 130,
+          "text": "Logs retry exhaustion at error level, since it needs human follow-up."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Returns the exhausted-retries error to the agent."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "Catch-all for any other gateway exception."
+        },
+        {
+          "from": 135,
+          "to": 138,
+          "text": "Defaults unknown errors to transient and retryable; risky, because a card decline or bug would be retried pointlessly."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Generic customer message with no internal detail."
+        },
+        {
+          "from": 140,
+          "to": 140,
+          "text": "Includes the exception type so the agent and logs can tell what happened."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Records the failing call alongside the unexpected exception details."
+        },
+        {
+          "from": 143,
+          "to": 143,
+          "text": "exc_info=True logs the stack trace for debugging."
+        },
+        {
+          "from": 144,
+          "to": 144,
+          "text": "Returns the structured error rather than raising."
+        }
+      ]
+    },
+    {
+      "hash": "1aa4cff20290",
+      "first_line": "{",
+      "summary": "Project .mcp.json registering a stdio MCP server, followed by an illustrative tools block. Only mcpServers is valid in .mcp.json; tool names, descriptions and schemas come from the server's tools/list response, so the rich description belongs in the server code.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "mcpServers is the only valid top-level key in .mcp.json; it registers project-scoped MCP servers."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Server name; Claude Code exposes its tools as mcp__support-tools__<tool_name>."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "A command entry means stdio transport: Claude Code launches the server as a local subprocess."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Arguments that start the Python module implementing the MCP server."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Environment variables passed to the server process."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "Config the server reads, keeping timeout and limit out of code; env values must be strings."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Illustrative only: .mcp.json has no tools key, because tool definitions come from the server."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "The tool name as the server would advertise it."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The description is what the model reads to choose the tool; mentioning structured errors sets expectations."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Details like purpose belong in the server's tool description, since the model sees only name, description and schema."
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "text": "Documenting ID format and amount range helps the model build valid calls."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "Documents the success shape and the error fields the agent should expect back."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "A concrete example of a successful call."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Example business error with alternatives shows the model what recovery looks like."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Example transient error flagged as retryable."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Stating limits upfront lets the model avoid calls that will certainly be rejected."
+        }
+      ]
+    },
+    {
+      "hash": "a51d5fc315c1",
+      "first_line": "import asyncio",
+      "summary": "Support agent whose system prompt maps each error category to a recovery strategy, plus alternative and escalation tools and a stop_reason-driven loop that returns structured tool results with is_error. The synchronous wrapper drives the async refund tool with asyncio.run.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 3,
+          "text": "asyncio runs the async refund tool, json serializes tool results, and Anthropic is the SDK client."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Shares the category enum with the tool side so both agree on values."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Module-level client reused across turns; it reads ANTHROPIC_API_KEY from the environment."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Factory bundling system prompt, tools and model into one agent configuration."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The agent's error behavior is defined by the structured metadata it receives."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Recovery paths are chosen from metadata, not by parsing error prose."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Transient and retryable means try again; note no backoff is actually implemented in this code."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Business errors: offer alternatives first, escalate only if the customer declines."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Permission errors go straight to the compliance team."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Validation errors: ask the customer to fix input, since unchanged input fails again."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "System prompt that teaches the model how to interpret structured errors."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Sets the agent's role and scope."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Section explaining the error contract to the model."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Introduces the fields the model will see in error results."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Lists every category so the model can map each to a strategy."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "isRetryable is the explicit retry signal."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "user_message is safe to show customers directly."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "system_message is internal context, not for customers."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "suggested_alternatives lists valid next actions the agent may take instead."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Section mapping each category to a concrete recovery strategy."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Transient strategy covers timeouts and unavailable services."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Step 8: When retryable, tell the customer and call the tool again."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Retries exhausted: stop retrying, apologize and escalate to payment operations."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Business strategy covers policy violations and exceeded limits."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Never retry a policy violation; the outcome will not change."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Explain the constraint using the tool's own user_message."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Step 9: Offer the suggested alternatives, such as a partial refund or store credit."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Escalate only on explicit request, avoiding unnecessary human handoffs."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Permission strategy covers locked accounts and compliance holds."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "No retries and no workarounds for compliance blocks."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Relay user_message verbatim, since it already carries the approved wording."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Step 10: Escalate to compliance immediately rather than attempting any workaround."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Escalations must carry ID, reason and next step so humans need not re-investigate."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Validation strategy covers bad or malformed input from the customer."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Step 11: Ask the customer for corrected input."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Never resend the same invalid input."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Retry only after the input has been corrected."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Few-shot examples make the strategies concrete for the model."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Example 1 shows transient error handling."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "The customer's refund request that starts the example exchange."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Tool result with transient category and retryable flag."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "The agent reassures the customer and retries."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Marks that the agent makes another tool call."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Example 2 shows business error handling."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "A request that exceeds the weekly limit."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Business error with an alternative suggested by the tool."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "The agent offers a partial refund or store credit, with escalation only as a fallback."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Example 3 shows permission error handling."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Permission error result carrying the user message."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "The agent relays the message verbatim and connects to compliance."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Marks where the agent calls the compliance escalation tool."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Tool definitions passed to the Messages API."
+        },
+        {
+          "from": 75,
+          "to": 76,
+          "text": "The description tells the model that errors are structured and indicate retry or escalation."
+        },
+        {
+          "from": 77,
+          "to": 79,
+          "text": "input_schema is the JSON Schema the model's arguments must satisfy."
+        },
+        {
+          "from": 80,
+          "to": 81,
+          "text": "Typed, described fields help the model pass the right values."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Both fields required, so the model cannot call without them."
+        },
+        {
+          "from": 87,
+          "to": 88,
+          "text": "Alternative tool for business-rule cases; the description says when to use it."
+        },
+        {
+          "from": 89,
+          "to": 91,
+          "text": "Schema for the store credit tool's arguments."
+        },
+        {
+          "from": 92,
+          "to": 93,
+          "text": "Customer and amount for the credit."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Both fields required for a valid call."
+        },
+        {
+          "from": 99,
+          "to": 100,
+          "text": "Escalation tool; the description scopes it to business errors needing human judgement."
+        },
+        {
+          "from": 101,
+          "to": 103,
+          "text": "Schema for the manager escalation arguments."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Identifies the customer whose request is being escalated to a manager."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "An enum restricts reasons to known values, keeping escalations consistent and routable."
+        },
+        {
+          "from": 106,
+          "to": 107,
+          "text": "Requested amount and summary give the manager context without re-investigation."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "All four fields required, so escalations are always complete."
+        },
+        {
+          "from": 113,
+          "to": 114,
+          "text": "Compliance escalation tool; the description ties it to permission errors."
+        },
+        {
+          "from": 115,
+          "to": 117,
+          "text": "Schema for the compliance escalation arguments."
+        },
+        {
+          "from": 118,
+          "to": 118,
+          "text": "Identifies the customer whose account issue goes to compliance."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Enum of compliance issue types for consistent routing."
+        },
+        {
+          "from": 120,
+          "to": 120,
+          "text": "Free-text notes for the compliance team."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Customer and issue type required; notes optional."
+        },
+        {
+          "from": 127,
+          "to": 130,
+          "text": "Returns the agent configuration including the model ID used for every call."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "Runs one conversation turn; history is passed in and returned."
+        },
+        {
+          "from": 134,
+          "to": 134,
+          "text": "Docstring stating that one call handles one user turn end to end."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "Avoids a shared mutable default by creating a fresh list."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Builds the agent configuration for this turn."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Appends the user's message to the history."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Agentic loop that continues until stop_reason says the model is done."
+        },
+        {
+          "from": 142,
+          "to": 147,
+          "text": "Messages API call with model, max_tokens, system prompt, tools and the full history."
+        },
+        {
+          "from": 151,
+          "to": 151,
+          "text": "end_turn means the model finished; it is the reliable completion signal."
+        },
+        {
+          "from": 153,
+          "to": 155,
+          "text": "Extracts the first text block with a fallback; a hard-coded success string could mislead if no text came back."
+        },
+        {
+          "from": 157,
+          "to": 157,
+          "text": "Saves the final assistant message so the history stays complete."
+        },
+        {
+          "from": 158,
+          "to": 158,
+          "text": "Returns the reply text and history for the next turn."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "tool_use means the model wants tools run before it can continue."
+        },
+        {
+          "from": 162,
+          "to": 162,
+          "text": "Appends the assistant message once, before the results, so tool_result IDs match the preceding tool_use blocks."
+        },
+        {
+          "from": 164,
+          "to": 164,
+          "text": "Collects every tool result for this turn into one list."
+        },
+        {
+          "from": 165,
+          "to": 165,
+          "text": "Iterates all content blocks, since one response may contain several tool calls."
+        },
+        {
+          "from": 166,
+          "to": 166,
+          "text": "Only tool_use blocks need execution; text blocks are skipped."
+        },
+        {
+          "from": 167,
+          "to": 168,
+          "text": "Tool name and the parsed input arguments supplied by the model."
+        },
+        {
+          "from": 171,
+          "to": 172,
+          "text": "Routes process_refund calls to the wrapper with the model's arguments."
+        },
+        {
+          "from": 173,
+          "to": 174,
+          "text": "Routes store credit offers to their handler."
+        },
+        {
+          "from": 175,
+          "to": 176,
+          "text": "Routes manager escalations to their handler."
+        },
+        {
+          "from": 177,
+          "to": 178,
+          "text": "Routes compliance escalations to their handler."
+        },
+        {
+          "from": 179,
+          "to": 180,
+          "text": "Unknown tools come back as a structured error with isError set, so is_error below is True."
+        },
+        {
+          "from": 183,
+          "to": 183,
+          "text": "Appends a tool_result block for this call."
+        },
+        {
+          "from": 184,
+          "to": 184,
+          "text": "tool_result is the required block type for returning tool output."
+        },
+        {
+          "from": 185,
+          "to": 185,
+          "text": "tool_use_id links the result to the specific tool_use block that requested it."
+        },
+        {
+          "from": 186,
+          "to": 186,
+          "text": "Step 7: Structured payload serialized as JSON; is_error true tells Claude the call failed, and the metadata says what to do next."
+        },
+        {
+          "from": 190,
+          "to": 190,
+          "text": "All results go back in one user message; stop reasons other than end_turn and tool_use are unhandled and would loop."
+        },
+        {
+          "from": 193,
+          "to": 193,
+          "text": "Adapter between the agent loop and the MCP tool implementation."
+        },
+        {
+          "from": 194,
+          "to": 194,
+          "text": "Docstring stating the wrapper returns the structured response."
+        },
+        {
+          "from": 197,
+          "to": 197,
+          "text": "asyncio.run drives the async process_refund to completion from this synchronous wrapper."
+        },
+        {
+          "from": 198,
+          "to": 198,
+          "text": "Returns the structured result unchanged so its metadata reaches the agent."
+        },
+        {
+          "from": 200,
+          "to": 200,
+          "text": "Handler for the store credit alternative."
+        },
+        {
+          "from": 201,
+          "to": 201,
+          "text": "Docstring describing its role as an alternative when refunds are limited."
+        },
+        {
+          "from": 202,
+          "to": 203,
+          "text": "Explicit isError False: offering credit succeeded."
+        },
+        {
+          "from": 204,
+          "to": 207,
+          "text": "Credit details; uuid is used but never imported in this file."
+        },
+        {
+          "from": 208,
+          "to": 208,
+          "text": "Summary message the agent can relay to the customer."
+        },
+        {
+          "from": 211,
+          "to": 211,
+          "text": "Handler that routes to the manager approval queue."
+        },
+        {
+          "from": 212,
+          "to": 212,
+          "text": "Docstring describing routing to the manager approval queue."
+        },
+        {
+          "from": 213,
+          "to": 214,
+          "text": "The escalation itself succeeded, so isError is False."
+        },
+        {
+          "from": 215,
+          "to": 217,
+          "text": "Ticket ID, queue and ETA let the agent set expectations with the customer."
+        },
+        {
+          "from": 218,
+          "to": 218,
+          "text": "Message the agent can relay about the response time."
+        },
+        {
+          "from": 221,
+          "to": 221,
+          "text": "Handler that routes permission issues to compliance."
+        },
+        {
+          "from": 222,
+          "to": 222,
+          "text": "Docstring describing routing of permission issues to the compliance team."
+        },
+        {
+          "from": 223,
+          "to": 224,
+          "text": "The escalation succeeded, so isError is False."
+        },
+        {
+          "from": 225,
+          "to": 227,
+          "text": "Ticket ID, queue and ETA for the compliance review."
+        },
+        {
+          "from": 228,
+          "to": 228,
+          "text": "Message the agent can relay about the 24-hour follow-up."
+        }
+      ]
+    },
+    {
+      "hash": "9bde9ecb080b",
+      "first_line": "# Customer Support Agent — Configuration",
+      "summary": "Team CLAUDE.md documenting the error categories, the expected recovery for each, and the response structure. Shared project memory keeps every developer and session aligned on how agents should react to tool errors.",
+      "notes": [
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Team-wide rule: tools return structured error metadata so the agent can choose a recovery."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Transient is the only category marked retry-eligible."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Typical transient causes: timeouts, unavailability and rate limits."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Bounded retries with exponential backoff avoid hammering a struggling service."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "When retries run out, switch to manual processing or alternatives."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Business errors are policy violations and never retryable."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Examples of policy limits that a retry cannot change."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Use the tool's user_message to explain the constraint consistently."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Offer suggested alternatives before considering escalation."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Escalate to a manager only on explicit customer request."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Permission errors are access or compliance blocks and never retryable."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Examples: locked, under verification or in dispute."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Retrying a compliance block cannot succeed and may look like evasion."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Verbatim user_message keeps compliance wording exact."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Permission issues go to compliance immediately."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Validation errors come from bad input and are not retryable as-is."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Examples of invalid input the tool rejects."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "The fix comes from the customer, so ask for clarification."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Retry only once corrected input is available."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Documents the payload shape every tool returns."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Boolean failure flag the agent checks before reading any other field."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "The closed set of category values."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Explicit retry signal for the agent."
+        },
+        {
+          "from": 40,
+          "to": 41,
+          "text": "Same snake_case keys that to_dict emits, so the documentation matches the payload."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "What succeeded before the failure, so completed work is not repeated."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "The operation that was attempted, for context in escalations and logs."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Valid next actions the agent may take."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Heading for the recovery examples that follow on the page."
+        }
+      ]
+    },
+    {
+      "hash": "69b4588ebcd8",
+      "first_line": "Customer: \"Refund my $50 order\"",
+      "summary": "Example dialogues showing the agent's behavior per error category: retry a transient failure, offer alternatives for a business limit, and relay plus escalate a permission block. The tool's metadata, not the wording, selects each path.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The customer's request that triggers the refund tool."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Transient and retryable, so retrying is the right move."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The agent tells the customer it is retrying, without technical detail."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "A short delay before retrying is a simple form of backoff."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Header for the business error example."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "A request that exceeds the weekly limit."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Business error with alternatives; the message carries the numbers the agent needs."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The agent explains the limit, offers the allowed $50 now or escalation, and lets the customer choose."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Header for the permission error example."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Permission error with a customer-facing message."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The agent relays the message verbatim and connects the customer to compliance."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Marks where the agent calls the compliance escalation tool."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Heading for the testing section that follows; not part of the dialogue."
+        }
+      ]
+    },
+    {
+      "hash": "aacc735b4d8f",
+      "first_line": "## C-C-E-R Analysis: Task Statement 2.2",
+      "summary": "C-C-E-R summary of structured MCP errors, key production patterns, and a practice question. The answer: an empty result set is a successful call, while a timeout is a structured transient error.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Table mapping the four C-C-E-R dimensions to this task's artifacts."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Config: .mcp.json only registers the server; tool definitions and schemas come from the server, and CLAUDE.md documents categories."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Conversation: recovery rules live in the system prompt, and tool results keep their metadata as JSON."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Extensibility: new categories or alternatives extend recovery without changing the loop; \"retrain\" really means no prompt or code rewrite."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Runtime: the loop is driven by stop_reason, and errorCategory and isRetryable gate retries."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Decisions key off structured fields; prose explanation is secondary."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Separate user and system messages keep internals out of customer replies."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Partial results preserve work that succeeded before the failure."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Business errors offer workarounds before escalating to a human."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "An empty result is a success, not an error; the key distinction tested below."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Practice question on telling empty results from access failures."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "A valid query with zero matches is wrongly treated as an error, causing needless escalation."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Correct: an empty list with isError false is a valid answer; a timeout is a transient, retryable error."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Wrong: a not_found error still marks a successful query as a failure, so logic keyed on isError retries or escalates it."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Wrong: zero rows is the true answer, so retrying a successful query wastes calls and still ends in an error."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Wrong: MCP tool results signal failure with isError and structured content, not HTTP status codes."
+        }
+      ]
+    },
+    {
+      "hash": "ca0f11dfe9af",
+      "first_line": "## Summary Table: Error Responses by Scenario",
+      "summary": "Summary table mapping failure scenarios to isError, errorCategory, isRetryable and the agent's action. A no-results query is a success, and retryability changes once retries are exhausted.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Columns pair each scenario with its metadata and the action it should trigger."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "First timeout: transient and retryable, so retry after a delay."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Third timeout: still transient, but retries are exhausted, so escalate instead."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Business limit: the dash means not retryable; offer a partial refund or manager escalation."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Permission block: not retryable; escalate straight to compliance."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Zero matches is a successful call with an empty list; inform the customer, no escalation."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Invalid ID is a validation error: ask the customer to clarify, then retry with corrected input."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Takeaway: structured metadata, not language parsing or confidence thresholds, should drive recovery decisions."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2048 @@
+{
+  "slug": "scenario-1",
+  "blocks": [
+    {
+      "hash": "ca84ec71701a",
+      "first_line": "# BEFORE: No enforcement mechanism exists",
+      "summary": "A hand-rolled pre/post tool hook that blocks refund tools until get_customer has verified the customer. The exam point: a prerequisite enforced in code is deterministic, while a prompt instruction is only probabilistic. In the Agent SDK the same idea is a PreToolUse hook that denies the call.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Imports the SDK client, though this hook class never uses it; the enforcement itself is plain Python."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Type-hint import, unused in this snippet."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "A custom class that enforces tool ordering in code instead of relying on prompt instructions."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "States the rule: get_customer must succeed before any refund-related tool may run."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The constructor sets up verification state for one session."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "State lives in code, so the model cannot talk its way past the check."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Pre-execution check, the hand-rolled equivalent of an Agent SDK PreToolUse hook that can block a call."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Runs before the tool executes, the only point where a bad call can still be stopped."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "In the Agent SDK, a PreToolUse hook blocks by returning permissionDecision \"deny\" with a reason; this class raises because it runs in a custom loop."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Applies the prerequisite only to tools that touch orders or refunds."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Step 2: Blocks when nobody is verified yet; it does not check that the call's customer ID matches the verified one."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Raising signals a block in this custom loop; the caller turns it into an error tool_result."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "The message states the violation, the requirement and the current state, so the model can self-correct."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Step 6: Once a customer is verified, returning the input unchanged lets the refund call proceed."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Post-execution hook, the equivalent of PostToolUse, used to record state from tool results."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Runs after the tool returns, when its result can be inspected."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Recording verification here is what unlocks the downstream refund tools."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Only get_customer results can establish verification."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Requires both a success flag and a customer_id, so only a successful lookup counts as verification; the simulated result in agent_loop.py supplies both."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Takes the ID from the tool result itself, never from model-generated text."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Step 5: Records the verified ID so later refund calls pass the pre-check."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Logs the state change for observability and debugging."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Returns the result unchanged; a post-tool hook could also redact or normalize it."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Creates the hook; how it is registered depends on the framework, such as hooks passed in Agent SDK options."
+        }
+      ]
+    },
+    {
+      "hash": "687f0c465e84",
+      "first_line": "{",
+      "summary": "Illustrative config pairing hooks with tool metadata. It is not a real Claude Code file: Claude Code hooks live in settings.json and run commands, Agent SDK hooks are callbacks registered in code, JSON forbids // comments, and fields like prerequisite or max_refund enforce nothing by themselves.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Agent name used to identify this configuration."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The description states the guarantee: mandatory verification before refunds."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Real Claude Code hooks go in .claude/settings.json, keyed by event name with matchers and commands to run."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "PreToolUse runs before a tool executes and can deny it; the Python method path here is illustrative."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "PostToolUse runs after a tool returns, here used to record successful verification."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Per-tool metadata; these keys are custom and are not part of a tool definition the model sees."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "get_customer is the identity gate every refund path depends on."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "A custom flag; availability is really controlled by which tools you pass or by allowed-tools settings."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "An emphatic description nudges the model to call this first, but only the hook guarantees it."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Either identifier is enough, matching the email-or-phone rule in CLAUDE.md and customer_tools.json."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Documents that the output is the ID downstream tools must use."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "lookup_order depends on prior verification before it may run."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Custom enabled flag; it has no effect unless your own code reads it."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "prerequisite is documentation; nothing enforces it unless code such as the hook checks it."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Steers the model to the verified ID and explicitly away from name lookups."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "process_refund is the high-risk action this whole setup protects."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Custom enabled flag, again only meaningful if code reads it."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Same documented prerequisite; the real enforcement is the PreToolUse hook."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Restates the verification rule where the model reads it, in the description."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "A config value enforces nothing by itself; the refund limit must be checked in code."
+        }
+      ]
+    },
+    {
+      "hash": "63bd9fb467d9",
+      "first_line": "# Support Agent - Mandatory Customer Verification",
+      "summary": "CLAUDE.md documents the verification rule, the correct call sequence and anti-patterns. It explains intent to the model and team, but the exam distinction is that instructions guide behavior while hooks guarantee it.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "States the rule in project memory; instructions guide the model but cannot guarantee compliance."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The first call verifies identity and returns the ID everything else depends on."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The second call looks up orders by the verified ID, never by raw email or name."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The third call refunds using the verified ID, the order and a reason."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Motivation: prompt-only guidance left a real failure rate on a high-stakes action."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Programmatic enforcement gives deterministic compliance, which instructions alone cannot."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The business impact is what justifies a hard gate over a soft instruction."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Passing an email skips verification, so the lookup could resolve to the wrong customer."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "A name is ambiguous and unverified, the root cause of misrouted refunds."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Correct first step: verification returns the canonical customer ID."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Correct refund call using the ID that get_customer returned."
+        }
+      ]
+    },
+    {
+      "hash": "2c812f716923",
+      "first_line": "{",
+      "summary": "Tool definitions for the customer tools with verification-focused descriptions and schemas. Illustrative: MCP tools come from the server's tools/list, output schemas are named outputSchema in MCP, and prerequisite or blocked_until are custom fields the model never sees.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "With MCP these definitions come from the server's tools/list response, not from a JSON file like this."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "get_customer is the identity gate for every refund path."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "States what the tool does and that its output is required downstream, guiding call order."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "input_schema is the JSON Schema the model's arguments must satisfy."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "email is documented as the primary identifier."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "phone is the documented fallback when the customer does not know their email."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "minProperties 1 accepts email or phone but rejects a call with neither, matching the fallback the descriptions promise."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Documents the result shape; MCP calls this outputSchema, and Messages API tool definitions have no such field."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Labels the ID as verified and mandates its use in every later call."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "\"iso8601\" is not a standard JSON Schema format; \"date-time\" is the standard name."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The enum lets callers branch reliably on suspended or closed accounts."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Custom metadata the model never sees; call ordering is enforced by the hook."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Also custom; nothing enforces blocked_until unless your own code reads it."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "lookup_order retrieves orders for a verified customer."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Explicitly forbids name or email lookups, steering the model to the verified ID."
+        },
+        {
+          "from": 28,
+          "to": 30,
+          "text": "Schema for lookup_order's arguments, an object with named properties."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "The field name itself says verified, reinforcing where the value must come from."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Optional order ID for looking up one specific order."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Only the verified ID is required to call the tool."
+        },
+        {
+          "from": 36,
+          "to": 37,
+          "text": "Custom ordering metadata; documentation only, with enforcement living in the hook."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "process_refund is the high-risk action being guarded."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Discloses the $500 escalation rule so the model can set customer expectations."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "Schema for process_refund's arguments, an object with named properties."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "The verified ID is mandatory for every refund."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "The specific order being refunded, needed to match the refund to a purchase."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "No maximum on amount, so refunds over $500 can be requested and take the escalation path; enforce the limit server-side."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "An enum of reasons keeps refund records consistent and reportable."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "All four fields required, so refunds always carry full context."
+        },
+        {
+          "from": 52,
+          "to": 53,
+          "text": "Custom ordering metadata, again not enforced by itself."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "A policy field is documentation; the escalation itself must be implemented in code."
+        }
+      ]
+    },
+    {
+      "hash": "0ee23b00569c",
+      "first_line": "from anthropic import Anthropic",
+      "summary": "Manual agentic loop combining prompt guidance with code-enforced prerequisites: stop_reason drives the loop, the pre-hook blocks unverified refunds with an is_error tool_result, and the post-hook records verification. The assistant turn is appended once and all tool results go back in a single user turn.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Anthropic SDK client for the Messages API."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Agent loop where the ordering guarantee comes from code, not from the prompt."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The docstring names the key idea: prerequisites enforced programmatically."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The client reads ANTHROPIC_API_KEY from the environment."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The hook instance holds verification state for this session."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Conversation history starts with the customer's request."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "The request supplies an email and order ID, neither of which is verified yet."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "System prompt describing the required call order."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "The first rule: verify identity before anything else."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "The second rule: look up the order with the verified ID."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "The third rule: refund using the verified ID."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Telling the model enforcement exists makes a blocked call expected rather than confusing."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Prompts guide behavior; the hook is what actually guarantees it."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Over $500 the refund goes to a human: process_refund itself returns an escalated status, so the prompt names no tool the model lacks."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "Counter and cap as a safety bound against runaway loops."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "The cap is only a backstop; stop_reason is the primary exit signal."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Increments the counter that the safety cap checks."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Logs each iteration so the call sequence can be traced."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Calls the Messages API each iteration with the full history."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Model ID used for every turn."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Output token limit; hitting it yields stop_reason max_tokens."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "The system prompt goes in the top-level system parameter, not in messages."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Full history, so the model sees every earlier tool result."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Tool definitions passed on every call."
+        },
+        {
+          "from": 46,
+          "to": 47,
+          "text": "get_customer, with a description flagging it as a prerequisite."
+        },
+        {
+          "from": 48,
+          "to": 53,
+          "text": "Schema requiring an email string, the only identifier this loop accepts."
+        },
+        {
+          "from": 57,
+          "to": 58,
+          "text": "lookup_order, described as a lookup by verified ID."
+        },
+        {
+          "from": 59,
+          "to": 61,
+          "text": "Schema for lookup_order's arguments, an object with named properties."
+        },
+        {
+          "from": 62,
+          "to": 65,
+          "text": "The verified ID is required and the order ID optional."
+        },
+        {
+          "from": 69,
+          "to": 70,
+          "text": "process_refund, whose description mentions the prerequisite."
+        },
+        {
+          "from": 71,
+          "to": 73,
+          "text": "Schema for process_refund's arguments, an object with named properties."
+        },
+        {
+          "from": 74,
+          "to": 77,
+          "text": "Refund fields: verified ID, order, amount and reason."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "reason is optional here, unlike the tool JSON that requires it; keep definitions consistent."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "end_turn means the model has finished; it is the correct completion signal."
+        },
+        {
+          "from": 88,
+          "to": 90,
+          "text": "Takes the first text block, with a fallback string."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Logs the final resolution text returned by the model."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Exits the loop once the model is done."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "tool_use means the model requested one or more tools."
+        },
+        {
+          "from": 97,
+          "to": 98,
+          "text": "Appends Claude's turn once and starts the list of results for it."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Iterates every content block in the response."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Only tool_use blocks need to be executed."
+        },
+        {
+          "from": 102,
+          "to": 103,
+          "text": "Step 1: Reads which tool Claude asked for and its arguments, such as a process_refund call made before any get_customer."
+        },
+        {
+          "from": 106,
+          "to": 107,
+          "text": "Runs the pre-check before executing, so a violation is caught before any side effect."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "The hook raised, meaning the call is blocked."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "Logs the blocked call for auditing."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Step 3: Returns the blocked call as an is_error tool_result, so Claude learns why it was refused and can verify identity first."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "Skips executing the blocked tool and moves to the next block."
+        },
+        {
+          "from": 115,
+          "to": 115,
+          "text": "Simulated dispatch; a real agent would call the actual service."
+        },
+        {
+          "from": 116,
+          "to": 120,
+          "text": "Step 4: get_customer runs (simulated here) and returns the success flag and customer_id the post-hook needs to record verification."
+        },
+        {
+          "from": 122,
+          "to": 127,
+          "text": "Simulated order lookup result with status and amount."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "Refund branch, the operation the verification hook protects."
+        },
+        {
+          "from": 130,
+          "to": 130,
+          "text": "Enforces the $500 limit in code, deterministically rather than by model judgement."
+        },
+        {
+          "from": 131,
+          "to": 134,
+          "text": "Over the limit, the result reports escalation to a human instead of a refund."
+        },
+        {
+          "from": 136,
+          "to": 136,
+          "text": "Within the limit, the refund is approved."
+        },
+        {
+          "from": 137,
+          "to": 141,
+          "text": "Simulated approval with ID, amount and processing time."
+        },
+        {
+          "from": 145,
+          "to": 145,
+          "text": "The post-hook records verification from the tool result."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Adds this call's result, keyed by its tool_use_id, to the list sent back after the loop."
+        },
+        {
+          "from": 151,
+          "to": 151,
+          "text": "One user turn returns every tool_result for this response."
+        },
+        {
+          "from": 152,
+          "to": 152,
+          "text": "This else pairs with the tool_use check, so any other stop_reason exits the loop."
+        },
+        {
+          "from": 153,
+          "to": 153,
+          "text": "Silently breaks on max_tokens, pause_turn or refusal; those should be handled or surfaced."
+        },
+        {
+          "from": 155,
+          "to": 155,
+          "text": "Returns the history for inspection or testing."
+        },
+        {
+          "from": 158,
+          "to": 158,
+          "text": "Runs at import time; normally guarded by if __name__ == \"__main__\"."
+        }
+      ]
+    },
+    {
+      "hash": "f9e14810e6eb",
+      "first_line": "lookup_order: \"Retrieves order details\"",
+      "summary": "Problem statement: two order tools with near-identical descriptions get misrouted 45% of the time. Ambiguous descriptions are the root cause, so the first fix is to rewrite them with clear purpose and boundaries.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "A generic description gives the model nothing to distinguish this tool from its sibling."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "\"Order information\" overlaps \"order details\", so selection becomes close to a coin flip."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Measured symptom: routing to the expensive history tool wastes tokens; clearer descriptions are the first fix."
+        }
+      ]
+    },
+    {
+      "hash": "52f772624fdd",
+      "first_line": "{",
+      "summary": "BEFORE: two order tools whose one-line descriptions are near-synonyms. With no inputs, outputs, examples or boundaries, the model cannot reliably pick between them.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Two order tools exposed to the model side by side."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "lookup_order, intended for a single specific order."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Vague: no input, output, scope or when-to-use, so it looks interchangeable with the next tool."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "The name hints at history, but the model leans mostly on descriptions."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "A near-synonym description with no boundary, so the model picks inconsistently."
+        }
+      ]
+    },
+    {
+      "hash": "a7dabf152b51",
+      "first_line": "{",
+      "summary": "AFTER: each order tool's description now states its scope, trigger phrases, inputs, output and an explicit \"do not use if\" redirect. Illustrative format: JSON has no + concatenation or comments, and fields like cost_notes or output_schema are not shown to the model, so cost guidance belongs in the description.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The same two tools, now with clearly differentiated descriptions."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "lookup_order, now scoped to exactly one order."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The + concatenation is not valid JSON; a real definition uses one description string."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Step 7: The description leads with scope and trigger (the customer gives a specific order ID); the next lines add the output, when to use it and the inputs."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The output promise of exactly one order sets clear expectations."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "A plain-language when-to-use condition the model can match against the request."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Spells out the required inputs so the model gathers both before calling."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "An example query mapped directly to this tool."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Step 8: An explicit exclusion with a redirect to the sibling tool, the key fix for misrouting."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Schema for lookup_order's arguments, an object with named properties."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Verified ID with a description tying it back to get_customer."
+        },
+        {
+          "from": 21,
+          "to": 23,
+          "text": "The order ID is required, consistent with this tool's single-order scope."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Both fields required, so the tool cannot be used without a specific order."
+        },
+        {
+          "from": 29,
+          "to": 31,
+          "text": "Documents the result shape; output_schema is not a Messages API tool field, and MCP names it outputSchema."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Order identifier echoed back in the result."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "An enum makes status values predictable for downstream logic."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "At least one item, since a single order always has contents."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Total amount of the order, kept as a number for exact handling."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Tracking number answers the typical \"where is my order\" question."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "cost_notes is a custom field the model never sees; cost guidance must be in the description to affect selection."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "lookup_customer_order_history, now scoped to multi-order queries."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Description for the history tool, written as one logical string."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Leads with scope, all orders, plus trigger phrases."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Promises multiple orders over a 12-month window."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Natural-language phrases that should route here."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "The only input is the verified ID."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "An example query mapped to this tool."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Explicit exclusion that redirects specific-order queries to lookup_order."
+        },
+        {
+          "from": 54,
+          "to": 56,
+          "text": "Schema for the history tool's arguments."
+        },
+        {
+          "from": 57,
+          "to": 59,
+          "text": "Verified ID tied back to get_customer."
+        },
+        {
+          "from": 61,
+          "to": 64,
+          "text": "Optional window lets the model narrow results; the server must actually apply the default."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Only the verified ID is required."
+        },
+        {
+          "from": 70,
+          "to": 72,
+          "text": "Documents the history result shape for developers; the model does not see it."
+        },
+        {
+          "from": 73,
+          "to": 74,
+          "text": "The result holds an array of orders rather than a single order."
+        },
+        {
+          "from": 75,
+          "to": 77,
+          "text": "Each order is an object with its own fields."
+        },
+        {
+          "from": 78,
+          "to": 81,
+          "text": "Per-order ID, date, status and amount."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "minItems 0 means an empty history is a valid success, not an error."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "States that an empty list is possible and expected."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Total count of orders returned, handy for summarizing large histories."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Useful cost warning, but like cost_notes it must sit in the description for the model to see it."
+        }
+      ]
+    },
+    {
+      "hash": "0dd908743e36",
+      "first_line": "## Tool Selection: Order Lookup Decision Tree",
+      "summary": "A CLAUDE.md decision tree for choosing between the two order tools, including when to ask a clarifying question. It reinforces the tool descriptions with explicit routing rules and worked mistakes.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Step 9: A single order ID routes to the cheap single-order tool, lookup_order."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Example phrasing that matches the single-order branch."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Returns one order with full details."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Low cost, so it is the safe default for specific queries."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Not a single order, so move on to the next question."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Requests for multiple orders route to the history tool."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Example phrasing that matches the history branch."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Returns the list of orders for the default 12 months."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Expensive, so call it only when history is explicitly requested."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Neither case applies, so ask a clarifying question instead of guessing."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "An ambiguous request with no order ID or history intent."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Wrong: the expensive history call returns far more than was asked."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Correct: clarify, or use an order already identified in the conversation."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "A history request with an explicit time window."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Wrong: the single-order tool cannot return a history."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Correct: the history tool with limit_months matching the requested window."
+        }
+      ]
+    },
+    {
+      "hash": "b8096bc58d0e",
+      "first_line": "SYSTEM_PROMPT = \"\"\"You are a customer support agent. Use the order lookup tools correctly.",
+      "summary": "A system prompt with few-shot examples pairing a correct and a wrong tool call plus the reasoning for each, and an example of clarifying an ambiguous request. Few-shot examples with reasons are among the most effective ways to fix tool misselection.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "System prompt dedicated to choosing the right order tool."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Few-shot examples show the decision concretely, which works better than abstract rules alone."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Example 1 covers a query about a specific order."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The customer gives an exact order ID."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Correct call using both the verified customer ID and the order ID."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The reasoning helps the model generalize the rule rather than memorize the example."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "A contrasting wrong call teaches where the boundary lies."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Explains the cost of the wrong choice in tokens and relevance."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Example 2 covers a full history request."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The customer explicitly asks for many orders."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Correct call with a window matching the request."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "The reasoning ties the choice to the explicit request."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "The wrong call here is the single-order tool without an ID."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Explains why: lookup_order requires an order ID and cannot list history."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Example 3 covers an ambiguous request."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "A vague request with no ID and no history intent."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Correct: ask for the order ID rather than guessing."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "The principle: do not assume intent when either tool could apply."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "After clarification, route based on the answer."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "With an ID, use the single-order tool."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "If they want history instead, use the history tool."
+        }
+      ]
+    },
+    {
+      "hash": "1082c23ed7c5",
+      "first_line": "from dataclasses import dataclass, asdict",
+      "summary": "A CaseFacts store that keeps exact transactional facts (IDs, amounts, statuses, actions) outside the conversation and renders them as a block at the top of every prompt. This protects precision from summarization and lost-in-the-middle effects.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "asdict could serialize facts for persistence, although this snippet never uses it."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "datetime is imported but unused; timestamps are stored as strings."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Typing helpers for list and optional fields."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "A record type for individual transaction facts."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Says immutable, but a plain @dataclass is mutable; frozen=True would enforce it."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Categorizes the fact so it can be filtered or rendered by type."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "When the fact was observed, useful for ordering the audit trail."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Stores the exact value as text, so precision is never lost."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Provenance: which tool produced the fact."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Marks whether the fact came from a verifying tool."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "The per-case fact store; note it does not actually use TransactionFact."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Facts persist outside the conversation, so trimming or summarizing history cannot lose them."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Verified customer ID taken from the get_customer result."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Email the customer supplied, kept for the final reply."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "When verification happened, recorded for audit purposes."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "The order under discussion, identified by its exact ID."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Latest known order status as reported by the tool."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Order amount; Decimal is safer than float for money."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "None means no overcharge has been detected yet."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Explanation of the overcharge, kept verbatim."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Whether a refund was approved, so the model never repeats it."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Exact refund amount, never rounded or paraphrased."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Refund ID for follow-up and audit."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Refund status exactly as the tool reported it."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Whether the case needs a human."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Why escalation is required, so the human receiving it has context."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Which team or queue received the case."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Defaulting to None works around mutable defaults; field(default_factory=list) is the idiomatic fix."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "Replaces None with a fresh list per instance, so cases never share one action list."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Renders the facts as a text block for the prompt."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Included in every prompt, so key facts survive context trimming or summarization."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Facts at the top avoid the lost-in-the-middle effect seen with long contexts."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Visual separator to delimit the block."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "The header tells the model these values are authoritative and not summarized."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Closing separator that frames the header for the model."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Renders the customer section only once verification has happened."
+        },
+        {
+          "from": 56,
+          "to": 58,
+          "text": "Customer ID, email and verification time."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Renders the order section only when an order is known."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Order ID, preceded by a blank line."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Current order status, copied exactly from the stored fact."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Amount formatted to exactly two decimals."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Truthiness skips a 0.0 overcharge; checking \"is not None\" is safer."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Exact overcharge amount formatted to two decimals."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Reason for the overcharge, copied verbatim from the billing tool."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Renders the refund section only once approved."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Formatting fails with TypeError if refund_amount is still None."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Refund ID included so the model can quote it to the customer."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Refund status exactly as the refund tool reported it."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Renders the escalation section only when needed."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Visible warning header for escalated cases."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Why the case was escalated, shown so the model explains it consistently."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Who now owns the case, so the model can tell the customer."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Audit trail header for actions already taken."
+        },
+        {
+          "from": 80,
+          "to": 81,
+          "text": "Lists each action so the model does not repeat completed steps."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Closing separator marking the end of the facts block."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Returns one string ready to embed in the system prompt."
+        }
+      ]
+    },
+    {
+      "hash": "4f38e639add7",
+      "first_line": "from anthropic import Anthropic",
+      "summary": "Agent loop that rebuilds the system prompt each turn with the CaseFacts block and updates facts from every tool result, so exact amounts and IDs never depend on conversation memory. All tool results from one response go back in a single user turn.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "Imports the Anthropic client and the CaseFacts store."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Loop that keeps case facts outside the conversation."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Facts persist across turns and are injected into every prompt."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Creates the API client."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Empty fact store for this case."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "History starts with the customer's message."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "A multi-issue request: a late order and an overcharge, both needing exact figures."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Iteration counter and safety cap that bound the loop."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Loop bounded by the cap as a backstop."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Increments the counter that the safety cap checks."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Rebuilds the system prompt every iteration so it always reflects the latest facts."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Step 11: Injects the facts block at the top of the system prompt, rebuilt every turn, where it is least likely to be overlooked."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Tells the model to act on the facts plus the history."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Missing facts mean more tool calls are needed."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Complete facts mean the model can resolve the case."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Facts are the source of truth and must never be discarded."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Messages API call with the freshly built system prompt."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Model ID used for each turn."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Output token limit for each turn."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "System prompt now carrying the current facts block."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Full conversation history, sent alongside the facts block."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Tool definitions passed on every call."
+        },
+        {
+          "from": 44,
+          "to": 45,
+          "text": "Verification tool returning the customer ID."
+        },
+        {
+          "from": 46,
+          "to": 49,
+          "text": "Schema requiring an email string to identify the customer."
+        },
+        {
+          "from": 53,
+          "to": 54,
+          "text": "Order tool returning status and amount."
+        },
+        {
+          "from": 55,
+          "to": 57,
+          "text": "Schema for lookup_order's arguments, an object with named properties."
+        },
+        {
+          "from": 58,
+          "to": 61,
+          "text": "Both verified customer ID and order ID are required."
+        },
+        {
+          "from": 65,
+          "to": 66,
+          "text": "Billing check that reports any overcharge amount."
+        },
+        {
+          "from": 67,
+          "to": 69,
+          "text": "Schema for check_billing's arguments, an object with named properties."
+        },
+        {
+          "from": 70,
+          "to": 73,
+          "text": "Verified customer ID and order ID, both required."
+        },
+        {
+          "from": 77,
+          "to": 78,
+          "text": "A vague description with no limits or prerequisites; compare the detailed refund tool elsewhere."
+        },
+        {
+          "from": 79,
+          "to": 81,
+          "text": "Schema for process_refund's arguments, an object with named properties."
+        },
+        {
+          "from": 82,
+          "to": 84,
+          "text": "Customer, order and amount fields needed to issue the refund."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "All three fields required, so no refund can be issued without them."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "end_turn means the model has finished the case."
+        },
+        {
+          "from": 93,
+          "to": 95,
+          "text": "Takes the first text block, with a fallback."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "Prints the final response the model wrote for the customer."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "Prints the fact block, showing exact values were preserved."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Exits the loop once the model signals end_turn."
+        },
+        {
+          "from": 101,
+          "to": 104,
+          "text": "tool_use: record the assistant turn once, then run each tool and record its facts."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Iterates every content block in the response."
+        },
+        {
+          "from": 106,
+          "to": 106,
+          "text": "Only tool_use blocks are executed; text blocks are skipped."
+        },
+        {
+          "from": 107,
+          "to": 108,
+          "text": "Tool name and the arguments the model supplied for it."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Executes through a simulator; production would call real services."
+        },
+        {
+          "from": 115,
+          "to": 115,
+          "text": "Step 10: Each tool_result is copied into case_facts field by field; the verification result fills the customer facts."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Customer ID taken from the tool result."
+        },
+        {
+          "from": 117,
+          "to": 117,
+          "text": "Email taken from the tool input the model sent."
+        },
+        {
+          "from": 118,
+          "to": 118,
+          "text": "Verification timestamp copied from the tool result."
+        },
+        {
+          "from": 119,
+          "to": 120,
+          "text": "Adds a line to the audit trail."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "Order result updates the order facts."
+        },
+        {
+          "from": 124,
+          "to": 124,
+          "text": "Order ID taken from the call's input."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "Status taken from the tool result."
+        },
+        {
+          "from": 126,
+          "to": 126,
+          "text": "Amount stored exactly as the tool returned it."
+        },
+        {
+          "from": 127,
+          "to": 128,
+          "text": "Records the order status in the audit trail."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Billing result updates the overcharge facts."
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "text": "Only records an overcharge when the tool reports one."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "Stores the exact amount, not a paraphrase."
+        },
+        {
+          "from": 134,
+          "to": 134,
+          "text": "Reason, with a default if the tool omits it."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "Records the overcharge in the audit trail."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Refund result updates the refund facts."
+        },
+        {
+          "from": 140,
+          "to": 140,
+          "text": "Marked approved only when the tool reports approved; an escalated refund stays unapproved."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Amount taken from the model's input."
+        },
+        {
+          "from": 142,
+          "to": 142,
+          "text": "Refund ID copied from the tool result."
+        },
+        {
+          "from": 143,
+          "to": 143,
+          "text": "Refund status copied from the tool result."
+        },
+        {
+          "from": 144,
+          "to": 145,
+          "text": "Records the refund in the audit trail."
+        },
+        {
+          "from": 147,
+          "to": 147,
+          "text": "An escalated refund also sets the escalation facts, so the facts block reports what went to a human."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Marks the case as escalated for the facts block and final reply."
+        },
+        {
+          "from": 149,
+          "to": 149,
+          "text": "Records why, using the tool's reason when it gives one."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "Records who now owns the case."
+        },
+        {
+          "from": 153,
+          "to": 153,
+          "text": "Adds this call's result, keyed by its tool_use_id, to the list sent after the loop."
+        },
+        {
+          "from": 156,
+          "to": 156,
+          "text": "One user turn returns every tool_result for this response."
+        },
+        {
+          "from": 157,
+          "to": 158,
+          "text": "Any other stop reason (max_tokens, refusal) ends the loop instead of resending the same request."
+        },
+        {
+          "from": 160,
+          "to": 160,
+          "text": "Simulator standing in for real services."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "Docstring marking this function as a simulation of real services."
+        },
+        {
+          "from": 162,
+          "to": 165,
+          "text": "Simulated verification result with customer ID and timestamp."
+        },
+        {
+          "from": 167,
+          "to": 171,
+          "text": "Simulated order lookup with status and exact amount."
+        },
+        {
+          "from": 173,
+          "to": 177,
+          "text": "Simulated billing check that finds an overcharge."
+        },
+        {
+          "from": 179,
+          "to": 183,
+          "text": "Simulated refund approval for the overcharge amount."
+        }
+      ]
+    },
+    {
+      "hash": "89592631c614",
+      "first_line": "def format_final_resolution(case_facts: CaseFacts) -> str:",
+      "summary": "Builds the customer-facing resolution from stored CaseFacts rather than from model recall, so amounts, IDs and statuses are exact. Watch for None values: formatting an absent overcharge or refund amount raises TypeError.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Step 12: Builds the reply from stored facts, not from what the model remembers."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring stating the goal of a fact-based resolution."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Amounts, dates and statuses come straight from stored facts."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Multi-line f-string template that the facts are interpolated into."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Greets the customer by the stored email."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Opening line acknowledging what was reviewed and done."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Order ID copied from the stored facts."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Current order status copied from the stored facts."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Order amount formatted to exactly two decimals."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Action text built from the stored status."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "This placeholder would be sent literally unless something fills it."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Raises TypeError if no overcharge was found, because the value is None."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Overcharge reason copied verbatim from the stored facts."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Assumes a refund happened without checking refund_approved."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Refund ID so the customer can reference it later."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Formatting fails if the refund amount is None."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Refund status copied from the stored facts."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "A hard-coded timeframe, not taken from the tool result."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Customer ID included for reference in follow-up contacts."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Header introducing the list of actions taken this session."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Appends the audit trail of actions taken."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Returns the finished reply text ready to send."
+        }
+      ]
+    },
+    {
+      "hash": "277d4d1d1bd5",
+      "first_line": "support_agent/",
+      "summary": "File map for the support agent: CLAUDE.md for decision trees, hook config for prerequisites, tool definitions for selection, Python modules for enforcement, facts and loop, and tests for each behavior.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root; each concern lives in its own file, mapped to the techniques on this page."
+        }
+      ]
+    }
+  ]
+}
