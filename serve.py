@@ -2,9 +2,9 @@
 
     python build.py && python serve.py      then open http://localhost:8000/
 
-Like Pages, /CCAF/task/3b serves CCAF/task/3b.html and /CCAF/ serves
+Like Pages, /CCAF/case-study/1 serves CCAF/case-study/1.html and /CCAF/ serves
 CCAF/index.html, so the extensionless links work locally too. An address Pages
-can't find (/CCAF/task/3b/ with a trailing slash, a folder with no index.html,
+can't find (/CCAF/case-study/1/ with a trailing slash, a folder with no index.html,
 a missing page) gets a 404 with _site/404.html, as on Pages.
 """
 from __future__ import annotations

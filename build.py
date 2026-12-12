@@ -10,8 +10,9 @@ Layout of _site/:
     /AZ-700/     src/az-700
 
 Each library's builder writes its own src/<lib>/site/ (index.html, a folder
-per section such as task/3b.html, data/, assets/, and redirect pages for the
-older flat addresses such as task-3b.html); this script copies those folders
+per page such as custom-slash-commands-and-skills/d3/3b.html (see URLS.md),
+data/, assets/, and redirect pages at earlier addresses such as task-3b.html
+and task/3b.html); this script copies those folders
 into place, then checks the result: every internal link and #anchor resolves,
 no link still uses pages/, .html or an old flat address, and no page has an
 API key baked in.
@@ -86,8 +87,9 @@ NOT_FOUND = """<!DOCTYPE html>
 <script>
 // GitHub Pages serves this page for any address it can't find. Send the reader on
 // when the address names a page the libraries publish: an old or mistyped form
-// (task-3-2, pages/task-3-2.html, task-3b, a trailing slash, other letter case)
-// goes to its current address, keeping the #anchor.
+// (task-3-2, pages/task-3-2.html, task-3b, task/3b, a trailing slash, other
+// letter case, an out-of-date page name before /d3/3a) goes to its current
+// address, keeping the #anchor.
 (function () {
   var MAP = __MAP__;
   var path = location.pathname, parts = path.replace(/^\/+/, "").split("/");
@@ -96,6 +98,8 @@ NOT_FOUND = """<!DOCTYPE html>
   if (!key) return;
   var rest = parts.join("/").replace(/\/+$/, "").replace(/\.html$/i, "").replace(/^pages\//i, "").toLowerCase();
   var to = rest === "" || rest === "index" ? "" : MAP[key][rest];
+  var topic = /^[^\/]+\/(?:d\d+|foundations)\/([^\/]+)$/.exec(rest);
+  if (to === undefined && topic) to = MAP[key]["id:" + topic[1]];
   if (to === undefined) return;
   var url = "/" + key + "/" + to;
   if (url !== path) location.replace(url + location.search + location.hash);
@@ -126,6 +130,9 @@ NOT_FOUND = """<!DOCTYPE html>
 """
 
 
+TOPIC = re.compile(r"/(?:d\d+|foundations)/([^/]+)$")
+
+
 def write_not_found() -> None:
     """_site/404.html, with every page's current address under its older names."""
     names: dict[str, dict[str, str]] = {}
@@ -133,8 +140,11 @@ def write_not_found() -> None:
         index = json.loads((OUT / name / "data" / "index.json").read_text(encoding="utf-8"))
         m = names[name] = {}
         for p in index:
-            for old in (p["slug"], flat_slug(p["slug"]), p["href"]):
+            for old in (p["slug"], flat_slug(p["slug"]), p["href"], *p.get("aliases", [])):
                 m[old.lower()] = p["href"]
+            topic = TOPIC.search(p["href"])
+            if topic:  # <page name>/d3/3a: found by its id even if the name part is out of date
+                m["id:" + topic.group(1)] = p["href"]
     (OUT / "404.html").write_text(
         NOT_FOUND.replace("__MAP__", json.dumps(names, separators=(",", ":"), sort_keys=True)), encoding="utf-8"
     )

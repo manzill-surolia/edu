@@ -1709,7 +1709,7 @@ def main() -> int:
     # (safe to run while another build or check is running).
     check = "--check" in sys.argv[1:]
     out: dict[Path, str] = {}
-    site = Site(SITE, [p["slug"] for p in pages], task_dir="skill")
+    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, legacy_task_dir="skill")
     rewrite = site.rewrite
 
     # Generated folders are rebuilt from scratch so a renamed or removed page
@@ -1722,6 +1722,7 @@ def main() -> int:
             "group": p["group"], "slug": p["slug"], "source": p["source"],
             "blocks": len(p["blocks"]),
             "href": site.path(p["slug"]),
+            "aliases": site.aliases(p["slug"]),
             "data": f'data/pages/{p["slug"]}.json',
         }
         for p in pages
