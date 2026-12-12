@@ -15,31 +15,26 @@ Website for **AI Education**, served at [edu.manzill.com](https://edu.manzill.co
 | `/AZ-305/` | AZ-305 Azure architect design study library | `src/az-305/` |
 | `/AZ-700/` | AZ-700 Azure networking study guide | `src/az-700/` |
 
-Page URLs name the page's section and have no `.html`. Task 3.2 is `3b` (the minor number
-becomes a letter):
+Page URLs follow one pattern, written up in [URLS.md](URLS.md) (follow it for any new exam):
+`/<EXAM>/<page-name>/<domain>/<number>`, all lowercase after the exam code, with no `.html`.
 
-| Section | CCAF | AZ-305 | AZ-700 |
-| --- | --- | --- | --- |
-| Exam tasks / skills | `/CCAF/task/3b` | `/AZ-305/domain/3b` | `/AZ-700/skill/3b` |
-| Foundations | | `/AZ-305/foundation/1` | |
-| Case studies | `/CCAF/case-study/1` | `/AZ-305/case-study/1` | `/AZ-700/case-study/1` |
-| Practice assessments | `/CCAF/assessment/2` | `/AZ-305/assessment/2` | `/AZ-700/assessment/2` |
-| Workflows | `/CCAF/workflow/4` | `/AZ-305/workflow/4` | `/AZ-700/workflow/4` |
-| Cheat sheets | `/CCAF/cheat-sheet/3` | `/AZ-305/cheat-sheet/f`, `/3` | `/AZ-700/cheat-sheet/3` |
-| Course guide | `/CCAF/course/extras`, `/topics`, `/lectures` | | |
-| Mindmap | `/CCAF/mindmap` | `/AZ-305/mindmap` | `/AZ-700/mindmap` |
+| Page | Example |
+| --- | --- |
+| Domain topic (task, skill) | `/AZ-305/backup-and-disaster-recovery/d3/3a`, `/AZ-700/ip-addressing-for-azure-resources/d1/1a`, `/CCAF/agentic-loop-implementation/d1/1a` |
+| Foundations (AZ-305) | `/AZ-305/microsoft-cloud-adoption-framework/foundations/f5` |
+| Case study, assessment, workflow, cheat sheet | `/<EXAM>/case-study/1`, `/assessment/2`, `/workflow/4`, `/cheat-sheet/3` |
+| Mindmap, CCAF course guide | `/<EXAM>/mindmap`, `/CCAF/course/extras`, `/topics`, `/lectures` |
 
-The rule lives in `src/sitekit.py` and every builder uses it. The builders keep their own
-internal slugs (`task-3-2`, `scenario-1`), which the content files use. The older flat
-addresses (`/CCAF/task-3b`, `/AZ-700/scenario-1`) are redirect pages to the new ones, keeping
-any `#anchor`, and a section folder on its own (`/CCAF/task/`) leads to the library home.
+The rules are code in `src/sitekit.py`. Every earlier address (`/CCAF/task-3b`, `/CCAF/task/3b`,
+`/AZ-700/skill/1a`, `/AZ-305/domain/4d`, `/AZ-305/foundation/5`, the github.io form
+`/CCAF/pages/task-3-2.html`) still lands on the page, keeping any `#anchor`.
 
 The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` repositories
 (snapshot of 2026-12-12). Those repositories and their github.io sites were left unchanged.
 
 ### CCAF: tasks + course in one library
 
-- Each exam task page (`/CCAF/task/1a` … `task/5f`) shows the workbook content first, then
+- Each exam task page (`/CCAF/agentic-loop-implementation/d1/1a` … `/d5/5f`) shows the workbook content first, then
   **From the course**: the course-guide lectures on the same topic, with their description,
   flow and sample code.
 - `src/ccaf/content/course-map.json` decides, per lecture, which task page it goes on and which
@@ -59,7 +54,7 @@ Python 3.12+. CCAF reads its workbooks with `openpyxl`.
 pip install openpyxl==3.1.5
 python build.py            # build everything into _site/ and check every link
 python build.py --strict   # also fail on any builder warning (CI runs this)
-python serve.py            # preview at http://localhost:8000/ (serves /CCAF/task/3b like Pages does)
+python serve.py            # preview at http://localhost:8000/ (serves extensionless addresses like Pages does)
 ```
 
 `build.py` runs each library's `build_site.py`, copies the results into `_site/`, then checks

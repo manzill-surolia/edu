@@ -1744,7 +1744,7 @@ def main() -> int:
 
     # Generated folders are rebuilt from scratch so a renamed or removed sheet
     # never leaves a stale page behind. site/assets is never touched.
-    site = Site(SITE, [p["slug"] for p in pages], task_dir="task")
+    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, legacy_task_dir="task")
     site.reset()
     rewrite = site.rewrite
 
@@ -1755,6 +1755,7 @@ def main() -> int:
             "group": p["group"], "slug": p["slug"], "source": p["source"],
             "blocks": len(p["blocks"]),
             "href": site.path(p["slug"]),
+            "aliases": site.aliases(p["slug"]),
             "data": f'data/pages/{p["slug"]}.json',
         }
         for p in pages

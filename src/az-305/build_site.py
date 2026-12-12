@@ -1320,7 +1320,7 @@ def main() -> int:
     config = ai_config(load_env())
     ver = asset_version()
 
-    site = Site(SITE, [p["slug"] for p in pages], task_dir="domain")
+    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, legacy_task_dir="domain")
     if not check:
         site.reset()
     rewrite = site.rewrite
@@ -1330,7 +1330,8 @@ def main() -> int:
             site.write(path, text)
 
     index_payload = [{"index": p["index"], "serial": p["serial"], "title": p["title"], "group": p["group"],
-                      "slug": p["slug"], "href": site.path(p["slug"]), "data": f'data/pages/{p["slug"]}.json'}
+                      "slug": p["slug"], "href": site.path(p["slug"]),
+                      "aliases": site.aliases(p["slug"]), "data": f'data/pages/{p["slug"]}.json'}
                      for p in pages]
     write(SITE / "data" / "index.json", json.dumps(index_payload, indent=2, ensure_ascii=False))
     # Content pages render first, so LINKED_STEPS is filled before the Mindmap and link checks.
