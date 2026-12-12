@@ -1744,7 +1744,7 @@ def main() -> int:
 
     # Generated folders are rebuilt from scratch so a renamed or removed sheet
     # never leaves a stale page behind. site/assets is never touched.
-    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, legacy_task_dir="task")
+    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, item="task", case="scenario", legacy_task_dir="task")
     site.reset()
     rewrite = site.rewrite
 

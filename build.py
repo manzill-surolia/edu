@@ -10,7 +10,7 @@ Layout of _site/:
     /AZ-700/     src/az-700
 
 Each library's builder writes its own src/<lib>/site/ (index.html, a folder
-per page such as custom-slash-commands-and-skills/d3/3b.html (see URLS.md),
+per page such as custom-slash-commands-and-skills/task3b.html (see URLS.md),
 data/, assets/, and redirect pages at earlier addresses such as task-3b.html
 and task/3b.html); this script copies those folders
 into place, then checks the result: every internal link and #anchor resolves,
@@ -88,7 +88,7 @@ NOT_FOUND = """<!DOCTYPE html>
 // GitHub Pages serves this page for any address it can't find. Send the reader on
 // when the address names a page the libraries publish: an old or mistyped form
 // (task-3-2, pages/task-3-2.html, task-3b, task/3b, a trailing slash, other
-// letter case, an out-of-date page name before /d3/3a) goes to its current
+// letter case, an out-of-date page name before /skill3c) goes to its current
 // address, keeping the #anchor.
 (function () {
   var MAP = __MAP__;
@@ -98,8 +98,10 @@ NOT_FOUND = """<!DOCTYPE html>
   if (!key) return;
   var rest = parts.join("/").replace(/\/+$/, "").replace(/\.html$/i, "").replace(/^pages\//i, "").toLowerCase();
   var to = rest === "" || rest === "index" ? "" : MAP[key][rest];
-  var topic = /^[^\/]+\/(?:d\d+|foundations)\/([^\/]+)$/.exec(rest);
-  if (to === undefined && topic) to = MAP[key]["id:" + topic[1]];
+  // A page name that is out of date: find the page by its last part (skill3c,
+  // case-study5, or 3c from the older <name>/d3/3c form).
+  var last = rest.split("/").pop();
+  if (to === undefined && rest.indexOf("/") > 0) to = MAP[key]["id:" + last];
   if (to === undefined) return;
   var url = "/" + key + "/" + to;
   if (url !== path) location.replace(url + location.search + location.hash);
@@ -130,7 +132,7 @@ NOT_FOUND = """<!DOCTYPE html>
 """
 
 
-TOPIC = re.compile(r"/(?:d\d+|foundations)/([^/]+)$")
+OLD_TOPIC = re.compile(r"/(?:d\d+|foundations)/([^/]+)$")  # <name>/d3/3c, <name>/foundations/f5
 
 
 def write_not_found() -> None:
@@ -142,9 +144,13 @@ def write_not_found() -> None:
         for p in index:
             for old in (p["slug"], flat_slug(p["slug"]), p["href"], *p.get("aliases", [])):
                 m[old.lower()] = p["href"]
-            topic = TOPIC.search(p["href"])
-            if topic:  # <page name>/d3/3a: found by its id even if the name part is out of date
-                m["id:" + topic.group(1)] = p["href"]
+            # <page name>/skill3c: found by its last part even if the name part is out of date
+            if p["href"].count("/") == 1 and not p["href"].startswith("course/"):
+                m["id:" + p["href"].split("/")[1]] = p["href"]
+            for old in p.get("aliases", []):
+                topic = OLD_TOPIC.search(old)
+                if topic:
+                    m["id:" + topic.group(1)] = p["href"]
     (OUT / "404.html").write_text(
         NOT_FOUND.replace("__MAP__", json.dumps(names, separators=(",", ":"), sort_keys=True)), encoding="utf-8"
     )

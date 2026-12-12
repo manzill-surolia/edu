@@ -1,32 +1,36 @@
 """Shared URL rules for every library built into edu.manzill.com.
 
 The rules are written up for people in URLS.md at the repo root; keep the two
-in step. In short, each builder keeps its own internal slugs (task-3-2, found-5,
-scenario-1, ...) because the content files refer to pages by them, and only the
-published addresses follow the pattern:
+in step. Each builder keeps its own internal slugs (task-3-2, found-5,
+scenario-1, ...) because the content files refer to pages by them; only the
+published addresses follow the pattern
 
-    task-X-Y      -> <page name>/d<X>/<X><letter>   task-3-1 "Backup and disaster recovery"
-                                                     -> backup-and-disaster-recovery/d3/3a
-    found-N       -> <page name>/foundations/f<N>   found-5 "Microsoft Cloud Adoption Framework"
-                                                     -> microsoft-cloud-adoption-framework/foundations/f5
-    scenario-N    -> case-study/N
-    assessment-N  -> assessment/N
-    workflow-N    -> workflow/N
-    cheatsheet-N  -> cheat-sheet/N                  (cheatsheet-0, the foundations sheet -> cheat-sheet/f)
+    /<EXAM>/<page-name>/<label><number>
+
+    task-X-Y      -> <name>/<item word><X><letter>   task-3-3 "Azure Front Door" (AZ-700)
+                                                      -> azure-front-door/skill3c
+    found-N       -> <name>/foundation<N>            microsoft-cloud-adoption-framework/foundation5
+    scenario-N    -> <name>/<case word><N>           adventure-works-global-branches-with-virtual-wan/case-study5
+    workflow-N    -> <name>/workflow<N>              build-a-hub-spoke-network/workflow1
+    cheatsheet-N  -> <name>/cheat-sheet<N>           core-networking-infrastructure/cheat-sheet1
+                     (the name drops "Domain N: "; cheatsheet-0, the foundations sheet -> foundations/cheat-sheetf)
+    assessment-N  -> practice-exam/assessment<N>
     course-extras -> course/extras, syllabus -> course/topics, lectures -> course/lectures
     mindmap       -> mindmap
+
+<item word> and <case word> are what the exam calls them (Site(item=..., case=...)):
+AZ-305 domain / case-study, AZ-700 skill / case-study, CCAF task / scenario.
 
 The page name is the page's title in lowercase, `&` read as "and", and every run
 of other characters turned into one hyphen (`name_slug`).
 
 Internal links have no .html, so the address bar shows the clean address (GitHub
-Pages serves backup-and-disaster-recovery/d3/3a.html for it; serve.py does the
-same locally). Links are relative, so a page three folders down reaches assets
-and other pages through ../../../.
+Pages serves azure-front-door/skill3c.html for it; serve.py does the same
+locally). Links are relative, so a page one folder down reaches assets and other
+pages through ../.
 
-Addresses published earlier (task-3a beside index.html, then task/3a, skill/3a,
-domain/3a, foundation/5) are each page's `aliases`: they get redirect pages, so
-old bookmarks still land on the page.
+Every address a page was published at before is one of its `aliases` and gets a
+redirect page, so old bookmarks still land on the page.
 """
 from __future__ import annotations
 
@@ -38,18 +42,20 @@ from pathlib import Path
 
 TASK = re.compile(r"^task-(\d+)-(\d+)$")
 FOUNDATION = re.compile(r"^found-(\d+)$")
-NUMBERED = {  # internal prefix -> published folder
-    "scenario": "case-study",
-    "assessment": "assessment",
-    "workflow": "workflow",
-    "cheatsheet": "cheat-sheet",
-}
-NAMED = {
+NUMBERED = re.compile(r"^(scenario|assessment|workflow|cheatsheet)-(\d+)$")
+FIXED = {  # pages with no number: published as they are
     "course-extras": "course/extras",
     "syllabus": "course/topics",
     "lectures": "course/lectures",
-    "cheatsheet-0": "cheat-sheet/f",
+    "mindmap": "mindmap",
 }
+ASSESSMENT_NAME = "practice-exam"  # assessment titles list topics, so they share one name
+DOMAIN_PREFIX = re.compile(r"^Domain \d+\s*[:·-]\s*", re.I)
+
+# Top-level folders a page name may not take: the library's own folders and files,
+# and the folders of earlier addresses that hold redirect pages.
+RESERVED = {"assets", "data", "index", "pages", "course", "mindmap", "task", "skill", "domain", "foundation",
+            "case-study", "assessment", "workflow", "cheat-sheet"}
 
 
 def letter(n: int) -> str:
@@ -71,66 +77,82 @@ def name_slug(title: str) -> str:
     return s
 
 
-# Top-level names a topic page's name may not take: the fixed sections, the
-# library's own folders and files, and the folders of earlier addresses.
-RESERVED = {"case-study", "assessment", "workflow", "cheat-sheet", "course", "mindmap", "assets", "data",
-            "index", "pages", "task", "skill", "domain", "foundation", "foundations"}
-
-
-def topic_name(title: str) -> str:
+def page_name(title: str) -> str:
     name = name_slug(title)
-    if name in RESERVED or re.fullmatch(r"d\d+|(task|scenario|found|assessment|workflow|cheatsheet)-.*", name):
+    if name in RESERVED or re.fullmatch(r"(task|scenario|found|assessment|workflow|cheatsheet)-.*", name):
         raise SystemExit(f"sitekit: page name {name!r} clashes with a reserved address; retitle the page")
     return name
 
 
+def published(slug: str, title: str, item: str, case: str) -> str:
+    """The page's address inside its library, e.g. task-3-3 "Azure Front Door" -> azure-front-door/skill3c.
+    item / case: the words the exam uses for its domain items and case studies."""
+    m = TASK.match(slug)
+    if m:
+        return f"{page_name(title)}/{item}{m.group(1)}{letter(int(m.group(2)))}"
+    m = FOUNDATION.match(slug)
+    if m:
+        return f"{page_name(title)}/foundation{m.group(1)}"
+    if slug in FIXED:
+        return FIXED[slug]
+    m = NUMBERED.match(slug)
+    if m:
+        kind, n = m.groups()
+        if kind == "scenario":
+            return f"{page_name(title)}/{case}{n}"
+        if kind == "workflow":
+            return f"{page_name(title)}/workflow{n}"
+        if kind == "assessment":
+            return f"{ASSESSMENT_NAME}/assessment{n}"
+        return f"{page_name(DOMAIN_PREFIX.sub('', title))}/cheat-sheet{'f' if n == '0' else n}"
+    return slug
+
+
 def flat_slug(slug: str) -> str:
-    """The address a page had first, beside index.html: task-3-2 -> task-3b, others unchanged."""
+    """The first address a page had, beside index.html: task-3-2 -> task-3b, others unchanged."""
     m = TASK.match(slug)
     return f"task-{m.group(1)}{letter(int(m.group(2)))}" if m else slug
 
 
-def published(slug: str, title: str) -> str:
-    """The page's address inside its library, e.g. task-3-1 -> backup-and-disaster-recovery/d3/3a."""
-    m = TASK.match(slug)
-    if m:
-        return f"{topic_name(title)}/d{m.group(1)}/{m.group(1)}{letter(int(m.group(2)))}"
-    m = FOUNDATION.match(slug)
-    if m:
-        return f"{topic_name(title)}/foundations/f{m.group(1)}"
-    if slug in NAMED:
-        return NAMED[slug]
-    prefix, _, n = slug.rpartition("-")
-    if prefix in NUMBERED and n.isdigit():
-        return f"{NUMBERED[prefix]}/{n}"
-    return slug
-
-
-def aliases(slug: str, legacy_task_dir: str) -> list[str]:
-    """Addresses this page was published at before (12 Dec 2026): flat (task-3a,
-    scenario-1, found-5, ...) and then section folders (task/3a, skill/3a or
-    domain/3a by library, foundation/5). The current address is not included."""
+def aliases(slug: str, title: str, legacy_task_dir: str) -> list[str]:
+    """Every address this page was published at before (all on 12 Dec 2026):
+    1. flat, beside index.html: task-3c, scenario-1, found-5, assessment-1, syllabus, ...
+    2. section folders: task/3c (skill/3c, domain/3c by library), foundation/5,
+       case-study/1, assessment/1, workflow/1, cheat-sheet/1, cheat-sheet/f;
+    3. <name>/d<X>/<X><letter> and <name>/foundations/f<N> for domain items and foundations.
+    The caller drops any that equals the current address."""
     out = [flat_slug(slug)]
     m = TASK.match(slug)
     if m:
-        out.append(f"{legacy_task_dir}/{m.group(1)}{letter(int(m.group(2)))}")
+        xy = f"{m.group(1)}{letter(int(m.group(2)))}"
+        out += [f"{legacy_task_dir}/{xy}", f"{name_slug(title)}/d{m.group(1)}/{xy}"]
     m = FOUNDATION.match(slug)
     if m:
-        out.append(f"foundation/{m.group(1)}")
+        out += [f"foundation/{m.group(1)}", f"{name_slug(title)}/foundations/f{m.group(1)}"]
+    m = NUMBERED.match(slug)
+    if m:
+        kind, n = m.groups()
+        folder = {"scenario": "case-study", "cheatsheet": "cheat-sheet"}.get(kind, kind)
+        out.append(f"{folder}/{'f' if kind == 'cheatsheet' and n == '0' else n}")
     return out
 
 
 class Site:
     """One library's output folder (site/) and the URL rules for its pages."""
 
-    def __init__(self, root: Path, titles: dict[str, str], legacy_task_dir: str):
-        """titles: every page's internal slug -> its title. legacy_task_dir: the
-        folder this library's task pages had before d<N>/ (task, skill or domain)."""
+    def __init__(self, root: Path, titles: dict[str, str], item: str, case: str, legacy_task_dir: str):
+        """titles: every page's internal slug -> its title. item / case: what the
+        exam calls its domain items and case studies (URLS.md). legacy_task_dir:
+        the folder this library's domain items had earlier (task, skill or domain)."""
+        for word in (item, case):
+            if not re.fullmatch(r"[a-z]+(-[a-z]+)*", word):
+                raise SystemExit(f"sitekit: label {word!r} must be lowercase words joined by hyphens")
         self.root = root
-        self.paths = {s: published(s, t) for s, t in titles.items()}
+        self.paths = {s: published(s, t, item, case) for s, t in titles.items()}
         if len(set(self.paths.values())) != len(self.paths):
             raise SystemExit("sitekit: two pages publish to the same address")
-        self.old = {s: [a for a in aliases(s, legacy_task_dir) if a != self.paths[s]] for s in titles}
+        self.old = {s: [a for a in dict.fromkeys(aliases(s, t, legacy_task_dir)) if a != self.paths[s]]
+                    for s, t in titles.items()}
         names = "|".join(re.escape(s) for s in sorted(titles, key=len, reverse=True))
         # A link the builder wrote: task-3-2.html, pages/task-3-2.html, ../pages/task-3-2.html
         self._page = re.compile(rf"""(?<=["'])(?:\.\./)?(?:pages/)?({names})\.html(?=[#"'?])""")
@@ -169,10 +191,10 @@ class Site:
         path.write_text(text, encoding="utf-8")
 
     def write_redirects(self) -> int:
-        """Redirect pages for every alias (task-3a, task/3a -> <name>/d3/3a) and for
-        each folder on its own: a folder holding one page (backup-and-disaster-recovery/,
-        backup-and-disaster-recovery/d3/) leads to it, any other folder (case-study/,
-        task/) to the library home. Returns how many were written."""
+        """Redirect pages for every alias (task-3c, skill/3c, azure-front-door/d3/3c ->
+        azure-front-door/skill3c) and for each folder on its own: a folder holding one
+        page (azure-front-door/) leads to it, any other folder (case-study/, a name
+        shared by a workflow and a cheat sheet) to the library home. Returns how many."""
         n = 0
         for slug, new in self.paths.items():
             for old in self.old[slug]:
