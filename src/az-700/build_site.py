@@ -651,7 +651,7 @@ SHELL = """<!DOCTYPE html>
     <span class="brand-mark">AZ-700</span>
     <span class="brand-sub">Azure Networking Study Guide</span>
   </a>
-  <a class="home-link" href="/" title="Back to the AI Education home page">\u2190 AI Education</a>
+  <a class="home-link" href="/" title="Back to the AI Education home page">\u2190 <span class="home-long">AI Education</span><span class="home-short">Home</span></a>
   <div class="spacer"></div>
   <label class="search-wrap">
     <input id="navFilter" type="search" placeholder="Filter {count} pages\u2026" autocomplete="off">

@@ -681,7 +681,7 @@ SHELL = """<!DOCTYPE html>
     <span class="brand-mark">CCAF</span>
     <span class="brand-sub">Task &amp; Course Library</span>
   </a>
-  <a class="home-link" href="/" title="Back to the AI Education home page">\u2190 AI Education</a>
+  <a class="home-link" href="/" title="Back to the AI Education home page">\u2190 <span class="home-long">AI Education</span><span class="home-short">Home</span></a>
   <div class="spacer"></div>
   <label class="search-wrap">
     <input id="navFilter" type="search" placeholder="Filter {count} pages\u2026" autocomplete="off">
@@ -870,7 +870,8 @@ def page_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> s
     MCQ_STATS["warnings"].extend(mcq_warnings(p["slug"], p["blocks"], mcqs))
     MCQ_STATS["warnings"].extend(mcq_balance(p["slug"], mcqs, MCQ_STATS["balance"]))
     body, toc = render_blocks(p["blocks"], steps, mcqs)
-    course_html, course_toc = course_merge.render_course(p.get("course", []), comment_spans, course_explainer)
+    course_html, course_toc = course_merge.render_course(
+        p.get("course", []), comment_spans, course_explainer, standalone=p["slug"] == course_merge.EXTRAS)
     toc += course_toc
     flows = "".join(render_flow(w, steps["linked"]) for w in p["workflows"])
     STEP_STATS["steps"] += steps["count"]

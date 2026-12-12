@@ -121,7 +121,7 @@ def attachments(course: dict, cmap: dict) -> dict[str, list[dict]]:
     return out
 
 
-def render_course(items: list[dict], comment_spans, explainer_html) -> tuple[str, list[dict]]:
+def render_course(items: list[dict], comment_spans, explainer_html, standalone: bool = False) -> tuple[str, list[dict]]:
     """The "From the course" section of one task page, plus its toc entries.
 
     Code is drawn in the task library's markup (one .ln span per line), so Copy
@@ -129,11 +129,15 @@ def render_course(items: list[dict], comment_spans, explainer_html) -> tuple[str
     """
     if not items:
         return "", []
-    out = ['<section class="course-part" aria-labelledby="from-the-course">',
-           '<h2 id="from-the-course" class="doc-h course-h">From the course</h2>',
-           '<p class="course-lead">Lectures from the course guide that add to this task: '
-           "their description, how the sample works, and the sample code.</p>"]
-    toc = [{"id": "from-the-course", "text": "From the course", "level": 1}]
+    # On a task page the section follows the workbook content; on the extras
+    # page it is the whole page, so it needs no lead of its own.
+    heading = "Lectures" if standalone else "From the course"
+    out = [f'<section class="course-part{" is-standalone" if standalone else ""}" aria-labelledby="from-the-course">',
+           f'<h2 id="from-the-course" class="doc-h course-h">{heading}</h2>']
+    if not standalone:
+        out.append('<p class="course-lead">Lectures from the course guide that add to this task: '
+                   "their description, how the sample works, and the sample code.</p>")
+    toc = [{"id": "from-the-course", "text": heading, "level": 1}]
     for lec in items:
         for b in lec["shown"]:
             k = b["kind"]
