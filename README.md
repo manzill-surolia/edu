@@ -16,18 +16,19 @@ Website for **AI Education**, served at [edu.manzill.com](https://edu.manzill.co
 | `/AZ-700/` | AZ-700 Azure networking study guide | `src/az-700/` |
 
 Page URLs follow one pattern, written up in [URLS.md](URLS.md) (follow it for any new exam):
-`/<EXAM>/<page-name>/<label><number>`, all lowercase after the exam code, with no `.html`.
+`/<EXAM>/<page-name>/<label><number>` (domain items and foundations: `/<EXAM>/<family>/<page-name>/<label><number>`),
+all lowercase after the exam code, with no `.html`.
 
 | Page | Example |
 | --- | --- |
-| Domain item | `/AZ-700/azure-front-door/skill3c`, `/AZ-305/backup-and-disaster-recovery/domain3a`, `/CCAF/agentic-loop-implementation/task1a` |
-| Foundations (AZ-305) | `/AZ-305/microsoft-cloud-adoption-framework/foundation5` |
+| Domain item | `/AZ-700/application-delivery-services/azure-front-door/skill3c`, `/AZ-305/business-continuity/backup-and-disaster-recovery/domain3a`, `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` |
+| Foundations (AZ-305) | `/AZ-305/foundations/microsoft-cloud-adoption-framework/foundation5` |
 | Case study | `/AZ-700/adventure-works-global-branches-with-virtual-wan/case-study5`, `/CCAF/customer-support-resolution-agent/scenario1` |
-| Workflow, cheat sheet, assessment | `/AZ-700/build-a-hub-spoke-network/workflow1`, `/AZ-700/core-networking-infrastructure/cheat-sheet1`, `/AZ-700/practice-exam/assessment1` |
+| Workflow, cheat sheet, assessment | `/AZ-700/build-a-hub-spoke-network/workflow1`, `/AZ-700/core-networking-infrastructure/cheat-sheet1`, `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
 | Mindmap, CCAF course guide | `/<EXAM>/mindmap`, `/CCAF/course/extras`, `/topics`, `/lectures` |
 
 The rules are code in `src/sitekit.py`. Every earlier address (`/CCAF/task-3b`, `/CCAF/task/3b`,
-`/AZ-700/skill/1a`, `/AZ-700/azure-front-door/d3/3c`, `/AZ-305/foundation/5`, `/AZ-700/case-study/5`,
+`/AZ-700/skill/1a`, `/AZ-700/azure-front-door/d3/3c`, `/AZ-305/foundation/5`, `/AZ-700/case-study/5`, `/AZ-700/practice-exam/assessment4`, `/AZ-305/logging-and-monitoring/domain1a`,
 the github.io form `/CCAF/pages/task-3-2.html`) still lands on the page, keeping any `#anchor`.
 
 The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` repositories
@@ -35,7 +36,7 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
 
 ### CCAF: tasks + course in one library
 
-- Each exam task page (`/CCAF/agentic-loop-implementation/task1a` … `task5f`) shows the workbook content first, then
+- Each exam task page (`/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` … `task5f`) shows the workbook content first, then
   **From the course**: the course-guide lectures on the same topic, with their description,
   flow and sample code.
 - `src/ccaf/content/course-map.json` decides, per lecture, which task page it goes on and which
