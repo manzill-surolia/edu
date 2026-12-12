@@ -640,7 +640,7 @@ SHELL = """<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
 <link rel="stylesheet" href="{root}assets/app.css?v={ver}">
-<script>document.documentElement.classList.add('js');try{{document.documentElement.dataset.theme=localStorage.getItem('az700-theme')||'light'}}catch(e){{}}</script>
+<script>document.documentElement.classList.add('js');try{{document.documentElement.dataset.theme=localStorage.getItem('az700-theme')||'dark'}}catch(e){{}}</script>
 </head>
 <body>
 <header class="topbar">

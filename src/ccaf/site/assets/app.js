@@ -66,6 +66,14 @@
   }
 
   var rail = document.getElementById("railLeft");
+
+  // Open the index at the page being read: scroll the rail (not the page) so
+  // the current entry sits a third of the way down it.
+  var here = rail && rail.querySelector(".nav-link.is-current");
+  if (here) {
+    var top = here.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+    rail.scrollTop += top - rail.clientHeight / 3;
+  }
   var navDrawer = drawer(document.getElementById("navToggle"), rail);
   drawer(document.getElementById("aiToggle"), document.getElementById("railRight"));
 

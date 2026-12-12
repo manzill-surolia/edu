@@ -52,7 +52,10 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
   --shadow-lg: 0 12px 32px rgba(16, 24, 40, .12);
   --radius: 10px;
-  --rail-left: 292px;
+  /* The index rail takes the room the article doesn't use: the article keeps
+     its 860px, the rail grows into what's left (324-420px). 924px = 860px
+     article + 2 x 24px padding + 16px for a scrollbar. */
+  --rail-left: clamp(324px, calc(100vw - var(--rail-right) - 924px), 420px);
   --rail-right: 316px;
   --topbar-h: 56px;
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -286,7 +289,7 @@ body.drawer-open { overflow: hidden; }
 /* Page header, "On this page" index (.toc), headings (.doc-h) and prose. */
 
 /* Explicit column: the rails leave the grid flow when they become drawers. */
-.content { grid-column: 2; min-width: 0; padding: 36px 44px 96px; }
+.content { grid-column: 2; min-width: 0; padding: 36px 24px 96px; }
 .doc { max-width: 860px; margin: 0 auto; }
 
 .eyebrow {
@@ -2032,7 +2035,7 @@ tbody tr:hover td { background: var(--bg-sunken); }
   .rail-left {
     position: fixed;
     inset: calc(var(--topbar-h) + 2px) auto 0 0;
-    width: min(300px, 86vw);
+    width: min(330px, 86vw);
     height: auto;
     z-index: 45;
     transform: translateX(-100%);

@@ -185,8 +185,10 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
   color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.97rem;
 }
 .site-nav a:hover { background: var(--accent-soft); color: var(--ink); }
+.site-nav .nav-lib { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line); }
 
-@media (max-width: 760px) {
+/* Eight tabs fit on one line from about 1000px; below that they move into the menu. */
+@media (max-width: 1000px) {
   .nav-toggle { display: inline-flex; }
   .site-nav {
     display: none;
@@ -199,6 +201,7 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
   }
   .site-nav.is-open { display: block; }
   .site-nav ul { flex-direction: column; }
+  .site-nav .nav-lib { margin: 8px 0 0; padding: 8px 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .site-nav a { padding: 12px; }
 }
 
@@ -418,7 +421,12 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
     </button>
     <nav class="site-nav" id="site-nav" aria-label="Main">
       <ul>
-        <li><a href="/CCAF/">CCAF</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#programs">Programs</a></li>
+        <li><a href="#approach">How we teach</a></li>
+        <li><a href="#admissions">Admissions</a></li>
+        <li><a href="#contact">Contact</a></li>
+        <li class="nav-lib"><a href="/CCAF/">CCAF</a></li>
         <li><a href="/AZ-305/">AZ-305</a></li>
         <li><a href="/AZ-700/">AZ-700</a></li>
       </ul>
@@ -686,7 +694,7 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
     document.addEventListener('click', function (e) {
       if (nav.classList.contains('is-open') && !nav.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
     });
-    var wide = window.matchMedia('(min-width: 761px)');
+    var wide = window.matchMedia('(min-width: 1001px)');
     function closeWhenWide(e) { if (e.matches) setOpen(false); }
     if (wide.addEventListener) wide.addEventListener('change', closeWhenWide);
     else if (wide.addListener) wide.addListener(closeWhenWide);
