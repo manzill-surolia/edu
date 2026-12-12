@@ -6,45 +6,51 @@ The rules are code in `src/sitekit.py`; change this file and that one together.
 ## The pattern
 
 ```
-/<EXAM>/<page-name>/<label><number>
+/<EXAM>/<page-name>/<label><number>              most pages
+/<EXAM>/<family>/<page-name>/<label><number>     domain items and foundations pages
 ```
 
-The page name, then one last part with no further slashes.
+Parent family / title / sequence number. Each part is used when it has a name:
+- a page in a named family (a domain, or Foundations) sits in that family's folder;
+- the page's title is its page name; the family's own cheat sheet sits straight in the family folder (`identity-governance-and-monitoring/cheat-sheet1`, `foundations/cheat-sheetf0`);
+- the last part is always the label and number, with no further slashes. A page with no number (mindmap, course pages) keeps its plain address.
 
 | Part | Rule | Example |
 | --- | --- | --- |
 | `<EXAM>` | The exam code, in capitals, as on the homepage nav | `AZ-305`, `AZ-700`, `CCAF` |
+| `<family>` | Domain items: the domain's name; foundations pages: `foundations`. The name is written the same way as a page name, without "Domain N" | "Domain 1 · Identity, governance & monitoring" → `identity-governance-and-monitoring` |
 | `<page-name>` | The page's own title, all lowercase: `&` becomes "and", and any run of other characters (spaces, commas, dots, slashes, colons) becomes one hyphen | "Azure Front Door" → `azure-front-door` |
 | `<label>` | What the exam calls this kind of page, lowercase | `skill`, `task`, `domain`, `case-study`, `scenario`, `workflow` |
 | `<number>` | Its number. Domain items: the domain number + the item's position as a letter (1 → a, 2 → b, …) | Skill 3.3 → `3c`, Case study 5 → `5` |
 
 Examples:
 
-- `/AZ-700/azure-front-door/skill3c`: AZ-700, Skill 3.3
+- `/AZ-700/application-delivery-services/azure-front-door/skill3c`: AZ-700, Skill 3.3
 - `/AZ-700/adventure-works-global-branches-with-virtual-wan/case-study5`: AZ-700, Case study 5
-- `/AZ-305/backup-and-disaster-recovery/domain3a`: AZ-305, Domain 3, item 3.1
-- `/AZ-305/microsoft-cloud-adoption-framework/foundation5`: AZ-305 Foundations, F.5
-- `/CCAF/agentic-loop-implementation/task1a`: CCAF, Task 1.1
+- `/AZ-305/business-continuity/backup-and-disaster-recovery/domain3a`: AZ-305, Domain 3, item 3.1
+- `/AZ-305/identity-governance-and-monitoring/logging-and-monitoring/domain1a`: AZ-305, Domain 1, item 1.1
+- `/AZ-305/foundations/microsoft-cloud-adoption-framework/foundation5`: AZ-305 Foundations, F.5
+- `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a`: CCAF, Task 1.1
 - `/CCAF/customer-support-resolution-agent/scenario1`: CCAF, Scenario 1
-- `/CCAF/configure-claude-md-files-with-appropriate-hierarchy-scoping-and-modular-organization/task3a`: the full title is used even when it's long
+- `/CCAF/claude-code-configuration-and-workflows/configure-claude-md-files-with-appropriate-hierarchy-scoping-and-modular-organization/task3a`: the full title is used even when it's long
 
 Rules of thumb:
 
 - All lowercase after the exam code. No `.html`, and no trailing slash.
 - Use the full title as written on the page; don't shorten or reword it for the URL.
-- A page name may not be `assets`, `data`, `course`, `mindmap`, or a folder of an earlier address (`task`, `skill`, `domain`, `foundation`, `case-study`, `assessment`, `workflow`, `cheat-sheet`). The build stops if it is.
+- A page name may not be `assets`, `data`, `course`, `mindmap`, or a folder of an earlier address (`task`, `skill`, `domain`, `foundation`, `case-study`, `assessment`, `workflow`, `cheat-sheet`, `practice-exam`). The build stops if it is.
 
 ## Every page type
 
 | Page | Address | Example |
 | --- | --- | --- |
-| Domain item (task, skill, objective) | `<page-name>/<item word><X><letter>` | `/AZ-700/azure-front-door/skill3c` |
-| Foundations page N | `<page-name>/foundation<N>` | `/AZ-305/microsoft-cloud-adoption-framework/foundation5` |
+| Domain item (task, skill, objective) | `<domain>/<page-name>/<item word><X><letter>` | `/AZ-700/application-delivery-services/azure-front-door/skill3c` |
+| Foundations page N | `foundations/<page-name>/foundation<N>` | `/AZ-305/foundations/microsoft-cloud-adoption-framework/foundation5` |
 | Case study N | `<page-name>/<case word><N>` | `/AZ-700/contoso-hub-spoke-landing-zone/case-study1` |
 | Workflow N | `<page-name>/workflow<N>` | `/AZ-700/build-a-hub-spoke-network/workflow1` |
 | Cheat sheet for domain N | `<domain name>/cheat-sheet<N>`, where the name is the title without "Domain N: " | `/AZ-700/core-networking-infrastructure/cheat-sheet1` |
-| Cheat sheet for foundations | `foundations/cheat-sheetf` | `/AZ-305/foundations/cheat-sheetf` |
-| Practice assessment N | `practice-exam/assessment<N>`; assessment titles list topics, so all share one name | `/AZ-700/practice-exam/assessment1` |
+| Cheat sheet for foundations | `foundations/cheat-sheetf0` | `/AZ-305/foundations/cheat-sheetf0` |
+| Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
 | Mindmap | `mindmap` | `/AZ-700/mindmap` |
 | CCAF course guide | `course/extras`, `course/topics`, `course/lectures` | `/CCAF/course/topics` |
 | Library home | `/<EXAM>/` | `/AZ-700/` |
@@ -81,10 +87,11 @@ A builder writes ordinary links between its pages (`task-3-2.html#step-1`); `Sit
 When an address changes, keep the old one working:
 
 - Each page lists every earlier address in `aliases` (`sitekit.aliases`). The build writes a redirect page at each one, keeping the `#anchor`.
-  On 12 Dec 2026 that covers three earlier layouts:
+  On 12 Dec 2026 that covers four earlier layouts:
   - flat: `task-3c`, `scenario-1`, `found-5`;
   - section folders: `skill/3c`, `foundation/5`, `case-study/1`, `assessment/1`, `workflow/1`, `cheat-sheet/1`;
-  - `<page-name>/d3/3c` and `<page-name>/foundations/f5`.
+  - `<page-name>/d3/3c`, `<page-name>/foundations/f5` and `practice-exam/assessment4`;
+  - pages without their family folder: `<page-name>/skill3c`, `<page-name>/foundation5`; and `foundations/cheat-sheetf`.
 - A folder on its own leads somewhere useful. `/AZ-700/azure-front-door/` opens its page; a folder shared by two pages, or an old folder like `/AZ-700/case-study/`, opens the library home.
 - `/404.html` (written by `build.py`) catches everything else:
   - the old github.io form `/CCAF/pages/task-3-2.html`;
@@ -98,6 +105,7 @@ When an address changes, keep the old one working:
 2. Name pages with the internal slugs above, and title each page as it should read in the URL.
 3. In the builder, create `Site(SITE, {slug: title}, item=..., case=..., legacy_task_dir=...)` from `sitekit`.
    - `item` and `case` come from the table above.
+   - Domain names come from the cheat sheet titles ("Domain 3: Application delivery services"); with no cheat sheets, pass `domains={3: "Application delivery services", ...}`.
    - For a new exam, `legacy_task_dir` can be any unused folder name.
    - Write every page through `site.write(site.file(slug), site.rewrite(html, slug))`, the index through `site.rewrite(html)`, and call `site.write_redirects()`.
    - Put `"href": site.path(slug)` and `"aliases": site.aliases(slug)` in `data/index.json`.

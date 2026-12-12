@@ -145,8 +145,8 @@ def write_not_found() -> None:
             for old in (p["slug"], flat_slug(p["slug"]), p["href"], *p.get("aliases", [])):
                 m[old.lower()] = p["href"]
             # <page name>/skill3c: found by its last part even if the name part is out of date
-            if p["href"].count("/") == 1 and not p["href"].startswith("course/"):
-                m["id:" + p["href"].split("/")[1]] = p["href"]
+            if "/" in p["href"] and not p["href"].startswith("course/"):
+                m["id:" + p["href"].split("/")[-1]] = p["href"]
             for old in p.get("aliases", []):
                 topic = OLD_TOPIC.search(old)
                 if topic:
