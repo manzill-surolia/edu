@@ -9,10 +9,12 @@ Layout of _site/:
     /AZ-305/     src/az-305
     /AZ-700/     src/az-700
 
-Each library's builder writes its own src/<lib>/site/ (flat: index.html,
-<page>.html, data/, assets/); this script copies those folders into place, then
-checks the result: every internal link and #anchor resolves, no link still
-uses pages/ or .html, and no page has an API key baked in.
+Each library's builder writes its own src/<lib>/site/ (index.html, a folder
+per section such as task/3b.html, data/, assets/, and redirect pages for the
+older flat addresses such as task-3b.html); this script copies those folders
+into place, then checks the result: every internal link and #anchor resolves,
+no link still uses pages/, .html or an old flat address, and no page has an
+API key baked in.
 """
 from __future__ import annotations
 
@@ -37,6 +39,13 @@ HOME_FILES = ["index.html", "CNAME", ".nojekyll"]
 KEY_IDS = ("ccaf-config", "az-config", "az700-config")
 # Builder report lines that mean something needs fixing.
 WARNING = re.compile(r"warning:|Traceback")
+
+# Addresses used before section folders (task-3b, scenario-1, ...): only the
+# redirect pages may still exist there, and nothing may link to them.
+OLD_ADDRESS = re.compile(
+    r"(?:^|\.\./|^/[^/]+/)(?:task-\d+(?:-\d+|[a-z])|scenario-\d+|found-\d+|assessment-\d+|workflow-\d+"
+    r"|cheatsheet-\d+|course-extras|syllabus|lectures)$"
+)
 
 HREF = re.compile(r"""\s(?:href|src)=["']([^"']*)["']""")
 ID = re.compile(r"""\sid=["']([^"']+)["']""")
@@ -98,7 +107,7 @@ def check_links() -> list[str]:
             if parts.scheme or url.startswith("//"):
                 continue  # external (https:, tel:, mailto:, data:)
             path, frag = unquote(parts.path), unquote(parts.fragment)
-            if path.endswith(".html") or "/pages/" in f"/{path}" or re.search(r"task-\d+-\d+$", path):
+            if path.endswith(".html") or "/pages/" in f"/{path}" or OLD_ADDRESS.search(path):
                 problems.append(f"{rel}: old-style link {url}")
             if path.endswith((".css", ".js")):
                 asset = OUT / path.lstrip("/") if path.startswith("/") else (f.parent / path).resolve()

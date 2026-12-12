@@ -27,7 +27,7 @@ from az_content import (
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # src/, for the shared URL rules
-from sitekit import clean_slug, link_rewriter, page_file, reset  # noqa: E402
+from sitekit import Site  # noqa: E402
 
 HERE = Path(__file__).parent
 SITE = HERE / "site"
@@ -1320,16 +1320,17 @@ def main() -> int:
     config = ai_config(load_env())
     ver = asset_version()
 
+    site = Site(SITE, [p["slug"] for p in pages], task_dir="domain")
     if not check:
-        reset(SITE)
-    rewrite = link_rewriter([p["slug"] for p in pages])
+        site.reset()
+    rewrite = site.rewrite
 
     def write(path: Path, text: str) -> None:
         if not check:
-            path.write_text(text, encoding="utf-8")
+            site.write(path, text)
 
     index_payload = [{"index": p["index"], "serial": p["serial"], "title": p["title"], "group": p["group"],
-                      "slug": p["slug"], "href": clean_slug(p["slug"]), "data": f'data/pages/{p["slug"]}.json'}
+                      "slug": p["slug"], "href": site.path(p["slug"]), "data": f'data/pages/{p["slug"]}.json'}
                      for p in pages]
     write(SITE / "data" / "index.json", json.dumps(index_payload, indent=2, ensure_ascii=False))
     # Content pages render first, so LINKED_STEPS is filled before the Mindmap and link checks.
@@ -1337,9 +1338,11 @@ def main() -> int:
               MINDMAP_GROUP: mindmap_html}
     for p in pages:
         nav = render_nav(pages, current=p["slug"])
-        write(page_file(SITE, p["slug"]), rewrite(render.get(p["group"], page_html)(p, pages, nav, config, ver)))
+        write(site.file(p["slug"]), rewrite(render.get(p["group"], page_html)(p, pages, nav, config, ver), p["slug"]))
         write(SITE / "data" / "pages" / f'{p["slug"]}.json', rewrite(json.dumps(page_payload(p), indent=2, ensure_ascii=False)))
     write(SITE / "index.html", rewrite(index_html(pages, render_nav(pages, None), ver)))
+    if not check:
+        print(f"redirects: {site.write_redirects()} (old addresses and section folders)")
 
     # ---- build report
     content = [p for p in pages if is_content(p)]

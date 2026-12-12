@@ -30,7 +30,7 @@ from az_content import (
 from az_parse import BOX_DRAWING, comment_spans
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # src/, for the shared URL rules
-from sitekit import clean_slug, link_rewriter, page_file, reset  # noqa: E402
+from sitekit import Site  # noqa: E402
 
 # Paths are resolved from this file, so the script works from any directory.
 HERE = Path(__file__).parent
@@ -1709,7 +1709,8 @@ def main() -> int:
     # (safe to run while another build or check is running).
     check = "--check" in sys.argv[1:]
     out: dict[Path, str] = {}
-    rewrite = link_rewriter([p["slug"] for p in pages])
+    site = Site(SITE, [p["slug"] for p in pages], task_dir="skill")
+    rewrite = site.rewrite
 
     # Generated folders are rebuilt from scratch so a renamed or removed page
     # never leaves a stale file behind. site/assets is never touched.
@@ -1720,7 +1721,7 @@ def main() -> int:
             "index": p["index"], "serial": p["serial"], "title": p["title"],
             "group": p["group"], "slug": p["slug"], "source": p["source"],
             "blocks": len(p["blocks"]),
-            "href": clean_slug(p["slug"]),
+            "href": site.path(p["slug"]),
             "data": f'data/pages/{p["slug"]}.json',
         }
         for p in pages
@@ -1736,12 +1737,13 @@ def main() -> int:
         nav = render_nav(pages, current=p["slug"])
         render = {ASSESS_GROUP: assessment_html, JOURNEY_GROUP: journey_html, CHEAT_GROUP: cheat_html,
                   MINDMAP_GROUP: mindmap_html}.get(p["group"], page_html)
-        out[page_file(SITE, p["slug"])] = rewrite(render(p, pages, nav, config, ver))
+        out[site.file(p["slug"])] = rewrite(render(p, pages, nav, config, ver), p["slug"])
     out[SITE / "index.html"] = rewrite(index_html(pages, render_nav(pages, None), ver))
     if not check:
-        reset(SITE)
+        site.reset()
         for path, text in out.items():
-            path.write_text(text, encoding="utf-8")
+            site.write(path, text)
+        print(f"redirects: {site.write_redirects()} (old addresses and section folders)")
 
     # Build report: block counts, explanation coverage, workflows, asset version.
     content = [p for p in pages if is_content(p)]

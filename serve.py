@@ -2,7 +2,7 @@
 
     python build.py && python serve.py      then open http://localhost:8000/
 
-Like Pages, /CCAF/task-3b serves CCAF/task-3b.html and /CCAF/ serves
+Like Pages, /CCAF/task/3b serves CCAF/task/3b.html and /CCAF/ serves
 CCAF/index.html, so the extensionless links work locally too.
 """
 from __future__ import annotations
