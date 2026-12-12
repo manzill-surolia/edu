@@ -9,14 +9,18 @@ Layout of _site/:
     /AZ-305/     src/az-305
     /AZ-700/     src/az-700
 
-Each library's builder writes its own src/<lib>/site/ (flat: index.html,
-<page>.html, data/, assets/); this script copies those folders into place, then
-checks the result: every internal link and #anchor resolves, no link still
-uses pages/ or .html, and no page has an API key baked in.
+Each library's builder writes its own src/<lib>/site/ (index.html, a folder
+per section such as task/3b.html, data/, assets/, and redirect pages for the
+older flat addresses such as task-3b.html); this script copies those folders
+into place, then checks the result: every internal link and #anchor resolves,
+no link still uses pages/, .html or an old flat address, and no page has an
+API key baked in.
 """
 from __future__ import annotations
 
 import html
+import json
+import posixpath
 import re
 import shutil
 import subprocess
@@ -26,6 +30,8 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "_site"
+sys.path.insert(0, str(ROOT / "src"))
+from sitekit import flat_slug  # noqa: E402
 # (folder on the site, source folder, extra builder arguments in --strict mode)
 LIBRARIES = [
     ("CCAF", ROOT / "src" / "ccaf", []),
@@ -37,6 +43,13 @@ HOME_FILES = ["index.html", "CNAME", ".nojekyll"]
 KEY_IDS = ("ccaf-config", "az-config", "az700-config")
 # Builder report lines that mean something needs fixing.
 WARNING = re.compile(r"warning:|Traceback")
+
+# Addresses used before section folders (task-3b, scenario-1, ...): only the
+# redirect pages may still exist there, and nothing may link to them.
+OLD_ADDRESS = re.compile(
+    r"(?:^|\.\./|^/[^/]+/)(?:task-\d+(?:-\d+|[a-z])|scenario-\d+|found-\d+|assessment-\d+|workflow-\d+"
+    r"|cheatsheet-\d+|course-extras|syllabus|lectures)$"
+)
 
 HREF = re.compile(r"""\s(?:href|src)=["']([^"']*)["']""")
 ID = re.compile(r"""\sid=["']([^"']+)["']""")
@@ -66,6 +79,71 @@ def assemble() -> None:
         shutil.copytree(src / "site", OUT / name)
 
 
+NOT_FOUND = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · AI Education</title><meta name="robots" content="noindex">
+<script>
+// GitHub Pages serves this page for any address it can't find. Send the reader on
+// when the address names a page the libraries publish: an old or mistyped form
+// (task-3-2, pages/task-3-2.html, task-3b, a trailing slash, other letter case)
+// goes to its current address, keeping the #anchor.
+(function () {
+  var MAP = __MAP__;
+  var path = location.pathname, parts = path.replace(/^\/+/, "").split("/");
+  var lib = parts.shift() || "", key = null;
+  for (var k in MAP) if (k.toLowerCase() === lib.toLowerCase()) key = k;
+  if (!key) return;
+  var rest = parts.join("/").replace(/\/+$/, "").replace(/\.html$/i, "").replace(/^pages\//i, "").toLowerCase();
+  var to = rest === "" || rest === "index" ? "" : MAP[key][rest];
+  if (to === undefined) return;
+  var url = "/" + key + "/" + to;
+  if (url !== path) location.replace(url + location.search + location.hash);
+})();
+</script>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f7fb; --ink: #1c2140; --soft: #545b7a; --accent: #0f766e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1115; --ink: #e8eaed; --soft: #a3adba; --accent: #4fd1c0; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 34rem; padding: 32px 24px; }
+  h1 { font-size: 1.8rem; margin: 0 0 8px; }
+  p { color: var(--soft); margin: 0 0 20px; }
+  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head><body><main>
+<h1>Page not found</h1>
+<p>This address doesn't match a page. Pick up from one of these:</p>
+<ul>
+  <li><a href="/">AI Education home</a></li>
+  <li><a href="/CCAF/">CCAF</a></li>
+  <li><a href="/AZ-305/">AZ-305</a></li>
+  <li><a href="/AZ-700/">AZ-700</a></li>
+</ul>
+</main></body></html>
+"""
+
+
+def write_not_found() -> None:
+    """_site/404.html, with every page's current address under its older names."""
+    names: dict[str, dict[str, str]] = {}
+    for name, _, _ in LIBRARIES:
+        index = json.loads((OUT / name / "data" / "index.json").read_text(encoding="utf-8"))
+        m = names[name] = {}
+        for p in index:
+            for old in (p["slug"], flat_slug(p["slug"]), p["href"]):
+                m[old.lower()] = p["href"]
+    (OUT / "404.html").write_text(
+        NOT_FOUND.replace("__MAP__", json.dumps(names, separators=(",", ":"), sort_keys=True)), encoding="utf-8"
+    )
+
+
+def is_redirect(f: Path) -> bool:
+    return "<title>Moved</title>" in f.read_text(encoding="utf-8")
+
+
 def target_file(base: Path, path: str) -> Path | None:
     """The file a link points at, the way GitHub Pages resolves it."""
     p = (OUT / path.lstrip("/")) if path.startswith("/") else (base.parent / path)
@@ -90,6 +168,7 @@ def check_links() -> list[str]:
     for f in pages:
         text = f.read_text(encoding="utf-8")
         rel = f.relative_to(OUT)
+        redirect_page = "<title>Moved</title>" in text
         if any(f'id="{k}"' in text for k in KEY_IDS):
             problems.append(f"{rel}: has a baked-in API key")
         for raw in HREF.findall(text):
@@ -98,7 +177,7 @@ def check_links() -> list[str]:
             if parts.scheme or url.startswith("//"):
                 continue  # external (https:, tel:, mailto:, data:)
             path, frag = unquote(parts.path), unquote(parts.fragment)
-            if path.endswith(".html") or "/pages/" in f"/{path}" or re.search(r"task-\d+-\d+$", path):
+            if path.endswith(".html") or "/pages/" in f"/{path}" or OLD_ADDRESS.search(posixpath.normpath(path) if path else ""):
                 problems.append(f"{rel}: old-style link {url}")
             if path.endswith((".css", ".js")):
                 asset = OUT / path.lstrip("/") if path.startswith("/") else (f.parent / path).resolve()
@@ -108,6 +187,8 @@ def check_links() -> list[str]:
             target = f if not path else target_file(f, path)
             if target is None:
                 problems.append(f"{rel}: broken link {url}")
+            elif target != f and not redirect_page and target.name != "index.html" and is_redirect(target):
+                problems.append(f"{rel}: links to a redirect page {url}")
             elif frag and frag not in ids_of(target):
                 problems.append(f"{rel}: missing anchor {url}")
     print(f"links: {len(pages)} pages checked, {len(problems)} problems")
@@ -118,6 +199,7 @@ def main() -> int:
     strict = "--strict" in sys.argv[1:]
     problems = run_builders(strict)
     assemble()
+    write_not_found()
     problems += check_links()
     for p in problems[:200]:
         print("problem:", p)

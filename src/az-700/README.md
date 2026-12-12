@@ -36,12 +36,12 @@ Unofficial study notes, not affiliated with or endorsed by Microsoft. They follo
 Python 3.12 or later, standard library only.
 
 ```bash
-python3 build_site.py            # writes site/index.html, site/pages/, site/data/
+python3 build_site.py            # writes site/index.html, site/<section>/*.html, site/data/
 python3 build_site.py --check    # renders everything and prints the report, writes nothing
 python3 -m http.server 8765 --directory site   # then open http://localhost:8765/
 ```
 
-The site also works straight from disk: open `site/index.html`.
+Preview with `python serve.py` from the edu repo root: links have no `.html` (`/AZ-700/skill/1a`), so opening files from disk doesn't follow them.
 
 The build prints a report. Keep it clean before pushing:
 
@@ -110,7 +110,7 @@ The build prints a report. Keep it clean before pushing:
 
 | File | Role |
 |---|---|
-| `build_site.py` | Renders every page type, writes `site/data/*.json` and `site/pages/*.html`, prints the report |
+| `build_site.py` | Renders every page type, writes `site/data/*.json` and a folder per section (`site/skill/1a.html`, `site/case-study/1.html`, …, rules in `../sitekit.py`), prints the report |
 | `az_content.py` | Loads and checks the content: pages, notes, flows, questions, assessments, workflows, concepts |
 | `az_parse.py` | Comment colouring for code samples |
 | `site/assets/app.css`, `app.js` | Hand-written styles and behaviour: themes, walk-through, flows, question cards, exam scoring, assistant panel |
@@ -119,5 +119,5 @@ The build prints a report. Keep it clean before pushing:
 ## Deployment
 
 - Every push to `main` runs the build and deploys `site/` to GitHub Pages.
-- The generated `site/index.html`, `site/pages/` and `site/data/` are gitignored.
+- The generated `site/index.html`, section folders and `site/data/` are gitignored.
 - The public build has no key in it. If a local `.env` sets `GEMINI_API_KEY`, the key is baked into the pages: keep such a build private. CI fails the deploy if a key appears.

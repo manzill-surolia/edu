@@ -30,7 +30,7 @@ from ccaf_content import (
 from ccaf_parse import BOX_DRAWING, Block, comment_spans, lead_lines, mine_meta, parse_sheet
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # src/, for the shared URL rules
-from sitekit import clean_slug, link_rewriter, page_file, reset  # noqa: E402
+from sitekit import Site  # noqa: E402
 import course_merge  # noqa: E402  (the course guide, merged into the task pages)
 
 # Paths are resolved from this file, so the script works from any directory.
@@ -1744,8 +1744,9 @@ def main() -> int:
 
     # Generated folders are rebuilt from scratch so a renamed or removed sheet
     # never leaves a stale page behind. site/assets is never touched.
-    reset(SITE)
-    rewrite = link_rewriter([p["slug"] for p in pages])
+    site = Site(SITE, [p["slug"] for p in pages], task_dir="task")
+    site.reset()
+    rewrite = site.rewrite
 
     # data/index.json: a lightweight listing of every page and where its files live.
     index_payload = [
@@ -1753,7 +1754,7 @@ def main() -> int:
             "index": p["index"], "serial": p["serial"], "title": p["title"],
             "group": p["group"], "slug": p["slug"], "source": p["source"],
             "blocks": len(p["blocks"]),
-            "href": clean_slug(p["slug"]),
+            "href": site.path(p["slug"]),
             "data": f'data/pages/{p["slug"]}.json',
         }
         for p in pages
@@ -1774,12 +1775,9 @@ def main() -> int:
         nav = render_nav(pages, current=p["slug"])
         render = {ASSESS_GROUP: assessment_html, JOURNEY_GROUP: journey_html, CHEAT_GROUP: cheat_html,
                   MINDMAP_GROUP: mindmap_html}.get(p["group"], page_html)
-        page_file(SITE, p["slug"]).write_text(
-            rewrite(render(p, pages, nav, config, ver)), encoding="utf-8"
-        )
-    (SITE / "index.html").write_text(
-        rewrite(index_html(pages, render_nav(pages, None), ver)), encoding="utf-8"
-    )
+        site.write(site.file(p["slug"]), rewrite(render(p, pages, nav, config, ver), p["slug"]))
+    site.write(SITE / "index.html", rewrite(index_html(pages, render_nav(pages, None), ver)))
+    print(f"redirects: {site.write_redirects()} (old addresses and section folders)")
 
     # Build report: block counts, explanation coverage, workflows, asset version.
     content = [p for p in pages if is_content(p)]
