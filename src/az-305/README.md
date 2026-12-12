@@ -3,7 +3,7 @@
 Unofficial study site for **AZ-305: Designing Microsoft Azure Infrastructure Solutions**.
 Content is written in our own words. Each page links to its Microsoft Learn sources.
 
-Live site: https://manzill-surolia.github.io/AZ-305/
+Live site: https://edu.manzill.com/AZ-305/ (built from the edu repo; see its README)
 
 ## What's inside
 
@@ -24,5 +24,5 @@ python build_site.py            # build site/ and print the report
 python build_site.py --strict   # fail on any warning (CI)
 ```
 
-Open `site/index.html` from disk. Every push to `main` deploys `site/` to GitHub Pages.
+Preview with `python serve.py` from the edu repo root (links have no `.html`, so opening files from disk doesn't follow them). Every push to `main` of edu rebuilds and deploys the whole site.
 See `CLAUDE.md` and `content/WRITING.md` for the content format.

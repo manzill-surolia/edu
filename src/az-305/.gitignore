@@ -2,5 +2,6 @@
 .venv/
 __pycache__/
 site/*.html
-site/pages/
+site/*/
+!site/assets/
 site/data/

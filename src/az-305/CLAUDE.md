@@ -13,7 +13,7 @@ The site covers both the AZ-305 prerequisites learning path (6 "Foundations" pag
 Python 3.12+, standard library only (`requirements.txt` is empty on purpose).
 
 ```bash
-python build_site.py              # build site/pages, site/data, site/index.html and print the report
+python build_site.py              # build site/index.html, site/<section>/*.html, site/data and print the report
 python build_site.py --strict     # same, but exit 1 on any warning (CI runs this)
 python build_site.py --only=2.1,S3  # check just those pages; writes nothing
 ```
@@ -82,7 +82,7 @@ python build_site.py --only=2.1,S3  # check just those pages; writes nothing
 ## Deployment
 
 - `.github/workflows/pages.yml`: on a push to `main`, it runs `python build_site.py --strict`, checks that no page embeds an API key (`az-config`), then deploys `site/`.
-- Generated output (`site/index.html`, `site/pages/`, `site/data/`) is gitignored.
+- Generated output (`site/index.html`, the section folders such as `site/domain/`, `site/data/`) is gitignored. In edu, pages are published under their section's name (`task-1-1` → `/AZ-305/domain/1a`, `found-5` → `/AZ-305/foundation/5`); the rules live in `../sitekit.py`.
 - A local `.env` with `GEMINI_API_KEY` bakes a key into the pages. Never publish such a build.
 
 ## Rules for content
