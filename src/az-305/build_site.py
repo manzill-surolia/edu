@@ -1320,7 +1320,7 @@ def main() -> int:
     config = ai_config(load_env())
     ver = asset_version()
 
-    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, legacy_task_dir="domain")
+    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, item="domain", case="case-study", legacy_task_dir="domain")
     if not check:
         site.reset()
     rewrite = site.rewrite
