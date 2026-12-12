@@ -286,7 +286,9 @@ def load_pages(stats: dict) -> tuple[list[dict], dict[str, dict]]:
             flows[slug] = {**raw["flow"], "pages": [slug], "lanes": lanes, "step_count": n}
         pages.append({
             "serial": raw["serial"], "title": raw["title"], "slug": slug,
-            "group": PAGE_GROUPS[kind], "domain": raw.get("domain"),
+            # Skills are grouped by domain ("Domain 3 · Application delivery services"), as in AZ-305.
+            "group": f"Domain {nums[0]} · {DOMAINS[nums[0]]}" if kind == "skill" else PAGE_GROUPS[kind],
+            "domain": raw.get("domain"),
             "sort": (0 if kind == "skill" else 1, *nums),
             "source": f"content/pages/{f.name}",
             "modules": [m for m in raw.get("modules", []) if m in MODULES],

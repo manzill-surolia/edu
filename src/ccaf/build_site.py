@@ -112,6 +112,9 @@ def collect() -> list[dict]:
             meta = mine_meta(lead_lines(ws))  # serial, title, group, sort key
             if meta is None:
                 continue  # unidentifiable sheet: PDF only
+            if meta["group"] == "Task Statements":  # group tasks by domain, as AZ-305 and AZ-700 do
+                d = meta["sort"][1]
+                meta["group"] = f"Domain {d} · {DOMAINS[d]}"
             blocks = parse_sheet(ws)
             if not blocks:
                 continue  # empty sheet
@@ -625,7 +628,7 @@ def render_toc(toc: list[dict]) -> str:
 
 
 def render_nav(pages: list[dict], current: str | None) -> str:
-    """The left-rail index of all pages, grouped (Case Studies, Task Statements).
+    """The left-rail index of all pages, grouped (Case Studies, one section per domain, …).
 
     `current` is the slug of the page being rendered (highlighted), or None for
     the index page, whose links point into pages/ instead of beside it.
