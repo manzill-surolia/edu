@@ -1,0 +1,1010 @@
+{
+ "title": "Practice Assessment 5",
+ "sections": [
+  {
+   "scenario": "S1",
+   "items": [
+    {
+     "ref": "scenario-1#2",
+     "task": "1.3"
+    },
+    {
+     "ref": "scenario-1#4",
+     "task": "4.4"
+    },
+    {
+     "ref": "scenario-1#6",
+     "task": "1.1"
+    },
+    {
+     "id": "a5-c1-1",
+     "task": "4.1",
+     "title": "Hardening the loan origination VMs",
+     "setup": [
+      "Refer to the Corrowind Savings Bank case study. The 8 loan origination VMs will run in Canada Central on Dsv5 sizes with Windows Server 2022, the configuration the vendor certifies.",
+      "The risk office adds two requirements for these VMs: data on temp disks and in disk caches must be encrypted at rest without running encryption inside the guest OS, and the VMs must be protected against boot kits and rootkits with Secure Boot and a virtual TPM."
+     ],
+     "stem": "Which two recommendations should you make? (Pick two.)",
+     "options": [
+      {
+       "text": "Encrypt the volumes in the guest with Azure Disk Encryption and BitLocker",
+       "why": "ADE runs inside the guest, which the risk office rules out, and Microsoft is retiring it in favour of encryption at host."
+      },
+      {
+       "text": "Enable encryption at host on the VMs, with platform-managed keys",
+       "why": "Correct. Encryption at host encrypts temp disks and disk caches on the host server, so data is encrypted at rest with nothing running in the guest."
+      },
+      {
+       "text": "Deploy the VMs as confidential VMs with confidential OS disk encryption",
+       "why": "Confidential VMs need DC- or EC-series sizes, which the vendor doesn't certify."
+      },
+      {
+       "text": "Deploy the VMs as Trusted launch VMs with Secure Boot and vTPM",
+       "why": "Correct. Trusted launch gives Secure Boot, a virtual TPM and boot integrity monitoring on Dsv5 sizes, which guards against boot kits and rootkits."
+      },
+      {
+       "text": "Store the VM disks with customer-managed keys in Azure Key Vault",
+       "why": "A customer-managed key changes who holds the key, but server-side encryption alone doesn't cover temp disks or caches."
+      }
+     ],
+     "answers": [
+      "B",
+      "D"
+     ]
+    },
+    {
+     "id": "a5-c1-2",
+     "task": "1.2",
+     "title": "Ledger access without stored secrets",
+     "setup": [
+      "Refer to the Corrowind Savings Bank case study. Online banking will run on Azure App Service and connect to the ledger on Azure SQL Managed Instance. The risk office rules that no database password, client secret or certificate may be stored for the app, and that staff must not have to rotate any credential for it."
+     ],
+     "stem": "How should the app authenticate to the ledger?",
+     "options": [
+      {
+       "text": "A managed identity for the web app, added to the instance as a Microsoft Entra user",
+       "why": "Correct. The platform issues and rotates the managed identity's tokens, so nothing is stored or rotated by staff, and SQL Managed Instance accepts Microsoft Entra principals."
+      },
+      {
+       "text": "A SQL login whose password is kept in Key Vault and read through a Key Vault reference",
+       "why": "The password is still a stored credential that someone must rotate, which the risk office forbids. A Key Vault reference only moves where it is kept."
+      },
+      {
+       "text": "An app registration with a certificate credential that is uploaded to the App Service",
+       "why": "A certificate is a stored credential with an expiry date, so staff would have to renew and rotate it."
+      },
+      {
+       "text": "Windows authentication with a gMSA, after joining the App Service to the AD DS domain",
+       "why": "App Service instances can't be joined to an AD DS domain, so they can't run under a group managed service account."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-c1-3",
+     "task": "3.1",
+     "title": "Department shares staff can restore",
+     "setup": [
+      "Refer to the Corrowind Savings Bank case study. Corrowind will move the 14 TB of department shares from its six file servers to Azure Files in Canada Central.",
+      "Staff must be able to restore their own earlier versions of files from the last 30 days in File Explorer, without calling the service desk. Loss of the storage account is covered by a separate plan, so this must be met at the lowest cost."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Azure Backup for the shares with the vaulted tier and 30-day retention",
+       "why": "Vaulted backup copies data out of the account, which the separate plan already covers, so it adds cost this requirement doesn't need."
+      },
+      {
+       "text": "Azure Backup for the shares with daily snapshots kept for 30 days",
+       "why": "Correct. Snapshot backups are kept with the share and appear in File Explorer as Previous Versions, so staff restore their own files at the lowest cost."
+      },
+      {
+       "text": "Soft delete for file shares, with a 30-day retention period",
+       "why": "Share soft delete recovers a deleted share, not earlier versions of the files that staff change or delete."
+      },
+      {
+       "text": "Azure File Sync with cloud tiering on a server in each branch",
+       "why": "File Sync caches files near users but gives them no history of earlier versions to restore."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a5-c1-4",
+     "task": "2.1",
+     "title": "Licences for the ledger's two instances",
+     "setup": [
+      "Refer to the Corrowind Savings Bank case study. The ledger will run on a Business Critical managed instance in Canada Central with a failover group to a second instance in Canada East. Corrowind's SQL Server Enterprise core licences, with Software Assurance, cover the vCores of one instance, and no extra licences may be bought. Reports will use the primary's built-in read-only replica, and the Canada East instance will serve no workload until a failover."
+     ],
+     "stem": "Which licensing design should you recommend to minimize cost?",
+     "options": [
+      {
+       "text": "Azure Hybrid Benefit on the primary, and the Canada East instance set as a standby replica",
+       "why": "Correct. The owned licences cover the primary, and a standby replica used only for disaster recovery carries no SQL Server licence charge, so Corrowind pays compute and storage alone."
+      },
+      {
+       "text": "Azure Hybrid Benefit on both instances, with month-end reports moved to the Canada East copy",
+       "why": "The licences cover one instance's vCores. Running reports on the secondary makes it a readable replica that needs licences of its own, which can't be bought."
+      },
+      {
+       "text": "Licence-included pricing on both instances, with three-year reserved capacity for each",
+       "why": "Reservations discount compute only. Corrowind would pay the SQL Server licence twice while it already owns licences with Software Assurance."
+      },
+      {
+       "text": "Azure Hybrid Benefit on the primary, and a General Purpose instance in Canada East",
+       "why": "General Purpose doesn't support In-Memory OLTP, so the ledger would break after a failover, and the secondary would still carry a licence charge."
+      }
+     ],
+     "answers": [
+      "A"
+     ],
+     "why": [
+      "Key point: a failover-group secondary that serves no reads can be a licence-free standby replica."
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "S4",
+   "items": [
+    {
+     "ref": "scenario-4#2",
+     "task": "2.3"
+    },
+    {
+     "ref": "scenario-4#4",
+     "task": "4.4"
+    },
+    {
+     "ref": "scenario-4#6",
+     "task": "1.1"
+    },
+    {
+     "id": "a5-c4-5",
+     "task": "4.3",
+     "title": "Bringing the historian archives in",
+     "setup": [
+      "Refer to the Brightforge Components case study. Brightforge wants the historian archives from all 12 plants copied into the Data Lake Storage Gen2 account so that engineers can compare plants. Each plant exposes its archive, about 6 TB, as an SMB share. New archive files keep arriving for 6 weeks until the historians are retired, and after the first copy only new or changed files may be sent. The four-person IT team wants to run and monitor every plant's copy from one place in Azure."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "AzCopy sync jobs scheduled on a server in each plant, with logs written to local disk",
+       "why": "AzCopy can copy the changes, but 12 sets of scheduled scripts and local logs give the team no single place to run and monitor the copies."
+      },
+      {
+       "text": "One Storage Mover resource, with an agent in each plant and a copy job per share",
+       "why": "Correct. Storage Mover copies SMB shares into Blob containers with the hierarchical namespace, sends only new or changed files on later runs, and manages every plant's jobs from one resource."
+      },
+      {
+       "text": "One Data Box order per plant, followed by a second Data Box for files added later",
+       "why": "About 6 TB per plant moves over a 500 Mbps link in about a day, so devices add weeks of shipping, and they can't keep sending new files for six weeks."
+      },
+      {
+       "text": "Azure File Sync with a server endpoint per plant and a cloud endpoint in the lake",
+       "why": "File Sync syncs servers with Azure file shares, not with Blob or Data Lake Storage Gen2 containers."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a5-c4-6",
+     "task": "1.2",
+     "title": "Credentials for the nightly copies",
+     "setup": [
+      "Refer to the Brightforge Components case study. Data Factory pipelines will copy from the Dayton ERP database (SQL Server 2019) and the 12 plant quality databases (SQL Server 2017) through self-hosted integration runtimes, signing in with SQL logins. Security requires that one central team rotate the 13 login passwords every 90 days without editing linked services, and that no password be stored on the integration runtime machines."
+     ],
+     "stem": "How should you store and use the credentials?",
+     "options": [
+      {
+       "text": "Keep each password as a secure string in its linked service, encrypted by Data Factory",
+       "why": "Every rotation would mean editing the linked service that holds the password, which the requirement rules out."
+      },
+      {
+       "text": "Encrypt each password onto the runtime nodes with the encrypted-credential cmdlet",
+       "why": "This stores the credential on the integration runtime machines, which security forbids."
+      },
+      {
+       "text": "Sign in to each database with the data factory's managed identity instead of a login",
+       "why": "SQL Server 2017 and 2019 on premises don't accept Microsoft Entra authentication, so a managed identity can't sign in to them."
+      },
+      {
+       "text": "Keep each password as a Key Vault secret that the linked services reference by name",
+       "why": "Correct. The data factory's managed identity reads the latest secret version at run time, so the central team rotates passwords in the vault alone and nothing is stored on the runtime nodes."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a5-c4-7",
+     "task": "3.2",
+     "title": "Telemetry queries through a zone failure",
+     "setup": [
+      "Refer to the Brightforge Components case study. The engineers' ad hoc telemetry queries will run on a new Azure Data Explorer cluster in Central US.",
+      "The cluster must keep ingesting readings and answering queries if one availability zone in Central US fails. A regional outage is handled by a separate plan, and cost must stay as low as possible."
+     ],
+     "stem": "What should you recommend for the cluster?",
+     "options": [
+      {
+       "text": "Create the cluster with availability zones so its nodes span zones",
+       "why": "Correct. A zonal cluster spreads its nodes and storage across zones in Central US, so it keeps ingesting and answering queries when one zone fails, with no second cluster to pay for."
+      },
+      {
+       "text": "A follower cluster in East US 2 attached to the cluster's databases",
+       "why": "A follower in another region adds a second cluster to pay for and targets regional loss, which another plan covers."
+      },
+      {
+       "text": "Raise the cluster's minimum instance count to four in a single zone",
+       "why": "More nodes in one zone still fail together when that zone goes down."
+      },
+      {
+       "text": "Continuous export of each table to the lake, reloaded after a failure",
+       "why": "Reloading from the lake takes hours, so queries and ingestion stop during the zone failure."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-c4-8",
+     "task": "2.1",
+     "title": "Each customer sees its own parts",
+     "setup": [
+      "Refer to the Brightforge Components case study. Brightforge will give engineers at each automotive customer read access to the traceability database in Azure SQL Database through one shared Power BI report that connects as the signed-in user.",
+      "Each customer's users must see rows for parts shipped to their own company and no others, enforced in the database for any tool they use, with no separate database per customer."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Dynamic data masking on the part columns, with UNMASK for each customer",
+       "why": "Masking hides column values, not rows, and UNMASK would show every customer's data to whoever holds it."
+      },
+      {
+       "text": "Row-level security with a filter predicate on each row's customer ID",
+       "why": "Correct. A security policy filters every query by the signed-in user's company, so each customer sees its own rows from any tool, in one shared database."
+      },
+      {
+       "text": "A Hyperscale named replica for each customer, with its own logins",
+       "why": "Each replica still holds every customer's rows, and it adds compute per customer without filtering anything."
+      },
+      {
+       "text": "Column encryption on the customer ID column, with a key per customer",
+       "why": "Encrypting a column protects its values from the server; it doesn't filter which rows a user can query."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": null,
+   "items": [
+    {
+     "ref": "task-1-1#1"
+    },
+    {
+     "ref": "task-1-2#4"
+    },
+    {
+     "ref": "task-1-3#3"
+    },
+    {
+     "ref": "task-2-1#2"
+    },
+    {
+     "ref": "task-2-2#1"
+    },
+    {
+     "ref": "task-2-2#6"
+    },
+    {
+     "ref": "task-2-3#5"
+    },
+    {
+     "ref": "task-3-1#4"
+    },
+    {
+     "ref": "task-3-2#3"
+    },
+    {
+     "ref": "task-4-1#2"
+    },
+    {
+     "ref": "task-4-2#1"
+    },
+    {
+     "ref": "task-4-2#6"
+    },
+    {
+     "ref": "task-4-3#5"
+    },
+    {
+     "ref": "task-4-4#4"
+    },
+    {
+     "id": "a5-q9",
+     "task": "4.1",
+     "title": "A Windows container for ten minutes",
+     "setup": [
+      "A logistics firm has a .NET Framework 4.8 tool, packaged as a Windows container image, that converts customs files. A Logic App starts it about six times a day, and each run lasts about ten minutes.",
+      "The company wants to pay for compute only while the container runs and to manage no cluster or VMs."
+     ],
+     "stem": "Which compute service should you recommend?",
+     "options": [
+      {
+       "text": "Azure Container Instances, with a container group started per run",
+       "why": "Correct. Container Instances runs Windows containers on demand, billed per second while they run, with no cluster or VM to manage."
+      },
+      {
+       "text": "Azure Container Apps jobs, with a manual trigger started by the Logic App",
+       "why": "Container Apps runs Linux containers, so the Windows image can't run there without a port to modern .NET."
+      },
+      {
+       "text": "An AKS cluster with a Windows node pool that scales to zero",
+       "why": "AKS needs a Linux system node pool that runs all the time, and it's a cluster to manage, which the company wants to avoid."
+      },
+      {
+       "text": "A Windows VM with Docker that an Automation schedule starts and stops",
+       "why": "It's a VM to patch and manage, which the requirement rules out."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-q10",
+     "task": "1.3",
+     "title": "One custom policy for every subscription",
+     "setup": [
+      "A retailer's tenant has a top-level management group, Retail, with 45 subscriptions spread across child management groups. The platform team has written a custom policy definition that denies storage accounts without infrastructure encryption.",
+      "The definition must be maintained in one place and be assignable at any management group or subscription below Retail, including subscriptions added later."
+     ],
+     "stem": "Where should you save the custom policy definition?",
+     "options": [
+      {
+       "text": "In each subscription, deployed by the platform pipeline for every new one",
+       "why": "Copies in every subscription have to be kept in step, and the pipeline must run for each new subscription."
+      },
+      {
+       "text": "In the Platform connectivity subscription, as the one central copy",
+       "why": "A definition stored in a subscription can be assigned in that subscription alone, so the others can't use it."
+      },
+      {
+       "text": "In a template spec that each team deploys to its own subscription",
+       "why": "Each team would create its own copy of the definition, leaving many copies to maintain."
+      },
+      {
+       "text": "At the Retail management group, so every scope below can assign it",
+       "why": "Correct. A definition saved at a management group can be assigned at that group or any management group or subscription beneath it, so one copy serves all 45 subscriptions and new ones."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a5-q11",
+     "task": "3.1",
+     "title": "Deleted backups that can come back",
+     "setup": [
+      "A finance company keeps VM and SQL Server backups in 12 Recovery Services vaults. Administrators stop protection and delete backup data when they decommission servers, so the vaults must keep allowing deletion.",
+      "After a recent mistake, the auditors require that deleted backup data stay recoverable for 30 days, and that no administrator can turn this protection off."
+     ],
+     "stem": "What should you recommend for the vaults?",
+     "options": [
+      {
+       "text": "Enable immutability on each vault and lock it so it can't be undone",
+       "why": "A locked immutable vault stops recovery points from being deleted before they expire, which blocks the decommissioning work the company must keep doing."
+      },
+      {
+       "text": "Set soft delete to always-on with a 30-day retention for deleted data",
+       "why": "Correct. Enhanced soft delete keeps deleted backup data recoverable for the chosen period, and once set to always-on, nobody can turn it off."
+      },
+      {
+       "text": "Require multi-user authorization through a Resource Guard on the vaults",
+       "why": "MUA adds an approval for protected operations, but data deleted with approval is gone; it doesn't make deleted data recoverable."
+      },
+      {
+       "text": "Apply a CanNotDelete resource lock to each Recovery Services vault",
+       "why": "A lock protects the vault resource itself, not the backup data that administrators delete inside it."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a5-q12",
+     "task": "2.2",
+     "title": "Renaming folders of Parquet files",
+     "setup": [
+      "A data platform team stores 300 TB of Parquet files written by Spark jobs. Each job writes to a temporary folder of up to 100,000 files and then renames the folder to publish it. Renames must be atomic and fast. Each department must be able to read only its own folders, set with POSIX-style permissions on those folders."
+     ],
+     "stem": "Which storage should you recommend?",
+     "options": [
+      {
+       "text": "A general-purpose v2 account with the hierarchical namespace turned on",
+       "why": "Correct. With the hierarchical namespace (Data Lake Storage Gen2), folders are real objects, so a rename is one atomic operation, and POSIX-style ACLs can be set per folder."
+      },
+      {
+       "text": "A premium block blob account with a flat namespace and one container per department",
+       "why": "In a flat namespace a folder rename copies and deletes every blob, so it is neither atomic nor fast, and there are no folder ACLs."
+      },
+      {
+       "text": "A general-purpose v2 account with a flat namespace and a SAS token per department folder",
+       "why": "SAS tokens aren't POSIX permissions, and renaming a virtual folder still means copying each of its blobs."
+      },
+      {
+       "text": "A Data Lake Storage Gen1 account with ACLs on each department's folders",
+       "why": "Data Lake Storage Gen1 has been retired, so it can't be used for a new design."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-q13",
+     "task": "4.2",
+     "title": "An approval before production",
+     "setup": [
+      "A retailer's web app code is in GitHub Enterprise Cloud. Pushes to `main` must deploy automatically to a test App Service app. Deployment to production must wait until a member of the release team approves the run, and every approval must be recorded.",
+      "The team wants to use the tools it already has, with no extra deployment service to run."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "An Azure Automation runbook that the release team starts after testing",
+       "why": "A runbook is a separate tool, and starting it isn't a recorded approval of a deployment run."
+      },
+      {
+       "text": "A Logic App that emails the release team and deploys when they reply",
+       "why": "It's a custom approval flow to build and run outside GitHub, which the team wants to avoid."
+      },
+      {
+       "text": "A GitHub Actions workflow whose production environment has required reviewers",
+       "why": "Correct. Environment protection rules pause the production job until a listed reviewer approves, and GitHub records who approved each run."
+      },
+      {
+       "text": "Two GitHub Actions workflows, with branch protection rules on the main branch",
+       "why": "Branch protection reviews code before it merges; it doesn't hold a deployment job until someone approves it."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a5-q14",
+     "task": "1.1",
+     "title": "PromQL dashboards without the servers",
+     "setup": [
+      "A platform team runs 25 AKS clusters. Developers already write PromQL queries and Grafana dashboards for their services. The team wants to stop running its own Prometheus servers and storage, keep the PromQL dashboards working and alert on the metrics, with the least administrative effort."
+     ],
+     "stem": "Which monitoring solution should you recommend?",
+     "options": [
+      {
+       "text": "Container insights sending all metrics to a Log Analytics workspace, queried with KQL",
+       "why": "Container insights logs are queried in KQL, so every PromQL query and dashboard would have to be rewritten."
+      },
+      {
+       "text": "Azure Monitor managed service for Prometheus, with dashboards in Azure Managed Grafana",
+       "why": "Correct. Microsoft runs the Prometheus collection and storage in an Azure Monitor workspace, PromQL queries and alert rules keep working, and Managed Grafana hosts the dashboards."
+      },
+      {
+       "text": "A Prometheus server in each cluster, with remote write to a shared Blob storage account",
+       "why": "The team would still run Prometheus in every cluster, which is the work it wants to stop."
+      },
+      {
+       "text": "Application Insights in each service, with workbooks that rebuild the Grafana dashboards",
+       "why": "Application Insights monitors applications, not cluster metrics, and rebuilding the dashboards is extra work."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a5-q15",
+     "task": "3.2",
+     "title": "A cluster that needs a shared disk",
+     "setup": [
+      "An insurer runs a legacy claims app on a two-node Windows Server failover cluster that keeps its data on a shared disk. The vendor supports this clustered design and no other.",
+      "The cluster is moving to Azure VMs in a region with availability zones. It must keep running if one zone fails, with the two nodes in different zones and no data lost."
+     ],
+     "stem": "Which disk configuration should you recommend for the shared data?",
+     "options": [
+      {
+       "text": "A Premium SSD LRS shared disk attached to VMs in one zone",
+       "why": "An LRS disk is zonal, so both nodes and the data sit in one zone and fail with it."
+      },
+      {
+       "text": "An Ultra Disk in each zone, kept in step by a scheduled copy",
+       "why": "A scheduled copy loses data written since the last run, and the cluster expects one shared disk, not two."
+      },
+      {
+       "text": "Azure Site Recovery replication of each node's disks to the other zone",
+       "why": "Zone-to-zone Site Recovery is asynchronous, so a failover can lose recent writes, and it doesn't give the cluster a shared disk."
+      },
+      {
+       "text": "A Premium SSD ZRS shared disk attached to the VMs in two zones",
+       "why": "Correct. A ZRS disk is replicated synchronously across zones and can be shared, so nodes in different zones attach it and the cluster survives a zone failure without data loss."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a5-q16",
+     "task": "2.3",
+     "title": "Notebooks for the data science team",
+     "setup": [
+      "A retailer's data scientists want to build demand forecasts in Python and Scala notebooks on Apache Spark, over Delta tables in its Azure Data Lake Storage Gen2 account. They need clusters that scale up and down on their own and built-in MLflow to track experiments.",
+      "The company doesn't use Microsoft Fabric and has no plans to buy capacity."
+     ],
+     "stem": "Which service should you recommend?",
+     "options": [
+      {
+       "text": "Azure Databricks, with autoscaling clusters over the existing lake",
+       "why": "Correct. Databricks is a code-first Spark platform for notebooks, Delta Lake and machine learning, with autoscaling clusters and MLflow built in."
+      },
+      {
+       "text": "An Azure Synapse dedicated SQL pool loaded nightly from the lake",
+       "why": "A dedicated SQL pool is a T-SQL warehouse; it doesn't run Python or Scala notebooks on Spark."
+      },
+      {
+       "text": "An Azure Data Explorer cluster with the lake tables as external tables",
+       "why": "Data Explorer is for KQL over logs and time series, not Spark notebooks and ML experiments."
+      },
+      {
+       "text": "Azure Stream Analytics jobs that read the lake and write forecasts",
+       "why": "Stream Analytics runs SQL-like queries over streams; it has no notebooks or Spark."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-q17",
+     "task": "4.3",
+     "title": "An estimate before any appliance",
+     "setup": [
+      "A company plans to move 600 VMware VMs to Azure. Its security team won't approve installing the Azure Migrate appliance for another three months, but the CIO needs a first estimate of Azure VM sizes and monthly cost within two weeks.",
+      "An export from the CMDB lists each server's name, OS, cores, memory and disk sizes. Sizing as on premises is acceptable for this first estimate."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Deploy the appliance in a lab subnet and point it at the production vCenter",
+       "why": "The security team hasn't approved the appliance, so this breaks the rule wherever it's placed."
+      },
+      {
+       "text": "Import the CMDB export as a CSV into Azure Migrate and run an assessment",
+       "why": "Correct. Import-based discovery needs no appliance. The assessment sizes each server from its stated cores, memory and disks, the as-on-premises estimate the CIO asked for."
+      },
+      {
+       "text": "Run the Azure Migrate dependency analysis on the servers for two weeks",
+       "why": "Dependency analysis needs the appliance or agents, and it maps connections between servers rather than sizing them."
+      },
+      {
+       "text": "Price each VMware host in the Azure VMware Solution pricing calculator",
+       "why": "This prices a move to AVS nodes, not the Azure VM sizes the CIO asked for."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a5-q18",
+     "task": "1.2",
+     "title": "A storage key that rotates itself",
+     "setup": [
+      "A health insurer encrypts a storage account with a customer-managed key in Azure Key Vault. Its security policy requires a new key version every 12 months.",
+      "Today an engineer creates the new version and updates the storage account by hand, and last year it was done three weeks late. Rotation must happen on schedule with no manual steps, and the storage account must start using each new version."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "An Automation runbook that creates a key version and updates the account",
+       "why": "It works, but it's custom code to maintain, when Key Vault can rotate keys itself."
+      },
+      {
+       "text": "Switch the storage account to Microsoft-managed keys rotated by Azure",
+       "why": "Microsoft-managed keys take control of the key away from the insurer, which is why it uses a customer-managed key."
+      },
+      {
+       "text": "A rotation policy in Key Vault, with the account using the versionless key",
+       "why": "Correct. The rotation policy creates a new key version every 12 months. Because the account refers to the key without a version, Azure Storage moves to the latest version automatically."
+      },
+      {
+       "text": "An Event Grid subscription on the KeyNearExpiry event that emails the engineer",
+       "why": "A reminder still relies on someone doing the rotation, which is what failed last year."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a5-q19",
+     "task": "3.1",
+     "title": "Losing the only datacenter",
+     "setup": [
+      "A hospital runs 60 VMware VMs in its only datacenter. If the datacenter is lost, the clinical apps must run in Azure within 2 hours, losing at most 5 minutes of data. Recovery must be tested every quarter without affecting production."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Azure Site Recovery replication of the VMs to Azure, with quarterly test failovers",
+       "why": "Correct. Site Recovery replicates continuously, so recovery points are minutes apart, fails the VMs over in well under 2 hours and runs test failovers into an isolated network."
+      },
+      {
+       "text": "Azure Backup with the MARS agent on each VM, with restores into Azure for each test",
+       "why": "The MARS agent backs up files and folders a few times a day; it can't restore whole VMs into Azure or meet a 5-minute RPO."
+      },
+      {
+       "text": "Microsoft Azure Backup Server with nightly backups copied to a Recovery Services vault",
+       "why": "Nightly backups allow up to a day of data loss, and rebuilding 60 VMs from backups takes far longer than 2 hours."
+      },
+      {
+       "text": "Azure Migrate agentless replication of the VMs, with a test migration each quarter",
+       "why": "Azure Migrate replication is built for a one-time move, with recovery points hours apart, not for standing disaster recovery."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-q20",
+     "task": "2.1",
+     "title": "Spotting attacks on the database",
+     "setup": [
+      "An online lender's loan-application database runs on Azure SQL Database. The security team wants alerts when someone tries SQL injection through the web app, signs in from an unusual location or brute-forces a login.",
+      "It also wants a regular scan that flags misconfigurations such as excessive permissions, with the results in Microsoft Defender for Cloud."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "SQL auditing to a Log Analytics workspace, with a log alert per pattern",
+       "why": "Auditing records activity, but writing and tuning a query for every attack pattern is custom work, and it gives no vulnerability scan."
+      },
+      {
+       "text": "Entra ID sign-in for every user, with a private endpoint on the server",
+       "why": "These shrink the attack surface but raise no alerts, and SQL injection through the web app still reaches the database."
+      },
+      {
+       "text": "Ledger tables on the application data, with digests in immutable storage",
+       "why": "Ledger proves rows weren't tampered with; it doesn't detect injection or odd sign-ins as they happen."
+      },
+      {
+       "text": "Microsoft Defender for SQL on the server, with vulnerability assessment",
+       "why": "Correct. Defender for SQL raises threat alerts for SQL injection, unusual access and brute force, and vulnerability assessment flags misconfigurations, all in Defender for Cloud."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a5-q21",
+     "task": "4.1",
+     "title": "Forty quiet web servers",
+     "setup": [
+      "A company hosts 40 small internal web apps on Windows VMs, one app per VM, and the apps must stay available during working hours. Monitoring shows each VM averages 8% CPU and reaches 100% for a few minutes when reports run. Each VM needs 4 GiB of memory. The company wants to cut compute cost without slowing those short peaks."
+     ],
+     "stem": "Which VM family should you recommend?",
+     "options": [
+      {
+       "text": "Spot VMs from the D-series, with eviction set to deallocate the VM",
+       "why": "Spot VMs can be evicted at any time when Azure needs the capacity, so the apps could go down during working hours."
+      },
+      {
+       "text": "B-series burstable VMs, which bank CPU credits while the VMs are idle",
+       "why": "Correct. Burstable VMs cost less because they run at a low baseline, and the credits they bank while idle pay for the short report peaks."
+      },
+      {
+       "text": "F-series compute-optimized VMs with two vCPUs for each app",
+       "why": "They pay for full-time CPU capacity that an 8% average never uses."
+      },
+      {
+       "text": "E-series memory-optimized VMs, which offer more memory per vCPU",
+       "why": "Memory isn't the constraint, so the extra memory per vCPU adds cost without benefit."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a5-q22",
+     "task": "1.3",
+     "title": "Creating and approving payments",
+     "setup": [
+      "A distributor uses entitlement management in Microsoft Entra ID Governance. The Payments-Create access package grants rights to enter vendor payments, and the Payments-Approve package grants rights to approve them.",
+      "Auditors require that nobody can hold both packages at once. A request for the second package must be refused when it's made, not found later in a review."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Mark Payments-Create and Payments-Approve as incompatible access packages",
+       "why": "Correct. Incompatible access packages are entitlement management's separation-of-duties check: a user who holds one can't request the other, so the conflict is blocked at request time."
+      },
+      {
+       "text": "A quarterly access review of both packages, with the finance manager as reviewer",
+       "why": "A review finds conflicts after they exist, which the auditors don't accept."
+      },
+      {
+       "text": "A Conditional Access policy that blocks the approval app for creators",
+       "why": "Conditional Access controls sign-in conditions; it can't refuse an access package request."
+      },
+      {
+       "text": "Make approval rights PIM-eligible, with activation approved by a manager",
+       "why": "PIM controls when access is active, but a user could still be eligible for both sets of rights."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-q23",
+     "task": "3.2",
+     "title": "Profiles that survive a zone",
+     "setup": [
+      "A firm runs Azure Virtual Desktop session hosts spread across three availability zones. FSLogix profile containers for 1,500 users are stored on an Azure file share.",
+      "If a zone fails, users must sign in to hosts in the other zones and get their profiles with no data loss. Profile I/O needs consistently low latency, so the share must be on SSD storage."
+     ],
+     "stem": "Which storage should you recommend for the profiles?",
+     "options": [
+      {
+       "text": "A standard file share in a general-purpose v2 account with ZRS",
+       "why": "ZRS survives a zone failure, but standard shares run on HDD storage, which misses the SSD requirement."
+      },
+      {
+       "text": "A premium file share with locally redundant storage in one zone",
+       "why": "LRS keeps every copy in one datacenter, so a zone failure can take the profiles offline."
+      },
+      {
+       "text": "A premium SSD file share in a FileStorage account with ZRS",
+       "why": "Correct. Premium shares run on SSD, and ZRS writes every change synchronously to three zones, so profiles stay available with no data loss when a zone fails."
+      },
+      {
+       "text": "A premium file share with GRS, failed over to the paired region",
+       "why": "Premium file shares offer LRS and ZRS, not GRS, and an asynchronous regional copy could lose recent writes anyway."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a5-q24",
+     "task": "2.2",
+     "title": "Records nobody reads for a decade",
+     "setup": [
+      "A pension fund must keep 400 TB of scanned member records for 10 years. They are almost never read, and when an auditor asks for a file, the fund may take up to two days to produce it.",
+      "The records are in a standard general-purpose v2 account with geo-redundant storage. Minimize storage cost."
+     ],
+     "stem": "Which access tier should you recommend for the records?",
+     "options": [
+      {
+       "text": "The cold tier, set on each blob by a lifecycle management rule",
+       "why": "Cold is online and costs more per GB than archive; it fits data that must be readable at once, which isn't needed here."
+      },
+      {
+       "text": "The archive tier, set on each blob by a lifecycle rule",
+       "why": "Correct. Archive has the lowest storage price, and rehydration within hours fits the two-day window. A GRS account can hold archived blobs."
+      },
+      {
+       "text": "The cool tier, with the account changed to zone-redundant storage",
+       "why": "Cool costs more per GB than cold or archive, and the redundancy change doesn't lower cost."
+      },
+      {
+       "text": "The hot tier, with reserved capacity bought for the 400 TB",
+       "why": "Reservations lower the hot price, but hot storage still costs far more per GB than archive for data that's almost never read."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a5-q25",
+     "task": "4.2",
+     "title": "Releases without two minutes of errors",
+     "setup": [
+      "A web app runs on an App Service plan in the Basic tier. Releases currently cause about two minutes of errors while the new version starts. The team wants each release warmed up before users reach it, a switch with no downtime, and a rollback within seconds if the release misbehaves, at the lowest added cost."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Add a staging slot to the current Basic plan and swap it with production",
+       "why": "The Basic tier has no deployment slots; they start at Standard."
+      },
+      {
+       "text": "Deploy each release to a second app and switch Traffic Manager weights",
+       "why": "It works but runs a second app and another service, and DNS caching makes the switch and rollback slow."
+      },
+      {
+       "text": "Scale out the Basic plan to three instances and deploy them one at a time",
+       "why": "App Service deploys to all instances of an app together, so errors remain, and there's no quick rollback."
+      },
+      {
+       "text": "Move the plan to Standard and release through a staging slot swap",
+       "why": "Correct. A slot warms the release before the swap, the swap switches with no downtime, and swapping back rolls back in seconds."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a5-q26",
+     "task": "1.1",
+     "title": "Fewer events, one column dropped",
+     "setup": [
+      "A company collects the Security event log from 400 Windows servers with the Azure Monitor Agent into a Log Analytics workspace. Only 12 event IDs are needed, and one column in those events holds data that privacy rules forbid storing. The company wants to cut ingestion cost and keep that column out of the workspace."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A DCR with an XPath filter for the 12 IDs and a transformation that drops the column",
+       "why": "Correct. The XPath query collects only the 12 event IDs, and the ingestion-time transformation removes the column before anything is stored or billed."
+      },
+      {
+       "text": "Collect every event, then send a purge request each week that deletes the column's data",
+       "why": "Every event is still ingested and billed, and the column sits in the workspace until each purge runs."
+      },
+      {
+       "text": "Keep the full collection and add a workspace function that removes the column from results",
+       "why": "A query-time function changes only what queries show; all events and the column are still stored."
+      },
+      {
+       "text": "Move the SecurityEvent table to the Basic plan and set its retention to 30 days",
+       "why": "A cheaper plan still ingests every event and still stores the forbidden column."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-q27",
+     "task": "3.1",
+     "title": "File backups that outlive the account",
+     "setup": [
+      "Department shares (6 TB) live in Azure Files in a standard storage account. Users must be able to restore single files from daily backups kept for 30 days, and monthly backups must be kept for 1 year. The backups must survive even if the storage account itself is deleted or encrypted by ransomware."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Azure Backup for the shares with the snapshot tier, kept for 30 days and 12 months",
+       "why": "Snapshots live in the same storage account, so deleting or encrypting the account takes the backups with it."
+      },
+      {
+       "text": "Azure Backup for the shares with the vaulted tier, daily and monthly retention",
+       "why": "Correct. Vaulted backup copies the data into a Recovery Services vault outside the account, keeps daily and monthly points and still restores single files."
+      },
+      {
+       "text": "Share soft delete with a 30-day period and a monthly AzCopy copy to another account",
+       "why": "Soft delete recovers a deleted share, not single files from earlier days, and the monthly copy is a script to maintain."
+      },
+      {
+       "text": "Geo-redundant storage for the account, with customer-managed failover after an attack",
+       "why": "Replication copies deletions and encrypted files to the secondary, so it isn't a backup."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a5-q28",
+     "task": "4.3",
+     "title": "A weekend move to SQL Database",
+     "setup": [
+      "A 200 GB SQL Server 2017 database is moving to a single Azure SQL database in the General Purpose tier. The business has approved a six-hour outage on a Saturday night for the cutover. The team wants a managed service that moves the schema and data with the least effort."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Restore a native backup from Blob storage onto the database with RESTORE FROM URL",
+       "why": "Azure SQL Database doesn't accept native backup restores; that works for Managed Instance."
+      },
+      {
+       "text": "Replicate the database through the Managed Instance link, then fail over to it",
+       "why": "The Managed Instance link targets SQL Managed Instance only, not Azure SQL Database."
+      },
+      {
+       "text": "Run an offline migration in Azure Database Migration Service to the database",
+       "why": "Correct. Database Migration Service moves the schema and data to Azure SQL Database offline, which fits inside the approved outage."
+      },
+      {
+       "text": "Upload full and log backups for Log Replay Service to restore onto the database",
+       "why": "Log Replay Service restores backups onto SQL Managed Instance, not Azure SQL Database."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a5-q29",
+     "task": "1.2",
+     "title": "Blobs readable by project",
+     "setup": [
+      "Twenty project teams share one storage account, and each blob carries a `project` blob index tag. Members of each team's Microsoft Entra group may read only the blobs tagged with their project. The company doesn't want a container or account per project, and access must use Microsoft Entra identities, not keys."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Storage Blob Data Reader for each team's group, with a condition on the `project` tag",
+       "why": "Correct. An Azure ABAC condition on the role assignment allows reads only when the blob's index tag matches the team's project."
+      },
+      {
+       "text": "A shared access signature per team, scoped to the account and limited to read permission",
+       "why": "A SAS can't filter by index tag, and it is a key-based token rather than a Microsoft Entra identity."
+      },
+      {
+       "text": "Storage Blob Data Reader for each team's group at the account, with no further restriction",
+       "why": "Without a condition, every team can read every project's blobs."
+      },
+      {
+       "text": "A custom role per team that grants read on blobs whose names begin with the project code",
+       "why": "Role definitions list actions, not blob names; filtering on blob attributes needs a role assignment condition."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a5-q30",
+     "task": "4.4",
+     "title": "A private HR portal",
+     "setup": [
+      "An HR portal runs on six VMs in one Azure region and must be reachable only from the corporate network over ExpressRoute, not from the internet. Requests to `/api/*` must go to a separate VM pool, TLS must end at the load balancer, and a web application firewall must inspect every request."
+     ],
+     "stem": "Which load-balancing solution should you recommend?",
+     "options": [
+      {
+       "text": "Azure Front Door Premium with a WAF policy and Private Link origins",
+       "why": "Front Door's endpoints face the internet, which the portal must not do."
+      },
+      {
+       "text": "An internal Standard Load Balancer with a separate rule for each VM pool",
+       "why": "A layer 4 load balancer can't route by URL path, end TLS or run a web application firewall."
+      },
+      {
+       "text": "Azure Traffic Manager with a nested profile for the `/api/*` pool",
+       "why": "Traffic Manager routes by DNS, so it sees no URL paths and has no web application firewall."
+      },
+      {
+       "text": "Application Gateway WAF_v2 with only a private frontend and path rules",
+       "why": "Correct. A private-only frontend keeps the portal off the internet, path-based rules send `/api/*` to its pool, and WAF_v2 ends TLS and inspects each request."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    }
+   ]
+  }
+ ]
+}

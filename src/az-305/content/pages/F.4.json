@@ -1,0 +1,278 @@
+{
+  "id": "F.4",
+  "title": "Azure identity, access and security",
+  "summary": "Who you are (Microsoft Entra ID and how you prove it), what you may touch (Conditional Access and Azure RBAC) and how the estate is protected around that (Zero Trust, defense in depth, Key Vault and Defender for Cloud).",
+  "objectives": [
+    "Tell Microsoft Entra ID, Microsoft Entra Domain Services and self-managed AD DS apart, and pick the one a workload's protocols need.",
+    "Compare single sign-on, MFA and passwordless sign-in, and explain what Conditional Access adds on top of them.",
+    "Choose between B2B collaboration, B2B direct connect and Microsoft Entra External ID for customers.",
+    "Grant least-privilege access with Azure RBAC roles, scopes and inheritance, and keep it separate from Microsoft Entra roles.",
+    "Apply Zero Trust and defense in depth, and describe what Key Vault and Microsoft Defender for Cloud add."
+  ],
+  "explainer": {
+    "title": "One request through the Zero Trust checkpoints",
+    "problem": "A 2,000-person firm signs in with passwords only. Contractors share a generic account, every engineer holds Owner on the production subscription, and connection strings sit in app settings. When a password leaks, nothing stops the attacker, nothing limits what the account can change, and nobody notices for weeks.",
+    "solution": "Microsoft Entra ID becomes the one identity provider, with passwordless or MFA sign-in. Conditional Access weighs each sign-in's signals before a token is issued. Azure RBAC then allows only the actions a role grants at a narrow scope. Secrets move to Key Vault, and Defender for Cloud scores the posture and raises alerts when something still goes wrong.",
+    "lanes": [
+      {"label": "Prove identity", "steps": [
+        "User signs in once to Entra ID",
+        "Passwordless or MFA proves it's them"
+      ]},
+      {"label": "Decide access", "steps": [
+        "Conditional Access reads the signals",
+        "Policy allows, blocks or asks for MFA",
+        "Azure RBAC checks the role at the scope"
+      ]},
+      {"label": "Protect and watch", "steps": [
+        "Key Vault holds the secrets and keys",
+        "Defender for Cloud scores the posture",
+        "Threat alerts reach the security team"
+      ]}
+    ]
+  },
+  "blocks": [
+    {"h": "Microsoft Entra ID and Entra Domain Services"},
+    {"p": "**Microsoft Entra ID** is the cloud identity and access service behind Azure, Microsoft 365 and any app you register in it. It signs users in with modern protocols (OpenID Connect, OAuth 2.0, SAML) over HTTPS, and it adds self-service password reset, MFA, smart lockout, app management and device registration. Every Azure subscription trusts exactly one Entra tenant."},
+    {"p": "Most companies still have an on-premises Active Directory. **Microsoft Entra Connect** (or the lighter **Entra Cloud Sync**) copies users, groups and password hashes from AD DS into Entra ID, so people keep one identity in both worlds. Entra ID is not a cloud domain controller, though: it has no Kerberos realm for your servers, no LDAP, no organizational units and no Group Policy."},
+    {"p": "That gap is what **Microsoft Entra Domain Services** fills. It is a managed domain: Microsoft runs two domain controllers (a replica set) in the region and virtual network you pick, and handles patching and backups. Users and groups flow one way, from Entra ID into the managed domain, so legacy apps on Azure VMs can use domain join, Kerberos, NTLM, LDAP and Group Policy with the same credentials."},
+    {"table": [
+      ["Option", "Speaks", "You manage", "Pick it when"],
+      ["Microsoft Entra ID", "OIDC, OAuth 2.0, SAML", "Users, apps, policies (no servers)", "Cloud and SaaS apps, Azure access, modern authentication"],
+      ["Microsoft Entra Domain Services", "Kerberos, NTLM, LDAP, Group Policy, domain join", "The virtual network and a few settings; Microsoft runs the DCs", "A lift-and-shift app needs classic domain protocols and you don't want to run DCs"],
+      ["AD DS on Azure VMs", "Everything AD DS does, including schema changes and trusts you control", "The DC VMs: patching, backup, replication, monitoring", "You need full domain admin rights, schema extensions or to extend the on-premises forest"]
+    ]},
+    {"warn": "Entra Domain Services sync is one-way. Objects you create in the managed domain never flow back to Entra ID, you don't get Domain Admin or Enterprise Admin rights, and you can't extend the schema. If an app needs any of those, the answer is AD DS on VMs."},
+    {"h": "Authentication: SSO, MFA and passwordless"},
+    {"p": "**Authentication** proves who someone is; **authorization** decides what they may do. Single sign-on lets one Entra sign-in open every trusted app, which cuts password sprawl and makes removing access a one-step job. The catch is that SSO is only as strong as that first sign-in, so the first sign-in has to be strong."},
+    {"p": "**MFA** asks for a second factor from a different category: something you know (password, PIN), something you have (phone, security key) or something you are (fingerprint, face). **Passwordless** goes further and removes the password altogether, which also removes phishing and password-spray attacks against it."},
+    {"table": [
+      ["Method", "How the user proves it", "Best fit"],
+      ["Password only", "Something they know", "Nothing new; it's the weakest option"],
+      ["Password + MFA (Authenticator push with number matching, SMS, voice)", "Know + have", "Baseline for every user; SMS and voice are the weakest second factors"],
+      ["Windows Hello for Business", "PIN or biometric tied to the user's own PC", "Staff with a dedicated Windows device"],
+      ["Microsoft Authenticator (passwordless or passkey)", "Phone plus biometric or PIN", "Mobile workers on iOS or Android"],
+      ["FIDO2 security keys and passkeys", "Hardware or device-bound key plus PIN or biometric", "Admins, shared workstations, phishing-resistant MFA requirements"],
+      ["Certificate-based authentication", "Smart card or certificate from your PKI", "Organizations that already issue smart cards"]
+    ]},
+    {"tip": "Azure now enforces MFA itself. User accounts must complete MFA to sign in to the Azure portal, and to create, update or delete resources through the Azure CLI, Azure PowerShell, IaC tools and the REST API. Managed identities and service principals aren't affected, so automation that signs in as a user should move to a workload identity."},
+    {"h": "External identities"},
+    {"p": "**Microsoft Entra External ID** is the umbrella for people who don't belong to your organization. The design question is who they are and what they need to reach."},
+    {"table": [
+      ["Capability", "Who it's for", "Where the account lives", "Typical requirement wording"],
+      ["B2B collaboration", "Partners, suppliers, contractors", "A guest object in your workforce tenant; they sign in with their own work, Microsoft or social account", "\"partner staff need our apps\", \"no passwords to manage for them\""],
+      ["B2B direct connect", "Users in another Entra tenant you trust both ways", "Not in your directory at all", "\"Teams shared channels with another company\""],
+      ["External ID for customers (external tenant)", "Consumers and business customers of your own apps", "A separate external tenant with sign-up flows, branding and social providers", "\"millions of customers\", \"self-service sign-up\", \"Google or Facebook sign-in\""]
+    ]},
+    {"warn": "Azure AD B2C stopped selling to new customers on May 1, 2025. Existing B2C tenants keep working, but a new customer-identity design uses External ID in an external tenant."},
+    {"exam": "\"Partners use their own credentials\" points to B2B collaboration. \"Customers sign up with a social account\" points to External ID for customers. Guests in your workforce tenant are still people you must govern, so pair B2B with access reviews."},
+    {"h": "Conditional Access and Zero Trust"},
+    {"p": "**Zero Trust** replaces the idea of a trusted internal network with three rules: **verify explicitly** (use every signal on every request), **use least-privilege access** (just enough, just in time) and **assume breach** (segment, encrypt and watch as if the attacker is already in)."},
+    {"p": "**Conditional Access** is the Zero Trust policy engine of Entra ID. After the first factor succeeds, it collects signals such as the user or group, the app, the device state, the IP location and, with Entra ID Protection, the sign-in and user risk. It then decides: block, grant, or grant only after a control such as MFA, a compliant device or a specific authentication strength. Conditional Access needs Entra ID P1. Risk-based policies need Entra ID P2."},
+    {"code": [
+      "{",
+      "  \"displayName\": \"CA02 - Require MFA outside trusted locations\",",
+      "  \"state\": \"enabledForReportingButNotEnforced\",",
+      "  \"conditions\": {",
+      "    \"users\": {",
+      "      \"includeUsers\": [\"All\"],",
+      "      \"excludeUsers\": [\"<break-glass-account-object-id>\"]",
+      "    },",
+      "    \"applications\": { \"includeApplications\": [\"All\"] },",
+      "    \"locations\": {",
+      "      \"includeLocations\": [\"All\"],",
+      "      \"excludeLocations\": [\"AllTrusted\"]",
+      "    },",
+      "    \"clientAppTypes\": [\"all\"]",
+      "  },",
+      "  \"grantControls\": {",
+      "    \"operator\": \"OR\",",
+      "    \"builtInControls\": [\"mfa\"]",
+      "  }",
+      "}"
+    ], "lang": "json", "file": "ca-mfa-untrusted.json",
+     "summary": "A Conditional Access policy as Microsoft Graph sees it (POST to /identity/conditionalAccess/policies). There is no Azure CLI command for Conditional Access.",
+     "notes": [
+       {"from": 2, "to": 2, "text": "A numbered naming scheme keeps dozens of policies readable in the portal and in sign-in logs."},
+       {"from": 3, "to": 3, "text": "Report-only mode logs what the policy would have done without enforcing it. Switch `state` to `enabled` once the sign-in logs look right."},
+       {"from": 4, "to": 8, "text": "Step 3: The user signal. Target everyone, but exclude an emergency access account so a bad policy can't lock every admin out."},
+       {"from": 9, "to": 9, "text": "The app signal. `All` covers every cloud app that signs in through Entra ID."},
+       {"from": 10, "to": 13, "text": "The location signal. `AllTrusted` means the IP ranges you marked as trusted named locations, such as the office egress addresses."},
+       {"from": 14, "to": 15, "text": "Client app types include modern and legacy clients. A separate policy usually blocks legacy authentication outright."},
+       {"from": 16, "to": 20, "text": "Step 4: The decision. Outside a trusted location, access is granted only after MFA. With `OR`, any one listed control satisfies the policy."}
+     ]},
+    {"exam": "Match the licence to the feature. Security defaults are free but all-or-nothing. Conditional Access with locations, devices and apps needs Entra ID P1. Policies on sign-in or user risk need Entra ID P2. Privileged Identity Management needs P2 or Entra ID Governance."},
+    {"h": "Authorization with Azure RBAC"},
+    {"p": "**Azure RBAC** controls what a security principal (user, group, service principal or managed identity) can do to Azure resources. A role assignment joins three things: **who**, **which role** (a set of allowed actions) and **at what scope**. Scopes nest: management group, subscription, resource group, resource. An assignment at a parent scope is inherited by everything below it."},
+    {"ul": [
+      "**It's an allow model.** Permissions from several assignments add up. A Reader assignment and a Contributor assignment on the same group give Contributor's rights.",
+      "**Control plane and data plane are separate.** Contributor on a storage account lets you manage the account, but reading blobs with Entra authentication needs a data role such as Storage Blob Data Reader.",
+      "**Assign roles to groups, not people,** and at the narrowest scope that works. Use a custom role when no built-in role is narrow enough.",
+      "**Management actions are enforced by Azure Resource Manager.** Every portal, CLI, PowerShell and REST management call passes through it, so RBAC applies the same way whatever the tool. Data actions, such as reading a blob, are checked by the service itself."
+    ]},
+    {"table": [
+      ["", "Azure RBAC roles", "Microsoft Entra roles"],
+      ["Controls", "Azure resources: VMs, storage, networks, subscriptions", "The directory: users, groups, app registrations, tenant settings"],
+      ["Examples", "Owner, Contributor, Reader, User Access Administrator, Storage Blob Data Reader", "Global Administrator, User Administrator, Application Administrator"],
+      ["Scope", "Management group, subscription, resource group, resource", "Tenant or an administrative unit"],
+      ["Where you assign it", "Access control (IAM) on the resource, or IaC", "Microsoft Entra admin center, or Microsoft Graph"]
+    ]},
+    {"code": [
+      "param analystsGroupId string",
+      "",
+      "resource reports 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {",
+      "  name: 'stfinreports'",
+      "}",
+      "",
+      "var blobDataReader = subscriptionResourceId(",
+      "  'Microsoft.Authorization/roleDefinitions',",
+      "  '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1')",
+      "",
+      "resource readReports 'Microsoft.Authorization/roleAssignments@2022-04-01' = {",
+      "  name: guid(reports.id, analystsGroupId, blobDataReader)",
+      "  scope: reports",
+      "  properties: {",
+      "    roleDefinitionId: blobDataReader",
+      "    principalId: analystsGroupId",
+      "    principalType: 'Group'",
+      "  }",
+      "}"
+    ], "lang": "bicep", "file": "reports-reader.bicep",
+     "summary": "Give an Entra group read access to the blobs in one storage account, and nothing else.",
+     "notes": [
+       {"from": 1, "to": 1, "text": "The object ID of the Entra group. Membership changes in the group then change access, with no redeploy."},
+       {"from": 3, "to": 5, "text": "Reference the existing account; the assignment will be scoped to this one resource, not to its resource group."},
+       {"from": 7, "to": 9, "text": "The built-in **Storage Blob Data Reader** role, by its fixed ID. It is a data-plane role: it reads blobs but can't change the account."},
+       {"from": 11, "to": 12, "text": "A role assignment is an extension resource. Its name must be a GUID, and `guid()` makes it repeatable for the same principal, role and scope."},
+       {"from": 13, "to": 13, "text": "Step 5: The scope. Anything narrower than the subscription keeps the blast radius small; this is least privilege in practice."},
+       {"from": 14, "to": 18, "text": "Who gets which role. `principalType` avoids a replication-delay error when the group was just created."}
+     ]},
+    {"exam": "When an option assigns a role \"at the subscription\" and another \"at the resource group\", re-read the requirement. Least privilege means the narrowest scope and the smallest role that still let the person do the job. If a built-in role can also delete things, a custom role is the least-privilege answer."},
+    {"warn": "Global Administrator in Entra ID doesn't grant access to Azure resources by itself. A Global Administrator can elevate to User Access Administrator at the root scope, which is a break-glass action to log and reverse, not a way to run day-to-day operations."},
+    {"h": "Defense in depth, encryption and Defender for Cloud"},
+    {"p": "**Defense in depth** stacks independent controls around the data so that one failure doesn't expose it. Each layer slows an attacker and produces signals that you can alert on."},
+    {"table": [
+      ["Layer (outside in)", "What it protects against", "Azure examples"],
+      ["Physical", "Theft or tampering with hardware", "Microsoft datacenter security (Microsoft's side of shared responsibility)"],
+      ["Identity and access", "Stolen credentials, excess rights", "Entra ID, MFA, Conditional Access, Azure RBAC, PIM"],
+      ["Perimeter", "Volumetric attacks from the internet", "Azure DDoS Protection, Azure Firewall, Web Application Firewall"],
+      ["Network", "Lateral movement between workloads", "NSGs, subnets, private endpoints, deny-by-default rules"],
+      ["Compute", "Malware and unpatched or exposed VMs", "Defender for Servers, just-in-time VM access, Azure Bastion, Update Manager"],
+      ["Application", "Code flaws and leaked secrets", "Secure development, Key Vault for secrets, managed identities"],
+      ["Data", "Reading or changing the data itself", "Encryption at rest and in transit, customer-managed keys, data roles"]
+    ]},
+    {"p": "Azure services encrypt data at rest by default with Microsoft-managed keys, and they use TLS in transit. **Azure Key Vault** stores secrets, keys and certificates centrally. Use it with **customer-managed keys** when a requirement says you must control, rotate or revoke the key yourself. Apps should read secrets at run time through a **managed identity**, so no credential ever appears in code or config."},
+    {"p": "**Microsoft Defender for Cloud** covers both posture and threats across Azure, on-premises servers (through Azure Arc), AWS and GCP. The free **Foundational CSPM** tier assesses resources against the Microsoft cloud security benchmark, gives recommendations and a **secure score**, and connects AWS and GCP accounts. Paid plans add depth: **Defender CSPM** adds attack path analysis, the cloud security explorer and regulatory compliance dashboards. Workload plans such as Defender for Servers, Storage, SQL, Containers, App Service and Key Vault add threat detection and security alerts. Just-in-time VM access comes with Defender for Servers Plan 2."},
+    {"code": [
+      "RG_ID=$(az group show --name rg-erp-prod --query id -o tsv)",
+      "OPS_ID=$(az ad group show --group \"ERP Operators\" --query id -o tsv)",
+      "",
+      "az role assignment create \\",
+      "  --assignee-object-id \"$OPS_ID\" --assignee-principal-type Group \\",
+      "  --role \"Virtual Machine Contributor\" --scope \"$RG_ID\"",
+      "",
+      "az role assignment list --scope \"$RG_ID\" --include-inherited --output table",
+      "",
+      "az security secure-scores list --output table",
+      "",
+      "az security pricing create --name VirtualMachines \\",
+      "  --tier standard --subplan P2"
+    ], "lang": "bash", "file": "access-and-posture.sh",
+     "summary": "Grant a group a role at one resource group, audit who has access there, then check the secure score and turn on Defender for Servers.",
+     "notes": [
+       {"from": 1, "to": 2, "text": "Look up the scope (a resource group ID) and the Entra group's object ID."},
+       {"from": 4, "to": 6, "text": "A role assignment at resource-group scope. Virtual Machine Contributor can also delete VMs, so a restart-only job calls for a custom role instead."},
+       {"from": 8, "to": 8, "text": "Lists the assignments at this scope and those inherited from the subscription and management groups, which is how you find over-privileged access."},
+       {"from": 10, "to": 10, "text": "Step 7: The secure score from the free Foundational CSPM tier, calculated from the open recommendations."},
+       {"from": 12, "to": 13, "text": "Step 8: Defender for Servers Plan 2 for the subscription adds threat alerts, Defender for Endpoint integration and just-in-time VM access."}
+     ]},
+    {"exam": "\"Least administrative effort\" for secrets nearly always means a managed identity reading from Key Vault. \"Detect threats\" or \"security alerts\" means a Defender plan. \"Measure and improve posture\" or \"secure score\" means Defender for Cloud's CSPM, which starts at the free tier."},
+    {"h": "Practice questions"},
+    {"mcq": {
+      "title": "A legacy app that speaks Kerberos",
+      "setup": ["Larkspur Logistics is moving a 15-year-old warehouse app and its 12 Windows servers to Azure VMs. The app signs users in with Kerberos and reads group membership over LDAP. All user accounts already live in Microsoft Entra ID, the last on-premises domain controllers are being retired, and the IT team has no Active Directory administrators left."],
+      "stem": "Which identity solution should you recommend to minimize administrative effort?",
+      "options": [
+        {"text": "Deploy two AD DS domain controllers on Azure VMs and sync them with Entra ID", "why": "This works, but the team would have to patch, back up and monitor the domain controllers, which is the effort the requirement rules out."},
+        {"text": "Enable Microsoft Entra Domain Services and domain-join the app servers to it", "why": "Correct. The managed domain offers Kerberos, LDAP and domain join with users synced from Entra ID, and Microsoft runs the domain controllers."},
+        {"text": "Join the app servers to Microsoft Entra ID and enable single sign-on for the app", "why": "Entra join manages the devices, but Entra ID doesn't offer Kerberos or LDAP to the app."},
+        {"text": "Install Microsoft Entra Connect and point the app at the Microsoft Entra ID tenant", "why": "Entra Connect syncs an on-premises AD DS into Entra ID. It doesn't add domain protocols, and the on-premises domain is going away."}
+      ],
+      "answers": ["B"],
+      "why": ["Key point: classic domain protocols in Azure without running DCs means Entra Domain Services."]
+    }},
+    {"mcq": {
+      "title": "Partner engineers on a two-year project",
+      "setup": ["Brightwater Engineering works with 300 people from a design partner on a two-year project. The partner has its own Microsoft Entra tenant. Partner staff need an internal project portal that signs in through Entra ID and a SharePoint site. Their access must stop working when they leave the partner company, and your team doesn't want to manage their passwords."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Create member accounts for the partner staff in your tenant and require MFA at sign-in", "why": "You would own 300 more passwords, and the accounts would keep working after someone leaves the partner."},
+        {"text": "Set up an external tenant with Microsoft Entra External ID for the partner users", "why": "An external tenant is for customers of your own apps. It doesn't give partner staff access to your internal portal and SharePoint."},
+        {"text": "Configure B2B direct connect with the partner tenant for the portal and SharePoint", "why": "B2B direct connect currently supports Teams shared channels only, not general app or SharePoint site access."},
+        {"text": "Invite the partner staff as B2B collaboration guests using their own accounts", "why": "Correct. Guests authenticate against their home tenant, so disabling them there ends access here, and you manage only authorization."}
+      ],
+      "answers": ["D"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Two million fitness members",
+      "setup": ["Pinecrest Fitness is launching a web and mobile app for 2 million members. Members must sign themselves up with an email address or a Google or Facebook account, and the sign-in pages must carry the company brand. Staff accounts live in the company's workforce tenant. The company has never had an Azure AD B2C tenant."],
+      "stem": "Which identity solution should you recommend for the members?",
+      "options": [
+        {"text": "Microsoft Entra External ID in an external tenant with self-service sign-up flows", "why": "Correct. An external tenant is built for customer identity: sign-up flows, social providers, branding and scale, kept apart from staff accounts."},
+        {"text": "B2B collaboration in the workforce tenant with email one-time passcode sign-in", "why": "B2B is for partners you invite. It would fill the workforce tenant with millions of guests and has no self-service consumer sign-up."},
+        {"text": "A new Azure AD B2C tenant with custom policies for each of the social identity providers", "why": "Azure AD B2C hasn't been sold to new customers since May 1, 2025. New customer-identity designs use External ID."},
+        {"text": "Microsoft Entra Domain Services with a separate managed domain for the members", "why": "Entra Domain Services provides Kerberos and LDAP for legacy servers, not consumer sign-up or social sign-in."}
+      ],
+      "answers": ["A"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "MFA only away from the office",
+      "setup": ["Haldane Insurance has 1,800 users licensed for Microsoft 365 E3, which includes Microsoft Entra ID P1 but not P2. Users must complete MFA when they sign in from outside the two office networks, but not from inside them. Sign-ins that use legacy authentication protocols must be blocked."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Turn on security defaults for the tenant and register every user for MFA", "why": "Security defaults block legacy authentication, but they can't exempt the office networks. You can't tune them by location."},
+        {"text": "Create Microsoft Entra ID Protection sign-in risk policies for all users", "why": "Risk-based policies need Entra ID P2, which the company doesn't have, and risk isn't the same signal as location."},
+        {"text": "Create Conditional Access policies that use named locations and block legacy clients", "why": "Correct. With P1, one policy requires MFA outside the trusted named locations and another blocks legacy authentication client apps."},
+        {"text": "Assign Azure Policy definitions that require MFA for any sign-in from outside the offices", "why": "Azure Policy evaluates Azure Resource Manager requests. It has no view of sign-ins to Microsoft 365 or other apps and no named locations."}
+      ],
+      "answers": ["C"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Night operators and the ERP VMs",
+      "setup": ["The ERP application runs on eight VMs in the resource group rg-erp-prod. Other production workloads share the same subscription. The night operators group must be able to start, restart and deallocate those eight VMs. Operators must not be able to delete VMs or change their disks or network settings."],
+      "stem": "What should you recommend to follow the principle of least privilege?",
+      "options": [
+        {"text": "Assign a custom role with only VM read, start, restart and deallocate actions at rg-erp-prod", "why": "Correct. The custom role contains only the needed actions, and the resource group scope keeps it off the other workloads."},
+        {"text": "Assign the built-in Virtual Machine Contributor role to the operators group at rg-erp-prod", "why": "Virtual Machine Contributor can also delete VMs and change their configuration, which the requirement forbids."},
+        {"text": "Assign a custom role with only VM read, start, restart and deallocate actions at the subscription", "why": "The role is right but the scope is too wide: the operators could restart VMs of every other workload in the subscription."},
+        {"text": "Assign the Microsoft Entra Cloud Device Administrator role to the operators group", "why": "Entra roles manage the directory and its device objects. They grant no actions on Azure VMs, which Azure RBAC controls."}
+      ],
+      "answers": ["A"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "The nightly snapshot script stopped working",
+      "setup": ["A nightly Bash script on an Azure VM signs in to the Azure CLI as the user account svc-backup@example.com with a stored password, then creates disk snapshots. Since Azure began enforcing mandatory MFA for create, update and delete operations from the Azure CLI, the script fails. The team wants no stored secret that has to be rotated."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Exclude svc-backup from every Conditional Access policy that requires MFA", "why": "Azure's mandatory MFA is enforced by the platform, whatever your Conditional Access exclusions say, so the script would still fail."},
+        {"text": "Create a service principal with a client secret and keep the secret in Azure Key Vault", "why": "A service principal isn't subject to mandatory MFA, but its secret still has to be stored and rotated, which the team wants to avoid."},
+        {"text": "Register a FIDO2 security key for svc-backup and use it when the script signs in", "why": "A security key needs a person to touch it. It satisfies MFA for interactive sign-ins, not for an unattended script."},
+        {"text": "Turn on a managed identity for the VM, grant it a role and run az login --identity", "why": "Correct. Managed identities are workload identities, so mandatory MFA doesn't apply, and Azure handles their credentials."}
+      ],
+      "answers": ["D"],
+      "why": ["Key point: automation signs in as a workload identity, preferably a managed identity, never as a user."]
+    }}
+  ],
+  "sources": [
+    {"title": "Describe Azure identity, access, and security (training module)", "url": "https://learn.microsoft.com/en-us/training/modules/describe-azure-identity-access-security/"},
+    {"title": "Overview of Microsoft Entra Domain Services", "url": "https://learn.microsoft.com/en-us/entra/identity/domain-services/overview"},
+    {"title": "External ID overview", "url": "https://learn.microsoft.com/en-us/entra/external-id/external-identities-overview"},
+    {"title": "Microsoft Entra Conditional Access overview", "url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview"},
+    {"title": "Plan for mandatory Microsoft Entra multifactor authentication", "url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-mandatory-multifactor-authentication"},
+    {"title": "What is Azure role-based access control (Azure RBAC)?", "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/overview"},
+    {"title": "Microsoft Defender for Cloud overview", "url": "https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-cloud-introduction"}
+  ]
+}

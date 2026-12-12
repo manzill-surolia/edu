@@ -1,0 +1,254 @@
+{
+  "id": "2.1",
+  "title": "Relational data",
+  "summary": "Pick the relational engine and hosting model that fit the app, size it with the right purchasing model, service tier and compute tier, scale it for reads and data volume, and protect the data at rest, in use and on the network.",
+  "explainer": {
+    "title": "Choosing, scaling and protecting a relational database",
+    "problem": "A SaaS company runs 300 small tenant databases with spiky use, a 9 TB orders database whose reports slow down checkout, and a legacy SQL Server app that relies on SQL Agent jobs and cross-database queries. Security requires keys the company controls and no public database endpoints.",
+    "solution": "The legacy app moves to SQL Managed Instance, which keeps instance-level features. Tenant databases share an elastic pool, and the orders database runs on Hyperscale with a named replica serving the reports. Servers allow only Entra ID sign-in through private endpoints, TDE uses a customer-managed key in Key Vault, and Defender for SQL watches for attacks.",
+    "lanes": [
+      {"label": "Choose", "steps": [
+        "Match the engine to the feature needs",
+        "Pick service tier and compute tier"
+      ]},
+      {"label": "Scale", "steps": [
+        "Pool many small databases",
+        "Offload reports to a named replica",
+        "Hyperscale grows storage to 128 TB"
+      ]},
+      {"label": "Protect", "steps": [
+        "Entra-only sign-in, no public endpoint",
+        "TDE protector held in Key Vault",
+        "Defender for SQL and auditing on"
+      ]}
+    ]
+  },
+  "blocks": [
+    {"h": "Choosing a relational database service", "skill": 1},
+    {"p": "For SQL Server workloads, Azure offers three hosting models on the same engine. Move toward PaaS as far as the app's feature needs allow: every step to the right in the table below buys compatibility and control at the price of more administration."},
+    {"table": [
+      ["Consideration", "Azure SQL Database", "Azure SQL Managed Instance", "SQL Server on Azure VMs"],
+      ["Model", "PaaS, one database (or an elastic pool) on a logical server", "PaaS, a full SQL Server instance in your VNet", "IaaS, you manage OS and SQL Server (the SQL IaaS Agent extension automates patching and backup)"],
+      ["Instance features", "No SQL Agent (use elastic jobs), no CLR, no Service Broker, no cross-database queries by three-part name", "SQL Agent, CLR, Service Broker, Database Mail, linked servers, cross-database queries and transactions", "Everything, including FILESTREAM, SSRS, SSIS and SSAS on the same machine"],
+      ["Networking", "Public endpoint with firewall, or private endpoint", "Deployed into a dedicated subnet; optional public endpoint", "Any VNet design"],
+      ["Largest size", "128 TB with Hyperscale (4 TB in General Purpose and Business Critical)", "16 TB, or 32 TB in Next-gen General Purpose", "Limited by VM disks"],
+      ["High availability", "Built in; zone redundancy optional", "Built in; zone redundancy optional", "You build it: Always On availability groups or failover cluster instances"],
+      ["Best for", "New cloud apps, SaaS, least administration", "Lift and shift of instance-dependent apps with minimal changes", "OS access, unsupported features, third-party agents, specific SQL versions"]
+    ]},
+    {"p": "For open-source engines, use **Azure Database for PostgreSQL flexible server** or **Azure Database for MySQL flexible server**. Both offer Burstable (dev, test and light workloads), General Purpose and Memory Optimized compute, zone-redundant high availability with a standby in another zone, automated backups kept for up to 35 days, private access through VNet integration or private endpoints, and asynchronous read replicas (up to five per PostgreSQL server, which can be in other regions). The older Single Server deployment options are retired, so never design with them."},
+    {"exam": "\"Minimal code changes\" plus SQL Agent, cross-database queries, CLR or linked servers means SQL Managed Instance. \"Needs OS access\", FILESTREAM or SSRS on the database server means SQL Server on a VM. \"New app, least administrative effort\" means SQL Database. \"Existing PostgreSQL app\" means PostgreSQL flexible server, not a move to SQL."},
+    {"warn": "Azure SQL Database can't run a query across databases with three-part names the way SQL Server and Managed Instance can. Elastic query is the workaround, and it's limited. When an app relies on cross-database joins, that alone usually points to Managed Instance."},
+    {"h": "Purchasing models, service tiers and compute tiers", "skill": 2},
+    {"p": "Azure SQL Database has two **purchasing models**. **DTU** bundles CPU, memory and I/O into fixed sizes (Basic, Standard, Premium): simple, but coarse. **vCore** lets you choose service tier, hardware and vCores, and is the only model with **Azure Hybrid Benefit** for existing SQL Server licences and **reserved capacity**. New designs almost always use vCore."},
+    {"table": [
+      ["vCore service tier", "Storage and latency", "Availability and replicas", "Pick it when"],
+      ["General Purpose", "Remote premium storage, up to 4 TB, about 5-10 ms", "Compute fails over to a spare node; no readable secondary", "Budget-oriented, most business apps"],
+      ["Business Critical", "Local SSD, up to 4 TB, about 1-2 ms", "Four replicas in an Always On-style cluster; one readable secondary at no extra cost; supports In-Memory OLTP", "Low I/O latency, fastest failover, In-Memory OLTP, a free read replica"],
+      ["Hyperscale", "Page servers with local SSD caches, 10 GB to 128 TB, billed for what you use", "0 to 4 high availability replicas, up to 30 named replicas, up to 4 geo-replicas; fast backup and restore", "Large or fast-growing databases, read scale-out, and Microsoft's default choice for new OLTP workloads"]
+    ]},
+    {"p": ["The **compute tier** is a separate choice. **Provisioned** compute runs a fixed number of vCores and bills per hour. **Serverless** compute scales between a minimum and a maximum vCore count, bills per second for what is used, and in General Purpose can **auto-pause** after an idle period (15 minutes at the shortest), so only storage is billed while paused. Serverless is available in General Purpose and Hyperscale on standard-series hardware, not in Business Critical. The first connection after a pause waits for the database to resume.",
+      "An **elastic pool** shares one budget of vCores (or eDTUs) among many databases on a server, with per-database minimum and maximum limits. It suits many databases with low average use and peaks at different times, which is the classic SaaS database-per-tenant pattern. Pools exist in General Purpose, Business Critical and Hyperscale. SQL Managed Instance has its own tiers: General Purpose, Next-gen General Purpose (more storage and configurable IOPS) and Business Critical."]},
+    {"code": [
+      "param location string = resourceGroup().location",
+      "param adminGroupId string",
+      "param subnetId string",
+      "",
+      "resource sql 'Microsoft.Sql/servers@2021-11-01' = {",
+      "  name: 'sql-reports-weu'",
+      "  location: location",
+      "  identity: { type: 'SystemAssigned' }",
+      "  properties: {",
+      "    minimalTlsVersion: '1.2'",
+      "    publicNetworkAccess: 'Disabled'",
+      "    administrators: {",
+      "      administratorType: 'ActiveDirectory'",
+      "      azureADOnlyAuthentication: true",
+      "      login: 'sql-admins'",
+      "      principalType: 'Group'",
+      "      sid: adminGroupId",
+      "      tenantId: tenant().tenantId",
+      "    }",
+      "  }",
+      "}",
+      "",
+      "resource db 'Microsoft.Sql/servers/databases@2021-11-01' = {",
+      "  parent: sql",
+      "  name: 'reports'",
+      "  location: location",
+      "  sku: { name: 'GP_S_Gen5', tier: 'GeneralPurpose', family: 'Gen5', capacity: 4 }",
+      "  properties: {",
+      "    minCapacity: json('0.5')",
+      "    autoPauseDelay: 60",
+      "    zoneRedundant: true",
+      "    requestedBackupStorageRedundancy: 'Zone'",
+      "  }",
+      "}",
+      "",
+      "resource pe 'Microsoft.Network/privateEndpoints@2023-09-01' = {",
+      "  name: 'pe-sql-reports'",
+      "  location: location",
+      "  properties: {",
+      "    subnet: { id: subnetId }",
+      "    privateLinkServiceConnections: [",
+      "      { name: 'sql', properties: { privateLinkServiceId: sql.id, groupIds: [ 'sqlServer' ] } }",
+      "    ]",
+      "  }",
+      "}"
+    ], "lang": "bicep", "file": "sql-reports.bicep",
+     "summary": "A serverless General Purpose database for an internal reporting app used a few hours a day, reachable only through a private endpoint with Entra ID sign-in.",
+     "notes": [
+       {"from": 1, "to": 3, "text": "The Entra group that administers the server and the subnet for the private endpoint come from the platform team."},
+       {"from": 5, "to": 8, "text": "The server's system-assigned identity can later read a customer-managed TDE key from Key Vault."},
+       {"from": 9, "to": 10, "text": "Refuse clients that negotiate TLS older than 1.2."},
+       {"from": 11, "to": 19, "text": "Step 6: No public endpoint, and only Microsoft Entra identities can sign in; SQL logins with passwords are turned off."},
+       {"from": 23, "to": 26, "text": "The database is a child of the logical server."},
+       {"from": 27, "to": 27, "text": "Step 2: `GP_S_Gen5` is General Purpose serverless on standard-series hardware; `capacity` is the maximum of 4 vCores."},
+       {"from": 28, "to": 30, "text": "Scale down to half a vCore, and pause after 60 idle minutes so only storage is billed overnight."},
+       {"from": 31, "to": 32, "text": "Spread compute across availability zones and keep backups in zone-redundant storage."},
+       {"from": 36, "to": 45, "text": "A private endpoint gives the server a private IP in the app's VNet; `sqlServer` is the sub-resource for Azure SQL."}
+     ]},
+    {"exam": "\"Unpredictable, intermittent use of one database, minimize cost\" is serverless. \"Hundreds of databases with low average use and peaks at different times\" is an elastic pool. \"Storage latency of 1-2 ms\" or \"In-Memory OLTP\" is Business Critical. \"Database will exceed 4 TB\" is Hyperscale. \"Reuse existing SQL Server licences\" requires the vCore model."},
+    {"h": "Scaling relational databases", "skill": 3},
+    {"p": "Scale in the order that costs least in redesign: scale up, then scale reads out, then split the data."},
+    {"ul": [
+      "**Scale up or down**: change vCores or service tier online; connections drop briefly at the switch, so apps need retry logic. Serverless and Hyperscale make this faster or automatic.",
+      "**Read scale-out**: Business Critical (and DTU Premium) include a readable secondary at no extra cost; Hyperscale high availability replicas are readable too. Connections with `ApplicationIntent=ReadOnly` are routed to them.",
+      "**Hyperscale named replicas**: up to 30 read-only replicas that share the primary's storage, so they're created in about a minute without copying data. Each has its own name, compute size and optionally its own logical server (in the same region) with its own logins, which isolates reporting or data science workloads.",
+      "**Geo-replicas and failover groups**: readable copies in another region, mainly for disaster recovery (covered in the business continuity pages), also usable for reads close to remote users.",
+      "**Sharding**: when one database can't hold the write load or data, split it across many databases. The Elastic Database client library keeps a shard map that routes each tenant or key to its database, and the split-merge tool moves data between shards. Elastic jobs run T-SQL across all shards.",
+      "**Open-source engines**: PostgreSQL and MySQL flexible servers scale compute with a restart, grow storage online, and add read replicas for read-heavy workloads."
+    ]},
+    {"code": [
+      "az sql elastic-pool create -g rg-saas -s sql-saas-weu -n pool-tenants \\",
+      "  --edition GeneralPurpose --family Gen5 --capacity 8 \\",
+      "  --db-min-capacity 0 --db-max-capacity 2",
+      "az sql db create -g rg-saas -s sql-saas-weu -n tenant-0042 \\",
+      "  --elastic-pool pool-tenants",
+      "",
+      "az sql db create -g rg-saas -s sql-saas-weu -n orders \\",
+      "  --edition Hyperscale --family Gen5 --capacity 8 --ha-replicas 1",
+      "az sql db replica create -g rg-saas -s sql-saas-weu -n orders \\",
+      "  --secondary-type named --partner-server sql-saas-weu \\",
+      "  --partner-database orders-reporting --service-objective HS_Gen5_4",
+      "",
+      "az sql server key create -g rg-saas -s sql-saas-weu --kid \"$KEY_ID\"",
+      "az sql server tde-key set -g rg-saas -s sql-saas-weu \\",
+      "  --server-key-type AzureKeyVault --kid \"$KEY_ID\" --auto-rotation-enabled true"
+    ], "lang": "bash", "file": "saas-data.sh",
+     "summary": "Tenant databases in a pool, a Hyperscale orders database with a named replica for reporting, and a customer-managed TDE key.",
+     "notes": [
+       {"from": 1, "to": 3, "text": "Step 3: Eight vCores shared by all tenants; one tenant can burst to two vCores and an idle one uses nothing."},
+       {"from": 4, "to": 5, "text": "Each new tenant database is created straight into the pool."},
+       {"from": 7, "to": 8, "text": "Step 5: Hyperscale grows to 128 TB with no size to set in advance; one high availability replica gives fast failover and a readable copy."},
+       {"from": 9, "to": 11, "text": "Step 4: A named replica with its own name and a smaller compute size; reports connect to `orders-reporting` and can't slow checkout."},
+       {"from": 13, "to": 15, "text": "Step 7: Register the Key Vault key and make it the TDE protector. With auto-rotation, the server picks up new key versions on its own."}
+     ]},
+    {"exam": "\"Reporting must not affect the OLTP workload and needs its own compute size and logins\" is a Hyperscale named replica. \"A read-only copy for reports at no extra cost\" is the built-in read scale-out replica of Business Critical. \"Each tenant's data in its own database, routed by tenant ID\" is sharding with the Elastic Database tools."},
+    {"h": "Protecting relational data", "skill": 4},
+    {"p": "Layer the controls: identity first, then the network, then encryption, then detection. Each feature answers a different threat, and exam questions usually describe the threat rather than the feature."},
+    {"table": [
+      ["Requirement", "Feature", "What it protects against"],
+      ["Data files and backups unreadable if stolen", "Transparent data encryption (TDE), on by default with a service-managed key", "Theft of storage media or backup files"],
+      ["We hold the key and can revoke access", "TDE with a customer-managed key in Key Vault or Managed HSM (soft delete and purge protection required)", "Loss of control over encryption keys; meets bring-your-own-key rules"],
+      ["DBAs and cloud operators must never see the values", "Always Encrypted (keys stay with the client app; deterministic encryption allows equality lookups, secure enclaves allow richer queries)", "Privileged insiders and anyone with server access"],
+      ["Support staff see only part of a card or phone number", "Dynamic data masking", "Casual exposure in query results; not encryption"],
+      ["Each tenant or sales rep sees only their rows", "Row-level security", "Users reading rows that belong to someone else"],
+      ["Prove that rows weren't tampered with", "Ledger tables", "Undetected changes, even by administrators"],
+      ["Record who did what", "Auditing to Log Analytics, storage or Event Hubs", "Unaccountable access; supports compliance"],
+      ["Detect SQL injection, brute force and odd access; find misconfigurations", "Microsoft Defender for SQL (threat protection and vulnerability assessment)", "Active attacks and weak configuration"],
+      ["No exposure to the internet", "Private endpoint and public network access disabled", "Network-level attacks on the public endpoint"],
+      ["No passwords to steal", "Microsoft Entra-only authentication with managed identities", "Credential theft and SQL login brute force"]
+    ]},
+    {"warn": "Dynamic data masking only changes what a query returns. Anyone with enough permissions sees the real values, and clever WHERE clauses can infer them. When a requirement says administrators must not be able to read the data, the answer is Always Encrypted, not masking and not TDE."},
+    {"tip": "A virtual network service endpoint keeps traffic on the Azure backbone but still uses the server's public endpoint. When the requirement is \"no public endpoint\" or access from on premises over a private connection, use a private endpoint."},
+    {"h": "Practice questions"},
+    {"mcq": {
+      "title": "Lift and shift with instance features",
+      "setup": ["An on-premises SQL Server 2016 instance hosts six databases (2 TB in total) for one line-of-business app. The app runs nightly SQL Agent jobs, joins tables across databases with three-part names, and uses Service Broker.", "You must move to Azure with minimal code changes and the least ongoing administration."],
+      "stem": "Which service should you recommend?",
+      "options": [
+        {"text": "Azure SQL Database in the Hyperscale tier, one database for each of the six", "why": "SQL Database has no SQL Agent or Service Broker and can't join across databases with three-part names, so the app would need changes."},
+        {"text": "SQL Server on an Azure VM, with the SQL IaaS Agent extension for patching", "why": "It runs everything unchanged, but you keep managing the OS, SQL Server and high availability, which is more administration than needed."},
+        {"text": "Azure Database for PostgreSQL flexible server in the General Purpose tier", "why": "A different engine means rewriting T-SQL, jobs and Service Broker code, which breaks the minimal-change requirement."},
+        {"text": "Azure SQL Managed Instance in the General Purpose tier, all six databases", "why": "Correct. Managed Instance supports SQL Agent, Service Broker and cross-database queries within the instance, as a PaaS service Microsoft patches and keeps available."}
+      ],
+      "answers": ["D"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "180 tenant databases",
+      "setup": ["A SaaS app keeps each customer in its own Azure SQL database: 180 databases of up to 20 GB each. Each uses about 5% of two vCores on average, with short peaks at unpredictable times that differ between tenants.", "The databases are queried throughout the business day, and the app can't tolerate a delay while a database resumes. You must minimize compute cost."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "A provisioned General Purpose database of two vCores for each tenant", "why": "Sizing every database for its own peak pays for 360 vCores that sit idle most of the time."},
+        {"text": "A serverless General Purpose database with auto-pause for each tenant", "why": "Databases in use all day rarely pause, and auto-resume adds the delay the app can't tolerate; Microsoft recommends pools for many such databases."},
+        {"text": "A General Purpose elastic pool that all 180 tenant databases share", "why": "Correct. Peaks at different times share one pool of vCores, so the pool is sized for the combined load rather than for 180 separate peaks."},
+        {"text": "One Business Critical SQL Managed Instance that hosts every database", "why": "Business Critical instances hold at most 100 user databases, and the tier costs far more than the workload needs."}
+      ],
+      "answers": ["C"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Low latency with licences to reuse",
+      "setup": ["A 1.5 TB trading database needs storage latency of about 1-2 ms and uses memory-optimized (In-Memory OLTP) tables. Analysts need a read-only copy for reports at no extra cost.", "The company has Software Assurance and wants to apply Azure Hybrid Benefit to its existing SQL Server licences."],
+      "stem": "Which Azure SQL Database configuration should you recommend?",
+      "options": [
+        {"text": "vCore purchasing model, Business Critical service tier", "why": "Correct. Business Critical uses local SSD for low latency, supports In-Memory OLTP and includes a readable secondary at no charge, and the vCore model accepts Azure Hybrid Benefit."},
+        {"text": "DTU purchasing model, Premium tier with read scale-out", "why": "Premium offers similar storage features, but the DTU model can't use Azure Hybrid Benefit for existing licences."},
+        {"text": "vCore purchasing model, Hyperscale with two HA replicas", "why": "Hyperscale doesn't support memory-optimized tables, and Azure Hybrid Benefit isn't available for new Hyperscale databases."},
+        {"text": "vCore purchasing model, General Purpose with serverless", "why": "General Purpose uses remote storage at about 5-10 ms, has no readable secondary and no In-Memory OLTP."}
+      ],
+      "answers": ["A"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Spark extracts on a 40 TB database",
+      "setup": ["A 40 TB orders database runs in the Hyperscale tier with one high availability replica. A data science team runs heavy Spark extracts every hour.", "The extracts must not slow the primary or its HA replica, need their own compute size, and the team's login must not be able to connect to the primary."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Raise the HA replica count to four and connect with ApplicationIntent=ReadOnly", "why": "HA replicas share the primary's compute size, server and logins, and they're also the failover targets the extracts would slow down."},
+        {"text": "Add a Hyperscale named replica on a separate logical server in the same region", "why": "Correct. A named replica shares storage without copying data, has its own compute size, and on its own server has its own logins, so the team can't reach the primary."},
+        {"text": "Add an active geo-replica in the paired region and point the extracts at it", "why": "A geo-replica copies all 40 TB to new page servers and exists mainly for disaster recovery, so it costs more and adds cross-region latency."},
+        {"text": "Move the database to Business Critical and use its built-in read scale-out replica", "why": "Business Critical tops out at 4 TB, far below 40 TB, and its free replica shares the primary's logins."}
+      ],
+      "answers": ["B"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "National ID numbers",
+      "setup": ["A healthcare app stores national ID numbers in an Azure SQL database and looks patients up by exact ID number.", "Database administrators and Azure operators must never be able to read the ID numbers in plaintext, and the lookups must keep working."],
+      "stem": "What should you recommend for the ID number column?",
+      "options": [
+        {"text": "Dynamic data masking with a partial mask on the column", "why": "Masking only changes query output for non-privileged users; DBAs see the real values."},
+        {"text": "Row-level security with a predicate on the patient table", "why": "Row-level security filters rows, not columns, and administrators can still read every value."},
+        {"text": "Always Encrypted with deterministic encryption on the column", "why": "Correct. The keys stay with the client app, so the server and its administrators only see ciphertext, and deterministic encryption still supports equality lookups."},
+        {"text": "Transparent data encryption with a key held in Managed HSM", "why": "TDE encrypts files at rest; anyone who can query the database, DBAs included, reads plaintext."}
+      ],
+      "answers": ["C"],
+      "why": ["Key point: if administrators must not see the data, the key must stay with the client: Always Encrypted."]
+    }},
+    {"mcq": {
+      "title": "Keys we control, no public endpoint",
+      "setup": ["A bank is moving a customer database to Azure SQL Database. The security team must be able to make the data at rest unreadable by disabling a key it controls.", "The database must be reachable only through private IP addresses from the bank's VNets and from on premises over ExpressRoute, with no public endpoint."],
+      "stem": "Which two actions should you take? (Pick two.)",
+      "options": [
+        {"text": "Add a VNet service endpoint for Microsoft.Sql and a matching virtual network rule", "why": "Service endpoints keep using the server's public endpoint and don't extend to on-premises clients over ExpressRoute private peering."},
+        {"text": "Encrypt the customer columns in the app, with column keys in the Windows certificate store", "why": "Client-side column encryption (Always Encrypted) hides chosen columns from administrators, but it isn't the server-wide at-rest key the security team can revoke."},
+        {"text": "Configure TDE with a customer-managed key in a vault with purge protection on", "why": "Correct. With a customer-managed TDE protector, disabling or revoking the key makes the database inaccessible."},
+        {"text": "Create a private endpoint for the server and set public network access to Disabled", "why": "Correct. The private endpoint gives the server a private IP reachable from peered VNets and over ExpressRoute, and disabling public access closes the public endpoint."},
+        {"text": "Turn on dynamic data masking for every column that holds customer information", "why": "Masking changes query output only; it involves no key and doesn't touch network exposure."}
+      ],
+      "answers": ["C", "D"],
+      "why": []
+    }}
+  ],
+  "sources": [
+    {"title": "Compare SQL Database engine features: Azure SQL Database and Azure SQL Managed Instance", "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/features-comparison"},
+    {"title": "vCore purchasing model: Azure SQL Database", "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-sql-database-vcore"},
+    {"title": "Serverless compute tier for Azure SQL Database", "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview"},
+    {"title": "Hyperscale secondary replicas", "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale-replicas"},
+    {"title": "Resource limits for Azure SQL Managed Instance", "url": "https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/resource-limits"},
+    {"title": "Customer-managed transparent data encryption (TDE)", "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/transparent-data-encryption-byok-overview"},
+    {"title": "Read replicas in Azure Database for PostgreSQL flexible server", "url": "https://learn.microsoft.com/en-us/azure/postgresql/read-replica/concepts-read-replicas"}
+  ]
+}

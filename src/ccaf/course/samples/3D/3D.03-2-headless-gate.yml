@@ -1,0 +1,86 @@
+# 3D.03 · Claude Code in CI/CD Pipelines — 2 of 3: plain `claude -p`
+#
+# Save as .github/workflows/claude-gate.yml, and 3D.03-3-gate.py as
+# .github/claude/gate.py. No action needed: install the CLI and call it.
+#
+# What makes a CI run reliable:
+#   --bare               skip hooks, plugins, MCP servers and CLAUDE.md
+#                        discovery. A PR can't sneak in a .claude/settings.json
+#                        hook, and every run sees the same setup. Bare mode
+#                        authenticates with ANTHROPIC_API_KEY only.
+#   one atomic prompt    one task, one answer; no follow-up conversation
+#   --json-schema        the answer is JSON in structured_output, checked
+#                        against the schema, so the next step can parse it
+#   --tools + dontAsk    read-only tools, and anything else is denied rather
+#                        than waiting for a person who isn't there
+#   --max-turns / --max-budget-usd   hard limits on time and spend
+# The exit code says whether claude ran; gate.py decides whether the change
+# passes.
+
+# The workflow's name in the Actions tab.
+name: Claude review gate
+
+# Runs on new and updated PRs, and when a draft is marked ready for review.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+# A read-only token for every job: the gate reads code and reports, nothing more.
+permissions:
+  contents: read
+
+jobs:
+  # One job: diff, review, gate. Drafts and PRs from forks (no secrets) are skipped.
+  gate:
+    if: >-  # not a draft, and the branch lives in this repository
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15  # a hard stop on top of claude's own limits
+    steps:
+      # Full history, so the diff against the PR's base commit works.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0       # the diff needs the base commit
+
+      # Step 4: install the CLI with the official script and put it on PATH.
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash  # the official installer
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"  # later steps can run claude
+
+      # Steps 5-7: write the diff, run one headless review, keep its JSON.
+      - name: Review the diff
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # what --bare authenticates with
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}  # where the PR branched off
+        run: |
+          # Step 5: the PR's changes since its base, in the file the prompt names.
+          git diff "$BASE_SHA"...HEAD > pr.diff
+          # Step 6: one atomic prompt, run headless. The flags in order: JSON output,
+          # the schema from gate.py, read-only tools, deny anything else (dontAsk),
+          # caps on turns and spend. Comments can't sit between lines ending in \.
+          # Step 7: the result lands in review.json. If claude fails, the step
+          # still passes and gate.py reports why.
+          claude --bare -p "Review the change in pr.diff for bugs and security problems. Read the changed files for context. Report only real problems, each with the file and line." \
+            --output-format json \
+            --json-schema "$(python .github/claude/gate.py --schema)" \
+            --tools "Read,Grep,Glob" \
+            --allowedTools "Read,Grep,Glob" \
+            --permission-mode dontAsk \
+            --max-turns 15 \
+            --max-budget-usd 2.00 \
+            > review.json || echo "claude exited with $?; gate.py will report why"
+
+      # Step 8: gate.py fails the job if the run didn't finish or a finding is serious.
+      - name: Gate on the findings
+        env:
+          FAIL_ON: high          # high, medium or low
+        run: python .github/claude/gate.py review.json
+
+      # Keep the raw review JSON as a downloadable artifact, even when the gate fails.
+      - uses: actions/upload-artifact@v4
+        if: always()  # also after a failed step
+        with:
+          name: claude-review
+          path: review.json

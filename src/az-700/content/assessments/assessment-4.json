@@ -1,0 +1,1267 @@
+{
+ "title": "Practice Assessment 4",
+ "scenarios": [
+  {
+   "id": 1,
+   "items": [
+    {
+     "ref": "scenario-1#5",
+     "domain": 5,
+     "task": "5.1",
+     "check": "A baseline the business units can't override"
+    },
+    {
+     "id": "d1-05",
+     "domain": 1,
+     "task": "1.3",
+     "title": "One shared VPN gateway for every spoke",
+     "setup": [
+      "Contoso's hub has a VPN gateway connected to the head office. Each spoke is peered with the hub.",
+      "Spoke VMs can't reach the head office, and the central team wants one shared gateway rather than one per spoke."
+     ],
+     "stem": [
+      "Which two settings should the team configure? (Select 2.)"
+     ],
+     "select": 2,
+     "options": [
+      {
+       "letter": "A",
+       "text": "Deploy a VpnGw1AZ gateway in every spoke virtual network",
+       "why": "This adds the per-spoke gateways the team wants to avoid; a peered VNet can borrow the hub's gateway instead."
+      },
+      {
+       "letter": "B",
+       "text": "Allow gateway transit on the hub's peering to each spoke",
+       "why": "This lets the spokes use the hub's VPN gateway, and the gateway then advertises the spoke ranges to the head office."
+      },
+      {
+       "letter": "C",
+       "text": "Use remote gateways on the hub's peering to each spoke",
+       "why": "The setting belongs on the spoke side; the hub owns the gateway and can't use one from a spoke."
+      },
+      {
+       "letter": "D",
+       "text": "Use remote gateways on each spoke's peering to the hub",
+       "why": "The spoke then sends head-office traffic through the hub's gateway and learns the on-premises routes."
+      },
+      {
+       "letter": "E",
+       "text": "Allow gateway transit on each spoke's peering to the hub",
+       "why": "Transit is offered by the VNet that owns the gateway; on the spoke side it does nothing for this path."
+      }
+     ],
+     "answers": [
+      "B",
+      "D"
+     ],
+     "why": [
+      "Gateway transit: Allow gateway transit on the hub side, Use remote gateways on the spoke side. The spoke can't have a gateway of its own."
+     ]
+    },
+    {
+     "id": "d3-02",
+     "domain": 3,
+     "task": "3.1",
+     "title": "Inserting NVAs in front of a public app",
+     "setup": [
+      "Contoso's sales unit publishes a TCP service through a public Standard load balancer in its spoke. Security wants a partner's NVA appliances to inspect every inbound and return packet.",
+      "The sales team must not change its route tables or the load balancer's public IP, and the NVAs sit behind a Gateway Load Balancer."
+     ],
+     "stem": "Where should you reference the Gateway Load Balancer so the inspection starts?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "In a route table attached to the spoke's application subnet",
+       "why": "Gateway Load Balancer isn't a UDR next hop; the point of chaining is that no route table changes are needed."
+      },
+      {
+       "letter": "B",
+       "text": "In the backend pool definition of the public load balancer",
+       "why": "Backend pools hold the application VMs; the gateway frontend is linked elsewhere, not added as a backend member."
+      },
+      {
+       "letter": "C",
+       "text": "In a VNet peering between the sales spoke and the NVA VNet",
+       "why": "Peering connects address spaces; it doesn't redirect traffic through the gateway load balancer's appliances."
+      },
+      {
+       "letter": "D",
+       "text": "In the public load balancer's frontend IP configuration",
+       "why": "Chaining sets the public frontend's gateway reference to the Gateway LB frontend, so traffic is steered transparently with no routing changes."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "Gateway Load Balancer is chained on a public Standard LB frontend or a VM's public IP configuration; flows keep their source and destination."
+     ]
+    },
+    {
+     "ref": "task-1-3#2",
+     "domain": 1,
+     "task": "1.3",
+     "check": "Sending spoke internet traffic to the firewall"
+    },
+    {
+     "ref": "task-5-1#2",
+     "domain": 5,
+     "task": "5.1",
+     "check": "Rules that follow VMs as they scale"
+    },
+    {
+     "ref": "task-1-2#5",
+     "domain": 1,
+     "task": "1.2",
+     "check": "New DNS servers not picked up"
+    },
+    {
+     "ref": "task-1-1#2",
+     "domain": 1,
+     "task": "1.1",
+     "check": "Allow-listing outbound addresses"
+    },
+    {
+     "id": "d3-06",
+     "domain": 3,
+     "task": "3.2",
+     "title": "Backends marked unhealthy after login is added",
+     "setup": [
+      "Contoso's legal unit adds sign-in to its intranet site behind an Application Gateway. Since then, requests to / without a token return HTTP 401.",
+      "Backend health now shows every server unhealthy and users get 502 errors, though the site works when browsed directly on a VM. The app also serves an anonymous /health page that returns 200."
+     ],
+     "stem": "What should you configure so that the gateway sees the servers as healthy?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Change the listener from basic to multi-site",
+       "why": "Listener type decides which host names are accepted on the frontend; it doesn't affect how backends are probed."
+      },
+      {
+       "letter": "B",
+       "text": "Raise the backend setting's request timeout",
+       "why": "The servers answer quickly with 401; a longer timeout doesn't change a status code outside the accepted range."
+      },
+      {
+       "letter": "C",
+       "text": "Turn on cookie-based affinity in backend settings",
+       "why": "Affinity pins users to one server but probes still hit / and still get 401, so servers stay marked down."
+      },
+      {
+       "letter": "D",
+       "text": "Add a custom probe for the /health path",
+       "why": "The default probe calls / and only accepts 200-399; a custom probe on /health gets a 200 and marks the servers up."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "Probes accept 200-399 by default; use a custom probe path or a match condition for other status codes."
+     ]
+    },
+    {
+     "id": "d3-01",
+     "domain": 3,
+     "task": "3.1",
+     "title": "Balancing all ports to a hub NVA pair",
+     "setup": [
+      "Contoso's hub runs two third-party firewall VMs (10.0.1.4 and 10.0.1.5) in an active-active pair. Spoke route tables send 0.0.0.0/0 and spoke-to-spoke prefixes to one next-hop address.",
+      "The pair must receive every TCP and UDP flow on any port, and a VM that fails its health check must drop out within seconds."
+     ],
+     "stem": "What should you put in front of the two firewall VMs?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "A public Standard load balancer with rules for ports 80 and 443",
+       "why": "A public frontend can't be a UDR next hop for private traffic, and two port rules miss every other protocol and port."
+      },
+      {
+       "letter": "B",
+       "text": "An internal Standard load balancer with an HA ports rule",
+       "why": "An HA ports rule (protocol All, port 0) on an internal frontend balances every flow, and its IP becomes the single next hop in the route tables."
+      },
+      {
+       "letter": "C",
+       "text": "A Gateway Load Balancer chained to each spoke's subnets",
+       "why": "Gateway Load Balancer chains to a public LB frontend or VM public IP, not to subnets; it doesn't serve as a UDR next hop for east-west traffic."
+      },
+      {
+       "letter": "D",
+       "text": "A Traffic Manager profile with priority routing to both VMs",
+       "why": "Traffic Manager answers DNS queries; a route table needs an IP next hop, and packets never pass through Traffic Manager."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "NVA pair behind UDRs: internal Standard LB, HA ports rule, and the frontend IP as the next hop."
+     ]
+    },
+    {
+     "ref": "task-5-1#5",
+     "domain": 5,
+     "task": "5.1",
+     "check": "Reading a flow log tuple"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "items": [
+    {
+     "ref": "task-2-1#5",
+     "domain": 2,
+     "task": "2.1",
+     "check": "Surviving both Azure and on-premises failures"
+    },
+    {
+     "id": "d4-08",
+     "domain": 4,
+     "task": "4.1",
+     "title": "Data Lake calls failing through Private Link",
+     "setup": [
+      "Fabrikam's on-premises ETL tool writes to a storage account with hierarchical namespace (Data Lake Storage Gen2). A blob private endpoint and its zone exist, and public access is disabled.",
+      "Blob reads work, but the tool's calls to the account's dfs endpoint fail."
+     ],
+     "stem": "What should Fabrikam add?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "A second blob private endpoint in another subnet of the hub VNet",
+       "why": "Another blob endpoint serves the same blob service and still doesn't cover dfs."
+      },
+      {
+       "letter": "B",
+       "text": "A Microsoft.Storage service endpoint on the GatewaySubnet",
+       "why": "Service endpoints don't serve on-premises traffic, and public access is disabled anyway."
+      },
+      {
+       "letter": "C",
+       "text": "A dfs private endpoint and a privatelink.dfs.core.windows.net zone",
+       "why": "Each sub-resource needs its own private endpoint and zone, and Data Lake operations use the dfs endpoint."
+      },
+      {
+       "letter": "D",
+       "text": "A CNAME from the dfs host name to the blob endpoint's DNS record",
+       "why": "The blob endpoint doesn't serve dfs requests; each sub-resource needs its own private endpoint."
+      }
+     ],
+     "answers": [
+      "C"
+     ],
+     "why": [
+      "One private endpoint per sub-resource (blob, dfs, file, queue, table, web). Data Lake Storage Gen2 needs both blob and dfs."
+     ]
+    },
+    {
+     "id": "d5-03",
+     "domain": 5,
+     "task": "5.1",
+     "title": "Inbound rules for the Bastion subnet",
+     "setup": [
+      "Fabrikam deploys Azure Bastion in its hub so that administrators can reach VMs without public IPs. The security team insists on an NSG on AzureBastionSubnet and wants to allow only what Bastion needs."
+     ],
+     "stem": [
+      "Which two of these inbound rules does the NSG on AzureBastionSubnet need? (Select 2.)"
+     ],
+     "select": 2,
+     "options": [
+      {
+       "letter": "A",
+       "text": "Allow TCP 3389 from the Internet service tag",
+       "why": "Users reach Bastion over HTTPS; RDP leaves Bastion towards the VMs and is never opened from the internet."
+      },
+      {
+       "letter": "B",
+       "text": "Allow TCP 443 from the Internet service tag",
+       "why": "Admins connect to Bastion's public endpoint over HTTPS, so 443 must be open from the internet."
+      },
+      {
+       "letter": "C",
+       "text": "Allow TCP 22 from the VirtualNetwork service tag",
+       "why": "SSH goes out from Bastion to the target VMs, so it belongs in an outbound rule, not an inbound one."
+      },
+      {
+       "letter": "D",
+       "text": "Allow TCP 443 from the AzureCloud service tag",
+       "why": "AzureCloud on 443 is an outbound requirement, used for diagnostics and metering."
+      },
+      {
+       "letter": "E",
+       "text": "Allow TCP 443 from the GatewayManager service tag",
+       "why": "The control plane reaches Bastion from GatewayManager on 443; without it the deployment fails or breaks."
+      }
+     ],
+     "answers": [
+      "B",
+      "E"
+     ],
+     "why": [
+      "Bastion inbound: 443 from Internet, 443 from GatewayManager, 443 from AzureLoadBalancer, 8080 and 5701 from VirtualNetwork. Outbound: 22/3389 to VirtualNetwork, 443 to AzureCloud."
+     ]
+    },
+    {
+     "ref": "task-2-3#5",
+     "domain": 2,
+     "task": "2.3",
+     "check": "Backup VPN carrying production traffic"
+    },
+    {
+     "id": "d2-05",
+     "domain": 2,
+     "task": "2.3",
+     "title": "ExpressRoute for sites already on MPLS",
+     "setup": [
+      "Fabrikam's 50 branches and its second datacentre already sit on a carrier's MPLS IP VPN. The carrier is an ExpressRoute partner.",
+      "Fabrikam wants every site on that WAN to reach Azure privately without ordering a new circuit for each site."
+     ],
+     "stem": "Which ExpressRoute connectivity model should Fabrikam choose?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Point-to-point Ethernet from each branch to Azure",
+       "why": "That model links one site to a peering location; doing it per branch means 50 new circuits."
+      },
+      {
+       "letter": "B",
+       "text": "Cloud exchange co-location at the nearest peering site",
+       "why": "It suits equipment already housed in a co-location facility, not branches spread across a WAN."
+      },
+      {
+       "letter": "C",
+       "text": "Any-to-any (IPVPN) through the existing MPLS carrier",
+       "why": "The carrier joins Azure to the MPLS WAN as one more site, so every branch reaches Azure privately."
+      },
+      {
+       "letter": "D",
+       "text": "ExpressRoute Direct ports at a peering location",
+       "why": "Direct gives you your own 10 Gbps or faster ports; it doesn't connect the branches by itself and is far heavier."
+      }
+     ],
+     "answers": [
+      "C"
+     ],
+     "why": [
+      "Already on MPLS: any-to-any. In a colo: cloud exchange. One site on a dedicated line: point-to-point. Own 10 Gbps+ ports: Direct."
+     ]
+    },
+    {
+     "id": "d1-13",
+     "domain": 1,
+     "task": "1.3",
+     "title": "Exchanging SD-WAN routes without UDRs",
+     "setup": [
+      "Fabrikam deploys an SD-WAN NVA in the hub to connect its 50 branches. The NVA speaks BGP.",
+      "Branches must reach both datacentres through the hub's ExpressRoute gateway, and nobody wants to maintain UDRs or static routes."
+     ],
+     "stem": "What should Fabrikam deploy?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Azure Route Server in RouteServerSubnet, with branch-to-branch on",
+       "why": "Route Server peers with the NVA over BGP and, with branch-to-branch on, swaps its routes with the ExpressRoute gateway."
+      },
+      {
+       "letter": "B",
+       "text": "Azure Route Server in GatewaySubnet, with branch-to-branch on",
+       "why": "Route Server needs its own subnet named RouteServerSubnet; GatewaySubnet is only for the gateways."
+      },
+      {
+       "letter": "C",
+       "text": "Azure Route Server in RouteServerSubnet, with branch-to-branch off",
+       "why": "The NVA would learn the VNet routes, but branch and datacentre routes would not pass between it and the gateway."
+      },
+      {
+       "letter": "D",
+       "text": "UDRs on every subnet pointing the branch prefixes to the NVA",
+       "why": "UDRs cover Azure subnets only, must be kept by hand, and don't tell the datacentres about the branches."
+      }
+     ],
+     "answers": [
+      "A"
+     ],
+     "why": [
+      "Route Server: dedicated RouteServerSubnet, BGP with the NVA; turn on branch-to-branch to exchange routes with VPN and ExpressRoute gateways."
+     ]
+    },
+    {
+     "ref": "scenario-2#2",
+     "domain": 2,
+     "task": "2.2",
+     "check": "Gateway SKU for 1,200 home workers"
+    },
+    {
+     "ref": "task-2-2#3",
+     "domain": 2,
+     "task": "2.2",
+     "check": "Requirements for RADIUS authentication"
+    },
+    {
+     "ref": "task-2-1#2",
+     "domain": 2,
+     "task": "2.1",
+     "check": "Supporting an older policy-based firewall"
+    },
+    {
+     "ref": "task-2-2#5",
+     "domain": 2,
+     "task": "2.2",
+     "check": "Connecting laptops before user sign-in"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "items": [
+    {
+     "id": "d3-17",
+     "domain": 3,
+     "task": "3.3",
+     "title": "Front Door origin stuck after Private Link",
+     "setup": [
+      "Woodgrove Bank publishes its loan portal through Front Door Premium. The origin is an internal load balancer exposed through a Private Link service in the bank's VNet.",
+      "After the origin is saved with Private Link turned on, Front Door returns 502 errors and the origin never shows as healthy. Nothing has changed in the VNet."
+     ],
+     "stem": "What should you do first?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Add a public IP to the internal load balancer frontend",
+       "why": "That would expose the portal to the internet, and Front Door reaches a Private Link origin through a private endpoint instead."
+      },
+      {
+       "letter": "B",
+       "text": "Link a private DNS zone to the Front Door profile",
+       "why": "Front Door's managed private endpoint doesn't depend on a zone you link; DNS isn't the missing step."
+      },
+      {
+       "letter": "C",
+       "text": "Approve the pending connection on the Private Link service",
+       "why": "Front Door creates a private endpoint request that stays Pending until the service owner approves it; traffic flows after that."
+      },
+      {
+       "letter": "D",
+       "text": "Change the profile to Standard tier and re-create the origin",
+       "why": "Standard tier doesn't support Private Link origins at all, so the downgrade would make things worse."
+      }
+     ],
+     "answers": [
+      "C"
+     ],
+     "why": [
+      "Private Link origin checklist: Premium tier, then approve Front Door's private endpoint connection on the origin resource."
+     ]
+    },
+    {
+     "ref": "scenario-4#2",
+     "domain": 4,
+     "task": "4.2",
+     "check": "Stopping copies to unknown storage accounts"
+    },
+    {
+     "id": "d4-14",
+     "domain": 4,
+     "task": "4.1",
+     "title": "Key Vault private endpoint resolving publicly",
+     "setup": [
+      "Woodgrove created a private endpoint for its Key Vault and a private DNS zone named privatelink.vault.azure.net with an A record for the vault, linked to the app VNet.",
+      "App VMs still resolve the vault's name to its public IP."
+     ],
+     "stem": "What is the most likely cause?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "The zone link needs auto-registration turned on",
+       "why": "Auto-registration adds VM records; a plain link already resolves private endpoint records."
+      },
+      {
+       "letter": "B",
+       "text": "The zone should be named privatelink.vaultcore.azure.net",
+       "why": "The vault's public name CNAMEs to privatelink.vaultcore.azure.net, so only a zone of that name catches the lookup."
+      },
+      {
+       "letter": "C",
+       "text": "The VNet's DNS must list 168.63.129.16 explicitly",
+       "why": "Azure-provided DNS already uses that address by default."
+      },
+      {
+       "letter": "D",
+       "text": "The vault still has public network access enabled",
+       "why": "That decides who may connect, not what name resolution returns."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "Learn the zone names: privatelink.blob.core.windows.net, privatelink.database.windows.net, privatelink.vaultcore.azure.net."
+     ]
+    },
+    {
+     "ref": "task-4-2#2",
+     "domain": 4,
+     "task": "4.2",
+     "check": "Stopping data copies to other accounts"
+    },
+    {
+     "id": "d5-12",
+     "domain": 5,
+     "task": "5.2",
+     "title": "Filtering outbound HTTPS by URL path",
+     "setup": [
+      "Woodgrove runs Azure Firewall Premium. The loan platform may call only https://api.creditbureau.example/v2/reports/ and nothing else on that host.",
+      "An application rule with that URL never matches, and requests fall through to the default deny."
+     ],
+     "stem": "What should you configure?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "IDPS in Alert and deny mode for the policy",
+       "why": "IDPS matches exploit signatures; it doesn't let application rules see URL paths."
+      },
+      {
+       "letter": "B",
+       "text": "A threat intelligence allow list for the host",
+       "why": "Threat intelligence handles known bad addresses and domains, not URL matching."
+      },
+      {
+       "letter": "C",
+       "text": "A network rule for the bureau's FQDN on 443",
+       "why": "Network rules work on addresses and ports and would allow the whole host, not one path."
+      },
+      {
+       "letter": "D",
+       "text": "TLS inspection with a CA certificate in Key Vault",
+       "why": "Paths sit inside the encrypted request; the firewall must decrypt HTTPS with an intermediate CA certificate before URL rules can match."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "URL filtering on HTTPS needs Premium plus TLS inspection: an intermediate CA in Key Vault and a managed identity on the policy."
+     ]
+    },
+    {
+     "ref": "task-1-2#3",
+     "domain": 1,
+     "task": "1.2",
+     "check": "What an apex alias can point to"
+    },
+    {
+     "ref": "scenario-4#3",
+     "domain": 1,
+     "task": "1.2",
+     "check": "Where on-premises DNS should forward"
+    },
+    {
+     "ref": "task-4-2#1",
+     "domain": 4,
+     "task": "4.2",
+     "check": "On-premises access to a locked storage account"
+    },
+    {
+     "ref": "task-4-1#2",
+     "domain": 4,
+     "task": "4.1",
+     "check": "Resolving private endpoints from on-premises"
+    },
+    {
+     "id": "d5-13",
+     "domain": 5,
+     "task": "5.1",
+     "title": "Logging all flows into the data network",
+     "setup": [
+      "Woodgrove's auditors want a record of every IP flow into the data VNet, including flows to private endpoints and through subnets that have no NSG.",
+      "An engineer's attempt to create NSG flow logs is refused by Azure."
+     ],
+     "stem": "What should you configure?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "NSG flow logs on a new NSG attached to each subnet",
+       "why": "New NSG flow logs can no longer be created, and subnets without an NSG still wouldn't be covered."
+      },
+      {
+       "letter": "B",
+       "text": "Virtual network flow logs on the data VNet",
+       "why": "VNet flow logs are set once on the VNet, cover every workload in it, and replace NSG flow logs."
+      },
+      {
+       "letter": "C",
+       "text": "NSG diagnostic settings sent to Log Analytics",
+       "why": "NSG diagnostic logs record rule events and counters, not individual flows."
+      },
+      {
+       "letter": "D",
+       "text": "Packet capture sessions on each VM in the VNet",
+       "why": "Captures are short, per-VM and need an extension; they can't run on private endpoints."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "Virtual network flow logs replace NSG flow logs (no new NSG flow logs since 30 June 2025); the storage account must be in the VNet's region."
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "items": [
+    {
+     "id": "d1-24",
+     "domain": 1,
+     "task": "1.4",
+     "title": "One view of the whole Virtual WAN",
+     "setup": [
+      "Adventure Works' operations team wants one view that maps all virtual hubs, VPN sites, ExpressRoute and VNet connections, with health and metrics for each.",
+      "They don't want to deploy agents or build dashboards."
+     ],
+     "stem": "What should the team use?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Connection Monitor tests from each hub to every site",
+       "why": "Connection Monitor runs synthetic tests between endpoints; it doesn't map the Virtual WAN estate or show gateway metrics."
+      },
+      {
+       "letter": "B",
+       "text": "Virtual network flow logs with traffic analytics",
+       "why": "Traffic analytics shows flows from flow logs; it needs setup and doesn't show gateway health."
+      },
+      {
+       "letter": "C",
+       "text": "A custom Azure Workbook built over Log Analytics data",
+       "why": "A workbook could show this, but it has to be built and fed with diagnostics, which the team wants to avoid."
+      },
+      {
+       "letter": "D",
+       "text": "Azure Monitor Network Insights, Virtual WAN view",
+       "why": "Network Insights shows a ready-made topology with health and metrics for Virtual WAN and needs no setup."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "Network Insights (Azure Monitor, Networks) is the no-setup health, metrics and topology view for network resources, including Virtual WAN."
+     ]
+    },
+    {
+     "ref": "task-2-4#2",
+     "domain": 2,
+     "task": "2.4",
+     "check": "Address space for a secured hub"
+    },
+    {
+     "id": "d2-29",
+     "domain": 2,
+     "task": "2.2",
+     "title": "Connecting travelling staff to the nearest hub",
+     "setup": [
+      "Adventure Works' regional managers travel between Europe, North America and Asia. The same User VPN configuration is used by the P2S gateways in all three hubs.",
+      "Each manager should connect to whichever hub is closest without switching profiles."
+     ],
+     "stem": "Which VPN client profile should the managers install?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "The hub profile downloaded from the West Europe hub",
+       "why": "A hub profile ties users to that one hub."
+      },
+      {
+       "letter": "B",
+       "text": "One hub profile per region, picked by the user each trip",
+       "why": "It works, but managers would switch profiles themselves, which the requirement rules out."
+      },
+      {
+       "letter": "C",
+       "text": "The global profile from the WAN's User VPN configurations",
+       "why": "The global profile points at a Traffic Manager entry for all attached hubs and sends each user to the nearest."
+      },
+      {
+       "letter": "D",
+       "text": "A profile from the VPN gateway of a spoke VNet connected to the hub",
+       "why": "Spokes in a virtual WAN use the hub gateways; they have no P2S gateways of their own."
+      }
+     ],
+     "answers": [
+      "C"
+     ],
+     "why": [
+      "Virtual WAN User VPN: the global (WAN-level) profile picks the nearest hub; a hub profile is fixed to one hub."
+     ]
+    },
+    {
+     "ref": "task-5-2#4",
+     "domain": 5,
+     "task": "5.2",
+     "check": "Inherited rules that seem to be missing"
+    },
+    {
+     "id": "d2-26",
+     "domain": 2,
+     "task": "2.1",
+     "title": "BGP won't start for a new store",
+     "setup": [
+      "A new Adventure Works store's VPN site shows its tunnels connected to the hub, but no BGP session forms.",
+      "The store firewall uses ASN 65515 and BGP peer address 192.168.50.1; the hub uses default settings."
+     ],
+     "stem": "What is the most likely cause?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "ASN 65515 is reserved by Azure for its own gateways",
+       "why": "Azure VPN gateways and the hub router use 65515, so a peer with that ASN can't form eBGP with them."
+      },
+      {
+       "letter": "B",
+       "text": "The hub's VPN gateway needs more scale units for BGP",
+       "why": "BGP works at any scale unit; scale units add throughput."
+      },
+      {
+       "letter": "C",
+       "text": "The tunnels need a custom IPsec policy before BGP starts",
+       "why": "The tunnels are already up, so IPsec has negotiated; BGP runs inside them."
+      },
+      {
+       "letter": "D",
+       "text": "The BGP peer address must be a public IP address",
+       "why": "BGP peer addresses are private or APIPA addresses reached through the tunnel."
+      }
+     ],
+     "answers": [
+      "A"
+     ],
+     "why": [
+      "ASNs you can't use on-premises include 65515, 65517-65520, 8074, 8075 and 12076."
+     ]
+    },
+    {
+     "id": "d3-20",
+     "domain": 3,
+     "task": "3.3",
+     "title": "Speeding up a dynamic global catalogue",
+     "setup": [
+      "Adventure Works serves a product catalogue from one origin in West Europe. Customers in Asia and South America complain about slow pages; most responses are personalised and can't be cached.",
+      "The team wants faster connections for distant users without adding origins in other regions."
+     ],
+     "stem": "What should you place in front of the catalogue?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Traffic Manager with performance routing",
+       "why": "Traffic Manager only answers DNS; with one origin, it can't shorten the path the traffic takes."
+      },
+      {
+       "letter": "B",
+       "text": "Front Door with a route to the origin",
+       "why": "Front Door ends TCP and TLS at a nearby edge and carries the request over Microsoft's backbone, which speeds up uncached pages."
+      },
+      {
+       "letter": "C",
+       "text": "A cross-region load balancer frontend",
+       "why": "The global tier balances across regional load balancers at layer 4; it doesn't end TLS at an edge near users."
+      },
+      {
+       "letter": "D",
+       "text": "An Application Gateway in each region",
+       "why": "Regional gateways would still need backends in those regions, which the team doesn't want to add."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "Front Door accelerates dynamic content through split TCP and anycast edges, not only by caching."
+     ]
+    },
+    {
+     "id": "d2-27",
+     "domain": 2,
+     "task": "2.1",
+     "title": "Two store chains with the same addresses",
+     "setup": [
+      "Adventure Works bought 30 stores that each use 192.168.10.0/24 locally, the same range its existing stores in that region use.",
+      "The new stores connect to the hub over site-to-site VPN, and re-addressing them isn't possible this year."
+     ],
+     "stem": "What should Adventure Works configure so both chains can reach Azure?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "A second virtual hub in the same region for the new stores",
+       "why": "Hubs in a Standard WAN are meshed and share routes, so the overlap still collides."
+      },
+      {
+       "letter": "B",
+       "text": "A NAT gateway on the spoke subnets that the stores reach",
+       "why": "NAT gateway gives outbound internet SNAT; it doesn't translate VPN traffic."
+      },
+      {
+       "letter": "C",
+       "text": "Policy-based traffic selectors on each new store's connection",
+       "why": "Selectors narrow what a tunnel carries; they don't make overlapping ranges unique."
+      },
+      {
+       "letter": "D",
+       "text": "Static ingress NAT rules on the hub VPN gateway for each new store",
+       "why": "Ingress NAT maps each store's 192.168.10.0/24 to a unique range at the hub gateway, so the routes no longer collide."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "Overlapping on-premises ranges over VPN: NAT rules on the VPN gateway (static 1:1, ingress for the site's range)."
+     ]
+    },
+    {
+     "id": "d2-18",
+     "domain": 2,
+     "task": "2.4",
+     "title": "Scale units for store managers' User VPN",
+     "setup": [
+      "Adventure Works will let 2,400 store and field managers connect to the Europe hub's point-to-site gateway at the same time.",
+      "Their combined traffic stays under 2 Gbps."
+     ],
+     "stem": "What is the smallest gateway scale unit setting that supports them?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "7 scale units",
+       "why": "Seven units support 5,000 concurrent connections, enough for 2,400 users."
+      },
+      {
+       "letter": "B",
+       "text": "4 scale units",
+       "why": "Four units give 2 Gbps but support only 1,000 connections."
+      },
+      {
+       "letter": "C",
+       "text": "6 scale units",
+       "why": "Six units give 3 Gbps but still support only 1,000 connections."
+      },
+      {
+       "letter": "D",
+       "text": "3 scale units",
+       "why": "Three units support 500 connections and 1.5 Gbps."
+      }
+     ],
+     "answers": [
+      "A"
+     ],
+     "why": [
+      "P2S scale units: 1-3 support 500 users, 4-6 support 1,000, 7-10 support 5,000, 11-20 support 10,000; each unit adds 0.5 Gbps."
+     ]
+    },
+    {
+     "ref": "task-5-2#2",
+     "domain": 5,
+     "task": "5.2",
+     "check": "An application deny that never fires"
+    },
+    {
+     "id": "d5-17",
+     "domain": 5,
+     "task": "5.2",
+     "title": "Global baseline with regional additions",
+     "setup": [
+      "Adventure Works' global security team writes baseline rules for the firewalls in all three hubs. Regional teams in Europe, America and Asia need to add their own rules.",
+      "Regional teams must not be able to weaken or override the baseline."
+     ],
+     "stem": "How should you structure the firewall policies?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "One policy per hub, with the baseline copied into each",
+       "why": "Copies drift apart, and each regional team could edit the baseline rules in its own policy."
+      },
+      {
+       "letter": "B",
+       "text": "A parent baseline policy inherited by regional child policies",
+       "why": "Child policies inherit the parent's rules, which are processed first and can't be changed from the child."
+      },
+      {
+       "letter": "C",
+       "text": "One shared policy for all hubs, edited by every regional team",
+       "why": "Anyone who can edit the shared policy can change the baseline as well."
+      },
+      {
+       "letter": "D",
+       "text": "Classic rules on each firewall, managed by each regional team",
+       "why": "Secured hubs use firewall policies, and classic rules offer no inheritance."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "Firewall Manager hierarchy: a parent policy's rule collection groups always take precedence over the child's."
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "items": [
+    {
+     "id": "d3-25",
+     "domain": 3,
+     "task": "3.2",
+     "title": "Backend health shows Unknown on every server",
+     "setup": [
+      "Litware's Standard_v2 Application Gateway returns 502 errors. Backend health shows Unknown for every server, and the portal warns that the gateway's status can't be retrieved.",
+      "Yesterday someone attached an NSG to the gateway's subnet that allows only TCP 443 from the internet and denies everything else inbound."
+     ],
+     "stem": "What should you add to the NSG?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Inbound 80 and 443 from the backend subnet address range",
+       "why": "Backend replies are return traffic and are already allowed; this doesn't restore the platform's management access."
+      },
+      {
+       "letter": "B",
+       "text": "Outbound 443 to the Storage service tag for the region",
+       "why": "Outbound traffic is allowed by default rules, and the warning points to blocked inbound management traffic."
+      },
+      {
+       "letter": "C",
+       "text": "Inbound 65200-65535 from the GatewayManager service tag",
+       "why": "v2 gateways need this port range open from GatewayManager; without it, health and status can't be reported."
+      },
+      {
+       "letter": "D",
+       "text": "Inbound 3389 from the VirtualNetwork service tag",
+       "why": "Application Gateway instances aren't managed over RDP, so opening it changes nothing here."
+      }
+     ],
+     "answers": [
+      "C"
+     ],
+     "why": [
+      "Application Gateway subnet NSG: allow GatewayManager on 65200-65535 (v2) and AzureLoadBalancer inbound, or the gateway breaks."
+     ]
+    },
+    {
+     "id": "d1-33",
+     "domain": 1,
+     "task": "1.4",
+     "title": "Finding the route a VM uses",
+     "setup": [
+      "A Litware VM at 10.10.1.5 can't reach its database at 10.40.2.8. The team suspects one of 30 undocumented route tables.",
+      "They want to know which route the VM's traffic uses and which route table supplies it, without signing in to the VM."
+     ],
+     "stem": "Which Network Watcher tool should the team use?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "IP flow verify from the VM to 10.40.2.8",
+       "why": "IP flow verify checks NSG rules for one flow; it doesn't report routes or route tables."
+      },
+      {
+       "letter": "B",
+       "text": "Connection monitor with a test to 10.40.2.8",
+       "why": "Connection monitor tracks reachability over time; it doesn't name the route table behind a path."
+      },
+      {
+       "letter": "C",
+       "text": "Next hop from the VM to 10.40.2.8",
+       "why": "Next hop returns the next hop type and IP, and the ID of the route table whose route was used."
+      },
+      {
+       "letter": "D",
+       "text": "Packet capture on the VM for 10.40.2.8",
+       "why": "A capture shows which packets left the VM, not which route sent them where."
+      }
+     ],
+     "answers": [
+      "C"
+     ],
+     "why": [
+      "Route questions: next hop, or effective routes on the NIC. NSG questions: IP flow verify or effective security rules."
+     ]
+    },
+    {
+     "id": "d3-27",
+     "domain": 3,
+     "task": "3.3",
+     "title": "Front Door marks a working origin as down",
+     "setup": [
+      "Litware put Front Door Standard in front of a legacy web server. Browsing to the origin directly works, but Front Door reports the origin as unhealthy and returns errors.",
+      "The origin's logs show a 405 Method Not Allowed for every probe request, while normal GET requests succeed."
+     ],
+     "stem": "What should you change on the origin group's health probe?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Change the probe protocol from HTTP to HTTPS",
+       "why": "The 405 says the method is refused, not the protocol, so switching protocol keeps failing."
+      },
+      {
+       "letter": "B",
+       "text": "Raise the probe interval to 255 seconds",
+       "why": "Probing less often doesn't change the method, so every probe still gets a 405."
+      },
+      {
+       "letter": "C",
+       "text": "Lower the load-balancing sample size to 2",
+       "why": "Sample size changes how many results are weighed; every sample is still a 405."
+      },
+      {
+       "letter": "D",
+       "text": "Change the probe method from HEAD to GET",
+       "why": "Front Door probes with HEAD by default; this server rejects HEAD, so a GET probe succeeds."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "Front Door probes use HEAD by default and accept only 200 OK; switch to GET for origins that refuse HEAD."
+     ]
+    },
+    {
+     "ref": "scenario-6#2",
+     "domain": 1,
+     "task": "1.4",
+     "check": "Why the Leeds tunnel keeps dropping"
+    },
+    {
+     "id": "d1-28",
+     "domain": 1,
+     "task": "1.3",
+     "title": "Spoke traffic skipping the firewall",
+     "setup": [
+      "Litware's hub firewall is 10.0.1.4. Spoke A (10.10.0.0/16) is peered to the hub and also directly to spoke B (10.20.0.0/16).",
+      {
+       "table": [
+        [
+         "Spoke A route",
+         "Source",
+         "Next hop"
+        ],
+        [
+         "10.10.0.0/16",
+         "Default",
+         "Virtual network"
+        ],
+        [
+         "10.20.0.0/16",
+         "Default (peering)",
+         "VNet peering"
+        ],
+        [
+         "10.0.0.0/8",
+         "User",
+         "Virtual appliance 10.0.1.4"
+        ],
+        [
+         "0.0.0.0/0",
+         "User",
+         "Virtual appliance 10.0.1.4"
+        ]
+       ]
+      },
+      "Flow logs show that traffic from spoke A to spoke B never reaches the firewall."
+     ],
+     "stem": "What is the most likely cause?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "The firewall's network rules are dropping the A-to-B traffic",
+       "why": "Dropped traffic would still show at the firewall; these flows never arrive there at all."
+      },
+      {
+       "letter": "B",
+       "text": "Route tables don't apply to traffic between peered VNets",
+       "why": "UDRs apply to peered traffic too; a UDR for 10.20.0.0/16 would send it to the firewall."
+      },
+      {
+       "letter": "C",
+       "text": "Gateway route propagation is disabled on the route table",
+       "why": "Propagation controls routes learned from gateways, not the peering route to spoke B."
+      },
+      {
+       "letter": "D",
+       "text": "The peering route for 10.20.0.0/16 is more specific than the UDR",
+       "why": "Azure picks the longest matching prefix, so the /16 peering route beats the /8 UDR and traffic goes direct."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "Longest prefix match comes before route source; to override a peering route, add a UDR with the same or a longer prefix."
+     ]
+    },
+    {
+     "id": "d3-24",
+     "domain": 3,
+     "task": "3.1",
+     "title": "Unique SSH ports for a growing VM pool",
+     "setup": [
+      "Litware found six inbound NAT rules on a public Standard load balancer, each mapping one frontend port to one VM's NIC for SSH. The pool will grow to 30 VMs.",
+      "The team wants each pool member to get its own frontend port automatically when it joins, with the least ongoing work."
+     ],
+     "stem": "What should you configure instead of the six rules?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "A load-balancing rule from frontend port 22 to backend port 22",
+       "why": "A load-balancing rule spreads connections across VMs, so an admin can't choose which VM they reach."
+      },
+      {
+       "letter": "B",
+       "text": "One inbound NAT rule for the backend pool with a port range",
+       "why": "A pool-based NAT rule maps a frontend port range to port 22 and assigns ports to members as they join."
+      },
+      {
+       "letter": "C",
+       "text": "One NAT rule per VM, added when each VM is deployed",
+       "why": "This works but needs a new rule for every VM, the ongoing work the team wants to stop."
+      },
+      {
+       "letter": "D",
+       "text": "An outbound rule with dedicated ports for each VM",
+       "why": "Outbound rules control SNAT for connections the VMs start; they don't let admins connect in."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "Inbound NAT rule (v2) targets a backend pool and a frontend port range; port mappings are created for each member."
+     ]
+    },
+    {
+     "ref": "scenario-6#3",
+     "domain": 1,
+     "task": "1.3",
+     "check": "Fixing the replies to the app spoke"
+    },
+    {
+     "id": "d1-36",
+     "domain": 1,
+     "task": "1.4",
+     "title": "Packet capture that won't start",
+     "setup": [
+      "Litware starts a Network Watcher packet capture on vm-db01 (West Europe) to study dropped connections. The VM runs the Network Watcher Agent extension, and its NSG allows outbound traffic to the Azure platform addresses.",
+      "The capture targets stdiag01, a Standard general-purpose v2 storage account in North Europe. The capture fails to start."
+     ],
+     "stem": "What is the most likely cause?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Packet capture needs virtual network flow logs on the VNet first",
+       "why": "Flow logs and packet capture are separate features; neither depends on the other."
+      },
+      {
+       "letter": "B",
+       "text": "The VM's NSG must allow inbound traffic from Network Watcher",
+       "why": "The agent needs outbound access to platform addresses, which the NSG already allows; no inbound rule is used."
+      },
+      {
+       "letter": "C",
+       "text": "Packet capture needs a Premium storage account for throughput",
+       "why": "Premium storage accounts aren't supported for captures; a Standard account is the right type."
+      },
+      {
+       "letter": "D",
+       "text": "The storage account isn't in the same region as the target VM",
+       "why": "Capture files must go to a storage account in the VM's region, and stdiag01 is in North Europe."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "Packet capture needs the Network Watcher Agent extension, outbound access to 169.254.169.254 and 168.63.129.16, and a Standard storage account in the VM's region."
+     ]
+    },
+    {
+     "id": "d3-22",
+     "domain": 3,
+     "task": "3.1",
+     "title": "All backends down after a security clean-up",
+     "setup": [
+      "After a security clean-up, every VM behind Litware's internal Standard load balancer shows as down, and clients can't connect. The app still answers when tested from a jump box in the same subnet.",
+      "The clean-up added two inbound NSG rules on the backend subnet: allow from the VirtualNetwork service tag at priority 100, and deny all at priority 4000."
+     ],
+     "stem": "What is the most likely cause of the outage?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "The new rule blocks the probes from the AzureLoadBalancer tag",
+       "why": "Probes come from 168.63.129.16 (AzureLoadBalancer), which isn't part of VirtualNetwork; the deny at 4000 beats the default allow at 65001, so every probe fails."
+      },
+      {
+       "letter": "B",
+       "text": "The app on the VMs stopped listening on its configured service port",
+       "why": "The jump box test shows the app still answers on its port, so the VMs themselves are fine."
+      },
+      {
+       "letter": "C",
+       "text": "The load balancer's frontend IP changed during the clean-up",
+       "why": "A frontend change wouldn't make every backend show as down in the health probe status."
+      },
+      {
+       "letter": "D",
+       "text": "The load-balancing rule's idle timeout is set too short",
+       "why": "A short idle timeout cuts quiet sessions; it doesn't mark every backend as down."
+      }
+     ],
+     "answers": [
+      "A"
+     ],
+     "why": [
+      "Keep the default AllowAzureLoadBalancerInBound rule, or add your own allow for AzureLoadBalancer above any broad deny."
+     ]
+    },
+    {
+     "id": "d1-25",
+     "domain": 1,
+     "task": "1.1",
+     "title": "Web VM unreachable after an IP upgrade",
+     "setup": [
+      "Litware upgraded a web VM's Basic public IP to a Standard public IP before the Basic retirement. The VM's NIC and subnet have no NSG.",
+      "Since the upgrade, customers can't reach the site on TCP 443, though the VM is running and the web service is listening."
+     ],
+     "stem": "What is the most likely cause?",
+     "options": [
+      {
+       "letter": "A",
+       "text": "Standard public IPs block inbound traffic until an NSG allows it",
+       "why": "Standard IPs are secure by default, so with no NSG, nothing permits inbound 443."
+      },
+      {
+       "letter": "B",
+       "text": "Standard public IPs can't be associated with a VM's NIC",
+       "why": "Standard IPs attach to NICs just as Basic did; only the default inbound behaviour differs."
+      },
+      {
+       "letter": "C",
+       "text": "The upgrade changed the IP from static to dynamic allocation",
+       "why": "Standard public IPs use static allocation only, and the upgrade keeps the same address."
+      },
+      {
+       "letter": "D",
+       "text": "Standard public IPs need a load balancer in front of the VM's NIC",
+       "why": "A VM can use a Standard public IP directly on its NIC; no load balancer is needed."
+      }
+     ],
+     "answers": [
+      "A"
+     ],
+     "why": [
+      "Standard public IPs are closed to inbound traffic by default; an NSG on the NIC or subnet must allow it."
+     ]
+    }
+   ]
+  }
+ ]
+}

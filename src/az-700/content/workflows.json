@@ -1,0 +1,15 @@
+{
+  "workflows": {
+    "pipeline": {
+      "title": "How to study with this guide",
+      "pages": [],
+      "problem": "AZ-700 covers five domains and dozens of services. Reading the docs end to end takes weeks, and you still can't tell which choice the exam expects when two services look alike.",
+      "solution": "Work through the skill pages in order, run or read every sample, then test yourself on the case studies and practice exams. Close with the workflows, cheat sheets and Mindmap.",
+      "lanes": [
+        {"label": "Learn", "steps": ["Read a skill page and its flow", "Walk through each code sample", "Answer the page's questions"]},
+        {"label": "Apply", "steps": ["Work the six case studies", "Take a 50-question practice exam", "Review the questions you missed"]},
+        {"label": "Revise", "steps": ["Walk the decision trees", "Print the cheat sheets", "Scan the Mindmap the night before"]}
+      ]
+    }
+  }
+}

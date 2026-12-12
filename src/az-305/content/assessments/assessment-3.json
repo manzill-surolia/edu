@@ -1,0 +1,951 @@
+{
+ "title": "Practice Assessment 3",
+ "sections": [
+  {
+   "scenario": "S5",
+   "items": [
+    {
+     "ref": "scenario-5#1",
+     "task": "4.1"
+    },
+    {
+     "ref": "scenario-5#3",
+     "task": "1.2"
+    },
+    {
+     "ref": "scenario-5#5",
+     "task": "4.1"
+    },
+    {
+     "id": "a3-c5-1",
+     "task": "1.1",
+     "title": "Seeing the services and the invoice run",
+     "setup": [
+      "Refer to the Fernlight Software case study. Today container logs stay on each VM, and when the nightly invoice run fails nobody notices. After the move, the 14 services run as Azure Container Apps and the invoice run as a Container Apps job.",
+      "Engineers must query the logs of every service and job in one place, and the team must be emailed within minutes when an invoice run fails. Fernlight has no operations staff, so administrative effort must be as low as possible."
+     ],
+     "stem": "Which two actions should you take? (Pick two.)",
+     "options": [
+      {
+       "text": "Set the Container Apps environment to send its logs to a Log Analytics workspace",
+       "why": "Correct. One setting on the environment collects the console and system logs of every app and job into one workspace, with nothing to install or patch."
+      },
+      {
+       "text": "Run the Azure Monitor Agent as a sidecar container in each of the 14 apps",
+       "why": "The Azure Monitor Agent is for VMs and Arc-enabled servers. Container Apps already forwards logs from the environment, so 14 sidecars only add parts to maintain."
+      },
+      {
+       "text": "Create a log search alert rule on failed job runs, with an email action group",
+       "why": "Correct. The rule queries the job's execution events in the workspace and emails the team through the action group within minutes of a failure."
+      },
+      {
+       "text": "Add an Application Insights availability test that calls the invoice job",
+       "why": "Availability tests probe HTTP endpoints. A scheduled job has no endpoint to call, so a failed run would go unnoticed again."
+      },
+      {
+       "text": "Stream the environment logs to an event hub and read them with a custom consumer app",
+       "why": "Event Hubs suits forwarding logs to an external SIEM. Here it adds code to write and run, and still gives no place to query logs or raise alerts."
+      }
+     ],
+     "answers": [
+      "A",
+      "C"
+     ],
+     "why": [
+      "Key point: send Container Apps logs to a workspace at the environment level, then alert on them with a log search alert rule."
+     ]
+    },
+    {
+     "id": "a3-c5-2",
+     "task": "2.2",
+     "title": "Keeping six years of invoices",
+     "setup": [
+      "Refer to the Fernlight Software case study. The new invoice job will write about 40,000 PDF invoices a month to Blob Storage in North Europe. Tenants download an invoice often in its first month and rarely after that, but any invoice must open at once when asked for. Contracts require Fernlight to keep invoices for six years.",
+      "The case requires surviving the loss of an availability zone with no downtime and rules out a second region. Cost must be minimized."
+     ],
+     "stem": "Which storage configuration should you recommend?",
+     "options": [
+      {
+       "text": "A GZRS account with a lifecycle rule that moves blobs to Cool after 30 days",
+       "why": "This survives a zone loss, but it pays to copy every invoice to a second region, which the case rules out on cost."
+      },
+      {
+       "text": "An LRS account with a lifecycle rule that moves blobs to Cool after 30 days",
+       "why": "LRS is the cheapest redundancy, but all three copies sit in one datacenter, so a zone failure can take the invoices offline."
+      },
+      {
+       "text": "A ZRS account with a lifecycle rule that moves blobs to Cool after 30 days",
+       "why": "Correct. ZRS keeps copies in three zones of North Europe with no second region, and the Cool tier cuts the cost of rarely read invoices while they stay online."
+      },
+      {
+       "text": "A ZRS account with a lifecycle rule that moves blobs to Archive after 30 days",
+       "why": "The Archive tier isn't available on ZRS accounts, and archived blobs need hours of rehydration, so an invoice couldn't open at once."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a3-c5-3",
+     "task": "4.2",
+     "title": "Opening an API to tenants",
+     "setup": [
+      "Refer to the Fernlight Software case study. Fernlight will publish a REST API so that tenants' payroll systems can pull approved timesheets from the 14 services.",
+      "Each tenant needs its own key that Fernlight can revoke, each pricing plan allows a different number of calls per minute, and tenant developers need self-service documentation. With nine engineers and no operations staff, Fernlight doesn't want to build these features itself."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Application Gateway WAF v2 with custom rate-limit rules keyed on client IP address",
+       "why": "WAF rate limits count requests per client address, not per tenant plan, and the gateway issues no keys and offers no developer portal."
+      },
+      {
+       "text": "Azure API Management with a product per plan, subscription keys and rate limits by key",
+       "why": "Correct. Products model the pricing plans, each tenant gets a subscription key that can be revoked, a rate-limit-by-key policy enforces each plan, and the developer portal documents the API."
+      },
+      {
+       "text": "Azure Front Door Premium with WAF rate limiting and a separate route for each tenant",
+       "why": "Front Door speeds up and protects global HTTP traffic. It has no per-tenant keys, usage plans or developer portal."
+      },
+      {
+       "text": "A rate-limiting middleware library added to the source code of each of the 14 services",
+       "why": "This is custom code to build and maintain in 14 places, with no key management or portal, which is what Fernlight wants to avoid."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a3-c5-4",
+     "task": "3.1",
+     "title": "Where tenant backups live",
+     "setup": [
+      "Refer to the Fernlight Software case study. The tenant databases now run in General Purpose elastic pools in North Europe with the default backup settings, which keep backups in geo-redundant storage.",
+      "Point-in-time restore must keep working if an availability zone in North Europe is lost. A second region isn't in the budget, so restoring in another region isn't required, and the backup bill must be as low as possible."
+     ],
+     "stem": "What should you recommend for the database backups?",
+     "options": [
+      {
+       "text": "Change the backup storage redundancy of the databases to zone-redundant storage",
+       "why": "Correct. ZRS spreads the backups over three zones of North Europe, so point-in-time restore survives a zone loss, at a lower price than geo-redundant storage. Geo-restore is lost, and the case doesn't need it."
+      },
+      {
+       "text": "Change the backup storage redundancy of the databases to locally redundant storage",
+       "why": "LRS is the cheapest, but every backup copy sits in one datacenter, so a zone failure can leave the backups unreachable."
+      },
+      {
+       "text": "Keep the geo-redundant backup storage and add a weekly long-term retention policy",
+       "why": "This keeps paying for copies in the paired region that the case doesn't need. Long-term retention adds older backups, not zone resilience."
+      },
+      {
+       "text": "Add an active geo-replica of each pool's databases in the West Europe region",
+       "why": "A geo-replica is a disaster recovery design for a regional outage. It is a second region the case rules out, and it doesn't change where backups live."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "S6",
+   "items": [
+    {
+     "ref": "scenario-6#1",
+     "task": "4.3"
+    },
+    {
+     "ref": "scenario-6#2",
+     "task": "4.3"
+    },
+    {
+     "ref": "scenario-6#3",
+     "task": "1.3"
+    },
+    {
+     "ref": "scenario-6#4",
+     "task": "4.4"
+    },
+    {
+     "ref": "scenario-6#5",
+     "task": "3.1"
+    },
+    {
+     "ref": "scenario-6#6",
+     "task": "2.1"
+    },
+    {
+     "id": "a3-c6-5",
+     "task": "1.1",
+     "title": "Watching the ExpressRoute path",
+     "setup": [
+      "Refer to the Halvering County case study. Once the ExpressRoute circuit is live, county staff in the datacenter will reach migrated workloads in the East US 2 spoke VNets over private peering.",
+      "The network team must be alerted when round-trip time or packet loss between datacenter servers and spoke VMs crosses a threshold, and must see the path between them hop by hop. The datacenter servers chosen to run the tests are already onboarded to Azure Arc."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "VM insights with the Map feature turned on for the spoke VMs",
+       "why": "The map shows processes and connections between machines. It doesn't measure loss or latency across the circuit or alert on them."
+      },
+      {
+       "text": "Metric alerts on the ExpressRoute circuit's bits-in and bits-out per second",
+       "why": "Circuit metrics show how much traffic crosses the link, not the round-trip time or loss between particular servers and VMs."
+      },
+      {
+       "text": "Network Watcher connection monitor with the Arc servers as sources",
+       "why": "Correct. Connection monitor runs TCP or ICMP tests from Arc-enabled on-premises hosts to Azure VMs, records round-trip time and failed checks, shows the topology and raises metric alerts on thresholds."
+      },
+      {
+       "text": "VNet flow logs in the spoke VNets, analyzed by traffic analytics",
+       "why": "Flow logs record which flows were allowed or denied and how much data they carried. They don't measure round-trip time or packet loss."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": null,
+   "items": [
+    {
+     "ref": "task-1-1#3"
+    },
+    {
+     "ref": "task-1-2#2"
+    },
+    {
+     "ref": "task-1-3#1"
+    },
+    {
+     "ref": "task-1-3#6"
+    },
+    {
+     "ref": "task-2-1#5"
+    },
+    {
+     "ref": "task-2-2#4"
+    },
+    {
+     "ref": "task-2-3#3"
+    },
+    {
+     "ref": "task-3-1#2"
+    },
+    {
+     "ref": "task-3-2#1"
+    },
+    {
+     "ref": "task-3-2#6"
+    },
+    {
+     "ref": "task-4-1#5"
+    },
+    {
+     "ref": "task-4-2#4"
+    },
+    {
+     "ref": "task-4-3#3"
+    },
+    {
+     "ref": "task-4-4#2"
+    },
+    {
+     "id": "a3-q6",
+     "task": "2.3",
+     "title": "Order data in OneLake",
+     "setup": [
+      "A retailer runs its order system on a 600 GB Azure SQL database. The analytics team has standardized on Microsoft Fabric, and its Power BI reports read Delta tables in OneLake in Direct Lake mode.",
+      "The order tables must appear in OneLake within about a minute of each change. The team doesn't want to build, schedule or monitor any pipelines."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "An Azure Data Factory copy pipeline that loads a lakehouse every 15 minutes",
+       "why": "A scheduled pipeline is what the team wants to avoid, and a 15-minute schedule misses the one-minute target."
+      },
+      {
+       "text": "Azure Synapse Link for SQL, replicating the order tables to a dedicated SQL pool",
+       "why": "Synapse Link replicates in near real time, but into a Synapse dedicated SQL pool, not into OneLake where the reports read."
+      },
+      {
+       "text": "Change data capture on the database, read by an Azure Function into OneLake",
+       "why": "This works only after the team writes, deploys and monitors custom code, which it wants to avoid."
+      },
+      {
+       "text": "Fabric mirroring of the Azure SQL database into a mirrored database in OneLake",
+       "why": "Correct. Mirroring replicates changes continuously into Delta tables in OneLake with no pipelines to build, and Direct Lake reports can read them."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a3-q7",
+     "task": "4.2",
+     "title": "Orders for the right warehouse",
+     "setup": [
+      "A wholesaler's order service publishes each confirmed order as a message with a `region` property. Four regional warehouse systems must each receive the orders for their own region, and an audit service must receive every order.",
+      "Each consumer must process messages in transactions, and messages that fail repeatedly must be set aside for review. More warehouses will be added without changing the order service."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A Service Bus topic, with a subscription per consumer that has a SQL filter",
+       "why": "Correct. Each warehouse subscription filters on `region` and the audit subscription takes everything. Service Bus adds transactions and dead-lettering, and a new warehouse needs a new subscription, not a code change."
+      },
+      {
+       "text": "A Service Bus queue per warehouse, with the order service choosing the queue",
+       "why": "The publisher would have to know every warehouse, so adding one means changing the order service."
+      },
+      {
+       "text": "An Event Grid custom topic, with event subscriptions filtered on region",
+       "why": "Event Grid filters and pushes events, but consumers get no transactional processing, which the requirement needs."
+      },
+      {
+       "text": "An event hub with one consumer group per warehouse and one for auditing",
+       "why": "Every consumer group reads the whole stream, so each warehouse would filter in code, and Event Hubs has no dead-letter queue."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a3-q8",
+     "task": "3.2",
+     "title": "One zone down, database still up",
+     "setup": [
+      "A clinic-booking app uses a 200 GB Azure SQL database in the General Purpose tier (provisioned, 8 vCores) in Sweden Central, a region with availability zones.",
+      "The database must stay available if one availability zone fails, with no data loss and no manual steps. A regional outage is covered by a separate plan. You must minimize cost."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Move the database to the Business Critical tier with zone redundancy on",
+       "why": "This meets the goal but costs far more. Business Critical is for low storage latency, In-Memory OLTP or a free readable replica, none of which is asked for."
+      },
+      {
+       "text": "Add an active geo-replica in another region, inside a failover group",
+       "why": "This answers a regional outage, which is out of scope, and pays for a second database. Asynchronous replication can also lose recent writes."
+      },
+      {
+       "text": "Keep the General Purpose tier and turn on zone redundancy for it",
+       "why": "Correct. General Purpose supports a zone-redundant configuration that spreads compute and storage across zones and fails over automatically with no data loss, the cheapest option that fits."
+      },
+      {
+       "text": "Keep the General Purpose tier and move backups to zone-redundant storage",
+       "why": "Zone-redundant backups protect the backups, not the running database. Recovering would mean a restore, which is manual and slow."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a3-q9",
+     "task": "1.2",
+     "title": "Replacing the VPN for files and RDP",
+     "setup": [
+      "A design firm's 300 employees use a point-to-site VPN to reach on-premises file servers over SMB and to open RDP sessions to on-premises CAD workstations. The firm has Microsoft Entra Suite licences for every user.",
+      "Security wants to replace the VPN so that users can reach the named file servers and workstations, not the whole network, with a Conditional Access policy that requires MFA for each of those apps."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Microsoft Entra application proxy, with a connector group in the datacenter",
+       "why": "Application proxy publishes on-premises web apps over HTTP and HTTPS. It doesn't carry SMB file traffic or RDP."
+      },
+      {
+       "text": "Microsoft Entra Private Access, with per-app access for each server group",
+       "why": "Correct. Private Access tunnels any TCP or UDP traffic, including SMB and RDP, to the named private apps through connectors, and each app can have its own Conditional Access policy."
+      },
+      {
+       "text": "Azure VPN Gateway point-to-site, with Microsoft Entra authentication",
+       "why": "Users still get network-level access to whole address ranges, and Conditional Access applies to the VPN connection, not to each app."
+      },
+      {
+       "text": "Azure Bastion in a hub VNet that reaches the datacenter over ExpressRoute",
+       "why": "Bastion brokers RDP and SSH sessions to machines. It doesn't carry SMB to file servers and needs a new hub and circuit."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a3-q10",
+     "task": "2.1",
+     "title": "Each country's customers in their own region",
+     "setup": [
+      "A payroll SaaS company serves 4,000 business customers in Germany, Brazil and Australia from one Azure SQL database in West Europe. New laws require each customer's data to be stored in its own country's Azure region.",
+      "The app must keep one code base, find the right database for each customer from its customer ID, and let the company move a customer between databases as it grows."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "One Hyperscale database in West Europe with geo-replicas in the other regions",
+       "why": "Geo-replicas copy every customer's data to every region, which breaks the residency law."
+      },
+      {
+       "text": "An elastic pool in West Europe, with a separate database for each customer",
+       "why": "A pool keeps all its databases in West Europe, so Brazilian and Australian data stays outside those countries."
+      },
+      {
+       "text": "Row-level security on the database, with a predicate on each customer's country",
+       "why": "Row-level security filters what users see; every row still sits in West Europe."
+      },
+      {
+       "text": "Shard by customer into databases in each region, with an Elastic Database shard map",
+       "why": "Correct. Sharding puts each customer's data in a database in its own region. The shard map in the Elastic Database client library routes each customer ID to its shard, and the split-merge tool can move customers later."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a3-q11",
+     "task": "4.4",
+     "title": "Help during an attack",
+     "setup": [
+      "A ticket marketplace exposes 15 public IP addresses across three VNets: Application Gateway frontends, a public load balancer and two VPN gateways. Last year a DDoS attack forced it to scale out, and it paid for the extra compute.",
+      "It now wants mitigation tuned to its own traffic, access to Microsoft's DDoS rapid response team during an attack, and credits for scale-out costs caused by a documented attack."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "DDoS IP Protection enabled on each of the 15 public IP addresses",
+       "why": "IP Protection gives tuned mitigation per address, but it doesn't include DDoS rapid response support or cost protection."
+      },
+      {
+       "text": "Azure Front Door Premium with a WAF policy in front of each frontend",
+       "why": "Front Door and WAF protect HTTP traffic at layer 7. They don't cover the VPN gateways or load balancer and bring no cost protection."
+      },
+      {
+       "text": "DDoS Network Protection, with one plan linked to the three VNets",
+       "why": "Correct. Network Protection covers every public IP in the linked VNets with tuned mitigation, and adds DDoS rapid response support and cost protection."
+      },
+      {
+       "text": "Default DDoS infrastructure protection, with alerts on IP metrics",
+       "why": "The free platform protection isn't tuned to one customer's traffic and includes no rapid response support or cost protection."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a3-q12",
+     "task": "3.1",
+     "title": "Three VMs, one recovery point",
+     "setup": [
+      "An ERP app runs on three Azure VMs: an application server, a message broker and a database server. The VMs replicate to the paired region with Azure Site Recovery.",
+      "After a failover, the three VMs must come up at the same point in time, because the broker and the database must agree on which transactions were sent. Crash-consistent or app-consistent points are both acceptable."
+     ],
+     "stem": "What should you configure?",
+     "options": [
+      {
+       "text": "Enable multi-VM consistency, with the three VMs in one replication group",
+       "why": "Correct. A replication group gives its VMs shared recovery points taken at the same moment, so all three fail over to one consistent point in time."
+      },
+      {
+       "text": "Add the three VMs to one recovery plan, with a group for each tier",
+       "why": "A recovery plan orders the failover and runs scripts, but each VM still uses its own recovery points unless the VMs share a replication group."
+      },
+      {
+       "text": "Raise the app-consistent snapshot frequency to once an hour on each VM",
+       "why": "More frequent snapshots don't line up across VMs; each VM's points are still taken separately."
+      },
+      {
+       "text": "Back up the three VMs with one Azure Backup policy at the same time",
+       "why": "Backups from one policy start together but aren't a shared point in time, and Azure Backup doesn't fail VMs over."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a3-q13",
+     "task": "1.1",
+     "title": "Where checkout slows down",
+     "setup": [
+      "An online pharmacy runs three ASP.NET Core services on App Service: a storefront, a basket API and a payment API. The services call each other over HTTP and call Azure SQL Database.",
+      "When checkout is slow, engineers must follow one request across all three services and see which dependency call took the time. They also need an alert when the checkout failure rate rises. The team wants to instrument the code with a vendor-neutral standard."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "VM insights on the App Service plan, using its performance charts",
+       "why": "VM insights monitors VMs and scale sets that you onboard. It doesn't trace requests or time dependency calls in App Service code."
+      },
+      {
+       "text": "Container insights, with Prometheus metrics scraped from each service",
+       "why": "Container insights monitors Kubernetes clusters. These services run on App Service, and metrics alone don't follow a request."
+      },
+      {
+       "text": "Network Watcher connection monitor tests between the three services",
+       "why": "Connection monitor measures network reachability and latency, not request duration or the time spent in each dependency."
+      },
+      {
+       "text": "Application Insights, with the Azure Monitor OpenTelemetry Distro",
+       "why": "Correct. OpenTelemetry is the vendor-neutral standard, and Application Insights shows distributed traces, dependency timings and failure rates you can alert on."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a3-q14",
+     "task": "2.2",
+     "title": "A container deleted by mistake",
+     "setup": [
+      "A media company keeps 200 TB of assets in a general-purpose v2 storage account. Its app deletes and overwrites blobs as part of normal work. Blob soft delete is on with 14 days of retention.",
+      "Last month an engineer deleted a whole container and its data couldn't be recovered. Deleted containers must now be recoverable for 14 days, and the storage account itself must be protected from accidental deletion through the portal, the CLI or a template."
+     ],
+     "stem": "Which two actions should you take? (Pick two.)",
+     "options": [
+      {
+       "text": "Turn on blob versioning for the whole storage account",
+       "why": "Versions protect blobs against overwrites and blob deletes, but deleting the container removes the versions with it."
+      },
+      {
+       "text": "Change the account's redundancy to geo-zone-redundant storage",
+       "why": "GZRS protects against hardware, zone and regional failures. It replicates the deletion to every copy."
+      },
+      {
+       "text": "Turn on container soft delete with 14 days of retention",
+       "why": "Correct. A deleted container and its blobs are kept for the retention period and can be restored as they were."
+      },
+      {
+       "text": "Add a locked time-based immutability policy to each container",
+       "why": "This would stop the container being deleted, but it also blocks the app's normal deletes and overwrites."
+      },
+      {
+       "text": "Apply a CanNotDelete resource lock to the storage account",
+       "why": "Correct. The lock blocks deletion of the account through Azure Resource Manager for every user until someone with rights removes it."
+      }
+     ],
+     "answers": [
+      "C",
+      "E"
+     ]
+    },
+    {
+     "id": "a3-q15",
+     "task": "4.1",
+     "title": "Helm charts and a Windows service",
+     "setup": [
+      "A logistics firm is moving 25 containerized services to Azure. They are deployed today with Helm charts, and a third-party Kubernetes operator manages their message broker through custom resource definitions.",
+      "One legacy service runs only as a Windows Server container. The firm wants a managed control plane but needs full access to the Kubernetes API."
+     ],
+     "stem": "Which compute platform should you recommend?",
+     "options": [
+      {
+       "text": "Azure Container Apps, with workload profiles for the larger services",
+       "why": "Container Apps hides the Kubernetes API, so Helm charts and custom operators can't be used, and it runs Linux containers."
+      },
+      {
+       "text": "Azure Container Instances, with one container group per service",
+       "why": "Container Instances runs single container groups with no orchestrator, so there is no Kubernetes API, Helm or operator."
+      },
+      {
+       "text": "Azure Kubernetes Service, with a Windows node pool for the legacy service",
+       "why": "Correct. AKS gives a managed control plane with the full Kubernetes API for Helm and the operator, and a Windows node pool hosts the Windows container."
+      },
+      {
+       "text": "Web App for Containers, with an App Service plan for each group of related services",
+       "why": "App Service runs single containers, including Windows ones, but offers no Kubernetes API, Helm or custom resources."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a3-q16",
+     "task": "3.2",
+     "title": "Cosmos DB in one region",
+     "setup": [
+      "A loyalty program stores member profiles in a new Azure Cosmos DB for NoSQL account in Germany West Central, a region with availability zones. All data must stay in Germany West Central.",
+      "Reads and writes must keep working if one availability zone fails, with no data loss. You must minimize cost."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Add a second region to the account and turn on service-managed failover",
+       "why": "A second region breaks the rule that data stays in Germany West Central, and it doubles the cost of the account."
+      },
+      {
+       "text": "Create the account with availability zones turned on for its region",
+       "why": "Correct. Zone redundancy spreads the replicas across three zones, so a zone failure is handled automatically for reads and writes with no data loss and no second region."
+      },
+      {
+       "text": "Switch the account to continuous backup with the 7-day retention tier",
+       "why": "Continuous backup restores data after mistakes. It doesn't keep the account serving requests while a zone is down."
+      },
+      {
+       "text": "Set the account's default consistency level to Strong to avoid data loss",
+       "why": "Consistency decides what readers see across replicas. It doesn't place replicas in different zones."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a3-q17",
+     "task": "1.2",
+     "title": "Keys in hardware nobody shares",
+     "setup": [
+      "A payments company will use customer-managed keys for Azure Storage and for TDE on Azure SQL Database. Its regulator requires the keys to live in FIPS 140-3 Level 3 validated HSMs that are single-tenant, and the company alone must control the HSM security domain.",
+      "The key store must plug directly into the customer-managed key settings of Azure services."
+     ],
+     "stem": "Which key store should you recommend?",
+     "options": [
+      {
+       "text": "Azure Key Vault Managed HSM, with the company holding the security domain",
+       "why": "Correct. Managed HSM is a single-tenant pool of validated HSMs whose security domain the customer owns, and Azure Storage and Azure SQL accept its keys as customer-managed keys."
+      },
+      {
+       "text": "Azure Key Vault Premium, with HSM-protected keys and purge protection turned on",
+       "why": "Premium keys live in HSMs, but those HSMs are shared by many tenants and the customer doesn't hold a security domain."
+      },
+      {
+       "text": "Azure Key Vault Standard, with software-protected keys and Azure RBAC",
+       "why": "Software-protected keys don't meet the requirement for keys held in hardware security modules."
+      },
+      {
+       "text": "Azure Dedicated HSM, with the keys created on the Thales appliances",
+       "why": "Dedicated HSM no longer takes new customers, and its appliances don't plug into Azure services' customer-managed key settings."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a3-q18",
+     "task": "2.3",
+     "title": "A warehouse that can pause",
+     "setup": [
+      "A university is moving a 12 TB data warehouse with a star schema, hundreds of T-SQL stored procedures and nightly loads. About 150 analysts run heavy reporting queries all day on weekdays.",
+      "The load is predictable: compute must scale up for month-end and pause at weekends to save cost. The team wants to keep its T-SQL code."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A Synapse serverless SQL pool that queries Parquet exports of the tables",
+       "why": "Serverless bills per terabyte scanned, which suits ad hoc queries, not heavy all-day reporting, and it can't run the procedures that update stored tables."
+      },
+      {
+       "text": "Azure SQL Database Hyperscale with provisioned compute and named replicas",
+       "why": "Hyperscale is built for large transactional databases. Its provisioned compute can't be paused at weekends."
+      },
+      {
+       "text": "Azure Data Explorer clusters with the star schema loaded into tables",
+       "why": "Data Explorer is a KQL engine for logs and telemetry. It doesn't run the warehouse's T-SQL stored procedures."
+      },
+      {
+       "text": "An Azure Synapse dedicated SQL pool sized in data warehouse units",
+       "why": "Correct. A dedicated SQL pool is a massively parallel T-SQL warehouse whose data warehouse units scale up for month-end and can be paused at weekends."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a3-q19",
+     "task": "4.2",
+     "title": "Carts that survive scale-in",
+     "setup": [
+      "An online bookstore runs its ASP.NET Core storefront on App Service instances that scale in and out with traffic. Shopping carts are held in each instance's memory, with ARR affinity turned on.",
+      "When autoscale removes an instance, the shoppers on it lose their carts. Carts must survive instance changes, reads must take under a millisecond, and a cart must expire after 60 minutes without activity."
+     ],
+     "stem": "What should you recommend for the cart data?",
+     "options": [
+      {
+       "text": "Keep in-memory carts and set the minimum instance count to six",
+       "why": "Fewer scale-in events help, but carts are still lost whenever an instance restarts or is replaced, and the idle instances cost money."
+      },
+      {
+       "text": "Azure Front Door caching rules for the storefront's cart pages",
+       "why": "Front Door caches shared responses at the edge. A cart is private to one shopper, so it can't be served from a shared cache."
+      },
+      {
+       "text": "Azure Managed Redis as a shared cart store, with a 60-minute TTL",
+       "why": "Correct. An in-memory store outside the instances keeps carts through scale-in with sub-millisecond reads, and a time-to-live expires idle carts."
+      },
+      {
+       "text": "An Azure SQL Database table for carts, with a nightly cleanup job",
+       "why": "Carts would survive, but disk-backed queries don't reliably return in under a millisecond, and the cleanup job is extra work."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a3-q20",
+     "task": "3.1",
+     "title": "A few lost files on a VM",
+     "setup": [
+      "An engineering firm backs up its Azure file-server VM daily with Azure VM backup to a Recovery Services vault. Four days ago a user deleted a project folder of 300 files.",
+      "The folder must be back on the running server within an hour. The VM must stay online, and no other data on it may be overwritten."
+     ],
+     "stem": "What should you do?",
+     "options": [
+      {
+       "text": "Restore the VM's data disk from the recovery point and swap it with the live disk",
+       "why": "Swapping the disk replaces everything on it with the four-day-old copy, which overwrites other users' later work."
+      },
+      {
+       "text": "Use File Recovery to mount the recovery point on the VM and copy the folder back",
+       "why": "Correct. File Recovery runs a script that mounts the recovery point's volumes as drives, so you copy back the folder while the VM keeps running."
+      },
+      {
+       "text": "Restore the whole VM as a new VM, then copy the folder across the network",
+       "why": "It works, but building a new VM from the vault takes longer and costs more than mounting the recovery point."
+      },
+      {
+       "text": "Fail the VM over with Azure Site Recovery to a point four days earlier",
+       "why": "Site Recovery isn't protecting this VM, and a failover would replace the whole server with an older copy."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a3-q21",
+     "task": "1.3",
+     "title": "Testing a Deny policy first",
+     "setup": [
+      "A manufacturer plans to assign a custom policy at its Landing zones management group that denies VMs without encryption at host. About 900 VMs already run under that management group, in 70 subscriptions. The definition's effect is fixed to Deny.",
+      "For one month, the security team wants a compliance report of the existing VMs and new deployments that would be denied, while no deployment fails. Then it wants to turn on the same assignment without editing the definition."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Change the definition's effect to Audit and assign it at the management group",
+       "why": "Audit reports without blocking, but it means editing the definition, which the team wants to avoid; the assignment's enforcement mode does this instead."
+      },
+      {
+       "text": "Assign the policy at one pilot subscription with the Deny effect for a month",
+       "why": "An enforced Deny blocks deployments in that subscription, and it reports on a fraction of the VMs."
+      },
+      {
+       "text": "Assign the policy at the management group with enforcement mode DoNotEnforce",
+       "why": "Correct. With `DoNotEnforce`, the Deny effect isn't applied to creates or updates, but compliance is still evaluated, so the report shows what would be denied. Switching the assignment to `Default` later turns enforcement on."
+      },
+      {
+       "text": "Create a Waiver exemption for every subscription until the report is ready",
+       "why": "Exempt scopes are reported as Exempt rather than non-compliant, so the report wouldn't show which VMs would be denied."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a3-q22",
+     "task": "2.1",
+     "title": "Support staff and customer emails",
+     "setup": [
+      "A travel agency's support team queries customer records in Azure SQL Database through a reporting tool. They should see the first letter and domain of each email address and the last four digits of each phone number.",
+      "Analysts in another role must keep seeing full values. The app and the reporting tool can't be changed, and the concern is casual exposure, not protecting data from administrators."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Dynamic data masking rules on the columns, with UNMASK granted to analysts",
+       "why": "Correct. Masking rewrites the values in query results for users without UNMASK, so support sees partial values while analysts see everything, with no change to the app or the tool."
+      },
+      {
+       "text": "Client-side column encryption, with keys held by the analysts' application",
+       "why": "Always Encrypted keeps the keys in the client, so the unchanged reporting tool would show ciphertext, and encryption can't show partial values."
+      },
+      {
+       "text": "Row-level security with a predicate that filters rows for the support role",
+       "why": "Row-level security hides whole rows, not parts of a column, so support would lose the records they need."
+      },
+      {
+       "text": "Transparent data encryption with a customer-managed key held in Key Vault",
+       "why": "TDE encrypts the files at rest; anyone who can query the table sees the full values."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a3-q23",
+     "task": "4.3",
+     "title": "A database that uses FILESTREAM",
+     "setup": [
+      "A records office runs SQL Server 2017 with one 900 GB database that stores scanned documents through FILESTREAM and FileTable. It must move to Azure within two months.",
+      "No application or schema changes are allowed. Administrative effort should be as low as the requirements permit."
+     ],
+     "stem": "Which target should you recommend?",
+     "options": [
+      {
+       "text": "Azure SQL Managed Instance Business Critical, migrated with the link",
+       "why": "SQL Managed Instance doesn't support FILESTREAM or FileTable, so the database would need schema changes."
+      },
+      {
+       "text": "Azure SQL Database Hyperscale, migrated with Database Migration Service",
+       "why": "Azure SQL Database doesn't support FILESTREAM or FileTable, so the documents would have to move out of the database first."
+      },
+      {
+       "text": "Azure SQL Managed Instance General Purpose, migrated with log replay",
+       "why": "Log Replay Service moves backups to a managed instance, but the instance still can't host FILESTREAM or FileTable."
+      },
+      {
+       "text": "SQL Server on an Azure VM, migrated with backup and restore",
+       "why": "Correct. SQL Server on a VM supports every engine feature, including FILESTREAM and FileTable, so the database moves unchanged. PaaS would need less admin but can't host it."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a3-q24",
+     "task": "1.1",
+     "title": "Debug noise in the workspace",
+     "setup": [
+      "The Azure Monitor Agent collects Syslog from 400 Linux VMs into a Log Analytics workspace through one data collection rule. About 1.2 TB arrives each day, and 85% of it is debug and informational messages that nobody queries.",
+      "The security team needs warnings and errors kept for analytics queries and alerts. You must cut ingestion cost with the least administrative effort."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Shorten the workspace's interactive retention for the Syslog table",
+       "why": "Retention changes how long data is kept after it arrives. The workspace still bills for every gigabyte ingested."
+      },
+      {
+       "text": "Set the DCR's Syslog source to collect Warning and higher levels",
+       "why": "Correct. The data collection rule filters by log level on the agent, so debug and informational messages are never sent or billed, and nothing else changes."
+      },
+      {
+       "text": "Add a data export rule that copies the Syslog table to storage",
+       "why": "Export copies data after ingestion. It adds cost rather than cutting what the workspace ingests."
+      },
+      {
+       "text": "Create a summary rule that rolls Syslog up into an hourly table",
+       "why": "Summary rules run over data already ingested, so the raw messages are still billed in full."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "Key point: to cut ingestion cost, filter before the workspace, in the data collection rule."
+     ]
+    },
+    {
+     "id": "a3-q25",
+     "task": "2.2",
+     "title": "Millions of small sensor writes",
+     "setup": [
+      "A building-management firm ingests readings from 300,000 sensors. Each reading is written as a block blob of about 2 KB, and the app reads recent blobs back many times a second.",
+      "The workload needs consistently low latency and very high transaction rates. Readings older than 90 days are moved to another account for analytics. You must meet the latency need at the lowest total cost."
+     ],
+     "stem": "Which storage account should you recommend?",
+     "options": [
+      {
+       "text": "A standard general-purpose v2 account using the Hot access tier",
+       "why": "Standard storage costs less per gigabyte, but its latency is higher and less steady, and heavy small-object traffic pays higher transaction prices."
+      },
+      {
+       "text": "A premium page blob account, writing each reading to a page blob",
+       "why": "Page blobs are built for random read-write disks such as VM disks, not for millions of small block blobs written by an app."
+      },
+      {
+       "text": "A premium block blob account with locally redundant storage",
+       "why": "Correct. Premium block blob accounts use SSDs for low, consistent latency and charge less per transaction, which suits a small-object, high-transaction workload."
+      },
+      {
+       "text": "A premium file shares account, writing readings to an SMB share",
+       "why": "Azure Files serves SMB and NFS shares. The app uses the Blob API, so it would need rewriting for a file share."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a3-q26",
+     "task": "4.4",
+     "title": "Taking the gateway out of the path",
+     "setup": [
+      "A genomics lab connects its datacenter to Azure through a 10 Gbps ExpressRoute provider circuit. The circuit connects to an ErGw1AZ gateway in a VNet that also holds 40 analysis VMs.",
+      "Nightly transfers to those VMs are limited by the gateway's throughput, not by the circuit. Traffic must flow from the circuit straight to the VMs, with the gateway out of the data path."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Upgrade the gateway to ErGw3AZ and enable FastPath on the connection",
+       "why": "Correct. FastPath sends traffic from the circuit directly to VMs in the gateway's VNet, and it needs an Ultra Performance, ErGw3AZ or large enough ErGwScale gateway."
+      },
+      {
+       "text": "Enable FastPath on the connection to the existing ErGw1AZ gateway",
+       "why": "FastPath isn't supported on ErGw1AZ. The gateway must first move to a SKU that supports it."
+      },
+      {
+       "text": "Enable ExpressRoute Global Reach between the circuit and the VNet",
+       "why": "Global Reach links on-premises sites to each other through their circuits. It doesn't change the path into a VNet."
+      },
+      {
+       "text": "Add an active-active VPN gateway beside the ExpressRoute gateway",
+       "why": "A VPN gateway adds an encrypted path over the internet with lower throughput. It doesn't take the ExpressRoute gateway out of the data path."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a3-q27",
+     "task": "1.2",
+     "title": "Shoppers signing in with Google",
+     "setup": [
+      "A sporting-goods retailer is building a loyalty app for 2 million consumers. Customers must sign up with an email address and password or with their Google or Facebook accounts, and the sign-in pages must carry the retailer's branding.",
+      "Customer accounts must be kept apart from the 4,000 employees in the workforce tenant. The retailer has no customer identity platform today."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Microsoft Entra External ID in an external tenant, with Google and Facebook",
+       "why": "Correct. An external tenant keeps consumer accounts apart from the workforce, supports email and social sign-up, and lets the retailer brand the sign-in pages."
+      },
+      {
+       "text": "Microsoft Entra B2B collaboration, inviting customers as workforce guests",
+       "why": "B2B collaboration is for partners working in your tenant. It would put 2 million consumers into the workforce directory."
+      },
+      {
+       "text": "A new Azure AD B2C tenant, with user flows for social and local accounts",
+       "why": "Azure AD B2C hasn't been sold to new customers since May 2025. External ID is the platform for new customer identity projects."
+      },
+      {
+       "text": "Microsoft Entra Domain Services, with a managed domain for customers",
+       "why": "Domain Services provides LDAP and Kerberos for legacy apps. It offers no consumer sign-up, social accounts or branded pages."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    }
+   ]
+  }
+ ]
+}

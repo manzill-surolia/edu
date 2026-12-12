@@ -1,0 +1,1156 @@
+{
+  "slug": "task-4-3",
+  "blocks": [
+    {
+      "hash": "540cba4a271b",
+      "first_line": "# BEFORE: Ambiguous tool_choice configuration",
+      "summary": "BEFORE: an extraction tool is offered but tool_choice is left at its default, auto, so Claude may answer in prose instead of calling the tool. Exam takeaway: to guarantee a tool call, force it with tool_choice, and model absent data with nullable types rather than plain strings.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Builds the conversation: a single user turn asking for invoice extraction."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "User turn with the invoice text; nothing here requires the answer to come back as a tool call."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Messages API call on Claude Opus 4.5, a model that supports forcing tool_choice; messages carries the request."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Step 1: tools offers the extraction tool, but tool_choice is left at its default, auto; offering a tool does not by itself make Claude use it."
+        },
+        {
+          "from": 15,
+          "to": 16,
+          "text": "Tool name and a thin description; descriptions are the model's main signal for when and how to use a tool."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "input_schema is the JSON Schema describing the tool's input object."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "Core invoice fields typed as string and number."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "PO number and tax ID are optional but typed as plain strings with no null option, so the model has no clean way to say absent."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Only these three fields are required, correctly leaving PO number and tax ID optional."
+        }
+      ]
+    },
+    {
+      "hash": "416d4ac26fc4",
+      "first_line": "tool_choice: \"auto\" allows the model to decline tool use and return conversational text",
+      "summary": "Why the BEFORE configuration is unreliable: auto lets the model skip the tool, and required optional fields invite invented values.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Step 2: Omitting tool_choice means auto, which lets Claude reply in prose instead of calling the tool."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "A pipeline expecting structured data then has to cope with free text, defeating the purpose."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Requiring optional fields, or not allowing null, pressures the model to invent values; here the missing piece is nullable types."
+        }
+      ]
+    },
+    {
+      "hash": "2cf9bf6fa7f4",
+      "first_line": "# File: invoice_extraction.py",
+      "summary": "AFTER: a carefully designed schema (nullable optional fields, minimal required list, enum for currency) plus tool_choice forcing the extract_invoice tool. Exam takeaway: forced tool_choice guarantees a tool call, nullable fields prevent invented values, and strict: true is what additionally guarantees schema-valid input.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Imports the Anthropic Python SDK client class."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Creates the client; it reads ANTHROPIC_API_KEY from the environment by default."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "Step 3: The output you want, defined once as the tool's JSON Schema, so the first call and any retries use an identical structure."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Each property has a type and a description; the description tells the model what belongs in the field."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Invoice number with an example format in its description, guiding the model toward the expected shape."
+        },
+        {
+          "from": 18,
+          "to": 21,
+          "text": "format: date asks for ISO 8601 dates; treat it as guidance and still validate the parsed date in code."
+        },
+        {
+          "from": 23,
+          "to": 26,
+          "text": "total_amount is a number with exclusiveMinimum 0; the API does not enforce numeric bounds, even in strict mode, so check them in code."
+        },
+        {
+          "from": 28,
+          "to": 31,
+          "text": "An enum limits currency to known codes plus other; it is enforced only with strict: true, otherwise it is strong guidance."
+        },
+        {
+          "from": 33,
+          "to": 35,
+          "text": "Step 4: A type array including null lets the model return null when no PO appears; JSON Schema has no nullable keyword, so this is the correct form."
+        },
+        {
+          "from": 37,
+          "to": 39,
+          "text": "Tax ID is nullable too, so a missing ID comes back as null instead of a fabricated value."
+        },
+        {
+          "from": 41,
+          "to": 44,
+          "text": "line_items is an array of objects, so a variable-length table maps to structured records."
+        },
+        {
+          "from": 45,
+          "to": 49,
+          "text": "Each item has a description and numeric fields; minimum 0 states intent but must be validated client-side."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "All four item fields are required, so every line item comes back complete."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Describes the array so the model knows to list every line on the invoice."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "required lists only fields every invoice has; optional ones stay out so the model is never forced to invent them."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Wrapper that returns the extracted dict for one invoice."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Docstring: the key technique here is forcing the tool call."
+        },
+        {
+          "from": 64,
+          "to": 65,
+          "text": "Input is raw invoice text, for example text pulled from a PDF."
+        },
+        {
+          "from": 67,
+          "to": 68,
+          "text": "Returns the tool input dict, already shaped by the schema."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Builds a single-turn conversation for the extraction request."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "The extraction request is sent as a user turn."
+        },
+        {
+          "from": 75,
+          "to": 78,
+          "text": "Instructions reinforce the schema: use null for missing fields and never invent values, matching the nullable design."
+        },
+        {
+          "from": 80,
+          "to": 81,
+          "text": "Appends the invoice text after the instructions, keeping instructions and data separate."
+        },
+        {
+          "from": 87,
+          "to": 90,
+          "text": "Call on Opus 4.5, which supports forced tool_choice (Opus 5.5, Sonnet 5.5 and Fable/Mythos 5.1-5.2 return a 400 for both tool and any); 2048 tokens leaves room so the call is not truncated."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Registers the tools available for this request."
+        },
+        {
+          "from": 93,
+          "to": 95,
+          "text": "Tool name, description and the shared schema; adding strict: true here would also guarantee schema-valid input."
+        },
+        {
+          "from": 99,
+          "to": 101,
+          "text": "Step 5: Forces Claude to call extract_invoice: a guaranteed tool call with no prose fallback. Forced tool_choice cannot be combined with extended thinking."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "Checks stop_reason first: tool_use means a complete tool call, while max_tokens would mean a truncated, unusable one."
+        },
+        {
+          "from": 108,
+          "to": 109,
+          "text": "Scans the content blocks for the tool_use block rather than assuming its position."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Step 6: block.input is the parsed argument dict matching the schema, which is the structured result; there is no text to parse."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Reached when no complete tool call came back, for example after max_tokens truncation; failing loudly beats returning partial data."
+        },
+        {
+          "from": 117,
+          "to": 121,
+          "text": "Demo entry point with sample invoice text: vendor, invoice number, date and customer."
+        },
+        {
+          "from": 123,
+          "to": 125,
+          "text": "Line items in the sample; their totals sum to the stated total."
+        },
+        {
+          "from": 127,
+          "to": 127,
+          "text": "Total and currency, with no PO or tax ID present, so those fields should come back null."
+        },
+        {
+          "from": 130,
+          "to": 131,
+          "text": "Runs the extraction and prints the dict; missing optional fields appear as null, not invented values."
+        }
+      ]
+    },
+    {
+      "hash": "d7f14ab524d3",
+      "first_line": "# BEFORE: No semantic validation",
+      "summary": "BEFORE: schema-valid extraction output is written straight to the database with no checks. Exam takeaway: a schema guarantees structure, not correctness; semantic checks such as totals and dates must run before data is trusted.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Processes one invoice end to end with no checks between extraction and storage."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Schema-valid output proves only shape; wrong totals or impossible dates can still be perfectly valid JSON."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Saves straight to the database, so semantically wrong data reaches production; semantic validation must sit in between."
+        }
+      ]
+    },
+    {
+      "hash": "748424bb2711",
+      "first_line": "# File: invoice_validation.py",
+      "summary": "Semantic validation: checks that schema-valid output is also correct, such as line items summing to the total, no future dates and no negative quantities. Exam takeaway: return a specific error message so it can drive a targeted retry.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Typing helpers, json and datetime for the semantic checks below."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Returns a pass flag plus a specific error message that can be fed back to the model on retry."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Docstring: this checks meaning, not structure, which the schema already handles."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Input is the dict taken from the tool_use block's input."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Returns is_valid and an error message, which is None when valid."
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "text": "Step 10: When line items exist, sums their totals to cross-check the stated total, a relationship JSON Schema cannot express."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Reads the stated total, defaulting to 0 if it is missing."
+        },
+        {
+          "from": 25,
+          "to": 28,
+          "text": "Flags a mismatch beyond one cent of rounding, naming both numbers so a retry knows exactly what to re-check."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "The date check runs only when a date was extracted."
+        },
+        {
+          "from": 34,
+          "to": 35,
+          "text": "Parses the ISO date; a non-ISO string raises ValueError, which is caught below."
+        },
+        {
+          "from": 36,
+          "to": 39,
+          "text": "Rejects future dates, a plausibility rule no schema can encode, and tells the model to re-read the source."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "Unparseable dates fail with a specific format error message."
+        },
+        {
+          "from": 45,
+          "to": 47,
+          "text": "Scans line items for negative quantities, because schema minimum constraints are not enforced by the API."
+        },
+        {
+          "from": 48,
+          "to": 49,
+          "text": "Reports which line item failed, by position, so the retry is targeted."
+        },
+        {
+          "from": 53,
+          "to": 55,
+          "text": "Re-checks the currency enum in code, needed when the tool is not strict; .get keeps a missing currency from raising KeyError."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "All checks passed: the extraction is valid and there is no error message."
+        }
+      ]
+    },
+    {
+      "hash": "6e4a85720c32",
+      "first_line": "def extract_invoice_with_validation(invoice_text: str, max_retries: int = 2) -> Dict[str, Any]:",
+      "summary": "Validate-and-retry loop: on a semantic error, re-ask with the original document, the failed extraction and the specific error, up to a fixed limit, then flag for human review. Exam takeaway: retrying with specific error feedback fixes extraction mistakes but cannot fix information that is missing from or inconsistent in the source.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Wraps extraction in a validate-and-retry loop with a bounded number of retries."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring: retries are driven by semantic validation errors, not by exceptions."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "max_retries caps the extra attempts, preventing endless loops on documents that cannot be fixed."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Returns a validated dict, or a flagged one that needs human review."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "First attempt using the forced-tool extraction function."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Validates the first result and keeps the specific error message."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "Valid on the first try means no retry cost at all."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Retries up to max_retries times, logging each validation error."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Step 11: The retry prompt opens by quoting the validation error, the key ingredient of retry with error feedback."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "The specific error tells the model what was wrong, far more useful than a generic try again."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Asks for a re-examination of the source document, not a guess."
+        },
+        {
+          "from": 35,
+          "to": 36,
+          "text": "Includes the original document, since the fresh request carries no prior conversation."
+        },
+        {
+          "from": 38,
+          "to": 39,
+          "text": "Includes the previous extraction so the model can see and correct its own mistake; default=str handles non-JSON types."
+        },
+        {
+          "from": 41,
+          "to": 45,
+          "text": "Lists the validator's checks so the model focuses on the fields most likely to be wrong."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Closes the prompt with a focus on numeric accuracy."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Builds a new single-turn conversation containing the full error context."
+        },
+        {
+          "from": 52,
+          "to": 55,
+          "text": "Repeats the extraction call with the same model and limits."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Offers the same tool list as the first attempt."
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "text": "Same schema constant, so the retry produces an identical structure."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Forced tool_choice again, so the retry also returns a tool call rather than text."
+        },
+        {
+          "from": 67,
+          "to": 70,
+          "text": "Takes the first tool_use block's input as the new extraction; with no stop_reason check, a truncated call goes unnoticed."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Re-validates the retry result with the same rules."
+        },
+        {
+          "from": 74,
+          "to": 76,
+          "text": "Returns as soon as a retry passes validation."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "All retries failed; some errors cannot be fixed by retrying, for example when the source document itself is inconsistent."
+        },
+        {
+          "from": 80,
+          "to": 82,
+          "text": "Step 12: Returns a best-effort result flagged with the error and a manual-review marker, routing it to a human instead of silently storing bad data."
+        }
+      ]
+    },
+    {
+      "hash": "49bbea88f5f2",
+      "first_line": "# Usage example",
+      "summary": "Demo: an invoice whose items sum to $575 against a stated $600 total. Exam takeaway: when the source document is itself inconsistent, retries will not converge, so the result must be routed to human review.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Demo entry point for the validate-and-retry flow."
+        },
+        {
+          "from": 3,
+          "to": 5,
+          "text": "Sample invoice with a vendor, an invoice number and an ISO date."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "Two charges that add up to $575."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Stated total is $600, so the source itself is inconsistent: validation fails and retries cannot fix it."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Runs extraction with validation and bounded retries."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Flagged results go to a human queue with the specific validation error attached."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Only validated results are treated as safe to save."
+        }
+      ]
+    },
+    {
+      "hash": "aa9add6b24b9",
+      "first_line": "\"document_type\": {",
+      "summary": "BEFORE: a closed enum for document_type with no escape value. Exam takeaway: a closed enum forces unexpected types into a wrong category; add an other value plus a detail field.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "A document_type property restricted to a fixed set of values."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "No other option, so a new type such as an amendment must be forced into a wrong category."
+        }
+      ]
+    },
+    {
+      "hash": "162b62d41941",
+      "first_line": "# File: invoice_schema_extended.py",
+      "summary": "Extensible schema: enums gain an other value with a nullable companion description field, plus extraction confidence metadata. Exam takeaway: enum plus other plus a detail field handles unforeseen categories without breaking extraction or forcing misclassification.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 5,
+          "text": "Version 2 of the schema; the earlier fields are elided and new extensibility fields are added."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "The document_type enum adds debit_memo and other; other is the escape hatch for types nobody anticipated."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The description says when to use other, so the model does not force an unknown type into a wrong value."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Companion field paired with the enum, nullable so it stays empty when a known value applies."
+        },
+        {
+          "from": 18,
+          "to": 21,
+          "text": "Describes when to fill it and when to leave it null, capturing the real type without a schema change."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "Payment status gets the same enum-plus-other pattern for unexpected states."
+        },
+        {
+          "from": 32,
+          "to": 36,
+          "text": "Companion field for unknown statuses such as disputed, left null for known ones."
+        },
+        {
+          "from": 41,
+          "to": 43,
+          "text": "Metadata object recording how sure the model is about this extraction."
+        },
+        {
+          "from": 44,
+          "to": 47,
+          "text": "Overall confidence as a three-level enum; self-reported confidence is not well calibrated, so use it as a routing hint, not proof."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "Array of field names the model is unsure about."
+        },
+        {
+          "from": 52,
+          "to": 54,
+          "text": "Its description gives an example list; naming fields is more actionable than one score, because reviewers can check exactly those."
+        },
+        {
+          "from": 57,
+          "to": 59,
+          "text": "Optional, nullable explanation of the low-confidence areas."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Only overall_confidence is required inside the metadata object."
+        },
+        {
+          "from": 65,
+          "to": 67,
+          "text": "Top-level required adds document_type and extraction_confidence; the companion description fields stay optional."
+        }
+      ]
+    },
+    {
+      "hash": "c5168462476b",
+      "first_line": "def extract_invoice_with_extensibility(invoice_text: str) -> Dict[str, Any]:",
+      "summary": "Extraction with the extensible schema and forced tool_choice, followed by checks that other always comes with a description and gets logged. Exam takeaway: monitor the other values to decide when the enum should be expanded.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Extraction function that uses the V2 schema with extensible enums."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Docstring: unknown types are captured via other rather than rejected."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Builds a single-turn conversation for the request."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "User turn introducing the extraction task."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "Instructs when to use other and to fill the matching description field, reinforcing the schema descriptions."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Asks the model to list fields it is unsure about, which feeds uncertain_fields."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Appends the document text after the instructions."
+        },
+        {
+          "from": 22,
+          "to": 25,
+          "text": "Call on Opus 4.5 with room in max_tokens for the larger schema."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Tool list offered for this request."
+        },
+        {
+          "from": 28,
+          "to": 30,
+          "text": "One extraction tool whose input_schema is the V2 schema."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Forces the extract_invoice call so the response is always structured."
+        },
+        {
+          "from": 36,
+          "to": 38,
+          "text": "Finds the tool_use block and takes its input as the extraction."
+        },
+        {
+          "from": 41,
+          "to": 45,
+          "text": "Post-check: other without a description breaks the companion-field contract that the schema cannot express, so it warns."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "Logs every other value so recurring new types can be promoted into the enum later."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Returns the extraction once the tool_use block is found."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "No tool_use block, which forced tool_choice makes rare, for example only after max_tokens truncation."
+        }
+      ]
+    },
+    {
+      "hash": "719094b85727",
+      "first_line": "# Example: Process a new \"amendment\" document type",
+      "summary": "Demo: an invoice amendment, which is not in the enum, comes back as other with a description. Exam takeaway: the extraction handles new document types gracefully, and the logged values guide later enum updates.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Demo entry point for the extensible schema."
+        },
+        {
+          "from": 3,
+          "to": 6,
+          "text": "An invoice amendment, a document type the enum does not list."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Amendment details: a reason and a revised total."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Runs extraction with the extensible schema."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Expected to print other, since amendment is not an enum value."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "The companion field carries the actual type, so no information is lost."
+        }
+      ]
+    },
+    {
+      "hash": "500e8d29217e",
+      "first_line": "# BEFORE: Using tool_choice: \"auto\" (WRONG)",
+      "summary": "BEFORE: several extraction tools offered with tool_choice auto. Exam takeaway: auto never guarantees a tool call; when structured output is mandatory but the right tool is unknown, use tool_choice any.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 5,
+          "text": "Call on Opus 4.5 with a prepared conversation and output cap."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Three extraction tools, one per document type; the model must pick the right one."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "auto lets the model answer in text, for example This looks like an invoice, instead of calling any tool."
+        }
+      ]
+    },
+    {
+      "hash": "dc0a35170655",
+      "first_line": "tool_choice: \"any\" guarantees the model will call some tool (not text), but lets it choose which tool is appropriate based on the document. This guarantees a tool call (add \"strict\": true to each tool definition to also guarantee schema-valid inputs) while preserving the model's ability to classify the document type.",
+      "summary": "Explanation of tool_choice any: a guaranteed tool call, with the model choosing which tool. Exam takeaway: auto may return text, any forces a call to some tool, and tool forces one named tool.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "any forces some tool call while the model picks which; add strict: true for schema-valid inputs. Opus 5.5, Sonnet 5.5 and Fable/Mythos 5.1-5.2 return a 400 for both any and tool, so use auto with strict tools there."
+        }
+      ]
+    },
+    {
+      "hash": "c8c9fd3ff765",
+      "first_line": "# File: multi_schema_extraction.py",
+      "summary": "Three extraction tools, each with a distinct name, a description that says when to use it, and its own schema. Exam takeaway: with several candidate tools, clear and contrasting descriptions are what let the model choose correctly.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Invoice tool definition with a name that clearly states the document type it handles."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "The description says when to use this tool; under tool_choice any, distinct descriptions are how the model picks correctly."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Reuses the invoice schema defined earlier."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Receipt tool with its own descriptive name."
+        },
+        {
+          "from": 16,
+          "to": 19,
+          "text": "The description lists receipt traits and contrasts them with invoices, helping the model choose between similar documents."
+        },
+        {
+          "from": 21,
+          "to": 23,
+          "text": "Separate receipt schema, so each document type gets fields that fit it."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Merchant and transaction date; format date asks for an ISO date."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "Purchased items as an array of objects."
+        },
+        {
+          "from": 30,
+          "to": 34,
+          "text": "Each item requires a description and an amount."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Total paid, typed as a number."
+        },
+        {
+          "from": 38,
+          "to": 40,
+          "text": "Payment method enum with other for unlisted methods."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "required lists only fields every receipt has."
+        },
+        {
+          "from": 47,
+          "to": 48,
+          "text": "Expense report tool, the third choice."
+        },
+        {
+          "from": 49,
+          "to": 52,
+          "text": "The description cites categories, employee details and approval status, the cues that set reports apart."
+        },
+        {
+          "from": 54,
+          "to": 56,
+          "text": "Expense report input schema, an object with its own report-specific fields."
+        },
+        {
+          "from": 57,
+          "to": 58,
+          "text": "Employee name and a single date for the period; a range like 2024-01-01 to 2024-01-31 needs separate start and end fields."
+        },
+        {
+          "from": 59,
+          "to": 62,
+          "text": "One top-level category, although a report can span travel and meals; per-line categories carry the detail."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Total amount to reimburse, typed as a number."
+        },
+        {
+          "from": 64,
+          "to": 66,
+          "text": "Approval status enum without other, so unexpected statuses have nowhere to go."
+        },
+        {
+          "from": 68,
+          "to": 72,
+          "text": "Line items as an array of objects."
+        },
+        {
+          "from": 73,
+          "to": 76,
+          "text": "Per-line date, category, description and amount, with no required list, so items may come back partial."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Required fields for an expense report."
+        }
+      ]
+    },
+    {
+      "hash": "2b48c89b695a",
+      "first_line": "def extract_document_type_agnostic(document_text: str) -> Dict[str, Any]:",
+      "summary": "Type-agnostic extraction: all three tools are offered with tool_choice any, and the chosen tool name doubles as the document classification. Exam takeaway: any guarantees structured output when the document type is not known in advance.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Extracts any of the three document types without a separate classification step."
+        },
+        {
+          "from": 3,
+          "to": 5,
+          "text": "Docstring: tool_choice any guarantees a structured tool call while letting the model pick the schema."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "Input is the raw document text."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Returns the data plus which tool produced it."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Builds a single-turn conversation for the request."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "User turn asking for analysis and extraction."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "Restates the three types with distinguishing traits, reinforcing the tool descriptions."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Tells the model to act through the matching tool."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "Appends the document after the instructions."
+        },
+        {
+          "from": 32,
+          "to": 35,
+          "text": "Call on Opus 4.5, which supports forced tool choices."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Step 7: All three tools are offered in one request; the model selects one."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Step 8: tool_choice any means Claude must call a tool but chooses which. Not usable with extended thinking, and Opus 5.5, Sonnet 5.5 and Fable/Mythos 5.1-5.2 reject it (and tool) with a 400."
+        },
+        {
+          "from": 42,
+          "to": 43,
+          "text": "Verifies stop_reason is tool_use; anything else, such as max_tokens, means no usable tool call."
+        },
+        {
+          "from": 46,
+          "to": 47,
+          "text": "Finds the tool_use block among the content blocks."
+        },
+        {
+          "from": 48,
+          "to": 49,
+          "text": "Step 9: block.name reveals which tool the model chose, effectively its classification; block.input holds the data."
+        },
+        {
+          "from": 52,
+          "to": 57,
+          "text": "Maps the chosen tool name to a document type label."
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "text": "Fallback label for an unrecognized tool name."
+        },
+        {
+          "from": 62,
+          "to": 65,
+          "text": "Returns the data with its detected type and tool, an audit trail of the model's choice."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Misleading: any guarantees that a tool was called, not that the right tool was picked or the data is correct."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Defensive error when no tool_use block is present."
+        }
+      ]
+    },
+    {
+      "hash": "4fc22f78ec7d",
+      "first_line": "def process_batch_mixed_documents(documents: list[str]) -> list[Dict[str, Any]]:",
+      "summary": "Processes a mixed list of documents one by one with per-item error isolation. Exam takeaway: record each failure and keep going, rather than letting one bad document stop the whole run.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Runs the type-agnostic extractor over a list of documents."
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Each document is routed to the matching schema by the model's tool choice."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Collects one result per input document."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Loops over the documents, isolating each in a try block."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Extracts, stores the result and logs the detected type."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "A failure is recorded as an error entry and the loop continues, so one bad document does not stop the batch."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Returns results in input order, errors included. These are sequential synchronous calls, not the Message Batches API."
+        }
+      ]
+    },
+    {
+      "hash": "1ba7e981b82f",
+      "first_line": "# Usage example",
+      "summary": "Demo: an invoice, a receipt and an expense report go through the same function, and the model picks a different tool for each. Exam takeaway: distinctive document cues plus distinct tool descriptions drive correct tool selection under tool_choice any.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Demo with three different document types in one list."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "Invoice cues: vendor name, invoice number, date and customer."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Line items with quantities and prices plus a total, matching the invoice tool's description."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Receipt cues: a merchant name and a timestamp."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "Short item list, a total and payment by CASH, which fit the receipt tool's description."
+        },
+        {
+          "from": 27,
+          "to": 29,
+          "text": "Expense report cues: a title, an employee name and a date range."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "Travel expenses grouped under a category heading."
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "text": "Meal expenses, a second expense category."
+        },
+        {
+          "from": 39,
+          "to": 40,
+          "text": "Total and approval status, both fields in the expense report schema."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Processes the mixed batch through the type-agnostic extractor."
+        },
+        {
+          "from": 46,
+          "to": 47,
+          "text": "Skips error entries when printing the results."
+        },
+        {
+          "from": 48,
+          "to": 50,
+          "text": "Prints each document's detected type, the tool used and the extracted data."
+        }
+      ]
+    },
+    {
+      "hash": "519fb357adb8",
+      "first_line": "tool_choice: \"any\" — Guarantees structured output without pre-classifying",
+      "summary": "Recap of the multi-tool techniques: any for a guaranteed call, distinct descriptions, a recorded tool choice and a stop_reason check.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "any guarantees a structured call without a separate classification step."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Distinct descriptions are how the model picks the right tool."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Recording the tool used gives an audit trail of each classification."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The stop_reason check confirms a complete tool call was returned."
+        }
+      ]
+    }
+  ]
+}

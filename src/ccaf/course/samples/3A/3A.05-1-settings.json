@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Bash(npm run test *)",
+      "Bash(npm run lint)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Edit(src/**)",
+      "Edit(tests/**)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Edit(package.json)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(curl *)",
+      "Bash(rm -rf *)",
+      "WebFetch"
+    ]
+  }
+}

@@ -1,0 +1,2735 @@
+{
+  "slug": "scenario-5",
+  "blocks": [
+    {
+      "hash": "f9860f03bd60",
+      "first_line": "// Code under review",
+      "summary": "A minimal Express handler that a vague automated review flagged for missing error handling, although the team's error middleware already covers it. This false positive is the problem the scenario fixes.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Async POST handler; thrown errors reach error middleware automatically in Express 5, while Express 4 needs a wrapper such as express-async-errors."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Creates a user from the request body; if this rejects, the error middleware is expected to handle it."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Sends the created user as JSON; the reviewer flagged this line because it did not know the project's error convention."
+        }
+      ]
+    },
+    {
+      "hash": "ccdbfd11c055",
+      "first_line": "# ❌ BEFORE: Vague instructions, high false positives",
+      "summary": "BEFORE and AFTER review setup: a vague prompt produces noisy findings, while explicit categories in CLAUDE.md, flag and don't-flag examples, and a JSON schema produce consistent, parseable reviews.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Jobs map of the BEFORE workflow."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Job id for the code review job."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "GitHub-hosted Ubuntu runner with no interactive terminal."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Checks out the repo so the diff and CLAUDE.md are available."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Step that runs the automated review."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "YAML block scalar so the command can span lines."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Headless print mode, which is correct for CI."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "A vague \"be thorough, check anything\" instruction gives no criteria, so Claude flags style and context-dependent patterns, producing false positives."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Pipes the diff in on stdin; without --output-format json the file is plain text despite its .json name."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Label for the improved workflow file that follows."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Jobs map of the AFTER workflow."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Job id for the code review job."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "GitHub-hosted Ubuntu runner with no interactive terminal."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Checkout so the diff, CLAUDE.md and schema file exist."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Step that runs the improved review."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "YAML block scalar so the command can span lines."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Step 1: Headless print mode, required for CI; the PR diff is piped in on stdin below."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "JSON envelope output so later steps can parse the result."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Step 3: Loads the schema from a file; the validated result is returned in the envelope's structured_output field."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "The prompt points to CLAUDE.md, which Claude Code loads automatically, so the criteria live in one versioned place."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Same diff on stdin, but the output is now machine-readable JSON."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Step 2: The flag and skip criteria live in .claude/CLAUDE.md, a valid project memory location loaded automatically just like a root CLAUDE.md."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Always flag injection risks where unchecked user input reaches a query."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Always flag cross-site scripting vulnerabilities in rendered output."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Always flag missing authentication or authorization checks."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Always flag exceptions in synchronous code that nothing handles."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Always flag race conditions in concurrent operations."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Always flag type mismatches a type checker would catch."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Introduces a concrete flag example; examples calibrate judgment better than abstract rules."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Opens a code fence that is never closed, so the rest of the file renders as code."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Interpolating userId into SQL with a template literal is a real injection vulnerability."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Introduces a concrete example of code that must not be flagged."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Parameterized query is safe even without try/catch, so it must not be flagged."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Context-dependent category: flag only when code departs from the project's own patterns."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Missing error handlers are fine when Express middleware handles errors centrally."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Untyped parameters matter in TypeScript files, not in plain JavaScript."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Commented-out code is flagged only above a size threshold."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Introduces an example of acceptable code that must not be flagged."
+        },
+        {
+          "from": 63,
+          "to": 65,
+          "text": "The exact handler from the original false positive, documented as fine because error middleware catches failures (Express 5, or Express 4 with an async wrapper)."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Introduces the contrasting case that should be flagged."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Outside the middleware setup a failed create is unhandled and can crash the process or hang the request."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "The response is sent only if creation succeeded, with no failure path."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Never-flag category covering style and local conventions."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Formatting belongs to formatters, not to the review model."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Unused imports are already caught by the linter."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Naming conventions are a style matter, not a defect."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Comment clarity is subjective and creates noisy findings."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Single-letter loop indices are idiomatic and should not be flagged."
+        }
+      ]
+    },
+    {
+      "hash": "1594f1b4f968",
+      "first_line": "// Critical: Unvalidated redirect",
+      "summary": "Severity definitions illustrated with code: CRITICAL for security or data loss, HIGH for broken logic, MEDIUM only for inconsistency with patterns elsewhere in the same PR.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Redirecting to a user-supplied URL lets attackers send users to malicious sites; validate against an allowlist."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "HIGH means functionality breaks even when nothing is exploitable."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The promise result is assigned later, so code that reads cache before it resolves sees stale data."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Runs immediately without awaiting the fetch, creating a race with it."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "MEDIUM is reserved for inconsistency and flagged only when the PR contradicts its own patterns."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Awaits the data inside a try block."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Logs to console while other handlers use the logger: inconsistent with the codebase, not broken."
+        }
+      ]
+    },
+    {
+      "hash": "cbcbe1f3714b",
+      "first_line": "{",
+      "summary": "JSON Schema passed with --json-schema so every review has the same machine-readable shape: severity and category enums, a required location, and an explanation and fix for each issue.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The top-level output is a JSON object."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Opens the properties of the top-level object."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "issues is an array of individual findings."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Each finding in the array is an object."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Opens the properties of a single finding."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "severity is a string field constrained by the enum below."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The enum restricts severity to three levels that match the CLAUDE.md definitions."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The description tells Claude what each level means, which reduces inconsistent assignment."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "category is a string field constrained by the enum below."
+        },
+        {
+          "from": 16,
+          "to": 21,
+          "text": "The category enum limits findings to defined issue types, so pure style comments cannot be emitted at all."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "location is an object rather than free text."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "File name and integer line pinpoint where the issue is."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Both file and line are required on every finding."
+        },
+        {
+          "from": 32,
+          "to": 34,
+          "text": "The exact code snippet lets a human verify the finding quickly."
+        },
+        {
+          "from": 36,
+          "to": 38,
+          "text": "The explanation must cite the category definition, which makes each judgment auditable."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "The suggested fix must be concrete replacement code, not general advice."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Required fields for each issue; code_snippet stays optional."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Zero issues is a valid result, so Claude is not pushed to invent findings."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "summary is a string giving the overall verdict."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Both issues and summary are required at the top level."
+        }
+      ]
+    },
+    {
+      "hash": "6e5e9432127f",
+      "first_line": "# Express.js Error Handling Pattern",
+      "summary": "A conventions file stating that route handlers delegate errors to middleware. To reach Claude Code it must actually be loaded, for example imported from CLAUDE.md with @CONVENTIONS.md.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "States the team-wide convention the reviewer must respect."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Says outright that no try/catch is expected, removing a common false positive."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Labels the canonical example of the convention."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "A route handler with no local error handling, by design."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "The create call; any error propagates to the middleware."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Claims automatic catching: true in Express 5, while Express 4 needs express-async-errors or a wrapper for async handlers."
+        }
+      ]
+    },
+    {
+      "hash": "5262741649e1",
+      "first_line": "app.use((err, req, res, next) => {",
+      "summary": "The central error middleware that makes the no-try/catch convention safe, plus the steps that cut the false-positive rate from 35% to 3%.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The four-argument signature is what marks this as Express error-handling middleware."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Logs every error in one central place."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Returns a generic 500 response without leaking internal details."
+        }
+      ]
+    },
+    {
+      "hash": "694770c2a146",
+      "first_line": "name: Multi-Pass Code Review",
+      "summary": "Two-pass CI review: Pass 1 checks files for local issues, Pass 2 looks for cross-file integration issues, and a final job merges and posts results. Note this version feeds Pass 1 findings into Pass 2; Task 4.6 prefers a fully independent second pass.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Workflow display name in the Actions UI."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Starts the trigger configuration for this workflow."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Runs when a PR is opened or new commits are pushed to it."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Jobs map; each job runs on its own fresh runner."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Job id for Pass 1, the local analysis."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "GitHub-hosted Ubuntu runner for Pass 1."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Exposes the Pass 1 issues as a job output for downstream jobs."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Ordered list of steps in the Pass 1 job."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Checkout with full history so git diff against origin/main works."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Step that lists the files changed in the PR."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Step id so later steps can read its outputs."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Writes the changed file names, one per line, to a temp file."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Exposes the changed-file count as a step output."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Pass 1 review step, run by Claude Code in headless mode."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Step id used by the job outputs mapping above."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Headless print mode, so the job never waits for input."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "JSON envelope output so the result can be parsed."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Schema for local findings; the validated object lands in structured_output."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "The prompt states the PR size for context."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Labels this as phase 1 of the review."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Step 4: Restricts this pass to local, single-file issues."
+        },
+        {
+          "from": 37,
+          "to": 40,
+          "text": "Local checklist: bugs, security, type errors and dead code within one file."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Explicitly defers cross-file analysis to Pass 2."
+        },
+        {
+          "from": 44,
+          "to": 45,
+          "text": "Inlines the list of changed files."
+        },
+        {
+          "from": 47,
+          "to": 48,
+          "text": "Inlines the full diff and saves the envelope to a temp file."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Extracts structured_output, the schema-validated object, from the envelope."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Publishes compact JSON as a step output; very large outputs can exceed GitHub's output size limits."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Uploads Pass 1 results for the next job."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Artifact upload action, v4 (v3 is retired)."
+        },
+        {
+          "from": 55,
+          "to": 57,
+          "text": "Artifact name and file path to upload."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Job id for Pass 2, the integration analysis."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "needs makes Pass 2 wait for Pass 1 to finish."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "GitHub-hosted Ubuntu runner for Pass 2."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Ordered list of steps in the Pass 2 job."
+        },
+        {
+          "from": 64,
+          "to": 66,
+          "text": "Checkout with full history for the diff."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Downloads the Pass 1 results artifact."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Artifact download action; @v4 is the current version."
+        },
+        {
+          "from": 70,
+          "to": 71,
+          "text": "Names the artifact to fetch into the working directory."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Pass 2 review step, a separate Claude Code invocation."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Step id for this review step."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Headless print mode, so the job never waits for input."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "JSON envelope output so the result can be parsed."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Schema for integration findings, stored as a separate file."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Labels this as phase 2 of the review."
+        },
+        {
+          "from": 82,
+          "to": 83,
+          "text": "Feeds Pass 1 findings into Pass 2; it enables cross-references but risks anchoring, which Task 4.6 avoids with independent passes."
+        },
+        {
+          "from": 85,
+          "to": 86,
+          "text": "Supplies the full PR diff for cross-file analysis."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Step 5: Restricts this pass to cross-file concerns."
+        },
+        {
+          "from": 89,
+          "to": 92,
+          "text": "Integration checklist: data flow, API contracts, dependency injection and schema changes affecting callers."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Asks each integration issue to reference related local issues."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Reports only multi-file issues and saves the envelope."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "Extracts structured_output, the schema-validated object, from the envelope."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Uploads Pass 2 results for the consolidation job."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Artifact upload action, v4 (v3 is retired)."
+        },
+        {
+          "from": 101,
+          "to": 103,
+          "text": "Artifact name and file path to upload."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Job id for consolidating both passes."
+        },
+        {
+          "from": 106,
+          "to": 106,
+          "text": "Runs after Pass 2, and therefore after Pass 1 too."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "GitHub-hosted Ubuntu runner for the consolidation job."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Ordered list of steps in the consolidation job."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "Checkout of the repository, though the artifacts hold the inputs."
+        },
+        {
+          "from": 111,
+          "to": 112,
+          "text": "A download with no name fetches every artifact, each into a folder named after it."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Step that merges both result files."
+        },
+        {
+          "from": 115,
+          "to": 115,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 117,
+          "to": 117,
+          "text": "jq -s slurps both input files into one array."
+        },
+        {
+          "from": 118,
+          "to": 118,
+          "text": "Local issues come from the first file."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Integration issues come from the second file."
+        },
+        {
+          "from": 120,
+          "to": 123,
+          "text": "Summary counts per pass and the total."
+        },
+        {
+          "from": 126,
+          "to": 127,
+          "text": "Input paths follow the per-artifact folders; output saved as merged-review.json."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "Step that posts the merged results to the PR."
+        },
+        {
+          "from": 130,
+          "to": 130,
+          "text": "github-script runs JavaScript with an authenticated GitHub client."
+        },
+        {
+          "from": 131,
+          "to": 132,
+          "text": "Inline script passed to the action."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "Node's fs module for reading files."
+        },
+        {
+          "from": 134,
+          "to": 134,
+          "text": "Reads and parses the merged results."
+        },
+        {
+          "from": 136,
+          "to": 136,
+          "text": "Starts the markdown comment body with a heading."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Adds the Pass 1 issue count."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Adds the Pass 2 issue count."
+        },
+        {
+          "from": 140,
+          "to": 140,
+          "text": "Adds the local section only if there are issues."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Heading for the local issues section."
+        },
+        {
+          "from": 142,
+          "to": 143,
+          "text": "One bullet per local issue with severity, file, line and explanation."
+        },
+        {
+          "from": 147,
+          "to": 147,
+          "text": "Adds the integration section only if there are issues."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Heading for the integration issues section."
+        },
+        {
+          "from": 149,
+          "to": 150,
+          "text": "One bullet per integration issue with severity and explanation."
+        },
+        {
+          "from": 154,
+          "to": 158,
+          "text": "Step 6: PR comments are issue comments in the GitHub API, so issues.createComment with the PR number posts the merged summary of both passes."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "Label for the Pass 1 schema file."
+        },
+        {
+          "from": 164,
+          "to": 164,
+          "text": "The top-level output is a JSON object."
+        },
+        {
+          "from": 165,
+          "to": 165,
+          "text": "Opens the properties of the top-level object."
+        },
+        {
+          "from": 166,
+          "to": 167,
+          "text": "issues is an array of local findings."
+        },
+        {
+          "from": 168,
+          "to": 169,
+          "text": "Each finding in the array is an object."
+        },
+        {
+          "from": 170,
+          "to": 170,
+          "text": "Opens the properties of a single finding."
+        },
+        {
+          "from": 171,
+          "to": 171,
+          "text": "File name in the PR where the issue occurs."
+        },
+        {
+          "from": 172,
+          "to": 172,
+          "text": "Line number as an integer, so it can be linked."
+        },
+        {
+          "from": 173,
+          "to": 173,
+          "text": "Severity limited to three levels shared with the CLAUDE.md definitions."
+        },
+        {
+          "from": 174,
+          "to": 179,
+          "text": "Local categories only: logic, security, type, resource leak and dead code."
+        },
+        {
+          "from": 181,
+          "to": 181,
+          "text": "Free-text explanation of why this is an issue."
+        },
+        {
+          "from": 182,
+          "to": 182,
+          "text": "Suggested fix for the issue, optional in this schema."
+        },
+        {
+          "from": 184,
+          "to": 184,
+          "text": "Required fields for each finding; suggested_fix stays optional."
+        },
+        {
+          "from": 190,
+          "to": 190,
+          "text": "Label for the Pass 2 schema file."
+        },
+        {
+          "from": 193,
+          "to": 193,
+          "text": "The top-level output is a JSON object."
+        },
+        {
+          "from": 194,
+          "to": 194,
+          "text": "Opens the properties of the top-level object."
+        },
+        {
+          "from": 195,
+          "to": 195,
+          "text": "issues holds the list of integration findings."
+        },
+        {
+          "from": 196,
+          "to": 196,
+          "text": "Declares issues as an array."
+        },
+        {
+          "from": 197,
+          "to": 198,
+          "text": "Each finding in the array is an object."
+        },
+        {
+          "from": 199,
+          "to": 199,
+          "text": "Opens the properties of a single finding."
+        },
+        {
+          "from": 200,
+          "to": 200,
+          "text": "Severity limited to three levels shared with the CLAUDE.md definitions."
+        },
+        {
+          "from": 201,
+          "to": 206,
+          "text": "Integration categories: contract breaks, data flow, inconsistent patterns, dependency cycles and schema incompatibilities."
+        },
+        {
+          "from": 208,
+          "to": 212,
+          "text": "files_involved with minItems 2 enforces that every finding really spans at least two files."
+        },
+        {
+          "from": 214,
+          "to": 214,
+          "text": "Free-text explanation of why this is an issue."
+        },
+        {
+          "from": 215,
+          "to": 218,
+          "text": "Indices into the Pass 1 list; this couples Pass 2 to Pass 1 output."
+        },
+        {
+          "from": 221,
+          "to": 221,
+          "text": "Required fields for each integration finding."
+        }
+      ]
+    },
+    {
+      "hash": "fade5ec60f4c",
+      "first_line": "# Testing Standards",
+      "summary": "BEFORE and AFTER test-generation guidelines in CLAUDE.md: vague directives versus named fixtures, known coverage, domain edge cases with sample tests, a structure template, and explicit lists of what to generate and skip.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Vague: \"comprehensive\" for all functions invites many low-value tests."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Vague: asks for edge cases without naming which ones matter."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Vague: refers to conventions without stating what they are."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Label for the explicit AFTER version of the guidelines."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Names the exact fixture file Claude should reuse."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "createUser fixture returns a valid user object."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "createOrder fixture returns an order with standard defaults."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "createInvoice fixture returns an invoice linked to an order."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Introduces the pattern Claude should not produce."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Opens a code fence that is never closed, so the rest renders as code."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "A hand-built object bypasses fixtures and drifts from the real schema over time."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Introduces the pattern Claude should produce instead."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Uses the fixture and overrides only the field the test cares about."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Heading for the external service mock fixtures."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Names the fixture file for mocking external services."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Mock that simulates a successful payment gateway call."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Mock that simulates a declined payment."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Heading telling Claude to check coverage before generating tests."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Instructs Claude to search the existing suite before proposing anything."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Already covered: the user authentication flow."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Already covered: order creation with validation."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Already covered: invoice PDF generation, so skip it."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Heading for domain edge cases every suite must include."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "The finance domain drives which edge cases matter here."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Rule: all money calculations must be exact to the cent."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Sample test name for the decimal precision rule."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Builds an invoice from a fixture; elsewhere createInvoice is awaited, so this call is inconsistent."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "99.99 times 0.33 is about 33.00, not 33.33, so the sample's numbers do not match its assertion."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Asserts cent-level rounding instead of a long floating-point value."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Rule: orders from different timezones must reconcile correctly."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Sample test name for the timezone rule."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Order created at midnight UTC on January 15."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "The same instant expressed in New York time."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Both timestamps must be the same instant once parsed; comparing epoch milliseconds ignores how each zone wrote it."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Rule: negative amounts must be handled as refunds."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Sample test name for the refund rule."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Processes a transaction with a negative amount."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Expects the transaction to be classified as a refund."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "toDecrease is not a built-in Jest matcher; it needs a custom matcher or an explicit before and after comparison."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Rule: simultaneous operations on the same invoice must be safe."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Sample test name for the concurrency rule."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Creates the invoice to pay with a fixture."
+        },
+        {
+          "from": 75,
+          "to": 77,
+          "text": "Fires two payments for the same invoice at once with Promise.all."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Exactly one payment should succeed; the other must fail as already paid."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Heading for the required test structure."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Generated tests must match the structure of existing tests."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "describe block groups tests for one feature."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Shared variable that holds the per-test setup."
+        },
+        {
+          "from": 90,
+          "to": 91,
+          "text": "beforeEach builds a fresh environment so tests do not leak state."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Happy-path test showing the expected normal behavior."
+        },
+        {
+          "from": 96,
+          "to": 97,
+          "text": "Arrange: set up data with fixtures, not literals."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Act: call the function under test once."
+        },
+        {
+          "from": 103,
+          "to": 104,
+          "text": "Assert on both the return value and the persisted state."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "Placeholder test showing where boundary conditions belong."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "Heading for which tests to generate."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Introduces the list of test types to generate."
+        },
+        {
+          "from": 116,
+          "to": 120,
+          "text": "Generate happy paths, error cases, boundary conditions, domain edge cases and mocked integrations."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Introduces the list of test types to skip."
+        },
+        {
+          "from": 124,
+          "to": 126,
+          "text": "Skip lint, snapshot and library tests, which other tools or upstream packages already cover."
+        }
+      ]
+    },
+    {
+      "hash": "1e84e9be5326",
+      "first_line": "[ ] Does NOT duplicate existing test in tests/",
+      "summary": "A test checklist, sample files for prompt refinement, a CI skill, a manual refinement workflow and a batch workflow. Key idea: refine the prompt on a small sample first, then scale with the Message Batches API.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Checklist: a generated test must not duplicate an existing one."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Checklist: use fixtures from tests/fixtures, never hard-coded data."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Checklist: follow the Arrange-Act-Assert structure in every test."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Checklist: include a domain-specific edge case where relevant."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Checklist: give the test a clear, descriptive name."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Checklist: leave no leftover data in the database."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Label for the sample file used to refine the prompt."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Opens a TypeScript code fence for the sample files."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Existing auth tests, shown so Claude can recognize duplicates."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Existing test: login with valid credentials."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Creates a user through the fixture."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Logs in with the matching password."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Asserts that a token was returned."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Existing test: login with invalid credentials fails."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Creates a user through the fixture."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Logs in with the wrong password."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Asserts that login returns null for a wrong password."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "New class that needs tests and domain edge cases."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Refund calculation method taking an amount and a percentage."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Rounds to cents with Math.round; floating-point inputs such as 1.005 can still round unexpectedly."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Tax calculation method taking an amount and a rate."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Same rounding approach applied after tax."
+        },
+        {
+          "from": 40,
+          "to": 43,
+          "text": "Method that checks whether two orders were created at the same instant."
+        },
+        {
+          "from": 45,
+          "to": 46,
+          "text": "Converts both timestamps to UTC; toUTC is not a native Date method, so a date library is assumed."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Compares epoch milliseconds, which are already timezone-independent."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "New payment function that needs concurrency tests."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Loads the invoice by id to check its status."
+        },
+        {
+          "from": 55,
+          "to": 56,
+          "text": "Check-then-act guard that is not atomic, so two concurrent calls can both pass it."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Charges the payment gateway for the requested amount."
+        },
+        {
+          "from": 60,
+          "to": 61,
+          "text": "Marks the invoice paid only after success; the gap after the check is the race window."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Returns the gateway result to the caller."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Skills live at .claude/skills/<name>/SKILL.md; this file defines the CI test-generation skill."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "name sets the skill identifier and its /generate-tests-ci slash command."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "description tells Claude when the skill applies, so it can be invoked automatically."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "allowed-tools lets these tools run without permission prompts while the skill is active."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "context: fork runs the skill in a forked subagent context, keeping the main conversation clean."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "argument-hint is shown in autocomplete to describe the expected arguments."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Use case: invoked automatically in CI for new untested code."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Use case: invoked manually as a slash command with arguments."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Policy: run the skill before merging untested code."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Instructs Claude to read the test standards before writing anything."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Use fixtures from their standard project locations."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Search existing tests to avoid duplicates; Claude Code also has a dedicated Grep tool, not listed in allowed-tools here."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Always include domain-specific edge cases such as decimal precision."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Use the Arrange-Act-Assert structure for consistency with existing tests."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Output files must match the tests/**/*.test.ts pattern."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Introduces the requirements for generated files."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "Import fixtures from tests/fixtures/ rather than defining data inline."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "Reuse existing mocks from tests/mocks/ instead of writing new ones."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "Mirror the structure of existing tests exactly."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Include at least one domain-specific edge case."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "Missing fixtures: suggest creating them instead of hard-coding data."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Duplicate coverage: skip the test and explain why."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Asking for clarification cannot work in a headless -p run; in CI the skill should state its assumptions instead."
+        },
+        {
+          "from": 106,
+          "to": 106,
+          "text": "Label for the manual refinement workflow."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Workflow display name in the Actions UI."
+        },
+        {
+          "from": 110,
+          "to": 110,
+          "text": "Starts the trigger configuration for this workflow."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "workflow_dispatch means the workflow runs only when started manually."
+        },
+        {
+          "from": 112,
+          "to": 115,
+          "text": "Step 7: Defines a sample_size input with a default of 5, so the prompt is refined on a few representative PRs first."
+        },
+        {
+          "from": 117,
+          "to": 117,
+          "text": "Jobs map; each job gets its own fresh runner."
+        },
+        {
+          "from": 118,
+          "to": 118,
+          "text": "Job id for the refinement job."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "GitHub-hosted Ubuntu runner with no interactive terminal."
+        },
+        {
+          "from": 120,
+          "to": 120,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "Checkout uses fetch-depth 1 by default, so git log sees one commit; sampling history needs fetch-depth: 0."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "Step that selects the sample commits to test against."
+        },
+        {
+          "from": 124,
+          "to": 124,
+          "text": "Step id so later steps can read its outputs."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 127,
+          "to": 127,
+          "text": "Reads the sample size from the dispatch input."
+        },
+        {
+          "from": 128,
+          "to": 129,
+          "text": "Picks the most recent merge commits and keeps their hashes."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Step that runs test generation on each sample."
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 134,
+          "to": 134,
+          "text": "Loops over the sampled commit hashes."
+        },
+        {
+          "from": 135,
+          "to": 135,
+          "text": "Logs which commit is being processed."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Saves that commit's diff as a patch file."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Headless print mode, so the loop runs without prompts."
+        },
+        {
+          "from": 142,
+          "to": 142,
+          "text": "JSON envelope; without --json-schema, the JSON Claude writes arrives as text inside the envelope's result field."
+        },
+        {
+          "from": 143,
+          "to": 143,
+          "text": "Starts the generation prompt passed to Claude Code."
+        },
+        {
+          "from": 145,
+          "to": 145,
+          "text": "Points to CLAUDE.md, which Claude Code loads automatically."
+        },
+        {
+          "from": 147,
+          "to": 148,
+          "text": "Inlines the sample commit's diff into the prompt."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "The task: generate tests for every new function."
+        },
+        {
+          "from": 151,
+          "to": 151,
+          "text": "Asks for a specific JSON output structure."
+        },
+        {
+          "from": 153,
+          "to": 156,
+          "text": "Requested fields for measuring tests, fixture reuse and edge cases; the prompt ends and output goes to a per-commit file."
+        },
+        {
+          "from": 158,
+          "to": 159,
+          "text": "Prints each commit's results for the log."
+        },
+        {
+          "from": 160,
+          "to": 160,
+          "text": "Ends the loop, feeding it the list of commits."
+        },
+        {
+          "from": 162,
+          "to": 162,
+          "text": "Step that aggregates the sample results."
+        },
+        {
+          "from": 163,
+          "to": 163,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 165,
+          "to": 168,
+          "text": "Prints a report header and the sample size."
+        },
+        {
+          "from": 169,
+          "to": 170,
+          "text": "Counts fixture usage; these fields sit inside .result as text, so jq returns null unless you parse result or use structured_output."
+        },
+        {
+          "from": 171,
+          "to": 172,
+          "text": "Prints a heading for the edge-case section."
+        },
+        {
+          "from": 173,
+          "to": 174,
+          "text": "Counts edge cases covered, with the same envelope caveat."
+        },
+        {
+          "from": 175,
+          "to": 176,
+          "text": "Prints a heading for the refinement actions."
+        },
+        {
+          "from": 177,
+          "to": 180,
+          "text": "Human instructions: compare results with standards, update CLAUDE.md, then re-run to verify."
+        },
+        {
+          "from": 182,
+          "to": 182,
+          "text": "Step that commits the refined CLAUDE.md."
+        },
+        {
+          "from": 183,
+          "to": 183,
+          "text": "Flawed condition: workflow_dispatch events have no head_commit, and nothing here edits CLAUDE.md; refinements should go through a reviewed PR."
+        },
+        {
+          "from": 184,
+          "to": 184,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 185,
+          "to": 186,
+          "text": "Sets a bot identity for the commit."
+        },
+        {
+          "from": 187,
+          "to": 187,
+          "text": "Stages the refined CLAUDE.md file for commit."
+        },
+        {
+          "from": 188,
+          "to": 188,
+          "text": "Commits with a conventional, descriptive commit message."
+        },
+        {
+          "from": 189,
+          "to": 189,
+          "text": "Push needs a token with contents: write permission."
+        },
+        {
+          "from": 191,
+          "to": 191,
+          "text": "Label for the batch generation workflow."
+        },
+        {
+          "from": 193,
+          "to": 193,
+          "text": "Workflow display name in the Actions UI."
+        },
+        {
+          "from": 195,
+          "to": 195,
+          "text": "Starts the trigger configuration for this workflow."
+        },
+        {
+          "from": 196,
+          "to": 197,
+          "text": "Runs when a pull request is opened."
+        },
+        {
+          "from": 198,
+          "to": 198,
+          "text": "Can also be started manually from the Actions tab."
+        },
+        {
+          "from": 200,
+          "to": 200,
+          "text": "Jobs map; each job gets its own fresh runner."
+        },
+        {
+          "from": 201,
+          "to": 201,
+          "text": "Job id for batch test generation."
+        },
+        {
+          "from": 203,
+          "to": 203,
+          "text": "GitHub-hosted Ubuntu runner with no interactive terminal."
+        },
+        {
+          "from": 204,
+          "to": 204,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 205,
+          "to": 207,
+          "text": "Checkout with full history for the diff."
+        },
+        {
+          "from": 209,
+          "to": 209,
+          "text": "Step that builds the batch request."
+        },
+        {
+          "from": 210,
+          "to": 210,
+          "text": "Step id so later steps can read its outputs."
+        },
+        {
+          "from": 211,
+          "to": 211,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 213,
+          "to": 213,
+          "text": "Batch API requests do not load CLAUDE.md automatically, so the standards must be inlined."
+        },
+        {
+          "from": 216,
+          "to": 216,
+          "text": "Collects changed JavaScript and TypeScript files."
+        },
+        {
+          "from": 219,
+          "to": 219,
+          "text": "Unquoted heredoc, so the shell variables inside are expanded."
+        },
+        {
+          "from": 221,
+          "to": 221,
+          "text": "custom_id identifies this request in the results; it must be unique within the batch."
+        },
+        {
+          "from": 222,
+          "to": 222,
+          "text": "params holds an ordinary Messages API request body."
+        },
+        {
+          "from": 223,
+          "to": 223,
+          "text": "Model ID for this request, as in a normal Messages call."
+        },
+        {
+          "from": 224,
+          "to": 224,
+          "text": "Output token limit for the response."
+        },
+        {
+          "from": 225,
+          "to": 225,
+          "text": "The messages array, as in any Messages request."
+        },
+        {
+          "from": 227,
+          "to": 227,
+          "text": "A single user message carrying the whole task."
+        },
+        {
+          "from": 228,
+          "to": 228,
+          "text": "Inlines standards, files and diff; raw quotes or newlines from the diff break the JSON, so build it with jq."
+        },
+        {
+          "from": 233,
+          "to": 233,
+          "text": "Closes the heredoc that writes the JSON."
+        },
+        {
+          "from": 235,
+          "to": 235,
+          "text": "Writes a random UUID, not the real batch id, which comes from the API response below."
+        },
+        {
+          "from": 237,
+          "to": 237,
+          "text": "Step that submits the batch to the Message Batches API."
+        },
+        {
+          "from": 238,
+          "to": 238,
+          "text": "Step id for reading its outputs."
+        },
+        {
+          "from": 239,
+          "to": 239,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 241,
+          "to": 241,
+          "text": "Step 8: POST to the Message Batches endpoint, only after the prompt was refined on samples."
+        },
+        {
+          "from": 242,
+          "to": 242,
+          "text": "API key header from a repository secret."
+        },
+        {
+          "from": 243,
+          "to": 243,
+          "text": "Declares that the request body is JSON."
+        },
+        {
+          "from": 244,
+          "to": 244,
+          "text": "Version header; jq -s wraps the request into a requests array, and the batch id is read from the response."
+        },
+        {
+          "from": 246,
+          "to": 246,
+          "text": "Exposes the real batch id as a step output."
+        },
+        {
+          "from": 247,
+          "to": 247,
+          "text": "Logs the submitted batch id for traceability."
+        },
+        {
+          "from": 249,
+          "to": 249,
+          "text": "Step that polls the batch until processing ends."
+        },
+        {
+          "from": 250,
+          "to": 250,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 252,
+          "to": 252,
+          "text": "Batch id from the submit step."
+        },
+        {
+          "from": 253,
+          "to": 253,
+          "text": "Caps polling at 24 hours, the maximum processing window."
+        },
+        {
+          "from": 255,
+          "to": 255,
+          "text": "Counts polls with an arithmetic for loop; brace expansion like {1..$MAX_POLLS} cannot use a variable."
+        },
+        {
+          "from": 256,
+          "to": 257,
+          "text": "GET the batch status with the API key and the required anthropic-version header; jq pulls out processing_status."
+        },
+        {
+          "from": 259,
+          "to": 262,
+          "text": "Step 9: processing_status ended means every request finished; the loop then breaks, and results are downloaded from results_url."
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "text": "Logs progress, waits two minutes, and polls again until the batch ends or the cap is reached."
+        },
+        {
+          "from": 268,
+          "to": 268,
+          "text": "Steps the developer took before scaling to batches."
+        },
+        {
+          "from": 270,
+          "to": 270,
+          "text": "Started from real failures in recent PRs."
+        },
+        {
+          "from": 271,
+          "to": 271,
+          "text": "Identified the domain patterns that tests kept missing."
+        },
+        {
+          "from": 272,
+          "to": 272,
+          "text": "Wrote explicit rules with before and after examples in CLAUDE.md."
+        },
+        {
+          "from": 273,
+          "to": 273,
+          "text": "Built a workflow for testing prompts on samples."
+        },
+        {
+          "from": 274,
+          "to": 274,
+          "text": "Ran it on sample PRs and inspected the output."
+        },
+        {
+          "from": 275,
+          "to": 275,
+          "text": "Iterated on the prompt twice from sample results."
+        },
+        {
+          "from": 276,
+          "to": 276,
+          "text": "Scaled to batch processing only after a 90% success bar."
+        },
+        {
+          "from": 278,
+          "to": 278,
+          "text": "Heading for the measured results after refinement."
+        },
+        {
+          "from": 280,
+          "to": 283,
+          "text": "Success, fixture reuse and edge-case coverage all rose, making batch processing worthwhile."
+        }
+      ]
+    },
+    {
+      "hash": "40aae13d37f4",
+      "first_line": "name: Test Generation Batch with Recovery",
+      "summary": "Batch workflow with recovery: submit, poll until ended, find errored requests, chunk oversized inputs into a retry batch, and merge results. The structure is the lesson; several details are illustrative and would need fixes to run.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Workflow display name in the Actions UI."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Starts the trigger configuration for this workflow."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Runs nightly at 02:00 UTC on a cron schedule."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Can also be started manually from the Actions tab."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Jobs map; each job gets its own fresh runner."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Job id for preparing and submitting the batch."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "GitHub-hosted Ubuntu runner with no interactive terminal."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Exposes the batch id so later jobs can poll it."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Checks out the repository onto the fresh runner."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Step that prepares the batch requests."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Step id so later steps can read its outputs."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "A random UUID placeholder, not the real batch id."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Step that submits the batch to the Message Batches API."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Step id referenced by the job outputs."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Elided placeholder for the curl POST; incomplete as written."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Writes the real batch id to the step output."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Job id for monitoring the batch."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Waits for the submit job and reads its outputs."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "GitHub-hosted Ubuntu runner for the monitoring job."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Checks out the repository onto the fresh runner."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Step that polls the batch status."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Step id so later steps can read its outputs."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Reads the batch id from the upstream job's outputs."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Unbounded loop; add a cap, since a batch can take up to 24 hours."
+        },
+        {
+          "from": 40,
+          "to": 41,
+          "text": "GET the batch object, sending the API key and the required anthropic-version header."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Extracts processing_status (in_progress, canceling or ended) from the response."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "ended means every request in the batch has finished."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Records the final status as a step output."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Saves the batch object, not the results; per-request results must be downloaded as JSONL from results_url."
+        },
+        {
+          "from": 48,
+          "to": 49,
+          "text": "Leaves the polling loop once the batch has ended."
+        },
+        {
+          "from": 51,
+          "to": 52,
+          "text": "Waits two minutes between polls, then loops back to check again."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Step that analyzes which requests failed and why."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Step id so later steps can read its outputs."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "text": "Step 10: Selects results whose result.type is errored, keeping custom_id so each failure can be retried."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Counts the failures with jq length on the array."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Step output, but monitor-batch declares no job outputs, so downstream jobs cannot read it."
+        },
+        {
+          "from": 65,
+          "to": 66,
+          "text": "Groups failures by error type to decide how to recover."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Prints the failure categories to the job log."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Job id for recovering from failures."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Needs both earlier jobs to finish before it starts."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Reads an undeclared job output, so it is empty and this job never runs; add outputs mapping failure_count."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "GitHub-hosted Ubuntu runner for the recovery job."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Checks out the repository onto the fresh runner."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Step meant to load previous results."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 82,
+          "to": 83,
+          "text": "context_length_exceeded is not an API error type (too-long prompts return invalid_request), and /tmp files do not survive between jobs without artifacts."
+        },
+        {
+          "from": 85,
+          "to": 86,
+          "text": "Counts the context-length failures and logs how many need chunking."
+        },
+        {
+          "from": 88,
+          "to": 88,
+          "text": "Step that splits oversized inputs into smaller chunks."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Step id so later steps can read its outputs."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 96,
+          "to": 97,
+          "text": "Batch results do not echo inputs; map each custom_id to its file from your own request records."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Extracts the custom_id of the failed request."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Extracts the file path for that request."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "Logs which file is being chunked."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Half the file's line count, plus one so a one-line file still gets a valid chunk size."
+        },
+        {
+          "from": 106,
+          "to": 106,
+          "text": "Step 11: Splits the file into line-based chunk files, so each retry request is smaller."
+        },
+        {
+          "from": 109,
+          "to": 110,
+          "text": "Loops over the chunk files and reads each chunk's content."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Uses the last suffix letter as the chunk number."
+        },
+        {
+          "from": 113,
+          "to": 113,
+          "text": "Appends a request object; these span several lines, so the file is not true JSONL."
+        },
+        {
+          "from": 115,
+          "to": 115,
+          "text": "Unique custom_id per chunk so retry results map back to the original request."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "params holds an ordinary Messages API request body."
+        },
+        {
+          "from": 117,
+          "to": 117,
+          "text": "Model used for the retry request."
+        },
+        {
+          "from": 118,
+          "to": 118,
+          "text": "Smaller output limit for each chunk."
+        },
+        {
+          "from": 119,
+          "to": 120,
+          "text": "messages array with a single user message, as in any Messages request."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "Inlines chunk content; raw quotes or newlines break the JSON, so build it with jq."
+        },
+        {
+          "from": 125,
+          "to": 127,
+          "text": "Closes the heredoc, then the chunk loop and the failure loop."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "wc -l counts lines, not requests, because each object spans many lines."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Step that submits the retry batch."
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "text": "Step id for reading its outputs."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "Step 12: POST to the Message Batches endpoint again, with only the chunked failures, not all the original requests."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "API key header from a repository secret."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Declares that the request body is JSON."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Version header; jq -s gathers the objects into a requests array, and the new batch id is read from the response."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Exposes the retry batch id as a step output."
+        },
+        {
+          "from": 142,
+          "to": 142,
+          "text": "Logs the retry batch id and request count."
+        },
+        {
+          "from": 144,
+          "to": 144,
+          "text": "Step that records batch metadata for later tracking."
+        },
+        {
+          "from": 145,
+          "to": 145,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 147,
+          "to": 147,
+          "text": "Writes metadata JSON with a heredoc."
+        },
+        {
+          "from": 149,
+          "to": 149,
+          "text": "Original batch id from the submit job."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "Retry batch id from the previous step."
+        },
+        {
+          "from": 151,
+          "to": 151,
+          "text": "Original failure count, empty because the job output is undeclared."
+        },
+        {
+          "from": 152,
+          "to": 152,
+          "text": "Number of retry requests submitted, overcounted by wc -l."
+        },
+        {
+          "from": 153,
+          "to": 153,
+          "text": "ISO-8601 timestamp recording when the retry was submitted."
+        },
+        {
+          "from": 155,
+          "to": 155,
+          "text": "Closes the heredoc that writes the metadata JSON."
+        },
+        {
+          "from": 158,
+          "to": 159,
+          "text": "Copies the metadata into a folder for upload."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "Uploads the metadata folder as an artifact for monitoring."
+        },
+        {
+          "from": 162,
+          "to": 162,
+          "text": "Artifact upload action, v4 (v3 is retired)."
+        },
+        {
+          "from": 163,
+          "to": 165,
+          "text": "Artifact name and folder to upload."
+        },
+        {
+          "from": 167,
+          "to": 167,
+          "text": "Job id for merging original and retry results."
+        },
+        {
+          "from": 168,
+          "to": 168,
+          "text": "Waits for the monitoring and recovery jobs."
+        },
+        {
+          "from": 169,
+          "to": 169,
+          "text": "always() runs this job even if recovery was skipped or failed."
+        },
+        {
+          "from": 170,
+          "to": 170,
+          "text": "GitHub-hosted Ubuntu runner for the consolidation job."
+        },
+        {
+          "from": 171,
+          "to": 171,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 172,
+          "to": 172,
+          "text": "Step that merges original and retry results."
+        },
+        {
+          "from": 173,
+          "to": 173,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 183,
+          "to": 183,
+          "text": "jq -s slurps both result files into one array."
+        },
+        {
+          "from": 184,
+          "to": 184,
+          "text": "Indexes the original results by custom_id."
+        },
+        {
+          "from": 185,
+          "to": 185,
+          "text": "Iterates over each entry in the retry results."
+        },
+        {
+          "from": 186,
+          "to": 187,
+          "text": "Keeps the original if it succeeded; real results report this as result.type == \"succeeded\", not a success field."
+        },
+        {
+          "from": 188,
+          "to": 189,
+          "text": "Uses the retry if it succeeded."
+        },
+        {
+          "from": 190,
+          "to": 191,
+          "text": "Marks requests that failed both times as unrecoverable."
+        },
+        {
+          "from": 192,
+          "to": 192,
+          "text": "Closes the if-elif-else conditional in the jq program."
+        },
+        {
+          "from": 193,
+          "to": 193,
+          "text": "retry_results.json is never produced: nothing polls the retry batch, and /tmp is not shared between jobs."
+        },
+        {
+          "from": 196,
+          "to": 197,
+          "text": "Summarizes how many requests ended in each outcome."
+        },
+        {
+          "from": 199,
+          "to": 199,
+          "text": "Heading for the example recovery metrics."
+        },
+        {
+          "from": 201,
+          "to": 201,
+          "text": "Results of the original batch before any recovery."
+        },
+        {
+          "from": 202,
+          "to": 202,
+          "text": "90% of requests succeeded on the first pass."
+        },
+        {
+          "from": 203,
+          "to": 203,
+          "text": "10% of requests failed on the first pass."
+        },
+        {
+          "from": 204,
+          "to": 206,
+          "text": "Failure breakdown by cause, which drives the recovery strategy."
+        },
+        {
+          "from": 208,
+          "to": 208,
+          "text": "Results after chunking and retrying the failed requests."
+        },
+        {
+          "from": 209,
+          "to": 209,
+          "text": "Chunking fixed 11 of the 12 oversized inputs."
+        },
+        {
+          "from": 210,
+          "to": 210,
+          "text": "Retrying with backoff fixed most rate-limited requests."
+        },
+        {
+          "from": 211,
+          "to": 211,
+          "text": "Invalid inputs cannot be fixed by retrying and need manual review."
+        },
+        {
+          "from": 213,
+          "to": 213,
+          "text": "Overall success after recovery rose to 97.5%."
+        }
+      ]
+    }
+  ]
+}

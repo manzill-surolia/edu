@@ -1,0 +1,1585 @@
+{
+  "slug": "task-5-5",
+  "blocks": [
+    {
+      "hash": "bdb288045868",
+      "first_line": "{",
+      "summary": "Configuration for stratified validation and segment-specific review thresholds. Exam takeaway: measure accuracy per segment and route with segment-specific thresholds, not one global number.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Stratified random sampling draws samples within each segment instead of across the whole pool."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Fifty samples per stratum gives every segment enough data, so small segments are not drowned out by large ones."
+        },
+        {
+          "from": 5,
+          "to": 8,
+          "text": "Strata cross document type, vendor country and field; note the // comments make this invalid JSON for json.load."
+        },
+        {
+          "from": 10,
+          "to": 14,
+          "text": "Confidence buckets group extractions by stated confidence so accuracy can be measured per band for calibration."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Anything below 0.80 confidence goes to human review unless a segment override applies."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Overrides raise thresholds where measured accuracy is weaker; keys must match the stratum key format the code builds."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "A lower threshold for receipts reflects higher measured accuracy on simpler documents, reducing needless review."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Line items get a stricter threshold because errors there are common and costly."
+        }
+      ]
+    },
+    {
+      "hash": "3635196fa790",
+      "first_line": "# BEFORE: Generic extraction without confidence tracking",
+      "summary": "Before and after extraction: free text versus a forced tool call whose schema returns per-field values, confidence and metadata. Exam takeaway: structured field-level confidence enables routing, but self-reported confidence must still be calibrated.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 5,
+          "text": "BEFORE: a plain extraction call with model and max_tokens but no schema or tool, so output is free text."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "A single user message asks for invoice data without specifying fields, format or confidence."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Fragile free-text parsing with no per-field confidence to drive routing or sampling."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "AFTER: same function and input, but the output now carries per-field confidence and metadata."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "The docstring states the goal: field-level confidence enables stratified sampling and exposes weak segments."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "A higher max_tokens leaves room for the larger structured tool input."
+        },
+        {
+          "from": 23,
+          "to": 25,
+          "text": "A tool whose input_schema is the extraction format, the standard way to get schema-shaped JSON from Claude."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "The schema root is an object whose properties are the invoice fields."
+        },
+        {
+          "from": 29,
+          "to": 31,
+          "text": "Each field is an object wrapping its value with metadata rather than a bare string."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "Step 1: Value plus a 0-1 confidence; self-reported confidence stays uncalibrated until checked against labeled data."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Records where the vendor name was found, useful context when reviewing errors."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Value and confidence are required, so every vendor extraction can be routed."
+        },
+        {
+          "from": 38,
+          "to": 40,
+          "text": "The invoice date gets the same value-plus-confidence wrapper."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "format: date hints at ISO dates; this confidence lacks the 0-1 bounds used for vendor_name, an easy inconsistency to miss."
+        },
+        {
+          "from": 43,
+          "to": 44,
+          "text": "Capturing the source date format and an ambiguity flag explains low confidence on DD/MM versus MM/DD dates."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Required fields guarantee every date extraction carries a confidence score."
+        },
+        {
+          "from": 48,
+          "to": 50,
+          "text": "The total amount follows the same wrapper pattern."
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "text": "Numeric value, currency and confidence together let reviewers catch currency mistakes."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "A line-item sum enables cross-checking the total; nullable is an OpenAPI keyword, standard JSON Schema uses a null type."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Value, currency and confidence are mandatory for totals, the most financially critical field."
+        },
+        {
+          "from": 58,
+          "to": 61,
+          "text": "Line items are an array of objects, each extracted and scored individually."
+        },
+        {
+          "from": 62,
+          "to": 66,
+          "text": "Per-item values and confidence allow reviewing single uncertain rows instead of whole invoices."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "An enum explains why an item is uncertain, separating ambiguity from poor scan quality."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Each line item must carry its core values and a confidence score."
+        },
+        {
+          "from": 72,
+          "to": 74,
+          "text": "Metadata captures properties of the document itself, used later as stratification dimensions."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "An enum fixes document type values, so stratum keys stay consistent across runs."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Detected vendor country becomes a stratification dimension for segment-level accuracy."
+        },
+        {
+          "from": 77,
+          "to": 78,
+          "text": "Scan-quality and currency-consistency flags help explain systematic errors in certain segments."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Top-level required fields ensure the core invoice fields and metadata are always returned."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Forcing tool_choice to this tool guarantees a tool_use block with schema-shaped input instead of free text."
+        },
+        {
+          "from": 86,
+          "to": 88,
+          "text": "The user message repeats the instruction to score every field."
+        },
+        {
+          "from": 90,
+          "to": 94,
+          "text": "A rubric anchors what each confidence band means, making scores more consistent though still not calibrated."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "The document text is appended last, after the instructions."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "With forced tool use, the first content block is the tool_use block, whose input holds the extracted fields."
+        },
+        {
+          "from": 102,
+          "to": 105,
+          "text": "Returns the extraction plus model ID and timestamp, provenance needed to recalibrate when the model changes."
+        }
+      ]
+    },
+    {
+      "hash": "5012476ab14e",
+      "first_line": "from collections import defaultdict",
+      "summary": "A stratified validator that samples high-confidence extractions per segment and flags segments below their threshold. Exam takeaway: aggregate accuracy hides segment failures, and stratified sampling of high-confidence output reveals them.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 4,
+          "text": "Standard-library imports for grouping, random sampling, config loading and a metrics dataclass."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "A dataclass holding accuracy metrics for one stratum, a single segment of the data."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Stratum keys combine field, vendor country and document type, the dimensions accuracy is measured across."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Sample size and correct count are the raw numbers behind the accuracy figure."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Error patterns record how failures happen, not just how many, revealing systematic issues."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "accuracy is a computed property; dataclass __dict__ excludes properties, which matters later in this file."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "The validator measures accuracy per stratum rather than overall."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "The core lesson: a high aggregate accuracy can hide segments that fail badly."
+        },
+        {
+          "from": 24,
+          "to": 26,
+          "text": "Loads the sampling and routing config; json.load would reject the // comments in the example config."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Results are grouped by stratum key so each segment is evaluated separately."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Records one extraction alongside human-verified ground truth for later analysis."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "Separating recording from evaluation lets the sampling strategy change without re-running extraction."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Vendor country comes from document metadata, defaulting to UNKNOWN so records are never dropped."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Document type comes from the extraction's own metadata."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Each field is evaluated separately, since accuracy differs by field."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Builds the stratum key from field, vendor and document type."
+        },
+        {
+          "from": 42,
+          "to": 45,
+          "text": "Step 3: Compares the extracted value with ground truth using field-specific rules."
+        },
+        {
+          "from": 48,
+          "to": 52,
+          "text": "Stores correctness alongside the model's stated confidence, the pairing needed to test calibration."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Sampling happens per stratum, so small segments get measured instead of averaged away."
+        },
+        {
+          "from": 57,
+          "to": 58,
+          "text": "Sampling high-confidence results tests whether those scores can be trusted to skip review."
+        },
+        {
+          "from": 60,
+          "to": 61,
+          "text": "Reads the per-stratum sample size from config and prepares the results map."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Iterates over every stratum independently, one segment at a time."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Keeps only extractions rated 0.80 or higher, the ones that would be auto-processed."
+        },
+        {
+          "from": 67,
+          "to": 70,
+          "text": "Strata without high-confidence samples are reported explicitly rather than silently skipped."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Moves on to the next stratum after recording the gap."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Step 2: Random sampling within each stratum (field, vendor, document type) avoids selection bias, capped at the available count."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Counts sampled extractions that were actually correct."
+        },
+        {
+          "from": 78,
+          "to": 85,
+          "text": "Builds metrics per stratum; accuracy is a property missing from __dict__, so it is added explicitly."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Returns the per-stratum sampling results, including strata lacking samples."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Finds segments whose sampled accuracy falls short of their threshold."
+        },
+        {
+          "from": 91,
+          "to": 92,
+          "text": "Such segments need more human review or model improvement."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Runs the stratified sampling first to get fresh per-stratum metrics."
+        },
+        {
+          "from": 96,
+          "to": 97,
+          "text": "Collects problematic strata in a dictionary keyed by stratum."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "Only strata with measured accuracy are checked; insufficient-sample strata are skipped."
+        },
+        {
+          "from": 99,
+          "to": 101,
+          "text": "Looks up a segment override, else the default; these keys include doc type, unlike the config's override keys."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Flags the stratum when measured accuracy is below its required threshold."
+        },
+        {
+          "from": 105,
+          "to": 109,
+          "text": "Records accuracy, threshold, the gap and a routing recommendation for each problematic segment."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "Returns the problematic segments for the router to act on."
+        },
+        {
+          "from": 114,
+          "to": 115,
+          "text": "Field-specific comparison, since dates, amounts and names need different equality rules."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Dates are compared as dates, regardless of how they were formatted."
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "text": "Parses both values and compares calendar dates, so format differences are not counted as errors."
+        },
+        {
+          "from": 121,
+          "to": 122,
+          "text": "Unparseable dates count as incorrect; the bare except also hides unexpected bugs."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "Amounts get a numeric comparison with tolerance."
+        },
+        {
+          "from": 125,
+          "to": 126,
+          "text": "Allows under 1% relative difference to absorb rounding."
+        },
+        {
+          "from": 127,
+          "to": 128,
+          "text": "Conversion failures, including a zero ground truth, count as incorrect."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "Every other field falls through to text comparison."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Case-insensitive, whitespace-trimmed exact match for vendor names."
+        },
+        {
+          "from": 133,
+          "to": 134,
+          "text": "Summarizes how sampled extractions failed, such as OCR or format errors."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "Counts failure types across the sample."
+        },
+        {
+          "from": 137,
+          "to": 139,
+          "text": "Only incorrect results are tallied, grouped by their recorded pattern."
+        },
+        {
+          "from": 140,
+          "to": 140,
+          "text": "Returns a plain dictionary of error counts per pattern."
+        }
+      ]
+    },
+    {
+      "hash": "4675b3e7528c",
+      "first_line": "paths: [\"src/extraction_pipeline/**/*\", \"scripts/process_invoices.py\"]",
+      "summary": "A path-scoped Claude Code rule documenting segment thresholds, routing logic and reviewer instructions. Exam takeaway: thresholds vary by field, vendor and document type, and reviewers need guidance on what to check.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "paths frontmatter scopes this rule so Claude Code loads it only when working on matching files; paths is the only frontmatter field Claude Code reads from a rule."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Per-field thresholds reflect field difficulty and error cost; they differ from the JSON config's single 0.80 default."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Japanese invoices need higher confidence because their date formats differ from common assumptions."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Specific overrides for Japanese dates and often handwritten line items."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "US documents use the default thresholds, the baseline segment."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "EU documents get slightly lower thresholds because formatting is more standardized."
+        },
+        {
+          "from": 27,
+          "to": 30,
+          "text": "Document-type adjustments: simpler receipts need less confidence, while POs and statements need more."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Opens a Python example inside the rule file showing how routing applies these thresholds."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "Reads the field confidence and detected vendor country from the structured extraction."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Builds the override key; it must match the config key format, which here differs (invoice_date versus date)."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "Uses the segment override when present, otherwise the default threshold."
+        },
+        {
+          "from": 45,
+          "to": 48,
+          "text": "Below-threshold extractions go to human review; the rest are processed automatically."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Section heading for instructions aimed at human reviewers."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Reviewer guidance applies only to items the router flagged."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Check the extracted date against the document, focusing on format mismatches."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Japanese dates need year, month and day positions confirmed explicitly."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Documents with several dates are escalated instead of guessed."
+        }
+      ]
+    },
+    {
+      "hash": "a1bcf64973cb",
+      "first_line": "class HumanReviewRouter:",
+      "summary": "A router that sends extractions from underperforming segments, or with low confidence, to human review with context for reviewers. Exam takeaway: route on measured segment accuracy, and tell reviewers why an item was flagged.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "A router that decides auto-processing versus human review per extraction."
+        },
+        {
+          "from": 3,
+          "to": 5,
+          "text": "Routes using measured segment accuracy, because high model confidence does not guarantee accuracy in every segment."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Takes the stratified validator as a dependency, reusing its measurements."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Problematic segments are computed once up front from prior sampling."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Returns a routing decision for one extraction."
+        },
+        {
+          "from": 15,
+          "to": 16,
+          "text": "Different segments need different thresholds, based on measured rather than assumed accuracy."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Builds the invoice_date stratum key; only the date field is routed in this example."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Segments known to underperform are routed to review regardless of the item's confidence."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Returns a decision directing the extraction to a human reviewer."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "The reason quotes measured accuracy against the threshold, so reviewers know why it was flagged."
+        },
+        {
+          "from": 25,
+          "to": 26,
+          "text": "Larger accuracy gaps get higher review priority; the segment key travels with the result."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Default threshold from the validator's config."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Healthy segments still route individual low-confidence extractions to review."
+        },
+        {
+          "from": 32,
+          "to": 36,
+          "text": "Low priority, because the segment itself is reliable and only this item is uncertain."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Everything else is auto-processed, with its confidence recorded for later auditing."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Turns a routing decision into a task for a human reviewer."
+        },
+        {
+          "from": 43,
+          "to": 44,
+          "text": "Telling reviewers why an item was flagged helps them focus and calibrate their own checks."
+        },
+        {
+          "from": 46,
+          "to": 47,
+          "text": "Auto-processed items need no review task."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Recovers the segment key that route_extraction put in the result."
+        },
+        {
+          "from": 51,
+          "to": 54,
+          "text": "The task carries a unique ID, priority and reason; uuid must be imported for this to run."
+        },
+        {
+          "from": 55,
+          "to": 56,
+          "text": "Free-text instructions tell the reviewer what to verify."
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "text": "Includes the segment's measured accuracy, using the segment key passed in the routing result."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Lists common error patterns for this segment so reviewers know what to look for."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Limits the review to the specific fields that need checking."
+        }
+      ]
+    },
+    {
+      "hash": "61e029745ad2",
+      "first_line": "import numpy as np",
+      "summary": "A calibrator that compares stated confidence with actual accuracy per document type and plots a calibration curve. Exam takeaway: model confidence is only useful for routing once validated against labeled data.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 3,
+          "text": "numpy for arrays and matplotlib for plotting; roc_curve and auc are imported but never used."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A calibrator that compares stated confidence with measured accuracy."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "Calibration means confidence matches real accuracy; a 0.95 score on handwritten documents may be only 62% right."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Calibrates per document subtype, since miscalibration differs by segment; the input is really a list of records."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Builds a confidence-to-accuracy map per subtype so thresholds hit real accuracy targets."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Results will be keyed by document type."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Each document subtype is calibrated separately."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Selects the records of the current subtype."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Skips subtypes with fewer than ten records, too few for reliable accuracy estimates."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Sorting by confidence is unnecessary for the cumulative filters below, but harmless."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Evaluates a series of candidate thresholds from 0.5 to 0.95."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Takes every record at or above the threshold, which is what would be auto-processed."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Skips thresholds with no records above them."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Actual accuracy is the share of correct records above the threshold, the precision of auto-processing."
+        },
+        {
+          "from": 37,
+          "to": 40,
+          "text": "Stores sample size, measured accuracy and a recommended action for each threshold."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Saves the threshold map for this document type."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Returns calibration results for all subtypes."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Maps measured accuracy to a routing action."
+        },
+        {
+          "from": 49,
+          "to": 50,
+          "text": "Ties routing decisions to observed accuracy, not to the model's stated confidence."
+        },
+        {
+          "from": 52,
+          "to": 53,
+          "text": "At 95% or higher measured accuracy, auto-processing is safe."
+        },
+        {
+          "from": 54,
+          "to": 55,
+          "text": "Between 80% and 95%, auto-process but audit a sample to catch drift."
+        },
+        {
+          "from": 56,
+          "to": 57,
+          "text": "Between 60% and 80%, humans must review."
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "text": "Below 60%, the whole segment is escalated for model or process changes."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Draws a calibration curve of confidence against actual accuracy."
+        },
+        {
+          "from": 63,
+          "to": 64,
+          "text": "The plot shows where the model is overconfident or underconfident."
+        },
+        {
+          "from": 66,
+          "to": 67,
+          "text": "Converts confidences and correctness flags into arrays for binning."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Bins confidence from 0.5 to 1.0 in steps of 0.05."
+        },
+        {
+          "from": 71,
+          "to": 72,
+          "text": "Lists for per-bin accuracy and bin centers."
+        },
+        {
+          "from": 74,
+          "to": 75,
+          "text": "Selects correctness flags whose confidence falls inside each bin."
+        },
+        {
+          "from": 76,
+          "to": 78,
+          "text": "Each non-empty bin contributes its mean accuracy at the bin center."
+        },
+        {
+          "from": 81,
+          "to": 82,
+          "text": "The dashed diagonal shows perfect calibration, where confidence equals accuracy."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Plots actual accuracy per bin; points below the diagonal reveal overconfidence."
+        },
+        {
+          "from": 84,
+          "to": 86,
+          "text": "Axis labels and title frame the question: are high scores actually accurate?"
+        },
+        {
+          "from": 87,
+          "to": 90,
+          "text": "Adds legend and grid, saves the chart to a file and closes the figure."
+        },
+        {
+          "from": 93,
+          "to": 94,
+          "text": "Returns the bins where the model is overconfident."
+        },
+        {
+          "from": 95,
+          "to": 96,
+          "text": "Flags bins whose accuracy is below the bin's lower edge; index i misaligns with bins if any bin was empty."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Example usage runs only when the file is executed directly."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "Creates the calibrator, which holds no state of its own."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Validation records each carry doc type, confidence and correctness from human-labeled samples."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Computes the per-document-type calibration tables from the labeled records."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Shows accuracy for handwritten documents at 0.95+ confidence, exposing overconfidence."
+        },
+        {
+          "from": 115,
+          "to": 115,
+          "text": "Saves the calibration chart for review."
+        }
+      ]
+    },
+    {
+      "hash": "526f9321817f",
+      "first_line": "from sklearn.metrics import precision_recall_curve",
+      "summary": "An optimizer that picks, per field, the threshold with the lowest review rate that still meets a precision target on labeled data. Exam takeaway: thresholds are chosen empirically per field to balance accuracy against review load.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "precision_recall_curve is imported but unused, while np is used below but never imported."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Finds a separate confidence threshold for each extracted field."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Confidence means different things per field, so one global threshold over-reviews some fields and under-reviews others."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "The precision target, 95% by default, that auto-processed results must meet."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Review capacity is loaded but never used in this optimizer."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Takes labeled validation records and returns per-field thresholds."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "Uses ground-truth labels, so thresholds come from measured accuracy rather than guesses."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The goal: auto-process as much as possible while still meeting the accuracy target."
+        },
+        {
+          "from": 22,
+          "to": 27,
+          "text": "Groups the validation records by field name."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Results will map each field to its chosen threshold."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Each field is optimized independently against the same precision target."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Arrays of confidence scores and correctness labels allow vectorized filtering."
+        },
+        {
+          "from": 38,
+          "to": 39,
+          "text": "Tries candidate thresholds from 0.50 to 0.95 in 0.05 steps."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Correctness of the extractions that would be auto-processed at this threshold."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "If nothing clears the threshold, precision is zero and everything goes to review."
+        },
+        {
+          "from": 45,
+          "to": 47,
+          "text": "Precision is accuracy among auto-processed items; review rate is the share falling below the threshold."
+        },
+        {
+          "from": 49,
+          "to": 53,
+          "text": "Records the precision, automation and review trade-off for each threshold, flagging whether the target is met."
+        },
+        {
+          "from": 57,
+          "to": 59,
+          "text": "Keeps only thresholds whose precision meets the target."
+        },
+        {
+          "from": 62,
+          "to": 65,
+          "text": "Step 4: Among valid thresholds, picks the one with the lowest review rate, maximizing automation."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Fallback for when no threshold reaches the target precision."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "The highest threshold may still miss the target; such a field arguably needs full human review instead."
+        },
+        {
+          "from": 71,
+          "to": 75,
+          "text": "Stores the threshold with its expected precision, review rate and sample size as evidence."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Returns per-field thresholds for the routing config."
+        }
+      ]
+    },
+    {
+      "hash": "1a80c4a26a6a",
+      "first_line": "{",
+      "summary": "Generated per-field thresholds, a rule file that applies them, and a practice question on stratum-specific calibration. Exam takeaway: calibrate thresholds per field and segment from data, and revisit them as the data drifts.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Per-field thresholds generated by the optimizer, starting with party A's name."
+        },
+        {
+          "from": 4,
+          "to": 7,
+          "text": "Names are extracted reliably, so a low 0.75 threshold still yields 99% precision with little review."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Party B is similar, with a slightly higher threshold and review rate."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Contract values need a high 0.92 threshold because numeric extraction is less reliable."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The threshold is whatever confidence level empirically yields 95% precision; it need not equal 0.95."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Meeting the target means reviewing 35% of values, a deliberate accuracy-for-effort trade-off."
+        },
+        {
+          "from": 20,
+          "to": 23,
+          "text": "Effective dates sit in between, with a moderate threshold and review rate."
+        },
+        {
+          "from": 25,
+          "to": 28,
+          "text": "Termination date precision is 0.94, below a 95% target, so this field does not actually meet it."
+        },
+        {
+          "from": 31,
+          "to": 35,
+          "text": "Records the evidence behind the thresholds, including sample size and date, so staleness can be checked."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "A rule file in .claude/rules that documents this routing for Claude Code sessions."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "paths frontmatter means Claude Code loads this rule only when working on matching files; it is the only frontmatter field Claude Code reads from a rule."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Table header summarizing threshold, rationale and automation rate per field."
+        },
+        {
+          "from": 51,
+          "to": 55,
+          "text": "Each row restates a generated threshold; auto rate is one minus the review rate from the JSON."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Opens a Python example of how the extraction loop applies thresholds."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Loads calibrated thresholds from the generated config rather than hardcoding them."
+        },
+        {
+          "from": 63,
+          "to": 65,
+          "text": "For each field, compares its confidence with that field's own threshold."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Confidence at or above the field threshold means the extraction can be auto-processed."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Auto-processed values go straight to downstream systems."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Otherwise the field takes the human review path."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Only the uncertain field is queued for review, not the whole contract."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Heading for when thresholds should be recalibrated."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Periodic recalibration catches drift as new data accumulates."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Recalibrate when observed error rates diverge from expected precision."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "New document formats invalidate old calibration, so thresholds must be re-measured."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Heading for instructions given to human reviewers."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Introduces the field-specific checks that reviewers should perform."
+        },
+        {
+          "from": 84,
+          "to": 84,
+          "text": "Contract values: reconcile with line items, verify currency and watch for abbreviations."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Dates: confirm the format and check for swapped day and month."
+        },
+        {
+          "from": 86,
+          "to": 86,
+          "text": "Party names: verify full legal entity names and watch for subsidiaries."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "The scenario: one field has very different accuracy on two document types under a shared threshold."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "A stratum-specific threshold measured on labeled amendments; whether it ends up below or above 0.92 must come from that data."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "A global cut auto-processes more errors on standard templates, trading accuracy for review load."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Reviewing every amendment is safe but wastes capacity on amendments the model gets right."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "Agreement between two passes is not accuracy: a misread amount is often misread the same way twice."
+        }
+      ]
+    },
+    {
+      "hash": "bfcfab501591",
+      "first_line": "### **Complete Routing Logic with Segment Calibration**",
+      "summary": "A segment-aware router with field-plus-document-type overrides, gap-based priority and tailored review instructions. Exam takeaway: combine calibrated segment thresholds with prioritized, context-rich human review.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "A markdown file header and code fence captured with the code; they are page formatting, not Python."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "Imports for loading threshold config and defining routing outcomes."
+        },
+        {
+          "from": 8,
+          "to": 13,
+          "text": "An enum of routing outcomes, from auto-processing through prioritized review to specialist escalation."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "A router that picks thresholds per segment, not per field alone."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Each field and document type combination gets its own calibrated threshold."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "Confidence is calibrated differently by content type, so one global threshold fails."
+        },
+        {
+          "from": 24,
+          "to": 26,
+          "text": "Loads per-field thresholds from the generated config file."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Segment overrides refine field thresholds for specific document types."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Contract values use 0.88 on amendments and 0.92 on standard templates, per measured accuracy."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Handwritten party names get their own threshold; party_name must match real field names like party_a_name to apply."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Routes one field extraction using its document metadata."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "Segment-aware lookup enables precision and recall trade-offs per stratum."
+        },
+        {
+          "from": 40,
+          "to": 42,
+          "text": "Reads field name, document type and confidence for this extraction."
+        },
+        {
+          "from": 45,
+          "to": 46,
+          "text": "Step 5: Builds the field-plus-document-type segment key and checks for an override."
+        },
+        {
+          "from": 47,
+          "to": 49,
+          "text": "Uses the override threshold along with its documented reason."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Otherwise falls back to the field-level threshold."
+        },
+        {
+          "from": 52,
+          "to": 53,
+          "text": "Field-only threshold from config; an unknown field name would raise KeyError here."
+        },
+        {
+          "from": 56,
+          "to": 57,
+          "text": "Step 6: At or above threshold, the extraction is processed automatically."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Step 7: Below the threshold the field goes to human review; the gap below it measures how uncertain it is and sets the priority."
+        },
+        {
+          "from": 61,
+          "to": 64,
+          "text": "Small gaps get low-priority review, moderate gaps medium priority."
+        },
+        {
+          "from": 65,
+          "to": 68,
+          "text": "Larger gaps get high priority, and very large gaps escalate to a specialist."
+        },
+        {
+          "from": 70,
+          "to": 71,
+          "text": "Builds a review task for a flagged extraction."
+        },
+        {
+          "from": 73,
+          "to": 74,
+          "text": "Reviewers get context on why the field was flagged and what to check."
+        },
+        {
+          "from": 76,
+          "to": 78,
+          "text": "Recomputes field, document type and segment key for this task."
+        },
+        {
+          "from": 80,
+          "to": 82,
+          "text": "Uses the segment override if any, otherwise the field threshold with a generic reason."
+        },
+        {
+          "from": 85,
+          "to": 88,
+          "text": "Task identity and segment; uuid4 returns a UUID object, so convert it to a string for JSON, and import uuid."
+        },
+        {
+          "from": 89,
+          "to": 92,
+          "text": "Includes the extracted value, model confidence, required threshold and reasoning, giving reviewers full context."
+        },
+        {
+          "from": 93,
+          "to": 94,
+          "text": "Adds tailored instructions and a priority derived from the routing decision."
+        },
+        {
+          "from": 97,
+          "to": 99,
+          "text": "Review guidance is selected per field and document type combination."
+        },
+        {
+          "from": 100,
+          "to": 102,
+          "text": "Amendment values: start by checking line items and their sum."
+        },
+        {
+          "from": 103,
+          "to": 105,
+          "text": "Watch for mixed currencies and modifying language, and compare with the original contract."
+        },
+        {
+          "from": 107,
+          "to": 109,
+          "text": "Standard contracts: check the total appears consistently across the document."
+        },
+        {
+          "from": 110,
+          "to": 111,
+          "text": "Verify the currency and look for OCR misreads like the letter O for zero."
+        },
+        {
+          "from": 113,
+          "to": 115,
+          "text": "Handwritten party names: match against letterhead and check legal entity suffixes."
+        },
+        {
+          "from": 116,
+          "to": 118,
+          "text": "Watch for abbreviations, and escalate ambiguous names to a specialist."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Falls back to generic instructions when no tailored guidance exists."
+        }
+      ]
+    },
+    {
+      "hash": "86cffde7992e",
+      "first_line": "import heapq",
+      "summary": "A capacity-aware router that ranks review tasks by risk within a fixed daily capacity. Exam takeaway: when review capacity is limited, prioritize by risk; the inverted comparison makes Python's min-heap pop the riskiest task first.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 3,
+          "text": "heapq provides a priority queue; dataclass and List define the review tasks."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "A review task that can be ordered by risk."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Identifies the document and field to review."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Confidence and computed risk score; risk is meant to drive review priority."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The extracted value the reviewer will verify."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Defines ordering so heapq can compare tasks."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Higher risk compares as smaller, so heappop returns the riskiest task first."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Routes extractions within a fixed human review capacity."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "Limited capacity forces prioritizing the riskiest extractions."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Review capacity is the binding constraint, so selection must be deliberate."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "Stores the daily capacity, the number of reviews humans can complete."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "The review queue is a heap of tasks."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Enqueues an extraction with its threshold and the field's baseline accuracy."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Risk estimates how likely the extraction is wrong, since low-confidence items are not equally risky."
+        },
+        {
+          "from": 36,
+          "to": 37,
+          "text": "Reads confidence and field name from the extraction."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Above threshold, the item is considered low risk."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Risk zero, yet the item is still enqueued below; it sorts last, but it still inflates the queue and the backlog figures."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Otherwise risk is computed from the shortfall."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "The gap below threshold measures uncertainty."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Risk scales with the gap and the field's historical error rate."
+        },
+        {
+          "from": 50,
+          "to": 55,
+          "text": "Builds the task with document, field, confidence, risk and value."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Pushes the task onto the heap; above-threshold items should arguably skip the queue entirely."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Selects the day's review batch, limited by human capacity."
+        },
+        {
+          "from": 62,
+          "to": 63,
+          "text": "Step 8: Pops the highest-risk tasks first, thanks to the inverted __lt__, so limited review capacity goes to the likeliest errors."
+        },
+        {
+          "from": 65,
+          "to": 68,
+          "text": "Pops up to daily-capacity tasks from the heap into the batch."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Returns the batch for human review."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Reports whether review capacity can keep up."
+        },
+        {
+          "from": 74,
+          "to": 75,
+          "text": "Gives transparency about the capacity and accuracy trade-off."
+        },
+        {
+          "from": 77,
+          "to": 78,
+          "text": "Queue size and how many items can be reviewed today."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Estimates days to clear the backlog at current capacity."
+        },
+        {
+          "from": 83,
+          "to": 86,
+          "text": "Reports pending count, capacity and coverage rate."
+        },
+        {
+          "from": 87,
+          "to": 88,
+          "text": "Recommends more capacity when the backlog exceeds five days."
+        }
+      ]
+    }
+  ]
+}

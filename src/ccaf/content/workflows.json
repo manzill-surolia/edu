@@ -1,0 +1,1333 @@
+{
+  "_format": "One explainer per page, as in the CCAF-2 course guide. Each: title (short headline), pages (slugs it appears on; pipeline has none and shows on the index page), problem (the concrete situation and what goes wrong), solution (shown as \"How it's solved\"), lanes [{label, steps: [short step text], loop}]. Steps are numbered 1..N across lanes in reading order at build time; keep to 1-4 lanes of up to 6 steps, steps <= 42 characters, labels <= 24 characters with no colon, and label every lane when there are several. loop: true draws a return arrow from a lane's last step to its first. A note in content/annotations whose text starts \"Step n: \" (or \"Steps n-m: \") marks where step n happens in the code; the flow's step n links to the first such note on the page.",
+  "workflows": {
+    "pipeline": {
+      "title": "From two spreadsheets to this site and the PDFs",
+      "pages": [],
+      "problem": "All of the CCAF study text lives in two Excel workbooks, CCAF Cases.xlsx and CCAF Tasks.xlsx. Each sheet is a markdown-like document pasted one line per row, with no newline in any cell, so headings, prose, code and tables are implied only by which cells are filled. Copying that into web pages and PDFs by hand would drift from the source, and hand-written explanations would quietly go stale whenever a code cell changed.",
+      "solution": "One shared parser, ccaf_parse.py, classifies each row as blank, single or table by how many cells are filled, ends a section at two blank rows and splits it into heading, prose, code and table blocks; mine_meta reads each sheet's serial and title. build_site.py matches the explanations in content/ to code blocks by a sha1 hash of their lines, so an edited block shows as stale, and writes JSON and HTML pages. xlsx_to_pdf.py draws the same blocks and turns every fragment back into text to check it.",
+      "lanes": [
+        {
+          "label": "Parse",
+          "steps": [
+            "read each sheet, one line per row",
+            "classify rows as blank, single or table",
+            "two blank rows end a section",
+            "split into heading, prose, code, table",
+            "mine_meta reads serial and title"
+          ]
+        },
+        {
+          "label": "Site",
+          "steps": [
+            "match notes to code by block hash",
+            "write site/data JSON and HTML pages",
+            "CI rebuilds and deploys on push to main"
+          ]
+        },
+        {
+          "label": "PDFs",
+          "steps": [
+            "draw the same blocks with reportlab",
+            "turn fragments back into text and compare"
+          ]
+        }
+      ]
+    },
+    "support-agent-architecture": {
+      "title": "Support agent: enforced verification, clear tool choice, exact case facts",
+      "pages": [
+        "scenario-1"
+      ],
+      "problem": "The support agent resolves 65% of cases on first contact, short of the 80% target. 12% of refund requests skip get_customer: the agent calls process_refund with a customer name taken from an email, and the refund lands on the wrong account. 45% of \"check my order\" requests go to the expensive lookup_customer_order_history, because both order tools have one-line, near-identical descriptions. In multi-issue cases the final reply loses exact facts such as the $47.50 overcharge.",
+      "solution": "A PreToolUse hook blocks lookup_order and process_refund until get_customer has returned a verified customer ID, and the blocked call goes back to Claude as an is_error tool_result, so it verifies first; a prompt rule alone can't guarantee that. Each order tool's description states its scope, inputs, output and a \"do not use if\" redirect. Exact values from every tool_result go into a CaseFacts block at the top of the system prompt each turn, and the reply is built from it.",
+      "lanes": [
+        {
+          "label": "Verification",
+          "steps": [
+            "Claude calls process_refund unverified",
+            "PreToolUse hook finds no verified ID",
+            "call returns as an is_error result",
+            "Claude calls get_customer",
+            "PostToolUse hook records the ID",
+            "process_refund now passes the hook"
+          ]
+        },
+        {
+          "label": "Tool choice",
+          "steps": [
+            "describe scope, inputs and output",
+            "add a do-not-use-if redirect",
+            "one order ID picks lookup_order"
+          ]
+        },
+        {
+          "label": "Case facts",
+          "steps": [
+            "copy exact values into CaseFacts",
+            "put the facts block atop the prompt",
+            "build the reply from stored facts"
+          ]
+        }
+      ]
+    },
+    "claude-code-team-workflow": {
+      "title": "Claude Code for a team: shared config, forked skills, plan mode, CI output",
+      "pages": [
+        "scenario-2"
+      ],
+      "problem": "An 8-person team gets inconsistent code because the lead wrote the standards in ~/.claude/CLAUDE.md, which loads only on the lead's machine; a /review command kept in ~/.claude/commands/ reaches nobody else either. A codebase-analysis skill floods the main chat with discovery logs. Migrating one file of a 47-file Express-to-Fastify move by direct execution leaves error handling inconsistent, and CI review arrives as one prose comment that no script can place on specific lines.",
+      "solution": "Share everything through the repo: standards in .claude/CLAUDE.md, path-scoped rules in .claude/rules/ with paths frontmatter, and /review in .claude/commands/. Give the analysis skill context: fork, so it runs in a subagent and returns only a summary. Explore and design the migration in plan mode before any edit, then apply it with acceptEdits, steering with input/output examples and actual-versus-expected failures. In CI, claude -p with --output-format json and --json-schema returns validated findings in structured_output for inline comments.",
+      "lanes": [
+        {
+          "label": "Shared config",
+          "steps": [
+            "move standards to .claude/CLAUDE.md",
+            "scope rules with paths frontmatter",
+            "put /review in .claude/commands/",
+            "teammates pull and check /memory"
+          ]
+        },
+        {
+          "label": "Forked skill",
+          "steps": [
+            "set context: fork in SKILL.md",
+            "subagent explores with Glob and Grep",
+            "only the JSON summary returns"
+          ]
+        },
+        {
+          "label": "Plan, build, iterate",
+          "steps": [
+            "plan mode explores read-only",
+            "developer approves the plan",
+            "acceptEdits applies phase 1",
+            "steer with input/output examples",
+            "post actual vs expected output"
+          ]
+        },
+        {
+          "label": "CI review",
+          "steps": [
+            "run claude -p with --json-schema",
+            "script reads structured_output",
+            "post inline PR comments"
+          ]
+        }
+      ]
+    },
+    "research-coordinator-pipeline": {
+      "title": "Multi-agent research: broad decomposition, cited findings, honest gaps",
+      "pages": [
+        "scenario-3"
+      ],
+      "problem": "Researching \"emerging blockchain applications in healthcare\", the coordinator split the topic into three narrow subtopics, so reports miss clinical decision support, drug development and regulatory compliance. Synthesis paraphrases findings and drops source URLs and dates. A regulatory-database timeout comes back as an empty success, so the gap reads like \"no regulations exist\". In a 3-hour session, verbose subagent output fills 85% of the coordinator's context and it starts repeating searches.",
+      "solution": "The coordinator maps every domain first and emits one Agent tool call per domain in a single response, so subagents run in parallel; each prompt carries the scope and output schema, because subagents start with fresh context. Subagents return claim-source mappings, keep full findings in external files and send back a compact summary, or a structured error with the attempted query, partial results and is_retryable. The coordinator chooses the recovery, and synthesis merges by claim and annotates each gap.",
+      "lanes": [
+        {
+          "label": "Coordinator plans",
+          "steps": [
+            "map every domain of the topic",
+            "emit all Agent calls in one response",
+            "give each prompt its scope and schema"
+          ]
+        },
+        {
+          "label": "Each subagent",
+          "steps": [
+            "return claim-source mappings",
+            "save full findings to an external file",
+            "return a compact summary",
+            "on timeout, return a structured error"
+          ]
+        },
+        {
+          "label": "Coordinator decides",
+          "steps": [
+            "read summary and domains_uncovered",
+            "choose retry, partial results or escalate",
+            "pass findings and errors to synthesis"
+          ]
+        },
+        {
+          "label": "Synthesis",
+          "steps": [
+            "merge by claim, keep every source",
+            "annotate gaps such as the timeout"
+          ]
+        }
+      ]
+    },
+    "dev-explorer-agent": {
+      "title": "Codebase exploration agent: clear tools, path rules, stop_reason loop",
+      "pages": [
+        "scenario-4"
+      ],
+      "problem": "Engineers use an Agent SDK agent to explore unfamiliar codebases. Asked where the UserService class is used, it calls grep_files instead of find_references, because the three search tools have one-line descriptions. A monolithic CLAUDE.md leaves Claude Code guessing which test conventions apply, so frontend tests get API-style patterns. And the explorer loop ends on the word \"summary\", on a reply with no tool calls or at a 10-iteration cap, so it keeps calling Grep or returns half-finished findings.",
+      "solution": "Give each tool a structured description (PURPOSE, INPUT, OUTPUT, EXAMPLES, BOUNDARIES and \"DO NOT use for\" naming the right sibling tool), so usage questions route to find_references. Move test conventions into .claude/rules/ files whose paths globs load each one only for matching files. Drive the loop by stop_reason alone: on \"tool_use\" run every requested tool and send the tool_result blocks back; on \"end_turn\" return the answer.",
+      "lanes": [
+        {
+          "label": "Tool choice",
+          "steps": [
+            "ask where UserService is used",
+            "Claude compares the three descriptions",
+            "calls find_references, not grep_files"
+          ]
+        },
+        {
+          "label": "Test rules",
+          "steps": [
+            "rule files declare paths globs",
+            "work on Button.test.tsx",
+            "only testing-frontend.md loads"
+          ]
+        },
+        {
+          "label": "Agent loop",
+          "steps": [
+            "send question, tools and history",
+            "stop_reason is tool_use",
+            "run every requested tool",
+            "append tool_result blocks"
+          ],
+          "loop": true
+        },
+        {
+          "label": "Finish",
+          "steps": [
+            "stop_reason is end_turn",
+            "return the compiled findings"
+          ]
+        }
+      ]
+    },
+    "ci-review-batch-pipeline": {
+      "title": "Claude Code in CI: precise criteria, two-pass review, batched test generation",
+      "pages": [
+        "scenario-5"
+      ],
+      "problem": "A GitHub Actions job runs Claude Code on every pull request. Told only to look for bugs and anything that could break, it flags 8-12 non-issues per PR, such as missing error handling that the team's Express middleware already covers, so developers ignore it. On a 14-file PR a single pass gives superficial, contradictory comments. Test generation for 200 PRs needs a better prompt first, and 20 batch requests fail with \"prompt is too long\".",
+      "solution": "Put explicit criteria in .claude/CLAUDE.md: what to flag (security and correctness bugs) and what to skip (style, team patterns), with code examples, and pass --json-schema so findings come back as structured_output. Review large PRs in two passes: local issues per file, then cross-file data flow and API contracts. Refine the test prompt on 5 sample PRs before batching all 200 through the Message Batches API, then resubmit only the errored requests, found by custom_id, with large files chunked.",
+      "lanes": [
+        {
+          "label": "Review criteria",
+          "steps": [
+            "CI runs claude -p on the PR diff",
+            "CLAUDE.md says what to flag and skip",
+            "--json-schema shapes every finding"
+          ]
+        },
+        {
+          "label": "Large PRs",
+          "steps": [
+            "Pass 1 checks each file for local bugs",
+            "Pass 2 checks cross-file contracts",
+            "post both passes as one PR comment"
+          ]
+        },
+        {
+          "label": "Test generation",
+          "steps": [
+            "refine the prompt on 5 sample PRs",
+            "batch-submit with the refined prompt",
+            "poll until processing_status is ended"
+          ]
+        },
+        {
+          "label": "Batch recovery",
+          "steps": [
+            "find errored results by custom_id",
+            "chunk the files that were too long",
+            "resubmit only the failed requests"
+          ]
+        }
+      ]
+    },
+    "extraction-validate-retry": {
+      "title": "Extraction pipeline: flexible schema, validate-and-retry, calibrated routing",
+      "pages": [
+        "scenario-6"
+      ],
+      "problem": "An insurance pipeline extracts claims from digital PDFs, scans and legacy forms, where one date appears as 2024-01-15, 01/15/2024 or Jan 15, 2024. A rigid all-required schema rejects 23% of valid claims or pushes Claude to guess. A financial report comes back with net income of $1.5M when revenue minus expenses is $2M. Vehicle claims are 78% accurate behind a 96% overall figure, and batching all 50,000 daily claims would delay same-day human review.",
+      "solution": "Make fields that vary by source nullable, keep the raw date beside a normalized one, and add a certain/probable/unclear enum, so Claude returns null and \"unclear\" instead of guessing; tool_choice forces the extract_claim tool. Code checks net income against revenue minus expenses and retries with the document, the failed extraction and the exact discrepancy. Calibrate thresholds per claim type on labeled samples, add vehicle few-shot examples, and send only work that can wait to the Message Batches API.",
+      "lanes": [
+        {
+          "label": "Extract",
+          "steps": [
+            "nullable fields + a confidence enum",
+            "tool_choice forces extract_claim",
+            "auto-approve certain, review unclear"
+          ]
+        },
+        {
+          "label": "Retry",
+          "steps": [
+            "code checks revenue minus expenses",
+            "send back the exact discrepancy",
+            "Claude re-extracts with the error"
+          ],
+          "loop": true
+        },
+        {
+          "label": "Calibrate",
+          "steps": [
+            "measure accuracy per claim type",
+            "add 3-4 vehicle few-shot examples",
+            "auto-process only at 0.96 or above"
+          ]
+        },
+        {
+          "label": "Route by deadline",
+          "steps": [
+            "same-day claims stay synchronous",
+            "backlog goes to Message Batches API",
+            "resubmit failures by custom_id"
+          ]
+        }
+      ]
+    },
+    "agentic-loop": {
+      "title": "The agentic loop: stop_reason drives every turn",
+      "pages": [
+        "task-1-1"
+      ],
+      "problem": "The invoice agent has three tools: extract_invoice_data, validate_against_contract and route_for_approval. Its loop decides when to stop by reading Claude's reply text, caps itself at 5 iterations and never sends tool results back. 8% of invoices are processed twice, a legitimate 6-step invoice is cut off at iteration 5 and left pending, and without the extracted data in messages Claude re-extracts the same invoice.",
+      "solution": "Let stop_reason control the loop. Every call sends the full messages list and INVOICE_TOOLS, because each request is independent and Claude sees only what you send. On \"tool_use\", append Claude's turn, run every tool_use block and send back one user message with a tool_result per tool_use_id. On \"end_turn\", return the final text. Claude picks the next tool from the tool descriptions, and max_iterations = 20 stays only as a safety net.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "call Claude, at most 5 times",
+            "stop if the text says \"completed\"",
+            "loop again without tool results"
+          ]
+        },
+        {
+          "label": "Each turn",
+          "steps": [
+            "send history and INVOICE_TOOLS",
+            "stop_reason is tool_use",
+            "run every tool_use block",
+            "append the tool_result blocks"
+          ],
+          "loop": true
+        },
+        {
+          "label": "Finish",
+          "steps": [
+            "stop_reason is end_turn",
+            "return the final text"
+          ]
+        }
+      ]
+    },
+    "coordinator-dynamic-delegation": {
+      "title": "Coordinator and subagents: delegate only what the claim needs",
+      "pages": [
+        "task-1-2"
+      ],
+      "problem": "An insurance risk coordinator always runs its search, policy analysis and synthesis subagents in sequence. 40% of claims are routine yet still pay 20+ seconds for the full pipeline. When search times out, the whole claim goes to human review, although 70% of those claims could be rated on policy alone. And synthesis, handed the coordinator's full history, cites earlier claims in 15% of its runs.",
+      "solution": "The coordinator classifies the claim with analyze_claim_complexity before delegating. Routine claims skip search and get policy analysis with scope \"policy_only\"; complex claims also get search. The search subagent reports failure as data (isError, errorCategory, isRetryable, partial_results), so the coordinator retries a transient error once, then continues with partial results instead of escalating. Synthesis receives a context built from this claim's findings, sources and dates only, never the coordinator's history.",
+      "lanes": [
+        {
+          "label": "Triage",
+          "steps": [
+            "classify routine or novel",
+            "routine claims skip search"
+          ]
+        },
+        {
+          "label": "Complex claims",
+          "steps": [
+            "delegate to the search subagent",
+            "transient error? retry once",
+            "still failing? use partial results"
+          ]
+        },
+        {
+          "label": "Every claim",
+          "steps": [
+            "policy subagent analyzes",
+            "build this claim's context only",
+            "synthesis rates the risk"
+          ]
+        }
+      ]
+    },
+    "agent-tool-spawning": {
+      "title": "Spawning subagents: explicit prompts, parallel Agent calls, JSON results",
+      "pages": [
+        "task-1-3"
+      ],
+      "problem": "A research coordinator has gathered 5 papers, policy summaries and a glossary on climate adaptation in agriculture, then delegates to a web_search subagent assuming it will \"just know\" them. Subagents start with isolated context, so it doesn't. Results come back as strings like \"AI-driven irrigation reduces water usage by 30% (Smith et al., 2023)\", so synthesis can't trace claims to sources. Three independent subtopics also run one after another, adding 2-3 minutes.",
+      "solution": "The coordinator spawns subagents with the Agent tool (formerly Task; the exam guide expects \"Task\" in allowedTools), passing subagent_type, description and a prompt that holds everything the subagent needs. Independent subtasks go out as several Agent calls in one coordinator response, so they run in parallel. Each subagent must return JSON that keeps claim, evidence_excerpt, source_url, publication_date and confidence in separate fields, and the coordinator passes those findings to synthesis intact.",
+      "lanes": [
+        {
+          "label": "Coordinator",
+          "steps": [
+            "allow the Agent (Task) tool",
+            "give each a self-contained prompt",
+            "send all Agent calls in one turn"
+          ]
+        },
+        {
+          "label": "Subagents",
+          "steps": [
+            "run in parallel, each isolated",
+            "return findings as JSON"
+          ]
+        },
+        {
+          "label": "Synthesis",
+          "steps": [
+            "pass findings with metadata",
+            "write a cited report"
+          ]
+        }
+      ]
+    },
+    "prerequisite-gate-handoff": {
+      "title": "Enforce tool prerequisites in code, then hand off with structure",
+      "pages": [
+        "task-1-4"
+      ],
+      "problem": "InsureClaim's support agent has \"Always verify customer identity before processing refunds\" in its system prompt, yet 6% of refund requests still call process_refund without get_customer_identity, especially when the customer gives an account number. A prompt is a suggestion, not a rule. When a claim exceeds the $500 threshold, the escalation reads \"Refund approved. Amount TBD. Customer frustrated.\", so the human re-investigates from scratch, adding 20 minutes per case.",
+      "solution": "A PrerequisiteEnforcer hook sits between Claude's tool request and its execution. validate_tool_call blocks process_refund until record_tool_result has seen verified_status: true from get_customer_identity, and a blocked call returns an is_error tool_result that names the missing step, so Claude corrects course. A request with several issues is split into line items and resolved together. Escalations carry an EscalationHandoff: customer and order details, root causes, a refund range and the escalation reason.",
+      "lanes": [
+        {
+          "label": "Refund gate",
+          "steps": [
+            "Claude calls process_refund",
+            "hook blocks it and says why",
+            "Claude calls get_customer_identity",
+            "hook records verified_status",
+            "the retried refund runs"
+          ]
+        },
+        {
+          "label": "Three concerns",
+          "steps": [
+            "split into three line items",
+            "investigate each concern",
+            "merge into one resolution"
+          ]
+        },
+        {
+          "label": "Handoff",
+          "steps": [
+            "total over $500? escalate",
+            "fill an EscalationHandoff",
+            "send it to the human queue"
+          ]
+        }
+      ]
+    },
+    "pre-post-tool-hooks": {
+      "title": "PreToolUse blocks, PostToolUse normalizes: hooks around every tool call",
+      "pages": [
+        "task-1-5"
+      ],
+      "problem": "Acme Fintech's refund agent keeps its $500 cap only in the system prompt, and in 2 weeks it approved 47 refunds above $500, ignoring the rule 12% of the time. Its backends also return dates in three formats, Unix seconds from get_customer, ISO8601 from lookup_order and MM/DD/YYYY from legacy_refund_history, so date comparisons fail intermittently. Prompt rules are probabilistic, and the backend doesn't check the amount.",
+      "solution": "Wrap tool calls in hooks written in code. A tool call interception hook (the role of a PreToolUse hook) checks process_refund's amount in cents against REFUND_CAP_CENTS before the tool runs; over the cap, the call is blocked and an escalation payload goes back to Claude, which escalates to a manager. A PostToolUse hook rewrites every timestamp field to ISO8601 before Claude sees the result. Judgment calls, such as how specific a refund reason is, stay in the prompt.",
+      "lanes": [
+        {
+          "label": "Every call",
+          "steps": [
+            "Claude requests a tool",
+            "hook checks it before it runs"
+          ]
+        },
+        {
+          "label": "Over the cap",
+          "steps": [
+            "block process_refund",
+            "return the escalation payload",
+            "Claude escalates to a manager"
+          ]
+        },
+        {
+          "label": "Within policy",
+          "steps": [
+            "the backend tool runs",
+            "PostToolUse rewrites dates",
+            "Claude sees ISO8601 only"
+          ]
+        }
+      ]
+    },
+    "decomposition-chaining-vs-adaptive": {
+      "title": "Decompose by task shape: prompt chaining or adaptive decomposition",
+      "pages": [
+        "task-1-6"
+      ],
+      "problem": "A PR touching 18 files across auth, payments and the API gateway is reviewed in one pass. Attention is diluted: the same SQL pattern is flagged in auth and passed in payments, cross-module data-flow bugs are missed, and accuracy falls from 94% to 61%. A bigger context window doesn't fix it. A different task, bringing a 450-file legacy payment system to 80% test coverage, can't be planned up front because testability and churn are unknown.",
+      "solution": "Choose the decomposition from the task's shape. The review has a predictable structure, so use prompt chaining: Phase 1 reviews each file alone for local issues and lists its exports; Phase 2 takes those export lists plus a call graph built in code and looks only for cross-file issues, reaching 89% accuracy with no contradictions. The legacy test task is open-ended, so use adaptive decomposition: map dependencies, score testability and churn, rank modules by what was found, then generate tests until measured coverage reaches 80%.",
+      "lanes": [
+        {
+          "label": "Single pass",
+          "steps": [
+            "load all 18 files at once",
+            "one call reviews them all"
+          ]
+        },
+        {
+          "label": "Prompt chaining",
+          "steps": [
+            "review one file at a time",
+            "build the call graph in code",
+            "review cross-file issues only"
+          ]
+        },
+        {
+          "label": "Adaptive plan",
+          "steps": [
+            "map module dependencies",
+            "score each module's testability",
+            "count churn from git history",
+            "rank modules by priority"
+          ]
+        },
+        {
+          "label": "Adaptive tests",
+          "steps": [
+            "generate tests for next module",
+            "measure coverage, stop at 80%"
+          ],
+          "loop": true
+        }
+      ]
+    },
+    "session-resume-fork": {
+      "title": "Resume, start fresh with a summary, or fork a session",
+      "pages": [
+        "task-1-7"
+      ],
+      "problem": "A developer's Claude Code session maps a payment processor's dependencies and finds 12 critical classes. On day 2 they refactor the transaction handler, commit 8 changed files and run claude --resume \"payment-processor-analysis\". The resumed session still holds tool results for code that no longer exists, so its recommendations describe the old implementation, such as a DB connection issue the refactor already fixed. Telling it to \"note any changes\" doesn't help.",
+      "solution": "Choose by whether the prior context is still valid. When files changed, start a fresh session seeded with a structured SessionSummary (critical classes, dependency graph, risks, methodology, date) plus the changed files' current contents, and ask which risks remain, which are fixed and what is new. When code is unchanged and the work continues the same thread, resume. To compare two designs, run claude --resume <baseline> --fork-session once per approach: each fork gets a new session ID and the baseline stays untouched.",
+      "lanes": [
+        {
+          "label": "Compare designs",
+          "steps": [
+            "explore a named baseline",
+            "fork it for approach A",
+            "fork it again for approach B"
+          ]
+        },
+        {
+          "label": "Code unchanged",
+          "steps": [
+            "files unchanged, same thread",
+            "claude --resume and continue"
+          ]
+        },
+        {
+          "label": "Files changed",
+          "steps": [
+            "save a structured summary",
+            "start a fresh session",
+            "inject summary and current code",
+            "ask what's fixed and what's new"
+          ]
+        }
+      ]
+    },
+    "tool-description-routing": {
+      "title": "Tool descriptions decide which tool Claude calls",
+      "pages": [
+        "task-2-1"
+      ],
+      "problem": "An insurance claims agent has three document tools with one-line, overlapping descriptions, such as analyze_content: \"Analyzes document content and returns findings\". Claude chooses a tool from its name, description and input schema, and the generic word \"analyze\" matches almost anything, so 31% of questions about a policy's coverage limits go to analyze_content instead of extract_coverage_terms. Across the suite, 23% of tool calls are misrouted.",
+      "solution": "Rewrite each description to state its purpose, input format, output fields, when to use it and when not to, naming the better tool for nearby requests. With clear boundaries Claude routes the coverage question to extract_coverage_terms; the loop runs it on stop_reason \"tool_use\", returns a tool_result, and Claude answers from the structured limits. Keep the system prompt aligned too: \"use the analyze tool\" pulls Claude toward any tool named analyze. Misrouting falls from 23% to 3.2%.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "user asks for the coverage limit",
+            "Claude reads one-line descriptions",
+            "picks analyze_content 31% of the time"
+          ]
+        },
+        {
+          "label": "After",
+          "steps": [
+            "add purpose, I/O, when and when not",
+            "send tools with a routing prompt",
+            "Claude picks extract_coverage_terms",
+            "code runs it, returns tool_result",
+            "Claude answers from the result"
+          ]
+        }
+      ]
+    },
+    "mcp-structured-errors": {
+      "title": "Structured MCP errors drive the agent's recovery",
+      "pages": [
+        "task-2-2"
+      ],
+      "problem": "A SaaS support agent calls the process_refund MCP tool, which returns the same {\"error\": \"Operation failed\"} for a payment gateway timeout, a refund over the $500 weekly limit and a locked account. The agent can't tell a retryable failure from a policy block, so it escalates every error to humans, although 60% of timeouts succeed on retry. Meanwhile 40% of refund workflows fail silently.",
+      "solution": "process_refund returns a structured error instead: isError true plus errorCategory (transient, validation, business or permission), isRetryable, a customer-facing user_message and suggested_alternatives. The agent's system prompt maps each category to a recovery: retry only while isRetryable is true, explain a business rule and offer a partial refund or store credit, send permission errors straight to compliance, and ask for corrected input on validation errors. The loop returns every result as a tool_result with is_error set. An empty search is a success, not an error.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "refund fails for any reason",
+            "tool returns Operation failed",
+            "agent escalates everything"
+          ]
+        },
+        {
+          "label": "Tool",
+          "steps": [
+            "check input, lock and weekly limit",
+            "back off and retry gateway timeouts",
+            "return errorCategory, isRetryable"
+          ]
+        },
+        {
+          "label": "Agent",
+          "steps": [
+            "tool_result goes back with is_error",
+            "retry only while isRetryable",
+            "business error, offer alternatives",
+            "permission error, go to compliance",
+            "bad input, ask for a correction"
+          ]
+        }
+      ]
+    },
+    "scoped-tools-and-enforcement": {
+      "title": "Scope tools per agent, then enforce how they're called",
+      "pages": [
+        "task-2-3"
+      ],
+      "problem": "A research pipeline gives SynthesisAgent all 16 tools, so it calls search_web instead of verify_claim 18% of the time. A refund agent's prompt says to verify return eligibility first, yet 12% of refunds run without verify_return_policy, and a claims extractor skips extract_metadata on poor scans. A prompt rule is only guidance: Claude follows it most of the time, and any tool it has can still be called.",
+      "solution": "Give each agent only its role's tools: SynthesisAgent drops from 16 to 9, a narrow verify_fact replaces the overlapping checks, and new research goes back through the coordinator. Force the anchoring first call with tool_choice {\"type\": \"tool\", \"name\": \"extract_metadata\"}, then switch to auto (Opus 5.5, Sonnet 5.5 and Fable/Mythos 5.1–5.2 return a 400 for tool_choice tool and any). Check every tool_use in code before it runs: a missing prerequisite returns an is_error tool_result naming the step, so compliance rises from 88% to 100%. A PreToolUse hook can enforce the same gate.",
+      "lanes": [
+        {
+          "label": "Scope tools",
+          "steps": [
+            "cut SynthesisAgent to 9 tools",
+            "merge overlaps into verify_fact",
+            "send new research via coordinator"
+          ]
+        },
+        {
+          "label": "Force first call",
+          "steps": [
+            "force extract_metadata first",
+            "then auto for the remaining tools"
+          ]
+        },
+        {
+          "label": "Gate each call",
+          "steps": [
+            "Claude requests process_refund",
+            "check prerequisites before running",
+            "block it with an is_error reason",
+            "Claude runs verify_return_policy",
+            "the retried refund runs"
+          ]
+        }
+      ]
+    },
+    "mcp-server-integration": {
+      "title": "Wiring MCP servers into Claude Code and subagents",
+      "pages": [
+        "task-2-4"
+      ],
+      "problem": "An insurance review team's developers each keep private, undocumented MCP configs, so everyone rediscovers the same tools. A shared config must not commit the Salesforce token, yet a new developer needs to know which variables to set. The coordinator offers every discovered tool, so the compliance agent can call the architect-only introspect_schema, which reveals internal architecture. It also calls lookup_policy_details for every claim, at 100+ tokens each.",
+      "solution": "Put team servers under mcpServers in a committed .mcp.json, writing secrets as ${SALESFORCE_API_TOKEN} so each developer's environment fills them in, and commit a .env.example listing what to set. Personal or experimental servers go in ~/.claude.json and stay on one machine. At startup Claude Code launches each server, asks before using project servers, and learns their tools from tools/list; /mcp shows what connected. Each subagent's definition lists only its role's tools, and static reference data such as the policy catalog becomes an MCP resource read once.",
+      "lanes": [
+        {
+          "label": "Configure",
+          "steps": [
+            "team servers in .mcp.json",
+            "secrets as ${VAR}, never committed",
+            "list variables in .env.example",
+            "personal servers in ~/.claude.json"
+          ]
+        },
+        {
+          "label": "Startup",
+          "steps": [
+            "Claude Code launches each server",
+            "server answers tools/list",
+            "/mcp shows servers and tools"
+          ]
+        },
+        {
+          "label": "Run",
+          "steps": [
+            "coordinator delegates via Agent tool",
+            "subagent gets only its role's tools",
+            "read policy catalog resource once"
+          ]
+        }
+      ]
+    },
+    "builtin-tool-sequencing": {
+      "title": "Built-in tools: Glob, Grep, Read, then Edit",
+      "pages": [
+        "task-2-5"
+      ],
+      "problem": "Before replacing calculateFees() in a legacy Node.js payment codebase of 45+ files, you must find every import, call and re-export. Reading every file costs 45,000+ tokens, mostly on files that never mention it. Later, adding @deprecated to validateEmail with Edit fails with \"Text match is not unique\", because the anchor text appears more than once in the file.",
+      "solution": "Use each built-in tool for its job. Glob lists file paths by pattern without reading them, Grep returns file:line matches (including a re-export in utils/helpers.js, which a second Grep follows), and Read opens only the few files Grep found, about 3,000 tokens in all. Edit swaps an exact old_string that must be unique: add surrounding lines or set replace_all. Only when no unique anchor exists, Read the file and Write it back in full. On macOS, Linux and WSL, Glob and Grep are off by default and search runs through Bash.",
+      "lanes": [
+        {
+          "label": "Find",
+          "steps": [
+            "Glob lists the .js file paths",
+            "Grep finds calculateFees lines",
+            "Grep again for helpers.js importers",
+            "Read only the files Grep found"
+          ]
+        },
+        {
+          "label": "Change",
+          "steps": [
+            "Edit swaps one exact old_string",
+            "duplicate anchor, Edit refuses",
+            "add context or set replace_all",
+            "no unique anchor, Read the file",
+            "Write the whole file back"
+          ]
+        }
+      ]
+    },
+    "claude-md-hierarchy": {
+      "title": "CLAUDE.md hierarchy: what loads, and for whom",
+      "pages": [
+        "task-3-1"
+      ],
+      "problem": "A five-developer team's test conventions are scattered. The senior React developer's Jest mock rules live in a personal ~/.claude/CLAUDE.md, and the API and database rules sit in src/api/handlers/CLAUDE.md and src/database/CLAUDE.md, which load only when Claude works in those folders. A new hire's session gets just the generic root CLAUDE.md, so their Button test has no mocks, and 40% of the team's generated tests fail CI.",
+      "solution": "Put the shared baseline in the project's .claude/CLAUDE.md: it is committed to git and loads at launch for everyone who opens the repo, with no personal setup. Move each domain's conventions into .claude/rules/ files whose paths frontmatter, such as \"**/*.test.tsx\" or \"src/api/**/*\", loads them only when Claude works with matching files. User-level files stay personal, and /memory shows which files actually loaded.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "React rules in one dev's ~/.claude",
+            "new hire asks for Button tests",
+            "only the generic root CLAUDE.md loads",
+            "test has no mocks, review rejects it"
+          ]
+        },
+        {
+          "label": "After",
+          "steps": [
+            "commit baseline in .claude/CLAUDE.md",
+            "give each rules file a paths glob",
+            "new hire asks for Button tests again",
+            "react-testing.md loads for test files",
+            "/memory lists the loaded files"
+          ]
+        }
+      ]
+    },
+    "commands-and-forked-skills": {
+      "title": "Slash commands, skills and context: fork",
+      "pages": [
+        "task-3-2"
+      ],
+      "problem": "The team's /codebase-scan skill prints 2000+ lines of file inventories, import graphs and dependency chains into the main conversation, so later turns cite \"typical patterns\" instead of the specific classes it found. A teammate wants to paste it into CLAUDE.md instead, which would load it into every session, even a quick bug fix. A team /summarize-pr command and a junior engineer's personal /my-analysis command also need the right home.",
+      "solution": "Store team workflows such as /summarize-pr in .claude/commands/, committed so every clone and pull gets them, and personal ones in ~/.claude/commands/. Put verbose discovery in .claude/skills/codebase-scan/SKILL.md with context: fork in its frontmatter: the skill runs in a subagent with its own context window, scans with Read, Grep and Glob, and returns only a short JSON manifest. allowed-tools only pre-approves tools; disallowed-tools removes them.",
+      "lanes": [
+        {
+          "label": "In CLAUDE.md",
+          "steps": [
+            "discovery steps pasted into CLAUDE.md",
+            "2000+ words load in every session",
+            "context degrades, findings get lost"
+          ]
+        },
+        {
+          "label": "Commands",
+          "steps": [
+            "team /summarize-pr in .claude/commands",
+            "personal /my-analysis in ~/.claude"
+          ]
+        },
+        {
+          "label": "Forked skill",
+          "steps": [
+            "run /codebase-scan src/",
+            "context: fork starts a subagent",
+            "it scans in its own context window",
+            "only the JSON manifest returns",
+            "later turns cite the real findings"
+          ]
+        }
+      ]
+    },
+    "path-scoped-rules": {
+      "title": "Path-scoped rules load only for matching files",
+      "pages": [
+        "task-3-3"
+      ],
+      "problem": "A monorepo holds React components in src/components/, Express handlers in src/api/, Jest tests scattered across folders and Terraform in infrastructure/, all governed by one 400-line root CLAUDE.md. Opening auth.test.js loads every section, Terraform and API included, and nothing ties the Jest section to test files. Tests mix class-based and function-based styles, and a junior developer asks which one to use.",
+      "solution": "Keep the root CLAUDE.md to about 50 lines of general standards and move each convention set into its own file under .claude/rules/. Each file opens with paths frontmatter, such as [\"**/*.test.ts\", \"**/*.test.tsx\", \"**/*.test.js\"] for Jest, so it loads only when Claude works with a matching file in any folder, which a subdirectory CLAUDE.md can't do. Rule files are discovered automatically; an @ import would load them in every session.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "one CLAUDE.md holds every convention",
+            "auth.test.js loads all 400 lines"
+          ]
+        },
+        {
+          "label": "Split by file type",
+          "steps": [
+            "one .claude/rules file per concern",
+            "each opens with a paths glob",
+            "root CLAUDE.md keeps general rules"
+          ]
+        },
+        {
+          "label": "Editing a test",
+          "steps": [
+            "Claude reads button.test.tsx",
+            "**/*.test.tsx matches, Jest rule loads",
+            "React, API, Terraform rules stay out"
+          ]
+        },
+        {
+          "label": "Import trap",
+          "steps": [
+            "@-import the rules in CLAUDE.md",
+            "they load every session, paths ignored"
+          ]
+        }
+      ]
+    },
+    "plan-mode-vs-direct": {
+      "title": "Plan mode or direct execution?",
+      "pages": [
+        "task-3-4"
+      ],
+      "problem": "Some changes are clear: a DD/MM/YYYY date bug whose stack trace points at one function in dateValidator.ts. Others aren't: a 6-file payment-validation refactor whose validators share mutable state and whose earlier refactors caused side effects in checkout, or a 45-file moment.js to date-fns migration with three usage patterns. Editing those straight away means a wrong approach shows up only in half-changed code, while planning the date fix just adds latency.",
+      "solution": "Size the task before touching code. A clear, single-file fix goes straight to direct execution: edit, then run the tests. Multi-file or architectural work starts in plan mode (Shift+Tab or --permission-mode plan), which explores read-only, hands verbose discovery to the Explore subagent and produces a plan, such as migrating the dateUtils wrapper first and timezone code last. You approve the plan, then direct execution carries it out pattern by pattern.",
+      "lanes": [
+        {
+          "label": "One-file fix",
+          "steps": [
+            "stack trace points at one function",
+            "add the DD/MM/YYYY fallback",
+            "run the tests right away"
+          ]
+        },
+        {
+          "label": "Multi-file change",
+          "steps": [
+            "several files, several valid designs",
+            "plan mode explores read-only",
+            "Explore subagent returns a summary",
+            "plan orders the work, wrapper first",
+            "you review and approve the plan",
+            "implement it pattern by pattern"
+          ]
+        }
+      ]
+    },
+    "iterative-refinement": {
+      "title": "Iterative refinement: give Claude concrete feedback",
+      "pages": [
+        "task-3-5"
+      ],
+      "problem": "A billing transform built from the prose spec \"handle null values gracefully and ensure all dates are ISO 8601\" still fails 20% of records after three rewrites: MM/DD/YYYY dates, null nested fields, malformed phone numbers. A slug generator stays inconsistent after five prompt tweaks, a null-check fix collides with tax logic, and a cache added without asking how inventory changes shows 100 units when the warehouse has 40.",
+      "solution": "Change the kind of feedback instead of adding prose. Show 2-3 real input/output examples for edge cases. For inconsistent behaviour, write the tests first (seven for the slug generator) and share the failures as input, expected and actual. Report interacting bugs, the null check (A) and the tax rule (C), together in one message, and fix independent bug B on its own. In unfamiliar territory, let Claude interview you first: how often does inventory change, and how stale may it be?",
+      "lanes": [
+        {
+          "label": "Prose loop",
+          "steps": [
+            "describe the job in prose",
+            "20% of edge cases still fail",
+            "add more adjectives, try again"
+          ],
+          "loop": true
+        },
+        {
+          "label": "Examples and tests",
+          "steps": [
+            "show 2-3 real input/output pairs",
+            "write the tests first",
+            "share input, expected, actual"
+          ]
+        },
+        {
+          "label": "Interacting bugs",
+          "steps": [
+            "keep independent bug B separate",
+            "send A and C in one message"
+          ]
+        },
+        {
+          "label": "Interview",
+          "steps": [
+            "Claude asks before coding",
+            "answers reveal staleness limits",
+            "cache TTL set per use case"
+          ]
+        }
+      ]
+    },
+    "claude-code-ci": {
+      "title": "Claude Code in CI: headless, structured, independent",
+      "pages": [
+        "task-3-6"
+      ],
+      "problem": "A GitHub Actions step runs claude \"Analyze this pull request for security issues\" without -p, so Claude Code opens an interactive session and the runner waits 30 minutes before timing out. Even once it runs, free-form text can't drive PR comments, 30% of generated tests duplicate existing ones, and a review step that resumes the generation session with --continue anchors on its own reasoning and misses obvious bugs.",
+      "solution": "Run claude -p, which processes one prompt, prints the result and exits, with ANTHROPIC_API_KEY injected from a repository secret. Add --output-format json and --json-schema so the validated findings arrive in the envelope's structured_output field, ready for a script to post and gate on. CLAUDE.md, loaded automatically, carries severity criteria, and the prompt lists existing tests by name. Review in a separate job with a fresh claude -p, never --continue or --resume.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "claude without -p opens a session",
+            "runner waits, then times out"
+          ]
+        },
+        {
+          "label": "Headless review",
+          "steps": [
+            "claude -p, key from a secret",
+            "CLAUDE.md adds severity criteria",
+            "--json-schema shapes the findings",
+            "script reads structured_output"
+          ]
+        },
+        {
+          "label": "Test generation",
+          "steps": [
+            "extract existing test names",
+            "prompt says DO NOT DUPLICATE"
+          ]
+        },
+        {
+          "label": "Separate review",
+          "steps": [
+            "job 1 generates, uploads auth.py",
+            "job 2 runs a fresh claude -p",
+            "gate fails on critical or high"
+          ]
+        }
+      ]
+    },
+    "explicit-review-criteria": {
+      "title": "Explicit criteria: say exactly what to report and what to skip",
+      "pages": [
+        "task-4-1"
+      ],
+      "problem": "A CI code reviewer for a 50-developer team runs on a vague prompt: check that code is well-written and follows best practices, be conservative, and only report high-confidence findings. Claude has to invent its own idea of what matters, so 55% of findings are style nitpicks and only 8% are real bugs. Developers start ignoring every comment, valid security issues included, and some disable the reviews on their PRs.",
+      "solution": "Replace the vague words with explicit categories in the system prompt: what to REPORT (logic bugs, security issues, resource leaks, error handling in critical paths) and what to SKIP (naming, import order, comment wording, formatting), with concrete code examples and a fixed output format of file:line plus category. Style issues are now out of scope by definition. Confidence scores and severity labels don't fix this; for consistent severity, define each level by context and show a High and a Low example of the same pattern.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "send diff with a vague prompt",
+            "Claude decides what matters",
+            "55% of findings are nitpicks",
+            "developers ignore all findings"
+          ]
+        },
+        {
+          "label": "After",
+          "steps": [
+            "list categories to REPORT",
+            "list categories to SKIP",
+            "give each a code example",
+            "send rules as the system prompt",
+            "post bugs with file and line"
+          ]
+        },
+        {
+          "label": "Severity",
+          "steps": [
+            "define each level by context",
+            "pair a High and a Low example"
+          ]
+        }
+      ]
+    },
+    "few-shot-pattern-examples": {
+      "title": "Few-shot examples teach the model where the line is",
+      "pages": [
+        "task-4-2"
+      ],
+      "problem": "An async code reviewer's prompt says to flag any async function without a try/catch at the await, and to be conservative. It flags processOrder even though its caller, handleCustomerRequest, wraps the call in try/catch, logs the error and notifies an admin. Claude has no picture of an acceptable pattern, so 80% of its missing-error-handling flags are false positives and developers stop trusting the tool.",
+      "solution": "Put a few contrasting examples in the system prompt: two to FLAG (errors that reach an Express route uncaught, errors caught but swallowed) and two NOT to flag (a caller's try/catch handles them, a data loader lets them bubble by contract), each with its reasoning and an action. Claude traces the error path the way the examples do, so processOrder is no longer flagged while real gaps still are. The same technique fixes inconsistent invoice dates across formats and ambiguous tool routing.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "flag awaits lacking try/catch",
+            "tell Claude to be conservative",
+            "flag processOrder anyway",
+            "80% of flags are false positives"
+          ]
+        },
+        {
+          "label": "After",
+          "steps": [
+            "write FLAG and DON'T FLAG examples",
+            "add reasoning to each example",
+            "put examples in the system prompt",
+            "Claude traces the error path",
+            "caller catches it, so no flag",
+            "uncaught or swallowed, flag it"
+          ]
+        }
+      ]
+    },
+    "tool-schema-structured-output": {
+      "title": "Structured output through a tool's input_schema",
+      "pages": [
+        "task-4-3"
+      ],
+      "problem": "An invoice pipeline asks Claude for JSON, and 12% of its failures are syntax errors such as missing commas and wrong field types that break downstream systems. Offering an extract_invoice tool with tool_choice left at auto doesn't fix it: Claude may still answer \"I'll extract this for you...\" in prose. Optional fields like tax_id have no null option, so absent data invites invented values, and even valid JSON can hold line items that don't sum to the total.",
+      "solution": "Make the output the tool's input_schema: optional fields typed [\"string\", \"null\"], only truly required fields in required, and an enum plus \"other\" for categories. Force the call with tool_choice {\"type\": \"tool\", \"name\": \"extract_invoice\"}, or {\"type\": \"any\"} when several schemas fit, and read block.input as data. \"strict\": true is what guarantees schema-valid input, and Opus 5.5, Sonnet 5.5 and Fable/Mythos 5.1–5.2 return a 400 for both tool and any, so use auto with strict tools there. A schema checks shape, not truth: check sums and dates in code and retry with the error.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "offer extract_invoice, choice auto",
+            "Claude may reply in prose"
+          ]
+        },
+        {
+          "label": "Forced tool",
+          "steps": [
+            "make the output the input_schema",
+            "let optional fields be null",
+            "force tool_choice to the tool",
+            "read block.input as data"
+          ]
+        },
+        {
+          "label": "Unknown type",
+          "steps": [
+            "offer three extraction tools",
+            "tool_choice any forces a call",
+            "block.name tells the type"
+          ]
+        },
+        {
+          "label": "Validate",
+          "steps": [
+            "check totals and dates in code",
+            "retry with the specific error",
+            "still wrong, flag for review"
+          ]
+        }
+      ]
+    },
+    "retry-with-error-feedback": {
+      "title": "Validate, then retry with the specific error",
+      "pages": [
+        "task-4-4"
+      ],
+      "problem": "An insurance claim form clearly shows \"May 15, 2024\", but the extraction returns claim_date \"05/15/2024\". It is valid JSON, yet the downstream claims system only accepts ISO 8601 and will reject the record. With no validation the wrong format flows straight through, and a generic \"try again\" rarely fixes it. Retrying everything is no answer either: it can't create data the form says is not applicable, and it invites Claude to pick one of two conflicting share counts.",
+      "solution": "Validate each extraction in code, then decide by cause. When the information is in the source and only the format is wrong, append Claude's turn and answer its tool_use with an is_error tool_result quoting the exact error, then call again, up to max_retries attempts. When the data is absent, don't retry: accept null or an empty list. When values conflict, extract every value with its source and conflict_detected, and route the record to a human.",
+      "lanes": [
+        {
+          "label": "Each try",
+          "steps": [
+            "extract claim_date with the tool",
+            "check it is YYYY-MM-DD",
+            "send is_error tool_result"
+          ],
+          "loop": true
+        },
+        {
+          "label": "Fixed",
+          "steps": [
+            "2024-05-15 passes the check",
+            "return success and attempts"
+          ]
+        },
+        {
+          "label": "Absent",
+          "steps": [
+            "section says not applicable",
+            "don't retry, accept empty"
+          ]
+        },
+        {
+          "label": "Conflict",
+          "steps": [
+            "list 5,000 and 4,950 shares",
+            "route the record to a human"
+          ]
+        }
+      ]
+    },
+    "message-batches-routing": {
+      "title": "Message Batches: half the cost, async, matched by custom_id",
+      "pages": [
+        "task-4-5"
+      ],
+      "problem": "TechCorp runs pre-merge security checks that block developers and must finish in under 5 minutes, plus overnight code quality reports read the next morning. Everything uses the synchronous API at $8,400 a month, and the CFO asks why it isn't all batched at 50% off. A batch can take up to 24 hours, so it can't serve a waiting developer, and its results arrive in any order: without meaningful custom_ids, DocFlow can't tell which 47 of 1,000 invoices failed.",
+      "solution": "Route by whether someone is waiting. Pre-merge checks stay on the synchronous Messages API with a 300-second timeout that blocks the merge if it expires. Reports go to the Message Batches API at half price: each request gets a unique custom_id such as the invoice ID, the batch is polled because there is no completion webhook, results are matched by custom_id, and only the failed requests are resubmitted. Submit early enough that the 24-hour worst case plus a retry margin still meets the deadline.",
+      "lanes": [
+        {
+          "label": "Sync",
+          "steps": [
+            "developer waits on the check",
+            "call Messages API synchronously",
+            "timeout blocks the merge"
+          ]
+        },
+        {
+          "label": "Batch",
+          "steps": [
+            "tag each invoice with custom_id",
+            "submit with batches.create",
+            "poll until the batch has ended",
+            "match results by custom_id",
+            "resubmit only the failures"
+          ]
+        },
+        {
+          "label": "Deadline",
+          "steps": [
+            "plan for the 24-hour worst case",
+            "submit 24 h + margin before deadline"
+          ]
+        }
+      ]
+    },
+    "independent-multi-pass-review": {
+      "title": "Multi-pass review with independent instances",
+      "pages": [
+        "task-4-6"
+      ],
+      "problem": "A PR refactors a stock-trading module across 16 files: trading engine, risk management, order processing and persistence. One review pass over all 16 files gives detailed feedback on the trading engine, superficial comments on the database files and contradictory verdicts on identical code, and it misses a race condition in concurrent order processing. Stronger prompt wording can't fix attention spread that thin, and a second pass that reads the first pass's findings is anchored to them.",
+      "solution": "Split the review into focused passes. Pass 1 sends each file in its own Messages API call with a local-issues system prompt, so every file gets full attention. Pass 2 is a separate call with an independent cross-file system prompt; it gets the code of all files but never Pass 1's findings, and checks data flow, API contracts, shared state and error handling. Merge both results, then route findings by category and severity: confidence is not severity, and thresholds need calibrating on labeled data.",
+      "lanes": [
+        {
+          "label": "Single pass",
+          "steps": [
+            "review all 16 files at once",
+            "middle files get skimmed",
+            "race condition slips through"
+          ]
+        },
+        {
+          "label": "Pass 1",
+          "steps": [
+            "one call per file",
+            "report local bugs only"
+          ]
+        },
+        {
+          "label": "Pass 2",
+          "steps": [
+            "fresh call with every file",
+            "leave out Pass 1 findings",
+            "check data flow and contracts"
+          ]
+        },
+        {
+          "label": "Merge",
+          "steps": [
+            "merge local and cross-file",
+            "route by category and severity"
+          ]
+        }
+      ]
+    },
+    "persistent-case-facts": {
+      "title": "Keep case facts where the model reads them reliably",
+      "pages": [
+        "task-5-1"
+      ],
+      "problem": "A support agent works a returns case covering 3 orders, each with its own amount and return window. Every lookup appends the raw record to history (35 customer fields, 40+ per order), so after 15 tool calls the amounts ($247, $189, $56) sit in the middle of a long context, which models process less reliably than its start and end. The agent starts citing \"standard refund practices\" instead of the customer's actual figures.",
+      "solution": "Extract the transactional facts once into a CaseFacts dataclass: customer ID and name, each order's ID, amount, return window and status, the refund total and open concerns. Every request is rebuilt with that CASE FACTS block first, the conversation next and the new question last, because the start and end of a long input are processed most reliably. History keeps only the user's words and Claude's replies, never raw tool dumps. An instruction to \"remember\" the amounts can't fix bad positioning.",
+      "lanes": [
+        {
+          "label": "Before",
+          "steps": [
+            "look up customer and orders",
+            "append raw records to history",
+            "send the whole history",
+            "reply cites typical patterns"
+          ]
+        },
+        {
+          "label": "After",
+          "steps": [
+            "extract facts on first lookup",
+            "keep id, amount, window, status",
+            "put the CASE FACTS block first",
+            "add history, new question last",
+            "save only the question and reply"
+          ]
+        }
+      ]
+    },
+    "clarify-or-escalate": {
+      "title": "Clarify ambiguity, escalate policy gaps, don't escalate on mood",
+      "pages": [
+        "task-5-2"
+      ],
+      "problem": "A customer writes \"I want to update my account details. My name is John Smith.\" lookup_customer returns 47 matches and the agent picks the oldest account, so 8% of conversations change the wrong customer's account. The same agent tries to settle a competitor price match on its own, though the refund policy is silent on price matching, and it escalates on negative sentiment, so an angry customer whose refund is processing normally goes to a human.",
+      "solution": "Escalation follows facts about the case, not mood. A hook turns 2 or more lookup matches into an ambiguity error with isRetryable false, so Claude asks for an email, phone or order number instead of guessing. A request the policy marks AMBIGUOUS or SILENT goes to a manager with the exact request, the policy section and what was tried. An explicit request for a human is honoured at once; frustration only changes how the agent replies.",
+      "lanes": [
+        {
+          "label": "Many matches",
+          "steps": [
+            "lookup finds 2 or more matches",
+            "hook returns an ambiguity error",
+            "ask for email or order number",
+            "act on the single match"
+          ]
+        },
+        {
+          "label": "Policy gap",
+          "steps": [
+            "check policy for the request",
+            "not covered, so status AMBIGUOUS",
+            "block an autonomous answer",
+            "hand off with request and policy"
+          ]
+        },
+        {
+          "label": "Angry customer",
+          "steps": [
+            "check case triggers, not tone",
+            "no trigger, so no escalation",
+            "acknowledge, then resolve"
+          ]
+        }
+      ]
+    },
+    "structured-error-propagation": {
+      "title": "Propagate structured errors, not silence or a bare \"failed\"",
+      "pages": [
+        "task-5-3"
+      ],
+      "problem": "A research coordinator sends a financial report of about 245K tokens to a document analysis subagent. The document exceeds the 200K-token context window, and the subagent reports only {\"status\": \"failed\", \"error\": \"timeout occurred\"}. The coordinator can't tell a transient blip from a permanent problem, so it can't choose between retrying, splitting the document or escalating. If it silences the error instead, the synthesis agent writes a report that looks complete but has a gap.",
+      "solution": "The subagent returns a StructuredError: error_category (context_exceeded, transient_timeout or permission), the attempted operation and input, any partial_results, an is_retryable flag and alternative_approaches such as chunk_by_sections. The coordinator routes on the category and that flag: it splits oversized documents into sections, resumes or backs off on timeouts, and escalates with the full context when no automated fix fits. Whatever failed reaches synthesis as a coverage gap, and the report must state it.",
+      "lanes": [
+        {
+          "label": "Subagent",
+          "steps": [
+            "check tokens before the call",
+            "too big, so context_exceeded",
+            "not retryable, suggest chunking"
+          ]
+        },
+        {
+          "label": "Coordinator",
+          "steps": [
+            "route on error_category",
+            "split into sections, rerun each",
+            "timeout, so resume or back off",
+            "no fix, so escalate with context"
+          ]
+        },
+        {
+          "label": "Partial results",
+          "steps": [
+            "keep what succeeded",
+            "record the failure as a gap",
+            "report states the gap"
+          ]
+        }
+      ]
+    },
+    "codebase-exploration-context": {
+      "title": "Exploring a large codebase without flooding the context",
+      "pages": [
+        "task-5-4"
+      ],
+      "problem": "Two hours into mapping the payment flow of a 450-file codebase, the session's context is full of verbose tool output. Asked how PaymentProcessor handles rollback, Claude describes \"typical\" try-catch patterns, forgetting the custom StateMachine it found on turn 8, and contradicts earlier findings. Reading 40+ migration files in the same session would flood it further, and resuming a session after files changed overnight mixes stale findings with the new code.",
+      "solution": "Keep findings outside the conversation and verbose discovery outside the main context. Claude writes class names, signatures and the state machine to exploration-state/findings.md, which CLAUDE.md imports and says to check first. Migration analysis goes to a skill with context: fork, whose subagent reads the files in its own context and returns only breaking changes, dependencies and a timeline. After overnight changes or a crash, start a fresh session seeded with the saved summary or manifest, and re-read only the changed files.",
+      "lanes": [
+        {
+          "label": "Scratchpad",
+          "steps": [
+            "write findings to findings.md",
+            "check the scratchpad first",
+            "answer from recorded facts"
+          ]
+        },
+        {
+          "label": "Subagent",
+          "steps": [
+            "fork a skill for migrations",
+            "return breaking changes and order",
+            "main context gets the summary"
+          ]
+        },
+        {
+          "label": "Fresh session",
+          "steps": [
+            "flag files changed overnight",
+            "start fresh with the summary",
+            "re-read only the changed file"
+          ]
+        }
+      ]
+    },
+    "stratified-confidence-calibration": {
+      "title": "Calibrate confidence per segment before you automate",
+      "pages": [
+        "task-5-5"
+      ],
+      "problem": "An invoice extraction system shows 97% overall accuracy, so the plan is to auto-process everything above one global confidence threshold. Measured by field, line items are only 78% accurate, and dates on Japanese vendors' invoices 62%. On contracts, total values are wrong 15% of the time even at 0.95 confidence, while party names are 99% right at 0.80. One global threshold over-reviews the reliable fields and lets the overconfident ones through.",
+      "solution": "Claude returns every field as a value plus a 0-1 confidence through a forced tool call, and those scores are checked against labeled ground truth before anything is automated. Stratified random sampling by field, vendor country and document type, including high-confidence output, measures accuracy per segment. Each field gets the threshold that meets a 95% precision target with the least review, plus overrides per segment. Fields below their threshold go to human review, riskiest first within the team's daily capacity.",
+      "lanes": [
+        {
+          "label": "Measure",
+          "steps": [
+            "score each field's confidence",
+            "sample per field, vendor, doc type",
+            "check samples against ground truth",
+            "pick each field's threshold"
+          ]
+        },
+        {
+          "label": "Route",
+          "steps": [
+            "look up the segment's threshold",
+            "at or above it, auto-process",
+            "below it, send to human review",
+            "review the riskiest first"
+          ]
+        }
+      ]
+    },
+    "claim-source-provenance": {
+      "title": "Keep every claim tied to its source through synthesis",
+      "pages": [
+        "task-5-6"
+      ],
+      "problem": "A market research system has a web search subagent, a document analysis subagent and a synthesis agent. The subagents return bare values such as \"market_size\": \"$2.5B\", dropping each result's URL, publisher and date. After 15 findings are merged, the report says \"The market is $2.5B with 18% growth\", and nobody can tell which source gave which number. Conflicting figures, such as McKinsey's $3.2B (2024) and Gartner's $2.1B (2023), get averaged or one is quietly dropped.",
+      "solution": "Each finding becomes a SourcedFinding that carries its own SourceAttribution: source URL, source name, publication date and a verbatim excerpt, filled from the same search result or document page. Synthesis groups values without separating them from their sources; when sources disagree, it keeps every value with its source, date and methodology instead of picking one. The output schema, passed as the input_schema of a strict tool that tool_choice forces, requires sources, conflicts and coverage gaps, and code rejects output whose sources lack a URL, excerpt or date.",
+      "lanes": [
+        {
+          "label": "Subagent",
+          "steps": [
+            "read each search result",
+            "attach URL, name, date, excerpt",
+            "return sourced findings"
+          ]
+        },
+        {
+          "label": "Synthesis",
+          "steps": [
+            "store each value with its source",
+            "sources agree, list them all",
+            "sources differ, keep each value"
+          ]
+        },
+        {
+          "label": "Enforcement",
+          "steps": [
+            "pass the schema as input_schema",
+            "check each source's URL and date",
+            "raise if attribution is missing"
+          ]
+        }
+      ]
+    }
+  }
+}

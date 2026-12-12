@@ -1,0 +1,1225 @@
+{
+  "slug": "task-3-5",
+  "blocks": [
+    {
+      "hash": "1c105e140525",
+      "first_line": "\"FAQ: Common Questions?\" → \"faq-common-questions\" (inconsistent punctuation handling)",
+      "summary": "Scenario text, not code: prose prompt tweaks keep producing inconsistent slugs, and a colleague proposes test-driven iteration. Exam takeaway: when wording refinements plateau, give Claude executable acceptance criteria (tests) and feed back the failures.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "A third failing case: punctuation handling is inconsistent, a symptom of a spec that never said what to do with it."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Five prompt rewrites without convergence; the colleague's fix is to turn the spec into tests and iterate on concrete failures."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The exam question: is test-driven iteration appropriate here, and how should it be set up with Claude?"
+        }
+      ]
+    },
+    {
+      "hash": "83ab0ebb4305",
+      "first_line": "# attempt_3.py - Still failing on 20% of edge cases",
+      "summary": "BEFORE: a vague docstring (handle nulls gracefully, ISO dates) leaves Claude guessing, and the resulting code fails on edge cases. Exam takeaway: prose descriptions of transformations are ambiguous; concrete input/output examples remove the guesswork.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The transformation under test: customer record in, billing record out."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Step 1: the docstring is the only spec Claude had, and it is too vague to pin down edge-case behaviour."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Gracefully is undefined: return null, a default, or skip the field? Each reading yields a different implementation."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The page's own diagnosis: a vague description produces inconsistent output across attempts."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Builds the billing record field by field."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Safe .get for the ID; returns None if the key is missing."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Defaults name to Unknown, a choice the spec never stated, so it may or may not match what billing expects."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Step 2: one of the failing edge cases: direct indexing raises KeyError when dob is absent, and an explicit null passes through unconverted."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Copies phone as-is, so (555) 123-4567 and 555-123-4567 never normalise to the same value."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "The {} default only covers a missing key; an explicit null address makes .get('street') raise AttributeError."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Returns the record with no date conversion at all, despite the docstring's ISO 8601 promise."
+        }
+      ]
+    },
+    {
+      "hash": "fe957cb9e299",
+      "first_line": "# File: .claude/examples/billing_transform_examples.md",
+      "summary": "AFTER: three concrete input/output examples (standard, nulls, mixed formats) define the edge cases, and the implementation follows them. Exam takeaway: two to three representative examples beat prose for transformation tasks; verify the result against them.",
+      "notes": [
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Step 4: labels the input half of the example pair; pairing inputs with exact outputs is what makes the spec unambiguous."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Opens a JSON code fence in the examples markdown file, so Claude sees the record exactly as data."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Ordinary identity fields establish the baseline mapping from id and full_name."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Already ISO 8601, so the expected output keeps it unchanged."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Formatted phone input; the expected output will show it reduced to digits only."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Nested address object; the output will flatten it to just the street."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Expected output for Example 1: the exact target shape Claude must produce."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Field renames shown directly: id becomes customer_id, full_name becomes name."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Date unchanged because it was already ISO 8601."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Phone stripped to digits, defining normalisation far more precisely than the word normalize."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Address flattened to the street string, defining which nested field matters."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Second example targets the edge case the vague spec failed on: nulls."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Input record for the null case."
+        },
+        {
+          "from": 34,
+          "to": 35,
+          "text": "Identity fields present, so only the nullable fields vary in this example."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Null date of birth: the example will show whether to keep null or substitute a default."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Null phone; normalisation must not crash or turn null into an empty string."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Whole address object null, the case that crashed the BEFORE code."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Expected output for the null case."
+        },
+        {
+          "from": 44,
+          "to": 45,
+          "text": "Identity fields mapped exactly as in Example 1."
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "text": "Nulls stay null: this one example answers what gracefully meant in the old docstring."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Third example covers mixed input formats that need conversion."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Input record with non-ISO date and dash-separated phone."
+        },
+        {
+          "from": 56,
+          "to": 57,
+          "text": "Identity fields again, mapped exactly as in the earlier examples."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "US MM/DD/YYYY date that must be converted, showing which alternate formats are accepted."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Dashed phone format; output must normalise it like the parenthesised one."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Address exists but street is null: a nested-null case distinct from Example 2."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Expected output for the mixed-format case."
+        },
+        {
+          "from": 66,
+          "to": 67,
+          "text": "Identity fields mapped as before; only the converted fields differ."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Converted to ISO 8601 date only (no time part), which the implementation must match exactly."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Same digits as Example 1, proving normalisation is format-independent."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Null street propagates to a null address field rather than an empty string."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Labels the prompt that hands these examples to Claude."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Instructs Claude to implement against the examples instead of a prose description."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Paste the full examples, not a paraphrase; the exact values are the specification."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Rules stated alongside the examples, so Claude gets both the pattern and the reasoning."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Nested null rule; the examples show the concrete outcome so the rule cannot be misread."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Phone rule: digits only, and null stays null."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Date rule: accept two named formats, output ISO 8601, keep null as null."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Address rule: street when present, otherwise null."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Claimed outcome: correct on the first attempt, because the examples removed the ambiguity."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Opens a python fence; the implementation below belongs to the same markdown walkthrough."
+        },
+        {
+          "from": 90,
+          "to": 91,
+          "text": "Imports datetime for date parsing; Optional is imported but never used in this file."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Same signature as before; only the specification it was built from changed."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Docstring now points at the examples file instead of describing behaviour vaguely."
+        },
+        {
+          "from": 96,
+          "to": 97,
+          "text": "Names the examples file as the source of truth for edge cases, so future edits check against it."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Reads address without assuming it is present or non-null."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "Handles both a missing and an explicit null address, the crash case in the BEFORE code."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Reads the date of birth, which may be ISO, MM/DD/YYYY or null per the examples."
+        },
+        {
+          "from": 106,
+          "to": 106,
+          "text": "Only attempts parsing when a value exists; null skips straight to the null branch."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "First attempt: parse as ISO 8601."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "fromisoformat accepts 1990-03-15 and returns a datetime at midnight."
+        },
+        {
+          "from": 110,
+          "to": 110,
+          "text": "Not ISO, so fall through to the alternate format shown in Example 3."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "Second attempt: the US date format."
+        },
+        {
+          "from": 113,
+          "to": 113,
+          "text": "Parses MM/DD/YYYY, the exact alternate format the examples specify."
+        },
+        {
+          "from": 114,
+          "to": 115,
+          "text": "Unparseable dates silently become null, a behaviour no example covers; adding one would pin it down."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "date().isoformat() gives 1990-03-15, the format the examples expect."
+        },
+        {
+          "from": 117,
+          "to": 118,
+          "text": "Null or missing date stays null, matching Example 2."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "Reads the raw phone value, which may be formatted or null."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Defaults to null so a missing phone stays null, as Example 2 requires."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "Only normalises when a phone value exists."
+        },
+        {
+          "from": 124,
+          "to": 124,
+          "text": "Keeps digits only; 'or None' turns a digit-less string into null instead of an empty string."
+        },
+        {
+          "from": 126,
+          "to": 127,
+          "text": "Builds the output record; the ID maps straight across."
+        },
+        {
+          "from": 128,
+          "to": 128,
+          "text": "Keeps the Unknown default from before; no example covers a missing name, so this remains an untested assumption."
+        },
+        {
+          "from": 129,
+          "to": 131,
+          "text": "Uses the normalised values computed above, so every field follows an example-backed rule."
+        },
+        {
+          "from": 134,
+          "to": 134,
+          "text": "Page heading captured into the block; it introduces the page's C-C-E-R mapping table, not code."
+        }
+      ]
+    },
+    {
+      "hash": "116aab9b4515",
+      "first_line": "# slug_generator.py - v5 after 5 prompt iterations, still inconsistent",
+      "summary": "BEFORE: five rounds of rewording the slug spec still leave special characters undefined; AFTER: a pytest suite turns each rule into an executable acceptance criterion. Exam takeaway: when outputs stay inconsistent, write tests first and share failures with Claude so each iteration targets a concrete gap.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The slug function whose behaviour prose kept failing to pin down."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Clean and SEO-friendly are subjective; they never say what happens to C++, colons or ampersands."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Step 3: five refinements without convergence is the signal to switch from wording changes to tests."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Lowercasing is the only rule implemented reliably."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Replaces single spaces only; punctuation, symbols and repeated spaces pass straight through."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Returns the half-processed string with punctuation and symbols still inside."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The simple case passes, which hides the gaps in the spec."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Fails: this code actually returns best-practices-for-c++, because nothing defined how to handle the plus signs."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Fails because the colon and question mark are kept; nothing defined how punctuation should be handled."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Step 5: the fix: express the requirements as tests instead of rewriting the description again."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "The tests live in their own file, which Claude can read and run."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "pytest gives runnable pass/fail output that can be pasted back to Claude verbatim."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Imports the function under test; the tests do not care how it is implemented."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Groups all acceptance criteria for the slug generator in one class."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "States the workflow: the suite is the spec, and its failures are the feedback for Claude."
+        },
+        {
+          "from": 28,
+          "to": 29,
+          "text": "Baseline rule: lowercase words joined by hyphens."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Concrete expected value, so there is no room to interpret what clean means."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "Names the rule that prose never settled: language names with symbols."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Fixes one exact answer for C++, removing the ambiguity behind the earlier inconsistent attempts."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Version numbers: the period becomes a hyphen rather than being dropped or kept."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "Punctuation rule: drop question marks and colons, keep hyphens and digits."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "The earlier failing case now has an exact expected output."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Apostrophes are removed rather than turned into hyphens, a choice prose had left open."
+        },
+        {
+          "from": 42,
+          "to": 43,
+          "text": "Whitespace rule: runs of spaces and hyphens collapse to one hyphen."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Messy spacing around a hyphen must still produce a clean slug."
+        },
+        {
+          "from": 46,
+          "to": 47,
+          "text": "Symbol rule: ampersand becomes the word and; other symbols are dropped."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Ampersand converted to a word, which is easy to forget without a test."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "At-sign removed and the words merge, an exact decision made explicit by the test."
+        },
+        {
+          "from": 51,
+          "to": 52,
+          "text": "Numbers rule: digits stay where they are."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Confirms numbers are not stripped as symbols."
+        },
+        {
+          "from": 55,
+          "to": 56,
+          "text": "Edge-case rule: empty and whitespace-only input."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Empty title must give an empty slug, not an exception."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Whitespace-only input also gives an empty slug, not a lone hyphen."
+        }
+      ]
+    },
+    {
+      "hash": "9ba0c7721bb2",
+      "first_line": "[paste full test_slug_generator.py]",
+      "summary": "The prompt that hands the test suite to Claude: tests are the specification, and failures come back for the next iteration. Exam takeaway: test-driven iteration gives Claude objective, specific feedback instead of vague dissatisfaction.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Paste the whole test file so Claude sees every acceptance criterion, not a summary of them."
+        },
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Declares the tests as the definition of correct and asks for an implementation that passes all of them."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Step 6: sets up the loop: run tests, share the exact failures, and iterate on those rather than on wording."
+        }
+      ]
+    },
+    {
+      "hash": "0feed8a293c8",
+      "first_line": "# slug_generator.py - Passes all 7 tests on first implementation",
+      "summary": "AFTER implementation: each transformation step maps to one of the suite's seven tests, so the behaviour is fully pinned down. Exam takeaway: with tests as the spec, Claude's output is verifiable, and any regression shows up as a named failing test.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Regular expressions handle the character filtering and collapsing rules."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Same signature as the BEFORE version; only the spec it was built against changed."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Docstring kept brief, since the tests now carry the detail."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Points at the test file as the source of truth for behaviour."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Guards empty and whitespace-only input first, satisfying test_empty_and_whitespace."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Lowercase before any matching, so later replacements only need lowercase patterns."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Ampersand becomes and before symbols are stripped, otherwise it would be deleted."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Special-cases C++ to cplusplus, exactly as the test demands; order matters, before generic symbol removal."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Any other ++ becomes plus, a fallback for names the tests do not cover."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Drops everything except letters, digits, whitespace, periods and hyphens, removing colons, question marks, @ and apostrophes."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Collapses runs of spaces, hyphens and periods into one hyphen, so 3.10 becomes 3-10."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Trims hyphens from the ends left over from stripped leading or trailing punctuation."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Returns the slug; the suite has seven test methods, so the header comment's count of eight is slightly off."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Page heading captured into the block; it introduces the C-C-E-R mapping table, not code."
+        }
+      ]
+    },
+    {
+      "hash": "d77d7a090044",
+      "first_line": "# validation.py - Round 1: Missing null check (Bug A)",
+      "summary": "BEFORE: fixing interacting bugs one at a time; the Round 2 null-check fix for Bug A collides with the tax logic of Bug C, forcing a third round. Exam takeaway: when issues interact, describe them together in one detailed message; fix independent issues sequentially.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Round 1 validator, written without knowing how customer_id interacts with other rules."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Minimal docstring with no constraints stated."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Documents the known gap: no null handling for customer_id."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Direct indexing raises KeyError when the key is missing; an explicit null value would not crash here."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Amount also indexed directly, so a missing amount crashes too."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Only a simple range check; tax reconciliation (Bug C) is not considered at all."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Everything else is accepted, including inputs the later bugs reveal as invalid."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Round 2 rewrites the function after the first issue report."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Docstring still says nothing about corporate accounts or tax."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": ".get avoids the KeyError from Round 1."
+        },
+        {
+          "from": 25,
+          "to": 26,
+          "text": "Rejects every null customer_id, fixing Bug A in isolation but wrongly blocking corporate refunds that Bug C needs."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Amount is still indexed directly, so a missing amount still crashes."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Same range check as before, still unaware of tax-adjusted amounts."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Passes otherwise; the conflict with tax logic only surfaces later as Bug C, costing another round trip."
+        }
+      ]
+    },
+    {
+      "hash": "6fce735a4fca",
+      "first_line": "# validation.py - Final version after both rounds",
+      "summary": "AFTER: independent Bug B is fixed in its own round, then the interacting A and C are stated together with how they interact (null customer_id allowed for corporate accounts). Exam takeaway: batch interacting issues into one detailed message; fix truly independent ones separately.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Optional types the error string that is None on success."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Decimal gives exact money arithmetic, avoiding float rounding errors in the tax check."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Custom error type; defined but never raised here, since the function returns (ok, reason) tuples instead."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Docstring: intended to carry a machine-readable code with a message."
+        },
+        {
+          "from": 8,
+          "to": 10,
+          "text": "Stores code and message; calling super().__init__(message) would also give a readable str(e)."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Returns (valid, reason) so callers learn why a refund failed, not just that it did."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "The docstring is effectively the single detailed message given to Claude."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Step 8: separates the interacting constraints (A, C), stated together, from the independent fix (B), handled on its own."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Bug A spelled out with its exception: null customer_id is valid when a corporate account ID is present."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Step 7: Bug B: exact accepted date formats and rejection rules, flagged as independent of A and C, so it could be fixed in its own round."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "Bug C: the reconciliation formula and tolerance, plus the cross-link that tax refunds may lack customer_id."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Reads both identifiers, because validity now depends on the pair, not on customer_id alone."
+        },
+        {
+          "from": 36,
+          "to": 37,
+          "text": "Rejects only when both are missing, the combined A plus C rule that Round 2 got wrong."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Reads the optional refund date for the independent Bug B check."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Validates only when present; a missing date passes, which the spec should state explicitly."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Parsing errors are caught and turned into a reason string."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Import inside the function works, but belongs at module top alongside the other imports."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Swaps Z for +00:00 because fromisoformat rejected the Z suffix before Python 3.11."
+        },
+        {
+          "from": 45,
+          "to": 46,
+          "text": "Rejects future dates, comparing in the parsed date's own timezone to avoid naive versus aware errors."
+        },
+        {
+          "from": 47,
+          "to": 48,
+          "text": "Malformed dates return a clear reason rather than crashing."
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "text": "Reads both amounts and the tax rate, defaulting rate to zero."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Truthiness check skips reconciliation when an amount is 0; 'is not None' would be safer."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Converts through str so Decimal gets the decimal text, not the float's binary approximation."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Actual after-tax amount, also as Decimal."
+        },
+        {
+          "from": 59,
+          "to": 60,
+          "text": "Applies the one-cent tolerance from the spec and reports both values in the reason."
+        },
+        {
+          "from": 63,
+          "to": 64,
+          "text": "Sanity range on the pre-tax amount, separate from the reconciliation rule."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "All constraints satisfied: valid with no reason."
+        }
+      ]
+    },
+    {
+      "hash": "3af4bef918c2",
+      "first_line": "# inventory_cache.py - Incorrect due to hidden constraint",
+      "summary": "BEFORE: caching added without asking how the data changes; lru_cache never expires, so stock counts go stale. Exam takeaway: for unfamiliar domains, have Claude interview you about hidden constraints (update frequency, staleness tolerance) before implementing.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "lru_cache memoises results in process memory with no notion of time."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "time is imported but unused; no expiry logic exists."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Keeps up to 128 SKUs until evicted by LRU order, never by age, so values can stay stale indefinitely."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Cached function; the SKU argument becomes the cache key."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Docstring describes a plain database read."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Admits the unasked question: how often inventory changes, the constraint that decides any TTL."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "f-string SQL is open to injection; use a parameterised query, as the AFTER version does."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The first result is cached and returned on every later call, even after webhooks change stock."
+        }
+      ]
+    },
+    {
+      "hash": "7ba0dfcb99d8",
+      "first_line": "# Cache Design Interview for Inventory System",
+      "summary": "Interview pattern: Claude asks targeted questions before designing, surfaces constraints (TTL per use case, webhook invalidation, per-SKU keys), then implements from them. Exam takeaway: asking about update frequency and staleness tolerance first prevents a plausible but wrong design.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The original request is underspecified: it names a technique, not the freshness requirements."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Step 9: Q1 asks how data changes, which determines whether time-based expiry alone is enough."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Answer reveals push-based updates, so the cache can be invalidated by events."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Q2 asks for change frequency, the input for choosing a TTL."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Updates average every 5 minutes but peak every 30 seconds, so a long TTL would routinely serve wrong counts."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Q3 asks for acceptable staleness, which turns out to differ by use case."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Step 10: three different freshness budgets, so a single global TTL cannot satisfy them all."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Q4 probes the consequence of being wrong, which sets how strict the design must be."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "One-minute alerting and no phantom inventory make stale reads a correctness bug, not a performance trade-off."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Q5 lets the developer choose the invalidation strategy instead of Claude guessing."
+        },
+        {
+          "from": 24,
+          "to": 26,
+          "text": "Three options laid out; the implementation combines TTL expiry with webhook invalidation."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Q6 asks the cost of a miss, to weigh freshness against database load."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "50 ms at 10,000 requests per minute shows why caching is still worth doing carefully."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Constraint 1: TTL varies by use case (one minute for alerts, ten for display), not one fixed value."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Constraint 2: webhook invalidation is required, since TTL alone cannot meet one-minute alerts."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Constraint 3: per-SKU entries, so one item's update does not flush the whole cache."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Constraint 4: invalidation must be reliable, because a missed one shows phantom stock."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Marks the hand-off from interview to implementation."
+        },
+        {
+          "from": 43,
+          "to": 46,
+          "text": "Imports; time, timedelta and hashlib are unused leftovers in this version."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "A class replaces the decorator so expiry and invalidation can be controlled explicitly."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Docstring summarises the design: TTL plus manual, webhook-driven invalidation."
+        },
+        {
+          "from": 51,
+          "to": 55,
+          "text": "Records the interview constraints in the code, so future changes are checked against them."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Initialises the cache state once per cache instance."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Per-SKU dict entries with a timestamp; the ttl field in the comment is never stored, since TTL is chosen per read."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Audit log of invalidations, useful for proving no update was missed."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "The caller states its use case, and the freshness budget follows from that."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Docstring for the read path, where TTL depends on use case."
+        },
+        {
+          "from": 65,
+          "to": 68,
+          "text": "Documents each use case's TTL; the values match the interview: 10 minutes, 1 minute and 30 seconds."
+        },
+        {
+          "from": 70,
+          "to": 71,
+          "text": "Docstring says None when expired, but the code actually refetches and returns a fresh count."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Maps use case to maximum age in seconds."
+        },
+        {
+          "from": 74,
+          "to": 76,
+          "text": "Step 11: ten minutes for display, one minute for alerts, 30 seconds before purchase, taken straight from the interview answers."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Unknown use cases fall back to the loosest TTL; defaulting to the strictest would be the safer choice."
+        },
+        {
+          "from": 80,
+          "to": 82,
+          "text": "Looks up the SKU and computes the entry's age."
+        },
+        {
+          "from": 84,
+          "to": 85,
+          "text": "Fresh enough for this caller's budget, so return the cached count."
+        },
+        {
+          "from": 86,
+          "to": 87,
+          "text": "Too old for this caller, so drop the entry and fall through to the database."
+        },
+        {
+          "from": 90,
+          "to": 92,
+          "text": "Miss or expiry: query, cache with a new timestamp, and return the fresh value."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Webhook handler: the event-driven half of the design that keeps alerts within one minute."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Docstring: runs on every stock-change event."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "Immediate invalidation is what prevents phantom inventory between TTL expiries."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Only cached SKUs need invalidating; uncached ones will be read fresh anyway."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Keeps the stale value for the audit record."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Deletes the entry so the next read fetches from the database; writing new_count directly would be write-through instead."
+        },
+        {
+          "from": 104,
+          "to": 109,
+          "text": "Logs what changed and why; note that events for uncached SKUs are not logged at all."
+        },
+        {
+          "from": 112,
+          "to": 113,
+          "text": "Internal helper that writes one cache entry."
+        },
+        {
+          "from": 114,
+          "to": 116,
+          "text": "Stores count and timestamp; the timestamp is what the per-read TTL is measured against."
+        },
+        {
+          "from": 119,
+          "to": 120,
+          "text": "Database read, the 50 ms cost every cache hit avoids."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Parameterised query avoids SQL injection; the f prefix is unnecessary since nothing is interpolated."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "One in-process cache; multiple app servers would need a shared store so webhook invalidation reaches all of them."
+        },
+        {
+          "from": 129,
+          "to": 129,
+          "text": "Display read tolerates ten minutes of staleness."
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "text": "Same SKU and same entry, but a one-minute age limit, so alerts get fresher data."
+        },
+        {
+          "from": 136,
+          "to": 136,
+          "text": "Webhook arrival invalidates the SKU immediately, regardless of TTL."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Page heading captured into the block; it introduces the C-C-E-R mapping table, not code."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,747 @@
+{
+  "serial": "Skill 5.2",
+  "title": "Azure Firewall and Firewall Manager",
+  "domain": 5,
+  "modules": [
+    "design-implement-network-security-monitoring"
+  ],
+  "objectives": [
+    "5.2.s1",
+    "5.2.s2",
+    "5.2.s3",
+    "5.2.s4",
+    "5.2.s5",
+    "5.2.s6",
+    "5.2.s7"
+  ],
+  "intro": "Azure Firewall is the managed, stateful firewall that sits in a hub and inspects traffic between spokes, to and from on-premises, and out to the internet. This page covers choosing between Basic, Standard and Premium, the subnets and zones a deployment needs, how DNAT, network and application rules are processed, the Premium inspection features, firewall policies with parent and child inheritance, and the two places Firewall Manager can put a firewall: a hub virtual network or a secured Virtual WAN hub with routing intent.",
+  "flow": {
+    "title": "From open spokes to a policy-driven firewall",
+    "problem": "Spokes reach the internet directly and talk to each other freely. Each regional firewall was configured by hand with classic rules that have drifted apart, a partner's SFTP server is published with a public IP on the VM, and nobody can say which rule let a suspicious download through.",
+    "solution": "Deploy a zone-redundant firewall in each hub, driven by a child policy that inherits the organisation's parent policy. Publish inbound services through DNAT, control outbound traffic with network and application rules in prioritised rule collection groups, and force spoke traffic through the firewall. In Virtual WAN, let Firewall Manager secure the hub and routing intent steer the traffic, then read the firewall logs.",
+    "lanes": [
+      {
+        "label": "Build",
+        "steps": [
+          "Carve the firewall subnets (/26)",
+          "Create parent and child policies",
+          "Deploy Premium across three zones"
+        ]
+      },
+      {
+        "label": "Rules",
+        "steps": [
+          "Write DNAT, network and app rules",
+          "Route spoke traffic via the firewall"
+        ]
+      },
+      {
+        "label": "Virtual WAN",
+        "steps": [
+          "Deploy a firewall into the vWAN hub",
+          "Turn on routing intent"
+        ]
+      },
+      {
+        "label": "Operate",
+        "steps": [
+          "Review denied traffic in the logs"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "h": "Choosing a SKU"
+    },
+    {
+      "p": [
+        "All three SKUs are stateful, filter at layers 3 to 7, do SNAT and DNAT, support availability zones and are managed with firewall policies. They differ in throughput and in how deep they look.",
+        "Pick the lowest SKU that meets the requirement: Basic for a small site, Standard for most hubs, Premium when the requirement says signatures, TLS decryption or full URLs."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Feature",
+          "Basic",
+          "Standard",
+          "Premium"
+        ],
+        [
+          "Throughput",
+          "Up to 250 Mbps",
+          "Up to 30 Gbps",
+          "Up to 100 Gbps"
+        ],
+        [
+          "Threat intelligence",
+          "Alert only",
+          "Alert or alert and deny",
+          "Alert or alert and deny"
+        ],
+        [
+          "DNS proxy and custom DNS",
+          "No",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "FQDNs in network rules (any port)",
+          "No",
+          "Yes (needs DNS proxy)",
+          "Yes (needs DNS proxy)"
+        ],
+        [
+          "Web categories",
+          "No",
+          "By FQDN",
+          "By full URL"
+        ],
+        [
+          "TLS inspection (outbound and east-west)",
+          "No",
+          "No",
+          "Yes"
+        ],
+        [
+          "IDPS (signature-based)",
+          "No",
+          "No",
+          "Yes"
+        ],
+        [
+          "URL filtering (full path)",
+          "No",
+          "No",
+          "Yes"
+        ],
+        [
+          "Management NIC",
+          "Always enabled",
+          "Enable for forced tunnelling",
+          "Enable for forced tunnelling"
+        ]
+      ]
+    },
+    {
+      "h": "Designing the deployment"
+    },
+    {
+      "p": [
+        "The firewall lives in a subnet named AzureFirewallSubnet, /26, so it has room to scale out. Its first usable address (for example 10.10.1.68 in 10.10.1.64/26) becomes the next hop in your route tables.",
+        "Forced tunnelling sends the firewall's own internet-bound traffic to on-premises or an NVA. The firewall still needs a direct path for its management traffic, so you enable the management NIC: a second subnet named AzureFirewallManagementSubnet, also /26, with its own Standard public IP and a default route straight to the internet. Basic and secured hub firewalls always have one; on an existing Standard or Premium firewall you add it by stopping and restarting (deallocate and allocate) the firewall.",
+        "Pick availability zones 1, 2 and 3 at creation for the 99.99% SLA, with zone-redundant Standard public IPs to match.",
+        "Outbound, the firewall SNATs to its public IPs. Network rules don't SNAT when the destination is in the private ranges (RFC 1918 by default, editable); application rules always SNAT. Each public IP gives 2,496 SNAT ports per backend instance, and up to 250 public IPs can be attached; for heavy outbound use, attach a NAT gateway to AzureFirewallSubnet instead.",
+        "Inbound, DNAT rules translate a firewall public IP and port to a private IP and port. A DNAT match is allowed straight away; no extra network rule is needed. Limit the source to known ranges, and use a WAF instead for inbound web apps, because Azure Firewall doesn't apply application rules to inbound connections."
+      ]
+    },
+    {
+      "code": [
+        "# Data subnet, plus the management subnet for forced tunnelling",
+        "az network vnet subnet create -g rg-hub --vnet-name vnet-hub \\",
+        "  -n AzureFirewallSubnet --address-prefixes 10.10.1.64/26",
+        "az network vnet subnet create -g rg-hub --vnet-name vnet-hub \\",
+        "  -n AzureFirewallManagementSubnet --address-prefixes 10.10.2.64/26",
+        "az network public-ip create -g rg-hub -n pip-afw-data \\",
+        "  --sku Standard --zone 1 2 3",
+        "az network public-ip create -g rg-hub -n pip-afw-mgmt \\",
+        "  --sku Standard --zone 1 2 3",
+        "# Parent policy from the security team, child policy for this hub",
+        "az network firewall policy create -g rg-sec -n afwp-org \\",
+        "  --sku Premium --threat-intel-mode Deny --idps-mode Alert",
+        "az network firewall policy create -g rg-sec -n afwp-weu \\",
+        "  --sku Premium --base-policy afwp-org --enable-dns-proxy true \\",
+        "  --threat-intel-mode Deny --idps-mode Deny",
+        "POLICY_ID=$(az network firewall policy show -g rg-sec \\",
+        "  -n afwp-weu --query id -o tsv)",
+        "az network firewall create -g rg-hub -n afw-hub-weu \\",
+        "  --sku AZFW_VNet --tier Premium --zones 1 2 3 \\",
+        "  --vnet-name vnet-hub --conf-name ipc-data \\",
+        "  --public-ip pip-afw-data --m-conf-name ipc-mgmt \\",
+        "  --m-public-ip pip-afw-mgmt --firewall-policy $POLICY_ID",
+        "# Each spoke subnet sends everything to the firewall's private IP",
+        "az network route-table create -g rg-app -n rt-spoke-app",
+        "az network route-table route create -g rg-app \\",
+        "  --route-table-name rt-spoke-app -n default-via-afw \\",
+        "  --address-prefix 0.0.0.0/0 --next-hop-type VirtualAppliance \\",
+        "  --next-hop-ip-address 10.10.1.68",
+        "az network vnet subnet update -g rg-app --vnet-name vnet-spoke \\",
+        "  -n snet-app --route-table rt-spoke-app"
+      ],
+      "lang": "bash",
+      "file": "deploy-afw.sh",
+      "summary": "Builds a zone-redundant Premium firewall with a management NIC in a hub VNet, driven by a child policy, and routes a spoke subnet through it.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 5,
+          "text": "Step 1: both subnet names are fixed and both are /26. The management subnet is only needed for forced tunnelling (or for Basic)."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "Standard public IPs in zones 1 2 3, one for data traffic and one for the management NIC."
+        },
+        {
+          "from": 11,
+          "to": 15,
+          "text": "Step 2: the child names the parent with --base-policy, so both must be in the same region. The child may tighten threat intelligence (Deny) but can't weaken it; DNS proxy lets network rules use FQDNs."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "The policy is in another resource group, so pass its full resource ID."
+        },
+        {
+          "from": 18,
+          "to": 22,
+          "text": "Step 3: AZFW_VNet means a hub VNet deployment; --tier picks the SKU. The m- options create the management IP configuration in AzureFirewallManagementSubnet."
+        },
+        {
+          "from": 24,
+          "to": 30,
+          "text": "Step 5: a UDR of 0.0.0.0/0 to the firewall's private IP (the first usable address of AzureFirewallSubnet) sends internet and cross-spoke traffic through it."
+        }
+      ]
+    },
+    {
+      "h": "Rule collections and processing order"
+    },
+    {
+      "p": [
+        "A firewall policy holds rule collection groups; each group holds rule collections; each collection holds rules of one type (DNAT, network or application) and one action. Groups and collections have priorities from 100 (first) to 65,000 (last). Rules inside a collection have no priority and are read top-down.",
+        "The key rule for the exam: the firewall makes three passes, DNAT first, then network, then application, whatever the group or collection priorities say. Within each pass it follows group priority, then collection priority. Rules are terminating, so the first match decides.",
+        "That means a network rule that allows TCP 443 to any destination lets traffic through before an application rule that denies a website is ever read. Application rules only see HTTP, HTTPS and MSSQL traffic that no network rule matched; they match on the Host header (HTTP) or SNI (HTTPS)."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Order",
+          "Stage",
+          "What it does"
+        ],
+        [
+          "1",
+          "Threat intelligence",
+          "Alerts on or drops traffic to and from known malicious IPs and domains before any rule"
+        ],
+        [
+          "2",
+          "DNAT rules",
+          "Translates inbound traffic to a firewall public IP; a match is allowed"
+        ],
+        [
+          "3",
+          "Network rules",
+          "Layer 3-4 filtering by IP, port, protocol, service tag, IP Group or FQDN"
+        ],
+        [
+          "4",
+          "Application rules",
+          "Layer 7 filtering of HTTP/S and MSSQL by FQDN, FQDN tag, web category or URL"
+        ],
+        [
+          "5",
+          "Infrastructure rule collection",
+          "Built-in allows for platform FQDNs (image repository, diagnostics)"
+        ],
+        [
+          "6",
+          "Default deny",
+          "Anything unmatched is dropped"
+        ]
+      ]
+    },
+    {
+      "p": [
+        "IDPS runs alongside: in Alert mode it logs signature hits, and in Alert and deny mode it can drop a flow after the rules allowed it.",
+        "Names to use inside rules: service tags (Sql.WestEurope, AzureCloud) in network rules; FQDN tags in application rules for whole Microsoft services, such as WindowsUpdate, AzureBackup or AzureKubernetesService; IP Groups for reusable address lists."
+      ]
+    },
+    {
+      "code": [
+        "param policyName string = 'afwp-weu'",
+        "param afwPublicIp string",
+        "",
+        "resource policy 'Microsoft.Network/firewallPolicies@2024-05-01' existing = {",
+        "  name: policyName",
+        "}",
+        "",
+        "resource rcg 'Microsoft.Network/firewallPolicies/ruleCollectionGroups@2024-05-01' = {",
+        "  parent: policy",
+        "  name: 'rcg-spoke-app'",
+        "  properties: {",
+        "    priority: 300",
+        "    ruleCollections: [",
+        "      {",
+        "        ruleCollectionType: 'FirewallPolicyNatRuleCollection'",
+        "        name: 'dnat-sftp'",
+        "        priority: 100",
+        "        action: { type: 'DNAT' }",
+        "        rules: [ {",
+        "          ruleType: 'NatRule'",
+        "          name: 'partner-sftp'",
+        "          ipProtocols: [ 'TCP' ]",
+        "          sourceAddresses: [ '198.51.100.0/24' ]",
+        "          destinationAddresses: [ afwPublicIp ]",
+        "          destinationPorts: [ '22' ]",
+        "          translatedAddress: '10.20.2.4'",
+        "          translatedPort: '22'",
+        "        } ]",
+        "      }",
+        "      {",
+        "        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'",
+        "        name: 'net-allow'",
+        "        priority: 200",
+        "        action: { type: 'Allow' }",
+        "        rules: [ {",
+        "          ruleType: 'NetworkRule'",
+        "          name: 'app-to-azure-sql'",
+        "          ipProtocols: [ 'TCP' ]",
+        "          sourceAddresses: [ '10.20.0.0/16' ]",
+        "          destinationAddresses: [ 'Sql.WestEurope' ]",
+        "          destinationPorts: [ '1433' ]",
+        "        } ]",
+        "      }",
+        "      {",
+        "        ruleCollectionType: 'FirewallPolicyFilterRuleCollection'",
+        "        name: 'app-allow'",
+        "        priority: 300",
+        "        action: { type: 'Allow' }",
+        "        rules: [",
+        "          {",
+        "            ruleType: 'ApplicationRule'",
+        "            name: 'windows-update'",
+        "            sourceAddresses: [ '10.20.0.0/16' ]",
+        "            protocols: [ { protocolType: 'Https', port: 443 } ]",
+        "            fqdnTags: [ 'WindowsUpdate' ]",
+        "          }",
+        "          {",
+        "            ruleType: 'ApplicationRule'",
+        "            name: 'partner-api'",
+        "            sourceAddresses: [ '10.20.1.0/24' ]",
+        "            protocols: [ { protocolType: 'Https', port: 443 } ]",
+        "            targetFqdns: [ 'api.partner.example' ]",
+        "          }",
+        "        ]",
+        "      }",
+        "    ]",
+        "  }",
+        "}"
+      ],
+      "lang": "bicep",
+      "file": "rcg-spoke-app.bicep",
+      "summary": "Adds one rule collection group to the child policy with a DNAT collection, a network collection and an application collection.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 6,
+          "text": "The child policy already exists; the group is deployed as its child resource. The firewall's public IP comes in as a parameter."
+        },
+        {
+          "from": 8,
+          "to": 12,
+          "text": "Step 4: one rule collection group at priority 300. Groups in the parent policy are processed before any group here, whatever the numbers."
+        },
+        {
+          "from": 13,
+          "to": 18,
+          "text": "A DNAT collection: its action is always DNAT. NAT collections are not inherited from a parent policy, so they live in the child."
+        },
+        {
+          "from": 19,
+          "to": 27,
+          "text": "Partner SFTP: only 198.51.100.0/24 may hit port 22 on the firewall's public IP, which is translated to the server at 10.20.2.4. No public IP on the VM."
+        },
+        {
+          "from": 30,
+          "to": 34,
+          "text": "A network (filter) collection with action Allow, processed in the network pass, before any application rule."
+        },
+        {
+          "from": 35,
+          "to": 41,
+          "text": "Spokes reach Azure SQL in West Europe by service tag, so the rule survives Microsoft's address changes."
+        },
+        {
+          "from": 44,
+          "to": 49,
+          "text": "An application collection: these rules are read only for HTTP/S traffic that no network rule matched."
+        },
+        {
+          "from": 50,
+          "to": 56,
+          "text": "The WindowsUpdate FQDN tag covers every host Windows Update needs, kept current by Microsoft."
+        },
+        {
+          "from": 57,
+          "to": 63,
+          "text": "A single partner FQDN over HTTPS, matched on the TLS SNI. Anything not allowed falls to the default deny."
+        }
+      ]
+    },
+    {
+      "h": "DNS proxy and Premium inspection"
+    },
+    {
+      "p": [
+        "With DNS proxy on (Standard and Premium), the firewall listens on port 53 and forwards queries to Azure DNS or your custom servers. Point the VNets' DNS setting at the firewall's private IP: clients and firewall then resolve names the same way, which FQDN filtering in network rules depends on.",
+        "Threat intelligence mode is Off, Alert (the default) or Alert and deny, with an allowlist for false positives.",
+        "Premium adds four things. TLS inspection decrypts outbound and east-west HTTPS with an intermediate CA certificate stored in Key Vault, read through a user-assigned managed identity; clients must trust that CA. IDPS matches traffic against a signature library in Alert or Alert and deny mode. URL filtering matches the full path, not just the host, once TLS is decrypted. Web categories match the full URL instead of only the FQDN.",
+        "Inbound TLS termination is not a firewall job: put Application Gateway with WAF in front of web apps."
+      ]
+    },
+    {
+      "h": "Firewall policy and Firewall Manager"
+    },
+    {
+      "p": [
+        "A firewall policy is a separate Azure resource holding rules, DNS, threat intelligence, IDPS and TLS settings. One policy can drive many firewalls in any region; a policy is free with one firewall and billed when it serves several. Classic rules live inside a single firewall and are kept only for older deployments.",
+        "Policies can be stacked. A child policy names a parent (base) policy in the same region and inherits its network and application rule collections, which are always processed before the child's own. DNAT collections are not inherited. Threat intelligence mode is inherited and the child can only make it stricter; the allowlist is inherited and the child can add to it.",
+        "Firewall Manager is the central console over all of this: it creates and assigns policies, and manages firewalls in two architectures."
+      ]
+    },
+    {
+      "table": [
+        [
+          "",
+          "Hub virtual network",
+          "Secured virtual hub"
+        ],
+        [
+          "Underlying resource",
+          "A VNet you build and manage",
+          "A Virtual WAN hub that Microsoft manages"
+        ],
+        [
+          "Firewall SKU value",
+          "AZFW_VNet",
+          "AZFW_Hub"
+        ],
+        [
+          "Spoke connectivity",
+          "VNet peering you configure",
+          "Hub virtual network connections"
+        ],
+        [
+          "Steering traffic to the firewall",
+          "UDRs you write and maintain",
+          "Routing intent (or hub route tables), propagated by BGP"
+        ],
+        [
+          "Branch and SD-WAN connectivity",
+          "VPN gateway and ExpressRoute you deploy",
+          "Built-in, automated branch connectivity"
+        ],
+        [
+          "Third-party SECaaS for internet",
+          "Your own tunnels",
+          "Integrated security partner providers"
+        ],
+        [
+          "Public IPs",
+          "Customer provided",
+          "Generated by the hub, or customer provided"
+        ]
+      ]
+    },
+    {
+      "h": "Secured virtual hub and routing intent"
+    },
+    {
+      "p": [
+        "A secured virtual hub is a Virtual WAN hub with Azure Firewall (or a supported third-party provider) deployed inside it and a firewall policy attached. You don't write UDRs: routing intent tells the hub where to send traffic.",
+        "Routing intent has two policies. The Internet traffic policy sends spoke and branch internet traffic to the firewall; the Private traffic policy sends VNet-to-VNet, branch-to-VNet and hub-to-hub traffic to it. Turn on both to inspect everything."
+      ]
+    },
+    {
+      "code": [
+        "# Azure Firewall inside a Virtual WAN hub = a secured virtual hub",
+        "az network firewall create -g rg-vwan -n afw-vhub-weu \\",
+        "  --sku AZFW_Hub --tier Premium --virtual-hub vhub-weu \\",
+        "  --public-ip-count 2 --firewall-policy $POLICY_ID",
+        "FW_ID=$(az network firewall show -g rg-vwan -n afw-vhub-weu \\",
+        "  --query id -o tsv)",
+        "# Routing intent: internet and private traffic via the firewall",
+        "az network vhub routing-intent create -g rg-vwan \\",
+        "  --vhub vhub-weu -n ri-weu --routing-policies \"[\\",
+        "{name:InternetTraffic,destinations:[Internet],next-hop:$FW_ID},\\",
+        "{name:PrivateTrafficPolicy,destinations:[PrivateTraffic],\\",
+        "next-hop:$FW_ID}]\""
+      ],
+      "lang": "bash",
+      "file": "secured-hub.sh",
+      "summary": "Deploys Azure Firewall into a Virtual WAN hub with the same policy, then configures routing intent so internet and private traffic go through it.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Step 6: AZFW_Hub places the firewall in the hub's own address space; no AzureFirewallSubnet is needed. The hub can generate the public IPs."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "Routing intent needs the firewall's resource ID as the next hop."
+        },
+        {
+          "from": 8,
+          "to": 12,
+          "text": "Step 7: two routing policies. InternetTraffic advertises a default route to connections; PrivateTraffic inspects VNet, branch and hub-to-hub flows."
+        }
+      ]
+    },
+    {
+      "h": "Watching the firewall"
+    },
+    {
+      "p": [
+        "Send the firewall's diagnostic logs to Log Analytics in resource-specific mode. Each rule type gets its own table: AZFWNetworkRule, AZFWApplicationRule, AZFWNatRule, AZFWThreatIntel and AZFWIdpsSignature, among others. Policy analytics in Firewall Manager adds rule hit counts over time, which helps you retire unused rules."
+      ]
+    },
+    {
+      "code": [
+        "AZFWApplicationRule",
+        "| where TimeGenerated > ago(1h)",
+        "| where Action == \"Deny\"",
+        "| summarize Hits = count()",
+        "    by SourceIp, Fqdn, RuleCollectionGroup, ActionReason",
+        "| top 20 by Hits desc"
+      ],
+      "lang": "kql",
+      "file": "afw-denies.kql",
+      "summary": "Shows the 20 most frequent denied outbound web requests in the last hour, with the rule group or reason behind each.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 2,
+          "text": "Step 8: the resource-specific table for application rule hits, last hour only."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Keep the denials: an explicit deny rule or the default deny."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Group by who asked for what. ActionReason reads Default Action when no rule matched at all, which usually means a missing allow."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The busiest denials first."
+        }
+      ]
+    },
+    {
+      "h": "Exam traps"
+    },
+    {
+      "p": [
+        "DNAT, then network, then application, regardless of priority numbers; a broad network allow makes application denies useless.",
+        "AzureFirewallSubnet and AzureFirewallManagementSubnet are exact names, both /26; forced tunnelling needs the management NIC.",
+        "TLS inspection, IDPS and URL filtering mean Premium; DNS proxy, web categories and FQDNs in network rules start at Standard; Basic is alert-only threat intelligence at 250 Mbps.",
+        "Parent rule collections beat child ones; DNAT collections are not inherited; parent and child must be in the same region, but a policy can serve firewalls anywhere.",
+        "Hub VNet: you write UDRs. Secured virtual hub: routing intent does it."
+      ]
+    },
+    {
+      "mcq": {
+        "title": "Inspecting encrypted downloads",
+        "setup": [
+          "Contoso's hub firewall must find malware in files that spoke VMs download over HTTPS, using signatures, and must allow or block by full URL path, not only by host name."
+        ],
+        "stem": "Which firewall configuration meets the requirement?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Azure Firewall Standard with web categories and threat intelligence",
+            "why": "Standard filters by FQDN and known-bad addresses; it can't decrypt TLS, run IDPS signatures or see paths."
+          },
+          {
+            "letter": "B",
+            "text": "Application Gateway WAF_v2 in the hub with the Default Rule Set",
+            "why": "A WAF protects inbound web apps; it doesn't inspect outbound downloads from VMs."
+          },
+          {
+            "letter": "C",
+            "text": "Azure Firewall Basic with threat intelligence set to alert and deny",
+            "why": "Basic supports threat intelligence in alert mode only and has no TLS inspection or IDPS."
+          },
+          {
+            "letter": "D",
+            "text": "Azure Firewall Premium with TLS inspection and IDPS in deny mode",
+            "why": "Premium decrypts outbound HTTPS, matches IDPS signatures and filters by full URL once traffic is decrypted."
+          }
+        ],
+        "answers": [
+          "D"
+        ],
+        "why": [
+          "Signatures, TLS decryption or URL paths in the requirement mean Azure Firewall Premium."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "An application deny that never fires",
+        "setup": [
+          "A firewall policy has a network rule collection at priority 300 that allows TCP 443 from 10.20.0.0/16 to any address.",
+          "An application rule collection at priority 100 denies HTTPS to *.games.example from the same source. Users still reach the games site."
+        ],
+        "stem": "Why is the site still reachable?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Network rules are read before application rules; first match wins",
+            "why": "The firewall runs the network pass before the application pass regardless of priority, so the allow ends processing."
+          },
+          {
+            "letter": "B",
+            "text": "Application rules apply to HTTP traffic only and can't match HTTPS",
+            "why": "Application rules match HTTPS by its SNI; the problem is that they are never reached."
+          },
+          {
+            "letter": "C",
+            "text": "DNS proxy is disabled, so the firewall can't resolve the wildcard FQDN",
+            "why": "Application rules match on the SNI the client sends; DNS proxy matters for FQDNs in network rules."
+          },
+          {
+            "letter": "D",
+            "text": "A lower priority number is processed last, so the deny at 100 loses",
+            "why": "Lower numbers are processed first; priority only orders collections within the same pass."
+          }
+        ],
+        "answers": [
+          "A"
+        ],
+        "why": [
+          "Order of passes: DNAT, network, application. Keep network rules narrow so application rules can do their job."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Forced tunnelling through on-premises",
+        "setup": [
+          "Fabrikam must send all internet-bound traffic from its hub firewall to an on-premises proxy over ExpressRoute.",
+          "The firewall must stay manageable and receive platform updates while forced tunnelling is on."
+        ],
+        "stem": "What must the deployment include?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A 0.0.0.0/0 route on GatewaySubnet that points to the firewall",
+            "why": "That steers on-premises traffic into the firewall; it doesn't give the firewall a separate management path."
+          },
+          {
+            "letter": "B",
+            "text": "A NAT gateway attached to AzureFirewallSubnet for internet egress",
+            "why": "A NAT gateway adds SNAT ports for internet egress, the opposite of tunnelling it to on-premises."
+          },
+          {
+            "letter": "C",
+            "text": "A management NIC and public IP in AzureFirewallManagementSubnet",
+            "why": "The management NIC keeps a direct internet path for the firewall's own operations while data traffic is tunnelled."
+          },
+          {
+            "letter": "D",
+            "text": "A second AzureFirewallSubnet sized /24 to carry the extra traffic",
+            "why": "A VNet can hold only one subnet with that name, and size has nothing to do with the management path."
+          }
+        ],
+        "answers": [
+          "C"
+        ],
+        "why": [
+          "Forced tunnelling needs AzureFirewallManagementSubnet (/26) with its own public IP and a direct internet route."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Inherited rules that seem to be missing",
+        "setup": [
+          "The security team's parent policy holds a DNAT rule collection for a shared SFTP service and network rule collections for DNS and NTP.",
+          "A regional team creates a child policy from it and attaches it to their firewall. DNS and NTP work; the SFTP DNAT doesn't."
+        ],
+        "stem": "What explains the result?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "The child's rule collection priorities override the parent's DNAT",
+            "why": "Parent collections are processed before the child's, whatever the numbers; priority isn't the cause."
+          },
+          {
+            "letter": "B",
+            "text": "DNAT rule collections are not inherited from a parent policy",
+            "why": "NAT rules are specific to each firewall's public IPs, so they must be defined in the child policy."
+          },
+          {
+            "letter": "C",
+            "text": "The parent policy must be in the same region as the firewall",
+            "why": "Parent and child must share a region, but a policy can be attached to firewalls in any region."
+          },
+          {
+            "letter": "D",
+            "text": "The child must use classic rules for inherited DNAT to apply",
+            "why": "Classic rules can't take part in policy inheritance at all."
+          }
+        ],
+        "answers": [
+          "B"
+        ],
+        "why": [
+          "Inheritance passes on network and application collections and threat intelligence settings, not DNAT collections."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Securing a Virtual WAN hub",
+        "setup": [
+          "Adventure Works runs a Virtual WAN Standard hub in West Europe with 30 connected VNets and 80 branches.",
+          "All traffic between VNets, between branches and VNets, and to the internet must pass through an Azure Firewall managed by Firewall Manager."
+        ],
+        "stem": "Which two actions should you take? (Select 2.)",
+        "select": 2,
+        "options": [
+          {
+            "letter": "A",
+            "text": "Peer each spoke to a new hub VNet and add UDRs to its subnets",
+            "why": "That builds the hub VNet model beside Virtual WAN; the secured hub needs neither peering nor UDRs."
+          },
+          {
+            "letter": "B",
+            "text": "Deploy Azure Firewall with the AZFW_Hub SKU into the virtual hub",
+            "why": "A firewall inside the hub, with a policy attached, makes it a secured virtual hub."
+          },
+          {
+            "letter": "C",
+            "text": "Deploy Azure Route Server in the hub to advertise a default route",
+            "why": "Route Server serves NVAs in VNets; a Virtual WAN hub already has its own router."
+          },
+          {
+            "letter": "D",
+            "text": "Create an AzureFirewallSubnet in each spoke for a local firewall",
+            "why": "Thirty spoke firewalls add cost and still leave branch and internet traffic uninspected centrally."
+          },
+          {
+            "letter": "E",
+            "text": "Configure routing intent with Internet and Private traffic policies",
+            "why": "Routing intent steers internet, VNet and branch traffic to the hub firewall without hand-written routes."
+          }
+        ],
+        "answers": [
+          "B",
+          "E"
+        ],
+        "why": [
+          "Secured virtual hub = Azure Firewall (AZFW_Hub) in a vWAN hub + a firewall policy + routing intent."
+        ]
+      }
+    }
+  ]
+}

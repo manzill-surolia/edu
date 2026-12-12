@@ -1,0 +1,616 @@
+{
+  "serial": "Skill 2.4",
+  "title": "Azure Virtual WAN",
+  "domain": 2,
+  "modules": [
+    "design-implement-hybrid-networking"
+  ],
+  "objectives": [
+    "2.4.s1",
+    "2.4.s2",
+    "2.4.s3",
+    "2.4.s4",
+    "2.4.s5",
+    "2.4.s6",
+    "2.4.s7"
+  ],
+  "intro": "Virtual WAN replaces hand-built hub VNets with Microsoft-managed hubs that already contain a router, and lets you plug in branches, remote users, ExpressRoute circuits and spoke VNets with transit between all of them. The exam asks you to pick Basic or Standard, size hubs and gateways, control traffic with route tables, associations, propagation and labels, send traffic through a firewall with routing intent, and decide where a third-party appliance belongs.",
+  "flow": {
+    "title": "From hand-built hubs to a managed global WAN",
+    "problem": "A retailer runs three hub VNets, each with its own VPN gateway, peerings and user-defined routes. Every new branch or spoke means editing route tables in several places, branches can't reach each other, and nothing guarantees that traffic between regions passes the firewall.",
+    "solution": "Create one Standard virtual WAN with a hub per region, size each hub gateway in scale units, and connect sites, circuits and spokes to the hubs so the hub routers provide transit. Deploy Azure Firewall into each hub and turn on routing intent so private and internet traffic is inspected without hand-written routes.",
+    "lanes": [
+      {
+        "label": "Design",
+        "steps": [
+          "Create a Standard virtual WAN",
+          "Add a hub per region with room to grow"
+        ]
+      },
+      {
+        "label": "Connect",
+        "steps": [
+          "Size the hub gateways in scale units",
+          "Connect sites, circuits and spokes"
+        ]
+      },
+      {
+        "label": "Secure",
+        "steps": [
+          "Deploy Azure Firewall into the hub",
+          "Set routing intent for both policies"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "h": "Basic or Standard"
+    },
+    {
+      "p": [
+        "The virtual WAN resource has a type, and the type decides what its hubs can hold. Basic supports site-to-site VPN only, with no gateway scaling and no transit through the hub router. Standard adds everything else.",
+        "You can upgrade a Basic virtual WAN to Standard at any time, but you can never go back. Pick Standard whenever the design mentions ExpressRoute, point-to-site users, VNet-to-VNet transit, hub-to-hub traffic, Azure Firewall or an NVA in the hub."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Capability",
+          "Basic",
+          "Standard"
+        ],
+        [
+          "Site-to-site VPN",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "Point-to-site (User VPN)",
+          "No",
+          "Yes"
+        ],
+        [
+          "ExpressRoute",
+          "No",
+          "Yes"
+        ],
+        [
+          "VNet-to-VNet transit and full-mesh hubs",
+          "No",
+          "Yes"
+        ],
+        [
+          "Azure Firewall, NVAs and SaaS security in the hub",
+          "No",
+          "Yes"
+        ],
+        [
+          "Gateway scale units",
+          "Fixed",
+          "Adjustable"
+        ]
+      ]
+    },
+    {
+      "h": "Architecture: hubs and what goes in them"
+    },
+    {
+      "p": [
+        "A virtual WAN is a global resource that contains hubs; each hub is a Microsoft-managed VNet in one region with a router at its core. In Standard, all hubs in the same virtual WAN are joined in a full mesh over Microsoft's backbone, so a branch in Paris reaches a spoke in Singapore with no extra configuration. Virtual WANs are isolated from each other.",
+        "A hub can hold a site-to-site VPN gateway, a User VPN (point-to-site) gateway, an ExpressRoute gateway, Azure Firewall (a secured hub), a third-party NVA or a security SaaS. Spoke VNets attach through hub virtual network connections; a VNet connects to one hub only. You never deploy your own gateways in the spokes.",
+        "Plan the hub's address space up front, because it can't be changed later. The minimum is /24, /23 is recommended, and a hub that will run Azure Firewall needs /22. Like any VNet range, it must not overlap the spokes or on-premises.",
+        "The hub router handles VNet-to-VNet traffic up to 50 Gbps. Its capacity is set in routing infrastructure units: the default two units cover about 3 Gbps and 2,000 VMs across connected VNets, and each extra unit adds 1 Gbps and 1,000 VMs."
+      ]
+    },
+    {
+      "h": "Gateway scale units"
+    },
+    {
+      "p": [
+        "Each hub gateway is sized separately in scale units, and every gateway runs as at least two instances for redundancy. Scale units set aggregate gateway throughput; routing infrastructure units set the hub router's capacity. The two aren't interchangeable.",
+        "Virtual WAN site-to-site VPN gateways are always active-active. A VPN site can have up to four links (one per ISP), each with two tunnels, one to each gateway instance."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Gateway",
+          "One scale unit",
+          "Ceiling per hub",
+          "Sizing note"
+        ],
+        [
+          "Site-to-site VPN",
+          "500 Mbps",
+          "20 Gbps, 1,000 site connections (2,000 tunnels)",
+          "Add up branch bandwidth: 50 branches at 40 Mbps need 4 units"
+        ],
+        [
+          "User VPN (point-to-site)",
+          "500 Mbps; 1 to 3 units allow 500 users",
+          "Up to 100,000 users",
+          "Concurrent users drive the choice as much as bandwidth"
+        ],
+        [
+          "ExpressRoute",
+          "2 Gbps",
+          "10 units, 20 Gbps",
+          "FastPath for Direct circuits needs 5 or more units"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "param location string = resourceGroup().location",
+        "",
+        "resource vwan 'Microsoft.Network/virtualWans@2024-05-01' = {",
+        "  name: 'vwan-retail'",
+        "  location: location",
+        "  properties: {",
+        "    type: 'Standard'",
+        "    allowBranchToBranchTraffic: true",
+        "  }",
+        "}",
+        "",
+        "resource hub 'Microsoft.Network/virtualHubs@2024-05-01' = {",
+        "  name: 'vhub-weu'",
+        "  location: location",
+        "  properties: {",
+        "    virtualWan: { id: vwan.id }",
+        "    addressPrefix: '10.100.0.0/22'",
+        "    hubRoutingPreference: 'ExpressRoute'",
+        "    virtualRouterAutoScaleConfiguration: { minCapacity: 2 }",
+        "  }",
+        "}",
+        "",
+        "resource s2s 'Microsoft.Network/vpnGateways@2024-05-01' = {",
+        "  name: 'vpngw-weu'",
+        "  location: location",
+        "  properties: {",
+        "    virtualHub: { id: hub.id }",
+        "    vpnGatewayScaleUnit: 4",
+        "  }",
+        "}",
+        "",
+        "resource er 'Microsoft.Network/expressRouteGateways@2024-05-01' = {",
+        "  name: 'ergw-weu'",
+        "  location: location",
+        "  properties: {",
+        "    virtualHub: { id: hub.id }",
+        "    autoScaleConfiguration: { bounds: { min: 1 } }",
+        "  }",
+        "}"
+      ],
+      "lang": "bicep",
+      "file": "vwan-hub.bicep",
+      "summary": "Creates a Standard virtual WAN, a West Europe hub sized for a firewall, and site-to-site VPN and ExpressRoute gateways in the hub.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Hubs and gateways are regional; here they follow the resource group."
+        },
+        {
+          "from": 3,
+          "to": 8,
+          "text": "Step 1: a Standard virtual WAN, needed for ExpressRoute, User VPN, transit and a firewall in the hub. Branch-to-branch traffic lets VPN and ExpressRoute sites reach each other through the hubs."
+        },
+        {
+          "from": 12,
+          "to": 17,
+          "text": "Step 2: the hub joins the virtual WAN with a /22, the size Azure Firewall needs to scale. The range can't be changed after creation."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Hub routing preference decides between equal routes from ExpressRoute, VPN or by AS path. ExpressRoute is the default."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Two routing infrastructure units is the default hub router capacity: about 3 Gbps and 2,000 VMs. Raise it for bigger spoke estates."
+        },
+        {
+          "from": 23,
+          "to": 28,
+          "text": "Step 3: the site-to-site VPN gateway at 4 scale units, 2 Gbps in total, deployed as an active-active pair."
+        },
+        {
+          "from": 32,
+          "to": 37,
+          "text": "The ExpressRoute gateway, autoscaling from 1 scale unit (2 Gbps). Circuits then connect to the hub, not to a VNet gateway."
+        }
+      ]
+    },
+    {
+      "h": "Hub routing: route tables, association, propagation and labels"
+    },
+    {
+      "p": [
+        "Association decides which route table a connection uses to send traffic. Each connection (VNet, site-to-site, point-to-site or ExpressRoute) is associated with exactly one route table.",
+        "Propagation decides which route tables learn a connection's prefixes. A connection can propagate to many route tables, or to the None route table so that nobody learns its routes.",
+        "Labels group route tables across hubs. The Default route table in every hub carries the label 'default', so propagating to that label reaches every hub's Default table at once.",
+        "By default every connection associates with and propagates to the Default route table, which gives any-to-any connectivity. Custom route tables are how you isolate VNets, for example keeping dev and prod spokes apart while both still reach the branches.",
+        "Rules to remember: all branch connections (VPN, User VPN and ExpressRoute) associate with the Default route table and propagate to the same set of tables. Static routes in a route table beat routes learned dynamically for the same prefix. A static route on a VNet connection can point at an NVA's IP inside that spoke. Virtual WAN can't inject a route equal to or more specific than a spoke's own address space."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Goal",
+          "Associate dev spokes to",
+          "Dev spokes propagate to",
+          "Branches propagate to"
+        ],
+        [
+          "Any-to-any (default)",
+          "Default",
+          "Default",
+          "Default"
+        ],
+        [
+          "Dev and prod isolated, both reach branches",
+          "RT_DEV",
+          "RT_DEV and Default",
+          "Default, RT_DEV and RT_PROD"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "# Custom table for isolated dev spokes, labelled for reuse",
+        "az network vhub route-table create -g rg-vwan \\",
+        "  --vhub-name vhub-eus -n rt-dev --labels dev",
+        "RT=$(az network vhub route-table show -g rg-vwan \\",
+        "  --vhub-name vhub-eus -n rt-dev --query id -o tsv)",
+        "DEF=$(az network vhub route-table show -g rg-vwan \\",
+        "  --vhub-name vhub-eus -n defaultRouteTable --query id -o tsv)",
+        "# Dev spoke: uses rt-dev, publishes its routes to rt-dev and Default",
+        "az network vhub connection create -g rg-vwan \\",
+        "  --vhub-name vhub-eus -n cn-dev1 --remote-vnet \"$DEV1_ID\" \\",
+        "  --associated-route-table \"$RT\" \\",
+        "  --propagated-route-tables \"$RT\" \"$DEF\"",
+        "# Spoke with an NVA: send 10.60.0.0/16 to the NVA's private IP",
+        "az network vhub connection create -g rg-vwan \\",
+        "  --vhub-name vhub-eus -n cn-nva --remote-vnet \"$NVA_VNET_ID\" \\",
+        "  --route-name to-nva --next-hop 10.40.0.4 \\",
+        "  --address-prefixes 10.60.0.0/16"
+      ],
+      "lang": "bash",
+      "file": "vhub-routing.sh",
+      "summary": "In a hub without routing intent, isolates dev spokes with a custom route table and adds a static route to an NVA in a spoke.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "A custom route table in the East US hub. The label lets connections in other hubs propagate to it by name."
+        },
+        {
+          "from": 4,
+          "to": 7,
+          "text": "Look up the resource IDs of the new table and of the hub's built-in Default route table."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Connect the dev spoke to the hub; one VNet can connect to one hub only."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Associated with rt-dev, so it sees only what rt-dev holds. Propagating to Default lets the branches learn dev's prefixes; prod never sees them."
+        },
+        {
+          "from": 14,
+          "to": 17,
+          "text": "A static route on the VNet connection: traffic from the hub to 10.60.0.0/16 goes to the NVA at 10.40.0.4 in this spoke, which forwards it to the VNets behind it."
+        }
+      ]
+    },
+    {
+      "h": "Routing intent and routing policies"
+    },
+    {
+      "p": [
+        "Routing intent is the simple way to force inspection. A hub can have one Internet traffic policy and one Private traffic policy, and each names a next hop in that hub: Azure Firewall, a third-party NVA in the hub, or a security SaaS.",
+        "The Internet policy advertises a default route to every connection, so internet-bound traffic from spokes, branches and users goes through the next hop. The Private policy sends all branch and VNet traffic, including traffic between hubs, through the next hop. By default 'private' means the RFC 1918 ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16); add any other private prefixes yourself, in every hub.",
+        "Routing intent manages associations and propagation for you, so a hub that uses it can't have custom route tables or static routes in the Default table that point at a VNet connection. The default route learned from a hub's policy stays in that hub; it doesn't propagate to other hubs.",
+        "Without routing intent, the 0.0.0.0/0 route reaches a spoke only if 'Propagate default route' (internet security) is enabled on its connection."
+      ]
+    },
+    {
+      "code": [
+        "# Connect a spoke; it associates and propagates to Default",
+        "az network vhub connection create -g rg-vwan \\",
+        "  --vhub-name vhub-weu -n cn-spoke-app --remote-vnet \"$SPOKE_ID\"",
+        "# A secured hub: Azure Firewall deployed inside the virtual hub",
+        "az network firewall create -g rg-vwan -n azfw-weu \\",
+        "  --sku AZFW_Hub --tier Premium --vhub vhub-weu \\",
+        "  --public-ip-count 1 --firewall-policy fwp-weu",
+        "F=$(az network firewall show -g rg-vwan -n azfw-weu \\",
+        "  --query id -o tsv)",
+        "# Internet-bound and private traffic both go through the firewall",
+        "POL=\"[{name:Internet,destinations:[Internet],next-hop:$F},\"",
+        "POL+=\"{name:Private,destinations:[PrivateTraffic],next-hop:$F}]\"",
+        "az network vhub routing-intent create -g rg-vwan \\",
+        "  --vhub vhub-weu -n ri-weu --routing-policies \"$POL\""
+      ],
+      "lang": "bash",
+      "file": "secured-hub.sh",
+      "summary": "Connects a spoke to the West Europe hub, deploys Azure Firewall into the hub and turns on routing intent for internet and private traffic.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Step 4: a hub virtual network connection. Sites and circuits connect the same way, to the hub's VPN and ExpressRoute gateways."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "Step 5: the AZFW_Hub SKU puts Azure Firewall inside the hub, managed through a firewall policy. The hub's /22 gives it room to scale."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "The firewall's resource ID, used as the next hop of both policies."
+        },
+        {
+          "from": 11,
+          "to": 14,
+          "text": "Step 6: one Internet and one Private routing policy, both pointing at the firewall. From now on spoke-to-spoke, branch-to-spoke, inter-hub and internet traffic is inspected."
+        }
+      ]
+    },
+    {
+      "h": "Third-party NVAs and security partners"
+    },
+    {
+      "p": [
+        "An NVA in the hub is a partner appliance (for example SD-WAN or next-generation firewall products from vendors such as Cisco, Fortinet, Barracuda, Check Point or Versa) deployed into the hub as a managed application from Azure Marketplace. Microsoft runs the underlying infrastructure, the vendor's software handles the traffic, and you size it in NVA infrastructure units. It can be a routing-intent next hop.",
+        "An NVA in a spoke is your own VM-based appliance in a VNet connected to the hub. You steer traffic to it with static routes on the VNet connection, or you let it advertise routes to the hub router over BGP peering. It can't be a routing-intent next hop.",
+        "Security SaaS in the hub (such as Palo Alto Networks Cloud NGFW) is deployed like a hub service and also works with routing intent. Separately, Firewall Manager can send internet traffic to security partner providers (SECaaS) such as Zscaler, iboss or Check Point through the hub's VPN gateway."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Option",
+          "Where it runs",
+          "Routing-intent next hop",
+          "Pick it when"
+        ],
+        [
+          "Azure Firewall (secured hub)",
+          "In the hub",
+          "Yes",
+          "Native inspection managed with Firewall Manager"
+        ],
+        [
+          "Partner NVA in the hub",
+          "In the hub, managed application",
+          "Yes",
+          "SD-WAN or a vendor firewall the team already runs"
+        ],
+        [
+          "Security SaaS in the hub",
+          "In the hub, run by the vendor",
+          "Yes",
+          "Vendor firewall without managing appliances"
+        ],
+        [
+          "NVA in a spoke",
+          "A VM in a connected VNet",
+          "No",
+          "Custom appliance; steer with static routes or BGP peering"
+        ]
+      ]
+    },
+    {
+      "h": "Exam traps"
+    },
+    {
+      "p": [
+        "Basic is site-to-site VPN only. Anything with ExpressRoute, User VPN, transit or a hub firewall needs Standard, and Standard can't be turned back into Basic.",
+        "Hub address space: /24 minimum, /23 recommended, /22 with Azure Firewall, and it can't be changed after creation.",
+        "Scale units size gateway throughput (500 Mbps per VPN unit, 2 Gbps per ExpressRoute unit); routing infrastructure units size the hub router.",
+        "Routing intent and custom route tables don't mix; the routing-intent next hop must live in the hub, not in a spoke.",
+        "Branch connections always associate with the Default route table; isolate VNets with custom tables and propagation, not with NSGs.",
+        "A VNet connects to one hub; you don't need gateways or peering in the spokes."
+      ]
+    },
+    {
+      "mcq": {
+        "title": "Choosing the virtual WAN type",
+        "setup": [
+          "Adventure Works will connect 40 stores with site-to-site VPN and 200 staff with point-to-site VPN through a virtual WAN hub in West Europe, at the lowest cost that meets the need."
+        ],
+        "stem": "Which configuration should you deploy?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Basic virtual WAN with a User VPN gateway in the hub",
+            "why": "A Basic hub supports site-to-site VPN only, so the User VPN gateway can't be created."
+          },
+          {
+            "letter": "B",
+            "text": "Basic virtual WAN with two hubs in West Europe",
+            "why": "More hubs don't add point-to-site support; the type is what limits the hub."
+          },
+          {
+            "letter": "C",
+            "text": "Standard virtual WAN switched to Basic after setup",
+            "why": "An upgrade from Basic to Standard is one-way; Standard can't be changed back to Basic."
+          },
+          {
+            "letter": "D",
+            "text": "Standard virtual WAN with S2S and User VPN gateways",
+            "why": "Standard allows both gateway types in the same hub, which point-to-site users require."
+          }
+        ],
+        "answers": [
+          "D"
+        ],
+        "why": [
+          "Basic = site-to-site VPN only. Every other hub feature needs Standard."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Address space for a secured hub",
+        "setup": [
+          "A new virtual hub will run Azure Firewall, a site-to-site VPN gateway and an ExpressRoute gateway. The firewall must be able to scale to its maximum throughput."
+        ],
+        "stem": "Which address prefix should you give the hub when you create it?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A /24, the smallest space a hub accepts",
+            "why": "A /24 is the minimum, but it leaves the firewall too little room to scale."
+          },
+          {
+            "letter": "B",
+            "text": "A /26, the size of AzureFirewallSubnet",
+            "why": "AzureFirewallSubnet sizing applies to a firewall in a normal VNet; hubs need at least /24."
+          },
+          {
+            "letter": "C",
+            "text": "A /22, to leave room for Azure Firewall",
+            "why": "Microsoft calls for a /22 hub when Azure Firewall runs in it, so the firewall can scale out."
+          },
+          {
+            "letter": "D",
+            "text": "A /24 now, extended later for the firewall",
+            "why": "A hub's address space can't be changed after creation, so it can't be extended later."
+          }
+        ],
+        "answers": [
+          "C"
+        ],
+        "why": [
+          "Hub space: /24 minimum, /23 recommended, /22 with Azure Firewall, fixed at creation."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Sizing a hub's site-to-site gateway",
+        "setup": [
+          "60 stores connect to one virtual hub over site-to-site VPN. Each store sends up to 50 Mbps, so the hub's VPN gateway must handle 3 Gbps in total."
+        ],
+        "stem": "How many scale units should the hub's site-to-site VPN gateway use?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "6 scale units, at 500 Mbps each",
+            "why": "Each site-to-site scale unit is 500 Mbps, so 6 units give 3 Gbps."
+          },
+          {
+            "letter": "B",
+            "text": "2 scale units, at 2 Gbps each",
+            "why": "2 Gbps per unit is the ExpressRoute gateway's scale unit, not the VPN gateway's."
+          },
+          {
+            "letter": "C",
+            "text": "3 scale units, at 1 Gbps each",
+            "why": "A VPN scale unit is 500 Mbps, so 3 units give only 1.5 Gbps."
+          },
+          {
+            "letter": "D",
+            "text": "60 scale units, one for each store",
+            "why": "Scale units measure throughput, not sites; one unit serves many connections."
+          }
+        ],
+        "answers": [
+          "A"
+        ],
+        "why": [
+          "Virtual WAN scale units: VPN 500 Mbps, ExpressRoute 2 Gbps."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Isolating dev spokes from prod spokes",
+        "setup": [
+          "A hub without routing intent has two custom route tables, RT_DEV and RT_PROD. Prod spokes associate with RT_PROD and propagate to RT_PROD and Default. Branches associate with Default and propagate to Default, RT_DEV and RT_PROD.",
+          "Dev spokes must reach each other and the branches, but not the prod spokes."
+        ],
+        "stem": "How should you configure the dev spoke connections?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Associate with Default; propagate to Default and RT_DEV",
+            "why": "Default holds the prod prefixes, so dev spokes associated with it could reach prod."
+          },
+          {
+            "letter": "B",
+            "text": "Associate with RT_DEV; propagate to RT_DEV and Default",
+            "why": "RT_DEV holds only dev and branch routes, and Default lets branches learn dev; RT_PROD never sees dev."
+          },
+          {
+            "letter": "C",
+            "text": "Associate with RT_DEV; propagate to the None table",
+            "why": "Propagating to None hides dev prefixes from everyone, including other dev spokes and the branches."
+          },
+          {
+            "letter": "D",
+            "text": "Associate with RT_PROD; propagate to RT_DEV only",
+            "why": "Associating with RT_PROD gives dev spokes the prod routes, the opposite of the goal."
+          }
+        ],
+        "answers": [
+          "B"
+        ],
+        "why": [
+          "Association = which table a connection reads. Propagation = which tables learn its routes."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Effects of routing intent",
+        "setup": [
+          "A Standard virtual WAN has two hubs. Each hub runs Azure Firewall, and routing intent with a Private traffic policy is enabled in both."
+        ],
+        "stem": "Which two statements describe the result? (Select 2.)",
+        "select": 2,
+        "options": [
+          {
+            "letter": "A",
+            "text": "Custom route tables in the hubs keep working alongside it",
+            "why": "Routing intent takes over associations and propagation, so custom route tables can't be used with it."
+          },
+          {
+            "letter": "B",
+            "text": "Each hub's default route is passed on to the other hub",
+            "why": "A default route stays in its own hub; it doesn't propagate between hubs."
+          },
+          {
+            "letter": "C",
+            "text": "Traffic between spokes in the two hubs is inspected",
+            "why": "The Private policy covers VNet and branch traffic, including traffic that crosses between hubs."
+          },
+          {
+            "letter": "D",
+            "text": "The next hop can be a firewall VM in a spoke VNet",
+            "why": "Routing intent needs a next hop in the hub: Azure Firewall, a hub NVA or a SaaS solution."
+          },
+          {
+            "letter": "E",
+            "text": "RFC 1918 ranges are sent to the firewall by default",
+            "why": "The Private policy covers 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 unless you add more prefixes."
+          }
+        ],
+        "answers": [
+          "C",
+          "E"
+        ],
+        "why": [
+          "Routing intent: one Internet and one Private policy per hub, next hop in the hub, no custom route tables."
+        ]
+      }
+    }
+  ]
+}

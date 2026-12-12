@@ -1,0 +1,427 @@
+{
+ "slug": "task-1-1",
+ "blocks": [
+  {
+   "hash": "391e1d518c94",
+   "first_line": "{",
+   "summary": "The structured result the extract_invoice_data tool returns on the first loop iteration. It only helps later steps if it is sent back to Claude as a tool_result in the messages list.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Vendor name from the invoice; validate_against_contract needs it later, so it must stay in the conversation history."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Numeric amount that drives Claude's next decision, such as whether contract validation is needed above a threshold."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "ISO-8601 date string; a consistent format makes it easy to pass straight into the validation tool."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Line items elided here; a real result returns the full array so Claude can check totals against the amount."
+    }
+   ]
+  },
+  {
+   "hash": "9e4fb26ce470",
+   "first_line": "# ❌ ANTI-PATTERN 1: Parsing text for loop termination",
+   "summary": "Anti-pattern loop that stops on text matching and an arbitrary iteration cap, and never sends tool results back. Exam takeaway: control the loop with stop_reason and append every tool_result to messages.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Entry point of the broken version; the signature is fine, the loop control inside it is what fails."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Initial user turn with the invoice; this list should grow every iteration, but in this version it never does."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Step 1: A fixed cap of 5 is the main stop condition, so multi-step work is cut off instead of ending when Claude returns end_turn."
+    },
+    {
+     "from": 6,
+     "to": 10,
+     "text": "Calls the Messages API with tools and history; the call is valid, but since messages never changes, every iteration sends the identical request."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Step 2: Text matching decides when to stop, which is unreliable: the word can appear mid-task, and if the last block is tool_use it has no .text and raises AttributeError."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Logs a termination decided by natural-language content, exactly the signal the exam says not to trust."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Returns whatever text happened to match, which may be a partial answer written before the work finished."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "Checking stop_reason is correct, but this branch does nothing with the tool_use blocks it detects."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "Step 3: The loop continues without running tools or appending assistant content and tool_result blocks, so the next call repeats the same step from scratch."
+    },
+    {
+     "from": 23,
+     "to": 23,
+     "text": "Fallback when the cap is hit; reached often because the loop never makes progress, so it reports failure instead of a result."
+    }
+   ]
+  },
+  {
+   "hash": "8156b930c1fb",
+   "first_line": "# ❌ ANTI-PATTERN 2: Pre-configured rigid sequence",
+   "summary": "Anti-pattern that hard-codes the tool order and forces each tool with tool_choice, removing Claude's ability to decide. Exam takeaway: in an agentic loop Claude chooses the next tool from prior results.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Second broken variant: a pre-configured pipeline replaces model-driven decisions."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Initial user message; nothing below appends tool results, so later forced calls also lack the extracted data."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "The fixed sequence assumes every invoice needs all three steps, ignoring simple cases that should skip validation."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Iterates a predetermined list instead of looping on stop_reason, so the number and order of calls never adapts."
+    },
+    {
+     "from": 11,
+     "to": 15,
+     "text": "Same Messages API call on each pass; with an unchanged messages list each forced call works only from the original prompt."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "tool_choice type tool forces this exact tool, so Claude cannot skip, reorder or stop. Newer models such as Opus 5.5 reject forced tool_choice entirely."
+    },
+    {
+     "from": 22,
+     "to": 22,
+     "text": "Returns a fixed success string whatever the tools found, hiding failures from the caller."
+    }
+   ]
+  },
+  {
+   "hash": "80e805d952c5",
+   "first_line": "# ✅ CORRECT: stop_reason-based loop control with full context passing",
+   "summary": "Correct agentic loop: Claude gets the full history on every call, stop_reason decides whether to finish or run tools, and each tool_result carries its tool_use_id. The iteration cap is only a safety net.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Typed function returning a dict, so callers always get status, iteration count and result in one predictable shape."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Docstring states the purpose: one loop that keeps calling Claude until the task is complete."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Key control rule: stop_reason decides when the loop ends, not text parsing or a fixed number of iterations."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Context rule: every tool result is appended so the next call sees everything learned so far."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Decision rule: Claude picks the next tool from tool descriptions and prior results; the code never hard-codes the order."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Conversation history starts as a list with one user turn and grows by two messages per tool round."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "The first message must have role user; it carries the task instruction."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "The prompt states the goal and allows conditional steps (\"validate if needed\"), leaving the sequencing decision to Claude."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Counter used only for the safety cap and for reporting how many rounds the task took."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "Generous ceiling that guards against runaway loops; with stop_reason in control it should almost never trigger."
+    },
+    {
+     "from": 20,
+     "to": 20,
+     "text": "The loop runs until one of the returns inside it; the cap is secondary to the stop_reason checks."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "Incremented at the top so the count includes the API call about to be made."
+    },
+    {
+     "from": 24,
+     "to": 28,
+     "text": "Step 4: Sends model, max_tokens, tool definitions and the whole messages list; the API is stateless, so full history must be resent each time."
+    },
+    {
+     "from": 32,
+     "to": 32,
+     "text": "Step 8: end_turn means Claude finished on its own; this is the reliable termination signal for the loop."
+    },
+    {
+     "from": 34,
+     "to": 36,
+     "text": "Takes the first text block of the final response; hasattr skips tool_use blocks, though checking block.type == \"text\" is the clearer idiom."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "Logs a natural completion with the iteration count, useful for spotting tasks that need unexpectedly many rounds."
+    },
+    {
+     "from": 39,
+     "to": 42,
+     "text": "Step 9: Returns a structured success result with status, number of rounds used and Claude's final text."
+    },
+    {
+     "from": 45,
+     "to": 45,
+     "text": "Step 5: tool_use means Claude wants one or more tools run; the loop must execute them and call Claude again."
+    },
+    {
+     "from": 47,
+     "to": 47,
+     "text": "Progress log line for each tool round."
+    },
+    {
+     "from": 50,
+     "to": 50,
+     "text": "Append the full assistant content, including tool_use blocks, first; each tool_result must follow the assistant turn containing its tool_use."
+    },
+    {
+     "from": 53,
+     "to": 53,
+     "text": "Collects every result from this turn so they all go back together in a single user message."
+    },
+    {
+     "from": 54,
+     "to": 54,
+     "text": "Step 6: One response can contain several tool_use blocks (parallel calls), so iterate over all content blocks and run each one."
+    },
+    {
+     "from": 55,
+     "to": 55,
+     "text": "Only tool_use blocks are executed; any text blocks in the same response are Claude's commentary."
+    },
+    {
+     "from": 56,
+     "to": 56,
+     "text": "The tool name selects which local function to run."
+    },
+    {
+     "from": 57,
+     "to": 57,
+     "text": "The input is already a parsed dict that follows the tool's input_schema."
+    },
+    {
+     "from": 60,
+     "to": 61,
+     "text": "Runs the extraction implementation when Claude requests it."
+    },
+    {
+     "from": 62,
+     "to": 63,
+     "text": "Validation runs only when Claude decides it is needed, for example when the vendor has a contract, not on every invoice."
+    },
+    {
+     "from": 64,
+     "to": 65,
+     "text": "Routing implementation, usually the last step Claude chooses."
+    },
+    {
+     "from": 66,
+     "to": 67,
+     "text": "Unknown tool names return an error result instead of crashing; also setting is_error true on the tool_result tells Claude the call failed."
+    },
+    {
+     "from": 70,
+     "to": 73,
+     "text": "tool_result block: type, tool_use_id copied from block.id so Claude can match result to request, and the result serialized as string content."
+    },
+    {
+     "from": 76,
+     "to": 76,
+     "text": "Logs each tool call and result for debugging and audit trails."
+    },
+    {
+     "from": 80,
+     "to": 80,
+     "text": "Step 7: All results go back in one user message; without this append the next call has no record of what the tools returned."
+    },
+    {
+     "from": 84,
+     "to": 84,
+     "text": "Any other stop_reason (max_tokens, pause_turn, refusal, stop_sequence) is handled explicitly instead of looping blindly."
+    },
+    {
+     "from": 86,
+     "to": 86,
+     "text": "Logs the unexpected reason; a production loop might resend on pause_turn or raise max_tokens rather than stop."
+    },
+    {
+     "from": 87,
+     "to": 90,
+     "text": "Returns a structured error naming the stop_reason so the caller can decide whether to retry."
+    },
+    {
+     "from": 94,
+     "to": 97,
+     "text": "Reached only if the safety cap is hit; a distinct timeout status keeps it from being mistaken for a normal completion."
+    }
+   ]
+  },
+  {
+   "hash": "06719d95f1da",
+   "first_line": "# ✅ CORRECT: Tool definitions support model-driven decision-making",
+   "summary": "Tool definitions whose descriptions say when to use, skip or order each tool, so Claude can sequence the work itself. Clear descriptions and input schemas are what make model-driven decisions reliable.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The list passed as tools= on every Messages API call; Claude knows only what these definitions tell it."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Unique tool name that Claude echoes back in tool_use blocks; the loop dispatches on it."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Description lists the outputs and says use FIRST, giving ordering guidance without hard-coding a pipeline."
+    },
+    {
+     "from": 6,
+     "to": 7,
+     "text": "input_schema is a JSON Schema object describing the arguments Claude must supply."
+    },
+    {
+     "from": 8,
+     "to": 9,
+     "text": "A single string parameter for the raw invoice text, with its own description to remove ambiguity."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Marks pdf_content as mandatory so Claude cannot call the tool without it."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "Second tool, called only when Claude judges that validation is warranted."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "Encodes when to use it and explicit skip conditions (no contract, amount under $500), which is what drives adaptive behavior."
+    },
+    {
+     "from": 17,
+     "to": 18,
+     "text": "Schema object for the validation arguments."
+    },
+    {
+     "from": 19,
+     "to": 22,
+     "text": "Typed fields: vendor name and date as strings, amount as a number, so Claude passes values extracted earlier."
+    },
+    {
+     "from": 24,
+     "to": 24,
+     "text": "Only vendor and amount are required; the date is optional for validation."
+    },
+    {
+     "from": 28,
+     "to": 28,
+     "text": "Final tool in a typical flow; the name tells Claude it hands the invoice off."
+    },
+    {
+     "from": 29,
+     "to": 29,
+     "text": "Says use LAST and covers the no-contract path, so Claude knows routing can follow extraction directly."
+    },
+    {
+     "from": 30,
+     "to": 31,
+     "text": "Schema object for the routing arguments."
+    },
+    {
+     "from": 32,
+     "to": 34,
+     "text": "vendor_name and amount carry forward from extraction, typed as string and number."
+    },
+    {
+     "from": 35,
+     "to": 35,
+     "text": "approval_tier is limited by an enum to two values, so Claude cannot invent a tier."
+    },
+    {
+     "from": 36,
+     "to": 36,
+     "text": "Conditional field whose description says when to fill it: only for exception approvals."
+    },
+    {
+     "from": 38,
+     "to": 38,
+     "text": "Requires the core routing fields; exception_reason stays optional because standard approvals do not need it."
+    }
+   ]
+  },
+  {
+   "hash": "86da5953225f",
+   "first_line": "invoice-processor/",
+   "summary": "Suggested layout: the agent loop, one module per tool, an optional normalization hook, and tests that check stop_reason termination and context passing.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "Project root; separating the loop, tool implementations and tests lets each tool be tested apart from loop logic."
+    }
+   ]
+  }
+ ]
+}

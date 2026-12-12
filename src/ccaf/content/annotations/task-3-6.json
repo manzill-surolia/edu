@@ -1,0 +1,1599 @@
+{
+  "slug": "task-3-6",
+  "blocks": [
+    {
+      "hash": "a8589f30bebc",
+      "first_line": "# .github/workflows/code-review.yml (BROKEN)",
+      "summary": "Broken CI workflow that runs claude without -p, so Claude Code starts an interactive session and the job hangs until it times out. Exam takeaway: CI needs claude -p, structured output and project context.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Workflow display name shown in the GitHub Actions UI."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Trigger: the workflow runs on pull request events."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Starts the jobs map; each job runs on its own fresh runner."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Job id for the review job."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "GitHub-hosted Ubuntu runner, with no human at the terminal to answer prompts."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Ordered list of steps executed in this job."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Checks out the repository so Claude Code can read the code and the project CLAUDE.md."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Names the step; the command below is where the pipeline stalls."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Step 1: without -p (print mode) Claude Code opens an interactive session and waits for input, so this step never completes."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Follow-up step meant to publish the review results."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Step 2: never runs, because the previous step hangs until the job timeout kills it."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Summary of the three defects in this BEFORE version."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "The decisive fix is -p, which runs one prompt non-interactively and exits."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Free-form text cannot be parsed reliably by later steps; use --output-format json with --json-schema."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "With no criteria in CLAUDE.md or the prompt, the review is generic and noisy."
+        }
+      ]
+    },
+    {
+      "hash": "400cc9d23781",
+      "first_line": "# .github/workflows/code-review.yml (FIXED)",
+      "summary": "Fixed workflow: claude -p runs headless, --output-format json returns a machine-readable envelope, and --json-schema constrains the result for the next step. The API key comes from a GitHub secret.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Same workflow name; only the review step changes."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Still triggered on each pull request event."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Jobs map; each job gets its own fresh runner."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Job id for the review job."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Ubuntu runner; non-interactive, so headless mode is required."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Checkout gives Claude Code the code and the project CLAUDE.md, which it loads automatically."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The step that performs the review with Claude Code."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "YAML block scalar so the shell command can span several lines."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Step 3: -p (print mode) sends one prompt, prints the response and exits, so the job cannot hang waiting for input."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Wraps the output in a JSON envelope (result, session_id, cost) instead of conversational text."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Step 5: JSON Schema for findings; with --output-format json the validated object is returned in the envelope's structured_output field."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The prompt: security and logic review, asking for findings only, with no conversational wrapper."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Redirects stdout to a file that the next step parses."
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "text": "Supplies the API key from repository secrets as an environment variable, so it never appears in the workflow file."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Second step that turns the findings into PR comments."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "Runs the parser on the saved JSON; this only works because the output is structured, not prose."
+        },
+        {
+          "from": 28,
+          "to": 29,
+          "text": "Passes the job's GITHUB_TOKEN into the step; the posting script reads it from the environment to call the GitHub API."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Summary of what changed between BEFORE and AFTER."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "-p is the single flag that makes Claude Code usable in CI."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Key detail: read the schema-validated object from structured_output, not from top-level keys of the envelope."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Schema validation catches malformed output before downstream steps rely on it."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Secrets keep the credential out of source control and masked in logs."
+        }
+      ]
+    },
+    {
+      "hash": "3dfcf3366c8f",
+      "first_line": "# Code Review Standards",
+      "summary": "Project CLAUDE.md with explicit severity criteria, known coverage and fixture conventions, plus a script that turns review JSON into PR comments. Claude Code loads this CLAUDE.md automatically when run in the checked-out repo.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Explicit criteria for CRITICAL replace a vague \"look for security issues\" instruction."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Injection is a concrete vulnerability class the reviewer must always escalate."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Secrets committed to code are always critical because they leak through history."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Missing auth checks expose data directly, so they are flagged critical."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Untrusted input reaching sensitive sinks unchecked is the root of most injection bugs."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Second tier with its own explicit list, so severity is assigned consistently across runs."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Uncaught async exceptions can crash workers or silently drop requests."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Race conditions are high severity because they cause intermittent, hard-to-reproduce failures."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Sanitization gaps that are not directly exploitable sit below critical."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Lowest reported tier; anything not listed is not flagged, which keeps noise down."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Dead code is a maintainability issue rather than a functional defect."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Missing logs hurt debugging but do not break behavior."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Slow queries are reported but are not treated as merge blockers."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Telling Claude which tests already exist prevents redundant test suggestions."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Covered area: authentication flows, at both unit and integration level."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Covered area: payment processing, already tested with mocks."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Covered area: authorization checks on API endpoints."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Explicit negative instruction that steers suggestions toward real coverage gaps."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Names the exact fixture pattern so generated tests match team conventions."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Tells Claude where shared mocks live, avoiding ad-hoc mock definitions."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Names the standard factory library for building complex test objects."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Restricts recommendations to the documented patterns only."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Step 4: a project CLAUDE.md (repo root or .claude/CLAUDE.md) is read automatically by claude -p, so CI gets team context with no extra flags."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Benefit one: severity levels are defined rather than left to interpretation."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Benefit two: known coverage stops duplicate test suggestions."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Benefit three: suggestions follow the team's own fixture patterns."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Heading for the companion script that posts findings to the PR."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Standard library JSON parser for the review output file."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "sys gives access to command-line arguments."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "os reads GitHub Actions environment variables such as the token and repository."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "PyGithub client for calling the GitHub REST API."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Entry function taking the JSON file path and the PR number."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Docstring summarizing the function's role in the pipeline."
+        },
+        {
+          "from": 52,
+          "to": 53,
+          "text": "Loads the saved CLI output file into a Python dict."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Step 6: with --output-format json the schema output is under structured_output, so the script reads findings from there before posting them."
+        },
+        {
+          "from": 59,
+          "to": 61,
+          "text": "Exits early with a message when nothing was found, avoiding empty PR comments."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Authenticates with GITHUB_TOKEN; the workflow step must export it via env, which the YAML above does not do."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Looks up the repository from the owner/name variable that Actions provides."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Fetches the pull request object by number."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Dictionary used to group findings by file path."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Iterates every finding from the structured output."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Reads the file path; safe because the schema requires it."
+        },
+        {
+          "from": 72,
+          "to": 73,
+          "text": "Creates a list the first time a file is seen; setdefault or defaultdict would do the same."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Adds the finding to its file's group."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "One comment per file keeps the PR conversation readable."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Markdown heading naming the file at the top of the comment body."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Sorts findings by line so each comment reads top to bottom."
+        },
+        {
+          "from": 81,
+          "to": 85,
+          "text": "Maps severity to an icon, falling back to a neutral icon for any unexpected value."
+        },
+        {
+          "from": 87,
+          "to": 90,
+          "text": "Builds one markdown entry per finding; suggested_fix is optional in the schema, so .get supplies a fallback."
+        },
+        {
+          "from": 94,
+          "to": 98,
+          "text": "Posts an inline review comment at the first finding's line. On pull_request events GITHUB_SHA is the merge commit; review comments normally need the PR head SHA."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "Returns the number of findings posted, for the caller to report."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Runs only when executed as a script, not when imported."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "First command-line argument is the JSON file path."
+        },
+        {
+          "from": 105,
+          "to": 106,
+          "text": "PR number from GITHUB_PR_NUMBER, else parsed from GITHUB_REF (refs/pull/N/merge); the fallback is evaluated eagerly, so GITHUB_REF must exist."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "Calls the main function with the file and PR number."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Reports how many findings the function posted."
+        }
+      ]
+    },
+    {
+      "hash": "7bf6821cebeb",
+      "first_line": "# .github/workflows/test-generation.yml (PROBLEMATIC)",
+      "summary": "Test-generation workflow that only names the existing test files, so Claude cannot see what is already covered and proposes duplicates. Exam takeaway: give explicit coverage, fixture conventions and value criteria.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Workflow display name in the Actions UI."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Trigger: runs on pull request events."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Jobs map; each job gets its own fresh runner."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Job id for the test generation job."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "GitHub-hosted Ubuntu runner with no interactive terminal."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Checkout so the repository files are readable."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Names the step that asks Claude for new tests."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "-p makes the run headless, which is correct for CI."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "JSON envelope output, but with no --json-schema the shape of the tests list is not enforced."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Vague request with no criteria for which tests are worth adding."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Only file names are given; Claude must guess what they cover, so it repeats existing cases."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Asks for JSON in prose; without a schema that JSON arrives as text inside the envelope's result field."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Saves the output for later steps."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "List of what is wrong with this step."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Without a coverage summary Claude cannot tell a new test from a duplicate."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Without conventions, generated tests will not use the team's fixtures."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Without a value criterion Claude pads the output with trivial tests."
+        }
+      ]
+    },
+    {
+      "hash": "396bdbb2b2df",
+      "first_line": "# .github/workflows/test-generation.yml (FIXED)",
+      "summary": "Fixed test generation: a script extracts existing coverage, the prompt lists it as DO NOT DUPLICATE, and the schema requires a why_valuable justification. The unquoted heredoc lets the $(cat ...) substitutions inline the coverage list, fixtures and code.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Workflow display name in the Actions UI."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Trigger: runs on pull request events."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Jobs map; each job gets its own fresh runner."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Job id for the test generation job."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "GitHub-hosted Ubuntu runner with no interactive terminal."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Checkout so the scripts and existing tests are available."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "New preliminary step that makes existing coverage explicit before Claude is called."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Step 7: runs the AST summarizer on the existing test file and saves the list of test names and descriptions."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Generation step, now fed explicit context."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Headless print mode, required in CI."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "JSON envelope output, so the result can be parsed."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Starts the inline JSON Schema; the validated object is returned in structured_output."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Top-level output is an object with named properties."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "tests is an array, and each item follows the item schema below."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Each test is an object with three string fields."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Name of the proposed test function."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Full test source code as a string."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Forces Claude to justify each test, which discourages redundant suggestions."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "All three fields are required, so incomplete entries fail validation."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Command substitution with an unquoted heredoc, so the $(cat ...) lines inside are expanded and the files inlined."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Task statement naming the code to test."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Step 8: inlines the existing-test list under DO NOT DUPLICATE, so Claude does not repeat those tests."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Meant to inline fixture conventions; CLAUDE.md is already loaded automatically, so this mainly emphasizes that section."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Inlines the source under test."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Per-test checklist that Claude must follow."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Requires an explicit check against the list of existing tests."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Directs effort to edge cases and error paths, where new tests add most value."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Keeps generated tests consistent with the team's fixture conventions."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Pairs with the required why_valuable field in the schema."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Restates the output fields; the schema is what actually enforces them."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Closes the heredoc body started by cat <<EOF."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Saves the JSON envelope; the tests array sits under structured_output."
+        }
+      ]
+    },
+    {
+      "hash": "658c6cfc7221",
+      "first_line": "# scripts/extract_test_summary.py",
+      "summary": "A script that uses Python's ast module to list existing test names with the first line of each docstring, so the prompt can name exactly what is already covered.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "ast parses Python source without executing it, which is safe in CI."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "sys provides the file path argument."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Function takes the path of one test file to summarize."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Docstring: extracts test names and their docstrings."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Reads the file and parses it into a syntax tree."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Collects one entry per test function found."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Walks every node, so test methods inside classes are found too."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Selects functions named test_, matching pytest discovery; async tests (AsyncFunctionDef) would be missed."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Uses the docstring as the coverage description, with a placeholder when it is missing."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Stores the test name and the first docstring line as its coverage summary."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Prints a markdown heading; the file name is hard-coded rather than taken from the argument."
+        },
+        {
+          "from": 22,
+          "to": 23,
+          "text": "Emits one bullet per test, a compact format that pastes cleanly into a prompt."
+        },
+        {
+          "from": 25,
+          "to": 26,
+          "text": "Script entry point using the first command-line argument as the file path."
+        }
+      ]
+    },
+    {
+      "hash": "8b21663d9762",
+      "first_line": "## Existing Tests in test_users.py:",
+      "summary": "The script's output for test_users.py, followed by the CLAUDE.md fixture conventions passed to Claude. Together they give Claude concrete coverage to avoid duplicating and patterns to follow.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Already covered: creating a user with a valid email."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Already covered: rejecting an invalid email format."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Already covered: successful login with the correct password."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Already covered: rejecting an incorrect password."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Already covered: the password reset happy path."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Already covered: deleting sessions when the account is deleted."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Heading for the CLAUDE.md content that defines fixture conventions."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Backslash-escaped fence; in the real CLAUDE.md this is a plain python code fence."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "The pytest fixture decorator registers the function as injectable test data."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Fixture name that tests request as a parameter."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Docstring stating what data the fixture provides."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Canonical valid user data, so every test uses the same inputs instead of ad-hoc literals."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Second fixture declaration, building on the first fixture."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Depends on db_session and valid_user_data, showing how fixtures compose."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Docstring: a user that already exists in the database."
+        },
+        {
+          "from": 30,
+          "to": 32,
+          "text": "Builds the model and commits it so tests start from a stored user."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Returns the persisted user to the requesting test."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Escaped fence opening the mocking example."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Shared mock imported from the project's mocks package rather than redefined."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Fixture declaration for the email mock."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Fixture name that email-related tests request."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Docstring making this mock mandatory for all email tests."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Returns a fresh mock instance for each test."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Do not test ORM or migration behavior that the framework already covers."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Do not test standard library functions."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Do not test third-party code unless the project wraps it."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Trivial accessors add noise without catching bugs."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Valuable area: edge cases in the email validation regex."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Valuable area: expiry of password reset tokens."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Listed as valuable though the basic case is already covered; aim at edge cases beyond test_user_deletion_cascades_sessions."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Valuable area: rate limiting of repeated login attempts."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Valuable area: race conditions in concurrent user creation."
+        }
+      ]
+    },
+    {
+      "hash": "26b95cd5fca7",
+      "first_line": "{",
+      "summary": "Example schema-conforming output: each proposed test carries code and a why_valuable justification tied to a gap in existing coverage.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "The array required by the schema; each element is one proposed test."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Descriptive test name stating the behavior under test."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Test code uses the documented user_in_db and mock_email fixtures and asserts the 15-minute lockout window."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Justification ties the test to a coverage gap and a concrete security risk."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Second proposal, targeting reset token expiry."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Relies on a time-control fixture named freezegun, which the project would need to provide."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Explains why this is not a duplicate of the existing reset-flow test."
+        }
+      ]
+    },
+    {
+      "hash": "1e7108662edb",
+      "first_line": "# .github/workflows/code-gen-review.yml (PROBLEMATIC)",
+      "summary": "Anti-pattern: the review step uses --continue, so it resumes the generation session and inherits its reasoning, which biases it toward approving its own code. Exam takeaway: review in an independent session.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Workflow display name in the Actions UI."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Trigger: runs on every push to any branch."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Jobs map; each job gets its own fresh runner."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A single job holds both generation and review."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "GitHub-hosted Ubuntu runner with no interactive terminal."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Checkout so the repository is available."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Generation step that asks Claude to write code."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Headless mode starts a new Claude Code session for generation."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Generation prompt asking for a JWT authentication module."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Writes Claude's text output straight into a .py file; any prose or markdown fences would corrupt it."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Review step in the same job, on the same runner."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Headless run with JSON output, but see the flag below."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "--continue resumes the most recent conversation in this directory, so the reviewer sees its own generation reasoning and tends to self-justify."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Saves the JSON envelope to review.json."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Root cause: shared session context anchors the review, making it superficial."
+        }
+      ]
+    },
+    {
+      "hash": "e9ab79e87e6b",
+      "first_line": "# .github/workflows/code-gen-review.yml (FIXED)",
+      "summary": "Fixed design: generation and review run in separate jobs, and the review is a fresh claude -p call with no --continue or --resume. Only the code passes between jobs via an artifact, so the reviewer has no reasoning to anchor on.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Workflow display name in the Actions UI."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Trigger: runs on every push to any branch."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Jobs map; each job gets its own fresh runner."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "First job only generates code and nothing else."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Own runner, so its Claude session data never reaches the review job."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Ordered list of steps in the job."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Checkout so the repository is available."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Generation step that asks Claude to write code."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Headless generation session, isolated from the review job."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Generation prompt asking for a JWT authentication module."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Writes output to the source file; still fragile if Claude adds prose around the code."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Step 9: uploads the generated auth.py as an artifact so a different job can use it."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Artifact upload action, v4 (v3 is retired)."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "Artifact name and file path that the review job will download."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Separate review job with its own runner and session."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "needs makes review wait for generation, but it starts on a new runner with no shared session."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Fresh GitHub-hosted runner for the review."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Ordered list of steps in the review job."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Checkout of the original repository for review context."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Retrieves the generated code from the first job."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Artifact download action; @v4 is the current version."
+        },
+        {
+          "from": 36,
+          "to": 38,
+          "text": "Downloads the named artifact into src/ so auth.py is in place for review."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "The independent review step, run in a fresh session."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "YAML block scalar for a multi-line command."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Step 10: a new -p call without --continue or --resume, so the session starts with no prior context."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "JSON envelope output; findings appear under structured_output."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Starts the inline schema for findings."
+        },
+        {
+          "from": 47,
+          "to": 48,
+          "text": "Top-level output is an object with named properties."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "findings is an array of finding objects."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Item properties; adding \"type\": \"object\" here would make the schema stricter."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Exact line number of the issue."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Plain-language description of the issue found."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "Severity limited to three values so the gate script can filter reliably."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Exploit scenario forces concrete reasoning about impact."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "Unquoted heredoc, so $(cat src/auth.py) inside is expanded and the code inlined."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Assigns an expert reviewer role to set critical expectations."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Instructs critical examination rather than confirmation."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Inlines the code under review."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Checklist item: JWT expiry and signature verification."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Checklist item: a strong password hashing algorithm."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Checklist item: session fixation vulnerabilities after login."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Checklist item: constant-time password comparison to stop timing attacks."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Checklist item: injection in user lookup queries."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Checklist item: races in concurrent login handling."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Specifies what each reported issue must contain."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Line number for precise location in the file."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Exploit scenario ties the issue to real impact."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "A concrete fix makes the finding actionable."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Final instruction: JSON output and a skeptical stance."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Closes the heredoc body started by cat <<EOF."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Saves the JSON envelope for the gate step."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Gate step that can fail the workflow."
+        },
+        {
+          "from": 88,
+          "to": 89,
+          "text": "Step 11: runs the checker script, which exits non-zero on critical or high findings."
+        }
+      ]
+    },
+    {
+      "hash": "74dfeba5dc20",
+      "first_line": "# scripts/check_review_results.py",
+      "summary": "Gate script that fails the pipeline on critical or high findings, reading them from structured_output in the claude -p JSON envelope.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "JSON parser for the saved review output."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "sys.exit sets the step's pass or fail status."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Function takes the review output file path."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Docstring stating the gate's purpose: fail on serious findings."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Loads the review output into a dict."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Findings sit under structured_output in the claude -p JSON envelope."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "List comprehension collects findings with critical severity."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "List comprehension collects findings with high severity."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Any critical finding triggers a hard failure."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Prints a header with the critical count."
+        },
+        {
+          "from": 18,
+          "to": 20,
+          "text": "Prints each finding with its exploit scenario; .get covers findings without one, since the schema does not require it."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Non-zero exit fails the job and blocks the merge."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "High findings also fail the job, which is stricter than the step name suggests."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Prints a header with the high count."
+        },
+        {
+          "from": 25,
+          "to": 26,
+          "text": "Lists each high finding with its line and issue."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Fails on high too; remove this exit if high should only warn."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Success message when the gate passes."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Exit code 0 marks the step successful."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "Script entry point, passing the file path argument."
+        }
+      ]
+    },
+    {
+      "hash": "2685ee5a3729",
+      "first_line": "┌─────────────────────────────────────────────────────────────────┐",
+      "summary": "Quick reference: -p for non-interactive runs, --output-format json with --json-schema for parseable output, CLAUDE.md for context, explicit coverage to avoid duplicates, and separate sessions for review.",
+      "notes": [
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Header for the five patterns to remember for the exam."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Without -p Claude Code waits for input and the CI job hangs."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Schema validation catches malformed output before anything parses it."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "CLAUDE.md is loaded automatically and carries team standards into CI runs."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Listing existing coverage by name prevents duplicate test suggestions."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Separate jobs or fresh sessions prevent the reviewer anchoring on generation reasoning."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Header for common mistakes to avoid."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Same-session review inherits the generator's reasoning and self-justifies."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Vague prompts give inconsistent results; explicit checklists make reviews repeatable."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Conversational text cannot be parsed reliably by downstream steps."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Hand off only the code, as an artifact; the review job must not inherit the generator's session or reasoning."
+        }
+      ]
+    }
+  ]
+}

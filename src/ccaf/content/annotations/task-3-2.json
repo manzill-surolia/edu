@@ -1,0 +1,761 @@
+{
+  "slug": "task-3-2",
+  "blocks": [
+    {
+      "hash": "2d8858b467ca",
+      "first_line": "myproject/",
+      "summary": "Anti-pattern: the team crams long, task-specific discovery procedures into CLAUDE.md, which loads into every session. Exam takeaway: CLAUDE.md is for universal, always-relevant guidance; on-demand workflows belong in skills or commands.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root with an empty .claude/ folder: no commands, skills or rules exist, so everything gets pushed into CLAUDE.md."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The CLAUDE.md below is the problem: its entire content is loaded into context at the start of every session."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Step 1: a task-specific procedure written as an always-on rule, although it only matters when someone actually asks for codebase analysis."
+        },
+        {
+          "from": 13,
+          "to": 16,
+          "text": "Heavy discovery steps (file inventories, dependency graphs, signatures, imports) belong in an on-demand skill, ideally with context: fork so the output stays isolated."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Step 2: over 2000 words of procedure cost tokens in every session, including the many sessions that never need them."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "A genuinely universal convention; short rules like this are exactly what CLAUDE.md should hold."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Step 3: the core diagnosis: always-loaded verbose instructions crowd the context window, so attention to the current task and to earlier findings degrades."
+        }
+      ]
+    },
+    {
+      "hash": "1fa8d7770aee",
+      "first_line": "description: \"Generate structured summary of changes in a pull request\"",
+      "summary": "A project command (summarize-pr) with a description and a few-shot example, then a project skill (codebase-scan) that uses context: fork so verbose discovery runs in a subagent and only a JSON manifest returns. Exam point: fork isolates verbose output from the main conversation.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Step 4: frontmatter of .claude/commands/summarize-pr.md, committed so every clone gets /summarize-pr; the description is shown in the / menu and helps Claude judge when the command is relevant."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The body is the prompt Claude receives when /summarize-pr runs; it asks for a fixed JSON shape rather than prose."
+        },
+        {
+          "from": 7,
+          "to": 10,
+          "text": "Named fields with enumerated values (bug_fix, feature, low, medium, high) make output consistent and machine-checkable across every developer's run."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Few-shot input: describes a concrete diff so Claude sees which kind of change maps to which category."
+        },
+        {
+          "from": 14,
+          "to": 18,
+          "text": "Few-shot output: one complete example of the exact JSON to emit, anchoring field names and value formats far better than a description alone."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "A skill is a directory containing SKILL.md; the directory name codebase-scan becomes /codebase-scan, so no name field is needed."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "The description doubles as a trigger: by default Claude can also load the skill automatically when a request matches it."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Step 7: context: fork runs the skill in a separate subagent context (general-purpose unless an agent field is set); only its final result returns."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "allowed-tools pre-approves these read-only tools so they run without permission prompts; it does not block other tools (disallowed-tools does)."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "argument-hint is only an autocomplete hint shown after typing /codebase-scan; it does not prompt the user for input."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "States the goal: build the inventory while keeping the verbose file-by-file work out of the main conversation."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Scoping the skill keeps the subagent focused on structure, imports and dependencies instead of drifting into code review."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "Defines a structured JSON manifest as the only output, so the main session receives a compact, parseable summary."
+        },
+        {
+          "from": 40,
+          "to": 44,
+          "text": "Per-module entry: name, files, exports and imports_from capture exactly the facts the main session needs later, without raw listings."
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "text": "Cross-cutting results: detected cycles, a total file count and a one-paragraph summary keep the returned payload small."
+        },
+        {
+          "from": 51,
+          "to": 52,
+          "text": "The rationale: noisy tracing happens in the forked context and is discarded; only the manifest enters the main session."
+        }
+      ]
+    },
+    {
+      "hash": "c614b34c877c",
+      "first_line": "description: \"My personal brainstorming analysis (not shared with team)\"",
+      "summary": "A user-scoped command in ~/.claude/commands/ is personal: available in all of your projects but never committed or shared. Exam point: project scope (.claude/ in the repo) for team workflows, user scope (~/.claude/) for personal ones.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Description for a personal command; it appears only in this developer's / menu, never in teammates' sessions."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "Step 5: files under ~/.claude/ live outside the repository, so they are not version-controlled; ideal for experiments before promoting a command to .claude/commands/."
+        }
+      ]
+    },
+    {
+      "hash": "ac09f7d110ae",
+      "first_line": "[Claude reads git diff, outputs structured JSON with files_changed, risk_level, etc.]",
+      "summary": "Transcript of both pieces in use: the command produces structured JSON inline, while the forked skill returns only a compact summary to the main conversation.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The command runs inline in the main conversation; its JSON output follows the shape defined in the command file."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Step 6: src/ is passed as the skill's arguments ($ARGUMENTS), telling the forked subagent which path to scan."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Because of context: fork, all intermediate Grep and Read output stays in the subagent; only its final message comes back."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "A dense summary carrying the decisive facts (module count, the auth-utils cycle, coverage) instead of raw file listings."
+        },
+        {
+          "from": 8,
+          "to": 10,
+          "text": "Small numeric fields and one actionable recommendation: enough for follow-up work at a fraction of the full scan's tokens."
+        }
+      ]
+    },
+    {
+      "hash": "9710e427fd88",
+      "first_line": "[Main conversation context is clean—no verbose file listings. Claude",
+      "summary": "Shows the payoff of fork isolation: the main context holds only distilled findings, so later work can rely on them without noise.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 3,
+          "text": "Step 10: the main session keeps the key facts (exports, the circular dependency) but none of the verbose listings, so context stays clean for the next task."
+        }
+      ]
+    },
+    {
+      "hash": "335cb6fd407b",
+      "first_line": "paths: [\"**/*.test.ts\", \"**/*.test.tsx\"]",
+      "summary": "A path-scoped rule in .claude/rules/ that loads only when Claude works with matching test files, followed by a personal command variant. Exam point: paths frontmatter gives conditional context instead of always-on CLAUDE.md text.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "paths globs scope this rule: it loads only when Claude reads or edits files matching *.test.ts or *.test.tsx."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Instructions that apply only while generating tests, so other sessions never pay their token cost."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Naming a concrete library removes ambiguity, so Claude does not mix testing approaches across files."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Arrange-act-assert gives every generated test the same readable three-part structure."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Mocking external APIs keeps tests deterministic and offline; jest.mock replaces the whole module in that test file."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Requiring error cases prevents happy-path-only tests, a common gap in generated test suites."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "A personal command stored in the home directory, so it can diverge from team conventions without affecting anyone else."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The description makes clear this is a local, experimental variant rather than the team-sanctioned workflow."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Command files accept skill frontmatter, so context: fork works here too and isolates the refactoring exploration."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Pre-approves Read and Edit for prompt-free use; other tools stay callable, so this is convenience, not a safety boundary."
+        }
+      ]
+    },
+    {
+      "hash": "0ce658d85e52",
+      "first_line": "# Developer runs: /codebase-scan src/api",
+      "summary": "Walks through what happens when a forked skill runs, then shows a JSON manifest persisted for crash recovery. Takeaways: fork returns only the final result, and a persisted manifest lets a new session resume without re-exploring.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Invoking /codebase-scan loads the skill from its directory; the SKILL.md body becomes the subagent's task prompt."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Frontmatter is read first; context=fork decides where it runs. allowed-tools only pre-approves those tools, it does not restrict others."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Spawns a subagent (general-purpose unless agent is set). Strictly, allowed-tools does not shrink its tool set; disallowed-tools or an agent's tools list would."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Step 8: the subagent has its own context window, so verbose Grep and Read results never touch the main conversation."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Step 9: the subagent's final message, here the JSON manifest, is the only thing handed back to the caller."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "The forked context is dropped; the main session gains a compact result and keeps its context budget for the real task."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Links to Task 5.4: persisting findings to a file so a crash or fresh session does not lose the exploration."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "A team convention, not a Claude Code feature: the skill must be told explicitly to write this file, which needs a write-capable tool."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Records which skill ran, when, and on which path, so a resumed session can judge how fresh and how scoped the findings are."
+        },
+        {
+          "from": 20,
+          "to": 24,
+          "text": "The distilled findings themselves: modules, the cycle, counts and coverage, enough to continue without rerunning the scan."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "Next steps give a resumed session an immediate starting point instead of re-deriving what to do."
+        }
+      ]
+    },
+    {
+      "hash": "1e8c274b2e78",
+      "first_line": "# Financial System Guidelines",
+      "summary": "Anti-pattern: thousands of lines of report procedures and validation rules in an always-loaded CLAUDE.md. The fix that follows splits them into a command, a forked skill and a path-scoped rule.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "A procedure that matters only when someone requests a quarterly report, yet it loads into every session."
+        },
+        {
+          "from": 5,
+          "to": 9,
+          "text": "A multi-step workflow: ideal content for a project command (gen-quarterly-report) that loads only when invoked."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "3000 lines of always-on instructions consume context and dilute attention to the developer's actual request."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "A deep-dive analysis procedure; its verbose output makes it a classic candidate for a skill with context: fork."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Extracting 24 months of transactions and building models generates huge intermediate output that should never enter the main context."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Another 2000 lines loaded unconditionally, even when the developer is only editing documentation."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Safety rules that matter only when touching SQL or finance code; they belong in a path-scoped .claude/rules/ file."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Parameterized queries prevent SQL injection; a good rule, just placed in the wrong always-loaded file."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Snapshot isolation gives consistent reads; NOLOCK's dirty reads could break the total check on the next line."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "An integrity check comparing the computed total with the sum of line items, the kind of validation Domain 5 stresses."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Preserving audit timestamps keeps financial changes traceable for compliance reviews."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Introduces the list of reasons this CLAUDE.md design fails."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Token waste: everything loads every session regardless of relevance; path-scoped rules and on-demand skills fix this."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Context pollution: verbose procedures crowd the window when only a quick data lookup is needed."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Mixing rules with procedures makes neither easy to find; separate files per concern restore structure."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Prose instructions cannot guarantee safety; permission deny rules or a skill's disallowed-tools provide hard enforcement."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Discoverability: commands and skills appear in the / menu with descriptions, unlike sections buried in CLAUDE.md."
+        }
+      ]
+    },
+    {
+      "hash": "392397c8743a",
+      "first_line": "description: \"Generate a standardized quarterly revenue report with variance analysis\"",
+      "summary": "The quarterly report procedure rewritten as a project command with a description, a strict JSON output format and a few-shot example. It loads only when invoked and is shared through version control.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The description surfaces in the / menu, so developers discover the report without reading CLAUDE.md."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "A brief statement of what the command produces; the details live in the output format below."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Declaring JSON output makes every run produce the same machine-readable structure."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Labels the reporting period so downstream consumers can tell reports apart."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Headline totals stored as numbers, not formatted strings, so they can be compared and validated programmatically."
+        },
+        {
+          "from": 16,
+          "to": 20,
+          "text": "Per-region breakdown array; each region repeats the revenue and growth fields, and consistent nesting makes aggregation simple."
+        },
+        {
+          "from": 24,
+          "to": 26,
+          "text": "Variance narrative plus a forecast comparison; the {...} is a placeholder, so this example is not valid JSON as written."
+        },
+        {
+          "from": 28,
+          "to": 31,
+          "text": "Data-quality flags record that totals reconcile with line items and audit trails were checked, making validation visible."
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "text": "A few-shot pair tying a natural-language request to the exact JSON shape defined above."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Stored in .claude/commands/ inside the repo, so every developer gets the identical command after a pull."
+        }
+      ]
+    },
+    {
+      "hash": "47c5ebeea06f",
+      "first_line": "#### **Step 2: Create skill with context isolation**",
+      "summary": "A project skill using context: fork so the heavy revenue analysis runs in an isolated subagent and returns only a compact JSON summary. Exam point: fork keeps verbose intermediate output out of the main conversation.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Correct skill layout: a revenue-analysis directory containing SKILL.md; the directory name becomes /revenue-analysis."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Opens the file contents; the frontmatter between the --- lines configures the skill."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The description tells both users and Claude when this deep-dive skill is relevant."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Runs the skill in a forked subagent context, so its large intermediate output never enters the main session."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Pre-approves Read and Grep so they run without prompts; it does not remove other tools, so it is no hard restriction."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Autocomplete hint for the expected argument after /revenue-analysis; it does not interactively ask for a value."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "States the isolation goal explicitly, so the subagent knows its job is analysis plus a compact handoff."
+        },
+        {
+          "from": 17,
+          "to": 21,
+          "text": "Lists the verbose artifacts (extracts, decompositions, coefficients, statistics) that justify forking: hundreds of lines nobody needs in the main context."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Only the final summary crosses back; everything else is discarded with the forked context."
+        },
+        {
+          "from": 26,
+          "to": 30,
+          "text": "Working material that stays inside the subagent; documenting it clarifies what is deliberately not returned."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "Defines the return contract: a small JSON object rather than a free-form narrative."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "A one-line summary sentence with the decisive insight and forecast."
+        },
+        {
+          "from": 36,
+          "to": 38,
+          "text": "Key findings as short strings the main session can cite directly."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Outliers flag anomalies so the main conversation does not mistake a one-time spike for a trend."
+        },
+        {
+          "from": 41,
+          "to": 43,
+          "text": "Suggested next investigations give the developer an immediate follow-up path."
+        }
+      ]
+    },
+    {
+      "hash": "5f51ac3acad4",
+      "first_line": "#### **Step 3: Create conditional rules for financial data safety**",
+      "summary": "A path-scoped rule in .claude/rules/ that loads only for SQL, finance and financial-migration files, plus a compliant migration with audit fields and rollback. Exam point: paths frontmatter delivers file-type-specific guidance only when it is relevant.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Rules live in .claude/rules/ as Markdown files with optional YAML frontmatter."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Despite the yaml fence label, the file is Markdown; only the frontmatter block is YAML."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "paths globs make this rule load only when Claude works with matching SQL, finance or migration files; other sessions never see it."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Restates the scope for human readers; the actual scoping comes from the paths frontmatter."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Labels these as hard requirements, yet they are still prompt guidance; pair with review or hooks when enforcement must be deterministic."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Contrasting DO and DON'T examples: a placeholder like $1 keeps data out of the SQL text, preventing injection."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "Audit columns and soft deletes keep a full history of who changed what, which financial compliance requires."
+        },
+        {
+          "from": 24,
+          "to": 27,
+          "text": "Reconcile computed and stated totals and flag mismatches instead of silently fixing them; never alter currency precision."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Heading for performance guidance that applies only to query files."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Snapshot isolation keeps report reads consistent without blocking writers; NOLOCK would allow dirty reads."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "Execution-plan review for large queries and indexed joins prevent slow full-table scans."
+        },
+        {
+          "from": 34,
+          "to": 37,
+          "text": "Every migration needs tested rollback logic and documented assumptions, so a failed deploy can be reversed safely."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "A worked good example: showing compliant code is a strong signal for the patterns Claude should reproduce."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "up() applies the migration; pairing it with down() satisfies the rollback rule."
+        },
+        {
+          "from": 47,
+          "to": 49,
+          "text": "Adds the column with a default, so existing rows get a valid value immediately."
+        },
+        {
+          "from": 53,
+          "to": 55,
+          "text": "Backfills every row (no WHERE clause, intentionally) using a CASE expression over lifetime_value."
+        },
+        {
+          "from": 56,
+          "to": 59,
+          "text": "Tier thresholds live in the SQL itself; no values are interpolated from application code, so there is no injection risk."
+        },
+        {
+          "from": 60,
+          "to": 61,
+          "text": "Sets audit fields so the bulk update is attributable to the migration, as the audit-trail rule requires."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "down() reverses up(); the rule requires every migration to be reversible."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Dropping the new column fully undoes the change, since it held only derived data."
+        }
+      ]
+    },
+    {
+      "hash": "8de4c3b308b2",
+      "first_line": "// ❌ DON'T DO THIS:",
+      "summary": "A deliberately bad migration that the path-scoped rule should make Claude flag: interpolated SQL, no rollback function and no audit trail.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Only up() is defined; with no down() the migration cannot be rolled back, violating the migration-safety rule."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "db.run is given a template string built in code instead of a query with bound parameters."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Interpolating a value into SQL invites injection and breaks the parameterized-query rule; row is not even defined here."
+        }
+      ]
+    },
+    {
+      "hash": "f3b4ca01cb86",
+      "first_line": "#### **Step 4: Directory Structure**",
+      "summary": "The resulting layout (universal CLAUDE.md, shared commands, a forked skill, a path-scoped rule) plus a quick-reference table and checklist. Exam point: choose the mechanism by scope (always, on demand, by path) and by sharing (project or user).",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Project root; everything under .claude/ is committed, so the whole team shares the same commands, skills and rules."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Table header: for each mechanism, when it fits, when it does not, where it lives, and its exam weight."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Project commands in .claude/commands/ are version-controlled, so every developer gets the same workflow."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "User commands in ~/.claude/commands/ stay on one machine; right for personal experiments, wrong for team standards."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Forked skills isolate verbose discovery in a subagent; always-needed context belongs in CLAUDE.md instead."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "disallowed-tools removes tools while the skill is active, a hard limit; allowed-tools only pre-approves tools."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Correction: argument-hint is only an autocomplete hint; Claude Code does not prompt users for the value."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Path-scoped rules load only for matching files, saving tokens when guidance differs by file type."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "CLAUDE.md is always loaded and may sit at the project root or in .claude/; keep it to universal guidance."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Scope distinction: .claude/ in the repo is shared and versioned; ~/.claude/ is personal and unshared."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Use context: fork when a task's intermediate output would flood the main conversation."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "For deterministic safety use disallowed-tools or permission deny rules; allowed-tools alone only pre-approves tools."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "argument-hint just shows expected arguments during autocomplete; the actual arguments arrive via $ARGUMENTS."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Skills load on demand (invoked or auto-matched by description); CLAUDE.md content is in context every session."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Glob patterns in a rule's paths frontmatter control when it loads, for example src/queries/**/*.sql."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "C-C-E-R is this course's mnemonic for the Config, Conversation, Extensibility and Runtime layers."
+        }
+      ]
+    }
+  ]
+}

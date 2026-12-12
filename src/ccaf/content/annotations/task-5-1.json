@@ -1,0 +1,1016 @@
+{
+  "slug": "task-5-1",
+  "blocks": [
+    {
+      "hash": "ef4481c08703",
+      "first_line": "# File: support_agent.py (PROBLEMATIC)",
+      "summary": "BEFORE: raw tool dumps are appended to a growing history, so key amounts end up buried mid-context where attention degrades. Exam takeaway: naive accumulation causes lost-in-the-middle errors on transactional facts.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Agent state is only a raw message list; nothing extracts or protects key facts like amounts and order IDs."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Handles one user turn, yet user_msg is never added to history, so the model never even sees the question."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Step 1: Fetches the full 35-field customer record, most of which is irrelevant to a refund question."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "Step 2: Dumps the entire record into history as text, so every later request carries all 35 fields."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Order lookups return 40+ fields per order, multiplying the noise added on each turn."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Raw order dumps pile up in the middle of the history, exactly where models attend least reliably."
+        },
+        {
+          "from": 24,
+          "to": 28,
+          "text": "Step 3: Sends the whole bloated history, where key amounts are buried mid-context."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Step 4: Returns a reply written while amounts like $247 sat buried mid-context, so it drifts to typical refund patterns and misquotes figures."
+        }
+      ]
+    },
+    {
+      "hash": "10f93e9d2726",
+      "first_line": "# File: support_agent.py (FIXED)",
+      "summary": "AFTER: a CaseFacts dataclass holds the trimmed, authoritative facts and renders them as a labeled block. Exam takeaway: extract transactional facts into a persistent structure instead of trusting conversation history.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Imports for a typed container that holds the facts which must survive every turn."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "A dataclass gives case facts a fixed schema, so key values are stored explicitly rather than buried in prose history."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Customer identity fields are kept verbatim, since IDs and names must never be paraphrased or guessed."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Orders hold only the trimmed fields relevant to the case, not the full 40-field records."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The refund total is stored as a number, so it is quoted exactly instead of recalled from conversation."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Open concerns are tracked explicitly so later turns do not forget unresolved issues."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Renders the facts as a text block that is injected into every request, not just the first."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "A clearly labeled header tells the model these facts are authoritative and persist across turns."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Customer name and ID appear verbatim in every request, so they cannot drift over a long conversation."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Orders are rendered through a helper that emits only the relevant fields per order."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Formats the refund total to two decimals, preserving the exact transactional amount."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Lists unresolved issues so the model keeps every open concern in view."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "Helper that trims verbose order objects down to a few relevant lines."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Iterates the already-trimmed orders, producing one compact line per order."
+        },
+        {
+          "from": 31,
+          "to": 34,
+          "text": "Only ID, amount, return window and status are emitted, discarding fields that would otherwise bloat context."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Joins the order lines into a compact block ready for the context header."
+        }
+      ]
+    },
+    {
+      "hash": "2c45c366675d",
+      "first_line": "class CustomerSupportAgent:",
+      "summary": "AFTER: each request is rebuilt with the case facts block first, trimmed history next and the new question last. Exam takeaway: place persistent facts where models attend reliably and keep raw tool output out of history.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 4,
+          "text": "The agent now keeps a separate case_facts object alongside history, populated once on first lookup."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Each turn rebuilds the request from persistent facts plus conversation, rather than an ever-growing raw log."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Step 5: Facts are extracted once, so later turns reuse the same exact values instead of re-fetching or recalling them."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Raw customer and order data are fetched once and never placed into the message history directly."
+        },
+        {
+          "from": 13,
+          "to": 16,
+          "text": "Builds CaseFacts from the raw records, copying identity fields and starting the trimmed order list."
+        },
+        {
+          "from": 18,
+          "to": 21,
+          "text": "Step 6: Keeps just ID, price, return window and status per order, mapping verbose source field names to compact ones."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "The list comprehension applies this trimming to every order returned by the lookup."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Sums total_price from the raw orders, the field they actually carry."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Initial concerns are recorded explicitly so they stay visible throughout the case."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Each request starts from a fresh message list rather than reusing an accumulated one."
+        },
+        {
+          "from": 33,
+          "to": 34,
+          "text": "Step 7: Case facts go first in every request, where models attend reliably; the system prompt is an equally valid home."
+        },
+        {
+          "from": 39,
+          "to": 40,
+          "text": "Prior turns follow; the API merges consecutive same-role messages, so facts plus history still form valid turns."
+        },
+        {
+          "from": 43,
+          "to": 45,
+          "text": "Step 8: After the prior turns, the current user message goes last, so the newest question sits at the end of context."
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "text": "Messages API call with explicit model and max_tokens, both required parameters."
+        },
+        {
+          "from": 52,
+          "to": 55,
+          "text": "The system prompt tells the model to treat the case facts block as the source of truth for amounts and dates."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Sends the rebuilt list: facts first, compact history in the middle, the new question last."
+        },
+        {
+          "from": 60,
+          "to": 62,
+          "text": "Step 9: History stores the user's words (and, below, the reply text), never raw tool dumps, keeping it compact across turns."
+        },
+        {
+          "from": 64,
+          "to": 66,
+          "text": "Stores the assistant's reply text; content[0] assumes the first content block is text."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Returns the full response object so callers can inspect stop_reason or usage if needed."
+        }
+      ]
+    },
+    {
+      "hash": "f680eaa3e556",
+      "first_line": "# Customer Support Agent Context Management",
+      "summary": "The CLAUDE.md that documents the practice for the team: extract case facts up front, put the facts block first in every request, and trim tool results.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Instructs extracting transactional facts up front, before conversation history can bury them."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Requires the facts block in every request, the core fix for lost-in-the-middle degradation."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Warns against relying on model recall of exact figures from earlier turns."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Tells developers to trim tool results to the few fields that matter before they enter context."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Example header and customer identity line, showing the exact format expected."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "One line per order with exact amount and remaining return window, values that must never be approximated."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "The total and open issues close the block, so every request carries the full case summary."
+        }
+      ]
+    },
+    {
+      "hash": "1140b7ea57cd",
+      "first_line": "# File: multi_issue_coordinator.py (PROBLEMATIC)",
+      "summary": "BEFORE: the coordinator concatenates verbose prose reports from subagents into a 10,000+ token synthesis prompt. Exam takeaway: unstructured subagent output overwhelms synthesis and yields generic recommendations.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "BEFORE: the coordinator synthesizes whatever prose each investigating subagent happened to return."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "Builds one string by looping over every raw subagent report."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Concatenates 2000+ token narratives verbatim, so the synthesis prompt balloons past 10,000 tokens."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "The call parameters are fine; the problem is the payload being sent."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "A single user message wraps the instruction around the concatenated reports."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Raw reports are injected unfiltered, burying the few actionable facts among narrative."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Asks for specific recommendations, which the noisy input makes hard to produce."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Returns generic advice, because root causes were never isolated before synthesis."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Example of the verbose narrative a subagent returns when no output format is enforced."
+        },
+        {
+          "from": 30,
+          "to": 35,
+          "text": "Chronological storytelling mixes facts, claims and policy, leaving the synthesizer to dig out root causes itself."
+        },
+        {
+          "from": 36,
+          "to": 41,
+          "text": "Key evidence like the confirmation email and IP mismatch is scattered across sentences instead of labeled fields."
+        },
+        {
+          "from": 42,
+          "to": 43,
+          "text": "Most of the report is non-actionable; this ratio is why subagents should return compact structured findings."
+        }
+      ]
+    },
+    {
+      "hash": "1721328ba82b",
+      "first_line": "# File: multi_issue_coordinator.py (FIXED)",
+      "summary": "AFTER: a StructuredFinding dataclass with a Severity enum defines the one format every subagent returns. Exam takeaway: enforce compact, typed subagent output so the coordinator receives decision-ready facts.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Imports for a typed finding schema with an explicit severity enum."
+        },
+        {
+          "from": 6,
+          "to": 10,
+          "text": "An enum constrains severity to four values with defined meanings, so prioritization is consistent across subagents."
+        },
+        {
+          "from": 12,
+          "to": 14,
+          "text": "A dataclass defines the single format every subagent must return, replacing free-form prose."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The category lets the synthesizer group findings and reference them by name."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "A one-sentence root cause forces diagnosis rather than narrative."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "A single most relevant piece of evidence keeps proof compact and verifiable."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Source records provenance; note to_compact_string below omits it, so attribution is lost at synthesis."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Typed severity lets findings be ordered so critical issues are handled first."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "A concrete recommended action prevents vague advice like investigate further."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Confidence lets downstream steps weight or escalate uncertain diagnoses."
+        },
+        {
+          "from": 23,
+          "to": 25,
+          "text": "Renders each finding as a few labeled lines, the compact form passed to synthesis."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "Labeled fields for category, root cause and evidence make each finding scannable."
+        },
+        {
+          "from": 29,
+          "to": 31,
+          "text": "Severity, action and a percentage confidence complete the compact record."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Strips surrounding whitespace so concatenated findings stay tight."
+        }
+      ]
+    },
+    {
+      "hash": "bf6525525f5e",
+      "first_line": "# Subagent definition with output enforcement",
+      "summary": "A subagent that returns a list of StructuredFinding objects instead of a narrative report. Exam takeaway: subagents keep raw data internal and hand back only concise, labeled conclusions.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Each subagent's investigate method is typed to return a list of StructuredFinding, never prose."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Findings accumulate in a list, one entry per distinct issue."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Raw billing history is fetched inside the subagent, so the verbose data never reaches the coordinator."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "Each issue becomes one StructuredFinding tagged with its category."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The root cause is one sentence with exact amounts and dates rather than a narrative."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Evidence and its source are recorded separately, keeping proof and provenance explicit."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Severity, action and confidence; the Feb charge alone would be $9.99, an inconsistency structured fields make easy to spot."
+        },
+        {
+          "from": 21,
+          "to": 22,
+          "text": "A second distinct issue gets its own finding rather than being folded into prose."
+        },
+        {
+          "from": 23,
+          "to": 25,
+          "text": "Root cause, evidence and source for the unclear billing descriptor problem."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "Medium severity with a concrete fix and confidence, so synthesis can rank it below the refund."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Returns only the compact findings list to the coordinator."
+        }
+      ]
+    },
+    {
+      "hash": "265d4d2a4df1",
+      "first_line": "class MultiIssueCoordinator:",
+      "summary": "AFTER: the coordinator collects structured findings from specialized subagents and synthesizes a roughly 1,500-token input. Exam takeaway: compact structured inputs leave the synthesis step room to reason and produce specific actions.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 3,
+          "text": "The coordinator gathers structured findings from specialized subagents before any synthesis happens."
+        },
+        {
+          "from": 6,
+          "to": 10,
+          "text": "Each subagent covers one issue area; despite the comment, these calls run sequentially, not in parallel."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Concatenates the typed finding lists, far more compact than joined prose reports."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Returns the combined structured findings for synthesis."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "Synthesis now consumes structured input rather than raw narratives."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Collects findings from all subagents first, separating investigation from synthesis."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Each finding is rendered compactly with dividers, roughly 1,500 tokens instead of 10,000+."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "Messages API call with model and a larger max_tokens, leaving room for a detailed plan."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "The user message frames the task as producing one unified resolution plan."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Injects the compact findings, each with a labeled root cause and action."
+        },
+        {
+          "from": 40,
+          "to": 44,
+          "text": "Requests severity ordering and four specific outputs per finding, which the structured input makes feasible."
+        },
+        {
+          "from": 46,
+          "to": 49,
+          "text": "The system prompt sets the role and asks the model to cite findings by category, keeping the plan traceable."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Returns the plan text from the first content block of the response."
+        }
+      ]
+    },
+    {
+      "hash": "e42b1b1f6471",
+      "first_line": "# Define other subagents similarly...",
+      "summary": "Another subagent following the same structured contract. Exam takeaway: a shared output type across all subagents makes their results uniform and easy to merge.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Every subagent implements the same investigate signature and return type, keeping outputs uniform."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Each subagent starts its own findings list."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Verbose delivery history stays inside the subagent; only conclusions leave it."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "One finding for the missing package, tagged with the Delivery category."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "Root cause, evidence and sources are concise and specific, with dates and observable facts."
+        },
+        {
+          "from": 12,
+          "to": 14,
+          "text": "Critical severity with an immediate, concrete action and high confidence."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Returns structured findings in the same shape as every other subagent."
+        }
+      ]
+    },
+    {
+      "hash": "49f0778c8e8a",
+      "first_line": "// File: config/subagent-config.json (NEW)",
+      "summary": "An application-level config that defines a JSON Schema and limits for subagent output. Exam takeaway: constrain subagent output with a schema enforced in code, such as validation or a tool input_schema.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Application-defined config entry for one subagent; this is the team's own format, not a Claude product setting."
+        },
+        {
+          "from": 5,
+          "to": 8,
+          "text": "A JSON Schema describing the required output: an array of finding objects."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Property definitions begin; issue_category is a plain string."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "maxLength caps root cause and evidence, forcing concise statements instead of narratives."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "Source is a free string; severity is limited by enum to four allowed values."
+        },
+        {
+          "from": 15,
+          "to": 16,
+          "text": "Action length is capped and confidence is bounded between 0 and 1."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Required fields guarantee every finding has a root cause, evidence, severity and action."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "A cap on findings per subagent keeps the coordinator's synthesis input small."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Instructions reinforce the schema: JSON only, root causes not symptoms, no narrative prose."
+        }
+      ]
+    },
+    {
+      "hash": "d485429c1f14",
+      "first_line": "# File: contract_extractor.py (PROBLEMATIC)",
+      "summary": "BEFORE: every full page is appended to one growing conversation, so early pages degrade and page citations become wrong. Exam takeaway: long sequential processing without external state leads to hallucinated references.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "BEFORE: a contract extractor processes pages in one ever-growing conversation."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "History and results start empty, but history will accumulate every full page."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Reads each of eight pages in order, pulling the full page text."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Appends the entire page text to history, so context grows by thousands of tokens per page."
+        },
+        {
+          "from": 19,
+          "to": 23,
+          "text": "Each call resends all prior pages, so early pages degrade."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Stores the extraction per page, but earlier pages now sit in the degraded middle of context."
+        },
+        {
+          "from": 28,
+          "to": 30,
+          "text": "Appends the model's reply too, compounding the growth of the conversation."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Returns results whose early-page citations are unreliable because they depended on mid-context recall."
+        }
+      ]
+    },
+    {
+      "hash": "cf29b1073251",
+      "first_line": "# File: contract_extractor.py (FIXED)",
+      "summary": "AFTER: findings persist in a scratchpad file, and each prompt carries only the current page plus a compact summary. Exam takeaway: external scratchpads and short history prevent lost-in-the-middle degradation in long tasks.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Imports for JSON persistence and timestamped names; the snippet also uses dataclass and List without importing them."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "A dataclass gives each extracted clause a fixed shape that can be saved to and reloaded from disk."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "The page number is stored with each finding, so citations come from data rather than model recall."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "A clause name plus a short summary keeps each finding compact."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "A precise location string makes citations verifiable against the source document."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Severity categories let reviewers prioritize unusual or critical clauses."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "The extractor stores the document path and owns a scratchpad that outlives any single API call."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "A unique timestamped file holds findings outside the conversation, so they never degrade with context length."
+        },
+        {
+          "from": 17,
+          "to": 20,
+          "text": "The scratchpad tracks findings, pages already processed and a running summary."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Writes the empty scratchpad immediately so later loads always find a valid file."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Helper that persists the scratchpad to disk after every update."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "Serializes the scratchpad as indented JSON, readable by humans and reloadable by code."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Helper that reloads persisted state, the source of truth for prior findings."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "Replaces in-memory state with what is on disk before each page."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "The extraction loop keeps a local, short-lived history rather than an instance-wide ever-growing one."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "The system prompt is built once and reused for every page."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "Asks for clause types and exact locations, the facts that must survive across pages."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Claude cannot write files through the plain Messages API; the code below persists findings, so this really requests JSON output."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Specifies the exact JSON shape so the parser can extract findings reliably."
+        },
+        {
+          "from": 47,
+          "to": 51,
+          "text": "Field names match the ClauseFinding dataclass, so parsed JSON maps straight onto it."
+        },
+        {
+          "from": 54,
+          "to": 56,
+          "text": "Tells the model to trust the scratchpad summary over its memory of earlier turns."
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "text": "Processes each page in turn, reading only that page's text."
+        },
+        {
+          "from": 62,
+          "to": 63,
+          "text": "Reloads saved findings and formats a compact summary for this page's prompt."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Each user message carries the current page plus a summary, not the full prior pages."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "The current page's text is the only bulky content in the request."
+        },
+        {
+          "from": 70,
+          "to": 71,
+          "text": "Prior findings arrive as a compact list with page numbers, restating key facts where the model will see them."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "The closing instruction asks for this page's analysis and findings."
+        },
+        {
+          "from": 75,
+          "to": 77,
+          "text": "Appends the page message to the short local history."
+        },
+        {
+          "from": 81,
+          "to": 85,
+          "text": "Messages API call with model, max_tokens, the trimmed history and the scratchpad-aware system prompt."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Parses findings from the reply text; the code, not the model, maintains the scratchpad."
+        },
+        {
+          "from": 93,
+          "to": 95,
+          "text": "Stamps each finding with the true page number from the loop, overriding any page the model cited."
+        },
+        {
+          "from": 97,
+          "to": 98,
+          "text": "Marks the page done and saves to disk, so progress survives even if the process crashes."
+        },
+        {
+          "from": 100,
+          "to": 102,
+          "text": "Records the assistant reply in the short local history."
+        },
+        {
+          "from": 107,
+          "to": 108,
+          "text": "Trims history to the last 6 messages, which is three exchanges, despite the comment saying six turns."
+        },
+        {
+          "from": 110,
+          "to": 110,
+          "text": "Returns findings from the scratchpad, the persisted source of truth."
+        },
+        {
+          "from": 112,
+          "to": 113,
+          "text": "Helper that turns saved findings into a compact, prompt-ready summary."
+        },
+        {
+          "from": 114,
+          "to": 115,
+          "text": "Handles the first page, when nothing has been recorded yet."
+        },
+        {
+          "from": 117,
+          "to": 118,
+          "text": "Builds one summary line per saved finding."
+        },
+        {
+          "from": 119,
+          "to": 121,
+          "text": "Each line carries page number, clause, severity and summary, the facts needed for accurate citations."
+        },
+        {
+          "from": 123,
+          "to": 123,
+          "text": "Joins the lines into the block injected into each page's user message."
+        },
+        {
+          "from": 125,
+          "to": 127,
+          "text": "Extracts structured findings from free-form response text."
+        },
+        {
+          "from": 129,
+          "to": 130,
+          "text": "The regex only finds flat JSON objects containing clause_name; nested braces break it, so structured outputs are more robust."
+        },
+        {
+          "from": 131,
+          "to": 134,
+          "text": "Each candidate block is parsed and mapped onto the dataclass via keyword arguments."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "A bare except that passes silently drops malformed findings; log or retry so data loss is visible."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Returns only the findings that parsed successfully, possibly none at all."
+        },
+        {
+          "from": 139,
+          "to": 139,
+          "text": "Heading for an example of what the scratchpad file holds on disk."
+        },
+        {
+          "from": 143,
+          "to": 143,
+          "text": "The persisted list of findings, independent of conversation length."
+        },
+        {
+          "from": 145,
+          "to": 149,
+          "text": "Page 1 finding with exact location and severity, retained precisely however many pages follow."
+        },
+        {
+          "from": 152,
+          "to": 156,
+          "text": "Page 2 indemnification clause; its page is recorded as data, so later citations cannot drift."
+        },
+        {
+          "from": 159,
+          "to": 163,
+          "text": "Page 3 term clause, marked as standard severity."
+        },
+        {
+          "from": 166,
+          "to": 166,
+          "text": "Tracks which pages are done, enabling resumption after an interruption."
+        },
+        {
+          "from": 167,
+          "to": 167,
+          "text": "A running summary gives a quick progress overview for the next prompt or a human reviewer."
+        }
+      ]
+    },
+    {
+      "hash": "3a8db053d33c",
+      "first_line": "paths: [\"**/*extractor*.py\", \"**/*research*.py\"]",
+      "summary": "The path-scoped rule that documents the scratchpad pattern for extractor and research scripts.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The paths frontmatter limits this rule to extractor and research scripts, keeping it out of unrelated sessions."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "States the lost-in-the-middle problem: accuracy on earlier material drops as context grows."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "Persist each page's findings to a scratchpad file instead of relying on history."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Each iteration reloads the scratchpad and restates its summary in the prompt."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Keep history short so stale, bulky content is trimmed away."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "Pseudocode: load saved findings and turn them into a compact summary."
+        },
+        {
+          "from": 21,
+          "to": 23,
+          "text": "Simplified call; a real Messages API request also needs model and max_tokens. The message pairs the current page with prior findings."
+        },
+        {
+          "from": 27,
+          "to": 28,
+          "text": "Parse new findings from the response and persist them before the next page."
+        }
+      ]
+    }
+  ]
+}

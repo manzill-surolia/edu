@@ -1,0 +1,1189 @@
+{
+  "slug": "task-3-1",
+  "blocks": [
+    {
+      "hash": "d47ec86a35bf",
+      "first_line": "my-team-repo/",
+      "summary": "BEFORE: conventions are split between a personal ~/.claude/CLAUDE.md and scattered directory CLAUDE.md files, so teammates get different instructions. Exam takeaway: team-wide standards belong in version-controlled project memory, not in user-level files.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Repo tree with directory CLAUDE.md files; those load on demand only when Claude reads files in that subtree, never globally."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "User-level memory applies to every project for this one person and is not in version control, so teammates never see it."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Names the core problem: team conventions living in one developer's personal configuration."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "This file exists only on the senior developer's machine, so nobody else's Claude sessions receive it."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Step 1: React testing rules in a personal file; only this developer's sessions apply them."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "jest.mock() for external dependencies, the team convention new hires will never receive."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Mock placement rule, again invisible to anyone else."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Behavior-focused testing guidance that should be shared team knowledge."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "API testing conventions are absent from this file, so sessions outside the API directory never learn them."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Database conventions are also absent; the personal file covers only what its owner cares about."
+        }
+      ]
+    },
+    {
+      "hash": "16a9a8fa240e",
+      "first_line": "# API Handler Testing Standards",
+      "summary": "BEFORE, continued: team conventions live in directory-level CLAUDE.md files and the root file is generic. Exam takeaway: subdirectory CLAUDE.md files load only when Claude works in that subtree, and a vague root file gives no shared baseline.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Async fixtures are an API-team rule that applies only after Claude reads files under src/api/handlers/."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Error-path testing rule, invisible to sessions that never touch this directory."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Normalizes errors to a shared schema, a cross-cutting rule hidden in one subtree."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Dependency injection rule; tests written elsewhere will not follow it."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Second directory-level file, owned by the database team."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Repository-pattern rule that applies only when Claude works under src/database/."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Connection pooling requirement scoped to the database subtree."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Transaction handling with context managers, also subtree-scoped."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The root CLAUDE.md loads in every session, yet holds nothing specific."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Vague instruction that gives Claude no actionable convention."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Unverifiable guidance; specific, concrete rules work far better in memory files."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "A process rule with no test conventions attached."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Step 3: the root file loads in every session but defines no conventions, so nobody starts with a shared baseline."
+        }
+      ]
+    },
+    {
+      "hash": "df7ea648aab5",
+      "first_line": "[Not created yet - user just started]",
+      "summary": "A new hire has no personal memory file and asks for tests. Exam takeaway: when conventions live only in user-level files, a new team member's session receives none of them.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "No ~/.claude/CLAUDE.md exists, so the senior developer's React rules never reach this session."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The new hire runs Claude Code from the repo root."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Step 2: the new hire starts a session with this prompt; only the generic root CLAUDE.md is loaded, so no test conventions apply."
+        }
+      ]
+    },
+    {
+      "hash": "8603db534749",
+      "first_line": "// Generated test (WRONG - not following team patterns)",
+      "summary": "The result of missing shared conventions: a minimal test with no mocks and no interaction coverage. Exam takeaway: output quality tracks what memory actually loaded, not what the team intended.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 4: a single describe block with no jest.mock setup, because the mocking convention was never loaded."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "A vague test name that checks only rendering, not behavior."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Renders the component with no assertion and no user interaction, violating the team's testing conventions."
+        }
+      ]
+    },
+    {
+      "hash": "2c3853ede91c",
+      "first_line": "my-team-repo/",
+      "summary": "AFTER: shared standards live in .claude/CLAUDE.md, domain rules in .claude/rules/ with path globs, and a project command for scaffolding. Exam takeaway: project memory plus path-scoped rules gives every developer the same conventions automatically.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Step 5: project-level .claude/CLAUDE.md, path-scoped .claude/rules/*.md and .claude/commands/ are all checked in, so every clone gets them; commands/test-scaffold.md defines the /test-scaffold command."
+        }
+      ]
+    },
+    {
+      "hash": "4381c1e9a4a6",
+      "first_line": "# UNIVERSAL PROJECT STANDARDS",
+      "summary": "Project memory in .claude/CLAUDE.md: concise, universal rules loaded for everyone who opens the repo. Exam takeaway: keep the always-loaded file to cross-cutting standards and push domain detail into path-scoped rules.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A universal testing rule that applies in every language and directory."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "A concrete example clarifies what idiomatic means, making the rule actionable."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "An explicit error-handling baseline shared by every team."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Comments explain why, not what, a rule every file should follow."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "States the shared principle and defers language-specific style to rules files, avoiding duplication."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Defines a cross-team error contract Claude should apply everywhere."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Three required parts give every error a consistent, debuggable structure."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Commit granularity rule shared across teams."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Keeps tests and code changes together for reviewable commits."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Ticket references link each commit back to its requirement for traceability."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "/memory lists the CLAUDE.md and rules files loaded in the current session, the first diagnostic step."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Introduces a checklist for when Claude ignores expected conventions."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Path-scoped rules apply only when Claude works with files matching their paths globs."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "/memory is an in-session slash command; type it at the Claude Code prompt to see loaded files."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Glob mismatches are the most common reason a path-scoped rule never loads."
+        }
+      ]
+    },
+    {
+      "hash": "2dfb684f252f",
+      "first_line": "  - \"**/*.test.tsx\"",
+      "summary": "Three path-scoped rules files in .claude/rules/, each with YAML paths frontmatter so its conventions load only for matching files. Exam takeaway: paths globs in rules files deliver domain conventions exactly where they apply, without bloating every session.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Step 6: a paths glob in the frontmatter: this rule applies only when Claude works with matching .test.tsx files anywhere."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Adds TypeScript test files so non-React tests also get the conventions."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Narrower glob for spec files inside components only."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "States the placement rule that the earlier generated test violated."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Opens a TypeScript code sample inside the markdown rule; examples teach Claude the exact pattern."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Imports Testing Library helpers for user-centric queries and events."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Imports the component under test from its sibling file."
+        },
+        {
+          "from": 15,
+          "to": 16,
+          "text": "Module mocks at the top; Jest hoists jest.mock calls above imports, so placement here is conventional, not required."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Heading for the test organization pattern."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "One top-level describe per component keeps test output grouped and readable."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Shared setup runs before every test."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Resets mock call history so tests stay independent."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Groups interaction tests separately from rendering tests."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "The test name describes behavior, not implementation."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Renders with a handler; handleClick would be a jest.fn() defined in the test."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Simulates a real click via an accessible role query."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Asserts the observable effect: the handler ran once."
+        },
+        {
+          "from": 34,
+          "to": 35,
+          "text": "Rendering group with a behavior-focused test name."
+        },
+        {
+          "from": 36,
+          "to": 37,
+          "text": "Asserts visible text, the way a user perceives the component."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "Edge-case group, covering inputs like null children."
+        },
+        {
+          "from": 43,
+          "to": 44,
+          "text": "Ensures the component still renders without crashing when children are missing."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Positive rules follow; short imperative bullets are easy for Claude to apply."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Test from the user's perspective, which keeps tests robust to refactors."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Mock network and external services for deterministic tests."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Require coverage of error states, not just happy paths."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Prefer semantic role or text queries over test IDs."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Negative rules follow; explicit don'ts reduce ambiguity."
+        },
+        {
+          "from": 58,
+          "to": 58,
+          "text": "Internal state assertions break on refactors without catching real bugs."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Index-based selectors are brittle when markup changes."
+        },
+        {
+          "from": 60,
+          "to": 60,
+          "text": "Centralized mocks keep setup predictable and avoid hidden per-test state."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Second rules file, for API handlers."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "The rule file itself is markdown; the fence just displays it here."
+        },
+        {
+          "from": 67,
+          "to": 69,
+          "text": "paths frontmatter scopes these conventions to API source files only."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Opens a Python example of the required handler pattern."
+        },
+        {
+          "from": 76,
+          "to": 77,
+          "text": "Typing and pydantic imports; Union is used in the handler's return type."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Standard error schema every handler returns."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Machine-readable error code so callers can branch on the failure type."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Human-readable message suitable for logs or end users."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Optional structured details about the failure."
+        },
+        {
+          "from": 83,
+          "to": 83,
+          "text": "Records the attempted action to aid debugging."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Async handler returning success or a normalized error; OrderRequest and OrderResponse are assumed defined elsewhere."
+        },
+        {
+          "from": 87,
+          "to": 89,
+          "text": "The docstring says middleware maps exceptions to HTTP codes, but the body returns ErrorResponse itself; real rules should be consistent."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Wraps the handler body so known failures become structured errors."
+        },
+        {
+          "from": 93,
+          "to": 94,
+          "text": "Input validation fails fast; ValidationError must be imported or defined."
+        },
+        {
+          "from": 97,
+          "to": 99,
+          "text": "Awaits the external service with an explicit timeout, so slow dependencies cannot hang the handler."
+        },
+        {
+          "from": 103,
+          "to": 105,
+          "text": "Normalizes the external response into the handler's own schema instead of returning raw data."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Catches validation failures specifically, not a bare Exception."
+        },
+        {
+          "from": 109,
+          "to": 112,
+          "text": "Returns a structured validation error with code, message and attempted action."
+        },
+        {
+          "from": 114,
+          "to": 114,
+          "text": "Catches timeouts separately because they are transient and retryable."
+        },
+        {
+          "from": 115,
+          "to": 119,
+          "text": "A timeout error with details the caller can use to decide on retrying."
+        },
+        {
+          "from": 122,
+          "to": 122,
+          "text": "Heading for the API testing pattern."
+        },
+        {
+          "from": 124,
+          "to": 124,
+          "text": "pytest is the API team's test runner."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "AsyncMock and patch replace the external API in tests."
+        },
+        {
+          "from": 126,
+          "to": 126,
+          "text": "Imports the handler under test from the API package."
+        },
+        {
+          "from": 128,
+          "to": 129,
+          "text": "A fixture providing a mocked external API to each test."
+        },
+        {
+          "from": 130,
+          "to": 130,
+          "text": "Docstring describing the fixture's purpose: isolating the external service."
+        },
+        {
+          "from": 131,
+          "to": 131,
+          "text": "Patches the module-level dependency where the handler looks it up."
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "text": "AsyncMock makes the awaited call work in tests."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "Yields the mock to the test, then undoes the patch afterwards."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "Async test, run by pytest-asyncio's marker."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Labels this as the happy-path test."
+        },
+        {
+          "from": 138,
+          "to": 138,
+          "text": "Stubs the external response so the test is deterministic and offline."
+        },
+        {
+          "from": 140,
+          "to": 140,
+          "text": "Calls the handler as production code would."
+        },
+        {
+          "from": 142,
+          "to": 143,
+          "text": "Asserts the normalized response fields rather than raw API data."
+        },
+        {
+          "from": 144,
+          "to": 144,
+          "text": "Verifies the dependency was called exactly once."
+        },
+        {
+          "from": 146,
+          "to": 147,
+          "text": "Second async test, covering the failure path."
+        },
+        {
+          "from": 148,
+          "to": 148,
+          "text": "Labels this as the timeout test."
+        },
+        {
+          "from": 149,
+          "to": 149,
+          "text": "Forces the dependency to raise a timeout."
+        },
+        {
+          "from": 151,
+          "to": 151,
+          "text": "Calls the handler under the failure condition."
+        },
+        {
+          "from": 153,
+          "to": 154,
+          "text": "Asserts the timeout became a structured error, not an unhandled exception."
+        },
+        {
+          "from": 156,
+          "to": 156,
+          "text": "Positive rules for API handlers, summarizing the example above."
+        },
+        {
+          "from": 158,
+          "to": 158,
+          "text": "Inject dependencies so tests can replace them."
+        },
+        {
+          "from": 159,
+          "to": 159,
+          "text": "Distinguish error categories so callers know whether to retry."
+        },
+        {
+          "from": 160,
+          "to": 160,
+          "text": "Avoid blocking calls inside async code."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "attempted_action makes each error traceable to the operation that failed."
+        },
+        {
+          "from": 163,
+          "to": 163,
+          "text": "Negative rules for API handlers; explicit prohibitions reduce ambiguity."
+        },
+        {
+          "from": 165,
+          "to": 165,
+          "text": "Catch specific exceptions so real bugs are not swallowed."
+        },
+        {
+          "from": 166,
+          "to": 166,
+          "text": "Normalize before returning, as the example does."
+        },
+        {
+          "from": 167,
+          "to": 167,
+          "text": "Restates the dependency injection rule in negative form."
+        },
+        {
+          "from": 171,
+          "to": 171,
+          "text": "Third rules file, for the database layer."
+        },
+        {
+          "from": 172,
+          "to": 172,
+          "text": "Again a markdown file shown inside a fence."
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "text": "Scopes repository conventions to database and model source files."
+        },
+        {
+          "from": 182,
+          "to": 182,
+          "text": "Opens the Python repository base class example."
+        },
+        {
+          "from": 183,
+          "to": 185,
+          "text": "Imports for an abstract base, an async context manager and the async SQLAlchemy session."
+        },
+        {
+          "from": 187,
+          "to": 188,
+          "text": "Abstract base every repository extends, centralizing session and transaction handling."
+        },
+        {
+          "from": 190,
+          "to": 191,
+          "text": "The session is injected, not created, so tests can supply their own."
+        },
+        {
+          "from": 193,
+          "to": 195,
+          "text": "An async context manager wrapping transaction boundaries."
+        },
+        {
+          "from": 196,
+          "to": 198,
+          "text": "Runs the caller's block, then commits only if it succeeded."
+        },
+        {
+          "from": 199,
+          "to": 201,
+          "text": "Rolls back on any failure and re-raises, so errors are never silently swallowed."
+        },
+        {
+          "from": 203,
+          "to": 203,
+          "text": "Heading for a concrete repository built on the base class."
+        },
+        {
+          "from": 205,
+          "to": 206,
+          "text": "Imports the model and the base class."
+        },
+        {
+          "from": 208,
+          "to": 209,
+          "text": "Order repository: the single gateway for order queries."
+        },
+        {
+          "from": 211,
+          "to": 212,
+          "text": "Typed lookup returning None when the order does not exist."
+        },
+        {
+          "from": 213,
+          "to": 214,
+          "text": "Builds a select query; select must be imported from SQLAlchemy."
+        },
+        {
+          "from": 216,
+          "to": 216,
+          "text": "Returns one row or None, matching the 'None for not found' rule."
+        },
+        {
+          "from": 218,
+          "to": 219,
+          "text": "Creates an order with its line items atomically."
+        },
+        {
+          "from": 220,
+          "to": 220,
+          "text": "Uses the transaction helper so partial writes roll back."
+        },
+        {
+          "from": 221,
+          "to": 222,
+          "text": "Adds the order to the session."
+        },
+        {
+          "from": 223,
+          "to": 223,
+          "text": "Flush assigns the order ID before line items reference it."
+        },
+        {
+          "from": 225,
+          "to": 225,
+          "text": "Iterates over requested items to create one line item each."
+        },
+        {
+          "from": 226,
+          "to": 229,
+          "text": "Builds each line item linked to the new order."
+        },
+        {
+          "from": 231,
+          "to": 231,
+          "text": "Adds each line item to the same transaction."
+        },
+        {
+          "from": 233,
+          "to": 233,
+          "text": "Returns the order; the commit happens when the context manager exits."
+        },
+        {
+          "from": 235,
+          "to": 236,
+          "text": "Status update that reports whether a row changed."
+        },
+        {
+          "from": 237,
+          "to": 237,
+          "text": "Wraps the update in a transaction."
+        },
+        {
+          "from": 238,
+          "to": 241,
+          "text": "A SQLAlchemy update statement filtered by order ID."
+        },
+        {
+          "from": 243,
+          "to": 243,
+          "text": "rowcount tells the caller whether the order existed."
+        },
+        {
+          "from": 245,
+          "to": 245,
+          "text": "Heading for repository tests using a real in-memory database."
+        },
+        {
+          "from": 247,
+          "to": 248,
+          "text": "Async fixture; strict-mode pytest-asyncio needs @pytest_asyncio.fixture for async fixtures."
+        },
+        {
+          "from": 249,
+          "to": 249,
+          "text": "Docstring: an in-memory database keeps tests isolated and fast."
+        },
+        {
+          "from": 250,
+          "to": 250,
+          "text": "Creates an in-memory async SQLite engine."
+        },
+        {
+          "from": 251,
+          "to": 252,
+          "text": "Creates tables from model metadata so each test starts with a fresh schema."
+        },
+        {
+          "from": 254,
+          "to": 256,
+          "text": "Yields a session to the test and closes it afterwards."
+        },
+        {
+          "from": 258,
+          "to": 259,
+          "text": "Async repository test marked for pytest-asyncio."
+        },
+        {
+          "from": 260,
+          "to": 260,
+          "text": "Injects the test session into the repository."
+        },
+        {
+          "from": 262,
+          "to": 264,
+          "text": "Creates an order through the repository API, not raw SQL."
+        },
+        {
+          "from": 267,
+          "to": 268,
+          "text": "Asserts an ID was assigned and the default status applied."
+        },
+        {
+          "from": 269,
+          "to": 269,
+          "text": "Async sessions cannot lazy-load, so line_items must be eager-loaded or this access fails."
+        },
+        {
+          "from": 271,
+          "to": 271,
+          "text": "Positive rules for the database layer."
+        },
+        {
+          "from": 273,
+          "to": 273,
+          "text": "No raw SQL in handlers keeps data access in one place."
+        },
+        {
+          "from": 274,
+          "to": 274,
+          "text": "Multi-step writes must use the transaction helper."
+        },
+        {
+          "from": 275,
+          "to": 275,
+          "text": "Connection pooling is required in production."
+        },
+        {
+          "from": 276,
+          "to": 276,
+          "text": "A clear not-found versus error contract."
+        },
+        {
+          "from": 278,
+          "to": 278,
+          "text": "Negative rules for the database layer."
+        },
+        {
+          "from": 280,
+          "to": 280,
+          "text": "Handlers must not query directly; all access goes through repositories."
+        },
+        {
+          "from": 281,
+          "to": 281,
+          "text": "Keep transaction control separate from business logic."
+        },
+        {
+          "from": 282,
+          "to": 282,
+          "text": "Reuse the injected session instead of opening one per query."
+        }
+      ]
+    },
+    {
+      "hash": "66697d835857",
+      "first_line": "### **Step 3: Create Custom Slash Command for Test Scaffolding**",
+      "summary": "A project slash command in .claude/commands/ that scaffolds tests, with frontmatter restricting tools and documenting arguments. Exam takeaway: checked-in commands give the team a shared, repeatable workflow, while rules files supply the conventions it follows.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Commands in .claude/commands/ are shared through git; the filename sets the command name, here /test-scaffold."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "The command file is plain markdown; the fence only displays it."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "allowed-tools pre-approves Write, Read and Grep while the command runs, so it does not prompt for each one."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "argument-hint shows expected arguments in autocomplete; with no $ARGUMENTS in the body, Claude Code appends them as ARGUMENTS: <input>."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Describes the purpose: tests that follow the conventions already defined in rules files."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Usage examples follow, showing the expected argument format."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "Example invocations; the text after the command name reaches Claude as the command's arguments."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Step list for what the command instructs Claude to do."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Reads the source file to understand what needs testing."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Rules load because Claude reads a matching file; the command does not load them itself."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Generates the scaffold using the mocks, fixtures and error handling those rules specify."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Uses the naming convention for each language's test files."
+        }
+      ]
+    },
+    {
+      "hash": "ed37d63d6025",
+      "first_line": "# Developer Onboarding Checklist",
+      "summary": "An onboarding checklist and diagnostic workflow built around /memory and the rules glob patterns. Exam takeaway: verify loaded memory with /memory and fix glob mismatches instead of adding personal overrides.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Clone the repo so the project memory and rules arrive with the code."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Install dependencies so generated tests can run."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Project .claude/CLAUDE.md loads automatically, so no personal file is needed."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Step 9: /memory is an in-session slash command; type it at the Claude Code prompt to list the loaded memory files."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "What a correctly configured session should show."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Project memory is always loaded at session start."
+        },
+        {
+          "from": 12,
+          "to": 14,
+          "text": "Step 8: react-testing.md and the other path-scoped rules appear only once Claude has worked with matching files in this session."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "A missing rule usually means the file path does not match the rule's paths globs."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Inside the session, /memory lists the loaded files; look for rules/ entries in that list."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "First hands-on task for the new hire."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Runs the project command on a React component."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "A checklist to confirm the conventions were applied."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "Each item maps to a rule in react-testing.md, proving the rule loaded."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Second hands-on task, for the API layer."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Runs the command on an API handler."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Checklist confirming the API conventions were applied."
+        },
+        {
+          "from": 35,
+          "to": 38,
+          "text": "Each item maps to api-handlers.md, confirming path-scoped loading worked."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Final verification steps before the onboarding is considered complete."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Tests must pass, not merely exist."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Review checks structure against conventions, not just functionality."
+        },
+        {
+          "from": 44,
+          "to": 44,
+          "text": "Fix shared config instead of creating personal overrides that reintroduce drift."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "A comparison table of before and after across four dimensions."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Config: personal and scattered files versus checked-in project memory plus glob-scoped rules."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Every developer now gets the same baseline plus relevant domain rules."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Replaces manual @path imports with automatic loading driven by paths frontmatter."
+        },
+        {
+          "from": 55,
+          "to": 55,
+          "text": "/memory becomes a reliable way to see exactly which files loaded."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Diagnostic scenario: a developer checks what loaded."
+        },
+        {
+          "from": 64,
+          "to": 65,
+          "text": "Inside a Claude Code session, /memory lists the loaded memory files."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "The symptom: only project memory loaded, so the React rule never triggered."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Possible causes follow, ordered from most to least common."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Cause one: the file path does not match the glob."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Cause two: the glob list omits a file type."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Valid YAML, but it covers only .tsx tests, so .test.ts files never trigger the rule."
+        },
+        {
+          "from": 85,
+          "to": 87,
+          "text": "Listing both patterns fixes the gap; block and inline list styles are both valid YAML."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Cause three: the file is missing or its frontmatter is malformed."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "Confirms the rules file exists where Claude Code looks for it."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Shows the frontmatter, so YAML mistakes in the paths key can be spotted."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "Re-check after fixing to confirm the rule now loads."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Run /memory again in the session after Claude has worked on the test file."
+        }
+      ]
+    },
+    {
+      "hash": "46db39f82f71",
+      "first_line": "# Automatically loads: .claude/CLAUDE.md + .claude/rules/react-testing.md",
+      "summary": "The outcome after the refactor: one prompt now picks up project memory plus the matching path-scoped rule. Exam takeaway: correct hierarchy and scoping make conventions automatic for every developer, including new hires.",
+      "notes": []
+    }
+  ]
+}

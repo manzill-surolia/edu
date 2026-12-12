@@ -1,0 +1,1055 @@
+{
+  "journeys": [
+    {
+      "n": 1,
+      "title": "Build a hub-spoke network",
+      "summary": "The core build that most AZ-700 questions assume: an address plan, a hub with shared services, spokes peered to it, traffic forced through a firewall, and monitoring switched on from day one.",
+      "problem": "Teams that build VNets one at a time end up with overlapping ranges, spokes that can reach each other unchecked, VMs with public IPs for admin access, and no logs when something breaks.",
+      "solution": "Plan the addresses once, put the shared pieces (gateway, firewall, Bastion, DNS) in a hub, peer every spoke to it, route spoke traffic through the firewall, and turn on flow logs and DDoS protection before the first workload lands.",
+      "scenarios": [
+        "scenario-1",
+        "scenario-6"
+      ],
+      "lanes": [
+        {
+          "label": "Plan",
+          "steps": [
+            {
+              "text": "Plan non-overlapping address space",
+              "to": "task-1-1"
+            },
+            {
+              "text": "Carve hub and spoke subnets",
+              "to": "task-1-1"
+            },
+            {
+              "text": "Set up private DNS and a resolver",
+              "to": "task-1-2"
+            }
+          ]
+        },
+        {
+          "label": "Connect",
+          "steps": [
+            {
+              "text": "Peer each spoke to the hub",
+              "to": "task-1-3"
+            },
+            {
+              "text": "Route spoke traffic to the firewall",
+              "to": "task-1-3"
+            },
+            {
+              "text": "Send egress through a NAT gateway",
+              "to": "task-1-3"
+            }
+          ]
+        },
+        {
+          "label": "Secure",
+          "steps": [
+            {
+              "text": "Filter subnets with NSGs and ASGs",
+              "to": "task-5-1"
+            },
+            {
+              "text": "Inspect flows in Azure Firewall",
+              "to": "task-5-2"
+            },
+            {
+              "text": "Reach VMs only through Bastion",
+              "to": "task-5-1"
+            }
+          ]
+        },
+        {
+          "label": "Operate",
+          "steps": [
+            {
+              "text": "Turn on flow logs and insights",
+              "to": "task-1-4"
+            },
+            {
+              "text": "Protect public IPs from DDoS",
+              "to": "task-1-4"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        "vnet-connect",
+        "nat-egress",
+        "filter-layer",
+        "fw-sku",
+        "admin-access",
+        "monitor-tool"
+      ]
+    },
+    {
+      "n": 2,
+      "title": "Connect on-premises to Azure",
+      "summary": "How sites, branches and remote users reach Azure: site-to-site and point-to-site VPN, ExpressRoute with a backup path, and Virtual WAN once the number of sites grows.",
+      "problem": "A single VPN tunnel carries everything. When it drops, the datacentre loses Azure; bandwidth tops out during backups; remote staff use a shared jump box; and each new branch needs a hand-built tunnel.",
+      "solution": "Pick the link by need: VPN for quick encrypted tunnels, ExpressRoute for private SLA-backed bandwidth with VPN as failover, point-to-site for people, and Virtual WAN when many branches need any-to-any transit.",
+      "scenarios": [
+        "scenario-2",
+        "scenario-5"
+      ],
+      "lanes": [
+        {
+          "label": "VPN",
+          "steps": [
+            {
+              "text": "Deploy a zone-redundant VPN gateway",
+              "to": "task-2-1"
+            },
+            {
+              "text": "Describe the site in a local gateway",
+              "to": "task-2-1"
+            },
+            {
+              "text": "Apply a custom IPsec/IKE policy",
+              "to": "task-2-1"
+            },
+            {
+              "text": "Give staff P2S with Entra ID sign-in",
+              "to": "task-2-2"
+            }
+          ]
+        },
+        {
+          "label": "ExpressRoute",
+          "steps": [
+            {
+              "text": "Order a circuit at a peering site",
+              "to": "task-2-3"
+            },
+            {
+              "text": "Configure private peering",
+              "to": "task-2-3"
+            },
+            {
+              "text": "Link VNets via an ER gateway",
+              "to": "task-2-3"
+            },
+            {
+              "text": "Keep a VPN as the failover path",
+              "to": "task-2-1"
+            }
+          ]
+        },
+        {
+          "label": "Scale out",
+          "steps": [
+            {
+              "text": "Move branches into a Virtual WAN hub",
+              "to": "task-2-4"
+            },
+            {
+              "text": "Set hub routing and routing intent",
+              "to": "task-2-4"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        "hybrid-link",
+        "p2s-auth",
+        "er-resilience",
+        "er-feature"
+      ]
+    },
+    {
+      "n": 3,
+      "title": "Publish a web app globally",
+      "summary": "From one region's backend pool to a global, protected front door: which load balancer sits where, how TLS and routing are set, and how WAF is rolled out without blocking real users.",
+      "problem": "A shop runs behind one regional load balancer. Users in Asia wait seconds for pages, a region outage takes the site down, and a basic injection attack reaches the API because nothing inspects HTTP.",
+      "solution": "Balance each region with Load Balancer or Application Gateway, put Front Door in front of both regions for edge acceleration, caching and failover, and attach WAF policies, tuning them in detection mode before switching to prevention.",
+      "scenarios": [
+        "scenario-3"
+      ],
+      "lanes": [
+        {
+          "label": "Region",
+          "steps": [
+            {
+              "text": "Balance VMs with Load Balancer",
+              "to": "task-3-1"
+            },
+            {
+              "text": "Front the web tier with App Gateway",
+              "to": "task-3-2"
+            },
+            {
+              "text": "Route by path and rewrite headers",
+              "to": "task-3-2"
+            }
+          ]
+        },
+        {
+          "label": "Global",
+          "steps": [
+            {
+              "text": "Add Front Door across both regions",
+              "to": "task-3-3"
+            },
+            {
+              "text": "Cache static content at the edge",
+              "to": "task-3-3"
+            },
+            {
+              "text": "Lock origins with Private Link",
+              "to": "task-3-3"
+            }
+          ]
+        },
+        {
+          "label": "Protect",
+          "steps": [
+            {
+              "text": "Attach a WAF policy",
+              "to": "task-5-3"
+            },
+            {
+              "text": "Tune in detection, then prevent",
+              "to": "task-5-3"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        "lb-choice",
+        "tm-routing",
+        "appgw-tls",
+        "waf-mode"
+      ]
+    },
+    {
+      "n": 4,
+      "title": "Lock PaaS down privately",
+      "summary": "Taking Storage, SQL and Key Vault off the internet: private endpoints and the DNS that makes them work, service endpoints where they are enough, and publishing your own service through Private Link.",
+      "problem": "Data services keep public endpoints with IP allow-lists. On-premises apps still resolve the public address, a misconfigured firewall rule exposes a storage account, and auditors flag every service.",
+      "solution": "Give each service a private endpoint, register it in the matching privatelink DNS zone that every network can resolve, switch public access off, and use service endpoints only where on-premises access isn't needed.",
+      "scenarios": [
+        "scenario-4"
+      ],
+      "lanes": [
+        {
+          "label": "Private endpoint",
+          "steps": [
+            {
+              "text": "Create the private endpoint",
+              "to": "task-4-1"
+            },
+            {
+              "text": "Register it in a privatelink zone",
+              "to": "task-4-1"
+            },
+            {
+              "text": "Resolve it from on-premises",
+              "to": "task-1-2"
+            },
+            {
+              "text": "Turn off public network access",
+              "to": "task-4-1"
+            }
+          ]
+        },
+        {
+          "label": "Service endpoint",
+          "steps": [
+            {
+              "text": "Enable the endpoint on the subnet",
+              "to": "task-4-2"
+            },
+            {
+              "text": "Allow the subnet on the service",
+              "to": "task-4-2"
+            },
+            {
+              "text": "Limit targets with endpoint policies",
+              "to": "task-4-2"
+            }
+          ]
+        },
+        {
+          "label": "Publish",
+          "steps": [
+            {
+              "text": "Share your app via Private Link",
+              "to": "task-4-1"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        "private-access",
+        "pe-dns",
+        "pls-expose"
+      ]
+    },
+    {
+      "n": 5,
+      "title": "Every decision, by domain",
+      "summary": "All the 'which one do I pick?' questions in one place, grouped by exam domain. Walk each tree with a scenario in mind: the first Yes is the answer.",
+      "problem": "",
+      "solution": "",
+      "scenarios": [],
+      "lanes": [],
+      "choices": "all"
+    }
+  ],
+  "choices": {
+    "vnet-connect": {
+      "domain": 1,
+      "question": "How should these virtual networks be connected?",
+      "steps": [
+        {
+          "ask": "Must many branches and VNets get any-to-any transit across regions?",
+          "name": "Virtual WAN",
+          "when": "A Microsoft-managed hub per region connects VNets, VPN, ExpressRoute and users with transit built in.",
+          "to": "task-2-4",
+          "lang": "bash",
+          "code": [
+            "az network vwan create -g rg -n vwan-global --type Standard",
+            "az network vhub create -g rg -n hub-weu --vwan vwan-global \\",
+            "  --address-prefix 10.100.0.0/23 -l westeurope"
+          ]
+        },
+        {
+          "ask": "Do dozens of VNets need hub-spoke or mesh managed as one group?",
+          "name": "Virtual Network Manager",
+          "when": "A connectivity configuration creates and maintains the peerings for every VNet in a network group.",
+          "to": "task-1-3",
+          "lang": "bash",
+          "code": [
+            "HUB=\"resource-id=$HUB_ID resource-type=$VNET_TYPE\"",
+            "az network manager connect-config create -g rg \\",
+            "  --network-manager-name avnm -n hub-spoke \\",
+            "  --connectivity-topology HubAndSpoke --hub $HUB \\",
+            "  --applies-to-groups network-group-id=$GROUP_ID"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "VNet peering",
+        "when": "A few VNets: peer each spoke to the hub; peering is not transitive, so spokes talk through the hub.",
+        "to": "task-1-3",
+        "lang": "bash",
+        "code": [
+          "az network vnet peering create -g rg -n spoke1-to-hub \\",
+          "  --vnet-name vnet-spoke1 --remote-vnet vnet-hub \\",
+          "  --allow-vnet-access --allow-forwarded-traffic \\",
+          "  --use-remote-gateways"
+        ]
+      },
+      "trap": "Peering isn't transitive: spoke A peered to the hub can't reach spoke B. Route through a hub firewall or NVA, or use a mesh."
+    },
+    "nat-egress": {
+      "domain": 1,
+      "question": "How should spoke VMs reach the internet?",
+      "steps": [
+        {
+          "ask": "Must all outbound traffic be inspected and logged centrally?",
+          "name": "Azure Firewall + UDR",
+          "when": "A 0.0.0.0/0 route to the firewall's private IP sends egress through rules and logging in the hub.",
+          "to": "task-5-2",
+          "lang": "bash",
+          "code": [
+            "az network route-table route create -g rg \\",
+            "  --route-table-name rt-spoke -n default \\",
+            "  --address-prefix 0.0.0.0/0 \\",
+            "  --next-hop-type VirtualAppliance \\",
+            "  --next-hop-ip-address 10.10.1.68"
+          ]
+        },
+        {
+          "ask": "Do many VMs need scalable SNAT from known public IPs?",
+          "name": "NAT Gateway",
+          "when": "Subnet-level outbound with up to 16 public IPs, about 64,000 SNAT ports each, and no inbound exposure.",
+          "to": "task-1-3",
+          "lang": "bash",
+          "code": [
+            "az network nat gateway create -g rg -n ng-spoke \\",
+            "  --public-ip-addresses pip-ng --idle-timeout 10",
+            "az network vnet subnet update -g rg --vnet-name vnet-spoke1 \\",
+            "  -n snet-app --nat-gateway ng-spoke"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "LB outbound rules",
+        "when": "VMs already behind a public Standard Load Balancer can share its frontend IPs with explicit SNAT ports.",
+        "to": "task-3-1",
+        "lang": "bash",
+        "code": [
+          "az network lb outbound-rule create -g rg --lb-name lb-web \\",
+          "  -n out-all --frontend-ip-configs fe-out \\",
+          "  --address-pool be-web --protocol All \\",
+          "  --outbound-ports 10000"
+        ]
+      },
+      "trap": "Default outbound access is going away for new VNets. Don't rely on it: give VMs an explicit path (NAT gateway, firewall or LB rule)."
+    },
+    "monitor-tool": {
+      "domain": 1,
+      "question": "Which Network Watcher tool answers this question?",
+      "steps": [
+        {
+          "ask": "Is one packet allowed or denied by an NSG rule on a VM?",
+          "name": "IP flow verify",
+          "when": "Tests a 5-tuple against the effective NSG rules and names the rule that decides.",
+          "to": "task-1-4",
+          "lang": "bash",
+          "code": [
+            "az network watcher test-ip-flow -g rg --vm vm-web \\",
+            "  --direction Inbound --protocol TCP \\",
+            "  --local 10.20.0.4:443 --remote 203.0.113.9:50000"
+          ]
+        },
+        {
+          "ask": "Where does traffic to a destination IP go after it leaves a VM?",
+          "name": "Next hop",
+          "when": "Shows the next hop type and the route table that picked it, so you spot a wrong UDR.",
+          "to": "task-1-4",
+          "lang": "bash",
+          "code": [
+            "az network watcher show-next-hop -g rg --vm vm-web \\",
+            "  --source-ip 10.20.0.4 --dest-ip 10.30.0.4"
+          ]
+        },
+        {
+          "ask": "Must reachability and latency be measured continuously over time?",
+          "name": "Connection monitor",
+          "when": "Tests between sources and endpoints on a schedule and alerts on loss or latency.",
+          "to": "task-1-4",
+          "lang": "bash",
+          "code": [
+            "az network watcher connection-monitor create \\",
+            "  -n cm-web-to-db -l westeurope \\",
+            "  --endpoint-source-name web --endpoint-source-resource-id $VM \\",
+            "  --endpoint-dest-name db --endpoint-dest-address 10.30.0.4 \\",
+            "  --test-config-name tcp1433 --protocol Tcp --tcp-port 1433"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Flow logs + analytics",
+        "when": "Who talked to whom, allowed or denied, over days: virtual network flow logs with traffic analytics.",
+        "to": "task-1-4",
+        "lang": "bash",
+        "code": [
+          "az network watcher flow-log create -g rg -n fl-spoke \\",
+          "  -l westeurope --vnet vnet-spoke1 \\",
+          "  --storage-account stflowlogs \\",
+          "  --traffic-analytics true --workspace law-net"
+        ]
+      },
+      "trap": "Connection troubleshoot and IP flow verify are one-off checks; for an alert when it happens again you need Connection monitor."
+    },
+    "hybrid-link": {
+      "domain": 2,
+      "question": "How should on-premises connect to Azure?",
+      "steps": [
+        {
+          "ask": "Is it one person's device rather than a whole site?",
+          "name": "Point-to-site VPN",
+          "when": "Clients dial in with OpenVPN or IKEv2; no on-premises VPN device is needed.",
+          "to": "task-2-2",
+          "lang": "bash",
+          "code": [
+            "az network vnet-gateway update -g rg -n vgw-hub \\",
+            "  --address-prefixes 172.16.200.0/24 \\",
+            "  --client-protocol OpenVPN \\",
+            "  --vpn-auth-type AAD"
+          ]
+        },
+        {
+          "ask": "Do you need private bandwidth with an SLA that avoids the internet?",
+          "name": "ExpressRoute",
+          "when": "A provider circuit into Microsoft's edge: predictable latency, up to 100 Gbps with Direct.",
+          "to": "task-2-3",
+          "lang": "bash",
+          "code": [
+            "az network express-route create -g rg -n er-ams \\",
+            "  --peering-location Amsterdam --provider Equinix \\",
+            "  --bandwidth 1000 --sku-tier Standard \\",
+            "  --sku-family MeteredData"
+          ]
+        },
+        {
+          "ask": "Do many branches need any-to-any transit with little effort?",
+          "name": "Virtual WAN",
+          "when": "Branches connect to managed hubs that route between them, VNets and ExpressRoute.",
+          "to": "task-2-4",
+          "lang": "bash",
+          "code": [
+            "az network vpn-gateway create -g rg -n vpngw-weu \\",
+            "  --vhub hub-weu --scale-unit 2"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Site-to-site VPN",
+        "when": "An IPsec tunnel over the internet from a site's VPN device; quick to set up and cheap.",
+        "to": "task-2-1",
+        "lang": "bash",
+        "code": [
+          "az network vpn-connection create -g rg -n cn-dc1 \\",
+          "  --vnet-gateway1 vgw-hub --local-gateway2 lgw-dc1 \\",
+          "  --shared-key $PSK --enable-bgp"
+        ]
+      },
+      "trap": "ExpressRoute is private but not encrypted by default. If the requirement says encrypted, add MACsec (Direct) or IPsec over private peering."
+    },
+    "p2s-auth": {
+      "domain": 2,
+      "question": "Which point-to-site authentication should you use?",
+      "steps": [
+        {
+          "ask": "Must users sign in with Microsoft Entra ID and Conditional Access?",
+          "name": "Microsoft Entra ID",
+          "when": "OpenVPN only, with the Azure VPN Client; MFA and Conditional Access apply at sign-in.",
+          "to": "task-2-2",
+          "lang": "bash",
+          "code": [
+            "az network vnet-gateway update -g rg -n vgw-hub \\",
+            "  --vpn-auth-type AAD --client-protocol OpenVPN \\",
+            "  --aad-tenant https://login.microsoftonline.com/$TENANT/ \\",
+            "  --aad-audience $AUDIENCE --aad-issuer $ISSUER"
+          ]
+        },
+        {
+          "ask": "Is there an existing RADIUS (NPS) server tied to on-premises AD?",
+          "name": "RADIUS",
+          "when": "The gateway forwards sign-ins to your RADIUS server, which can add MFA or AD groups.",
+          "to": "task-2-2",
+          "lang": "bash",
+          "code": [
+            "az network vnet-gateway update -g rg -n vgw-hub \\",
+            "  --vpn-auth-type Radius \\",
+            "  --radius-server 10.0.0.10 --radius-secret $SECRET"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Azure certificate",
+        "when": "Upload a root certificate's public key; each client carries a certificate issued from it.",
+        "to": "task-2-2",
+        "lang": "bash",
+        "code": [
+          "az network vnet-gateway root-cert create -g rg \\",
+          "  --gateway-name vgw-hub -n P2SRoot \\",
+          "  --public-cert-data $ROOT_CERT_BASE64"
+        ]
+      },
+      "trap": "Entra ID authentication needs the OpenVPN protocol. Choosing IKEv2 or SSTP rules it out."
+    },
+    "er-resilience": {
+      "domain": 2,
+      "question": "How do you keep connectivity if ExpressRoute fails?",
+      "steps": [
+        {
+          "ask": "Must traffic survive losing a whole peering location?",
+          "name": "Second circuit elsewhere",
+          "when": "Two circuits in different peering locations, both linked to the VNet's gateway, with weights to prefer one.",
+          "to": "task-2-3",
+          "lang": "bash",
+          "code": [
+            "az network vpn-connection create -g rg -n cn-er-lon \\",
+            "  --vnet-gateway1 ergw-hub --express-route-circuit2 $ER_LON \\",
+            "  --routing-weight 10"
+          ]
+        },
+        {
+          "ask": "Is a lower-bandwidth backup over the internet acceptable?",
+          "name": "S2S VPN as failover",
+          "when": "A VPN gateway coexists with the ExpressRoute gateway; ExpressRoute routes win while it is up.",
+          "to": "task-2-1",
+          "lang": "bash",
+          "code": [
+            "az network vnet-gateway create -g rg -n vgw-hub \\",
+            "  --vnet vnet-hub --gateway-type Vpn --vpn-type RouteBased \\",
+            "  --sku VpnGw2AZ --public-ip-addresses pip-vgw"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Zone-redundant gateway",
+        "when": "Use an AZ gateway SKU and both circuit links, so one zone or one link failing doesn't cut traffic.",
+        "to": "task-2-3",
+        "lang": "bash",
+        "code": [
+          "az network vnet-gateway create -g rg -n ergw-hub \\",
+          "  --vnet vnet-hub --gateway-type ExpressRoute \\",
+          "  --sku ErGw1AZ --public-ip-addresses pip-ergw"
+        ]
+      },
+      "trap": "A circuit already has two links to two Microsoft edge routers, but both sit in one peering location; that doesn't cover a site outage."
+    },
+    "er-feature": {
+      "domain": 2,
+      "question": "Which ExpressRoute option meets the requirement?",
+      "steps": [
+        {
+          "ask": "Must two on-premises sites talk to each other over Microsoft's backbone?",
+          "name": "Global Reach",
+          "when": "Links two circuits so their sites exchange routes through the Microsoft network.",
+          "to": "task-2-3",
+          "lang": "bash",
+          "code": [
+            "az network express-route peering connection create -g rg \\",
+            "  --circuit-name er-ams --peering-name AzurePrivatePeering \\",
+            "  -n ams-to-sin --peer-circuit $ER_SIN_PEERING_ID \\",
+            "  --address-prefix 192.168.250.0/29"
+          ]
+        },
+        {
+          "ask": "Must traffic skip the gateway for the lowest latency to VMs?",
+          "name": "FastPath",
+          "when": "Sends data straight to VMs; needs Ultra Performance or ErGw3AZ (or higher) gateways.",
+          "to": "task-2-3",
+          "lang": "bash",
+          "code": [
+            "az network vpn-connection update -g rg -n cn-er-ams \\",
+            "  --express-route-gateway-bypass true"
+          ]
+        },
+        {
+          "ask": "Do you need 10 or 100 Gbps ports straight into Microsoft's edge?",
+          "name": "ExpressRoute Direct",
+          "when": "Dedicated port pairs without a provider; supports MACsec encryption.",
+          "to": "task-2-3",
+          "lang": "bash",
+          "code": [
+            "az network express-route port create -g rg -n erd-ams \\",
+            "  --peering-location \"Equinix-Amsterdam-AM5\" \\",
+            "  --bandwidth 100 Gbps --encapsulation QinQ"
+          ]
+        },
+        {
+          "ask": "Must VNets in another geopolitical region use the circuit?",
+          "name": "Premium add-on",
+          "when": "Extends a circuit beyond its geopolitical region and raises route and VNet link limits.",
+          "to": "task-2-3",
+          "lang": "bash",
+          "code": [
+            "az network express-route update -g rg -n er-ams \\",
+            "  --sku-tier Premium"
+          ]
+        }
+      ],
+      "trap": "Global Reach connects on-premises sites to each other; it isn't what lets a VNet in another geography use the circuit (that's Premium)."
+    },
+    "lb-choice": {
+      "domain": 3,
+      "question": "Which load balancer fits this traffic?",
+      "steps": [
+        {
+          "ask": "Is it HTTP(S) for users worldwide, with edge caching or global failover?",
+          "name": "Azure Front Door",
+          "when": "Global layer-7 entry point: anycast, TLS at the edge, caching, rules and WAF.",
+          "to": "task-3-3",
+          "lang": "bash",
+          "code": [
+            "az afd profile create -g rg --profile-name afd-shop \\",
+            "  --sku Premium_AzureFrontDoor",
+            "az afd endpoint create -g rg --profile-name afd-shop \\",
+            "  --endpoint-name shop --enabled-state Enabled"
+          ]
+        },
+        {
+          "ask": "Is it HTTP(S) in one region needing path routing, TLS or WAF?",
+          "name": "Application Gateway",
+          "when": "Regional layer-7: listeners, path-based rules, rewrites, end-to-end TLS, WAF_v2.",
+          "to": "task-3-2",
+          "lang": "bash",
+          "code": [
+            "az network application-gateway create -g rg -n agw-shop \\",
+            "  --sku WAF_v2 --min-capacity 2 --max-capacity 10 \\",
+            "  --vnet-name vnet-spoke1 --subnet snet-agw \\",
+            "  --public-ip-address pip-agw --priority 100"
+          ]
+        },
+        {
+          "ask": "Is it non-HTTP traffic spread across regions by DNS?",
+          "name": "Traffic Manager",
+          "when": "DNS-based global routing for any protocol; clients connect straight to the chosen endpoint.",
+          "to": "task-3-1",
+          "lang": "bash",
+          "code": [
+            "az network traffic-manager profile create -g rg -n tm-app \\",
+            "  --routing-method Performance --unique-dns-name app-contoso \\",
+            "  --ttl 30 --protocol TCP --port 5000"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Azure Load Balancer",
+        "when": "Layer-4 TCP/UDP in a region, internal or public; Global tier spreads across regions.",
+        "to": "task-3-1",
+        "lang": "bash",
+        "code": [
+          "az network lb create -g rg -n lb-app --sku Standard \\",
+          "  --vnet-name vnet-spoke1 --subnet snet-app \\",
+          "  --frontend-ip-name fe --backend-pool-name be"
+        ]
+      },
+      "trap": "Load Balancer can't route by URL path or terminate TLS, and Traffic Manager never sees the traffic: it only answers DNS."
+    },
+    "tm-routing": {
+      "domain": 3,
+      "question": "Which Traffic Manager routing method should you use?",
+      "steps": [
+        {
+          "ask": "Must users from certain countries always reach one endpoint?",
+          "name": "Geographic",
+          "when": "Maps regions or countries to endpoints, for data sovereignty or localised content.",
+          "to": "task-3-1",
+          "lang": "bash",
+          "code": [
+            "az network traffic-manager endpoint create -g rg \\",
+            "  --profile-name tm-app -n eu --type azureEndpoints \\",
+            "  --target-resource-id $EU_PIP --geo-mapping GEO-EU"
+          ]
+        },
+        {
+          "ask": "Is there a primary site with standby sites for failover?",
+          "name": "Priority",
+          "when": "All traffic goes to the lowest priority number that is healthy.",
+          "to": "task-3-1",
+          "lang": "bash",
+          "code": [
+            "az network traffic-manager endpoint create -g rg \\",
+            "  --profile-name tm-app -n primary --type azureEndpoints \\",
+            "  --target-resource-id $PRIMARY_PIP --priority 1"
+          ]
+        },
+        {
+          "ask": "Should each user reach the endpoint with the lowest latency?",
+          "name": "Performance",
+          "when": "Uses a latency table from the user's DNS resolver to the closest Azure region.",
+          "to": "task-3-1",
+          "lang": "bash",
+          "code": [
+            "az network traffic-manager profile update -g rg \\",
+            "  -n tm-app --routing-method Performance"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Weighted",
+        "when": "Splits traffic by weight, for gradual rollouts or A/B tests.",
+        "to": "task-3-1",
+        "lang": "bash",
+        "code": [
+          "az network traffic-manager endpoint update -g rg \\",
+          "  --profile-name tm-app -n canary --type azureEndpoints \\",
+          "  --weight 10"
+        ]
+      },
+      "trap": "Performance routing measures latency from the user's DNS resolver, not the user, so users behind a distant resolver can land far away."
+    },
+    "appgw-tls": {
+      "domain": 3,
+      "question": "Where should TLS end at Application Gateway?",
+      "steps": [
+        {
+          "ask": "Must traffic stay encrypted all the way to the backend servers?",
+          "name": "End-to-end TLS",
+          "when": "The gateway decrypts to inspect and route, then re-encrypts with HTTPS backend settings.",
+          "to": "task-3-2",
+          "lang": "bash",
+          "code": [
+            "az network application-gateway http-settings create \\",
+            "  -g rg --gateway-name agw-shop -n https-be \\",
+            "  --port 443 --protocol Https \\",
+            "  --host-name-from-backend-pool true"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "TLS termination",
+        "when": "Decrypt at the gateway and send HTTP to the backend; less CPU on servers, simpler certificates.",
+        "to": "task-3-2",
+        "lang": "bash",
+        "code": [
+          "az network application-gateway ssl-cert create -g rg \\",
+          "  --gateway-name agw-shop -n shop-cert \\",
+          "  --key-vault-secret-id $KV_SECRET_ID"
+        ]
+      },
+      "trap": "With end-to-end TLS the backend certificate must match the host name the gateway sends, or the backend shows as unhealthy."
+    },
+    "waf-mode": {
+      "domain": 5,
+      "question": "Should the WAF policy run in detection or prevention mode?",
+      "steps": [
+        {
+          "ask": "Is the policy new or untuned against real production traffic?",
+          "name": "Detection",
+          "when": "Logs matches without blocking, so you find false positives and add exclusions first.",
+          "to": "task-5-3",
+          "lang": "bash",
+          "code": [
+            "az network application-gateway waf-policy policy-setting \\",
+            "  update -g rg --policy-name waf-shop \\",
+            "  --mode Detection --state Enabled"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Prevention",
+        "when": "Blocks requests whose anomaly score passes the threshold; the goal for production.",
+        "to": "task-5-3",
+        "lang": "bash",
+        "code": [
+          "az network front-door waf-policy update -g rg \\",
+          "  -n wafshop --mode Prevention"
+        ]
+      },
+      "trap": "Detection mode protects nothing. Leaving a tuned policy in detection is a finding, not a safe default."
+    },
+    "filter-layer": {
+      "domain": 5,
+      "question": "Which control should filter this traffic?",
+      "steps": [
+        {
+          "ask": "Is it HTTP(S) to a web app that needs OWASP and bot protection?",
+          "name": "WAF policy",
+          "when": "Inspects requests at Application Gateway or Front Door against managed and custom rules.",
+          "to": "task-5-3",
+          "lang": "bash",
+          "code": [
+            "az network application-gateway waf-policy create -g rg \\",
+            "  -n waf-shop --type Microsoft_DefaultRuleSet --version 2.1"
+          ]
+        },
+        {
+          "ask": "Must FQDN, TLS or threat-intelligence filtering apply across spokes?",
+          "name": "Azure Firewall",
+          "when": "Central stateful firewall with application, network and DNAT rules plus logging.",
+          "to": "task-5-2",
+          "lang": "bash",
+          "code": [
+            "az network firewall policy rule-collection-group create \\",
+            "  -g rg --policy-name fwp-hub -n rcg-apps --priority 300"
+          ]
+        },
+        {
+          "ask": "Must central rules apply to every VNet before team NSGs?",
+          "name": "Security admin rules",
+          "when": "Virtual Network Manager rules are evaluated before NSGs, so teams can't override them.",
+          "to": "task-5-1",
+          "lang": "bash",
+          "code": [
+            "az network manager security-admin-config rule-collection \\",
+            "  rule create -g rg --network-manager-name avnm \\",
+            "  --configuration-name sac-org --rule-collection-name deny \\",
+            "  --rule-name deny-rdp --kind Custom --access Deny \\",
+            "  --direction Inbound --priority 10 --protocol Tcp \\",
+            "  --dest-port-ranges 3389"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "NSG rules",
+        "when": "Layer-4 allow/deny by IP, port, service tag or ASG on a subnet or NIC.",
+        "to": "task-5-1",
+        "lang": "bash",
+        "code": [
+          "az network nsg rule create -g rg --nsg-name nsg-web \\",
+          "  -n allow-https --priority 200 --access Allow \\",
+          "  --protocol Tcp --destination-port-ranges 443 \\",
+          "  --source-address-prefixes Internet"
+        ]
+      },
+      "trap": "NSGs can't filter by FQDN or inspect HTTP payloads; if the question names domains or SQL injection, the NSG options are wrong."
+    },
+    "fw-sku": {
+      "domain": 5,
+      "question": "Which Azure Firewall SKU should you deploy?",
+      "steps": [
+        {
+          "ask": "Do you need TLS inspection, IDPS, URL filtering or web categories by URL?",
+          "name": "Premium",
+          "when": "Adds TLS inspection, signature-based IDPS, full-URL filtering and web categories.",
+          "to": "task-5-2",
+          "lang": "bash",
+          "code": [
+            "az network firewall policy create -g rg -n fwp-hub \\",
+            "  --sku Premium --idps-mode Deny"
+          ]
+        },
+        {
+          "ask": "Is it a small site needing basic filtering at up to about 250 Mbps?",
+          "name": "Basic",
+          "when": "Lower cost for SMB: network and application rules, alert-only threat intelligence.",
+          "to": "task-5-2",
+          "lang": "bash",
+          "code": [
+            "az network firewall create -g rg -n fw-branch \\",
+            "  --sku AZFW_VNet --tier Basic --firewall-policy fwp-basic"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Standard",
+        "when": "Enterprise filtering: FQDN rules, DNS proxy, threat-intelligence deny, autoscale.",
+        "to": "task-5-2",
+        "lang": "bash",
+        "code": [
+          "az network firewall create -g rg -n fw-hub \\",
+          "  --sku AZFW_VNet --tier Standard --firewall-policy fwp-hub"
+        ]
+      },
+      "trap": "Standard filters FQDNs from SNI or the Host header but can't see full URL paths in HTTPS; that needs Premium with TLS inspection."
+    },
+    "admin-access": {
+      "domain": 5,
+      "question": "How should admins reach VMs that have no public IPs?",
+      "steps": [
+        {
+          "ask": "Do admins already use a point-to-site VPN to reach the VNet?",
+          "name": "P2S VPN + private IP",
+          "when": "Admins connect the VPN, then RDP or SSH to the VM's private address.",
+          "to": "task-2-2",
+          "lang": "bash",
+          "code": [
+            "az network vnet-gateway vpn-client generate -g rg \\",
+            "  -n vgw-hub --processor-architecture Amd64"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Azure Bastion",
+        "when": "RDP/SSH over TLS from the portal or native client; VMs keep no public IP or open ports.",
+        "to": "task-5-1",
+        "lang": "bash",
+        "code": [
+          "az network bastion create -g rg -n bas-hub \\",
+          "  --vnet-name vnet-hub --public-ip-address pip-bas \\",
+          "  --sku Standard --enable-tunneling true"
+        ]
+      },
+      "trap": "Bastion needs a subnet named AzureBastionSubnet (/26 or larger). Peered spokes can use a hub Bastion; you don't need one per VNet."
+    },
+    "private-access": {
+      "domain": 4,
+      "question": "How should workloads reach this PaaS service privately?",
+      "steps": [
+        {
+          "ask": "Must on-premises or peered networks reach it on a private IP?",
+          "name": "Private endpoint",
+          "when": "A NIC with a private IP from your subnet maps to one resource; reachable over VPN, ER and peering.",
+          "to": "task-4-1",
+          "lang": "bash",
+          "code": [
+            "az network private-endpoint create -g rg -n pe-sql \\",
+            "  --vnet-name vnet-spoke1 --subnet snet-pe \\",
+            "  --private-connection-resource-id $SQL_ID \\",
+            "  --group-id sqlServer --connection-name pe-sql"
+          ]
+        },
+        {
+          "ask": "Must the subnet reach only approved storage accounts?",
+          "name": "Endpoint + policy",
+          "when": "A service endpoint policy limits the subnet's storage traffic to named accounts.",
+          "to": "task-4-2",
+          "lang": "bash",
+          "code": [
+            "az network service-endpoint policy-definition create \\",
+            "  -g rg --policy-name sep-storage -n allow-approved \\",
+            "  --service Microsoft.Storage --service-resources $ST_ID"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Service endpoint",
+        "when": "Free, per subnet: the service sees your subnet as the source and can allow only it.",
+        "to": "task-4-2",
+        "lang": "bash",
+        "code": [
+          "az network vnet subnet update -g rg --vnet-name vnet-spoke1 \\",
+          "  -n snet-app --service-endpoints Microsoft.Storage"
+        ]
+      },
+      "trap": "A service endpoint keeps the service's public IP and can't be used from on-premises. Private on-premises access needs a private endpoint."
+    },
+    "pe-dns": {
+      "domain": 4,
+      "question": "How should clients resolve a private endpoint's name?",
+      "steps": [
+        {
+          "ask": "Are the clients on-premises, using their own DNS servers?",
+          "name": "Resolver inbound endpoint",
+          "when": "On-premises DNS forwards the service's zone to the DNS Private Resolver inbound IP.",
+          "to": "task-1-2",
+          "lang": "bash",
+          "code": [
+            "CFG=\"[{private-ip-allocation-method:Dynamic,id:$IN_SUBNET}]\"",
+            "az dns-resolver inbound-endpoint create -g rg \\",
+            "  --dns-resolver-name dnspr-hub -n in-hub \\",
+            "  --ip-configurations \"$CFG\""
+          ]
+        },
+        {
+          "ask": "Are there many spokes and subscriptions creating endpoints?",
+          "name": "Central zones + Policy",
+          "when": "One privatelink zone per service in the hub, linked to every VNet; Azure Policy adds the records.",
+          "to": "task-4-1",
+          "lang": "bash",
+          "code": [
+            "az network private-dns link vnet create -g rg-dns \\",
+            "  -z privatelink.blob.core.windows.net -n link-spoke7 \\",
+            "  -v $SPOKE7_ID -e false"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Zone group on the endpoint",
+        "when": "A DNS zone group writes and removes the A record in the linked privatelink zone for you.",
+        "to": "task-4-1",
+        "lang": "bash",
+        "code": [
+          "az network private-endpoint dns-zone-group create -g rg \\",
+          "  --endpoint-name pe-sql -n default \\",
+          "  --private-dns-zone privatelink.database.windows.net \\",
+          "  --zone-name sql"
+        ]
+      },
+      "trap": "Clients keep using the public FQDN; its CNAME leads to the privatelink record. Don't point apps at privatelink names or edit hosts files."
+    },
+    "pls-expose": {
+      "domain": 4,
+      "question": "How do you offer your own service privately to other networks?",
+      "steps": [
+        {
+          "ask": "Are consumers in other tenants or using overlapping address space?",
+          "name": "Private Link service",
+          "when": "Behind a Standard internal LB; consumers create private endpoints, and NAT hides both address spaces.",
+          "to": "task-4-1",
+          "lang": "bash",
+          "code": [
+            "az network private-link-service create -g rg -n pls-api \\",
+            "  --vnet-name vnet-svc --subnet snet-pls \\",
+            "  --lb-name ilb-api --lb-frontend-ip-configs fe \\",
+            "  --auto-approval $PARTNER_SUB"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "VNet peering",
+        "when": "Your own VNets with non-overlapping ranges can peer and reach the service directly.",
+        "to": "task-1-3",
+        "lang": "bash",
+        "code": [
+          "az network vnet peering create -g rg -n app-to-svc \\",
+          "  --vnet-name vnet-app --remote-vnet $SVC_VNET_ID \\",
+          "  --allow-vnet-access"
+        ]
+      },
+      "trap": "Private Link service needs a Standard internal load balancer in front of the app; it can't point straight at VMs or a public LB."
+    }
+  }
+}

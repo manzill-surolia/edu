@@ -1,0 +1,265 @@
+{
+  "id": "1.3",
+  "title": "Governance",
+  "summary": "Shape the management group, subscription and resource group hierarchy so policy and access inherit cleanly, make tags trustworthy, enforce and prove compliance with Azure Policy and Defender for Cloud, and keep human access in check with identity governance.",
+  "explainer": {
+    "title": "Guardrails that inherit down the hierarchy",
+    "problem": "A company grows from 3 to 60 subscriptions in a year. Teams deploy in any region, half the resources have no cost-center tag, the auditors ask for PCI DSS evidence, and nobody can say which partner accounts still have access to production data.",
+    "solution": "Subscriptions sit under a management group hierarchy modelled on the Cloud Adoption Framework landing zones. Policy assigned once at a management group denies disallowed regions, adds missing tags and reports compliance; a remediation task fixes what already exists. Defender for Cloud maps the results to PCI DSS controls, and access reviews recertify who keeps access.",
+    "lanes": [
+      {"label": "Structure", "steps": [
+        "Group subscriptions by archetype",
+        "Assign policy once at a management group"
+      ]},
+      {"label": "Enforce", "steps": [
+        "Deny blocks a disallowed request",
+        "Modify adds missing tags at create time",
+        "Remediation task fixes existing resources"
+      ]},
+      {"label": "Prove", "steps": [
+        "Defender maps results to PCI DSS",
+        "Access reviews recertify who has access"
+      ]}
+    ]
+  },
+  "blocks": [
+    {"h": "Management groups, subscriptions and resource groups", "skill": 1},
+    {"p": "Azure has four levels of scope: **management groups**, **subscriptions**, **resource groups** and **resources**. Azure RBAC role assignments and Azure Policy assignments made at one level inherit to everything below it, so the hierarchy is really a decision about where each guardrail is assigned once. Each Entra tenant has one **tenant root group**; below it you can nest management groups up to six levels deep (not counting the root or the subscriptions), with up to 10,000 management groups per tenant. Every management group and subscription has exactly one parent."},
+    {"table": [
+      ["Level", "Use it for", "Design tip"],
+      ["Tenant root group", "Only the few rules that truly apply to everything", "Assign as little as possible here; create your own top-level management group below it"],
+      ["Platform management group", "Shared subscriptions: identity, management (logging), connectivity (hub networking)", "Owned by the platform team; tighter access"],
+      ["Landing zones management group", "Application subscriptions, split into children such as Corp (private, hub-connected) and Online (internet-facing)", "Group by archetype, so policy differences follow how workloads are exposed, not the org chart"],
+      ["Sandbox and Decommissioned", "Experiments with relaxed policy; cancelled subscriptions waiting for deletion", "Kept outside the landing zones so their policies don't leak in"],
+      ["Subscription", "A unit of billing, quota and isolation, usually one workload and environment", "Create them on demand (subscription vending) instead of crowding one subscription"],
+      ["Resource group", "Resources that share a lifecycle: deployed, managed and deleted together", "Don't mix workloads; a resource group's region only holds its metadata"]
+    ]},
+    {"exam": "\"Apply to all current and future subscriptions\" means assign at a management group. \"Internet-facing apps need different network rules\" means separate Corp and Online management groups. \"Different team, different billing owner, or a hard limit reached\" means a new subscription, not a new resource group."},
+    {"code": [
+      "az account management-group create --name mg-acme \\",
+      "  --display-name \"Acme\"",
+      "az account management-group create --name mg-landingzones \\",
+      "  --display-name \"Landing zones\" --parent mg-acme",
+      "az account management-group create --name mg-corp \\",
+      "  --display-name \"Corp\" --parent mg-landingzones",
+      "az account management-group subscription add --name mg-corp \\",
+      "  --subscription \"sub-payroll-prod\"",
+      "",
+      "az policy assignment create --name inherit-costcenter \\",
+      "  --scope \"/providers/Microsoft.Management/managementGroups/mg-landingzones\" \\",
+      "  --policy \"inherit-costcenter-tag\" \\",
+      "  --params '{ \"tagName\": { \"value\": \"CostCenter\" } }' \\",
+      "  --mi-system-assigned --location westeurope",
+      "",
+      "az policy remediation create --name fix-costcenter \\",
+      "  --management-group mg-landingzones \\",
+      "  --policy-assignment inherit-costcenter"
+    ], "lang": "bash", "file": "governance.sh",
+     "summary": "Build part of the hierarchy, place a subscription, then assign a tag policy at the landing zones management group and fix what already exists.",
+     "notes": [
+       {"from": 1, "to": 6, "text": "Your own top-level group under the tenant root, then Landing zones and Corp below it."},
+       {"from": 7, "to": 8, "text": "Step 1: Moving a subscription under Corp makes it inherit every assignment above it."},
+       {"from": 10, "to": 11, "text": "Step 2: One assignment at Landing zones covers Corp, Online and every subscription added later."},
+       {"from": 12, "to": 13, "text": "The custom Modify definition shown in the next section, with the tag name as a parameter."},
+       {"from": 14, "to": 14, "text": "Modify and DeployIfNotExists act on resources, so the assignment needs a managed identity (and a location to store it)."},
+       {"from": 16, "to": 18, "text": "Step 5: The policy only acts on create and update; a remediation task applies the change to the resources that already exist."}
+     ]},
+    {"h": "Tagging strategy", "skill": 1},
+    {"p": ["Tags are name-value pairs on subscriptions, resource groups and resources (not on management groups). Agree on a short mandatory set, typically from these families: **accounting** (CostCenter, BillingOwner), **ownership** (Owner, Team), **classification** (DataClassification, Criticality), **operations** (Environment, App, Expiry). Keep them few and enforce them; ten optional tags nobody trusts are worth less than three that are always right.",
+      "Know the limits: up to 50 tags per resource, resource group or subscription; tag names up to 512 characters (128 for storage accounts) and values up to 256. Tag names are case-insensitive, values are case-sensitive. Tags are stored in plain text and show up in cost exports and logs, so never put secrets or personal data in them. Most importantly, **resources don't inherit tags** from their resource group or subscription."]},
+    {"table": [
+      ["Requirement", "Mechanism"],
+      ["Every new resource must carry CostCenter, or be rejected", "Built-in policy **Require a tag on resources** (Deny)"],
+      ["Resources should get the CostCenter of their resource group", "Built-in policy **Inherit a tag from the resource group if missing** (Modify), plus a remediation task for existing resources"],
+      ["Fix wrong values or casing on existing tags", "A Modify policy with the `addOrReplace` operation, plus remediation"],
+      ["Show costs by tag without changing the resources themselves", "Cost Management **tag inheritance**, which applies subscription and resource group tags to usage records only"],
+      ["Know which resources are untagged right now", "An Audit policy, or an Azure Resource Graph query"]
+    ]},
+    {"code": [
+      "{",
+      "  \"properties\": {",
+      "    \"displayName\": \"Inherit a tag from the resource group if missing\",",
+      "    \"mode\": \"Indexed\",",
+      "    \"parameters\": {",
+      "      \"tagName\": { \"type\": \"String\", \"metadata\": { \"displayName\": \"Tag name\" } }",
+      "    },",
+      "    \"policyRule\": {",
+      "      \"if\": {",
+      "        \"allOf\": [",
+      "          { \"field\": \"[concat('tags[', parameters('tagName'), ']')]\", \"exists\": \"false\" },",
+      "          { \"value\": \"[resourceGroup().tags[parameters('tagName')]]\", \"notEquals\": \"\" }",
+      "        ]",
+      "      },",
+      "      \"then\": {",
+      "        \"effect\": \"modify\",",
+      "        \"details\": {",
+      "          \"roleDefinitionIds\": [",
+      "            \"/providers/microsoft.authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c\"",
+      "          ],",
+      "          \"operations\": [",
+      "            {",
+      "              \"operation\": \"add\",",
+      "              \"field\": \"[concat('tags[', parameters('tagName'), ']')]\",",
+      "              \"value\": \"[resourceGroup().tags[parameters('tagName')]]\"",
+      "            }",
+      "          ]",
+      "        }",
+      "      }",
+      "    }",
+      "  }",
+      "}"
+    ], "lang": "json", "file": "inherit-costcenter-tag.json",
+     "summary": "The rule behind the built-in tag-inheritance policy: copy a tag from the resource group when the resource doesn't have it.",
+     "notes": [
+       {"from": 2, "to": 3, "text": "The definition body; the display name shows in the portal and in compliance reports."},
+       {"from": 4, "to": 4, "text": "`Indexed` evaluates only resource types that support tags and location, so it skips child resources it can't tag."},
+       {"from": 5, "to": 7, "text": "One definition serves any tag: the assignment passes CostCenter, Owner or Environment."},
+       {"from": 8, "to": 14, "text": "Match resources that lack the tag while their resource group has a value for it."},
+       {"from": 15, "to": 16, "text": "Step 4: Modify changes the request before Resource Manager creates the resource, so new resources arrive tagged."},
+       {"from": 17, "to": 20, "text": "The role the assignment's managed identity needs to change tags on existing resources (Contributor here)."},
+       {"from": 21, "to": 27, "text": "`add` writes the resource group's value. `addOrReplace` would also overwrite a wrong value."}
+     ]},
+    {"warn": "Append also adds fields at create time, but remediation tasks only run **Modify** and **DeployIfNotExists** policies. For tags, use Modify so existing resources can be fixed too."},
+    {"h": "Managing compliance with Azure Policy", "skill": 2},
+    {"p": ["A **policy definition** is a rule with an effect. An **initiative** (policy set) bundles definitions, such as a security baseline or a regulatory standard, so you assign and report on them as one. An **assignment** applies a definition or initiative to a scope, with parameters, optional excluded scopes (notScopes) and an enforcement mode (`DoNotEnforce` reports without blocking, handy for a dry run). An **exemption** removes a specific scope or resource from an assignment, with a category (**Waiver** or **Mitigated**) and an optional expiry date, so exceptions are recorded instead of hidden in exclusions.",
+      "Policy evaluates on every create and update, in a full compliance scan every 24 hours, and on demand. Several assignments that touch the same resource are evaluated independently, and the combined result is the most restrictive."]},
+    {"table": [
+      ["Effect", "What it does", "Typical requirement"],
+      ["Deny", "Rejects a create or update that breaks the rule", "\"Only allow West Europe and North Europe\", \"no public IPs in Corp\""],
+      ["Audit", "Allows the request, marks the resource non-compliant", "\"Report storage accounts that allow public blob access\""],
+      ["AuditIfNotExists", "Marks non-compliant when a related resource is missing", "\"Report VMs without a backup\""],
+      ["DeployIfNotExists", "Deploys the missing related resource after creation; remediation fixes existing ones", "\"Every SQL server must send audit logs to the central workspace\""],
+      ["Modify", "Adds, replaces or removes tags and some properties during the request; remediation fixes existing ones", "\"Copy the CostCenter tag\", \"turn off public network access\""],
+      ["Append", "Adds fields to the request, such as an IP rule", "Older pattern; prefer Modify when it supports the property"],
+      ["DenyAction", "Blocks delete calls on matching resources", "\"Production databases tagged Protected can't be deleted\""],
+      ["Disabled", "Turns the rule off, often through a parameter", "Test a new initiative without one of its policies"]
+    ]},
+    {"exam": "Wording maps to effects: \"prevent\" or \"must not be created\" is Deny; \"identify\" or \"report\" is Audit or AuditIfNotExists; \"automatically configure\" or \"ensure every X has Y\" is DeployIfNotExists or Modify, plus a remediation task when existing resources must be fixed too."},
+    {"h": "Regulatory compliance, locks and deployment guardrails", "skill": 2},
+    {"p": "**Microsoft Defender for Cloud** turns policy results into a compliance view. Every subscription gets the **Microsoft cloud security benchmark** by default. To assess against PCI DSS, ISO 27001, NIST SP 800-53 and other standards, enable at least one paid Defender plan (such as Defender CSPM) and add the standard on the **Regulatory compliance** dashboard. The dashboard shows each control with its automated and manual assessments, lets you download a report for auditors, and can stream changes through continuous export to a workspace or event hub."},
+    {"ul": [
+      "**Resource locks** guard against accidents: `CanNotDelete` allows changes but blocks deletion, `ReadOnly` blocks changes and deletion. They apply to subscriptions, resource groups and resources (not management groups), inherit downward, and override everyone's permissions, but Owners and User Access Administrators can remove them. They act on the control plane only: a lock on a storage account doesn't stop someone deleting blobs.",
+      "`ReadOnly` has side effects because some reads are POST calls: it blocks listing storage account keys, starting VMs and scaling App Service plans.",
+      "**Azure Blueprints** is retiring on January 31, 2027 (its phased retirement started in July 2026). New designs use **template specs** to publish versioned Bicep or ARM templates as Azure resources that teams can deploy under RBAC, and **deployment stacks** to deploy them as a managed unit.",
+      "A **deployment stack** tracks the resources it deployed, deletes or detaches them when they leave the template (`--action-on-unmanage`), and can put a **deny assignment** on them (`denyDelete` or `denyWriteAndDelete`) that even Owners can't override, with up to five excluded principals such as the pipeline identity."
+    ]},
+    {"code": [
+      "az stack mg create --name hub-network \\",
+      "  --management-group-id mg-platform \\",
+      "  --deployment-subscription \"$CONNECTIVITY_SUB_ID\" \\",
+      "  --location westeurope \\",
+      "  --template-file hub.bicep \\",
+      "  --action-on-unmanage deleteResources \\",
+      "  --deny-settings-mode denyWriteAndDelete \\",
+      "  --deny-settings-excluded-principals \"$PIPELINE_SP_ID\""
+    ], "lang": "bash", "file": "hub-stack.sh",
+     "summary": "The hub network deployed as a deployment stack stored above its subscription, protected by a deny assignment.",
+     "notes": [
+       {"from": 1, "to": 2, "text": "The stack lives on the Platform management group, so subscription Owners in Connectivity can't edit or delete the stack itself."},
+       {"from": 3, "to": 5, "text": "Resources are deployed into the connectivity subscription from the Bicep file."},
+       {"from": 6, "to": 6, "text": "A resource removed from the template is deleted, not left behind."},
+       {"from": 7, "to": 8, "text": "Nobody can change or delete the hub resources except the pipeline's identity; this replaces Blueprints resource locking."}
+     ]},
+    {"exam": "\"Prevent accidental deletion of a resource group\" is a CanNotDelete lock. \"Nobody, including subscription Owners, may change the platform resources except the pipeline\" is a deployment stack with deny settings. \"Replace Azure Blueprints\" is template specs plus deployment stacks."},
+    {"h": "Identity governance", "skill": 3},
+    {"p": "Governance also covers people: who has access, how they got it and when it ends. Microsoft Entra ID Governance groups these features. Core access reviews, entitlement management and PIM come with Entra ID P2; lifecycle workflows and the advanced features need Entra ID Governance (or the Entra Suite)."},
+    {"table": [
+      ["Need", "Feature", "Notes"],
+      ["Managers or owners confirm, on a schedule, that members still need a group, app or role", "Access reviews", "Recurring; can remove access automatically when reviewers deny or don't respond; covers guests, groups, apps and PIM roles"],
+      ["Users request a bundle of access (groups, apps, SharePoint sites) with approval and an expiry date", "Entitlement management access packages", "Policies per requester type; connected organizations let partner users request and get guest accounts on demand, removed when access ends"],
+      ["Admin rights only when needed, with approval and a time limit", "Privileged Identity Management", "Eligible versus active assignments for Entra roles, Azure roles and groups"],
+      ["Run tasks when people join, move or leave, such as a temporary access pass before day one or removing access on the last day", "Lifecycle workflows", "Triggered by HR attributes such as employee hire and leave dates; Entra ID Governance licence"],
+      ["Two packages must never be held by the same person", "Incompatible access packages in entitlement management", "Separation-of-duties check at request time"]
+    ]},
+    {"warn": "Don't confuse the features: PIM controls **when** privileged access is active, access reviews check **whether** access is still needed, and entitlement management controls **how** access is requested and when it expires. Questions often offer one when the requirement describes another."},
+    {"h": "Practice questions"},
+    {"mcq": {
+      "title": "Regions for production only",
+      "setup": ["Your company has 45 subscriptions directly under the tenant root group: 30 production and 15 sandbox subscriptions. New production subscriptions are created every month.", "Production resources must be restricted to West Europe and North Europe. Sandbox subscriptions must stay unrestricted. Administrative effort must be as low as possible."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Assign the Allowed locations policy to each production subscription as it is created", "why": "This works for today's subscriptions but needs an assignment for every new one, which raises effort and risks gaps."},
+        {"text": "Move the production subscriptions to a new management group and assign Allowed locations there", "why": "Correct. One assignment at the management group covers all 30 subscriptions and every new production subscription placed under it, while sandbox subscriptions stay outside."},
+        {"text": "Assign the Allowed locations policy at the tenant root group so that it covers every subscription", "why": "The root scope would also restrict the sandbox subscriptions, which must stay unrestricted."},
+        {"text": "Create an Azure Blueprints definition with the policy and assign it to each production subscription", "why": "Blueprints is being retired, and per-subscription assignments still need work for each new subscription."}
+      ],
+      "answers": ["B"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Copying the CostCenter tag",
+      "setup": ["An inventory tool reads the CostCenter tag from each resource through Azure Resource Graph. Every resource group under the Landing zones management group has a CostCenter tag, but 4,000 existing resources don't.", "Each resource must carry its resource group's CostCenter value, including the existing ones, with the least administrative effort."],
+      "stem": "What should you do?",
+      "options": [
+        {"text": "Enable tag inheritance in Cost Management so resource group tags apply to the resources", "why": "Cost Management tag inheritance changes usage records only; the resources themselves stay untagged, so the inventory tool sees nothing."},
+        {"text": "Assign the Require a tag on resources policy with the Deny effect at Landing zones", "why": "Deny blocks new untagged resources but doesn't copy the value, and it does nothing for the 4,000 existing ones."},
+        {"text": "Run an Automation runbook each night that copies the tag from every resource group", "why": "It would work, but it's custom code to run and maintain where a built-in policy does the same job."},
+        {"text": "Assign the tag inheritance Modify policy at Landing zones and run a remediation task", "why": "Correct. The Modify policy tags new and updated resources as they are created, and a remediation task applies the tag to the 4,000 existing resources."}
+      ],
+      "answers": ["D"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Evidence for PCI DSS",
+      "setup": ["20 subscriptions host a card-payment platform. Microsoft Defender for Cloud runs with foundational CSPM only, and the regulatory compliance dashboard shows the Microsoft cloud security benchmark.", "Auditors want a continuous assessment of your Azure resources against PCI DSS v4, with a report you can download, and administrative effort must be minimal."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Download the Azure PCI DSS attestation of compliance from the Microsoft Service Trust Portal", "why": "That document proves Microsoft's platform is compliant. It says nothing about how your own resources are configured."},
+        {"text": "Export the Azure Advisor recommendations for all subscriptions to a workbook each month", "why": "Advisor gives best-practice advice, not an assessment against the PCI DSS controls."},
+        {"text": "Enable Defender CSPM and add the PCI DSS v4 standard in the regulatory compliance dashboard", "why": "Correct. Adding a standard needs at least one paid plan; the dashboard then assesses each control continuously and offers a downloadable report."},
+        {"text": "Enable Defender for Servers on all subscriptions and track the overall secure score", "why": "A paid plan alone doesn't add the standard, and secure score measures the cloud security benchmark, not PCI DSS controls."}
+      ],
+      "answers": ["C"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Untouchable hub network",
+      "setup": ["The platform team deploys the hub virtual network, Azure Firewall and DNS zones with a pipeline into the connectivity subscription, currently through an Azure Blueprints assignment.", "Nobody, including the subscription's Owners, may modify or delete those resources except the pipeline's identity. The definition must stay in Bicep."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "A deployment stack at the Platform management group with deny settings that exclude the pipeline", "why": "Correct. Deployment stacks replace Blueprints; denyWriteAndDelete creates a deny assignment that even Owners can't override, and the pipeline's identity is excluded."},
+        {"text": "A ReadOnly resource lock on each hub resource group, applied by the pipeline after deployment", "why": "Owners can remove a lock, and the lock would also block the pipeline's own updates until it removed the lock."},
+        {"text": "A template spec in the connectivity subscription that the pipeline deploys for each change", "why": "A template spec versions and shares the template, but it puts no protection on the deployed resources."},
+        {"text": "A custom role for the subscription Owners that leaves out write and delete on network resources", "why": "Owners keep the built-in Owner role, so a narrower custom role adds nothing; RBAC grants are additive."}
+      ],
+      "answers": ["A"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Guardrails for Corp landing zones",
+      "setup": ["Subscriptions under the Corp management group host internal workloads. Two new rules apply to all current and future Corp subscriptions.", "Public IP addresses must not be created. Every Azure SQL logical server, existing and new, must send audit logs to the central Log Analytics workspace."],
+      "stem": "Which two actions should you take? (Pick two.)",
+      "options": [
+        {"text": "Assign an Audit policy for public IP addresses at the Corp management group", "why": "Audit only reports non-compliant resources; it doesn't stop public IPs being created."},
+        {"text": "Assign a Deny policy for public IP addresses at the Corp management group", "why": "Correct. Deny rejects the create request in every Corp subscription, including ones added later."},
+        {"text": "Assign an AuditIfNotExists policy for SQL server auditing at the Corp group", "why": "AuditIfNotExists reports servers without auditing but doesn't configure it."},
+        {"text": "Put a ReadOnly resource lock on the Corp management group itself", "why": "Locks can't be placed on management groups, and a lock wouldn't configure auditing or target public IPs."},
+        {"text": "Assign a DeployIfNotExists policy for SQL auditing and run a remediation task", "why": "Correct. The policy configures auditing on new servers, and the remediation task applies it to the servers that already exist."}
+      ],
+      "answers": ["B", "E"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Partner access that expires",
+      "setup": ["Engineers from 12 partner companies need access to a project: a Teams team, a SharePoint site and a web app. The tenant has Microsoft Entra ID P2.", "Partners must request access themselves, a project sponsor must approve, access must end after 180 days, and the guest account should be removed when its last access ends."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Lifecycle workflows that run a leaver task for each partner account 180 days after creation", "why": "Lifecycle workflows automate joiner, mover and leaver tasks for employees from HR data. They don't give partners a way to request and get approval."},
+        {"text": "An entitlement management access package with connected organizations and a 180-day expiry", "why": "Correct. Partners from connected organizations request the package, the sponsor approves, assignments expire after 180 days, and guests can be removed when their last assignment ends."},
+        {"text": "B2B invitations for each partner engineer and a dynamic group that grants the three resources", "why": "Invitations are sent by your staff, not requested by partners, and nothing approves or expires the access."},
+        {"text": "A quarterly access review of the project group, with the sponsor as the only reviewer", "why": "Reviews recertify existing access but don't handle the request, the approval or a fixed 180-day expiry."}
+      ],
+      "answers": ["B"],
+      "why": ["Key point: request, approve and expire is entitlement management; recertify is access reviews; just-in-time admin is PIM."]
+    }}
+  ],
+  "sources": [
+    {"title": "Organize your resources with management groups", "url": "https://learn.microsoft.com/en-us/azure/governance/management-groups/overview"},
+    {"title": "Use tags to organize your Azure resources and management hierarchy", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/tag-resources"},
+    {"title": "Azure Policy definitions effect basics", "url": "https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-basics"},
+    {"title": "Improve regulatory compliance in Microsoft Defender for Cloud", "url": "https://learn.microsoft.com/en-us/azure/defender-for-cloud/regulatory-compliance-dashboard"},
+    {"title": "Lock your Azure resources to protect your infrastructure", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/lock-resources"},
+    {"title": "Azure deployment stacks", "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deployment-stacks"},
+    {"title": "Microsoft Entra ID Governance licensing fundamentals", "url": "https://learn.microsoft.com/en-us/entra/id-governance/licensing-fundamentals"}
+  ]
+}

@@ -1,0 +1,619 @@
+{
+  "slug": "task-3-3",
+  "blocks": [
+    {
+      "hash": "feec4bc8c308",
+      "first_line": "# Project Conventions",
+      "summary": "Contrasts a monolithic CLAUDE.md, where every convention loads in every session, with .claude/rules/*.md files whose paths frontmatter loads each one only when Claude works with matching files. Exam takeaway: path-scoped rules keep irrelevant conventions out of context, and they must not be @-imported from CLAUDE.md, which would load them unconditionally.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "A universal standard that rightly belongs in the root CLAUDE.md because it applies to every file."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Another universal rule; cheap and relevant in every session."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Commit convention, universal and short enough to load always."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "React guidance that loads even while editing Terraform, a prime candidate for a path-scoped rule."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Introduces an inline example that inflates the always-loaded file."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Opens a code example embedded in the monolithic memory file."
+        },
+        {
+          "from": 13,
+          "to": 14,
+          "text": "An example component whose tokens are paid in every session, whatever files are being touched."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Test conventions mixed into the same file, loaded even when no test is being written."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Test-specific guidance that only matters when working on test files."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Introduces another example that adds to always-loaded context."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "A test example that is irrelevant when editing API handlers or infrastructure."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "API conventions, relevant only to files under the API directories."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Handler guidance loaded into every session regardless of what is being edited."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Introduces yet another inline example in the always-loaded file."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "An Express route example, useful context only when editing server code."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Step 1: Terraform conventions sit in the same file as React and Jest rules, so one always-loaded file holds every convention."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Infrastructure guidance that frontend work never needs but always pays for."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "Step 2: the cost: opening auth.test.js loads all 400 lines, so unrelated sections consume context and dilute the guidance that matters for the file at hand."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Step 3: target layout: a slim root CLAUDE.md plus one rule file per concern under .claude/rules/."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Opens the contents of the Jest rule file."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Step 4: paths frontmatter with globs: this rule loads only when Claude works with a matching test file."
+        },
+        {
+          "from": 79,
+          "to": 79,
+          "text": "Test structure convention, now loaded only for test files."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Single-responsibility guidance keeps each test focused on one behaviour."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Arrange-Act-Assert gives every test the same readable three-part structure."
+        },
+        {
+          "from": 85,
+          "to": 85,
+          "text": "Opens a TypeScript example inside the rule file."
+        },
+        {
+          "from": 86,
+          "to": 87,
+          "text": "describe groups the suite and it names one behaviour under test."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "jest.fn creates a mock callback that records how it was called."
+        },
+        {
+          "from": 90,
+          "to": 90,
+          "text": "Renders the component with React Testing Library and returns a role-based query."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "The Act step: simulates a click on the button found by its role."
+        },
+        {
+          "from": 96,
+          "to": 96,
+          "text": "The Assert step: the mock must have been called exactly once."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Section heading for the team's mocking policy."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "Mock network calls so tests stay fast and deterministic."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Mock third-party libraries at the boundary of your code."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Never mock your own business logic, or the unit test stops testing it."
+        },
+        {
+          "from": 106,
+          "to": 106,
+          "text": "Section heading for test file naming rules."
+        },
+        {
+          "from": 108,
+          "to": 108,
+          "text": "Colocated tests sit beside components; such files also match the React rule's glob, so both rules load."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "Limits snapshot tests to UI output, where they are meaningful."
+        },
+        {
+          "from": 111,
+          "to": 111,
+          "text": "The key mechanism: YAML paths frontmatter turns an always-on rule into a conditional one."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "Steps 6-7: more precisely, the rule loads when Claude reads a matching file such as button.test.tsx, not on edits only and not at session start."
+        },
+        {
+          "from": 113,
+          "to": 113,
+          "text": "Step 8: the React, API and Terraform rule files stay out of context unless their own globs match."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Opens the contents of the React rule file."
+        },
+        {
+          "from": 121,
+          "to": 121,
+          "text": "Scoped to component files under src/components, so it never loads for API or Terraform work."
+        },
+        {
+          "from": 127,
+          "to": 127,
+          "text": "Functional-components rule, loaded only when component files are involved."
+        },
+        {
+          "from": 128,
+          "to": 128,
+          "text": "Names the hooks to use for state and side effects."
+        },
+        {
+          "from": 132,
+          "to": 132,
+          "text": "Opens a TSX example inside the rule file."
+        },
+        {
+          "from": 133,
+          "to": 133,
+          "text": "Imports the two hooks the example uses."
+        },
+        {
+          "from": 135,
+          "to": 135,
+          "text": "A typed props interface, which this rule requires for public components."
+        },
+        {
+          "from": 136,
+          "to": 138,
+          "text": "Label and handler required, disabled optional; the handler is awaited below, so its type should allow a Promise."
+        },
+        {
+          "from": 141,
+          "to": 141,
+          "text": "Destructures props, defaulting disabled to false."
+        },
+        {
+          "from": 142,
+          "to": 142,
+          "text": "Local loading state managed with useState."
+        },
+        {
+          "from": 145,
+          "to": 146,
+          "text": "useCallback memoizes the async click handler between renders."
+        },
+        {
+          "from": 147,
+          "to": 147,
+          "text": "Turns on the loading state before awaiting the caller's handler."
+        },
+        {
+          "from": 148,
+          "to": 151,
+          "text": "try/finally guarantees loading resets even if onClick throws."
+        },
+        {
+          "from": 154,
+          "to": 154,
+          "text": "Dependency array: the handler is recreated only when onClick changes."
+        },
+        {
+          "from": 157,
+          "to": 158,
+          "text": "Returns JSX for a native button, which keeps built-in keyboard and focus behaviour."
+        },
+        {
+          "from": 159,
+          "to": 159,
+          "text": "Wires the memoized handler to the click event."
+        },
+        {
+          "from": 160,
+          "to": 160,
+          "text": "Disabled while loading, which prevents double submissions."
+        },
+        {
+          "from": 161,
+          "to": 161,
+          "text": "aria-busy tells assistive technology that an action is in progress."
+        },
+        {
+          "from": 163,
+          "to": 163,
+          "text": "Shows a loading label while the action runs."
+        },
+        {
+          "from": 164,
+          "to": 164,
+          "text": "Closes the button element opened above."
+        },
+        {
+          "from": 168,
+          "to": 168,
+          "text": "Section heading for TypeScript requirements on components."
+        },
+        {
+          "from": 170,
+          "to": 170,
+          "text": "Every public component must declare a props interface."
+        },
+        {
+          "from": 171,
+          "to": 171,
+          "text": "Strict null checks are enabled through tsconfig.json."
+        },
+        {
+          "from": 177,
+          "to": 177,
+          "text": "Opens the contents of the API rule file."
+        },
+        {
+          "from": 179,
+          "to": 179,
+          "text": "Scoped to API and server TypeScript files only."
+        },
+        {
+          "from": 185,
+          "to": 185,
+          "text": "Validation must run before handler logic, a prerequisite pattern."
+        },
+        {
+          "from": 186,
+          "to": 186,
+          "text": "One centralized error handler instead of scattered handling."
+        },
+        {
+          "from": 190,
+          "to": 190,
+          "text": "Opens a TypeScript handler example inside the rule file."
+        },
+        {
+          "from": 191,
+          "to": 191,
+          "text": "Imports Express routing and handler types."
+        },
+        {
+          "from": 192,
+          "to": 192,
+          "text": "Imports the validation middleware used on the route."
+        },
+        {
+          "from": 193,
+          "to": 193,
+          "text": "Imports a wrapper that forwards async errors to the error middleware."
+        },
+        {
+          "from": 195,
+          "to": 195,
+          "text": "Creates a router for the user routes."
+        },
+        {
+          "from": 197,
+          "to": 199,
+          "text": "Declares the typed shape of the request body."
+        },
+        {
+          "from": 202,
+          "to": 203,
+          "text": "Registers a POST route at /users."
+        },
+        {
+          "from": 204,
+          "to": 204,
+          "text": "Validation middleware runs before the handler, enforcing the prerequisite."
+        },
+        {
+          "from": 205,
+          "to": 205,
+          "text": "Wraps the async handler so rejected promises reach the error middleware."
+        },
+        {
+          "from": 206,
+          "to": 206,
+          "text": "Reads the typed body fields from the request."
+        },
+        {
+          "from": 209,
+          "to": 209,
+          "text": "Creates the user; the db object is assumed to be imported elsewhere."
+        },
+        {
+          "from": 210,
+          "to": 210,
+          "text": "Responds 201 Created with the new user as JSON."
+        },
+        {
+          "from": 214,
+          "to": 214,
+          "text": "Exports the router so the app can mount it."
+        },
+        {
+          "from": 216,
+          "to": 216,
+          "text": "Section heading for error handling rules."
+        },
+        {
+          "from": 218,
+          "to": 218,
+          "text": "Async code must route errors to the central handler, never swallow them."
+        },
+        {
+          "from": 219,
+          "to": 219,
+          "text": "Errors propagate upward rather than being handled ad hoc."
+        },
+        {
+          "from": 221,
+          "to": 221,
+          "text": "Introduces an explicit anti-pattern for Claude to avoid."
+        },
+        {
+          "from": 224,
+          "to": 227,
+          "text": "Bad example: catching and only logging hides the failure from callers and the error middleware."
+        },
+        {
+          "from": 231,
+          "to": 231,
+          "text": "Good example: let the error propagate so asyncHandler forwards it to the middleware."
+        },
+        {
+          "from": 237,
+          "to": 237,
+          "text": "Opens the contents of the Terraform rule file."
+        },
+        {
+          "from": 239,
+          "to": 239,
+          "text": "Scoped to .tf files under infrastructure or terraform directories."
+        },
+        {
+          "from": 245,
+          "to": 245,
+          "text": "Workspace-per-environment strategy for dev, staging and prod."
+        },
+        {
+          "from": 246,
+          "to": 246,
+          "text": "No hardcoded environment values in configuration."
+        },
+        {
+          "from": 250,
+          "to": 250,
+          "text": "Opens an HCL example inside the rule file."
+        },
+        {
+          "from": 252,
+          "to": 252,
+          "text": "Top-level terraform block holding version constraints and backend settings."
+        },
+        {
+          "from": 253,
+          "to": 253,
+          "text": "Minimum Terraform version; note the cloud block below needs Terraform 1.1 or later."
+        },
+        {
+          "from": 254,
+          "to": 255,
+          "text": "HCP Terraform (cloud block) configuration naming the organization."
+        },
+        {
+          "from": 256,
+          "to": 257,
+          "text": "Selects HCP Terraform workspaces by tag; the cloud block cannot use expressions like terraform.workspace."
+        },
+        {
+          "from": 262,
+          "to": 262,
+          "text": "Declares an environment input variable, set per workspace rather than hardcoded."
+        },
+        {
+          "from": 263,
+          "to": 264,
+          "text": "String type plus a description of the allowed values."
+        },
+        {
+          "from": 267,
+          "to": 267,
+          "text": "Declares an instance count variable that differs between environments."
+        },
+        {
+          "from": 268,
+          "to": 269,
+          "text": "Number type plus a description of the variable."
+        },
+        {
+          "from": 271,
+          "to": 271,
+          "text": "A null default means the count is derived from the environment in locals below."
+        },
+        {
+          "from": 274,
+          "to": 277,
+          "text": "locals can use expressions: coalesce keeps an explicit instance_count, otherwise 3 for prod and 1 elsewhere."
+        },
+        {
+          "from": 279,
+          "to": 279,
+          "text": "Declares the EC2 instance resource managed by this configuration."
+        },
+        {
+          "from": 280,
+          "to": 280,
+          "text": "count scales the number of instances per environment."
+        },
+        {
+          "from": 281,
+          "to": 281,
+          "text": "Fixed instance size for the example."
+        },
+        {
+          "from": 282,
+          "to": 282,
+          "text": "AMI taken from a data source that this snippet does not declare."
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "text": "Tags record environment and managing tool for cost and ownership tracking."
+        },
+        {
+          "from": 294,
+          "to": 294,
+          "text": "Step 5: opens the slimmed-down root CLAUDE.md, which keeps only general standards because it loads in every session."
+        },
+        {
+          "from": 298,
+          "to": 298,
+          "text": "Universal TypeScript rule that belongs at the root."
+        },
+        {
+          "from": 299,
+          "to": 299,
+          "text": "Universal formatting rule that applies to every file."
+        },
+        {
+          "from": 300,
+          "to": 300,
+          "text": "Universal commit message format, relevant to every change in the repo."
+        },
+        {
+          "from": 301,
+          "to": 301,
+          "text": "Universal security rule: secrets live in env files, never in source code."
+        },
+        {
+          "from": 304,
+          "to": 304,
+          "text": "Project-wide testing policy, short enough to keep always loaded."
+        },
+        {
+          "from": 307,
+          "to": 309,
+          "text": "Review criteria that apply to every change, so they stay in the root file."
+        },
+        {
+          "from": 313,
+          "to": 313,
+          "text": "Step 9: the trap, marked as such: even with correct @path syntax, importing a rule loads it at launch and defeats its paths scoping."
+        },
+        {
+          "from": 314,
+          "to": 314,
+          "text": "Step 10: same problem: an import loads the React rule in every session, ignoring its paths."
+        },
+        {
+          "from": 315,
+          "to": 315,
+          "text": "Same problem: an import would load the API rule in every session."
+        },
+        {
+          "from": 316,
+          "to": 316,
+          "text": "Same problem: an import would load the Terraform rule in every session."
+        },
+        {
+          "from": 318,
+          "to": 318,
+          "text": "The correct guidance: rules in .claude/rules are discovered automatically, so delete the import lines above."
+        }
+      ]
+    },
+    {
+      "hash": "76890205ac05",
+      "first_line": "src/",
+      "summary": "A nested feature layout used to test glob reasoning. Rules are additive: a test file under src/features matches both globs, so both rule files load; there is no most-specific-wins selection.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Source root of the nested feature structure the question is about."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Answer: both rules load for a file matching both globs, since every matching rule is added to context."
+        }
+      ]
+    }
+  ]
+}

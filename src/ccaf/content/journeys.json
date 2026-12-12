@@ -1,0 +1,2257 @@
+{
+  "about": "The site-wide workflows shown in the \"Workflows\" nav group, after the practice assessments. Each journey is one page: a flow whose steps link to the page that teaches them (`to` is a page slug), and the decisions it uses (`choices` lists ids from the `choices` map, or \"all\"). Each decision is a yes/no ladder: `steps` are checks asked in order (the first Yes wins), `otherwise` is the answer when every check says No, and every answer has a short code example and the page (or marked #step-n) that teaches it. Written in our own words from the pages; checked against them on 2026-12-12.",
+  "journeys": [
+    {
+      "n": 1,
+      "title": "Developer flow: from a new repo to a reviewed PR",
+      "summary": "How a team works with Claude Code day to day: set the repo up once, size each task, build with the right tool and concrete feedback, then let CI review the pull request.",
+      "problem": "A team adopts Claude Code on a shared repo. The standards sit in one developer's personal file, a single large CLAUDE.md loads every rule for every file, big changes are edited straight away, and the CI step either hangs or posts a prose comment that no script can place on a line.",
+      "solution": "Work in four stages. Set the repo up so every clone loads the same rules, commands, skills and MCP servers. Size each task, and explore before editing when it spans several files. Build with targeted tools and concrete feedback. Then run Claude Code headless in CI, with explicit criteria, structured findings and a reviewer that did not write the code.",
+      "scenarios": [
+        "scenario-2",
+        "scenario-4",
+        "scenario-5"
+      ],
+      "lanes": [
+        {
+          "label": "Set up the repo",
+          "steps": [
+            {
+              "text": "commit team rules in .claude/CLAUDE.md",
+              "to": "task-3-1"
+            },
+            {
+              "text": "scope rules to files with paths globs",
+              "to": "task-3-3"
+            },
+            {
+              "text": "add team /commands and forked skills",
+              "to": "task-3-2"
+            },
+            {
+              "text": "declare MCP servers in .mcp.json",
+              "to": "task-2-4"
+            },
+            {
+              "text": "teammates pull and check /memory",
+              "to": "scenario-2"
+            }
+          ]
+        },
+        {
+          "label": "Start a task",
+          "steps": [
+            {
+              "text": "size it: one file or many?",
+              "to": "task-3-4"
+            },
+            {
+              "text": "plan mode explores read-only",
+              "to": "task-3-4"
+            },
+            {
+              "text": "Glob and Grep, then Read the hits",
+              "to": "task-2-5"
+            },
+            {
+              "text": "write findings to a scratchpad file",
+              "to": "task-5-4"
+            },
+            {
+              "text": "review and approve the plan",
+              "to": "task-3-4"
+            }
+          ]
+        },
+        {
+          "label": "Build",
+          "steps": [
+            {
+              "text": "compare designs with --fork-session",
+              "to": "task-1-7"
+            },
+            {
+              "text": "write tests first, share actual output",
+              "to": "task-3-5"
+            },
+            {
+              "text": "Edit one exact, unique old_string",
+              "to": "task-2-5"
+            },
+            {
+              "text": "steer with input/output examples",
+              "to": "task-3-5"
+            },
+            {
+              "text": "code changed? fresh session + summary",
+              "to": "task-1-7"
+            }
+          ]
+        },
+        {
+          "label": "Ship in CI",
+          "steps": [
+            {
+              "text": "claude -p runs headless in the job",
+              "to": "task-3-6"
+            },
+            {
+              "text": "spell out what to flag and skip",
+              "to": "task-4-1"
+            },
+            {
+              "text": "--json-schema shapes every finding",
+              "to": "task-3-6"
+            },
+            {
+              "text": "large PR? per-file, then cross-file pass",
+              "to": "task-4-6"
+            },
+            {
+              "text": "script posts inline PR comments",
+              "to": "scenario-2"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        "instruction-home",
+        "convention-scope",
+        "command-or-skill",
+        "mcp-scope",
+        "community-or-custom",
+        "plan-or-direct",
+        "builtin-tools",
+        "feedback-kind",
+        "resume-fork-fresh",
+        "context-pressure",
+        "ci-run",
+        "review-passes"
+      ]
+    },
+    {
+      "n": 2,
+      "title": "One request through an agent: loop, tools, guardrails",
+      "summary": "What happens between a user's message and the agent's answer: which tool is chosen, how the loop runs, what code checks around every call, and when the case goes to a person.",
+      "problem": "A support agent handles most requests, but it fails in costly ways. It picks the wrong tool, skips identity verification before a refund, treats every tool failure the same way, loses exact amounts in a long case, and escalates because a customer sounds angry.",
+      "solution": "Design the tools so the right one is the obvious choice. Let stop_reason drive the loop. Put the rules that must hold every time in hooks and code around each tool call, and return failures as structured data the agent can act on. Keep exact facts in a block at the top of each request, and escalate on facts about the case, with a structured handoff.",
+      "scenarios": [
+        "scenario-1",
+        "scenario-4"
+      ],
+      "lanes": [
+        {
+          "label": "Design the tools",
+          "steps": [
+            {
+              "text": "describe purpose, inputs, when not",
+              "to": "task-2-1"
+            },
+            {
+              "text": "give each agent only its role's tools",
+              "to": "task-2-3"
+            },
+            {
+              "text": "set tool_choice: auto, any or named",
+              "to": "task-2-3"
+            },
+            {
+              "text": "return errorCategory and isRetryable",
+              "to": "task-2-2"
+            }
+          ]
+        },
+        {
+          "label": "Run the loop",
+          "loop": true,
+          "steps": [
+            {
+              "text": "send CASE FACTS + history; tool_use",
+              "to": "task-1-1"
+            },
+            {
+              "text": "PreToolUse hook checks the call",
+              "to": "task-1-5"
+            },
+            {
+              "text": "run every tool_use block",
+              "to": "task-1-1"
+            },
+            {
+              "text": "PostToolUse hook normalizes the result",
+              "to": "task-1-5"
+            },
+            {
+              "text": "append the tool_result blocks",
+              "to": "task-1-1"
+            }
+          ]
+        },
+        {
+          "label": "Guard each call",
+          "steps": [
+            {
+              "text": "prerequisite missing? block, say why",
+              "to": "task-1-4"
+            },
+            {
+              "text": "over the refund cap? block, escalate",
+              "to": "task-1-5"
+            },
+            {
+              "text": "transient error? retry while retryable",
+              "to": "task-2-2"
+            },
+            {
+              "text": "business error? offer alternatives",
+              "to": "task-2-2"
+            },
+            {
+              "text": "many matches? ask for an identifier",
+              "to": "task-5-2"
+            }
+          ]
+        },
+        {
+          "label": "Finish or hand off",
+          "steps": [
+            {
+              "text": "policy gap or human asked? escalate",
+              "to": "task-5-2"
+            },
+            {
+              "text": "escalating? hand off a structured summary",
+              "to": "task-1-4"
+            },
+            {
+              "text": "otherwise stop_reason is end_turn",
+              "to": "task-1-1"
+            },
+            {
+              "text": "answer from the CASE FACTS block",
+              "to": "task-5-1"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        "misrouted-tool",
+        "tool-choice",
+        "loop-stop",
+        "prompt-or-hook",
+        "multi-concern-request",
+        "pre-or-post-hook",
+        "tool-error",
+        "case-facts",
+        "clarify-escalate",
+        "resource-or-tool"
+      ]
+    },
+    {
+      "n": 3,
+      "title": "Many agents: coordinator, subagents, synthesis",
+      "summary": "How a coordinator splits a job, hands the parts to subagents, and turns what comes back into one report that keeps its sources and admits its gaps.",
+      "problem": "A research coordinator splits a topic too narrowly, runs its subagents one after another and assumes they know what it knows. One subagent times out and returns an empty success, the others return bare claims with no sources, and verbose output fills the coordinator's context. The final report looks complete, but it has gaps nobody can see.",
+      "solution": "Choose the decomposition from the task's shape, and delegate only what the case needs. Send independent subtasks as several Agent calls in one response, each with a self-contained prompt and only its role's tools. Subagents return compact, sourced findings or a structured error. The coordinator picks the recovery, and synthesis keeps every source and states every gap.",
+      "scenarios": [
+        "scenario-3"
+      ],
+      "lanes": [
+        {
+          "label": "Decompose",
+          "steps": [
+            {
+              "text": "known steps? chain the prompts",
+              "to": "task-1-6"
+            },
+            {
+              "text": "open-ended? explore, then re-plan",
+              "to": "task-1-6"
+            },
+            {
+              "text": "map every domain of the topic",
+              "to": "scenario-3"
+            },
+            {
+              "text": "classify: skip what a case won't need",
+              "to": "task-1-2"
+            }
+          ]
+        },
+        {
+          "label": "Delegate",
+          "steps": [
+            {
+              "text": "allow the Agent (Task) tool",
+              "to": "task-1-3"
+            },
+            {
+              "text": "put all the context in each prompt",
+              "to": "task-1-3"
+            },
+            {
+              "text": "emit all Agent calls in one response",
+              "to": "task-1-3"
+            },
+            {
+              "text": "give each subagent only its tools",
+              "to": "task-2-3"
+            }
+          ]
+        },
+        {
+          "label": "Subagents",
+          "steps": [
+            {
+              "text": "work in an isolated context",
+              "to": "task-1-3"
+            },
+            {
+              "text": "return each claim with its source",
+              "to": "task-5-6"
+            },
+            {
+              "text": "save details to a file, return a summary",
+              "to": "task-5-4"
+            },
+            {
+              "text": "on failure, return a structured error",
+              "to": "task-5-3"
+            }
+          ]
+        },
+        {
+          "label": "Synthesize",
+          "steps": [
+            {
+              "text": "route on error category and retryable",
+              "to": "task-5-3"
+            },
+            {
+              "text": "retry once, then use partial results",
+              "to": "task-1-2"
+            },
+            {
+              "text": "merge by claim, keep every source",
+              "to": "task-5-6"
+            },
+            {
+              "text": "sources differ? keep both values",
+              "to": "task-5-6"
+            },
+            {
+              "text": "state each gap in the report",
+              "to": "task-5-3"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        "chaining-or-adaptive",
+        "delegate-scope",
+        "parallel-sequence",
+        "subagent-failure",
+        "error-or-empty",
+        "conflicting-sources",
+        "context-pressure"
+      ]
+    },
+    {
+      "n": 4,
+      "title": "Reliable output: prompt, schema, validate, route",
+      "summary": "How to get output a downstream system can trust: say exactly what you want, fix its shape with a schema, check its meaning in code, and decide what a person still has to see.",
+      "problem": "A pipeline asks Claude for JSON and trusts whatever comes back. Vague instructions produce noise, some replies are prose or broken JSON, a valid-looking record holds totals that don't add up, missing data gets invented, and one global confidence threshold lets the weakest segment through. Everything runs on the synchronous API, whether or not anyone is waiting.",
+      "solution": "Say exactly what to report and show the hard cases. Make the output a tool's input_schema, with nullable fields for data that may be absent. Check meaning in code, and retry only with the specific error and only when the data exists. Calibrate confidence per segment before automating, batch what can wait, and review in independent passes.",
+      "scenarios": [
+        "scenario-6",
+        "scenario-5"
+      ],
+      "lanes": [
+        {
+          "label": "Prompt",
+          "steps": [
+            {
+              "text": "list what to report and what to skip",
+              "to": "task-4-1"
+            },
+            {
+              "text": "add few-shot examples for hard cases",
+              "to": "task-4-2"
+            },
+            {
+              "text": "put the case facts first",
+              "to": "task-5-1"
+            }
+          ]
+        },
+        {
+          "label": "Shape the output",
+          "steps": [
+            {
+              "text": "make the output a tool input_schema",
+              "to": "task-4-3"
+            },
+            {
+              "text": "allow null where data may be absent",
+              "to": "task-4-3"
+            },
+            {
+              "text": "force the call with tool_choice",
+              "to": "task-4-3"
+            }
+          ]
+        },
+        {
+          "label": "Validate and retry",
+          "loop": true,
+          "steps": [
+            {
+              "text": "check sums, dates and formats in code",
+              "to": "task-4-4"
+            },
+            {
+              "text": "format wrong? send the error as is_error",
+              "to": "task-4-4"
+            },
+            {
+              "text": "Claude extracts again with the error",
+              "to": "task-4-4"
+            }
+          ]
+        },
+        {
+          "label": "Route and review",
+          "steps": [
+            {
+              "text": "absent? accept null. conflict? human",
+              "to": "task-4-4"
+            },
+            {
+              "text": "calibrate confidence per segment",
+              "to": "task-5-5"
+            },
+            {
+              "text": "below its threshold? human review",
+              "to": "task-5-5"
+            },
+            {
+              "text": "can wait? batch it, match by custom_id",
+              "to": "task-4-5"
+            },
+            {
+              "text": "review per file, then cross-file",
+              "to": "task-4-6"
+            }
+          ]
+        }
+      ],
+      "choices": [
+        "criteria-or-examples",
+        "structured-output",
+        "schema-field",
+        "retry-or-not",
+        "auto-or-human",
+        "sync-or-batch",
+        "review-passes"
+      ]
+    },
+    {
+      "n": 5,
+      "title": "What to use, when: every decision in one place",
+      "summary": "Most exam questions describe a situation and ask which approach fits. These are the decisions the 30 task statements teach, grouped by exam domain: the options, when each one fits, and the trap that looks right but isn't.",
+      "scenarios": [],
+      "lanes": [],
+      "choices": "all"
+    }
+  ],
+  "choices": {
+    "loop-stop": {
+      "domain": 1,
+      "question": "When does the agent loop stop?",
+      "steps": [
+        {
+          "ask": "Is stop_reason \"tool_use\"?",
+          "name": "Run tools, loop again",
+          "when": "Run every tool_use block, append Claude's turn and one tool_result per tool_use_id, then call again.",
+          "to": "task-1-1",
+          "lang": "python",
+          "code": [
+            "if resp.stop_reason == \"tool_use\":",
+            "    messages.append({\"role\": \"assistant\",",
+            "                     \"content\": resp.content})",
+            "    results = [{\"type\": \"tool_result\", \"tool_use_id\": b.id,",
+            "                \"content\": json.dumps(run_tool(b))}",
+            "               for b in resp.content if b.type == \"tool_use\"]",
+            "    messages.append({\"role\": \"user\", \"content\": results})"
+          ]
+        },
+        {
+          "ask": "Is stop_reason \"end_turn\"?",
+          "name": "Stop: return final text",
+          "when": "Claude has finished; return its text, whatever that text happens to say.",
+          "to": "task-1-1",
+          "lang": "python",
+          "code": [
+            "elif resp.stop_reason == \"end_turn\":",
+            "    return next((b.text for b in resp.content",
+            "                 if b.type == \"text\"), \"\")"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Safety stop, flag it",
+        "when": "An unexpected stop_reason, or a generous cap such as 20 turns used up, ends the run as an error to review.",
+        "to": "task-1-1",
+        "lang": "python",
+        "code": [
+          "for turn in range(20):  # safety net, not the normal exit",
+          "    resp = client.messages.create(model=MODEL,",
+          "        max_tokens=2048, tools=TOOLS, messages=messages)",
+          "    ...  # tool_use / end_turn branches above",
+          "return {\"status\": \"timeout\"}  # flag for review"
+        ]
+      },
+      "trap": "Reading the reply for a word like \"completed\", or a low cap that cuts off a legitimate six-step job.",
+      "note": "The text of a reply never decides whether the loop ends. Only stop_reason does; the cap is there for runaway loops."
+    },
+    "delegate-scope": {
+      "domain": 1,
+      "question": "Run every subagent, or only what this case needs?",
+      "steps": [
+        {
+          "ask": "Has a subagent already come back with an error for this case?",
+          "name": "Retry once, then go on",
+          "when": "Retry a transient error once, then go on with partial results and the gap flagged; escalate if it matters.",
+          "to": "task-1-2#step-4",
+          "lang": "python",
+          "code": [
+            "err = search.get(\"error_context\", {})",
+            "if err.get(\"isRetryable\"):",
+            "    search = invoke_search_subagent(claim)  # retry once",
+            "if search.get(\"isError\"):",
+            "    search = {\"findings\": err.get(\"partial_results\", []),",
+            "              \"coverage_note\": \"Search unavailable\"}"
+          ]
+        },
+        {
+          "ask": "Does the claim match a known routine pattern with clear policy terms?",
+          "name": "Routine: skip search",
+          "when": "Classify first; send policy analysis with a narrow scope, then synthesis. No search subagent.",
+          "to": "task-1-2#step-2",
+          "lang": "python",
+          "code": [
+            "c = analyze_claim_complexity(claim)",
+            "if c[\"is_routine\"]:",
+            "    policy = invoke_analysis_subagent(claim,",
+            "                                      scope=\"policy_only\")",
+            "    return invoke_synthesis_subagent(claim, None, policy)"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Complex: add search",
+        "when": "Novel or multi-state claims get search too, then policy analysis and synthesis with this claim's data only.",
+        "to": "task-1-2#step-3",
+        "lang": "python",
+        "code": [
+          "search = invoke_search_subagent(claim)",
+          "policy = invoke_analysis_subagent(claim, scope=\"full\")",
+          "return invoke_synthesis_subagent(",
+          "    claim, search, policy)  # no coordinator history"
+        ]
+      },
+      "trap": "A fixed pipeline for every case, and sending the whole case to a human when one subagent times out.",
+      "note": "Errors come back as data (isError, errorCategory, isRetryable, partial_results) so the coordinator can choose the recovery."
+    },
+    "parallel-sequence": {
+      "domain": 1,
+      "question": "Run subagents in parallel or in sequence?",
+      "steps": [
+        {
+          "ask": "Does a later step need an earlier step's output to start?",
+          "name": "Sequence",
+          "when": "Run the earlier step first and pass its result on, e.g. rank modules before writing their tests.",
+          "to": "task-1-6#step-9",
+          "lang": "python",
+          "code": [
+            "plan = rank_modules(deps, testability, churn)  # first",
+            "for module in plan:              # needs the ranking",
+            "    generate_tests(module)",
+            "    if measure_coverage() >= 80:",
+            "        break"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Parallel",
+        "when": "Independent subtasks: emit every Task call in one coordinator response, each prompt self-contained.",
+        "to": "task-1-3#step-3",
+        "lang": "json",
+        "code": [
+          "[{\"type\": \"tool_use\", \"id\": \"toolu_1\", \"name\": \"Task\",",
+          "  \"input\": {\"subagent_type\": \"climate_research\",",
+          "            \"description\": \"Climate\", \"prompt\": \"...\"}},",
+          " {\"type\": \"tool_use\", \"id\": \"toolu_2\", \"name\": \"Task\",",
+          "  \"input\": {\"subagent_type\": \"policy_research\",",
+          "            \"description\": \"Policy\", \"prompt\": \"...\"}}]"
+        ]
+      },
+      "trap": "One Task call per turn, which runs them one after another, or assuming a subagent sees the coordinator's history.",
+      "note": "Parallel run time is about the slowest subagent instead of the sum. Each prompt must carry the context that subagent needs."
+    },
+    "prompt-or-hook": {
+      "domain": 1,
+      "question": "Enforce a rule in the prompt or in code?",
+      "steps": [
+        {
+          "ask": "Would a single miss move money or break policy, so zero misses are allowed?",
+          "name": "Hook or code gate",
+          "when": "Verify identity before a refund, keep a refund under the cap: code blocks the call every time.",
+          "to": "task-1-4#step-2",
+          "lang": "python",
+          "code": [
+            "def validate_tool_call(name, state):",
+            "    if name == \"process_refund\" and not state.verified:",
+            "        return False, (\"Verify the customer first with \"",
+            "                       \"get_customer_identity.\")",
+            "    return True, \"\""
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Prompt",
+        "when": "A judgment call where some variance is fine, like how specific a refund reason is; vague ones go to a human.",
+        "to": "task-1-5",
+        "lang": "text",
+        "code": [
+          "Refund reasons should say what went wrong, e.g.",
+          "\"Damaged in shipping\", not \"Customer dissatisfied\".",
+          "If a reason stays vague, flag the refund for human review."
+        ]
+      },
+      "trap": "Wording the system prompt more firmly. A prompt rule is followed most of the time, not every time.",
+      "note": "Few-shot examples and forced tool_choice are still not a gate: they make the right order likelier, not certain."
+    },
+    "multi-concern-request": {
+      "domain": 1,
+      "question": "One message raises several issues: how should the agent handle it?",
+      "steps": [
+        {
+          "ask": "Are the issues linked (same order or charge) or quick to check from one record?",
+          "name": "Split, investigate, merge",
+          "when": "One agent splits the items, checks each against the shared record, and reconciles them before acting.",
+          "to": "task-1-4#step-6",
+          "lang": "python",
+          "code": [
+            "concerns = decompose_multi_concern_request(message)",
+            "findings = investigate_concerns_in_parallel(",
+            "    concerns, customer_context)   # one shared record",
+            "resolution = synthesize_resolution(findings)",
+            "if resolution[\"requires_escalation\"]:",
+            "    handoff = create_escalation_handoff(cust, findings, ctx)"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Subagent per issue",
+        "when": "Only for heavy, independent research per issue; brief each subagent fully and merge via the coordinator.",
+        "to": "task-1-4",
+        "lang": "json",
+        "code": [
+          "[{\"type\": \"tool_use\", \"id\": \"toolu_1\", \"name\": \"Task\",",
+          "  \"input\": {\"subagent_type\": \"billing_research\",",
+          "            \"description\": \"Billing\", \"prompt\": \"...\"}},",
+          " {\"type\": \"tool_use\", \"id\": \"toolu_2\", \"name\": \"Task\",",
+          "  \"input\": {\"subagent_type\": \"damage_research\",",
+          "            \"description\": \"Damage\", \"prompt\": \"...\"}}]"
+        ]
+      },
+      "trap": "One pass that drops the third issue, or isolated subagents that judge a $50 refund and a $75 charge apart.",
+      "note": "Any escalation then carries a structured handoff: customer ID, root cause, refund range and the recommended action."
+    },
+    "pre-or-post-hook": {
+      "domain": 1,
+      "question": "PreToolUse or PostToolUse hook?",
+      "steps": [
+        {
+          "ask": "Must the call be stopped before it has any effect, like a refund over the cap?",
+          "name": "PreToolUse",
+          "when": "Check the outgoing call; over the cap, deny it and return a reason that sends Claude to escalation.",
+          "to": "task-1-5#step-3",
+          "lang": "python",
+          "code": [
+            "async def cap_refund(input_data, tool_use_id, context):",
+            "    if input_data[\"tool_input\"].get(\"amount\", 0) > 50000:",
+            "        return {\"hookSpecificOutput\": {",
+            "            \"hookEventName\": \"PreToolUse\",",
+            "            \"permissionDecision\": \"deny\",",
+            "            \"permissionDecisionReason\": \"Over $500: escalate\"}}",
+            "    return {}"
+          ]
+        },
+        {
+          "ask": "Is the problem in what a tool returns, such as mixed date formats?",
+          "name": "PostToolUse",
+          "when": "Rewrite the result before Claude sees it: every timestamp to ISO 8601.",
+          "to": "task-1-5#step-7",
+          "lang": "python",
+          "code": [
+            "result = run_tool(block.name, block.input)",
+            "# PostToolUse: rewrite before Claude reads it",
+            "result = post_tool_use_hook.on_tool_use_result(",
+            "    block.name, result)  # every date -> ISO 8601",
+            "tool_results.append({\"type\": \"tool_result\",",
+            "    \"tool_use_id\": block.id, \"content\": json.dumps(result)})"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "No hook: prompt",
+        "when": "Neither a hard rule nor a data format, but a judgment call: guide it in the prompt.",
+        "to": "task-1-5",
+        "lang": "text",
+        "code": [
+          "Ask for a specific refund reason, such as",
+          "\"Damaged in shipping\". Send vague reasons to a human."
+        ]
+      },
+      "trap": "Keeping the cap only in the system prompt, where it is ignored some of the time and the backend doesn't check it.",
+      "note": "Choose by when it runs: PreToolUse stops what a tool is about to do; PostToolUse fixes what it returned. A post hook can't undo a refund."
+    },
+    "chaining-or-adaptive": {
+      "domain": 1,
+      "question": "Prompt chaining or adaptive decomposition?",
+      "steps": [
+        {
+          "ask": "Is the scope unknown, so early findings will change what to do next?",
+          "name": "Adaptive decomposition",
+          "when": "Open-ended work: explore first, rank what you find, and re-plan as results come in.",
+          "to": "task-1-6#step-6",
+          "lang": "python",
+          "code": [
+            "deps = map_dependencies(repo)        # discover first",
+            "scores = score_testability(deps)",
+            "churn = churn_from_git(repo)",
+            "plan = rank_modules(deps, scores, churn)",
+            "while plan and measure_coverage() < 80:",
+            "    generate_tests(plan.pop(0))      # highest priority next"
+          ]
+        },
+        {
+          "ask": "Are the steps known but with distinct concerns, like per-file and cross-file?",
+          "name": "Prompt chaining",
+          "when": "Review each file alone, then look only for cross-file issues in a second pass.",
+          "to": "task-1-6#step-3",
+          "lang": "python",
+          "code": [
+            "local = [review_file(f) for f in pr_files]  # pass 1",
+            "graph = build_callgraph(pr_files)           # in code",
+            "cross = review_cross_file(local, graph)     # pass 2",
+            "return {\"local_issues\": local,",
+            "        \"cross_module_issues\": cross}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Single pass",
+        "when": "Small, tightly scoped work with one concern, such as a one-file bug fix.",
+        "to": "task-1-6",
+        "lang": "text",
+        "code": [
+          "Fix the missing null check in billing/invoice.py.",
+          "Return the patched function and one test for it."
+        ]
+      },
+      "trap": "One pass over everything with a bigger context window. Attention is diluted and verdicts contradict each other.",
+      "note": "Size alone doesn't decide: a large migration with known steps still suits a fixed chain."
+    },
+    "resume-fork-fresh": {
+      "domain": 1,
+      "question": "Resume, fork or start a fresh session?",
+      "steps": [
+        {
+          "ask": "Did a refactor rewrite much of the code the session already read?",
+          "name": "Fresh + summary",
+          "when": "Start a new session with a structured summary of the findings and the changed files' current code.",
+          "to": "task-1-7#step-8",
+          "lang": "text",
+          "code": [
+            "PRIOR SESSION SUMMARY (2026-08-26, reference only):",
+            "- 12 critical classes, dependency graph, open risks",
+            "CURRENT CODE (after the refactor):",
+            "=== src/payment_processor/transaction/handler.py ===",
+            "...",
+            "Which prior risks remain, which are fixed, what is new?"
+          ]
+        },
+        {
+          "ask": "Do you want to compare two approaches from the same analysis?",
+          "name": "Fork",
+          "when": "Fork the baseline once per approach: each fork gets a new session ID and the baseline stays as it was.",
+          "to": "task-1-7#step-2",
+          "lang": "bash",
+          "code": [
+            "claude --resume refactor-baseline --fork-session  # A",
+            "claude --resume refactor-baseline --fork-session  # B",
+            "# then /rename each fork, e.g. refactor-approach-a-di"
+          ]
+        },
+        {
+          "ask": "Did only a few files change, with most of the session still accurate?",
+          "name": "Resume + name changes",
+          "when": "Resume, list the changed files and have Claude re-read just those for a targeted update.",
+          "to": "task-1-7",
+          "lang": "text",
+          "code": [
+            "$ claude --resume payment-processor-analysis",
+            "> handler.py and validator.py changed since yesterday.",
+            "> Re-read just those two and update your findings."
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Resume",
+        "when": "Code unchanged and the work continues the same thread: pick it up where it stopped.",
+        "to": "task-1-7#step-5",
+        "lang": "bash",
+        "code": [
+          "claude --resume payment-processor-analysis",
+          "# no files changed: the earlier findings still hold"
+        ]
+      },
+      "trap": "Resuming after files changed and asking Claude to \"note any changes\": the old tool results are still in context.",
+      "note": "A fork copies stale results too, so it never fixes staleness. /compact is for a session near its context limit, not for changed code."
+    },
+    "misrouted-tool": {
+      "domain": 2,
+      "question": "Claude picks the wrong tool. What do you fix?",
+      "steps": [
+        {
+          "ask": "Are the competing tools described in one line, with a shared generic verb?",
+          "name": "The description",
+          "when": "State purpose, inputs, outputs, when to use it and when not, naming the better sibling tool.",
+          "to": "task-2-1",
+          "lang": "python",
+          "code": [
+            "tool = {",
+            "  \"name\": \"extract_coverage_terms\",",
+            "  \"description\": (",
+            "    \"Extract coverage limits and deductibles. \"",
+            "    \"Returns coverage_limit, deductible, source_quote. \"",
+            "    \"NOT for summaries: use analyze_document.\"),",
+            "  \"input_schema\": coverage_schema,",
+            "}"
+          ]
+        },
+        {
+          "ask": "Did misrouting jump right after a system prompt edit?",
+          "name": "The system prompt",
+          "when": "Remove generic tool words: \"use the analyze tool\" pulls toward any tool named analyze. Map intents to names.",
+          "to": "task-2-1",
+          "lang": "text",
+          "code": [
+            "# Before: pulls toward any tool named analyze",
+            "Use the analyze tool to extract information first.",
+            "# After: one exact tool per intent",
+            "- Coverage limits -> extract_coverage_terms",
+            "- Is this claim covered? -> verify_claim_against_policy",
+            "- Summarize a section -> analyze_document"
+          ]
+        },
+        {
+          "ask": "Does the agent hold tools outside its role, like web search on a synthesizer?",
+          "name": "The tool set",
+          "when": "Give the agent only its role's tools plus one narrow cross-role tool; route heavier needs via the coordinator.",
+          "to": "task-2-3",
+          "lang": "python",
+          "code": [
+            "SYNTHESIS_AGENT_TOOLS = [",
+            "    \"load_document\", \"summarize_text\",",
+            "    \"verify_fact\",   # narrow cross-role check",
+            "    \"format_output\", \"escalate_issue\",",
+            "]  # search_web and fetch_url removed"
+          ]
+        }
+      ],
+      "trap": "Leaving one-line descriptions that share a generic verb, so the tool name alone decides the call.",
+      "note": "Few-shot examples, merging the tools or a routing classifier are later steps, worth trying only if clear descriptions and a scoped tool set still misroute."
+    },
+    "tool-error": {
+      "domain": 2,
+      "question": "A tool call fails. Retry, offer an alternative or escalate?",
+      "steps": [
+        {
+          "ask": "Was it a timeout or a 503, with errorCategory transient?",
+          "name": "Transient: retry",
+          "when": "Back off and retry while isRetryable is true. Once retries run out it turns false: escalate to payment ops.",
+          "to": "task-2-2",
+          "lang": "json",
+          "code": [
+            "{\"isError\": true,",
+            " \"errorCategory\": \"transient\",",
+            " \"isRetryable\": true,",
+            " \"user_message\": \"Temporarily unable; retrying.\"}"
+          ]
+        },
+        {
+          "ask": "Was the input malformed, such as an amount sent as text?",
+          "name": "Validation: ask",
+          "when": "Don't repeat it unchanged: ask the user for a corrected value, then make a new call.",
+          "to": "task-2-2",
+          "lang": "json",
+          "code": [
+            "{\"isError\": true,",
+            " \"errorCategory\": \"validation\",",
+            " \"isRetryable\": false,",
+            " \"user_message\": \"The amount must be a number.\"}"
+          ]
+        },
+        {
+          "ask": "Did a policy rule refuse it, like the $500 weekly refund limit?",
+          "name": "Business: alternatives",
+          "when": "Explain the rule with user_message and offer suggested_alternatives such as a partial refund or store credit.",
+          "to": "task-2-2",
+          "lang": "json",
+          "code": [
+            "{\"isError\": true,",
+            " \"errorCategory\": \"business\",",
+            " \"isRetryable\": false,",
+            " \"user_message\": \"Refunds are limited to $500 a week.\",",
+            " \"suggested_alternatives\": [\"offer_partial_refund\",",
+            "   \"offer_store_credit\", \"escalate_to_manager\"]}"
+          ]
+        },
+        {
+          "ask": "Is access blocked, such as a locked account awaiting verification?",
+          "name": "Permission: escalate",
+          "when": "A locked account or access block: never retry; relay user_message and route it straight to compliance.",
+          "to": "task-2-2",
+          "lang": "python",
+          "code": [
+            "if err[\"errorCategory\"] == \"permission\":",
+            "    # no retry, no alternatives",
+            "    escalate_to_compliance(customer_id=cid,",
+            "                           issue_type=\"account_locked\")"
+          ]
+        }
+      ],
+      "trap": "One generic \"Operation failed\" for every cause, so the agent escalates everything. An empty search is a success.",
+      "note": "Check first that it failed at all: a query that ran and matched nothing returns isError false with an empty list, and the agent just reports it."
+    },
+    "tool-choice": {
+      "domain": 2,
+      "question": "tool_choice: auto, any or a named tool?",
+      "steps": [
+        {
+          "ask": "Must one specific tool run before anything else, like extract_metadata?",
+          "name": "A named tool",
+          "when": "Force that one call on the first request, then switch back to auto for the remaining steps.",
+          "to": "task-2-3",
+          "lang": "python",
+          "code": [
+            "resp = client.messages.create(",
+            "    model=MODEL, max_tokens=1024,",
+            "    tools=[metadata_tool],",
+            "    tool_choice={\"type\": \"tool\",",
+            "                 \"name\": \"extract_metadata\"},",
+            "    messages=messages)",
+            "# later turns: tool_choice={\"type\": \"auto\"}"
+          ]
+        },
+        {
+          "ask": "Must the reply be a tool call, while several tools could fit the input?",
+          "name": "any",
+          "when": "Claude has to call a tool but picks which: several extraction schemas could fit the document.",
+          "to": "task-4-3",
+          "lang": "python",
+          "code": [
+            "resp = client.messages.create(",
+            "    model=MODEL, max_tokens=1024,",
+            "    tools=[invoice_tool, receipt_tool, memo_tool],",
+            "    tool_choice={\"type\": \"any\"},",
+            "    messages=messages)",
+            "call = next(b for b in resp.content",
+            "            if b.type == \"tool_use\")  # call.name = type"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "auto",
+        "when": "Claude may call a tool or answer in text: the default, and the setting for the rest of the loop.",
+        "to": "task-2-3",
+        "lang": "python",
+        "code": [
+          "resp = client.messages.create(",
+          "    model=MODEL, max_tokens=1024, tools=tools,",
+          "    tool_choice={\"type\": \"auto\"},  # the default",
+          "    messages=messages)",
+          "if resp.stop_reason == \"tool_use\":",
+          "    run_tools(resp)"
+        ]
+      },
+      "trap": "Offering the tool with auto and expecting data every time: Claude may still answer in prose.",
+      "note": "On Opus 5.5, Sonnet 5.5 and Fable/Mythos 5.1-5.2, both any and a named tool_choice return a 400; there use auto, name the tool in the prompt and set strict: true."
+    },
+    "mcp-scope": {
+      "domain": 2,
+      "question": "Where does an MCP server, or the data it serves, belong?",
+      "steps": [
+        {
+          "ask": "Is it static reference data the agent would otherwise look up claim by claim?",
+          "name": "An MCP resource",
+          "when": "Expose a catalog such as policies as a resource: read once, not one tool call per claim.",
+          "to": "task-2-4",
+          "lang": "json",
+          "code": [
+            "{\"resources\": [{",
+            "  \"uri\": \"policy://policies.json\",",
+            "  \"name\": \"Active Insurance Policies\",",
+            "  \"mimeType\": \"application/json\"}]}"
+          ]
+        },
+        {
+          "ask": "Does the whole team need this server from the repo?",
+          "name": "Project .mcp.json",
+          "when": "Committed at the repo root, with secrets written as ${VAR} and a .env.example naming them.",
+          "to": "task-2-4",
+          "lang": "json",
+          "code": [
+            "{\"mcpServers\": {",
+            "  \"salesforce\": {",
+            "    \"command\": \"npx\",",
+            "    \"args\": [\"mcp-server-salesforce\"],",
+            "    \"env\": {\"SALESFORCE_API_TOKEN\":",
+            "            \"${SALESFORCE_API_TOKEN}\"}}}}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "User ~/.claude.json",
+        "when": "A personal or experimental server that stays on one machine and never reaches teammates.",
+        "to": "task-2-4",
+        "lang": "json",
+        "code": [
+          "{\"mcpServers\": {",
+          "  \"local-test-graphql\": {",
+          "    \"command\": \"node\",",
+          "    \"args\": [\"./my-experimental-mcp/test-server.js\"]}}}"
+        ]
+      },
+      "trap": "Committing a token, or private undocumented configs that every developer has to rediscover.",
+      "note": "A note in CLAUDE.md saying who may use a server restricts nothing: if it is in .mcp.json, it loads for everyone."
+    },
+    "resource-or-tool": {
+      "domain": 2,
+      "question": "Serve this data as an MCP resource or through a tool?",
+      "steps": [
+        {
+          "ask": "Must the agent change records or act, such as issuing a refund?",
+          "name": "Action tool",
+          "when": "Writes and actions need a tool; a resource only exposes content to read.",
+          "to": "task-2-4",
+          "lang": "json",
+          "code": [
+            "{\"name\": \"process_refund\",",
+            " \"description\": \"Issue a refund. Writes to billing.\",",
+            " \"inputSchema\": {\"type\": \"object\",",
+            "   \"properties\": {\"customer_id\": {\"type\": \"string\"},",
+            "                  \"amount\": {\"type\": \"number\"}},",
+            "   \"required\": [\"customer_id\", \"amount\"]}}"
+          ]
+        },
+        {
+          "ask": "Does the data change during the day, or run to 100K+ entries?",
+          "name": "Lookup tool",
+          "when": "A per-request lookup returns the value in force now and scales where a catalog won't fit in context.",
+          "to": "task-2-4",
+          "lang": "json",
+          "code": [
+            "{\"name\": \"lookup_policy_details\",",
+            " \"description\": \"Current limits for one policy_id.\",",
+            " \"inputSchema\": {\"type\": \"object\",",
+            "   \"properties\": {\"policy_id\": {\"type\": \"string\"}},",
+            "   \"required\": [\"policy_id\"]}}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "MCP resource",
+        "when": "A static-ish catalog of reasonable size: the agent reads it once and reasons over it, cutting per-claim calls.",
+        "to": "task-2-4",
+        "lang": "json",
+        "code": [
+          "{\"resources\": [{",
+          "  \"uri\": \"policy://policies.json\",",
+          "  \"name\": \"Active Insurance Policies\",",
+          "  \"mimeType\": \"application/json\"}]}"
+        ]
+      },
+      "trap": "Calling a lookup tool for every claim against a static catalog: 100 claims cost 100 round trips instead of one read.",
+      "note": "A plain Messages API call can't see MCP resources: read the resource with an MCP client and put it in the prompt."
+    },
+    "community-or-custom": {
+      "domain": 2,
+      "question": "An integration is needed: community MCP server or your own?",
+      "steps": [
+        {
+          "ask": "Is it a standard system, like GitHub or Jira, with a maintained server?",
+          "name": "Community server",
+          "when": "Maintained and tested by its vendor or community; configure it in .mcp.json with ${VAR} secrets.",
+          "to": "task-2-4",
+          "lang": "json",
+          "code": [
+            "{\"mcpServers\": {\"github\": {",
+            "  \"command\": \"docker\",",
+            "  \"args\": [\"run\", \"-i\", \"--rm\", \"-e\",",
+            "    \"GITHUB_PERSONAL_ACCESS_TOKEN\",",
+            "    \"ghcr.io/github/github-mcp-server\"],",
+            "  \"env\": {\"GITHUB_PERSONAL_ACCESS_TOKEN\":",
+            "          \"${GITHUB_TOKEN}\"}}}}"
+          ]
+        },
+        {
+          "ask": "Does the work encode your own rules, like claim validation or fraud checks?",
+          "name": "Custom server",
+          "when": "Team-specific logic no community server offers: build it and describe each tool fully.",
+          "to": "task-2-4",
+          "lang": "json",
+          "code": [
+            "{\"mcpServers\": {\"claim-validation-custom\": {",
+            "  \"command\": \"node\",",
+            "  \"args\": [\"./mcp-servers/claim-validator.js\"],",
+            "  \"env\": {\"API_KEY\": \"${CLAIM_VALIDATOR_API_KEY}\"}}}}"
+          ]
+        }
+      ],
+      "trap": "Building, forking or wrapping a maintained server \"for control\" with no gap to close: you take on its upkeep and lose upstream fixes.",
+      "note": "To keep an agent off some of a server's tools, limit its tools list in configuration; no wrapper server is needed."
+    },
+    "builtin-tools": {
+      "domain": 2,
+      "question": "Glob, Grep, Read, Edit or Write?",
+      "steps": [
+        {
+          "ask": "Do you need files by name or extension, not what is in them?",
+          "name": "Glob",
+          "when": "Find files by path pattern without reading them.",
+          "to": "task-2-5",
+          "lang": "text",
+          "code": [
+            "Glob  pattern: \"src/**/*.ts\"",
+            "# returns paths only; no file is opened"
+          ]
+        },
+        {
+          "ask": "Do you need where a name or string appears inside files?",
+          "name": "Grep",
+          "when": "Find which files and lines mention a symbol, then follow re-exports with a second search.",
+          "to": "task-2-5",
+          "lang": "text",
+          "code": [
+            "Grep  pattern: \"calculateFees\\s*\\(\"  glob: \"**/*.js\"",
+            "      output_mode: \"content\"   # file:line matches",
+            "# src/api/routes/payment.js:45: calculateFees(...)",
+            "Grep  pattern: \"from.*utils/helpers\"  # re-export users"
+          ]
+        },
+        {
+          "ask": "Do you need to understand a file that Grep already pointed to?",
+          "name": "Read",
+          "when": "Open only the few files that Grep found.",
+          "to": "task-2-5",
+          "lang": "text",
+          "code": [
+            "Read  file_path: \"src/utils/helpers.js\"",
+            "# only the files Grep listed, not all 45"
+          ]
+        },
+        {
+          "ask": "Do you need to change part of a file?",
+          "name": "Edit, then Write",
+          "when": "Edit swaps one unique old_string. Write the whole file only when no unique anchor exists.",
+          "to": "task-2-5",
+          "lang": "text",
+          "code": [
+            "Edit  file_path: \"src/validators.ts\"",
+            "  old_string: signature + its return line (unique)",
+            "  new_string: /** @deprecated */ + the same 2 lines",
+            "# \"not unique\": add context, or replace_all if all",
+            "# no unique anchor at all: Read, then Write it whole"
+          ]
+        }
+      ],
+      "trap": "Reading every file up front to find one function's callers: 45,000+ tokens, mostly on files that never mention it.",
+      "note": "The exam guide names Read + Write as the fallback when Edit can't match uniquely; on the site, a longer old_string comes first."
+    },
+    "instruction-home": {
+      "domain": 3,
+      "question": "Where does an instruction for Claude Code live?",
+      "steps": [
+        {
+          "ask": "Is it only your own preference, something teammates don't need?",
+          "name": "~/.claude/CLAUDE.md",
+          "when": "Personal file: loads on your machine for every project and never reaches the repo.",
+          "to": "task-3-1",
+          "lang": "markdown",
+          "code": [
+            "<!-- ~/.claude/CLAUDE.md: your machine only -->",
+            "- Explain the plan in two lines before editing",
+            "- Prefer small commits"
+          ]
+        },
+        {
+          "ask": "Does it apply to one kind of file, such as tests, wherever those files sit?",
+          "name": ".claude/rules + paths",
+          "when": "Committed rule file whose glob loads it only when Claude works with a matching file.",
+          "to": "task-3-3",
+          "lang": "markdown",
+          "code": [
+            "---",
+            "# .claude/rules/react-testing.md",
+            "paths:",
+            "  - \"**/*.test.tsx\"",
+            "---",
+            "- Mock external modules with jest.mock() at the top"
+          ]
+        },
+        {
+          "ask": "Is it a long procedure that only some tasks need?",
+          "name": "A skill",
+          "when": "Loads on demand, when invoked or judged relevant; add context: fork if it prints a lot.",
+          "to": "task-3-2",
+          "lang": "markdown",
+          "code": [
+            "---",
+            "# .claude/skills/codebase-scan/SKILL.md",
+            "description: Map modules, imports and dependency cycles",
+            "context: fork",
+            "---",
+            "Scan the given path with Read, Grep and Glob; return JSON."
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": ".claude/CLAUDE.md",
+        "when": "Team baseline every session needs: committed, loaded at launch for everyone who opens the repo.",
+        "to": "task-3-1",
+        "lang": "markdown",
+        "code": [
+          "<!-- .claude/CLAUDE.md: committed -->",
+          "## Error handling",
+          "- Every error names its type, context and recovery",
+          "## Testing",
+          "- Write tests for all public functions"
+        ]
+      },
+      "trap": "Team standards in a personal file, or @-importing the rule files, which loads them in every session and ignores their paths.",
+      "note": "Run /memory to confirm what loaded. A subfolder CLAUDE.md suits context for one folder, not a file type spread across the tree."
+    },
+    "convention-scope": {
+      "domain": 3,
+      "question": "Where does a coding convention go: rule, folder file or import?",
+      "steps": [
+        {
+          "ask": "Do the files share a type or name pattern but sit in many folders?",
+          "name": "Path-scoped rule",
+          "when": "A .claude/rules/ file with a glob loads for matching files anywhere in the tree.",
+          "to": "task-3-3",
+          "lang": "markdown",
+          "code": [
+            "---",
+            "# .claude/rules/jest-conventions.md",
+            "paths: [\"**/*.test.ts\", \"**/*.test.tsx\", \"**/*.test.js\"]",
+            "---",
+            "- describe() for suites, it() for cases; Arrange-Act-Assert"
+          ]
+        },
+        {
+          "ask": "Does it hold for everything inside one folder and nowhere else?",
+          "name": "Subfolder CLAUDE.md",
+          "when": "Loads when Claude reads files in that folder; suits context tied to one directory.",
+          "to": "task-3-3",
+          "lang": "markdown",
+          "code": [
+            "<!-- src/legacy/CLAUDE.md -->",
+            "- Class components are expected in this folder",
+            "- Match the existing patterns; don't modernize here"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Project CLAUDE.md + @import",
+        "when": "Applies everywhere: keep it in the project CLAUDE.md, or in a file it @-imports to stay modular.",
+        "to": "task-3-1",
+        "lang": "markdown",
+        "code": [
+          "<!-- CLAUDE.md -->",
+          "## Shared standards (load at launch)",
+          "@docs/testing.md",
+          "@docs/api-conventions.md"
+        ]
+      },
+      "trap": "@-importing a path-scoped rule, which loads it in every session, or copying test rules into a CLAUDE.md in each folder.",
+      "note": "If two rules match one file, both load and neither overrides the other, so keep overlapping rules consistent."
+    },
+    "command-or-skill": {
+      "domain": 3,
+      "question": "Slash command or forked skill?",
+      "steps": [
+        {
+          "ask": "Does a run print pages of output (file lists, import graphs) you don't want in the chat?",
+          "name": "Skill, context: fork",
+          "when": "Runs in a subagent with its own context window; only the short summary returns.",
+          "to": "task-3-2",
+          "lang": "markdown",
+          "code": [
+            "---",
+            "# .claude/skills/codebase-scan/SKILL.md",
+            "description: Explore codebase structure and dependencies",
+            "context: fork",
+            "allowed-tools: [\"Read\", \"Grep\", \"Glob\"]",
+            "argument-hint: \"Path to scan, e.g. src/\"",
+            "---"
+          ]
+        },
+        {
+          "ask": "Should every teammate get the same shortcut from their clone?",
+          "name": "Team command",
+          "when": "A shared prompt such as /summarize-pr: a file in .claude/commands/, committed with the repo.",
+          "to": "task-3-2",
+          "lang": "markdown",
+          "code": [
+            "---",
+            "# .claude/commands/summarize-pr.md: /summarize-pr",
+            "description: Summarize the PR diff as JSON",
+            "---",
+            "Return files_changed, change_categories and risk_level."
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Personal command",
+        "when": "Your own shortcut or experiment: ~/.claude/commands/, never shared with the team.",
+        "to": "task-3-2",
+        "lang": "markdown",
+        "code": [
+          "---",
+          "# ~/.claude/commands/my-analysis.md: local only",
+          "description: My brainstorming analysis (not shared)",
+          "---",
+          "Suggest three alternative designs for this module."
+        ]
+      },
+      "trap": "Pasting the procedure into CLAUDE.md, where 2000+ words load into every session, even a quick bug fix.",
+      "note": "Fork isolates output, not tools. allowed-tools pre-approves tools (the exam reads it as the limit); disallowed-tools removes them."
+    },
+    "plan-or-direct": {
+      "domain": 3,
+      "question": "Plan mode or direct execution?",
+      "steps": [
+        {
+          "ask": "Must hundreds of files be read before anyone can design the change?",
+          "name": "Plan mode + Explore",
+          "when": "Plan mode for the design; the Explore subagent reads the files and returns only a summary.",
+          "to": "task-3-4",
+          "lang": "bash",
+          "code": [
+            "claude --permission-mode plan \\",
+            "  \"Add test coverage to src/auth. Use the Explore",
+            "  subagent to map it and return only a summary:",
+            "  risky functions, coverage, available fixtures.\""
+          ]
+        },
+        {
+          "ask": "Does it touch several files, shared state, or allow more than one valid design?",
+          "name": "Plan mode, then direct",
+          "when": "Explore read-only, approve the plan, then implement it pattern by pattern.",
+          "to": "task-3-4",
+          "lang": "bash",
+          "code": [
+            "# 1. start read-only: Claude explores and proposes a plan",
+            "claude --permission-mode plan \"Migrate moment.js to date-fns\"",
+            "# 2. approve the plan in that session; edits can begin",
+            "# 3. same session, one pattern at a time, e.g.:",
+            "#    \"Phase 1: migrate the wrapper in src/utils/dateUtils.ts\""
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Direct execution",
+        "when": "One file, a known cause such as a clear stack trace: make the edit, then run the tests.",
+        "to": "task-3-4",
+        "lang": "bash",
+        "code": [
+          "claude \"parseDate in src/forms/dateValidator.ts misreads",
+          "DD/MM/YYYY input. Add a fallback for when the first",
+          "field is over 12, then run its tests.\""
+        ]
+      },
+      "trap": "Editing a 45-file migration straight away, or planning a one-function fix, which only adds latency.",
+      "note": "Any one sign is enough for plan mode: many files, interdependent state, several valid approaches or earlier side effects."
+    },
+    "feedback-kind": {
+      "domain": 3,
+      "question": "The output is still wrong. What kind of feedback?",
+      "steps": [
+        {
+          "ask": "Are there several bugs whose fixes affect each other?",
+          "name": "One message",
+          "when": "Describe the interacting bugs and how they interact together; fix any independent bug on its own.",
+          "to": "task-3-5",
+          "lang": "text",
+          "code": [
+            "Fix these two together; they interact.",
+            "Bug A: customer_id may be null only when",
+            "  corporate_account_id is present.",
+            "Bug C: amount_after_tax must match",
+            "  amount_before_tax * (1 - tax_rate) on both paths.",
+            "(Bug B, the date check, was fixed separately.)"
+          ]
+        },
+        {
+          "ask": "Do specific records still come out wrong after rounds of prose fixes?",
+          "name": "Examples",
+          "when": "Show 2-3 real problem records next to the exact output each should produce.",
+          "to": "task-3-5",
+          "lang": "text",
+          "code": [
+            "Input:  {\"id\": \"CUST-003\", \"dob\": \"03/15/1990\",",
+            "         \"address\": {\"street\": null}}",
+            "Output: {\"customer_id\": \"CUST-003\",",
+            "         \"date_of_birth\": \"1990-03-15\",",
+            "         \"address\": null}"
+          ]
+        },
+        {
+          "ask": "Does similar input give inconsistent output, even after prompt tweaks?",
+          "name": "Tests first",
+          "when": "You write the tests and expected values, then paste each failure as input, expected and actual.",
+          "to": "task-3-5",
+          "lang": "python",
+          "code": [
+            "def test_programming_language():",
+            "    assert generate_slug(\"Best Practices for C++\") \\",
+            "        == \"best-practices-for-cplusplus\"",
+            "",
+            "def test_punctuation():",
+            "    assert generate_slug(\"FAQ: Common Questions?\") \\",
+            "        == \"faq-common-questions\""
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Interview",
+        "when": "Unfamiliar territory with unwritten constraints: let Claude ask you questions before it writes code.",
+        "to": "task-3-5",
+        "lang": "text",
+        "code": [
+          "Before you write the cache, interview me:",
+          "how inventory changes, how often, how stale",
+          "a count may be, and what a miss costs.",
+          "Then propose the design."
+        ]
+      },
+      "trap": "Rewriting the prose spec a fourth time with more adjectives.",
+      "note": "Fix an independent bug in its own message, so it stays clear which change fixed what."
+    },
+    "ci-run": {
+      "domain": 3,
+      "question": "How does Claude Code run in a CI job?",
+      "steps": [
+        {
+          "ask": "Is the job reviewing code that an earlier Claude step generated?",
+          "name": "A separate job",
+          "when": "Hand over only the code as an artifact and review it with a fresh claude -p, never --continue or --resume.",
+          "to": "task-3-6",
+          "lang": "yaml",
+          "code": [
+            "review:",
+            "  needs: generate        # runs after the generate job",
+            "  runs-on: ubuntu-latest",
+            "  steps:",
+            "    - uses: actions/download-artifact@v4",
+            "      with: {name: generated-code, path: src/}",
+            "    # fresh session: no --continue or --resume",
+            "    - run: claude -p \"Review src/auth.py\" > review.md"
+          ]
+        },
+        {
+          "ask": "Will a script post comments or fail the build from the results?",
+          "name": "--json-schema",
+          "when": "With --output-format json, the validated findings arrive in structured_output for the script.",
+          "to": "task-3-6",
+          "lang": "bash",
+          "code": [
+            "claude -p --output-format json \\",
+            "  --json-schema \"$(cat review-schema.json)\" \\",
+            "  \"Review this PR for security issues\" > out.json",
+            "jq '.structured_output.findings' out.json"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "claude -p",
+        "when": "Headless: it runs one prompt, prints the result and exits. The key comes from a secret.",
+        "to": "task-3-6",
+        "lang": "yaml",
+        "code": [
+          "- name: Review",
+          "  run: claude -p \"Analyze this PR for security issues\"",
+          "  env:",
+          "    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}"
+        ]
+      },
+      "trap": "Running claude without -p: an interactive session opens and the runner waits until it times out.",
+      "note": "CLAUDE.md loads in CI too, so put severity criteria and fixtures there, and list existing tests by name to stop duplicates."
+    },
+    "criteria-or-examples": {
+      "domain": 4,
+      "question": "Too many false positives. Criteria or examples?",
+      "steps": [
+        {
+          "ask": "Does the prompt give goals (\"best practices\", \"be conservative\") but no categories?",
+          "name": "Explicit criteria",
+          "when": "List the categories to REPORT and the ones to SKIP, each with a short code example.",
+          "to": "task-4-1",
+          "lang": "markdown",
+          "code": [
+            "## REPORT",
+            "- Logic bugs: off-by-one, race conditions",
+            "- Security: SQL injection, hardcoded credentials",
+            "## DO NOT REPORT",
+            "- Naming, import order, formatting, comment wording",
+            "- Local patterns (\"you usually use X, this uses Y\")",
+            "Format: file:line | category | expected vs actual"
+          ]
+        },
+        {
+          "ask": "Are the categories clear, but acceptable code that looks like a bug still gets flagged?",
+          "name": "Few-shot examples",
+          "when": "Show 2-4 FLAG and DON'T FLAG cases, each with its reasoning, so Claude learns where the line is.",
+          "to": "task-4-2",
+          "lang": "text",
+          "code": [
+            "=== EXAMPLE 2: DO NOT FLAG (upstream wrapping) ===",
+            "async function processOrder(id) {",
+            "  return await processRefund(await fetchOrder(id)); }",
+            "// caller: try { await processOrder(id) } catch (e) {...}",
+            "REASONING: the caller's try/catch logs and notifies,",
+            "so the error bubbles to a real handler.",
+            "ACTION: DO NOT FLAG"
+          ]
+        },
+        {
+          "ask": "Are the findings right, but their severity differs for the same pattern?",
+          "name": "Severity definitions",
+          "when": "Define each level by impact context and pair similar code rated High and Low, with the reason.",
+          "to": "task-4-1",
+          "lang": "text",
+          "code": [
+            "HIGH: silent failure in a critical path (auth, payments)",
+            "  if amount > 0: process_charge(amount)",
+            "  # no else: invalid amounts silently ignored -> HIGH",
+            "LOW: best-effort or informational code",
+            "  if message: log(message)",
+            "  # no else: empty message skipped -> LOW"
+          ]
+        }
+      ],
+      "trap": "\"Be conservative\" or a confidence cut-off: Claude still has to guess what matters, and it is already sure about its nitpicks.",
+      "note": "Switching a noisy category off is a fair stopgap to win back trust while its prompt is fixed. A trained filter comes last, only if criteria and examples fall short."
+    },
+    "structured-output": {
+      "domain": 4,
+      "question": "You need valid JSON every time. How?",
+      "steps": [
+        {
+          "ask": "Could the document be one of several types, each with its own schema?",
+          "name": "tool_choice any",
+          "when": "Offer one extraction tool per type; any forces a call, and block.name tells you which type it was.",
+          "to": "task-4-3",
+          "lang": "python",
+          "code": [
+            "resp = client.messages.create(",
+            "    model=MODEL, max_tokens=2048, messages=msgs,",
+            "    tools=[INVOICE_TOOL, RECEIPT_TOOL, EXPENSE_TOOL],",
+            "    tool_choice={\"type\": \"any\"})",
+            "block = next(b for b in resp.content",
+            "             if b.type == \"tool_use\")",
+            "doc_type, data = block.name, block.input"
+          ]
+        },
+        {
+          "ask": "Is JSON parsed from the reply text, or is tool_choice left on auto?",
+          "name": "Forced tool input_schema",
+          "when": "Make the output a tool's input_schema, force that tool, and read block.input as data.",
+          "to": "task-4-3",
+          "lang": "python",
+          "code": [
+            "resp = client.messages.create(",
+            "    model=MODEL, max_tokens=1024, messages=msgs,",
+            "    tools=[{\"name\": \"extract_invoice\",",
+            "            \"input_schema\": INVOICE_SCHEMA}],",
+            "    tool_choice={\"type\": \"tool\", \"name\": \"extract_invoice\"})",
+            "data = next(b for b in resp.content",
+            "            if b.type == \"tool_use\").input"
+          ]
+        },
+        {
+          "ask": "Do values come back invented when the document doesn't contain them?",
+          "name": "Nullable fields",
+          "when": "Type those fields [\"string\", \"null\"] and leave them out of required, so Claude can return null.",
+          "to": "task-4-3",
+          "lang": "json",
+          "code": [
+            "{",
+            "  \"type\": \"object\",",
+            "  \"properties\": {",
+            "    \"invoice_number\": {\"type\": \"string\"},",
+            "    \"tax_id\": {\"type\": [\"string\", \"null\"]}},",
+            "  \"required\": [\"invoice_number\"],",
+            "  \"additionalProperties\": false",
+            "}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Checks in code",
+        "when": "The shape is now guaranteed, not the truth: compare totals and dates in code and retry with the error.",
+        "to": "task-4-3",
+        "lang": "python",
+        "code": [
+          "calc = sum(i[\"total_price\"] for i in data[\"line_items\"])",
+          "stated = data[\"total_amount\"]",
+          "if abs(calc - stated) > 0.01:",
+          "    error = (f\"Line items sum to {calc:.2f}, \"",
+          "             f\"but the stated total is {stated:.2f}\")",
+          "    data = retry_with_error(document, data, error)"
+        ]
+      },
+      "trap": "Asking for JSON in the prompt and parsing the text, or marking every field required so gaps get filled with guesses.",
+      "note": "Add \"strict\": true to the tool either way: forcing guarantees a call, strict a schema-valid input. Opus 5.5, Sonnet 5.5 and Fable/Mythos 5.1-5.2 reject tool_choice any and tool; use auto + strict there."
+    },
+    "schema-field": {
+      "domain": 4,
+      "question": "How should an extraction field be defined in the schema?",
+      "steps": [
+        {
+          "ask": "Is it a category whose list may grow, such as a new document type?",
+          "name": "Enum + \"other\" + detail",
+          "when": "Known values stay validated; a new one comes back as \"other\" with its real name in a detail field.",
+          "to": "task-4-3",
+          "lang": "json",
+          "code": [
+            "{",
+            "  \"document_type\": {\"type\": \"string\",",
+            "    \"enum\": [\"invoice\", \"credit_memo\", \"other\"]},",
+            "  \"document_type_other_description\": {",
+            "    \"type\": [\"string\", \"null\"],",
+            "    \"description\": \"Actual type when document_type is other\"}",
+            "}"
+          ]
+        },
+        {
+          "ask": "Can the value be present but written so it can't be read with certainty?",
+          "name": "Add \"unclear\"",
+          "when": "Give a confidence enum with \"unclear\", so Claude marks the doubt instead of guessing a clean value.",
+          "to": "scenario-6#step-1",
+          "lang": "json",
+          "code": [
+            "{",
+            "  \"claimDateRaw\": {\"type\": [\"string\", \"null\"]},",
+            "  \"claimDateNormalized\": {\"type\": [\"string\", \"null\"]},",
+            "  \"dateConfidence\": {\"type\": \"string\",",
+            "    \"enum\": [\"certain\", \"probable\", \"unclear\"]}",
+            "}"
+          ]
+        },
+        {
+          "ask": "Might some documents not contain this value at all?",
+          "name": "Nullable, not required",
+          "when": "Type it [\"string\", \"null\"] and leave it out of required, so absent data comes back as null.",
+          "to": "task-4-3",
+          "lang": "json",
+          "code": [
+            "{",
+            "  \"purchase_order_number\": {",
+            "    \"type\": [\"string\", \"null\"],",
+            "    \"description\": \"PO reference, if present on the invoice\"}",
+            "}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Required field",
+        "when": "Every document has it, like vendor name or total: list it in required with a precise type.",
+        "to": "task-4-3",
+        "lang": "json",
+        "code": [
+          "{\"type\": \"object\",",
+          " \"properties\": {",
+          "   \"vendor_name\": {\"type\": \"string\"},",
+          "   \"total_amount\": {\"type\": \"number\"}},",
+          " \"required\": [\"vendor_name\", \"total_amount\"]}"
+        ]
+      },
+      "trap": "Making every field required, or swapping the enum for a free string: the first invites invented values, the second lets typos through.",
+      "note": "Put normalization rules (dates to ISO 8601) in the prompt beside the schema, and check cross-field rules such as sums in code; no schema can express them."
+    },
+    "retry-or-not": {
+      "domain": 4,
+      "question": "Validation failed. Retry or not?",
+      "steps": [
+        {
+          "ask": "Is the value missing from what Claude was given, e.g. marked N/A or in another file?",
+          "name": "Don't retry",
+          "when": "No retry can add data that isn't there: accept null or an empty list and record why.",
+          "to": "task-4-4",
+          "lang": "python",
+          "code": [
+            "if \"not applicable\" in document.lower():",
+            "    # absent, not a format error: a retry can't help",
+            "    return {\"status\": \"accepted\",",
+            "            \"employment_history\": [],",
+            "            \"is_retryable\": False}"
+          ]
+        },
+        {
+          "ask": "Does the source state two different values for the same field?",
+          "name": "Send to a human",
+          "when": "Extract each value with its source, set conflict_detected, and route the record to review.",
+          "to": "task-4-4",
+          "lang": "json",
+          "code": [
+            "{",
+            "  \"conflict_detected\": true,",
+            "  \"conflicting_values\": [",
+            "    {\"value\": 5000, \"source_date\": \"2024-03-31\"},",
+            "    {\"value\": 4950, \"source_date\": \"2024-03-15\"}",
+            "  ],",
+            "  \"requires_human_review\": true",
+            "}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Retry with the error",
+        "when": "The data is there and only its format or structure is wrong: send the exact error back.",
+        "to": "task-4-4",
+        "lang": "python",
+        "code": [
+          "messages.append({\"role\": \"assistant\",",
+          "                 \"content\": response.content})",
+          "messages.append({\"role\": \"user\", \"content\": [{",
+          "    \"type\": \"tool_result\", \"tool_use_id\": tool_use.id,",
+          "    \"is_error\": True,",
+          "    \"content\": f\"Validation error: {date_error}. \"",
+          "               \"Re-extract claim_date as YYYY-MM-DD.\"}]})"
+        ]
+      },
+      "trap": "A generic \"try again\", or retrying until Claude produces data the document doesn't contain.",
+      "note": "Cap the attempts (the pages set max_retries=2). A record that still fails gets flagged for human review with its last error instead of reaching production."
+    },
+    "sync-or-batch": {
+      "domain": 4,
+      "question": "Synchronous API or Message Batches?",
+      "steps": [
+        {
+          "ask": "Is someone waiting, or is there under 24 h between input ready and results due?",
+          "name": "Synchronous",
+          "when": "Pre-merge checks and same-day work need an answer now; a batch promises no latency at all.",
+          "to": "task-4-5",
+          "lang": "python",
+          "code": [
+            "response = client.messages.create(",
+            "    model=MODEL, max_tokens=2048,",
+            "    timeout=300,  # 5-minute SLA; on timeout block the merge",
+            "    messages=[{\"role\": \"user\", \"content\": prompt}])"
+          ]
+        },
+        {
+          "ask": "Does each request need several turns of tool calls, like an agent loop?",
+          "name": "Synchronous agent loop",
+          "when": "A batch request is one turn and can't run tools mid-request, so the loop stays synchronous.",
+          "to": "task-4-5",
+          "lang": "python",
+          "code": [
+            "while True:",
+            "    resp = client.messages.create(model=MODEL,",
+            "        max_tokens=2048, tools=TOOLS, messages=messages)",
+            "    if resp.stop_reason != \"tool_use\":",
+            "        break",
+            "    messages.append({\"role\": \"assistant\",",
+            "                     \"content\": resp.content})",
+            "    messages.append({\"role\": \"user\", \"content\": run(resp)})"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Message Batches",
+        "when": "Nobody waits and each request is one turn: half the cost, results paired by custom_id.",
+        "to": "task-4-5",
+        "lang": "python",
+        "code": [
+          "batch = client.messages.batches.create(requests=[",
+          "    {\"custom_id\": doc[\"invoice_id\"],",
+          "     \"params\": {\"model\": MODEL, \"max_tokens\": 2048,",
+          "                \"messages\": [{\"role\": \"user\",",
+          "                              \"content\": doc[\"text\"]}]}}",
+          "    for doc in docs])",
+          "# poll until processing_status == \"ended\"; then results()"
+        ]
+      },
+      "trap": "Batching everything for the discount, or batching without custom_ids, so failures can't be matched.",
+      "note": "A one-request batch has the same terms as a large one: up to 24 hours. To guarantee a deadline, submit 24 hours plus a margin before it."
+    },
+    "review-passes": {
+      "domain": 4,
+      "question": "One review pass or several?",
+      "steps": [
+        {
+          "ask": "Would the reviewer share a session with the code's author or an earlier pass?",
+          "name": "Independent instance",
+          "when": "Start a fresh call or claude -p with no --continue, so no earlier reasoning anchors the review.",
+          "to": "task-3-6",
+          "lang": "bash",
+          "code": [
+            "# job 1: generate; stdout to a file (a -p run can't",
+            "# write files unless permissions allow it)",
+            "claude -p \"Return Python code for the login flow\" \\",
+            "  > src/auth.py",
+            "# job 2: review in a fresh session, no --continue/--resume",
+            "claude -p --output-format json \\",
+            "  \"Review src/auth.py for security and logic bugs\" \\",
+            "  > review.json"
+          ]
+        },
+        {
+          "ask": "Does the change span many files, with some skimmed or like code judged differently?",
+          "name": "Per-file + cross-file",
+          "when": "Pass 1: one call per file for local bugs. Pass 2: a fresh call with every file, without pass 1 findings.",
+          "to": "task-4-6",
+          "lang": "python",
+          "code": [
+            "local = {}",
+            "for path in files:  # pass 1: local bugs, one call each",
+            "    local[path] = review(PASS1_PROMPT, read(path))",
+            "# pass 2: fresh call, every file, NO pass 1 findings",
+            "everything = \"\\n\".join(read(p) for p in files)",
+            "cross = review(PASS2_PROMPT, everything)",
+            "merged = merge(local, cross)  # dedupe after both"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Single pass",
+        "when": "A few files and a fresh reviewer: one focused call with explicit report and skip criteria is enough.",
+        "to": "task-4-6",
+        "lang": "python",
+        "code": [
+          "resp = client.messages.create(",
+          "    model=MODEL, max_tokens=2000,",
+          "    system=REVIEW_CRITERIA,  # what to report vs skip",
+          "    messages=[{\"role\": \"user\", \"content\": diff}])"
+        ]
+      },
+      "trap": "A second pass that reads the first pass's findings: it is anchored to them. Stronger wording doesn't help.",
+      "note": "Independence is structural: a new call or session with no earlier history. Extended thinking, or asking the same session to review \"as a stranger\", leaves the anchor in place."
+    },
+    "case-facts": {
+      "domain": 5,
+      "question": "Where do exact facts live in a long conversation?",
+      "steps": [
+        {
+          "ask": "Is it an exact amount, ID, date or status the case depends on?",
+          "name": "Case facts block, first",
+          "when": "Extract it once and send the block at the top of every request; never summarize it.",
+          "to": "task-5-1",
+          "lang": "python",
+          "code": [
+            "facts = CaseFacts(",
+            "    customer_id=\"CUST-12345\", customer_name=\"John Doe\",",
+            "    orders=[{\"id\": \"ORD-001\", \"amount\": 247.50,",
+            "             \"return_window_days\": 14, \"status\": \"open\"}],",
+            "    total_refund_requested=247.50,",
+            "    case_concerns=[\"Return eligibility\"])",
+            "first = {\"role\": \"user\", \"content\": facts.to_context_block()}",
+            "messages = [first] + history  # facts always first"
+          ]
+        },
+        {
+          "ask": "Is it a raw tool result with dozens of fields?",
+          "name": "Trim to relevant fields",
+          "when": "Keep the 4-5 fields the case needs; the other 35+ never enter the history.",
+          "to": "task-5-1",
+          "lang": "python",
+          "code": [
+            "o = lookup_order(order_id)          # 40+ fields",
+            "kept = {",
+            "    \"id\": o[\"order_id\"],",
+            "    \"amount\": o[\"total_price\"],",
+            "    \"return_window_days\": o[\"return_deadline_days\"],",
+            "    \"status\": o[\"order_status\"],",
+            "}"
+          ]
+        },
+        {
+          "ask": "Is it the customer's message for this turn?",
+          "name": "New question last",
+          "when": "The end of a long input is read as reliably as the start, so the question goes there.",
+          "to": "task-5-1",
+          "lang": "python",
+          "code": [
+            "messages.append({\"role\": \"user\", \"content\": user_msg})",
+            "response = client.messages.create(",
+            "    model=\"claude-sonnet-5-5\", max_tokens=1024,",
+            "    system=SYSTEM, messages=messages)"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "History: words and replies",
+        "when": "Resend the user's messages and Claude's replies in full on every call; no raw tool dumps.",
+        "to": "task-5-1",
+        "lang": "python",
+        "code": [
+          "history.append({\"role\": \"user\", \"content\": user_msg})",
+          "history.append({\"role\": \"assistant\",",
+          "                \"content\": response.content[0].text})"
+        ]
+      },
+      "trap": "Telling the model to \"remember\" the amounts while they sit in the middle of a long context, or summarizing them away.",
+      "note": "A bigger context window doesn't help: nothing overflowed. The problem is where the facts sit, so put them first and the question last."
+    },
+    "clarify-escalate": {
+      "domain": 5,
+      "question": "Clarify, escalate or resolve?",
+      "steps": [
+        {
+          "ask": "Has the customer explicitly asked for a human?",
+          "name": "Escalate at once",
+          "when": "Honor it immediately, without investigating first or trying to talk them out of it.",
+          "to": "task-5-2",
+          "lang": "python",
+          "code": [
+            "if self._customer_requested_human(customer_message):",
+            "    escalation_needed = True",
+            "    escalation_reason = \"EXPLICIT_HUMAN_REQUEST\""
+          ]
+        },
+        {
+          "ask": "Did the lookup return two or more matching customers?",
+          "name": "Clarify: ask for an ID",
+          "when": "Ask for email, phone or order number; a hook stops the agent picking one by heuristics.",
+          "to": "task-5-2",
+          "lang": "python",
+          "code": [
+            "matches = tool_result.get(\"matches\", [])",
+            "if tool_name == \"lookup_customer\" and len(matches) > 1:",
+            "    return {",
+            "        \"isError\": True,",
+            "        \"errorCategory\": \"ambiguity\",",
+            "        \"isRetryable\": False,",
+            "        \"message\": \"Ask for email, phone or order number.\",",
+            "    }"
+          ]
+        },
+        {
+          "ask": "Is the policy silent or ambiguous on exactly what they ask for?",
+          "name": "Escalate with context",
+          "when": "E.g. a competitor price match when the policy covers only your own price errors.",
+          "to": "task-5-2",
+          "lang": "json",
+          "code": [
+            "{",
+            "  \"escalation_reason\": \"POLICY_GAP\",",
+            "  \"customer_request\": \"Match a competitor's price, $50 lower\",",
+            "  \"policy_section\": \"Refunds: own-site price errors only\",",
+            "  \"policy_status\": \"AMBIGUOUS\",",
+            "  \"attempted_resolution\": \"Checked policy: no price clause\"",
+            "}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Acknowledge, then resolve",
+        "when": "Upset but within policy: name the frustration, give accurate status, fix it; escalate if they ask again.",
+        "to": "task-5-2",
+        "lang": "text",
+        "code": [
+          "I understand you're frustrated about the wait.",
+          "Your refund was submitted 2 days ago and is processing;",
+          "banks usually show it within 3-5 business days.",
+          "I can send you the tracking number now. Would that help?"
+        ]
+      },
+      "trap": "Escalating on negative sentiment or a low self-rated confidence, or guessing which of the matching accounts is meant.",
+      "note": "No meaningful progress after repeated attempts is also a reason to escalate. Tone changes how the agent replies, not whether it hands off."
+    },
+    "subagent-failure": {
+      "domain": 5,
+      "question": "A subagent fails. What goes back, and what happens next?",
+      "steps": [
+        {
+          "ask": "Would the same request likely succeed on a retry (a 503, a brief timeout)?",
+          "name": "Retry locally first",
+          "when": "The subagent backs off or resumes from its checkpoint, and reports only once retries run out.",
+          "to": "task-5-3",
+          "lang": "python",
+          "code": [
+            "for attempt in range(3):  # local recovery for transient errors",
+            "    try:",
+            "        return {\"status\": \"success\",",
+            "                \"results\": search_api.query(query)}",
+            "    except SearchAPI.ServiceUnavailable:",
+            "        time.sleep(5 * 2 ** attempt)  # exponential backoff",
+            "return {\"status\": \"error\", \"error\": {\"category\": \"transient\",",
+            "        \"is_retryable\": True, \"attempted_query\": query}}"
+          ]
+        },
+        {
+          "ask": "Would a different input work, such as splitting a 245K-token report?",
+          "name": "Coordinator reroutes",
+          "when": "Not retryable as is, but an alternative fits: split by section, or fix the query and resubmit.",
+          "to": "task-5-3",
+          "lang": "python",
+          "code": [
+            "err = result[\"error_context\"]",
+            "if err[\"error_category\"] == \"context_exceeded\":",
+            "    if \"chunk_by_sections\" in err[\"alternative_approaches\"]:",
+            "        sections = split_document_into_sections(path)",
+            "        results = [invoke_subagent(\"analyze_document\", s)",
+            "                   for s in sections]"
+          ]
+        },
+        {
+          "ask": "Does it need a person to act, such as granting a missing permission?",
+          "name": "Escalate with context",
+          "when": "Hand over the reason, the attempt, partial results and suggested actions, not just a file name.",
+          "to": "task-5-3",
+          "lang": "python",
+          "code": [
+            "return {\"escalation\": {",
+            "    \"reason\": err[\"user_message\"],",
+            "    \"attempted\": err[\"attempted_operation\"],",
+            "    \"partial_progress\": err[\"partial_results\"],",
+            "    \"suggested_actions\": err[\"alternative_approaches\"],",
+            "}}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Report the gap",
+        "when": "Keep what succeeded; synthesis gets the error and says which topic areas lack coverage.",
+        "to": "task-5-3",
+        "lang": "python",
+        "code": [
+          "findings[\"coverage_metadata\"] = {",
+          "    \"components_failed\": [\"document_analysis\"],",
+          "}",
+          "system_prompt = (\"Mark any topic area where data collection \"",
+          "                 \"failed, and say what the report rests on.\")"
+        ]
+      },
+      "trap": "An empty success or a bare \"failed\": the report looks complete but has a gap. Aborting the whole run on one failure is the other extreme.",
+      "note": "Whatever a subagent can't fix itself goes up as a structured error: error_category, attempted operation and input, partial_results, is_retryable, alternative_approaches."
+    },
+    "error-or-empty": {
+      "domain": 5,
+      "question": "A source returned nothing. Error, or a real empty answer?",
+      "steps": [
+        {
+          "ask": "Did the call fail to complete (timeout, 503, access denied)?",
+          "name": "Access failure",
+          "when": "Return a structured error with category and is_retryable; the coordinator picks the recovery.",
+          "to": "task-5-3",
+          "lang": "python",
+          "code": [
+            "return {\"status\": \"error\", \"error\": {",
+            "    \"category\": \"transient\",",
+            "    \"is_retryable\": True,",
+            "    \"attempted_query\": query,",
+            "    \"recovery_suggestion\": \"Retry with exponential backoff\"}}"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Valid empty result",
+        "when": "The query ran and matched nothing: return success with an empty list, a real finding, not an error.",
+        "to": "scenario-3",
+        "lang": "json",
+        "code": [
+          "{",
+          "  \"isError\": false,",
+          "  \"findings\": []",
+          "}"
+        ]
+      },
+      "trap": "Returning [] as success after a timeout: synthesis reads the gap as \"none exist\", e.g. that no regulations apply.",
+      "note": "Several matches is a third case: neither empty nor retryable. Ask the customer for another identifier."
+    },
+    "context-pressure": {
+      "domain": 5,
+      "question": "The context is filling up. Scratchpad, subagent or fresh session?",
+      "steps": [
+        {
+          "ask": "Have files changed since the session read them, or did the session crash?",
+          "name": "Fresh session + summary",
+          "when": "Seed it with the saved summary or manifest, and re-read only the files that changed.",
+          "to": "task-5-4",
+          "lang": "markdown",
+          "code": [
+            "## Valid prior findings (reuse)",
+            "- PaymentService verifies the signature before processing",
+            "## Changed overnight: re-read before use",
+            "- src/handlers/webhook.ts",
+            "## Current task",
+            "Continue tracing webhook handling."
+          ]
+        },
+        {
+          "ask": "Is the next job verbose reading, like 40+ migration files?",
+          "name": "Forked subagent",
+          "when": "A context: fork skill reads in its own context and returns only a short summary.",
+          "to": "task-5-4",
+          "lang": "markdown",
+          "code": [
+            "---",
+            "name: analyze-migrations",
+            "description: Summarize Django migration risks and order",
+            "context: fork",
+            "agent: Explore",
+            "---",
+            "Return only breaking changes, dependencies and a timeline."
+          ]
+        },
+        {
+          "ask": "Do answers drift to \"typical\" patterns or contradict earlier findings?",
+          "name": "Scratchpad file",
+          "when": "Write key findings to a file and have Claude check it before answering.",
+          "to": "task-5-4",
+          "lang": "markdown",
+          "code": [
+            "<!-- .claude/CLAUDE.md -->",
+            "- Check exploration-state/findings.md before answering",
+            "- Add each new class, signature and state rule to it",
+            "@../exploration-state/findings.md"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "/compact",
+        "when": "Old discovery output you no longer need: condense it, after saving key findings to a file.",
+        "to": "task-5-4",
+        "lang": "text",
+        "code": [
+          "# findings.md is up to date; then, in the session:",
+          "/compact keep class names, signatures and StateMachine states"
+        ]
+      },
+      "trap": "Carrying on in the same full session: answers drift to \"typical\" patterns and contradict earlier findings.",
+      "note": "A bigger window or --resume doesn't fix it: the first adds room, not attention; the second keeps stale tool results in context."
+    },
+    "auto-or-human": {
+      "domain": 5,
+      "question": "Auto-process, or send to a human?",
+      "steps": [
+        {
+          "ask": "Is this field's confidence still unchecked against labeled data for this segment?",
+          "name": "Calibrate first",
+          "when": "Sample by field, vendor and document type; pick the threshold that reaches 95% precision.",
+          "to": "task-5-5",
+          "lang": "python",
+          "code": [
+            "for t in np.arange(0.50, 1.00, 0.05):",
+            "    kept = is_correct[confidences >= t]",
+            "    if len(kept) and kept.mean() >= 0.95:",
+            "        threshold = t  # lowest t that meets the target",
+            "        break"
+          ]
+        },
+        {
+          "ask": "Is confidence below its segment's threshold, or is the source unclear or contradictory?",
+          "name": "Human review",
+          "when": "Route it, riskiest first, within the team's daily review capacity.",
+          "to": "task-5-5",
+          "lang": "python",
+          "code": [
+            "key = f\"field:{field}|vendor:{vendor}\"",
+            "threshold = overrides.get(key, default_threshold)",
+            "if confidence < threshold or source_conflict:",
+            "    gap = max(threshold - confidence, 0.0)  # 0 if above",
+            "    risk = gap * (1 - field_accuracy)",
+            "    if source_conflict:  # conflict alone must not sort last",
+            "        risk = max(risk, CONFLICT_RISK)",
+            "    heapq.heappush(queue, (-risk, doc_id, field))"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Auto-process + sample",
+        "when": "At or above its own threshold: process it, and keep randomly sampling each stratum to catch new errors.",
+        "to": "task-5-5",
+        "lang": "python",
+        "code": [
+          "if confidence >= threshold:",
+          "    auto_process(extraction)",
+          "    # keep auditing: random sample within every stratum",
+          "    if random.random() < sample_rate[stratum_key]:",
+          "        audit_queue.append((stratum_key, extraction))"
+        ]
+      },
+      "trap": "One global threshold taken from overall accuracy: 97% overall can hide a segment at 62%.",
+      "note": "Raw confidence is uncalibrated. Two agreeing passes or the model's self-review don't calibrate it; labeled ground truth does."
+    },
+    "conflicting-sources": {
+      "domain": 5,
+      "question": "Two sources disagree. What does synthesis do?",
+      "steps": [
+        {
+          "ask": "Does either value arrive without its URL, source name, date or excerpt?",
+          "name": "Fix attribution upstream",
+          "when": "Subagents return claim-source mappings; the schema requires them and code rejects gaps.",
+          "to": "task-5-6",
+          "lang": "python",
+          "code": [
+            "for src in finding.get(\"sources\", []):",
+            "    need = (\"url\", \"excerpt\", \"publication_date\")",
+            "    missing = [k for k in need if k not in src]",
+            "    if missing:",
+            "        raise ValueError(f\"Source missing {missing}\")"
+          ]
+        },
+        {
+          "ask": "Is it one metric measured years apart, like a 2019 and a 2024 figure?",
+          "name": "Keep both, dated",
+          "when": "Likely change over time, not a contradiction: report each value with its date.",
+          "to": "task-5-6",
+          "lang": "json",
+          "code": [
+            "[",
+            "  {\"claim\": \"AI adoption rate: 34%\",",
+            "   \"publication_date\": \"2019-06-01\", \"source_url\": \"...\"},",
+            "  {\"claim\": \"AI adoption rate: 78%\",",
+            "   \"publication_date\": \"2024-01-15\", \"source_url\": \"...\"}",
+            "]"
+          ]
+        }
+      ],
+      "otherwise": {
+        "name": "Annotate the conflict",
+        "when": "Both credible: keep each value with its source, date and method in a contested section.",
+        "to": "task-5-6",
+        "lang": "json",
+        "code": [
+          "{\"contested_findings\": [{\"claim_type\": \"market_size\",",
+          "  \"values\": [",
+          "    {\"value\": \"$3.2B\", \"source_name\": \"McKinsey\",",
+          "     \"publication_date\": \"2024-06-15\"},",
+          "    {\"value\": \"$2.1B\", \"source_name\": \"Gartner\",",
+          "     \"publication_date\": \"2023-11-20\"}]}]}"
+        ]
+      },
+      "trap": "Averaging the two numbers, picking the newest by rule, or quietly dropping one of them.",
+      "note": "Synthesis keeps the evidence; the coordinator or the reader reconciles it. Enforce the structure with a tool input_schema, then check it in code."
+    }
+  }
+}

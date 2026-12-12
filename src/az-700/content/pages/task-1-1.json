@@ -1,0 +1,562 @@
+{
+  "serial": "Skill 1.1",
+  "title": "IP addressing for Azure resources",
+  "domain": 1,
+  "modules": [
+    "introduction-to-azure-virtual-networks"
+  ],
+  "objectives": [
+    "1.1.s1",
+    "1.1.s2",
+    "1.1.s3",
+    "1.1.s4",
+    "1.1.s5",
+    "1.1.s6",
+    "1.1.s7",
+    "1.1.s8",
+    "1.1.s9",
+    "1.1.s10"
+  ],
+  "intro": "Every later design choice (peering, VPN, private endpoints, firewalls) depends on an address plan that does not overlap and leaves room to grow. This page covers address spaces and segmentation, subnet sizing for the services that need their own subnet, delegation, and the public side: public IPs, public IP prefixes and bringing your own range.",
+  "flow": {
+    "title": "From address plan to a reachable workload",
+    "problem": "A team creates a /24 VNet per app with default ranges. Six months later two VNets overlap, so they can't be peered or reached over VPN, the gateway subnet is too small to add ExpressRoute, and partners must allow-list a different public IP for every new VM.",
+    "solution": "Plan non-overlapping address spaces up front, carve subnets by role with room for the services that need their own subnet, delegate the subnets a PaaS service will manage, and publish outbound and inbound traffic through Standard public IPs taken from one prefix.",
+    "lanes": [
+      {
+        "label": "Plan",
+        "steps": [
+          "Reserve a non-overlapping space",
+          "Size subnets by role and growth"
+        ]
+      },
+      {
+        "label": "Build",
+        "steps": [
+          "Create the VNet and subnets",
+          "Delegate subnets PaaS will manage"
+        ]
+      },
+      {
+        "label": "Publish",
+        "steps": [
+          "Create a Standard public IP prefix",
+          "Take static IPs from the prefix",
+          "Attach IPs to the resources"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "h": "Address spaces and segmentation"
+    },
+    {
+      "p": [
+        "A virtual network (VNet) is a private address space in one region and one subscription. It can hold several CIDR ranges, and you can add or remove ranges later, as long as no subnet is using a range you remove.",
+        "Use private ranges (RFC 1918: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16). Other ranges, including public ranges you own, can work, but a public range used privately makes those internet addresses unreachable from inside the VNet.",
+        "The ranges must not overlap with any network you will connect to: other VNets you will peer, on-premises sites, partner networks. Overlap is the one mistake that cannot be fixed without re-addressing, because peering and gateways refuse overlapping prefixes.",
+        "Some ranges are never allowed: 224.0.0.0/4 (multicast), 255.255.255.255/32, 127.0.0.0/8, 169.254.0.0/16 (link-local) and 168.63.129.16/32 (the Azure platform's virtual public IP for DNS, DHCP and health probes)."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Design choice",
+          "Rule of thumb",
+          "Why"
+        ],
+        [
+          "One large block per region",
+          "Give each region a /16 and carve VNets from it",
+          "Summarises well into one route over VPN or ExpressRoute"
+        ],
+        [
+          "Hub-spoke",
+          "Hub gets a /22 to /24, spokes get what their apps need",
+          "Gateways, firewall and Bastion live in the hub"
+        ],
+        [
+          "Growth",
+          "Leave unused space between VNets",
+          "You can add a range later, but not one that overlaps a neighbour"
+        ],
+        [
+          "Segmentation",
+          "Subnet per tier or role, not per VM",
+          "NSGs and route tables attach per subnet"
+        ]
+      ]
+    },
+    {
+      "h": "Subnets and the five reserved addresses"
+    },
+    {
+      "p": [
+        "Azure keeps five addresses in every subnet: the network address (x.x.x.0), the default gateway (x.x.x.1), two addresses that map Azure DNS (x.x.x.2 and x.x.x.3) and the broadcast address (the last one). A /29 therefore has 3 usable addresses and a /24 has 251.",
+        "The smallest IPv4 subnet is /29. A subnet cannot span VNets, and a subnet's range cannot change while resources use it, so size for growth the first time."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Subnet for",
+          "Required name",
+          "Size",
+          "Shared or dedicated"
+        ],
+        [
+          "VPN or ExpressRoute gateway",
+          "GatewaySubnet",
+          "/27 or larger (use /27 for coexisting VPN + ExpressRoute)",
+          "Dedicated: gateways only, no NSG on it"
+        ],
+        [
+          "Azure Firewall",
+          "AzureFirewallSubnet",
+          "/26",
+          "Dedicated to the firewall"
+        ],
+        [
+          "Azure Firewall forced tunnelling",
+          "AzureFirewallManagementSubnet",
+          "/26",
+          "Dedicated, for the management NIC"
+        ],
+        [
+          "Azure Bastion",
+          "AzureBastionSubnet",
+          "/26 or larger",
+          "Dedicated to Bastion"
+        ],
+        [
+          "Azure Route Server",
+          "RouteServerSubnet",
+          "/26 or larger",
+          "Dedicated to Route Server"
+        ],
+        [
+          "Application Gateway v2",
+          "Any name",
+          "/24 recommended",
+          "Dedicated to Application Gateways"
+        ],
+        [
+          "Private endpoints",
+          "Any name",
+          "One IP per endpoint",
+          "Shared with other endpoints and VMs"
+        ],
+        [
+          "Service endpoints",
+          "Any name",
+          "No extra IPs",
+          "A setting on an existing subnet"
+        ],
+        [
+          "VNet-integrated PaaS (App Service, SQL MI, Container Instances)",
+          "Any name",
+          "Per service guidance",
+          "Dedicated and delegated"
+        ]
+      ]
+    },
+    {
+      "h": "Subnet delegation"
+    },
+    {
+      "p": [
+        "Delegation hands a subnet to one Azure service, which then deploys its own resources there and may add network policies it needs. Examples: Microsoft.Web/serverFarms for App Service VNet integration, Microsoft.Sql/managedInstances for SQL Managed Instance, Microsoft.ContainerInstance/containerGroups, and Microsoft.Network/dnsResolvers for the DNS Private Resolver's inbound and outbound endpoints.",
+        "A delegated subnet serves only that service. Plan it as dedicated: you cannot put VMs in it, and you remove the delegation only once the service's resources are gone."
+      ]
+    },
+    {
+      "code": [
+        "# Hub VNet with a workload subnet and the subnets that must be dedicated",
+        "az network vnet create -g rg-net -n vnet-hub -l westeurope \\",
+        "  --address-prefixes 10.10.0.0/22 \\",
+        "  --subnet-name snet-shared --subnet-prefixes 10.10.0.0/24",
+        "az network vnet subnet create -g rg-net --vnet-name vnet-hub \\",
+        "  -n GatewaySubnet --address-prefixes 10.10.1.0/27",
+        "az network vnet subnet create -g rg-net --vnet-name vnet-hub \\",
+        "  -n AzureFirewallSubnet --address-prefixes 10.10.1.64/26",
+        "az network vnet subnet create -g rg-net --vnet-name vnet-hub \\",
+        "  -n AzureBastionSubnet --address-prefixes 10.10.1.128/26",
+        "az network vnet subnet create -g rg-net --vnet-name vnet-hub \\",
+        "  -n snet-appsvc --address-prefixes 10.10.2.0/26 \\",
+        "  --delegations Microsoft.Web/serverFarms"
+      ],
+      "lang": "bash",
+      "file": "hub-vnet.sh",
+      "summary": "Builds a hub VNet: a shared subnet, the three subnets Azure services insist on by name, and a delegated subnet for App Service.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Step 3: one /22 for the hub (1,024 addresses) and its first /24 as a shared subnet. The /22 leaves room for the special subnets below."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "GatewaySubnet must use this exact name. /27 leaves room to run a VPN and an ExpressRoute gateway side by side."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "AzureFirewallSubnet is /26 so the firewall can scale out. 10.10.1.64 starts on a /26 boundary, after the /27 above."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "AzureBastionSubnet, /26 or larger. Bastion refuses any other subnet name."
+        },
+        {
+          "from": 11,
+          "to": 13,
+          "text": "Step 4: the subnet App Service VNet integration will use, delegated to Microsoft.Web/serverFarms so only App Service plans can join it."
+        }
+      ]
+    },
+    {
+      "code": [
+        "param location string = resourceGroup().location",
+        "",
+        "resource spoke 'Microsoft.Network/virtualNetworks@2024-05-01' = {",
+        "  name: 'vnet-spoke-app'",
+        "  location: location",
+        "  properties: {",
+        "    addressSpace: { addressPrefixes: [ '10.20.0.0/24' ] }",
+        "    subnets: [",
+        "      { name: 'snet-web', properties: { addressPrefix: '10.20.0.0/26' } }",
+        "      { name: 'snet-pe', properties: {",
+        "        addressPrefix: '10.20.0.64/27'",
+        "        privateEndpointNetworkPolicies: 'Enabled' } }",
+        "    ]",
+        "  }",
+        "}"
+      ],
+      "lang": "bicep",
+      "file": "spoke.bicep",
+      "summary": "A spoke VNet in Bicep: a small, non-overlapping /24 split into a web subnet and a subnet for private endpoints.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Deploy into the resource group's region unless told otherwise."
+        },
+        {
+          "from": 3,
+          "to": 6,
+          "text": "A VNet is a regional resource; the API version pins the property schema."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Steps 1-2: 10.20.0.0/24 sits outside the hub's 10.10.0.0/22, so the two can be peered later."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "snet-web is a /26: 64 addresses minus Azure's 5 reserved leaves 59 for VMs."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "Private endpoints can share a subnet. Enabling network policies lets NSGs and route tables apply to them."
+        }
+      ]
+    },
+    {
+      "h": "Public IP addresses"
+    },
+    {
+      "p": [
+        "Public IPs are their own resources, attached to a NIC, a load balancer frontend, a NAT gateway, a VPN gateway, an Application Gateway, Azure Firewall or Bastion. The Basic SKU was retired on 30 September 2025, so new designs use Standard."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Property",
+          "Standard public IP"
+        ],
+        [
+          "Allocation",
+          "Static only: the address is kept until you delete the resource"
+        ],
+        [
+          "Inbound by default",
+          "Closed: traffic is allowed only by an NSG rule (secure by default)"
+        ],
+        [
+          "Zones",
+          "Zonal (one zone), zone-redundant (zones 1, 2, 3) or no-zone; fixed at creation"
+        ],
+        [
+          "Tier",
+          "Regional, or Global for the frontend of a cross-region load balancer"
+        ],
+        [
+          "Routing preference",
+          "Microsoft network (default) or Internet (cheaper, uses ISP networks earlier)"
+        ],
+        [
+          "Versions",
+          "IPv4 or IPv6"
+        ]
+      ]
+    },
+    {
+      "h": "Public IP prefixes"
+    },
+    {
+      "p": [
+        "A public IP prefix reserves a contiguous block of Standard static addresses: /28 (16), /29 (8), /30 (4) or /31 (2) for IPv4. You then create public IPs from it as you need them.",
+        "Use a prefix when someone outside must allow-list your addresses (a partner firewall, a SaaS API), when a NAT gateway or Azure Firewall needs several outbound IPs, or when you want new IPs to fall in a range already approved. The addresses are reserved and billed whether you use them or not."
+      ]
+    },
+    {
+      "code": [
+        "# Reserve 16 contiguous addresses in zones 1-3",
+        "az network public-ip prefix create -g rg-net -n ippre-egress \\",
+        "  --length 28 --zone 1 2 3",
+        "# Take one static Standard IP from that prefix",
+        "az network public-ip create -g rg-net -n pip-natgw-1 \\",
+        "  --sku Standard --allocation-method Static \\",
+        "  --public-ip-prefix ippre-egress --zone 1 2 3",
+        "# Attach the whole prefix to a NAT gateway for outbound SNAT",
+        "az network nat gateway create -g rg-net -n ng-egress \\",
+        "  --public-ip-prefixes ippre-egress"
+      ],
+      "lang": "bash",
+      "file": "egress-ips.sh",
+      "summary": "Reserves a /28 public IP prefix, creates one IP from it, and gives the whole prefix to a NAT gateway.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Step 5: --length 28 reserves 16 addresses. Zones 1 2 3 makes every IP taken from it zone-redundant."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "Step 6: a Standard, static IP whose address comes from the prefix. Partners allow-list the prefix once."
+        },
+        {
+          "from": 9,
+          "to": 10,
+          "text": "Step 7: a NAT gateway can use a whole prefix for outbound connections, giving 16 source IPs for SNAT."
+        }
+      ]
+    },
+    {
+      "h": "Custom IP prefix (bring your own IP)"
+    },
+    {
+      "p": [
+        "A custom IP prefix brings a public range your organisation already owns into Azure, so services keep their well-known addresses after a migration. You prove ownership with a Route Origin Authorisation (ROA) that lets Microsoft's ASN 8075 advertise the range, plus a message signed with a certificate tied to the range's registry record.",
+        "The prefix moves through Provisioning → Provisioned → Commissioning → Commissioned. Once provisioned you can carve public IP prefixes from it; only once commissioned does Microsoft advertise it to the internet. A regional IPv4 custom prefix is at least a /24."
+      ]
+    },
+    {
+      "h": "Exam traps"
+    },
+    {
+      "p": [
+        "Usable addresses = subnet size − 5, not − 2 as on-premises.",
+        "GatewaySubnet, AzureFirewallSubnet, AzureBastionSubnet and RouteServerSubnet are exact names; Application Gateway's subnet can have any name but must hold only Application Gateways.",
+        "A public IP prefix answers 'partners need a predictable range'. A static public IP alone answers 'this one address must not change'.",
+        "Overlapping address spaces block peering and VPN; adding a non-overlapping range to a VNet later is allowed."
+      ]
+    },
+    {
+      "mcq": {
+        "title": "Usable addresses in a small subnet",
+        "setup": [
+          "A team plans a subnet for a pair of jump-box VMs and four private endpoints. They want the smallest subnet that fits, with no room to spare."
+        ],
+        "stem": "Which subnet size is the smallest that can hold all six IP addresses?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A /29, which gives eight addresses",
+            "why": "Azure keeps five addresses in every subnet, so a /29 leaves only three usable ones."
+          },
+          {
+            "letter": "B",
+            "text": "A /28, which gives sixteen addresses",
+            "why": "Sixteen minus Azure's five reserved addresses leaves eleven, enough for six with room to grow."
+          },
+          {
+            "letter": "C",
+            "text": "A /30, which gives four addresses",
+            "why": "Azure's smallest IPv4 subnet is /29; a /30 can't be created at all."
+          },
+          {
+            "letter": "D",
+            "text": "A /29 with reserved addresses turned off",
+            "why": "The five reserved addresses can't be released; they serve the gateway and Azure DNS."
+          }
+        ],
+        "answers": [
+          "B"
+        ],
+        "why": [
+          "Count usable addresses as size − 5: /29 → 3, /28 → 11, /27 → 27."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Allow-listing outbound addresses",
+        "setup": [
+          "A partner's firewall only accepts traffic from addresses it has allow-listed. Your workload will add NAT gateway IPs over the next year, and the partner wants to approve one range once."
+        ],
+        "stem": "What should you deploy for the outbound addresses?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Several static public IPs created one at a time",
+            "why": "Each new IP lands at a random address, so the partner must update the list every time."
+          },
+          {
+            "letter": "B",
+            "text": "A dynamic public IP on each VM's network card",
+            "why": "Dynamic IPs need the retired Basic SKU and can change, the opposite of what the partner needs."
+          },
+          {
+            "letter": "C",
+            "text": "A Standard public IP prefix used by the NAT gateway",
+            "why": "A prefix reserves one contiguous range; new IPs come from it and the partner approves the range once."
+          },
+          {
+            "letter": "D",
+            "text": "A private endpoint that publishes the partner API",
+            "why": "Private endpoints bring a service into your VNet; they don't give you public egress addresses."
+          }
+        ],
+        "answers": [
+          "C"
+        ],
+        "why": [
+          "A public IP prefix is the answer whenever outside parties must allow-list a stable, predictable range."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Subnets that must be dedicated",
+        "stem": "Which two subnets can hold only the service they were created for? (Select 2.)",
+        "select": 2,
+        "options": [
+          {
+            "letter": "A",
+            "text": "AzureBastionSubnet in the hub virtual network",
+            "why": "Bastion requires this exact subnet name, and nothing else may be deployed in it."
+          },
+          {
+            "letter": "B",
+            "text": "A subnet that holds the VNet's private endpoints",
+            "why": "Private endpoints share subnets with other endpoints and VMs; they need one address each."
+          },
+          {
+            "letter": "C",
+            "text": "A subnet that has a storage service endpoint on it",
+            "why": "A service endpoint is a setting on a normal subnet and changes nothing about what it may hold."
+          },
+          {
+            "letter": "D",
+            "text": "A subnet delegated to SQL Managed Instance",
+            "why": "A delegated subnet belongs to that service; you can't add VMs or other resources to it."
+          },
+          {
+            "letter": "E",
+            "text": "A subnet used by the application's web tier VMs",
+            "why": "A workload subnet can mix VMs, NICs and private endpoints as you see fit."
+          }
+        ],
+        "answers": [
+          "A",
+          "D"
+        ],
+        "why": [
+          "Dedicated: GatewaySubnet, AzureFirewallSubnet, AzureBastionSubnet, RouteServerSubnet, the Application Gateway subnet and delegated subnets."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Keeping your own addresses after migration",
+        "setup": [
+          "Contoso's customers reach an on-premises service at an address range Contoso has owned for years. The service is moving to Azure, and customers must not change their firewall rules."
+        ],
+        "stem": "What lets the service keep its current public addresses in Azure?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A custom IP prefix provisioned with a ROA for ASN 8075",
+            "why": "Bring-your-own-IP: the ROA lets Microsoft advertise Contoso's own range, then public IPs are carved from it."
+          },
+          {
+            "letter": "B",
+            "text": "A public IP prefix of /24 created in the target region",
+            "why": "A new prefix gets Microsoft-owned addresses, not the range customers already allow-list."
+          },
+          {
+            "letter": "C",
+            "text": "Global tier public IPs for each of the service's frontends",
+            "why": "Global tier is for cross-region load balancer frontends; the addresses still come from Microsoft."
+          },
+          {
+            "letter": "D",
+            "text": "Routing preference set to Internet on the new public IPs",
+            "why": "Routing preference changes the path traffic takes, not who owns the addresses."
+          }
+        ],
+        "answers": [
+          "A"
+        ],
+        "why": [
+          "The custom IP prefix goes Provisioning → Provisioned → Commissioning → Commissioned; advertising starts at Commissioned."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Planning address spaces for later peering",
+        "setup": [
+          "The hub VNet uses 10.10.0.0/22. A new spoke must be peered with the hub now, and on-premises uses 10.0.0.0/16 over a VPN through the hub."
+        ],
+        "stem": "Which address space should the new spoke use?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "10.10.2.0/24, inside the hub's unused space",
+            "why": "It overlaps the hub's 10.10.0.0/22, so peering the two VNets is refused."
+          },
+          {
+            "letter": "B",
+            "text": "10.0.128.0/24, from on-premises' quieter half",
+            "why": "It overlaps the on-premises 10.0.0.0/16, so traffic to that range over the VPN would break."
+          },
+          {
+            "letter": "C",
+            "text": "168.63.129.0/24, away from every private range",
+            "why": "It contains 168.63.129.16, the platform address Azure keeps for DNS and health probes."
+          },
+          {
+            "letter": "D",
+            "text": "10.20.0.0/24, outside the hub and on-premises",
+            "why": "It overlaps neither the hub nor on-premises, so peering and gateway transit both work."
+          }
+        ],
+        "answers": [
+          "D"
+        ],
+        "why": [
+          "Check every network the VNet will ever talk to: peered VNets, on-premises and partners. Overlap is the one mistake that forces re-addressing."
+        ]
+      }
+    }
+  ]
+}

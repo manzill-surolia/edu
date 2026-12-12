@@ -1,0 +1,779 @@
+{
+ "slug": "task-2-5",
+ "blocks": [
+  {
+   "hash": "6e3b7ee2d35d",
+   "first_line": "# Tool: Glob",
+   "summary": "Glob is the first step of dependency tracing: it lists candidate files by path pattern without reading contents. Exam takeaway: Glob finds files by name, Grep searches inside them.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Step 1: Glob matches file paths by name pattern; **/*.js recurses through every directory, listing files without opening any of them."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Glob answers which files exist, never what is inside them; it cheaply scopes the content search that follows."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Glob returns only matching paths, so even 45+ results cost very few tokens compared with reading those files."
+    }
+   ]
+  },
+  {
+   "hash": "7417d30a5cf1",
+   "first_line": "# Tool: Grep",
+   "summary": "Grep searches file contents for the function name and returns file:line matches, revealing every import style, call and re-export. Exam takeaway: use Grep to find where something is referenced before reading anything.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Step 2: Grep searches file contents for a string or regex; here it finds every textual mention of the function name."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Scoping Grep to the Glob results keeps the search focused; the Grep tool can also filter by glob or file type itself."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Listing the syntactic forms up front ensures every way the function can be referenced is checked, not just direct calls."
+    },
+    {
+     "from": 5,
+     "to": 8,
+     "text": "Imports, CommonJS requires, direct calls and re-exports all contain the literal name, so one content search catches every form."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Grep output is file:line:match, giving exact locations so you can decide which few files deserve a full Read."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "The definition site: the export line tells you where the original implementation lives."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "An ES module import from the billing module marks payment.js as a direct consumer of the function."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "The actual call site shows which arguments are passed, evidence you need before changing the signature."
+    },
+    {
+     "from": 15,
+     "to": 15,
+     "text": "A CommonJS require is a second import style; a name-based search catches it where an import-only pattern would not."
+    },
+    {
+     "from": 16,
+     "to": 16,
+     "text": "A namespace import never names calculateFees on this line, so a narrower import search would miss auth.js entirely."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "The namespace call billing.calculateFees still contains the name, so Grep exposes this hidden dependency in auth.js."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "A re-export means other modules may import the function through helpers.js, which calls for a second-order search."
+    }
+   ]
+  },
+  {
+   "hash": "5be3298ab2e1",
+   "first_line": "# Tool: Grep",
+   "summary": "A refined Grep follows the re-export to find modules that depend on the function indirectly. Exam takeaway: build understanding incrementally with follow-up searches instead of reading everything.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Step 3: Finds importers of the re-exporting helpers file; in the real Grep tool, express OR as one regex using | alternation."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Second-order dependents import the function indirectly through helpers.js; missing them would leave callers broken after a refactor."
+    }
+   ]
+  },
+  {
+   "hash": "3b9d3140730c",
+   "first_line": "# Tool: Read",
+   "summary": "Read is used only on the handful of files Grep proved relevant, to understand signatures and call patterns. Exam takeaway: Grep to locate, then Read selectively for context.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Step 4: Read loads full file contents, so it is reserved for the few files Grep proved relevant."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "The original implementation must be read to understand the current signature and behavior before changing it."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "The primary caller shows how arguments are actually built and passed in production code."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "The namespace-import caller is easy to overlook; reading it confirms how the indirect call behaves."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Reading the re-exporter shows whether it wraps or simply forwards the function, which affects downstream callers."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Read provides context such as call patterns and error handling, which single matched Grep lines cannot show."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Targeted reads after Grep cost a fraction of reading every file, the core efficiency lesson of tool selection."
+    }
+   ]
+  },
+  {
+   "hash": "0f9a6438d772",
+   "first_line": "# Tool: Grep",
+   "summary": "A sharper regex Grep isolates call sites so argument and error-handling patterns can be compared. Exam takeaway: refine Grep patterns to answer specific questions without rereading files.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Matching the name followed by an opening parenthesis finds invocation sites only, excluding import and export lines."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Narrowing to call sites lets you audit how the function is actually used before changing it."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Comparing arguments across call sites reveals whether callers pass different parameter sets a signature change would break."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Conditional logic around calls shows whether the function runs only on certain paths, which affects refactor risk."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Knowing how callers handle errors tells you whether changing thrown exceptions or return values is safe."
+    }
+   ]
+  },
+  {
+   "hash": "5a2f56ce79c8",
+   "first_line": "# Pseudo-code: trying to understand dependencies",
+   "summary": "Anti-pattern: reading every file and searching manually wastes tens of thousands of tokens on irrelevant content. Exam takeaway: never read the whole codebase when Glob and Grep can narrow it first.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Anti-pattern: iterating over every file instead of first narrowing candidates with Glob and Grep."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Reading each file in full spends thousands of tokens per file on content that never mentions the function."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Manual string searching duplicates what Grep does natively, without loading any file content into context."
+    }
+   ]
+  },
+  {
+   "hash": "f9be6200c463",
+   "first_line": "# Step 1: Glob finds relevant files (0 tokens, instant)",
+   "summary": "The efficient sequence is Glob for paths, Grep for matches, Read only the hits, then a refined Grep. Exam takeaway: this ordering cuts token cost by an order of magnitude versus reading everything.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Glob returns matching paths only, a few hundred bytes of output, so it is the cheap first step."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Grep returns only matching lines, pinpointing which files actually reference the function before any file is opened."
+    },
+    {
+     "from": 14,
+     "to": 15,
+     "text": "Read loads full contents for just the files Grep identified, five instead of forty-five."
+    },
+    {
+     "from": 18,
+     "to": 18,
+     "text": "A second, sharper regex finds invocation patterns, so parameter usage is learned without rereading any files."
+    }
+   ]
+  },
+  {
+   "hash": "4226b1e10104",
+   "first_line": "// src/validators.ts",
+   "summary": "Setup for the Edit-uniqueness scenario: a signature that looks duplicated in one file plus a re-export elsewhere. Exam takeaway: Edit needs anchor text that matches exactly once in the target file.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The original validator to deprecate; its signature line is the anchor text the Edit tool will try to match."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "The regex body is incidental; what matters is that this exact definition is the one to annotate."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "A near-identical second export creates the ambiguity; note real TypeScript rejects two implementations of one function in a module."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "The strict variant has a different body, so editing the wrong match would deprecate the wrong function."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "A re-export in another file adds more matches to a name-only search, though Edit only looks inside one file."
+    }
+   ]
+  },
+  {
+   "hash": "2e80c30e0446",
+   "first_line": "// Tool: Edit",
+   "summary": "Edit fails because its old_string anchor is assumed to occur more than once in the file. Exam takeaway: Edit requires a unique exact match (or replace_all), otherwise it refuses.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Step 6: Edit needs old_string to match exactly once; the example assumes this signature is duplicated, so the tool refuses the edit."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "The new text prepends a @deprecated JSDoc tag. That part is fine; the anchor is what has to change before the edit can apply."
+    }
+   ]
+  },
+  {
+   "hash": "873eca06289b",
+   "first_line": "// Tool: Read",
+   "summary": "After Edit refuses, Read the file to see what surrounds each occurrence and find text that only the target has. Exam takeaway: this Read is for choosing a longer anchor, not for rewriting the file.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Claude Code requires a file to have been read before Edit can change it, and the output shows every occurrence in context."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Edit has no line-number parameter, so the target must be picked out by text that appears nowhere else in the file."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Read output carries line numbers, so the lines next to each occurrence can be compared side by side."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "The signature is shared, but the return line under it belongs to the definition only, so the two lines together make a unique anchor."
+    }
+   ]
+  },
+  {
+   "hash": "8b989bd6e7e9",
+   "first_line": "// Tool: Edit",
+   "summary": "The retry: the same Edit with a two-line anchor that only the first definition has. Exam takeaway: when Edit reports a non-unique match, widen old_string with nearby lines; replace_all is only for changing every match.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The same file and the same Edit tool as the failed attempt; only the anchor text changes."
+    },
+    {
+     "from": 3,
+     "to": 5,
+     "text": "Step 7: The anchor now spans the signature and the definition's return line. The test-section copy has a different body, so this text occurs exactly once."
+    },
+    {
+     "from": 6,
+     "to": 10,
+     "text": "The new text must repeat the anchor's lines, because Edit replaces the whole matched text; the JSDoc block goes above them."
+    },
+    {
+     "from": 11,
+     "to": 12,
+     "text": "The two anchor lines come back unchanged, so the function itself is untouched."
+    }
+   ]
+  },
+  {
+   "hash": "d5de547efa07",
+   "first_line": "// Tool: Read, then Write (only when no text around the target occurs once)",
+   "summary": "The fallback, for when no text around the target occurs only once, such as a target whose nearby lines also appear elsewhere. Exam takeaway: Read plus Write always works but resends the whole file, so it comes after a longer anchor, not instead of it.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The same file; the fallback trades one small replacement for a full read and a full rewrite."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Step 8: Only when no unique anchor exists, Read the whole file to see every occurrence and every line that must survive."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Step 9: Write replaces the entire file, so anchor uniqueness no longer matters, but every unchanged line has to be resent."
+    }
+   ]
+  },
+  {
+   "hash": "fceb5b477527",
+   "first_line": "// Tool: Edit (FAILS)",
+   "summary": "Side-by-side contrast: Edit fails on an ambiguous anchor, then succeeds once the anchor includes a nearby line only the target has. Exam takeaway: widen old_string first; Read plus Write is the fallback for when no unique anchor exists.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "BEFORE: an anchor that appears more than once gives Edit no way to know which occurrence to replace."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "This is Edit's uniqueness check; it refuses rather than guessing, protecting you from changing the wrong match."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "AFTER: the fix keeps the Edit tool and lengthens the anchor, instead of switching to a whole-file Write."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "Read comes first; Claude Code also requires an existing file to have been read before Edit or Write may change it."
+    },
+    {
+     "from": 12,
+     "to": 14,
+     "text": "The anchor is the signature plus the return line under it, two lines only the first definition has."
+    },
+    {
+     "from": 15,
+     "to": 19,
+     "text": "The replacement repeats those lines with the JSDoc block above them; Edit swaps exactly the matched text."
+    },
+    {
+     "from": 20,
+     "to": 21,
+     "text": "Only the intended first definition gets the deprecation; the test-section copy never matched the anchor."
+    }
+   ]
+  },
+  {
+   "hash": "425c6ec2a664",
+   "first_line": "# Tool: Glob",
+   "summary": "Glob scopes a refactor to source files with a path pattern rather than an exclude option. Exam takeaway: choose the Glob pattern itself to include only the directories you want.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "src/**/*.ts recursively matches TypeScript files under src only, so test folders outside src are naturally left out."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Glob takes a pattern and optional search path but no exclude list, so scope the pattern itself."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Limiting to source files avoids false positives from test fixtures that legitimately contain environment strings."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "Glob output is just paths, so dozens of matches are cheap input for the following Grep."
+    }
+   ]
+  },
+  {
+   "hash": "2b6399e13bff",
+   "first_line": "# Tool: Grep",
+   "summary": "One Grep with regex alternation finds all hardcoded environment strings, each reported with file and line. Exam takeaway: Grep locates candidates, but matches still need triage before acting on them.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Regex alternation finds any of the three quoted environment names in a single Grep pass instead of three searches."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Grep is restricted to the Glob-selected source files; the tool's glob or type filter can apply this scope directly."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "The goal is locating hardcoded literals that should become shared constants."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Grep returns file, line number and matching text, enough to triage each hit before opening files."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "A descriptive mention rather than logic, a likely false positive to skip after inspection."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "A real conditional on the environment string, exactly the kind of logic that must move to a constant."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Config lookups keyed by environment names are genuine usages; the refactor must keep these keys consistent."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "A log message containing the word; Grep cannot judge intent, so matches are inspected before replacing."
+    }
+   ]
+  },
+  {
+   "hash": "c8a7a790c43a",
+   "first_line": "# Review each Grep result:",
+   "summary": "Triage of Grep hits into keep or skip categories. Exam takeaway: pattern matches are candidates, not conclusions; check context before acting on them.",
+   "notes": []
+  },
+  {
+   "hash": "20cfeddbdf94",
+   "first_line": "// Tool: Read",
+   "summary": "Read only the files whose Grep hits were judged genuine usages. Exam takeaway: selective Read supplies the context needed for a safe replacement.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Only files with genuine usages are read, not every Grep match."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Reading auth.ts shows the full conditional around enforceSSL, needed to replace the literal safely."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "The database config mapping must be understood to see how environment keys select connection URLs."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "The logging file is read to confirm the string is message text rather than control logic."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Read supplies surrounding context that single Grep lines lack, so replacements preserve behavior."
+    }
+   ]
+  },
+  {
+   "hash": "851609a4f1c0",
+   "first_line": "// Tool: Write",
+   "summary": "Write creates a brand-new constants file that centralizes the environment names. Exam takeaway: Write is the natural tool for new files, Edit for targeted changes to existing ones.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Write is the right tool for a brand-new file, since there is no existing anchor text for Edit to match."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Write takes the full file content; for a new file that is simply everything shown below."
+    },
+    {
+     "from": 4,
+     "to": 8,
+     "text": "One object holds the three environment names; 'as const' makes the values read-only literal types."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "A helper hides the comparison against NODE_ENV so callers stop repeating raw string checks."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "The same pattern for staging keeps every environment comparison routed through one shared constant."
+    }
+   ]
+  },
+  {
+   "hash": "f20e5a2f4707",
+   "first_line": "// Tool: Edit (if text is unique)",
+   "summary": "Edit replaces one unique literal in an existing file. Exam takeaway: Edit is cheapest when the anchor occurs exactly once; otherwise widen the anchor or fall back to Read plus Write.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Edit targets one existing file and is the cheapest tool when the anchor text is unique there."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Step 5: old_string must match exactly once; this condition appears once in auth.ts, so the edit applies cleanly."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "new_string swaps the literal for the constant; a separate edit must also add the ENVIRONMENT import."
+    }
+   ]
+  },
+  {
+   "hash": "f3ff74954df1",
+   "first_line": "src/",
+   "summary": "Before and after file trees: scattered environment literals replaced by imports of one constants module. Exam takeaway: Glob, Grep, Read, Write and Edit together drive a codebase-wide refactor.",
+   "notes": [
+    {
+     "from": 1,
+     "to": 1,
+     "text": "BEFORE tree: environment names are scattered as string literals across config, services and middleware."
+    },
+    {
+     "from": 17,
+     "to": 17,
+     "text": "Even log text hardcodes the environment name, one of many scattered literals the Grep pass had to find."
+    },
+    {
+     "from": 19,
+     "to": 19,
+     "text": "AFTER: one constants module becomes the single source of truth for environment names."
+    },
+    {
+     "from": 21,
+     "to": 21,
+     "text": "Same tree after the refactor: each file now imports ENVIRONMENT instead of repeating literals."
+    },
+    {
+     "from": 47,
+     "to": 47,
+     "text": "The middleware imports the shared constant like every other refactored module."
+    },
+    {
+     "from": 48,
+     "to": 48,
+     "text": "A template literal interpolates the constant, so the log message can never drift from the canonical value."
+    }
+   ]
+  },
+  {
+   "hash": "fa402f3bcf50",
+   "first_line": "# Tool: Grep",
+   "summary": "Grep for a function definition locates the entry point of an unfamiliar flow. Exam takeaway: start tracing at the entry point found by Grep, not by browsing files.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Grepping for the definition text locates the entry point without reading any files."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "Starting at the entry point lets you trace the flow outward, the standard way to learn unfamiliar code."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Grep reports each match with its file path and line number."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "The match gives the exact file and line, so the next step can Read just that one file."
+    }
+   ]
+  },
+  {
+   "hash": "8cdbb847ebbc",
+   "first_line": "// Tool: Read",
+   "summary": "Reading the entry point reveals the five delegated calls that make up the refund flow. Exam takeaway: Read the orchestrator once, then use its calls as the next Grep targets.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The entry-point file is read in full because its control flow, not one matched line, needs understanding."
+    },
+    {
+     "from": 4,
+     "to": 4,
+     "text": "Read output exposes the sequence of delegated calls, which become the next Grep targets."
+    },
+    {
+     "from": 5,
+     "to": 5,
+     "text": "The orchestrator function; its body lists every helper involved in processing a refund."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "First delegate: validation runs before anything else, so its rules gate the whole flow."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Invalid requests throw early, an error path a new developer must understand."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Second delegate loads the order asynchronously; where it is defined is not yet known."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Third delegate computes the refund amount from order data, holding the core business logic."
+    },
+    {
+     "from": 12,
+     "to": 12,
+     "text": "Fourth delegate performs the actual payment operation, the riskiest step to understand fully."
+    },
+    {
+     "from": 13,
+     "to": 13,
+     "text": "Fifth delegate emits an event, revealing downstream side effects beyond this function."
+    },
+    {
+     "from": 14,
+     "to": 14,
+     "text": "Returns the execution result to the caller, completing the traced flow."
+    }
+   ]
+  },
+  {
+   "hash": "99fe29cd3da5",
+   "first_line": "# Tool: Grep",
+   "summary": "One targeted Grep per delegated function finds each definition's file and line. Exam takeaway: trace call chains incrementally with Grep instead of reading whole directories.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "Grepping for each delegate's definition finds where it lives without opening unrelated files."
+    },
+    {
+     "from": 3,
+     "to": 3,
+     "text": "validateRefund lives in the validation folder, a separate module to Read next."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "Searching for 'function executeRefund' finds the definition rather than every call site."
+    },
+    {
+     "from": 7,
+     "to": 7,
+     "text": "executeRefund is not exported, a module-private detail visible straight from the Grep line."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "The same targeted search for the event emitter completes the map of delegated functions."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "The result points at the events module, where downstream triggers are defined."
+    }
+   ]
+  },
+  {
+   "hash": "d869cfa5f5a5",
+   "first_line": "// Tool: Read",
+   "summary": "Each delegate's file is read only after Grep located it. Exam takeaway: Read follows Grep, one relevant file at a time.",
+   "notes": [
+    {
+     "from": 2,
+     "to": 2,
+     "text": "The validator file is read only after Grep confirmed where validateRefund is defined."
+    },
+    {
+     "from": 6,
+     "to": 6,
+     "text": "The payment processor is read to understand gateway calls and idempotency, the highest-risk step."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "The emitter is read last to learn what downstream systems react to a completed refund."
+    }
+   ]
+  },
+  {
+   "hash": "1f0ad806d873",
+   "first_line": "├─ validateRefund (validation layer)",
+   "summary": "The resulting call map of the refund flow and what it enables. Exam takeaway: incremental Grep then Read tracing builds understanding without loading the whole codebase.",
+   "notes": [
+    {
+     "from": 7,
+     "to": 7,
+     "text": "Incremental Grep then Read tracing built a complete call map without reading the whole codebase."
+    },
+    {
+     "from": 8,
+     "to": 8,
+     "text": "With each function located, a change can be scoped to one module confidently."
+    },
+    {
+     "from": 9,
+     "to": 9,
+     "text": "Knowing the call order reveals where errors are thrown and how they propagate."
+    },
+    {
+     "from": 10,
+     "to": 10,
+     "text": "Clear boundaries between delegates make each component testable in isolation."
+    },
+    {
+     "from": 11,
+     "to": 11,
+     "text": "Questions become targeted at specific functions instead of vague codebase-wide requests."
+    }
+   ]
+  }
+ ]
+}

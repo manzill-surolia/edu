@@ -1,0 +1,764 @@
+{
+  "serial": "Skill 3.3",
+  "title": "Azure Front Door",
+  "domain": 3,
+  "modules": [
+    "load-balancing-https-traffic-azure"
+  ],
+  "objectives": [
+    "3.3.s1",
+    "3.3.s2",
+    "3.3.s3",
+    "3.3.s4",
+    "3.3.s5",
+    "3.3.s6",
+    "3.3.s7",
+    "3.3.s8",
+    "3.3.s9"
+  ],
+  "intro": "Front Door is Microsoft's global entry point for public web traffic: users connect to the nearest edge location, which accelerates, caches, secures and routes their requests to the best origin anywhere. This page covers when to pick it, Standard versus Premium, the object model (profile, endpoint, route, origin group, origin), how origins are chosen, certificates and end-to-end TLS, caching, the rules engine, and locking origins down with Private Link.",
+  "flow": {
+    "title": "From a global profile to a private origin",
+    "problem": "A web shop runs App Service apps in two European regions. Users abroad see slow pages, failover means editing DNS by hand, old catalogue links return 404, certificates expire unnoticed, and the apps keep public endpoints that anyone can hit directly, bypassing every protection.",
+    "solution": "Build a Premium Front Door profile with both apps as Private Link origins, a custom domain with a managed certificate, a rule set for old URLs and a caching route; then approve the private connections, validate the domain and purge the cache after each release.",
+    "lanes": [
+      {
+        "label": "Build",
+        "steps": [
+          "Create a Premium profile and endpoint",
+          "Add an origin group and its origins"
+        ]
+      },
+      {
+        "label": "Route",
+        "steps": [
+          "Add the domain with a managed cert",
+          "Write a rule set for old URLs",
+          "Add a route with caching on"
+        ]
+      },
+      {
+        "label": "Go live",
+        "steps": [
+          "Approve the Private Link connections",
+          "Add the _dnsauth TXT and the CNAME",
+          "Purge the cache after a release"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "h": "When Front Door is the answer"
+    },
+    {
+      "p": [
+        "Pick Front Door when public HTTP(S) users are spread over the world and the requirement mentions global failover, edge caching, faster dynamic pages, one WAF in front of several regions, or path routing across regions. For one region use Application Gateway; for non-HTTP traffic use Load Balancer or Traffic Manager.",
+        "Front Door (classic) and CDN from Microsoft (classic) can no longer be created; classic Front Door retires on 31 March 2027. New designs use Front Door Standard or Premium.",
+        "Acceleration works even for content that can't be cached. Anycast brings each user to the nearest edge location. Split TCP ends the user's TCP and TLS handshakes there, over a short, fast round trip, and the edge forwards the request to the origin over Microsoft's backbone on connections it keeps warm and reuses."
+      ]
+    },
+    {
+      "h": "Standard or Premium"
+    },
+    {
+      "table": [
+        [
+          "Capability",
+          "Standard",
+          "Premium"
+        ],
+        [
+          "Static and dynamic delivery, caching, compression",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "Custom domains, managed or Key Vault certificates",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "Rules engine, URL redirect and rewrite",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "WAF custom rules (geo-filter, rate limit, IP match)",
+          "Yes",
+          "Yes"
+        ],
+        [
+          "WAF Microsoft-managed rule set (DRS) and bot protection",
+          "No",
+          "Yes"
+        ],
+        [
+          "Private Link to origins",
+          "No",
+          "Yes"
+        ],
+        [
+          "Built-in reports",
+          "Yes",
+          "Yes, plus WAF reports"
+        ]
+      ]
+    },
+    {
+      "p": [
+        "Rule of thumb: Standard for content delivery with light security; Premium the moment the question says managed WAF rules, bot protection or origins that must not be reachable from the internet. You can upgrade Standard to Premium in place; there is no in-place downgrade."
+      ]
+    },
+    {
+      "h": "Profiles, endpoints, routes and origins"
+    },
+    {
+      "p": [
+        "A profile is the top-level resource and carries the tier. An endpoint gives you a generated host name under azurefd.net; custom domains are attached to it.",
+        "A route matches incoming requests by domain, path pattern (such as /images/*) and protocol, then says which origin group serves them, which protocol to use towards the origin, whether to redirect HTTP to HTTPS, whether to cache, and which rule sets apply. The most specific path pattern wins.",
+        "An origin group holds origins plus the health probe and load-balancing settings they share. An origin is one backend: an App Service, storage account, Application Gateway, load balancer IP or any public host name, with its own host header, ports, priority and weight."
+      ]
+    },
+    {
+      "code": [
+        "param apps array // [{ name, host, id, region, priority }]",
+        "",
+        "resource afd 'Microsoft.Cdn/profiles@2024-02-01' = {",
+        "  name: 'afd-shop'",
+        "  location: 'global'",
+        "  sku: { name: 'Premium_AzureFrontDoor' }",
+        "}",
+        "",
+        "resource ep 'Microsoft.Cdn/profiles/afdEndpoints@2024-02-01' = {",
+        "  parent: afd",
+        "  name: 'ep-shop'",
+        "  location: 'global'",
+        "  properties: { enabledState: 'Enabled' }",
+        "}",
+        "",
+        "resource og 'Microsoft.Cdn/profiles/originGroups@2024-02-01' = {",
+        "  parent: afd",
+        "  name: 'og-web'",
+        "  properties: {",
+        "    loadBalancingSettings: {",
+        "      sampleSize: 4",
+        "      successfulSamplesRequired: 3",
+        "      additionalLatencyInMilliseconds: 50",
+        "    }",
+        "    healthProbeSettings: {",
+        "      probePath: '/health'",
+        "      probeRequestType: 'HEAD'",
+        "      probeProtocol: 'Https'",
+        "      probeIntervalInSeconds: 60",
+        "    }",
+        "  }",
+        "}",
+        "",
+        "resource o 'Microsoft.Cdn/profiles/originGroups/origins@2024-02-01' = [",
+        "  for a in apps: {",
+        "    parent: og",
+        "    name: a.name",
+        "    properties: {",
+        "      hostName: a.host",
+        "      originHostHeader: a.host",
+        "      httpsPort: 443",
+        "      priority: a.priority",
+        "      weight: 1000",
+        "      enforceCertificateNameCheck: true",
+        "      sharedPrivateLinkResource: {",
+        "        privateLink: { id: a.id }",
+        "        groupId: 'sites'",
+        "        privateLinkLocation: a.region",
+        "        requestMessage: 'Front Door origin ${a.name}'",
+        "      }",
+        "    }",
+        "  }",
+        "]"
+      ],
+      "lang": "bicep",
+      "file": "afd-origins.bicep",
+      "summary": "Creates a Premium Front Door profile and endpoint, an origin group with probes and latency settings, and App Service origins reached over Private Link.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "One entry per App Service: its name, default host name, resource ID, region and priority."
+        },
+        {
+          "from": 3,
+          "to": 7,
+          "text": "Step 1: the profile is global and the SKU sets the tier. Premium_AzureFrontDoor is required for Private Link origins."
+        },
+        {
+          "from": 9,
+          "to": 14,
+          "text": "The endpoint gets a generated azurefd.net host name; custom domains and routes hang off it."
+        },
+        {
+          "from": 16,
+          "to": 19,
+          "text": "Step 2: the origin group holds the settings that every origin in it shares."
+        },
+        {
+          "from": 20,
+          "to": 24,
+          "text": "Healthy means 3 of the last 4 probes succeeded. Origins within 50 ms of the fastest one share traffic by weight."
+        },
+        {
+          "from": 25,
+          "to": 30,
+          "text": "HEAD requests to /health over HTTPS every 60 seconds from each edge location. Only a 200 counts as healthy."
+        },
+        {
+          "from": 34,
+          "to": 37,
+          "text": "A loop creates one origin per app in the og-web group."
+        },
+        {
+          "from": 38,
+          "to": 41,
+          "text": "Front Door sends the app's own host name as Host header, which App Service needs to find the app."
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "text": "Priority 1 apps take all traffic while healthy; priority 2 is a standby. Equal weights split traffic among the same priority."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "End-to-end TLS: the origin's certificate name must match its host name, or Front Door refuses the connection."
+        },
+        {
+          "from": 46,
+          "to": 50,
+          "text": "Private Link: Front Door asks for a private endpoint to the app's sites sub-resource in that region. The app owner must approve it."
+        }
+      ]
+    },
+    {
+      "h": "How Front Door picks an origin"
+    },
+    {
+      "p": [
+        "Each edge location probes every origin with HEAD or GET over HTTP or HTTPS; only a 200 response is healthy. Sample size and successful samples required set how many recent probes are judged, for example 3 of the last 4.",
+        "Selection runs in order: drop disabled and unhealthy origins, keep those with the lowest priority value, keep those whose latency is within the latency sensitivity (additional latency) of the fastest, then spread traffic among them by weight.",
+        "If every origin fails its probes, Front Door sends traffic to all of them in turn rather than to none. With a single origin you can switch probes off to save load."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Setting",
+          "Range",
+          "Effect"
+        ],
+        [
+          "Priority",
+          "1–5 (lower wins)",
+          "Active/standby: higher values get traffic only when all lower ones are unhealthy"
+        ],
+        [
+          "Weight",
+          "1–1,000",
+          "Share of traffic among origins with the same priority and similar latency"
+        ],
+        [
+          "Latency sensitivity",
+          "Milliseconds (0 = fastest only)",
+          "How much slower than the fastest origin an origin may be and still receive traffic"
+        ],
+        [
+          "Session affinity",
+          "On or off per origin group",
+          "Cookie that keeps a user on the same origin"
+        ]
+      ]
+    },
+    {
+      "h": "Domains, certificates and end-to-end TLS"
+    },
+    {
+      "p": [
+        "A custom domain is validated with a TXT record named _dnsauth.<subdomain>, then pointed at the endpoint with a CNAME (or an alias record for an apex domain in Azure DNS).",
+        "Front Door-managed certificates are issued and renewed for you and suit most subdomains and apex domains. Bring your own certificate from Key Vault when policy demands a specific CA, an extended validation certificate or pinning. The vault must be in the same subscription, the certificate is a PFX certificate object, and Front Door reads it with a managed identity; select the Latest version so renewals roll out automatically.",
+        "TLS between client and Front Door needs TLS 1.2 or later. The route's HTTPS redirect setting sends HTTP users to HTTPS with no rule. For end-to-end TLS set the forwarding protocol to HTTPS only (or match request); the origin then needs a certificate from a publicly trusted CA whose name matches the origin host header. Self-signed origin certificates are not accepted."
+      ]
+    },
+    {
+      "h": "Caching, compression and purge"
+    },
+    {
+      "p": [
+        "Caching is switched on per route. Only GET responses are cached. Front Door follows the origin's Cache-Control (s-maxage, then max-age) or Expires header, never caches private, no-cache or no-store responses, and keeps a response for a random 1 to 3 days when the origin sends no caching header.",
+        "Compression (gzip or Brotli) is set on the route for the MIME types you list and needs caching turned on. Purge removes cached copies by path, such as /images/* or /*, for one or more domains, so a release shows up at once; versioned file names avoid purges altogether.",
+        "Keep personal or authenticated responses on a route with caching off, so one user's page is never served to another."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Query string behaviour",
+          "Cache key",
+          "Use when"
+        ],
+        [
+          "Ignore query string",
+          "Path only",
+          "The query string never changes the content"
+        ],
+        [
+          "Use query string",
+          "Path plus the whole query string",
+          "Every parameter changes the content"
+        ],
+        [
+          "Ignore specified query strings",
+          "Path plus all parameters except the listed ones",
+          "Tracking parameters (utm_*) would otherwise split the cache"
+        ],
+        [
+          "Include specified query strings",
+          "Path plus only the listed parameters",
+          "Only a few parameters (size, language) change the content"
+        ]
+      ]
+    },
+    {
+      "h": "Rules engine: redirect and rewrite"
+    },
+    {
+      "p": [
+        "A rule set is a list of ordered rules attached to one or more routes. Each rule has match conditions (request scheme, host name, URL path, file extension, query string, header, cookie, client country, device type and more) and actions. Stop evaluating remaining rules ends processing after a match.",
+        "Actions include URL redirect, URL rewrite, modify request header, modify response header, and route configuration override (switch origin group or caching settings for matching requests).",
+        "URL redirect answers the browser with 301 Moved, 302 Found, 307 Temporary redirect or 308 Permanent redirect and a new protocol, host, path, query or fragment; the browser makes a new request. URL rewrite changes the path sent to the origin (source pattern, destination, preserve unmatched path) and the browser never knows."
+      ]
+    },
+    {
+      "code": [
+        "resource afd 'Microsoft.Cdn/profiles@2024-02-01' existing = {",
+        "  name: 'afd-shop'",
+        "  resource ep 'afdEndpoints' existing = { name: 'ep-shop' }",
+        "  resource og 'originGroups' existing = { name: 'og-web' }",
+        "}",
+        "",
+        "resource www 'Microsoft.Cdn/profiles/customDomains@2024-02-01' = {",
+        "  parent: afd",
+        "  name: 'www-contoso-com'",
+        "  properties: {",
+        "    hostName: 'www.contoso.com'",
+        "    tlsSettings: {",
+        "      certificateType: 'ManagedCertificate'",
+        "      minimumTlsVersion: 'TLS12'",
+        "    }",
+        "  }",
+        "}",
+        "",
+        "resource rs 'Microsoft.Cdn/profiles/ruleSets@2024-02-01' = {",
+        "  parent: afd",
+        "  name: 'rsShop'",
+        "}",
+        "",
+        "resource moved 'Microsoft.Cdn/profiles/ruleSets/rules@2024-02-01' = {",
+        "  parent: rs",
+        "  name: 'oldCatalog'",
+        "  properties: {",
+        "    order: 1",
+        "    conditions: [",
+        "      {",
+        "        name: 'UrlPath'",
+        "        parameters: {",
+        "          typeName: 'DeliveryRuleUrlPathMatchConditionParameters'",
+        "          operator: 'BeginsWith'",
+        "          matchValues: [ 'catalog/' ]",
+        "          transforms: [ 'Lowercase' ]",
+        "        }",
+        "      }",
+        "    ]",
+        "    actions: [",
+        "      {",
+        "        name: 'UrlRedirect'",
+        "        parameters: {",
+        "          typeName: 'DeliveryRuleUrlRedirectActionParameters'",
+        "          redirectType: 'Moved'",
+        "          destinationProtocol: 'Https'",
+        "          customPath: '/products/'",
+        "        }",
+        "      }",
+        "    ]",
+        "    matchProcessingBehavior: 'Stop'",
+        "  }",
+        "}",
+        "",
+        "resource rt 'Microsoft.Cdn/profiles/afdEndpoints/routes@2024-02-01' = {",
+        "  parent: afd::ep",
+        "  name: 'rt-shop'",
+        "  dependsOn: [ moved ]",
+        "  properties: {",
+        "    originGroup: { id: afd::og.id }",
+        "    customDomains: [ { id: www.id } ]",
+        "    ruleSets: [ { id: rs.id } ]",
+        "    supportedProtocols: [ 'Http', 'Https' ]",
+        "    patternsToMatch: [ '/*' ]",
+        "    httpsRedirect: 'Enabled'",
+        "    forwardingProtocol: 'HttpsOnly'",
+        "    linkToDefaultDomain: 'Enabled'",
+        "    cacheConfiguration: {",
+        "      queryStringCachingBehavior: 'IgnoreSpecifiedQueryStrings'",
+        "      queryParameters: 'utm_source,utm_campaign'",
+        "      compressionSettings: {",
+        "        isCompressionEnabled: true",
+        "        contentTypesToCompress: [",
+        "          'text/html'",
+        "          'text/css'",
+        "          'application/javascript'",
+        "        ]",
+        "      }",
+        "    }",
+        "  }",
+        "}"
+      ],
+      "lang": "bicep",
+      "file": "afd-route.bicep",
+      "summary": "Adds a custom domain with a managed certificate, a rule set that redirects old catalogue links, and a route that forces HTTPS, caches and compresses.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 4,
+          "text": "Reference the profile, endpoint and origin group from the first file instead of redeploying them."
+        },
+        {
+          "from": 7,
+          "to": 11,
+          "text": "Step 3: www.contoso.com becomes a domain of the profile. It stays Pending until the TXT record proves ownership."
+        },
+        {
+          "from": 12,
+          "to": 14,
+          "text": "Front Door issues and renews the certificate itself. Clients must use TLS 1.2 or later."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "Step 4: a rule set; its name may contain only letters and numbers."
+        },
+        {
+          "from": 24,
+          "to": 28,
+          "text": "The first rule in the set. Order decides which rule runs first when several match."
+        },
+        {
+          "from": 29,
+          "to": 39,
+          "text": "Condition: the path (Front Door compares it without the leading slash) starts with catalog/, after converting to lower case."
+        },
+        {
+          "from": 40,
+          "to": 50,
+          "text": "Action: a 301 Moved redirect to https and /products/, so browsers and search engines update their links."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Stop: once this rule matches, later rules in the set are skipped."
+        },
+        {
+          "from": 55,
+          "to": 58,
+          "text": "Step 5: a route on the endpoint, created after the rule so the rule set is complete."
+        },
+        {
+          "from": 59,
+          "to": 64,
+          "text": "Requests for www.contoso.com on any path go to og-web, with the rule set applied first."
+        },
+        {
+          "from": 65,
+          "to": 67,
+          "text": "HTTP is redirected to HTTPS, Front Door talks HTTPS to the origins (end-to-end TLS), and the azurefd.net name keeps working."
+        },
+        {
+          "from": 68,
+          "to": 70,
+          "text": "Caching is on. The two tracking parameters are dropped from the cache key, so they don't create duplicate copies."
+        },
+        {
+          "from": 71,
+          "to": 77,
+          "text": "Compress HTML, CSS and JavaScript at the edge for clients that accept gzip or Brotli."
+        }
+      ]
+    },
+    {
+      "h": "Private Link origins and WAF"
+    },
+    {
+      "p": [
+        "With Premium, an origin can be reached over Private Link. Front Door creates a managed private endpoint in the origin's region, the origin owner approves the connection, and the origin can then turn off public network access. Supported origins include App Service and Functions, Storage, API Management, Container Apps, Application Gateway, and internal load balancers through a Private Link service.",
+        "Without Private Link (Standard, or origins that don't support it), lock the origin down by allowing only the AzureFrontDoor.Backend service tag and checking that the X-Azure-FDID header carries your profile's ID. The service tag alone isn't enough, because every Front Door profile shares it.",
+        "A security policy links a WAF policy to one or more domains of the profile. Standard supports custom rules; Premium adds the managed Default Rule Set and bot protection (Skill 5.3)."
+      ]
+    },
+    {
+      "code": [
+        "# Approve the private endpoint Front Door requested on the app",
+        "APP_ID=$(az webapp show -g rg-shop -n app-shop-weu --query id -o tsv)",
+        "Q=\"[?properties.privateLinkServiceConnectionState.status=='Pending'].id\"",
+        "CONN=$(az network private-endpoint-connection list --id \"$APP_ID\" \\",
+        "  --query \"$Q\" -o tsv)",
+        "az network private-endpoint-connection approve --id \"$CONN\" \\",
+        "  --description \"Front Door Premium origin\"",
+        "# Prove domain ownership, then send www to the endpoint",
+        "TOKEN=$(az afd custom-domain show -g rg-edge \\",
+        "  --profile-name afd-shop -n www-contoso-com \\",
+        "  --query validationProperties.validationToken -o tsv)",
+        "az network dns record-set txt add-record -g rg-dns -z contoso.com \\",
+        "  -n _dnsauth.www -v \"$TOKEN\"",
+        "HOST=$(az afd endpoint show -g rg-edge --profile-name afd-shop \\",
+        "  -n ep-shop --query hostName -o tsv)",
+        "az network dns record-set cname set-record -g rg-dns -z contoso.com \\",
+        "  -n www -c \"$HOST\"",
+        "# After a release: drop cached images everywhere",
+        "az afd endpoint purge -g rg-edge --profile-name afd-shop \\",
+        "  --endpoint-name ep-shop --content-paths \"/images/*\""
+      ],
+      "lang": "bash",
+      "file": "afd-golive.sh",
+      "summary": "Approves the Private Link connection on the App Service, validates and points the custom domain, and purges cached images after a release.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 5,
+          "text": "Find the app's resource ID, then the private endpoint connection Front Door created on it that is still waiting for approval."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Step 6: approve it. Until then the origin is unreachable; after it, the app can turn off public network access."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "Read the validation token Front Door generated for www.contoso.com."
+        },
+        {
+          "from": 12,
+          "to": 17,
+          "text": "Step 7: the _dnsauth.www TXT record proves ownership and the managed certificate is issued; the CNAME then sends www traffic to the endpoint's host name."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "Step 8: purge every cached file under /images/ on all edge locations, so the next request fetches the new version from the origin."
+        }
+      ]
+    },
+    {
+      "h": "Exam traps"
+    },
+    {
+      "p": [
+        "Private Link to the origin, managed WAF rules or bot protection means Premium; Standard can't do any of the three.",
+        "Front Door is global and HTTP(S)-only; regional HTTP is Application Gateway, and non-HTTP global traffic is Traffic Manager or the global tier load balancer.",
+        "Redirect is visible to the browser (301/302/307/308); rewrite changes only what the origin receives.",
+        "Latency sensitivity of 0 sends everything to the single fastest origin, however the weights are set.",
+        "The AzureFrontDoor.Backend service tag is shared by all customers; pair it with an X-Azure-FDID header check, or use Private Link on Premium."
+      ]
+    },
+    {
+      "mcq": {
+        "title": "Origins that must stay off the internet",
+        "setup": [
+          "A shop's App Service apps in two regions must have public network access turned off. Users worldwide must still reach the site through one global entry point with WAF custom rules."
+        ],
+        "stem": "What should you deploy in front of the apps?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Front Door Standard with WAF custom rules on the custom domain",
+            "why": "Standard reaches origins only over their public endpoints, which must stay closed here."
+          },
+          {
+            "letter": "B",
+            "text": "Front Door (classic) with a backend pool for each of the regions",
+            "why": "Classic profiles can no longer be created and never supported Private Link origins."
+          },
+          {
+            "letter": "C",
+            "text": "Front Door Standard with apps limited to the AzureFrontDoor.Backend tag",
+            "why": "Access restrictions still need the apps' public endpoints, which the requirement says must be off."
+          },
+          {
+            "letter": "D",
+            "text": "Front Door Premium with each app added as a Private Link origin",
+            "why": "Premium reaches the apps through approved private endpoints, so their public access can be turned off."
+          }
+        ],
+        "answers": [
+          "D"
+        ],
+        "why": [
+          "Origin must not be public + Front Door = Premium tier with Private Link origins."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Image cache split by tracking links",
+        "setup": [
+          "A Front Door route caches product images such as /img/item.jpg?w=300&utm_campaign=spring.",
+          "The w parameter picks the image size. Marketing adds a different utm_campaign value to every email, and the cache hit ratio has collapsed."
+        ],
+        "stem": "How should the route's query string caching be set?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Drop utm_campaign from the cache key and keep the other parameters",
+            "why": "This is the Ignore specified query strings behaviour: w stays in the key, so each size is cached once whatever the campaign."
+          },
+          {
+            "letter": "B",
+            "text": "Build the cache key from the path alone, with no query parameters",
+            "why": "That is Ignore query string: every size would share one entry, so users get whichever width was cached first."
+          },
+          {
+            "letter": "C",
+            "text": "Build the cache key from the full URL, with every query parameter",
+            "why": "That is Use query string, the current behaviour: each campaign value creates another copy of the same image."
+          },
+          {
+            "letter": "D",
+            "text": "Turn caching off on the route and compress the images instead",
+            "why": "Compression needs caching on, and sending every image request to the origin defeats the purpose."
+          }
+        ],
+        "answers": [
+          "A"
+        ],
+        "why": [
+          "Drop parameters that don't change content (Ignore specified) or keep only those that do (Include specified)."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "One origin gets all the traffic",
+        "setup": [
+          "An origin group holds two origins, West Europe and North Europe, both priority 1 and weight 50. Latency sensitivity is 0 ms.",
+          "Most users are in the Netherlands, where the edge measures about 8 ms to West Europe and 22 ms to North Europe. The team wants traffic split roughly evenly."
+        ],
+        "stem": "What should you change?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Set North Europe to priority 1 and change West Europe to priority 2",
+            "why": "That moves all traffic to North Europe instead of sharing it."
+          },
+          {
+            "letter": "B",
+            "text": "Raise the origin group's latency sensitivity to about 30 milliseconds",
+            "why": "Both origins then fall within the allowed latency band, so their equal weights split the traffic."
+          },
+          {
+            "letter": "C",
+            "text": "Turn on session affinity so returning users stay on their origin",
+            "why": "Affinity keeps users where they landed; it doesn't change where new users go."
+          },
+          {
+            "letter": "D",
+            "text": "Change the weights to 30 for West Europe and 70 for North Europe",
+            "why": "With 0 ms sensitivity only the fastest origin is eligible, so weights are never applied."
+          }
+        ],
+        "answers": [
+          "B"
+        ],
+        "why": [
+          "Front Door order: healthy → lowest priority value → within latency sensitivity of the fastest → weight."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Retiring old catalogue URLs",
+        "setup": [
+          "A site behind Front Door moved its catalogue from /catalog/ to /products/. Old links in search results and bookmarks must keep working, and search engines should index the new address."
+        ],
+        "stem": "What should you configure?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A rule with a URL rewrite from /catalog/ to /products/ at the origin",
+            "why": "A rewrite is invisible to the browser, so search engines keep indexing the old address."
+          },
+          {
+            "letter": "B",
+            "text": "A second route for /catalog/* pointing at a new origin group",
+            "why": "It still serves the old address and needs a second copy of the content."
+          },
+          {
+            "letter": "C",
+            "text": "A rule matching paths that begin with catalog/ with a 301 URL redirect",
+            "why": "A permanent redirect tells browsers and search engines to use /products/ from now on."
+          },
+          {
+            "letter": "D",
+            "text": "An origin path of /products on the route that serves the catalogue",
+            "why": "The origin path prefixes every request on the route, which breaks all other pages, and the browser still sees /catalog/."
+          }
+        ],
+        "answers": [
+          "C"
+        ],
+        "why": [
+          "The browser must see the change: redirect (301/308 permanent). Only the origin should see it: rewrite."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Speeding up uncached API calls",
+        "setup": [
+          "A checkout API behind Front Door returns personalised responses with Cache-Control: private. Users in Asia call it from far away and see slow responses, yet it still gets faster through Front Door."
+        ],
+        "stem": "Which two Front Door behaviours explain the gain? (Select 2.)",
+        "select": 2,
+        "options": [
+          {
+            "letter": "A",
+            "text": "Responses are kept at the edge for one to three days",
+            "why": "Front Door never caches responses marked private, and this route's responses are personalised."
+          },
+          {
+            "letter": "B",
+            "text": "The TCP and TLS handshakes end at the nearest edge",
+            "why": "Split TCP: the slow round trips happen over the short hop to a nearby edge, not all the way to the origin."
+          },
+          {
+            "letter": "C",
+            "text": "DNS sends each user straight to the nearest origin",
+            "why": "That describes Traffic Manager; Front Door proxies the traffic through its edge."
+          },
+          {
+            "letter": "D",
+            "text": "Request bodies are compressed before leaving the edge",
+            "why": "Compression applies to responses of listed MIME types, not to what clients upload."
+          },
+          {
+            "letter": "E",
+            "text": "The edge reuses warm connections to the origin",
+            "why": "Long-lived connections over Microsoft's backbone skip new handshakes and congested internet paths."
+          }
+        ],
+        "answers": [
+          "B",
+          "E"
+        ],
+        "why": [
+          "Dynamic acceleration = anycast to the nearest edge + split TCP + warm, reused connections over the Microsoft network."
+        ]
+      }
+    }
+  ]
+}

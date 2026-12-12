@@ -1,0 +1,890 @@
+{
+  "slug": "task-1-6",
+  "blocks": [
+    {
+      "hash": "9b9dadabddbe",
+      "first_line": "run integration analysis",
+      "summary": "The tail of a five-step plan for decomposing a large PR review into two chained phases. The takeaway: separate per-file passes from a cross-file pass, label outputs by phase, and measure consistency before trusting the design.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Continuation of step 3: Phase 2 runs a dedicated integration pass over the per-file export lists plus the call graph, never the raw files or the local findings."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Labelling findings local_issue versus cross_module_issue keeps each phase's output distinct, so merging and reporting stay unambiguous."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Validates the decomposition empirically on sample PRs, using run-to-run consistency as the success metric instead of assuming the design works."
+        }
+      ]
+    },
+    {
+      "hash": "8acf2c132b95",
+      "first_line": "# reviews/code_review.py (BROKEN - attention dilution)",
+      "summary": "Anti-pattern: one prompt reviews all 18 files at once. Attention dilution produces uneven depth, missed cross-file issues and contradictory guidance; the exam answer is to split the work into focused per-file and cross-file passes.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "One function and one model call for the whole PR; nothing separates file-local reasoning from cross-file reasoning."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Names the anti-pattern: loading all 18 files into one prompt spreads the model's attention thinly across everything."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Typical symptoms of attention dilution: inconsistent depth per file, missed cross-file bugs, and different advice for the same pattern."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Step 1: Concatenates every file into one string; this single huge context is the root cause of the dilution."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Starts a single prompt that will carry all files plus one generic instruction."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Broad, unstructured instruction: no per-file focus, no output schema, and no split between local and integration concerns."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Interpolates all files at once, creating a very long prompt where material in the middle receives less attention."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Asks for all issues in free text, so results cannot be compared across files or runs."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Step 2: A single Messages API call is expected to cover every file and every kind of issue."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Model choice does not fix the problem; even the strongest model dilutes attention across too much mixed context."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "max_tokens=4000 must hold findings for 18 files, so output is likely truncated or shallow."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "One user message holding the entire PR, with no system prompt or structure to guide focus."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Reads only the first content block's text, leaving parse_findings to guess the structure of free-form output."
+        }
+      ]
+    },
+    {
+      "hash": "3bd909637cb1",
+      "first_line": "# reviews/code_review_decomposed.py (FIXED - prompt chaining)",
+      "summary": "Fixed version using prompt chaining: Phase 1 makes one focused call per file for local issues, Phase 2 makes one call over each file's export list plus a code-built call graph (never the local findings) for cross-file issues. Each call has a narrow job, which restores consistency and catches integration bugs.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Same signature as the broken version; decomposition is an internal change, so callers are unaffected."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Prompt chaining: a fixed sequence of focused calls where each step's output becomes the next step's input."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Phase 1 restricts each call to one file and local issues, giving every file full, equal attention."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Phase 2 runs once, dedicated to integration concerns that no single-file pass can see."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Claimed outcome; the exact figure is illustrative, but the mechanism is less attention dilution per call."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Accumulator for per-file results: their export lists become Phase 2's input, and their findings are kept for the final merge."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Step 3: One iteration per file: each file gets its own independent API call, the core of the per-file pass."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Loads only the current file, so the prompt stays small and focused."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Phase 1 prompt template, built fresh for each file."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Scopes the task to a single file's local quality issues."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "The same explicit checklist for every file is what makes depth and criteria consistent across files and across runs."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Explicit negative instruction stops Phase 1 from speculating about cross-file issues it has no context for."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Labels the content with its path so every finding can be attributed to the right file."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Injects the file content inside code fences, keeping data visibly separate from instructions."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Requests JSON output so the findings can be parsed for the merge and the export list handed to Phase 2 programmatically."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Echoes the file path into the output, so each result is self-identifying when aggregated."
+        },
+        {
+          "from": 36,
+          "to": 37,
+          "text": "local_issues array with line, issue and severity; the doubled braces are f-string escapes that produce literal JSON braces."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "exported_functions is the handoff to Phase 2; the // remark is sent to the model as literal prompt text."
+        },
+        {
+          "from": 43,
+          "to": 46,
+          "text": "Separate API call per file with a smaller max_tokens, since each response covers only one file."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Parses the reply as JSON, which breaks if the model adds prose or fences; structured outputs or strict tool use guarantee schema-valid JSON."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Stores this file's result for the final merge; only its export list goes on to Phase 2."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Step 4: Builds the call graph in code; exact structural facts computed deterministically beat asking the model to infer them."
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "text": "Compresses Phase 1 output to one line per file listing exports, instead of forwarding raw file contents."
+        },
+        {
+          "from": 63,
+          "to": 63,
+          "text": "Phase 2 deliberately never sees the local findings, so it isn't anchored to issues already reported; the two sets are merged after both passes."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Phase 2 prompt: a single call that sees module structure, not raw code."
+        },
+        {
+          "from": 66,
+          "to": 66,
+          "text": "Step 5: Scopes Phase 2 strictly to cross-file issues, working only from the module structure and call graph, so it neither repeats nor is anchored by Phase 1 findings."
+        },
+        {
+          "from": 68,
+          "to": 69,
+          "text": "Module structure section injects the per-file export summary produced by Phase 1."
+        },
+        {
+          "from": 71,
+          "to": 72,
+          "text": "Injects the code-built call graph, the key input for reasoning about interactions between files."
+        },
+        {
+          "from": 74,
+          "to": 74,
+          "text": "Checklist header introducing the integration-specific concerns Phase 2 must examine."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "Data flow: checks that values passed between modules have the shape and meaning the receiver expects."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Dependency cycles are only visible when looking across files, never within a single file."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Interface contracts: callers' arguments must match signatures defined in other files."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "Error propagation: exceptions raised in one module must be handled by callers in other modules."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Requests JSON again so cross-file findings can be merged programmatically."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "cross_module_issues array; the key mirrors the local versus cross-module labelling in the plan."
+        },
+        {
+          "from": 84,
+          "to": 87,
+          "text": "Each issue names both source and target file plus severity, so integration bugs point at both sides of the boundary."
+        },
+        {
+          "from": 93,
+          "to": 96,
+          "text": "Single Phase 2 call; its input is the per-file export lists plus the call graph, so it fits comfortably in context."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "Parses Phase 2 JSON, with the same fragility as Phase 1 unless structured outputs are used."
+        },
+        {
+          "from": 103,
+          "to": 103,
+          "text": "Merges both phases into one result while keeping the two categories separate."
+        },
+        {
+          "from": 104,
+          "to": 104,
+          "text": "Per-file results are kept as-is, each already tagged with its file."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Cross-file issues are listed separately so reviewers see integration problems at a glance."
+        },
+        {
+          "from": 106,
+          "to": 106,
+          "text": "Counts every local issue across the files plus the cross-file issues."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "A hard-coded True proves nothing; consistency must be measured across repeated runs, not asserted."
+        },
+        {
+          "from": 110,
+          "to": 110,
+          "text": "Returns the merged findings; note it is a plain dict despite the ReviewFindings annotation."
+        }
+      ]
+    },
+    {
+      "hash": "e5f5c40021d8",
+      "first_line": "# Code Review Configuration",
+      "summary": "CLAUDE.md records the two-phase review strategy and its rationale as project memory, so every session and teammate applies the same decomposition. Documenting why, not just what, keeps the convention from being dropped.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Stating the strategy in CLAUDE.md makes the two-phase decomposition the default for every review session."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Phase 1 rule: exactly one file per pass, never a batch of files."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Limits Phase 1 to file-local concerns such as variables, error handling and performance."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Structured per-file output makes the handoff to Phase 2 machine-readable."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "The why: one file per pass removes attention dilution and gives every file equal depth."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Phase 2 gets each file's export list plus the call graph, never the raw files or the local findings."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Phase 2 focuses only on concerns that span modules."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Phase 2 produces its own category of cross-module issues."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Rationale: a dedicated pass gives integration patterns undivided attention."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Motivates the rule with the observed failure modes of single-pass review on large PRs."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Inconsistency: the same pattern is flagged in one file and ignored in another."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Cross-module issues are mostly missed when integration is not a separate focus."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Contradictory guidance on identical patterns is a classic symptom of attention spread over too much context."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Reported result of decomposing; figures are illustrative, but recording the evidence helps the team keep the convention."
+        }
+      ]
+    },
+    {
+      "hash": "1657e889bd0a",
+      "first_line": "Output: \"module_deps.json\" - which modules import which",
+      "summary": "Plan for adaptive decomposition of an open-ended task (testing a legacy codebase): discover structure first, score modules, then synthesize a plan and execute it until a measurable target is met. Later phases depend on what earlier phases discovered.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Phase 0 output: the dependency graph is saved to a file so later phases reuse it instead of rediscovering it."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Phase 1 is scoped to testability only, building on what Phase 0 discovered."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Concrete testability signals: cycles, external calls and mocking difficulty make a module costly to test."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A numeric score per module turns later prioritization into a calculation rather than a guess."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Phase 2 adds a second, independent signal: how often each module changes."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Churn comes from git history over a fixed window, a cheap and deterministic proxy for risk."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Churn is bucketed per module and saved as its own artifact for the synthesis step."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Phase 3 builds the plan from the earlier discoveries; the plan cannot be written before them."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Combining both signals ranks frequently changed, easily testable modules first for the best return."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "The ordered plan file is the contract that drives the generation phase."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Phase 4 executes the plan in priority order rather than in arbitrary file order."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Explicit stopping criterion: reaching the coverage target ends the work, so effort tracks results."
+        }
+      ]
+    },
+    {
+      "hash": "df9c5b93aefe",
+      "first_line": "# testing/adaptive_test_planner.py",
+      "summary": "Discovery orchestrator for adaptive decomposition: map dependencies, score testability, measure churn, then combine them into a tiered plan computed from what was found.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Entry point for adaptive decomposition: the plan is computed from discovered structure, not fixed upfront."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Adaptive means the scope is unknown, so early phases discover facts that shape later phases."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Docstring example of the intended output; the actual return value below uses phases and skip_modules keys instead."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "High-priority modules carry a score and a reason, which makes the plan explainable and reviewable."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Medium tier elided; tiers let work stop early once enough coverage is gained."
+        },
+        {
+          "from": 14,
+          "to": 15,
+          "text": "Skipped modules are recorded with a reason, so leaving code untested is a visible decision, not an omission."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Progress log marking Phase 0; visible phase boundaries make multi-step pipelines easier to debug."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Step 6: Builds the import dependency graph first; every later phase iterates over its modules."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Phase 1 begins: score each discovered module's testability."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Accumulator mapping each module name to its score and issues."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Iterates over the modules found in Phase 0, so the work list is data-driven, not hard-coded."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Resolves the module's file path for static analysis."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Detects import cycles involving this module, a major obstacle to isolated unit tests."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Heavy penalty for cycles, because circular dependencies make modules hard to isolate and mock."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Counts external API calls, each of which needs a mock in tests."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Smaller penalty when more than five external calls make mocking expensive."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Step 7: Score starts at 100 minus penalties: a transparent, rule-based heuristic that is easy to audit."
+        },
+        {
+          "from": 41,
+          "to": 43,
+          "text": "Stores the score clamped at zero plus an issues list used to explain the decision later."
+        },
+        {
+          "from": 45,
+          "to": 46,
+          "text": "Records the detected cycle as a human-readable reason for a low score."
+        },
+        {
+          "from": 47,
+          "to": 48,
+          "text": "Records heavy external API usage as another human-readable testability issue."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Phase 2 begins: measure how often each module has changed."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "Accumulator for each module's normalized churn score."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Second pass over the discovered modules, this time for churn."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Same path lookup as Phase 1; the result could be cached between phases."
+        },
+        {
+          "from": 55,
+          "to": 57,
+          "text": "Step 8: git log restricted to the module path counts only commits that touched this module."
+        },
+        {
+          "from": 59,
+          "to": 59,
+          "text": "Number of module-touching commits in the last year."
+        },
+        {
+          "from": 61,
+          "to": 61,
+          "text": "Stores the raw commit count; scores are normalized once every module has been counted."
+        },
+        {
+          "from": 63,
+          "to": 64,
+          "text": "Scores churn 0-100 against the busiest module, so a high-churn module can reach the 80+ priority band; an empty history gives 0."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Phase 3 begins: combine the discoveries into a plan."
+        },
+        {
+          "from": 68,
+          "to": 68,
+          "text": "Accumulator for each module's combined priority record."
+        },
+        {
+          "from": 69,
+          "to": 69,
+          "text": "Iterates the same modules again, now merging both signals."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Pulls the Phase 1 testability score for this module."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Pulls the Phase 2 churn score for this module."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "Step 9: Multiplicative priority means both signals must be high; untestable or rarely changed modules sink."
+        },
+        {
+          "from": 77,
+          "to": 81,
+          "text": "Keeps the inputs and issues next to the priority so the plan is auditable."
+        },
+        {
+          "from": 85,
+          "to": 88,
+          "text": "Sorts modules by priority, highest first, so test generation starts where it pays off most."
+        },
+        {
+          "from": 92,
+          "to": 92,
+          "text": "High tier: priority of 80 or more; the comprehension keeps only module names, which are strings."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Medium tier: priority from 40 up to 80."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Low tier: priority from 10 up to 40."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Skip list: very low priority, or testability under 20 even when churn is high."
+        },
+        {
+          "from": 97,
+          "to": 97,
+          "text": "Assembles the plan as ordered phases for the generator in the next block."
+        },
+        {
+          "from": 98,
+          "to": 98,
+          "text": "A list of phases gives the generator natural stopping points between tiers."
+        },
+        {
+          "from": 100,
+          "to": 100,
+          "text": "Names the tier so logs show which phase is running."
+        },
+        {
+          "from": 101,
+          "to": 101,
+          "text": "high_priority already holds module names, so they are listed directly."
+        },
+        {
+          "from": 102,
+          "to": 102,
+          "text": "Expected gain is an estimate to set expectations, not a measured value."
+        },
+        {
+          "from": 105,
+          "to": 107,
+          "text": "Medium tier with a smaller expected gain."
+        },
+        {
+          "from": 110,
+          "to": 112,
+          "text": "Low tier, smallest gain; it may never run if the coverage target is reached earlier."
+        },
+        {
+          "from": 115,
+          "to": 115,
+          "text": "Modules too untestable or low-value to schedule."
+        },
+        {
+          "from": 116,
+          "to": 116,
+          "text": "Each skipped module's testability issues, looked up by name."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Returns the plan; the adaptivity is that it was computed from discoveries rather than written in advance."
+        }
+      ]
+    },
+    {
+      "hash": "04429e7f012f",
+      "first_line": "# testing/test_generator.py",
+      "summary": "Phase 4 of adaptive decomposition: generate tests tier by tier, analyse each module before prompting, and re-measure coverage after each module so the next prompt and the stop decision use real results. Feedback between steps is what makes it adaptive.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Consumes the plan from the discovery phases and generates tests in its order."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Works through tiers in priority order so the highest-value modules are tested first."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Feedback loop: what was learned and measured so far is fed into each subsequent prompt."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Running coverage figure, updated from real measurements after each module."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The coverage target is the explicit stopping condition for the whole run."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Iterates plan tiers in order, highest priority first."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Checks the goal before each tier, so unnecessary work is skipped."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Logs why the pipeline stopped early, useful for auditing the run."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Exits the tier loop; lower-priority tiers are never started once the target is met."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Modules for this tier, as decided by the planner."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Progress log showing the tier name and module count."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Per-module loop; note the coverage target is only checked between tiers, not after each module."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Resolves the module path for analysis and for writing tests."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Analyses the module before prompting, so the prompt is grounded in discovered facts rather than guesses."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Builds a prompt that embeds both the discoveries and the current progress."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Names the module under test so the generated tests target it."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Current versus target coverage tells Claude how much remains, shaping how thorough the tests should be."
+        },
+        {
+          "from": 33,
+          "to": 36,
+          "text": "Injects the module analysis (functions, external deps, edge cases) so generation is targeted rather than generic."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Explicit list of requirements for the generated tests."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Critical functions first, matching the value-first ordering of the plan."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Mock the discovered external dependencies, which is what makes the module testable in isolation."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Asks for the discovered edge cases explicitly instead of hoping the model finds them."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "Per-module coverage target taken from the analysis step."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "Step 10: Calls Claude with the adapted, fact-grounded prompt."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Writes the generated tests to disk next to the module."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Step 11: Measures real coverage after each module instead of trusting an estimate from the model."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Updates the running coverage used by the next prompt and the next stop check."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Logs per-module progress toward the target."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Reports the final measured coverage once all tiers have run or stopped."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Reports whether the goal was met; success is judged by measurement, not by the model's claims."
+        }
+      ]
+    },
+    {
+      "hash": "13ebcdb9aca1",
+      "first_line": "├─ NO → Adaptive decomposition",
+      "summary": "Decision tree for choosing a decomposition strategy: unknown or open-ended scope calls for adaptive decomposition, a bounded task with distinct phases calls for prompt chaining, and a small bounded task can stay single-pass.",
+      "notes": []
+    }
+  ]
+}

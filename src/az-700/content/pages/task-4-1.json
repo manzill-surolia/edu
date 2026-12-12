@@ -1,0 +1,705 @@
+{
+  "serial": "Skill 4.1",
+  "title": "Private Link and private endpoints",
+  "domain": 4,
+  "modules": [
+    "design-implement-private-access-to-azure-services"
+  ],
+  "objectives": [
+    "4.1.s1",
+    "4.1.s2",
+    "4.1.s3",
+    "4.1.s4",
+    "4.1.s5",
+    "4.1.s6"
+  ],
+  "intro": "A private endpoint gives a PaaS resource (a storage account, a SQL server, a key vault) an address inside your own subnet, so clients in Azure and on-premises reach it without touching the internet. Getting the endpoint created is the easy part; the exam focuses on what surrounds it: picking the right sub-resource, the approval workflow, NSG and route table support, and above all DNS, because a private endpoint that clients still resolve to a public IP does nothing. The page ends with Private Link service, the provider side that lets you publish your own application the same way.",
+  "flow": {
+    "title": "From public PaaS to a private endpoint",
+    "problem": "The loan app's VMs reach a storage account through its public endpoint. Security switches public access off and the app breaks; a hastily added private endpoint does not help, because the VMs and the on-premises servers still resolve the account name to its public address.",
+    "solution": "Create a private endpoint for the exact sub-resource in a spoke subnet, get the connection approved, and let a DNS zone group write the record into a central privatelink zone that every network resolves through. Only when names resolve to the private IP everywhere, including on-premises through a resolver inbound endpoint, is public access disabled.",
+    "lanes": [
+      {
+        "label": "Plan",
+        "steps": [
+          "Pick the resource and sub-resource",
+          "Turn on subnet network policies"
+        ]
+      },
+      {
+        "label": "Connect",
+        "steps": [
+          "Create the private endpoint",
+          "Approve the pending connection"
+        ]
+      },
+      {
+        "label": "Resolve",
+        "steps": [
+          "Create the hub privatelink zone",
+          "Add a DNS zone group to the endpoint",
+          "Open a resolver inbound endpoint"
+        ]
+      },
+      {
+        "label": "Lock down",
+        "steps": [
+          "Disable public network access",
+          "Check names resolve to private IPs"
+        ]
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "h": "What a private endpoint is"
+    },
+    {
+      "p": [
+        "A private endpoint is a network interface that Azure creates in a subnet you choose. It takes one private IP from that subnet and maps it to one sub-resource of one Azure resource. Traffic from your VMs to that IP stays on the Microsoft backbone and never needs a public address.",
+        "The interface is read-only: you cannot attach an NSG to it directly or change its IP configuration after the fact (a static IP can be chosen at creation for most services). It lives as long as the endpoint does, and its address does not change.",
+        "The endpoint must sit in the same region and subscription as its virtual network, but the target resource can be in another region, subscription or even tenant. Peered VNets (regional and global) and on-premises networks connected by VPN or ExpressRoute can all reach it, because it is just an IP in your address space.",
+        "Traffic is one-way: clients open connections to the endpoint; the service behind it cannot start connections back into your network. That is why Private Link also stops data exfiltration by design: the endpoint only ever reaches the one resource it was mapped to, not the whole service."
+      ]
+    },
+    {
+      "h": "Plan: sub-resources and subnets"
+    },
+    {
+      "p": [
+        "Each endpoint targets one group ID (the sub-resource). A storage account with blobs and file shares needs two endpoints, blob and file, and each gets its own DNS zone. Picking the wrong group ID is a classic exam distractor: a blob endpoint does nothing for an SMB mount.",
+        "Private endpoints do not need a dedicated subnet. They can share a subnet with VMs, but many teams give them their own subnet so NSG rules and route tables for endpoints are easy to reason about. Plan one IP per endpoint (some services, such as Cosmos DB with several regions, take more than one)."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Resource",
+          "Group ID (sub-resource)",
+          "Private DNS zone"
+        ],
+        [
+          "Storage account, blobs",
+          "blob (blob_secondary for RA-GRS)",
+          "privatelink.blob.core.windows.net"
+        ],
+        [
+          "Storage account, file shares",
+          "file",
+          "privatelink.file.core.windows.net"
+        ],
+        [
+          "Data Lake Storage Gen2",
+          "dfs",
+          "privatelink.dfs.core.windows.net"
+        ],
+        [
+          "Azure SQL Database",
+          "sqlServer",
+          "privatelink.database.windows.net"
+        ],
+        [
+          "Key Vault",
+          "vault",
+          "privatelink.vaultcore.azure.net"
+        ],
+        [
+          "Cosmos DB (NoSQL API)",
+          "Sql",
+          "privatelink.documents.azure.com"
+        ],
+        [
+          "App Service / Functions",
+          "sites",
+          "privatelink.azurewebsites.net"
+        ],
+        [
+          "Container Registry",
+          "registry",
+          "privatelink.azurecr.io"
+        ],
+        [
+          "Your own Private Link service",
+          "none",
+          "Your choice (no Azure-defined zone)"
+        ]
+      ]
+    },
+    {
+      "h": "Create the endpoint and get it approved"
+    },
+    {
+      "p": [
+        "Creating an endpoint opens a connection request to the target. Who approves it depends on your rights over the target resource, not on the endpoint.",
+        "Only a connection in the Approved state carries traffic. A Pending endpoint has an IP and can even have a DNS record, but every packet to it is dropped, which is a favourite 'why can't the app connect?' scenario."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Approval method",
+          "When it is used",
+          "What happens"
+        ],
+        [
+          "Automatic",
+          "You hold the privateEndpointConnectionsApproval/action permission on the target",
+          "Connection goes straight to Approved"
+        ],
+        [
+          "Manual request",
+          "You lack rights on the target, or you connect by alias",
+          "Connection waits in Pending until the owner acts"
+        ],
+        [
+          "Owner approves",
+          "Resource owner reviews the request message",
+          "Approved: traffic flows"
+        ],
+        [
+          "Owner rejects or deletes",
+          "Request is not wanted, or access is withdrawn",
+          "Rejected or Disconnected: the endpoint is left to be cleaned up"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "# Let NSGs and route tables apply to private endpoints here",
+        "az network vnet subnet update -g rg-spoke --vnet-name vnet-spoke \\",
+        "  -n snet-pe --private-endpoint-network-policies Enabled",
+        "# Private endpoint for the blob sub-resource of the account",
+        "saId=$(az storage account show -g rg-data -n stloans01 \\",
+        "  --query id -o tsv)",
+        "az network private-endpoint create -g rg-spoke -n pe-stloans-blob \\",
+        "  --vnet-name vnet-spoke --subnet snet-pe \\",
+        "  --private-connection-resource-id $saId \\",
+        "  --group-id blob --connection-name conn-stloans-blob",
+        "# Write the A record into the hub's central privatelink zone",
+        "zoneId=$(az network private-dns zone show -g rg-dns \\",
+        "  -n privatelink.blob.core.windows.net --query id -o tsv)",
+        "az network private-endpoint dns-zone-group create -g rg-spoke \\",
+        "  --endpoint-name pe-stloans-blob -n default \\",
+        "  --private-dns-zone $zoneId --zone-name blob",
+        "# Close the public endpoint once private access is proven",
+        "az storage account update -g rg-data -n stloans01 \\",
+        "  --public-network-access Disabled"
+      ],
+      "lang": "bash",
+      "file": "pe-blob.sh",
+      "summary": "Creates a blob private endpoint in a spoke subnet, registers it in a central private DNS zone through a zone group, then turns off the account's public endpoint.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "Step 2: network policies for private endpoints are off by default. Enabled switches on both NSG and route table support; the ARM property also accepts NetworkSecurityGroupEnabled or RouteTableEnabled for just one."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "The endpoint is mapped by the target's full resource ID, so look it up rather than typing it."
+        },
+        {
+          "from": 7,
+          "to": 10,
+          "text": "Step 3: --group-id blob picks the sub-resource. You own the account, so the connection is approved automatically and a read-only NIC appears in snet-pe."
+        },
+        {
+          "from": 12,
+          "to": 13,
+          "text": "The zone lives once in the hub's DNS resource group (it could even be another subscription); spokes reference it by ID instead of creating their own copy."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Step 6: the zone group ties the endpoint to the zone. Azure writes the A record now, updates it if the IP changes and deletes it with the endpoint."
+        },
+        {
+          "from": 18,
+          "to": 19,
+          "text": "Step 8: a private endpoint does not close the public endpoint by itself. Disabled makes the account refuse every request that does not arrive through a private endpoint."
+        }
+      ]
+    },
+    {
+      "code": [
+        "# Consumer: request a private endpoint to another team's SQL server",
+        "$sqlId = \"/subscriptions/$dataSubId/resourceGroups/rg-db\" +",
+        "  \"/providers/Microsoft.Sql/servers/sql-loans\"",
+        "$conn = New-AzPrivateLinkServiceConnection -Name 'conn-sql-loans' `",
+        "  -PrivateLinkServiceId $sqlId -GroupId 'sqlServer' `",
+        "  -RequestMessage 'Loan app spoke, change 4821'",
+        "$vnet = Get-AzVirtualNetwork -ResourceGroupName 'rg-spoke' `",
+        "  -Name 'vnet-spoke'",
+        "$snet = $vnet.Subnets | Where-Object Name -eq 'snet-pe'",
+        "New-AzPrivateEndpoint -ResourceGroupName 'rg-spoke' `",
+        "  -Name 'pe-sql-loans' -Location 'westeurope' -Subnet $snet `",
+        "  -PrivateLinkServiceConnection $conn -ByManualRequest",
+        "# SQL server owner: find the pending request and approve it",
+        "$pending = Get-AzPrivateEndpointConnection `",
+        "  -PrivateLinkResourceId $sqlId | Where-Object {",
+        "  $_.PrivateLinkServiceConnectionState.Status -eq 'Pending' }",
+        "Approve-AzPrivateEndpointConnection -ResourceId $pending.Id `",
+        "  -Description 'Approved for the loan app spoke'"
+      ],
+      "lang": "powershell",
+      "file": "pe-sql-manual.ps1",
+      "summary": "The manual approval workflow: a spoke team requests an endpoint to a SQL server it has no rights on, and the server's owner approves it.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "The logical SQL server lives in the data team's subscription; the spoke team only needs its resource ID."
+        },
+        {
+          "from": 4,
+          "to": 6,
+          "text": "The connection object names the target and the sub-resource (sqlServer). The request message tells the owner who is asking and why."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "The endpoint goes in the spoke's own subnet, in the same region and subscription as the VNet."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "-ByManualRequest puts the request in the manual list, so the endpoint is created in Pending and passes no traffic yet."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "The owner lists connections on the SQL server itself and filters for the ones still waiting."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Step 4: approval flips the state to Approved and the spoke's endpoint starts carrying traffic. Reject or remove would leave it unusable."
+        }
+      ]
+    },
+    {
+      "h": "Network policies: NSGs and UDRs on endpoints"
+    },
+    {
+      "p": [
+        "By default an NSG on the endpoint's subnet is not evaluated for traffic to the endpoint, and each endpoint injects a /32 route into its VNet and peered VNets that beats almost any route you write. Network policies for private endpoints are a subnet setting that changes both.",
+        "With NSG support on, inbound rules on the subnet's NSG filter traffic to the endpoints (application security groups work too). Outbound rules don't matter: an endpoint never starts connections.",
+        "With route table support on, a UDR can override the endpoint's /32, as long as its prefix is no wider than the VNet's address space. That lets you send traffic to the endpoints through Azure Firewall. A 0.0.0.0/0 route never wins against the /32, because longest prefix match still applies. Microsoft recommends the firewall SNATs this traffic so the return path stays symmetric."
+      ]
+    },
+    {
+      "table": [
+        [
+          "privateEndpointNetworkPolicies",
+          "NSG rules apply to endpoints",
+          "UDRs can override the /32"
+        ],
+        [
+          "Disabled (default)",
+          "No",
+          "No"
+        ],
+        [
+          "NetworkSecurityGroupEnabled",
+          "Yes",
+          "No"
+        ],
+        [
+          "RouteTableEnabled",
+          "No",
+          "Yes"
+        ],
+        [
+          "Enabled",
+          "Yes",
+          "Yes"
+        ]
+      ]
+    },
+    {
+      "h": "DNS: privatelink zones and zone groups"
+    },
+    {
+      "p": [
+        "When you create an endpoint, Azure's public DNS inserts a CNAME so that stloans01.blob.core.windows.net points to stloans01.privatelink.blob.core.windows.net. From the internet that name still leads to the public IP. Inside your network, a private DNS zone named privatelink.blob.core.windows.net answers it with the endpoint's private IP. The application keeps using the normal name and its TLS certificate still matches.",
+        "Use the exact privatelink zone name for each service. Never create a private zone called blob.core.windows.net: it would answer for every storage account in the world, and accounts without a record in it would stop resolving.",
+        "A DNS zone group on the endpoint manages the A record for you: created with the endpoint, updated with it and deleted with it. Hand-made A records go stale the first time an endpoint is rebuilt.",
+        "At scale, put one copy of each privatelink zone in the hub (or a connectivity subscription), link it to the VNet where your DNS resolver runs, and point every spoke's DNS setting at that resolver or at Azure Firewall's DNS proxy. Azure Policy enforces the pattern: a Deny policy stops teams creating their own privatelink zones, and a DeployIfNotExists policy adds the zone group to every new endpoint so it registers in the central zone.",
+        "If a client must also reach accounts that have no endpoint, the link's fallback-to-internet option (resolutionPolicy NxDomainRedirect) sends names missing from the zone to public resolution instead of failing."
+      ]
+    },
+    {
+      "code": [
+        "param location string = resourceGroup().location",
+        "param hubVnetId string",
+        "param inboundSubnetId string",
+        "",
+        "resource zone 'Microsoft.Network/privateDnsZones@2024-06-01' = {",
+        "  name: 'privatelink.blob.core.windows.net'",
+        "  location: 'global'",
+        "",
+        "  resource hubLink 'virtualNetworkLinks' = {",
+        "    name: 'link-vnet-hub'",
+        "    location: 'global'",
+        "    properties: {",
+        "      registrationEnabled: false",
+        "      virtualNetwork: { id: hubVnetId }",
+        "    }",
+        "  }",
+        "}",
+        "",
+        "resource resolver 'Microsoft.Network/dnsResolvers@2025-05-01' = {",
+        "  name: 'dnspr-hub'",
+        "  location: location",
+        "  properties: { virtualNetwork: { id: hubVnetId } }",
+        "",
+        "  resource inbound 'inboundEndpoints' = {",
+        "    name: 'in-hub'",
+        "    location: location",
+        "    properties: {",
+        "      ipConfigurations: [",
+        "        {",
+        "          privateIpAllocationMethod: 'Static'",
+        "          privateIpAddress: '10.10.3.4'",
+        "          subnet: { id: inboundSubnetId }",
+        "        }",
+        "      ]",
+        "    }",
+        "  }",
+        "}"
+      ],
+      "lang": "bicep",
+      "file": "hub-dns.bicep",
+      "summary": "The hub side of private endpoint DNS: one central privatelink zone linked to the hub, and a DNS Private Resolver inbound endpoint that spokes and on-premises servers send their queries to.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 3,
+          "text": "The hub VNet and a /28 (or larger) subnet delegated to Microsoft.Network/dnsResolvers are passed in."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "Step 5: the zone name must be exactly the service's privatelink name. Private DNS zones are global resources."
+        },
+        {
+          "from": 9,
+          "to": 14,
+          "text": "Linked to the hub only, with auto-registration off. Spokes don't need links because their DNS setting points to the resolver below, which resolves through the hub's links."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "A DNS Private Resolver lives in one VNet and answers using that VNet's private zone links."
+        },
+        {
+          "from": 24,
+          "to": 32,
+          "text": "Step 7: the inbound endpoint gets a fixed IP. On-premises DNS servers conditionally forward blob.core.windows.net to 10.10.3.4, and spokes use it as their custom DNS server."
+        }
+      ]
+    },
+    {
+      "h": "On-premises clients"
+    },
+    {
+      "p": [
+        "On-premises machines reach the endpoint's IP over VPN or ExpressRoute private peering without any extra routing. The hard part is the name: an on-premises DNS server asks the internet, follows the CNAME and gets the public IP.",
+        "On-premises servers can't query Azure DNS directly: 168.63.129.16 only answers from inside Azure. Give them an address in Azure that can: a DNS Private Resolver inbound endpoint (the current answer) or a DNS forwarder VM in the hub.",
+        "On the on-premises DNS servers, add a conditional forwarder for the public service zone (blob.core.windows.net, database.windows.net, vaultcore.azure.net) pointing to the inbound endpoint's IP. Forwarding the public zone, not the privatelink one, keeps names for accounts without an endpoint working, because the resolver falls through to public DNS for them.",
+        "Outbound endpoints and forwarding rulesets do the opposite job (Azure asking on-premises DNS) and are not what on-premises clients need here."
+      ]
+    },
+    {
+      "h": "Private Link service: publishing your own app"
+    },
+    {
+      "p": [
+        "Private Link service is the provider side. You put your application behind an internal Standard Load Balancer (Basic is retired and never supported this), create a Private Link service on its frontend IP, and consumers in other VNets, subscriptions or tenants create private endpoints to it.",
+        "Traffic arrives through NAT IPs taken from a subnet in your VNet, so consumer address spaces can overlap yours freely; your app sees the NAT IP as the source. Up to eight NAT IPs can be added to scale ports. If the app needs the real client address, enable TCP Proxy v2 and make the backend parse the header. The subnet holding the NAT IPs needs privateLinkServiceNetworkPolicies set to Disabled.",
+        "Other limits: IPv4 only, TCP and UDP only, the load balancer backend pool must be NIC-based, and the service lives in the same region as its VNet and load balancer (consumers can be in any region). A Direct Connect option that skips the load balancer is in preview.",
+        "Consumers on-premises use it like any other private endpoint: the endpoint sits in a consumer VNet that is connected by VPN or ExpressRoute, and the consumer adds a DNS record (a private zone of their choice plus a forwarder) for the name they want to use."
+      ]
+    },
+    {
+      "table": [
+        [
+          "Visibility setting",
+          "Who can find and request it",
+          "Typical use"
+        ],
+        [
+          "Role-based access control only",
+          "Users with Azure RBAC rights on the service",
+          "Internal service shared across your own subscriptions"
+        ],
+        [
+          "Restricted by subscription",
+          "Subscriptions you list; a subset can be auto-approved",
+          "Known partners or customers"
+        ],
+        [
+          "Anyone with your alias",
+          "Anyone you give the alias to; you approve each request",
+          "Public SaaS offering"
+        ]
+      ]
+    },
+    {
+      "code": [
+        "# Provider side: NAT IPs come from this subnet",
+        "az network vnet subnet update -g rg-prov --vnet-name vnet-prov \\",
+        "  -n snet-pls --private-link-service-network-policies Disabled",
+        "# Publish the internal Standard LB frontend through Private Link",
+        "az network private-link-service create -g rg-prov -n pls-quotes \\",
+        "  --vnet-name vnet-prov --subnet snet-pls \\",
+        "  --lb-name lbi-quotes --lb-frontend-ip-configs fe-quotes \\",
+        "  --visibility $partnerSub --auto-approval $partnerSub",
+        "# The alias is the name the provider shares with consumers",
+        "az network private-link-service show -g rg-prov -n pls-quotes \\",
+        "  --query alias -o tsv",
+        "# Consumer side: connect by alias as a manual request",
+        "az network private-endpoint create -g rg-cons -n pe-quotes \\",
+        "  --vnet-name vnet-cons --subnet snet-pe \\",
+        "  --connection-name conn-quotes --manual-request true \\",
+        "  --private-connection-resource-id $plsAlias"
+      ],
+      "lang": "bash",
+      "file": "pls-quotes.sh",
+      "summary": "A provider publishes an app behind an internal Standard Load Balancer as a Private Link service, and a partner connects to it by alias.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 3,
+          "text": "The NAT IP subnet must have Private Link service network policies turned off before the service can take addresses from it."
+        },
+        {
+          "from": 5,
+          "to": 8,
+          "text": "The service points at the load balancer's frontend. --visibility lets the partner subscription see it; --auto-approval approves that subscription's requests without a human."
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "text": "The alias (prefix.GUID.region.azure.privatelinkservice) hides your resource ID and is safe to share."
+        },
+        {
+          "from": 13,
+          "to": 16,
+          "text": "Connecting by alias is a manual request; because the partner's subscription is on the auto-approval list, it is approved straight away."
+        }
+      ]
+    },
+    {
+      "h": "Exam traps"
+    },
+    {
+      "p": [
+        "Creating a private endpoint does not block the public endpoint; disable public network access or set the service firewall to deny.",
+        "Zone names are privatelink.<service zone>; never create a private zone for the public name such as blob.core.windows.net.",
+        "On-premises DNS forwards the public zone (blob.core.windows.net) to a resolver inbound endpoint or forwarder VM, never to 168.63.129.16.",
+        "One endpoint serves one sub-resource: blob and file need two endpoints and two zones.",
+        "A 0.0.0.0/0 UDR never overrides an endpoint's /32; you need route table policies on and a prefix no wider than the VNet.",
+        "Private Link service needs an internal Standard Load Balancer with a NIC-based backend pool; Pending connections carry no traffic."
+      ]
+    },
+    {
+      "mcq": {
+        "title": "Spoke VMs still resolve the public address",
+        "setup": [
+          "A storage account has a blob private endpoint in a spoke VNet. The hub holds the privatelink.blob.core.windows.net zone with the correct A record, and the zone is linked only to the hub VNet.",
+          "The spoke VNet uses Azure-provided DNS. VMs in the spoke still resolve the account name to its public IP."
+        ],
+        "stem": "What should you do so that spoke VMs resolve the private IP, with the fewest changes?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Add a Microsoft.Storage service endpoint to the spoke subnet",
+            "why": "A service endpoint changes routing and source IP, not DNS; the name still resolves to the public address."
+          },
+          {
+            "letter": "B",
+            "text": "Link the privatelink.blob zone to the spoke virtual network",
+            "why": "Azure-provided DNS in the spoke can only use zones linked to the spoke; once linked, the CNAME lands on the private A record."
+          },
+          {
+            "letter": "C",
+            "text": "Create a zone named blob.core.windows.net in the hub",
+            "why": "A zone for the public name would capture every storage account, breaking all that have no record in it, and the spoke still isn't linked."
+          },
+          {
+            "letter": "D",
+            "text": "Enable private endpoint network policies on the subnet",
+            "why": "Network policies decide whether NSGs and UDRs apply to endpoints; they have no effect on name resolution."
+          }
+        ],
+        "answers": [
+          "B"
+        ],
+        "why": [
+          "A private DNS zone only answers VNets linked to it, or clients that forward to a resolver in a linked VNet."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Resolving private endpoints from on-premises",
+        "setup": [
+          "On-premises servers reach Azure over ExpressRoute private peering and use on-premises Windows DNS servers.",
+          "The hub VNet has the privatelink.blob.core.windows.net zone linked, and a DNS Private Resolver with an inbound endpoint at 10.10.3.4 and an outbound endpoint at 10.10.3.20."
+        ],
+        "stem": "Which conditional forwarder should the on-premises DNS servers use so that blob names resolve to private endpoint IPs?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Forward privatelink.blob.core.windows.net to 168.63.129.16",
+            "why": "168.63.129.16 only answers queries from inside Azure; on-premises servers cannot use it."
+          },
+          {
+            "letter": "B",
+            "text": "Forward blob.core.windows.net to 168.63.129.16",
+            "why": "Same address problem: the Azure platform resolver is not reachable from on-premises networks."
+          },
+          {
+            "letter": "C",
+            "text": "Forward blob.core.windows.net to the resolver's outbound endpoint",
+            "why": "Outbound endpoints send queries from Azure to other DNS servers; they don't accept incoming queries."
+          },
+          {
+            "letter": "D",
+            "text": "Forward blob.core.windows.net to the inbound endpoint 10.10.3.4",
+            "why": "The inbound endpoint answers on-premises queries using the hub's linked zones, and public names still resolve for accounts with no endpoint."
+          }
+        ],
+        "answers": [
+          "D"
+        ],
+        "why": [
+          "On-premises → conditional forwarder for the public service zone → resolver inbound endpoint (or forwarder VM) → linked privatelink zone."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Sharing an app with a customer's network",
+        "setup": [
+          "A software vendor runs an API on VMs behind an internal Standard Load Balancer. A customer in another Microsoft Entra tenant wants to call it from their own VNet.",
+          "Both organisations use 10.0.0.0/16, and the API must not be reachable from the internet."
+        ],
+        "stem": "What should the vendor deploy?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "A Private Link service on the internal load balancer",
+            "why": "The customer creates a private endpoint to it; NAT IPs on the vendor side make the overlapping ranges irrelevant."
+          },
+          {
+            "letter": "B",
+            "text": "Peering between the two tenants' virtual networks",
+            "why": "Peering refuses overlapping address spaces, and both networks use 10.0.0.0/16."
+          },
+          {
+            "letter": "C",
+            "text": "A public Standard Load Balancer with an NSG allow list",
+            "why": "That puts the API on a public IP, which the requirement rules out."
+          },
+          {
+            "letter": "D",
+            "text": "A VNet-to-VNet VPN connection between the two networks",
+            "why": "A VPN between overlapping ranges can't route traffic without NAT, and it's far heavier than needed."
+          }
+        ],
+        "answers": [
+          "A"
+        ],
+        "why": [
+          "Private Link service = your app behind an internal Standard Load Balancer, consumed through private endpoints; overlap doesn't matter."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "An endpoint that passes no traffic",
+        "setup": [
+          "The data team creates a private endpoint to a key vault owned by the security team, in a subscription where the data team has no role.",
+          "The endpoint exists with a private IP, and the zone group has written an A record, but connections to the vault time out. Its connection state shows Pending."
+        ],
+        "stem": "What must happen before the data team's VMs can reach the vault?",
+        "options": [
+          {
+            "letter": "A",
+            "text": "Add an A record for the vault to the private DNS zone",
+            "why": "The zone group already wrote the record; the name resolves, but a Pending connection drops every packet."
+          },
+          {
+            "letter": "B",
+            "text": "Enable network policies on the private endpoint subnet",
+            "why": "Policies let NSGs and UDRs apply; they do not change the connection's approval state."
+          },
+          {
+            "letter": "C",
+            "text": "The vault owner approves the connection on the Key Vault",
+            "why": "A manual request stays Pending until the resource owner approves it; only Approved connections carry traffic."
+          },
+          {
+            "letter": "D",
+            "text": "Recreate the endpoint without the manual request option set",
+            "why": "Automatic approval needs the approval permission on the vault, which the data team doesn't have."
+          }
+        ],
+        "answers": [
+          "C"
+        ],
+        "why": [
+          "Pending, Rejected and Disconnected endpoints carry no traffic; the target's owner approves manual requests."
+        ]
+      }
+    },
+    {
+      "mcq": {
+        "title": "Inspecting traffic to a private endpoint",
+        "setup": [
+          "A SQL private endpoint sits in snet-pe of a spoke VNet (10.20.0.0/16). Clients in snet-app of the same VNet must reach it through Azure Firewall in the hub, and only snet-app may connect to it.",
+          "Today traffic goes straight to the endpoint and the NSG on snet-pe has no effect."
+        ],
+        "stem": "Which two changes meet the requirements? (Select 2.)",
+        "select": 2,
+        "options": [
+          {
+            "letter": "A",
+            "text": "Network policies set to Enabled on the endpoint's subnet",
+            "why": "This makes the NSG on snet-pe filter inbound traffic to the endpoint and lets UDRs override its /32 route."
+          },
+          {
+            "letter": "B",
+            "text": "A 0.0.0.0/0 route to the firewall on every client subnet",
+            "why": "The endpoint's /32 is more specific than a default route, so traffic to it still bypasses the firewall."
+          },
+          {
+            "letter": "C",
+            "text": "A UDR for the endpoint subnet prefix via the firewall on snet-app",
+            "why": "With route table policies on, a prefix no wider than the VNet (here snet-pe's range) overrides the /32 and sends traffic to the firewall."
+          },
+          {
+            "letter": "D",
+            "text": "A service endpoint for Microsoft.Sql on the endpoint subnet",
+            "why": "Service endpoints change how a subnet reaches the public SQL endpoint; they don't steer traffic to a private endpoint."
+          },
+          {
+            "letter": "E",
+            "text": "An NSG attached directly to the private endpoint's network interface",
+            "why": "The endpoint's NIC is read-only; NSGs apply through its subnet once network policies are on."
+          }
+        ],
+        "answers": [
+          "A",
+          "C"
+        ],
+        "why": [
+          "Network policies for private endpoints are off by default; turn them on, then filter with the subnet's NSG and steer with a UDR no wider than the VNet."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "id": "F.5",
+  "title": "Microsoft Cloud Adoption Framework",
+  "summary": "The organization-wide playbook for Azure: why you're moving (Strategy), what moves and how (Plan), where it lands (Ready and the Azure landing zone), and the governance, security and management that keep the estate in shape afterwards.",
+  "objectives": [
+    "Describe how the Cloud Adoption Framework is organized today: the foundation (Strategy, Plan, Ready, Govern, Secure, Manage) and adoption scenarios such as migration and modernization.",
+    "Match a workload to a migration strategy: retire, rehost, replatform, refactor, rearchitect, replace, rebuild or retain.",
+    "Explain an Azure landing zone: the platform landing zone, workload (application) landing zones, the management group hierarchy and subscription vending.",
+    "Choose a landing zone implementation option and explain why infrastructure as code is preferred.",
+    "Connect CAF governance (risks, policies, enforcement, monitoring) to Azure Policy, RBAC and Cost Management in AZ-305 answers."
+  ],
+  "explainer": {
+    "title": "From a business reason to a governed workload",
+    "problem": "A manufacturer must leave its datacenter within 18 months, when the lease ends. Teams are already creating subscriptions on their own, the network team has built three different hubs, and nobody can say what the 600 servers cost to run or which of them could move first.",
+    "solution": "CAF puts the work in order. Strategy fixes the motivation and measurable goals. Planning inventories the estate and picks a strategy per workload. Ready builds one Azure landing zone, and each workload lands in its own subscription that inherits policy from its management group. Govern, Secure and Manage then run continuously around everything that lands.",
+    "lanes": [
+      {"label": "Decide", "steps": [
+        "Strategy sets motivations and goals",
+        "Plan inventories and assesses workloads"
+      ]},
+      {"label": "Prepare", "steps": [
+        "Ready builds the platform landing zone",
+        "Management groups carry the policies",
+        "Vending hands out workload subscriptions"
+      ]},
+      {"label": "Adopt and run", "steps": [
+        "Migrate or modernize in waves",
+        "Govern, Secure, Manage keep it in shape"
+      ]}
+    ]
+  },
+  "blocks": [
+    {"h": "How the Cloud Adoption Framework is organized"},
+    {"p": "The **Cloud Adoption Framework (CAF)** is Microsoft's guidance for adopting Azure across a whole organization: the decisions, the order to take them in and the proven practices behind each one. It sits one level above a single workload. CAF asks how the company should run Azure; the Well-Architected Framework (page F.6) asks how one workload should be built."},
+    {"p": "Microsoft now splits CAF into two parts. The **Azure foundation** is what every organization needs: Strategy, Planning, Architecture (the Ready methodology, which produces the Azure landing zone), Governance, Security and Management. **Adoption scenarios** build on that foundation for a specific goal: Migration, Modernization, Cloud-native, AI, AI agents, Azure VMware Solution, Sovereignty and a unified data platform. Older material, including the training module, shows the same ideas as one sequence: Strategy, Plan, Ready, then Adopt (migrate, modernize or build cloud-native), with Govern, Secure and Manage running alongside."},
+    {"table": [
+      ["Part", "Key question", "What comes out of it"],
+      ["Strategy", "Why are we adopting Azure, and how will we know it worked?", "Motivations, a mission statement, objectives and KPIs, a strategy team"],
+      ["Plan", "What do we have, and what happens to each workload?", "Inventory, a strategy per workload, a prioritized backlog, TCO estimate, skills plan"],
+      ["Ready (architecture)", "What do workloads land in?", "The Azure landing zone: management groups, policies, shared networking and identity"],
+      ["Adopt: migrate, modernize, cloud-native", "How do workloads get there, or get better?", "Migration waves, modernized or newly built workloads"],
+      ["Govern", "Which cloud risks do we accept, and how are rules enforced?", "Governance team, risk list, policies, Azure Policy enforcement, compliance monitoring"],
+      ["Secure", "How do we protect the estate over its whole life?", "Zero Trust practices, security roles, incident readiness"],
+      ["Manage", "Who operates what, and how do we keep improving?", "Operating model, monitoring, backup and DR procedures, cost reviews"]
+    ]},
+    {"exam": "In AZ-305, CAF mostly shows up in migration and governance items. \"Evaluate a migration solution that uses the Cloud Adoption Framework\" means knowing which phase a task belongs to, which strategy fits a workload and how the landing zone shapes where things go."},
+    {"h": "Strategy and Plan: from motivation to a migration backlog"},
+    {"p": "**Strategy** starts with motivations: cost, agility, scale, resilience, a critical business event such as a datacenter exit, or innovation with AI. Each motivation becomes an objective with a KPI and an owner, so you can measure progress. A small cross-functional strategy team (IT, finance, security) keeps the business and technical plans aligned."},
+    {"p": "**Plan** turns that into work. You discover the inventory (Azure Migrate finds servers, databases and web apps, and maps dependencies), document each workload's owner, criticality and compliance needs, and pick a migration strategy for each one. Then you estimate total cost of ownership and plan the skills the teams need."},
+    {"table": [
+      ["Strategy", "What changes", "Pick it when the requirement says"],
+      ["Retire", "Switch the workload off", "\"redundant\", \"no longer used\""],
+      ["Rehost", "Move as-is to Azure VMs (lift and shift)", "\"fastest\", \"no changes\", \"datacenter exit deadline\""],
+      ["Replatform", "Small changes to use PaaS, such as SQL Server to Azure SQL Managed Instance or IIS to App Service", "\"no code changes\" plus \"reduce management of the database or OS\""],
+      ["Refactor", "Change code to fit the cloud better without changing what it does", "\"optimize the code\", \"use managed services\""],
+      ["Rearchitect", "Redesign as microservices, serverless or event-driven", "\"scale components independently\", \"cloud-native\""],
+      ["Replace", "Swap for a SaaS product", "\"commodity function\", \"buy rather than build\""],
+      ["Rebuild", "Write it again from scratch as cloud-native", "\"legacy code can't be maintained\""],
+      ["Retain", "Leave it where it is for now", "\"regulatory reasons\", \"end of life soon\", \"not supported in Azure\""]
+    ]},
+    {"exam": "Strategy words in the stem map to a technique. \"No code changes\" rules out refactor, rearchitect and rebuild. \"Stop patching the database server\" rules out pure rehost. Together they point to replatform: move the database to PaaS and keep the app as it is."},
+    {"h": "Ready: the Azure landing zone"},
+    {"p": "An **Azure landing zone** is the prepared, governed environment that workloads move into. It has two parts:"},
+    {"ul": [
+      "**Platform landing zone**: normally one per Entra tenant, owned by the platform team. It holds the management group hierarchy with its policies and role assignments, plus shared services in dedicated subscriptions: **Connectivity** (hub network, Azure Firewall, gateways, DNS), **Identity** (domain controllers or Entra Domain Services), **Management** (Log Analytics, automation) and **Security** (Microsoft Sentinel).",
+      "**Workload landing zones** (called application landing zones in older material): one per workload, owned by the workload team, holding its dev, test and production subscriptions. Each subscription sits under **Corp** (needs the hub and on-premises connectivity), **Online** (internet-facing) or **Local** (Azure Local), and inherits that group's policies."
+    ]},
+    {"table": [
+      ["Management group", "Holds", "Typical policies"],
+      ["Intermediate root (your prefix)", "Everything below; avoids using the tenant root group", "Org-wide guardrails such as allowed regions, Defender for Cloud, diagnostic settings"],
+      ["Platform: Connectivity, Identity, Management, Security", "The shared platform subscriptions", "Platform-specific rules, such as protecting the hub network"],
+      ["Landing zones: Corp, Online, Local", "Workload subscriptions grouped by how they connect", "Corp: no public IPs, spokes peer to the hub. Online: WAF and DDoS rules"],
+      ["Sandbox", "Experiments, isolated from corporate networks", "Looser rules, budgets, no hybrid connectivity"],
+      ["Decommissioned", "Subscriptions being cancelled", "Deny new deployments"]
+    ]},
+    {"p": "Design areas give the decisions an order: billing and Entra tenant, identity and access management, resource organization, network topology and connectivity, security, management, governance, and platform automation and DevOps. CAF's main resource-organization advice: keep the hierarchy flat (three or four levels; Azure allows six below the root), group subscriptions by policy needs rather than by org chart, don't create management groups per environment or per region, and give workload teams their roles at subscription scope, not at a management group."},
+    {"code": [
+      "targetScope = 'tenant'",
+      "",
+      "param corpSubscriptionId string",
+      "",
+      "resource alz 'Microsoft.Management/managementGroups@2023-04-01' = {",
+      "  name: 'alz'",
+      "  properties: { displayName: 'Alder Rail' }",
+      "}",
+      "",
+      "resource platform 'Microsoft.Management/managementGroups@2023-04-01' = {",
+      "  name: 'alz-platform'",
+      "  properties: { displayName: 'Platform', details: { parent: { id: alz.id } } }",
+      "}",
+      "",
+      "resource landingZones 'Microsoft.Management/managementGroups@2023-04-01' = {",
+      "  name: 'alz-landingzones'",
+      "  properties: { displayName: 'Landing zones', details: { parent: { id: alz.id } } }",
+      "}",
+      "",
+      "resource corp 'Microsoft.Management/managementGroups@2023-04-01' = {",
+      "  name: 'alz-corp'",
+      "  properties: { displayName: 'Corp', details: { parent: { id: landingZones.id } } }",
+      "}",
+      "",
+      "resource corpSub 'Microsoft.Management/managementGroups/subscriptions@2023-04-01' = {",
+      "  parent: corp",
+      "  name: corpSubscriptionId",
+      "}"
+    ], "lang": "bicep", "file": "mg-hierarchy.bicep",
+     "summary": "Part of a landing zone management group hierarchy, deployed at tenant scope, with one workload subscription placed under Corp.",
+     "notes": [
+       {"from": 1, "to": 1, "text": "Management groups are tenant-level resources, so the deployment targets the tenant (`az deployment tenant create`)."},
+       {"from": 3, "to": 3, "text": "The ID of a workload subscription handed over by the vending process."},
+       {"from": 5, "to": 8, "text": "Step 3: The intermediate root. Policies assigned here reach the whole estate without touching the tenant root group."},
+       {"from": 10, "to": 13, "text": "The Platform group, parent of the Connectivity, Identity, Management and Security subscriptions."},
+       {"from": 15, "to": 18, "text": "Landing zones: the parent for all workload subscriptions, carrying workload-agnostic policies."},
+       {"from": 20, "to": 23, "text": "Corp: workloads that need the hub and on-premises connectivity. Online and Sandbox are declared the same way."},
+       {"from": 25, "to": 28, "text": "Step 5: Placing a subscription under Corp is all it takes for it to inherit every policy above it. Vending automation does this for each new subscription."}
+     ]},
+    {"warn": "Don't build management groups for Development, Test and Production. Environments differ by subscription; management groups separate workloads whose policy needs differ, such as Corp and Online."},
+    {"h": "Deploying and scaling landing zones"},
+    {"table": [
+      ["Option", "What it is", "Fits when"],
+      ["Landing zone IaC accelerator (recommended)", "A bootstrap that sets up GitHub or Azure DevOps pipelines and deploys the platform with Azure Verified Modules for Bicep or Terraform", "You want version control, pull request reviews and repeatable updates"],
+      ["Portal accelerator", "A guided Azure portal deployment of the reference architecture", "The team has no IaC skills yet; plan to move to IaC later"],
+      ["Custom build", "Your own design, alone or with a partner", "Requirements the accelerators can't meet, such as unusual sovereignty rules"]
+    ]},
+    {"p": "Once the platform exists, **subscription vending** keeps it scaling. A workload team asks through an intake form or ITSM ticket. After approval, a pipeline runs the vending modules (Bicep or Terraform). They create the subscription, place it in the right management group, peer a spoke virtual network to the hub, set a budget and tags, and give the team's Entra group access. In CAF, the subscription, not the resource group, is the unit of workload management and scale."},
+    {"warn": "Azure Blueprints is being retired: a phased retirement began on July 31, 2026, and the service is retired on January 31, 2027. For new designs, use template specs and deployment stacks, or the landing zone accelerators, rather than blueprints."},
+    {"h": "Adopt: migrate, modernize, build cloud-native"},
+    {"p": "**Migration** moves workloads in waves. You plan the sequence from dependency maps, choose near-zero-downtime or planned-downtime cutover per workload, prove each workload in a test subscription, freeze changes, cut over, keep a fallback for a while, then **decommission** the source and reclaim licences for **Azure Hybrid Benefit**. Typical tools are Azure Migrate (discovery, assessment, business case, server migration), Azure Database Migration Service, and Azure Data Box for offline bulk transfer."},
+    {"p": "**Modernization** improves workloads that are already in the cloud: replatform, refactor or rearchitect, using Well-Architected reviews to find the gaps. **Cloud-native** covers new workloads built for the cloud from the start, such as containers, serverless and AI. After every migration or modernization, Azure Advisor recommendations and a Well-Architected review drive the first round of optimization."},
+    {"exam": "\"Evaluate on-premises servers and estimate Azure cost\" is Azure Migrate discovery and assessment, a Plan activity. \"Ship 300 TB with limited bandwidth\" is Data Box. \"Minimal downtime database move\" is an online migration with Database Migration Service or replication. For server migrations, prefer Azure Migrate; Site Recovery is the disaster recovery tool."},
+    {"h": "Govern, Secure and Manage"},
+    {"p": "CAF **governance** runs as a cycle. A small governance team with executive backing **assesses cloud risks**, **documents policies** that address them, **enforces** those policies with tools and **monitors** compliance, then repeats. In Azure, enforcement mostly means Azure Policy assigned at management groups, RBAC, resource locks, tagging, and Cost Management budgets. Start in audit mode, then move to deny or remediation once the impact is understood."},
+    {"code": [
+      "targetScope = 'managementGroup'",
+      "",
+      "param allowedRegions array = [",
+      "  'westeurope'",
+      "  'northeurope'",
+      "]",
+      "",
+      "var allowedLocationsPolicy = tenantResourceId(",
+      "  'Microsoft.Authorization/policyDefinitions',",
+      "  'e56962a6-4747-49cd-b67b-bf8b01975c4c')",
+      "",
+      "resource regionGuardrail 'Microsoft.Authorization/policyAssignments@2025-01-01' = {",
+      "  name: 'allowed-regions'",
+      "  properties: {",
+      "    displayName: 'Landing zones: allowed regions'",
+      "    policyDefinitionId: allowedLocationsPolicy",
+      "    enforcementMode: 'Default'",
+      "    parameters: {",
+      "      listOfAllowedLocations: { value: allowedRegions }",
+      "    }",
+      "    nonComplianceMessages: [",
+      "      { message: 'Deploy only to West Europe or North Europe.' }",
+      "    ]",
+      "  }",
+      "}"
+    ], "lang": "bicep", "file": "allowed-regions.bicep",
+     "summary": "A data-residency guardrail: the built-in Allowed locations policy, assigned once at the Landing zones management group.",
+     "notes": [
+       {"from": 1, "to": 1, "text": "Deployed to a management group, so every subscription below it, now and in the future, is covered."},
+       {"from": 3, "to": 6, "text": "The regions the governance team approved, kept as a parameter so the rule can change without code edits."},
+       {"from": 8, "to": 10, "text": "Built-in policy definitions live at tenant scope; this ID is the built-in **Allowed locations** policy."},
+       {"from": 12, "to": 13, "text": "Step 4: One assignment at the management group replaces dozens of per-subscription assignments. At this scope, the name can be up to 24 characters."},
+       {"from": 14, "to": 16, "text": "A clear display name and the definition to assign."},
+       {"from": 17, "to": 17, "text": "`Default` enforces the deny effect. `DoNotEnforce` would evaluate compliance only, which suits a first audit-only rollout."},
+       {"from": 18, "to": 20, "text": "The parameter the built-in definition expects."},
+       {"from": 21, "to": 23, "text": "The message a blocked deployment shows, so teams know what to fix without opening a ticket."}
+     ]},
+    {"code": [
+      "az deployment mg create --management-group-id alz-landingzones \\",
+      "  --location westeurope --template-file allowed-regions.bicep",
+      "",
+      "az policy state summarize --management-group alz-landingzones \\",
+      "  --query \"results.nonCompliantResources\"",
+      "",
+      "az policy state list --management-group alz-landingzones \\",
+      "  --filter \"complianceState eq 'NonCompliant'\" \\",
+      "  --query \"[].{resource:resourceId, policy:policyDefinitionName}\" -o table"
+    ], "lang": "bash", "file": "govern-check.sh",
+     "summary": "Deploy the guardrail, then measure compliance across every subscription under the management group.",
+     "notes": [
+       {"from": 1, "to": 2, "text": "A management group deployment still needs a location; it only says where the deployment record is kept."},
+       {"from": 4, "to": 5, "text": "Step 7: Governance is monitored, not assumed. One number for the whole landing zone is the KPI the governance team reports."},
+       {"from": 7, "to": 9, "text": "The detail behind it: each non-compliant resource and the policy it breaks, ready for a remediation plan."}
+     ]},
+    {"p": "The **Secure** methodology applies Zero Trust (verify explicitly, least privilege, assume breach) and the CIA triad (confidentiality, integrity, availability) at every phase, and defines clear security roles and incident readiness. The **Manage** methodology splits operations between central platform responsibilities and workload responsibilities, and picks an operating model to match the organization."},
+    {"table": [
+      ["Operating model", "Who runs what", "Fits"],
+      ["Centralized", "One central team governs and operates everything", "Small organizations, strict consistency"],
+      ["Shared management", "The platform team runs the landing zone; workload teams run their own subscriptions inside the guardrails", "Most mid-size and large enterprises; the landing zone default"],
+      ["Decentralized", "Workload teams own governance and operations end to end", "Mature, highly skilled teams with strong automation"]
+    ]},
+    {"exam": "\"Ensure every new subscription automatically complies\" means policy at a management group, plus subscription vending to place the subscription there. \"Give the app team freedom without losing control\" is the shared-management model: RBAC at the subscription for the team, policy above it from the platform team."},
+    {"h": "Practice questions"},
+    {"mcq": {
+      "title": "Before anything is built",
+      "setup": ["Kestrel Foods has agreed its cloud strategy: leave its datacenter within 18 months to avoid renewing the lease. Before anything is built in Azure, leadership wants an inventory of the 420 servers and their dependencies, a migration strategy for each workload, and a cost estimate."],
+      "stem": "Which part of the Cloud Adoption Framework covers this work?",
+      "options": [
+        {"text": "Strategy, which defines the motivations, mission and measurable objectives", "why": "Strategy is already done here: it produced the datacenter-exit goal. It doesn't inventory servers."},
+        {"text": "Ready, which builds the Azure landing zone that the workloads will land in", "why": "Ready prepares the target environment. Leadership wants the estate assessed before anything is built."},
+        {"text": "Plan, which inventories the estate and picks a strategy and cost per workload", "why": "Correct. Planning covers discovery (for example with Azure Migrate), a strategy per workload, prioritization and the TCO estimate."},
+        {"text": "Govern, which assesses cloud risks and documents the policies that address them", "why": "Governance deals with cloud risks and policies, not with inventorying workloads or choosing how each one moves."}
+      ],
+      "answers": ["C"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Eight weeks, no code changes",
+      "setup": ["An order-tracking app runs on three on-premises Windows Server VMs: two IIS web servers and one SQL Server 2016 database server. The business wants the app in Azure within eight weeks with no changes to the application code. It also wants to stop patching and backing up the database server."],
+      "stem": "Which migration approach best meets the requirements?",
+      "options": [
+        {"text": "Replatform: move the database to Azure SQL Managed Instance and rehost the web servers", "why": "Correct. SQL Managed Instance is highly compatible with SQL Server, so the code stays as it is, and Azure handles database patching and backups."},
+        {"text": "Rehost: move all three servers to Azure VMs with Azure Migrate and change nothing else", "why": "Rehosting is fast, but the team would still patch and back up SQL Server on a VM, which the business wants to stop."},
+        {"text": "Refactor: change the data access code so the app can use Azure Cosmos DB for NoSQL", "why": "Refactoring needs code changes, which the requirement rules out, and moving relational data to Cosmos DB is a redesign."},
+        {"text": "Rearchitect: split the app into microservices on Azure Container Apps and Azure SQL", "why": "A redesign takes far longer than eight weeks and changes the code throughout."}
+      ],
+      "answers": ["A"],
+      "why": ["Key point: \"no code changes\" plus \"less to manage\" is replatform."]
+    }},
+    {"mcq": {
+      "title": "One hub for forty workloads",
+      "setup": ["Alder Bank is building its Azure landing zone from the CAF reference architecture. A hub virtual network with Azure Firewall, a VPN gateway and the private DNS zones must be shared by 40 workload subscriptions that need to reach the on-premises network."],
+      "stem": "Where should you deploy the hub resources?",
+      "options": [
+        {"text": "In a workload subscription under the Corp management group, next to the first app", "why": "Shared platform services would then sit with one workload team and inherit that workload's policies and access."},
+        {"text": "In the Identity subscription under the Platform management group, next to the DCs", "why": "The Identity subscription is for domain controllers or Entra Domain Services, not shared networking."},
+        {"text": "In every workload subscription, as one small hub for each workload landing zone", "why": "Forty hubs mean forty firewalls and gateways to pay for and run, which is what a shared hub avoids."},
+        {"text": "In a dedicated Connectivity subscription under the Platform management group", "why": "Correct. The reference architecture places hub networking, firewalls, gateways and DNS in a Connectivity subscription owned by the platform team."}
+      ],
+      "answers": ["D"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Thirty subscriptions, two kinds of workload",
+      "setup": ["Juniper Health runs ten workloads, each with dev, test and production subscriptions: 30 subscriptions in total. Six workloads reach the on-premises network through the hub. Four are public websites with no private connectivity. Policies differ between these two kinds of workload but not between dev, test and production. The team wants the fewest policy assignments to maintain."],
+      "stem": "How should you organize the management groups?",
+      "options": [
+        {"text": "Create Development, Test and Production management groups and assign policies to each", "why": "Policies don't differ by environment here, and CAF advises against environment-based management groups."},
+        {"text": "Create Corp and Online management groups under Landing zones and assign policies there", "why": "Correct. Two groups match the two policy profiles, and every subscription placed in one inherits its assignments."},
+        {"text": "Create one management group per workload and assign the policy set to each of the ten", "why": "This works, but it means ten sets of assignments to maintain instead of two."},
+        {"text": "Keep every subscription under the tenant root group and assign all policies at the root", "why": "Root assignments hit every subscription alike, so the internet-facing and hub-connected rules can't differ."}
+      ],
+      "answers": ["B"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Three weeks for a subscription",
+      "setup": ["The platform team at Osprey Media gets about 15 requests a month for new workload subscriptions. Each must go into the right management group and get a spoke virtual network peered to the hub, budget alerts and an owner group. Teams wait three weeks today. Requests already arrive through the ITSM tool."],
+      "stem": "What should you recommend to minimize administrative effort?",
+      "options": [
+        {"text": "Create one shared subscription and give each team its own resource group in it", "why": "Resource groups don't give the isolation, quotas or policy placement of a subscription. CAF treats the subscription as the unit of scale."},
+        {"text": "Give the platform team a documented checklist to follow for each new request", "why": "A checklist improves consistency, but people still do every step, so the delay and effort stay."},
+        {"text": "Use subscription vending: IaC modules in a pipeline run by approved ITSM requests", "why": "Correct. Vending automates creation, placement, networking, budgets and access the same way every time, starting from the existing intake."},
+        {"text": "Grant workload teams Owner on the Landing zones management group to self-serve", "why": "Owner at a management group gives every team control over all workload subscriptions, which CAF warns against."}
+      ],
+      "answers": ["C"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "A landing zone the team can review",
+      "setup": ["Moraine Energy is deploying its first platform landing zone. The platform team already works in GitHub and wants every landing zone change reviewed in a pull request and deployed by a pipeline. They want Microsoft's recommended architecture and as little custom code as possible."],
+      "stem": "Which implementation option should you recommend?",
+      "options": [
+        {"text": "The Azure landing zone portal accelerator, with later changes made in the Azure portal", "why": "The portal accelerator suits teams without IaC skills, but changes made in the portal aren't versioned or reviewed."},
+        {"text": "The Azure landing zone IaC accelerator with Azure Verified Modules for Bicep or Terraform", "why": "Correct. The accelerator bootstraps the GitHub repository and pipelines and deploys the reference architecture from maintained modules."},
+        {"text": "Azure Blueprints that package the policy, role and resource group artifacts together", "why": "Azure Blueprints is being retired and isn't the recommended way to build a landing zone."},
+        {"text": "Custom Bicep templates the team writes from scratch for each of the eight design areas", "why": "This could meet the review requirement, but it's the most custom code to write and maintain."}
+      ],
+      "answers": ["B"],
+      "why": []
+    }}
+  ],
+  "sources": [
+    {"title": "Introduction to the Microsoft Cloud Adoption Framework (training module)", "url": "https://learn.microsoft.com/en-us/training/modules/cloud-adoption-framework/"},
+    {"title": "Cloud Adoption Framework for Azure", "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/overview"},
+    {"title": "What is an Azure landing zone?", "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/"},
+    {"title": "Platform landing zone implementation options", "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/implementation-options"},
+    {"title": "Management groups (CAF design area)", "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/resource-org-management-groups"},
+    {"title": "Subscription vending", "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/subscription-vending"},
+    {"title": "Build a cloud governance team", "url": "https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/govern/build-cloud-governance-team"}
+  ]
+}

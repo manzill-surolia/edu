@@ -1,0 +1,1262 @@
+{
+  "slug": "task-2-3",
+  "blocks": [
+    {
+      "hash": "11feacbee4a5",
+      "first_line": "# BEFORE: All agents have 16 tools",
+      "summary": "Anti-pattern: the synthesis agent gets 16 tools, several outside its role and several near-duplicates. Exam takeaway: too many tools, especially overlapping ones, degrade tool selection; give each agent only the handful its role needs.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Opens the synthesizer's tool list; its sheer size is the problem this example demonstrates."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Web search belongs to the search agent; offering it here invites the synthesizer to do its own research."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "URL fetching is also search work, outside what a synthesis role should do."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Legitimate: synthesis needs to load prior results produced by other agents."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Text extraction is analysis work that should stay with the analysis agent."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Summarization genuinely fits a synthesis role."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Ticker lookup adds financial context; defensible, but it still enlarges the choice set."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Pulling statements edges into research, another tool competing for each selection decision."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Metric calculation overlaps with the analysis agent's responsibilities."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Company comparison is a reasonable synthesis operation."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "verify_claim overlaps heavily with fact_check; near-duplicate tools cause misrouted calls."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "fact_check duplicates verify_claim, so the model must guess which one is intended."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "A third verification-style tool, compounding the overlap with the previous two."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Caching is plumbing; exposing it as a model-facing tool adds decisions without adding value."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Output formatting is a genuine synthesis step."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "An escalation path for problems, a reasonable inclusion for any agent."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Logging is useful, but it is still one more option the model weighs on every turn."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Illustrative AgentDefinition; in the Claude Agent SDK the agent name is its key in agents={...} and the fields are description, prompt, tools and model."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "The agent's name, which the coordinator uses when delegating work."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "The description a coordinator reads when deciding whether to delegate to this agent."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Model choice for this agent, unrelated to the tool-count problem."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "A vague role prompt that never says which tools are out of bounds."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "Assigns all 16 tools; more options and more overlap mean more wrong tool selections."
+        }
+      ]
+    },
+    {
+      "hash": "7519ee66dc2e",
+      "first_line": "# AFTER: Restricted, role-specific tool sets",
+      "summary": "The fix: a 9-tool, role-specific set, merged verification tools and a scoped verify_fact tool whose description states purpose, input, output, boundaries and examples. Exam takeaway: restrict tools per role and write descriptions that remove ambiguity about when each tool applies.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 1: Opens the reduced, role-specific tool list for the synthesizer: 9 tools instead of 16."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Kept: loads findings the coordinator passes along from the other agents."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Kept: summarization is a core synthesis operation."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Kept because it is a frequent, simple need; local access avoids a round trip through the coordinator."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Kept because synthesizing financial figures often needs statement data."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Kept for synthesizing metrics across sources."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Step 2: A new scoped tool replacing two overlapping ones, so the model no longer guesses between near-duplicates."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Kept for producing the final formatted output."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Escalation route for conflicting data, so the agent reports problems instead of improvising research."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Kept so findings are logged for observability and later auditing."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The same agent definition, now paired with a restricted tool set."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "The agent's name, used by the coordinator when delegating."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Coordinator-facing description, unchanged from the original version."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Model choice, unchanged from the original version."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The role prompt now spells out workflow and boundaries; in the real SDK this field is called prompt."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Opens the role statement for the synthesizer."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Item 1 names load_document explicitly, tying the instruction to a specific tool."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "Item 2 requires attribution so provenance survives synthesis."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "Item 3 defines when verify_fact applies: simple facts already present in context."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Step 3: Item 4 routes complex verification through the coordinator instead of doing new research locally."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Item 5 names the formatting tool for the final output."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Explicit boundary, now also enforced structurally because search tools are no longer available at all."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Restricts the agent to the 9 listed tools; on a subagent definition the tools list limits what it can call, whereas allowedTools would only pre-approve them."
+        },
+        {
+          "from": 33,
+          "to": 33,
+          "text": "Tool definition for the new, narrowly scoped verification tool."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "The name the model uses when calling the tool."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "A multi-line description, the main lever the model uses to choose tools correctly."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Says what it does: a lightweight lookup, explicitly not new research."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "PURPOSE with concrete example questions tells the model exactly when this tool fits."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Documents the input shape in prose alongside the schema."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "Documents the output so the model knows how to interpret results."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "BOUNDARIES say what to do when a request is out of scope, preventing misuse of the tool."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Introduces examples that calibrate the model's expectations."
+        },
+        {
+          "from": 42,
+          "to": 42,
+          "text": "A positive example showing a simple fact that verifies cleanly."
+        },
+        {
+          "from": 43,
+          "to": 43,
+          "text": "A negative example showing how a correction is returned in the note field."
+        },
+        {
+          "from": 45,
+          "to": 47,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "The fact to check, with a description that guides what the model should pass."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Surrounding context, so verification is grounded in the findings rather than guessed."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "Both fields are required, so every call carries a fact and its context."
+        }
+      ]
+    },
+    {
+      "hash": "f73ca8443354",
+      "first_line": "multi_agent_research/",
+      "summary": "Project layout that groups tool schemas by agent role, with a small shared set for every agent. Only the coordinator needs the Agent tool (formerly Task) in its allowed tools, because only it spawns subagents.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root; per-role schema files make each agent's tool boundary explicit and easy to test."
+        }
+      ]
+    },
+    {
+      "hash": "a2362aae646e",
+      "first_line": "# BEFORE: Relying on prompt compliance",
+      "summary": "Anti-pattern: a mandatory step order exists only in the prompt, and the loop executes whatever tool the model requests. Exam takeaway: critical prerequisites need programmatic enforcement, not prompt wording.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Illustrative AgentDefinition; in the Claude Agent SDK the agent name is its key in agents={...} and the fields are description, prompt, tools and model."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The agent's name, used when the agent is referenced or delegated to."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Description of the agent's job, including refunds."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Model selection, unrelated to the ordering problem."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Opens the prompt that holds the only description of the required workflow."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Role framing that introduces the refund workflow."
+        },
+        {
+          "from": 8,
+          "to": 11,
+          "text": "The required order, spelled out in prose; the model usually follows it, but nothing makes that certain."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Mandatory wording raises salience but still provides no guarantee."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Even 'never skip' is probabilistic; a confident model may skip verification on cases that look obvious."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Lists which tools exist but says nothing about order; the tools list controls access, not sequence."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "An agentic loop with no gating between the model's request and execution."
+        },
+        {
+          "from": 22,
+          "to": 27,
+          "text": "Calls the Messages API with prompt and tools; nothing in the request constrains which tool comes first."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Correctly uses stop_reason tool_use as the signal that tools must run."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "Appends Claude's turn once and starts the list of results for it."
+        },
+        {
+          "from": 34,
+          "to": 35,
+          "text": "Walks every tool_use block and runs each one without any prerequisite check."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Executes immediately, so process_refund can run before verify_return_policy has ever been called."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Collects each result as a tool_result block keyed by its tool_use_id."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Sends every result back in one user turn, after the assistant turn appended above."
+        },
+        {
+          "from": 39,
+          "to": 40,
+          "text": "Exits only on end_turn; any other stop_reason, such as max_tokens, would resend the same request forever."
+        }
+      ]
+    },
+    {
+      "hash": "4413adbed362",
+      "first_line": "from anthropic import Anthropic",
+      "summary": "The fix: a declarative prerequisite map plus a check that runs before every tool call and returns an is_error tool_result naming the missing steps. Exam takeaway: programmatic gates give deterministic ordering that prompt instructions cannot.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Uses the raw Messages API; enforcement happens in this loop's own code."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Any is imported for type hints but unused in this excerpt."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "A declarative map of which tools must succeed before each gated tool may run."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "process_refund requires all three earlier steps and carries an error message the model can act on."
+        },
+        {
+          "from": 10,
+          "to": 12,
+          "text": "lookup_order requires verified customer identity first."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "verify_return_policy requires both customer and order details first."
+        },
+        {
+          "from": 20,
+          "to": 24,
+          "text": "Checks one tool against the history and returns whether it may run plus an error message."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Docstring stating that the function checks whether prerequisites are satisfied."
+        },
+        {
+          "from": 27,
+          "to": 28,
+          "text": "Tools with no entry in the map have no prerequisites and pass immediately."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "The steps that must already have run for this tool."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Collects tools already executed, discovered by scanning the history."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "Walks user messages looking for tool_result blocks."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Counts only successful tool_results; a blocked is_error call does not satisfy a prerequisite."
+        },
+        {
+          "from": 39,
+          "to": 39,
+          "text": "The tool_use_id links a result back to the tool_use block that requested it."
+        },
+        {
+          "from": 41,
+          "to": 43,
+          "text": "Searches assistant messages for the tool_use block with that id."
+        },
+        {
+          "from": 44,
+          "to": 46,
+          "text": "Assistant content holds SDK objects, so model_dump() converts them before matching the tool_use id."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Records the matched tool's name as completed."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Set difference yields the prerequisites still missing."
+        },
+        {
+          "from": 51,
+          "to": 52,
+          "text": "Returns a specific error naming the missing steps so the model can self-correct."
+        },
+        {
+          "from": 54,
+          "to": 54,
+          "text": "Every prerequisite is satisfied, so the call may proceed."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Creates the API client used by the loop."
+        },
+        {
+          "from": 59,
+          "to": 63,
+          "text": "The same agent definition; the prompt still describes the order, but code now enforces it."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Role framing that introduces the refund workflow."
+        },
+        {
+          "from": 65,
+          "to": 68,
+          "text": "The ordered steps in prose, now backed by the prerequisite map."
+        },
+        {
+          "from": 70,
+          "to": 70,
+          "text": "Prompt guidance aligned with what code enforces, which reduces the number of blocked attempts."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "The tools list says which tools the agent may use; their order is enforced separately by the check."
+        },
+        {
+          "from": 75,
+          "to": 75,
+          "text": "History shared by the API calls and the prerequisite check."
+        },
+        {
+          "from": 78,
+          "to": 78,
+          "text": "The agentic loop, now with enforcement."
+        },
+        {
+          "from": 79,
+          "to": 84,
+          "text": "Calls the Messages API with the full history on every turn."
+        },
+        {
+          "from": 87,
+          "to": 87,
+          "text": "Appends the assistant turn first, so every tool_result has a matching tool_use before it."
+        },
+        {
+          "from": 89,
+          "to": 89,
+          "text": "Step 6: stop_reason tool_use means Claude has requested a tool, such as process_refund, and the loop continues."
+        },
+        {
+          "from": 90,
+          "to": 91,
+          "text": "Handles every tool_use block in the response, including parallel calls."
+        },
+        {
+          "from": 93,
+          "to": 96,
+          "text": "Step 7: Runs the prerequisite check before execution, which is the heart of the fix."
+        },
+        {
+          "from": 99,
+          "to": 99,
+          "text": "A non-compliant call is blocked instead of executed."
+        },
+        {
+          "from": 101,
+          "to": 105,
+          "text": "Step 8: An is_error tool_result tells the model the call failed and why, so it can run the missing step first."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "Compliant path: all prerequisites are met."
+        },
+        {
+          "from": 109,
+          "to": 109,
+          "text": "Step 10: Executes only after passing the gate; execute_tool must return a full tool_result block for the append below to be valid."
+        },
+        {
+          "from": 111,
+          "to": 113,
+          "text": "Sends the result back; putting all results from one turn in a single user message is the cleaner pattern."
+        },
+        {
+          "from": 116,
+          "to": 117,
+          "text": "Exits on end_turn; other stop reasons such as max_tokens need explicit handling in production."
+        },
+        {
+          "from": 119,
+          "to": 119,
+          "text": "Prints the final answer, assuming the last content block is a text block."
+        }
+      ]
+    },
+    {
+      "hash": "47cbed5648fe",
+      "first_line": "from anthropic_sdk.agents import AgentState, PreToolUse, ToolCallBlock",
+      "summary": "A hook-based version of the same gate, on PreToolUse because only a hook that fires before execution can stop the call; PostToolUse runs after the tool has already executed. Caution: this API is illustrative; the real Claude Agent SDK registers an async PreToolUse callback through ClaudeAgentOptions(hooks=...) that returns permissionDecision deny.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Illustrative import: there is no anthropic_sdk.agents module; the real package is claude_agent_sdk with ClaudeAgentOptions and HookMatcher."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "PreToolUse is the right base for a gate: it fires after Claude requests the tool and before the tool runs, so the call can still be refused."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Docstring: the purpose is programmatic enforcement of the refund workflow."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Per-call handler; in the real SDK a hook is an async callback receiving input_data, tool_use_id and context."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "This is PreToolUse timing: the hook sees the requested call before anything executes, which is what lets it block."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Computes which tools have already succeeded in this conversation."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Gates only process_refund, like a PreToolUse matcher targeting that one tool."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "The required prior steps, held as a set for the subset test."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Blocks unless every prerequisite has completed successfully."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Injects a tool_result by hand; the real SDK instead returns permissionDecision deny with a reason that Claude receives."
+        },
+        {
+          "from": 18,
+          "to": 21,
+          "text": "Error result: tool_use_id matches the call, content names missing steps, and is_error marks it as a failure."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Returning early skips execution, which is the blocking behaviour."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Otherwise defers to default handling so the tool runs normally."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Helper that rebuilds the set of successfully executed tools."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Docstring: collects tools that executed successfully, the basis for unlocking later steps."
+        },
+        {
+          "from": 31,
+          "to": 31,
+          "text": "Accumulator for the names of completed tools."
+        },
+        {
+          "from": 32,
+          "to": 33,
+          "text": "Scans user messages, which is where tool_result blocks live."
+        },
+        {
+          "from": 34,
+          "to": 35,
+          "text": "Counts only results without is_error, so blocked or failed calls never unlock later steps."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Maps each successful result back to its tool name via tool_use_id."
+        },
+        {
+          "from": 38,
+          "to": 38,
+          "text": "Returns the set of completed tool names."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Helper that resolves a tool_use_id to the name of the tool."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Docstring: finds the tool name by matching tool_use_id in the conversation."
+        },
+        {
+          "from": 42,
+          "to": 43,
+          "text": "Searches assistant messages newest first, which is where tool_use blocks live."
+        },
+        {
+          "from": 44,
+          "to": 46,
+          "text": "Matches the tool_use block by id and returns its tool name."
+        },
+        {
+          "from": 47,
+          "to": 47,
+          "text": "Returns an empty string when no matching tool_use exists."
+        },
+        {
+          "from": 50,
+          "to": 50,
+          "text": "Attaches the hook to the agent definition, again using illustrative field names."
+        },
+        {
+          "from": 51,
+          "to": 51,
+          "text": "The agent's name, used when it is referenced or delegated to."
+        },
+        {
+          "from": 52,
+          "to": 52,
+          "text": "In the real SDK this is ClaudeAgentOptions(hooks={'PreToolUse': [HookMatcher(matcher='process_refund', hooks=[fn])]})."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "The tools list controls which tools the agent can call; the hook controls when they may run."
+        }
+      ]
+    },
+    {
+      "hash": "7d5bc961b408",
+      "first_line": "customer_support/",
+      "summary": "Layout for the support agent: the loop enforces prerequisites, a PreToolUse hook is the alternative enforcement point, and a test asserts process_refund stays blocked until its prerequisites are met.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root; prerequisites live in config and compliance is verified by tests rather than assumed."
+        }
+      ]
+    },
+    {
+      "hash": "c45254738a09",
+      "first_line": "# BEFORE: All tools available; agent chooses order",
+      "summary": "Anti-pattern: four extraction tools with tool_choice left at auto, so the model may skip or reorder the anchoring metadata step. Exam takeaway: when order matters, force the first step with tool_choice.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 6,
+          "text": "Four extraction tools offered together with no ordering constraint at all."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Entry point that extracts structured data from one claim document."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Docstring: extracts structured data from an insurance claim document."
+        },
+        {
+          "from": 12,
+          "to": 15,
+          "text": "The initial user message carrying the claim document."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Loops until the model stops requesting tools."
+        },
+        {
+          "from": 20,
+          "to": 24,
+          "text": "Every tool is offered and tool_choice defaults to auto, so the model decides which tool, if any, comes first."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Correctly continues while stop_reason is tool_use."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Appends Claude's turn once and starts the list of results for it."
+        },
+        {
+          "from": 31,
+          "to": 32,
+          "text": "Iterates over the tool_use blocks in the response."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Executes whatever the model chose first, even loss details before the metadata that anchors them."
+        },
+        {
+          "from": 35,
+          "to": 35,
+          "text": "Collects each result as a tool_result block keyed by its tool_use_id."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "Sends every result back in one user turn, after the assistant turn appended above."
+        },
+        {
+          "from": 37,
+          "to": 38,
+          "text": "Any other stop_reason ends the loop, including max_tokens truncation."
+        }
+      ]
+    },
+    {
+      "hash": "58ee227911c2",
+      "first_line": "from anthropic import Anthropic",
+      "summary": "The fix: the first request forces extract_metadata with tool_choice type tool, then later requests switch to auto over the remaining tools. Exam takeaway: tool_choice {type: tool, name} guarantees a specific first step; auto restores flexibility once the anchor is in place.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Uses the raw Messages API, where tool_choice is a request parameter."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Creates the API client used for every request."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Extraction entry point with ordered enforcement."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Docstring: extraction with the first step enforced rather than requested."
+        },
+        {
+          "from": 8,
+          "to": 11,
+          "text": "Builds the first user message with the claim document embedded in an f-string."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Opens the prompt with the extraction instruction."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "XML tags delimit the document, separating data from instructions."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "The prompt states the order too, but the forced tool_choice below is what guarantees step 1."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Metadata comes first because it anchors every later extraction step."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "The remaining order is only guidance; later requests let the model choose."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Explains why metadata comes first, helping the model reason about the sequence."
+        },
+        {
+          "from": 29,
+          "to": 33,
+          "text": "Names of every extraction tool in this workflow."
+        },
+        {
+          "from": 37,
+          "to": 37,
+          "text": "Tracks completed tools so later requests offer only what remains."
+        },
+        {
+          "from": 40,
+          "to": 40,
+          "text": "Logs that the first step is being forced."
+        },
+        {
+          "from": 41,
+          "to": 44,
+          "text": "The first request offers only the extract_metadata tool."
+        },
+        {
+          "from": 45,
+          "to": 47,
+          "text": "Step 4: tool_choice type tool forces this exact tool, so the response is guaranteed to be an extract_metadata call."
+        },
+        {
+          "from": 49,
+          "to": 49,
+          "text": "Sends the initial user message with the document."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Appends the assistant turn containing the forced tool_use block."
+        },
+        {
+          "from": 54,
+          "to": 55,
+          "text": "Finds the tool_use block in the response content."
+        },
+        {
+          "from": 56,
+          "to": 56,
+          "text": "Runs the metadata extraction with the model's arguments."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "Records metadata as completed so it is not offered again."
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "text": "Returns the result paired by tool_use_id, keeping the conversation valid."
+        },
+        {
+          "from": 64,
+          "to": 64,
+          "text": "Logs the switch to flexible tool selection."
+        },
+        {
+          "from": 65,
+          "to": 65,
+          "text": "Removes completed tools from the list offered in later requests."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "Loops over the remaining extraction steps."
+        },
+        {
+          "from": 68,
+          "to": 70,
+          "text": "Each later request reuses the same model and the growing conversation history."
+        },
+        {
+          "from": 71,
+          "to": 71,
+          "text": "Offers only the remaining tools; if all have been used this list is empty and the request should be skipped."
+        },
+        {
+          "from": 72,
+          "to": 72,
+          "text": "Step 5: auto lets the model pick a tool or answer in text, now that the anchoring step is done."
+        },
+        {
+          "from": 73,
+          "to": 73,
+          "text": "Sends the full history, including the metadata result."
+        },
+        {
+          "from": 76,
+          "to": 76,
+          "text": "tool_use stop_reason means more extraction work remains."
+        },
+        {
+          "from": 77,
+          "to": 77,
+          "text": "Appends the assistant turn once, before any of its results."
+        },
+        {
+          "from": 78,
+          "to": 79,
+          "text": "Processes each tool_use block in the response."
+        },
+        {
+          "from": 80,
+          "to": 80,
+          "text": "Executes the extraction tool the model chose."
+        },
+        {
+          "from": 81,
+          "to": 81,
+          "text": "Records that tool as completed so the bookkeeping stays accurate."
+        },
+        {
+          "from": 82,
+          "to": 82,
+          "text": "Stops offering it; a repeated parallel call to the same tool would raise ValueError here."
+        },
+        {
+          "from": 83,
+          "to": 85,
+          "text": "Returns the result paired with its tool_use_id."
+        },
+        {
+          "from": 87,
+          "to": 88,
+          "text": "Anything else ends the loop; end_turn is expected, but max_tokens would also land here."
+        },
+        {
+          "from": 91,
+          "to": 91,
+          "text": "Assembles the final structured result from the conversation."
+        },
+        {
+          "from": 93,
+          "to": 93,
+          "text": "Helper that returns one tool's definition by name."
+        },
+        {
+          "from": 94,
+          "to": 94,
+          "text": "Docstring: returns the definition for one named extraction tool."
+        },
+        {
+          "from": 95,
+          "to": 95,
+          "text": "Registry holding every extraction tool definition."
+        },
+        {
+          "from": 96,
+          "to": 98,
+          "text": "extract_metadata, with a description listing exactly which fields it captures."
+        },
+        {
+          "from": 99,
+          "to": 101,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 102,
+          "to": 104,
+          "text": "Nullable types let the model report missing data as null instead of inventing values."
+        },
+        {
+          "from": 105,
+          "to": 105,
+          "text": "Nullable enum with an unclear option; null should also be listed in the enum or strict validators reject it."
+        },
+        {
+          "from": 107,
+          "to": 107,
+          "text": "Every field required but nullable, forcing an explicit value or null for each."
+        },
+        {
+          "from": 110,
+          "to": 111,
+          "text": "Definition of the coverage details tool."
+        },
+        {
+          "from": 112,
+          "to": 112,
+          "text": "The description states the dependency, which is only a hint; the forced first call is the real enforcement."
+        },
+        {
+          "from": 113,
+          "to": 115,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 116,
+          "to": 119,
+          "text": "Nullable coverage fields; with no required list the model may omit any of them."
+        },
+        {
+          "from": 123,
+          "to": 124,
+          "text": "Definition of the loss details tool."
+        },
+        {
+          "from": 125,
+          "to": 125,
+          "text": "Describes the loss fields the model should extract."
+        },
+        {
+          "from": 126,
+          "to": 128,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 129,
+          "to": 131,
+          "text": "Nullable loss fields: damage description, estimated amount and date of loss."
+        },
+        {
+          "from": 135,
+          "to": 136,
+          "text": "Definition of the supporting documents tool."
+        },
+        {
+          "from": 137,
+          "to": 137,
+          "text": "Describes typical attachments so the model knows what to list."
+        },
+        {
+          "from": 138,
+          "to": 140,
+          "text": "Input schema: a JSON object whose properties follow."
+        },
+        {
+          "from": 141,
+          "to": 144,
+          "text": "documents is an array of strings, with a description of what each entry should contain."
+        },
+        {
+          "from": 150,
+          "to": 150,
+          "text": "Returns the requested definition; an unknown tool name raises KeyError."
+        }
+      ]
+    },
+    {
+      "hash": "a89ccfb4c582",
+      "first_line": "def extract_claim_simple(document_text: str) -> dict:",
+      "summary": "A simpler two-request variant: request 1 forces extract_metadata, request 2 uses tool_choice any so the model must call at least one remaining tool but picks which. Exam takeaway: know auto, any, tool and none; any guarantees a tool call, not a particular tool.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Two-request version of the ordered extraction."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Docstring naming the strategy used in the second request."
+        },
+        {
+          "from": 5,
+          "to": 8,
+          "text": "The first request offers only the metadata tool."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Forces extract_metadata, guaranteeing the anchoring step runs first."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "A single-turn message that contains the whole document."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Helper that parses the forced tool_use block's input."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "A second, independent request with a larger token budget."
+        },
+        {
+          "from": 19,
+          "to": 22,
+          "text": "Offers the three remaining extraction tools."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "any forces at least one tool call but lets the model choose which, possibly several in parallel."
+        },
+        {
+          "from": 25,
+          "to": 26,
+          "text": "A fresh conversation seeded with the metadata, keeping request 2 anchored without replaying request 1."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "Helper that collects every tool_use block from the second response."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "Merges metadata and the remaining fields into one result dict."
+        }
+      ]
+    },
+    {
+      "hash": "c739c113e25b",
+      "first_line": "insurance_extraction/",
+      "summary": "Layout for the extraction project, with test documents of varying quality and a test asserting that metadata is always extracted first.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root; the required ordering is verified by tests rather than assumed."
+        }
+      ]
+    }
+  ]
+}

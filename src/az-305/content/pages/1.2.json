@@ -1,0 +1,301 @@
+{
+  "id": "1.2",
+  "title": "Authentication and authorization",
+  "summary": "Decide how people and workloads prove who they are (Entra ID sign-in methods, hybrid identity, managed identities), what they may do once signed in (Azure RBAC and PIM), how they reach on-premises apps, and where secrets, keys and certificates live (Key Vault).",
+  "explainer": {
+    "title": "From sign-in to least-privilege access",
+    "problem": "A retailer with 3,000 staff syncs Active Directory to Entra ID. Users approve MFA push prompts without reading them, web apps keep database passwords in config files, developers hold permanent Owner on production, and an on-premises HR app is only reachable over VPN. One phished password or leaked config file exposes everything.",
+    "solution": "Conditional Access decides per sign-in what proof is needed and asks for phishing-resistant methods where it matters. Apps get managed identities and read the few remaining secrets from Key Vault through narrowly scoped RBAC roles. Operators get custom roles that hold only the actions they need, made eligible through PIM instead of permanently active.",
+    "lanes": [
+      {"label": "Users", "steps": [
+        "User signs in to Microsoft Entra ID",
+        "Conditional Access evaluates the sign-in",
+        "Passkey or MFA satisfies the policy"
+      ]},
+      {"label": "Workloads", "steps": [
+        "App gets a user-assigned identity",
+        "Data role granted on the vault only",
+        "App reads secrets, stores no credentials"
+      ]},
+      {"label": "Operators", "steps": [
+        "Custom role holds only needed actions",
+        "PIM makes the role eligible, not active"
+      ]}
+    ]
+  },
+  "blocks": [
+    {"h": "Authentication methods and Conditional Access", "skill": 1},
+    {"p": "Microsoft Entra ID is the identity provider for Azure, Microsoft 365 and any app you register with it. An authentication design answers two questions: which **methods** users may use, and which **conditions** decide when a stronger method is required. The exam expects you to rank methods by strength and to know which licence unlocks which control."},
+    {"table": [
+      ["Method", "Strength", "Use it when"],
+      ["Password alone", "Weak; phishable and guessable", "Only as one factor, never for admins"],
+      ["SMS or voice call", "MFA, but phishable and open to SIM swap", "Fallback for users with no smartphone"],
+      ["Microsoft Authenticator push with number matching", "MFA; resists blind approval, still phishable through a proxy site", "Default MFA for most users"],
+      ["Passkeys (FIDO2 security keys or Authenticator passkey)", "Phishing-resistant and passwordless", "Admins, high-value users, shared or kiosk devices (keys)"],
+      ["Windows Hello for Business", "Phishing-resistant and passwordless, bound to the device", "Managed Windows devices"],
+      ["Certificate-based authentication", "Phishing-resistant, verified by Entra ID itself", "Smart card or PIV users, without keeping AD FS"]
+    ]},
+    {"p": ["**Conditional Access** (Entra ID P1) is the policy engine: if a sign-in matches users, apps, device state, location or risk, then grant access, require MFA, require a compliant or hybrid-joined device, require an **authentication strength** such as phishing-resistant MFA, or block. Session controls add sign-in frequency and app-enforced restrictions.",
+      "**Microsoft Entra ID Protection** (Entra ID P2) scores each sign-in and user for risk: leaked credentials, anonymous IP addresses, impossible travel, password spray. You consume those scores in Conditional Access, for example requiring MFA on medium sign-in risk and a secure password change on high user risk. Tenants with no premium licence can turn on **security defaults**, which require MFA registration and challenge admins, but offer no exclusions or conditions."]},
+    {"exam": "Map wording to licence: \"require MFA only outside the office network\" or \"only from compliant devices\" is Conditional Access (P1). \"Block sign-ins that look risky\" or \"force a password change when credentials leak\" is Identity Protection risk policies (P2). \"No premium licences, least effort\" is security defaults."},
+    {"warn": "Number matching stops blind approval of push prompts, but a user can still type the number into a proxy (adversary-in-the-middle) site. When a requirement says **phishing-resistant**, only passkeys (FIDO2), Windows Hello for Business and certificate-based authentication qualify. Enforce them with the built-in authentication strength in Conditional Access."},
+    {"h": "Hybrid identity and external users", "skill": 2},
+    {"p": "Most organizations still keep user accounts in Active Directory. **Microsoft Entra Connect Sync** (a server you install and run) or **Microsoft Entra Cloud Sync** (lightweight provisioning agents managed from the cloud) copies users and groups into Entra ID. Cloud Sync is Microsoft's strategic direction: several active agents give high availability, it handles disconnected forests after a merger, and its configuration lives in the cloud. Connect Sync is still needed for very large domains (Cloud Sync supports up to 150,000 objects per domain and groups up to 50,000 members), advanced sync rules, cross-forest references, or for setting up pass-through authentication and AD FS."},
+    {"table": [
+      ["Sign-in method", "Where the password is checked", "Choose it when"],
+      ["Password hash synchronization (PHS)", "In Entra ID, against a hash of the AD password hash", "Default choice: least infrastructure, sign-in keeps working if on-premises is down, enables leaked-credential detection"],
+      ["Pass-through authentication (PTA)", "On-premises, by agents that validate against AD", "Policy forbids password hashes in the cloud, or AD account state and logon hours must apply at once"],
+      ["Federation (AD FS)", "On-premises, by an AD FS farm", "A requirement that only a federation server meets, such as an on-premises MFA server or a third-party IdP; most heavy, least recommended"]
+    ]},
+    {"tip": "Turn on PHS even when you sign in with PTA or federation. It costs nothing, gives Identity Protection leaked-credential detection, and is the fastest fallback if the on-premises side fails."},
+    {"p": "External users are a separate design decision. Pick by who they are and who owns their account:"},
+    {"ul": [
+      "**B2B collaboration**: partners and suppliers sign in with their own work account (or a social or email one-time passcode identity) and appear as guests in your workforce tenant. Cross-tenant access settings can trust the partner's MFA and device claims.",
+      "**B2B direct connect**: mutual trust between two Entra tenants for Teams shared channels, with no guest object created.",
+      "**Microsoft Entra External ID in an external tenant**: your customers or citizens sign up to your own apps with email, Google, Facebook, Apple or another OIDC or SAML provider, with branded user flows. This is the customer identity (CIAM) answer for new designs.",
+      "**Azure AD B2C**: existing tenants keep working, but new customers can no longer buy it since May 2025. Don't pick it for a new design."
+    ]},
+    {"exam": "\"Partner engineers use their own company credentials\" points to B2B collaboration. \"Consumers register themselves with a social account\" points to External ID in an external tenant. \"Access for partners must be requested, approved and expire\" adds entitlement management on top of B2B (see Governance)."},
+    {"h": "Workload identities and Azure RBAC", "skill": 3},
+    {"p": "Apps need identities too. The rule of thumb: if the code runs in Azure, give it a **managed identity**, so there's no secret to store, leak or rotate. Use an app registration (service principal) only when a managed identity can't be used, and prefer **workload identity federation** over secrets when the code runs outside Azure."},
+    {"table": [
+      ["Identity", "Lifecycle", "Choose it when"],
+      ["System-assigned managed identity", "Created with the resource, deleted with it, used by that resource only", "One resource needs its own identity and its role assignments can die with it"],
+      ["User-assigned managed identity", "Stand-alone resource you create first, attach to many resources", "Several apps share the same access, roles must exist before the app is deployed, or apps are recreated often"],
+      ["Service principal with a certificate", "App registration you manage, credential you rotate", "Multitenant apps, or workloads outside Azure that can't federate"],
+      ["Workload identity federation", "Trust from an app registration or user-assigned identity to an external token issuer", "GitHub Actions, Kubernetes service accounts or another cloud, with no secret stored anywhere"]
+    ]},
+    {"p": ["**Azure RBAC** authorizes calls to Azure Resource Manager and, for many services, to their data plane. A role assignment joins three things: a **security principal** (user, group, service principal, managed identity), a **role definition** (Actions and NotActions for the control plane, DataActions and NotDataActions for data) and a **scope** (management group, subscription, resource group or resource). Assignments inherit downward, so least privilege means the smallest role at the lowest scope that still does the job.",
+      "Know the boundaries of the broad roles: **Owner** can do everything including grant access; **Contributor** can manage resources but not grant access; **User Access Administrator** and **Role Based Access Control Administrator** can grant access, and the latter can be limited with conditions to a list of roles it may assign. Reader-type and Contributor-type control-plane roles don't read data: reading a secret or a blob needs a data role such as Key Vault Secrets User or Storage Blob Data Reader. When no built-in role fits, write a **custom role**. A custom role that contains DataActions can't be assigned at management group scope."]},
+    {"code": [
+      "param location string = resourceGroup().location",
+      "param planId string",
+      "",
+      "resource kv 'Microsoft.KeyVault/vaults@2023-07-01' existing = {",
+      "  name: 'kv-orders-weu'",
+      "}",
+      "",
+      "resource uami 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {",
+      "  name: 'id-orders-api'",
+      "  location: location",
+      "}",
+      "",
+      "var secretsUser = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')",
+      "",
+      "resource ra 'Microsoft.Authorization/roleAssignments@2022-04-01' = {",
+      "  name: guid(kv.id, uami.id, secretsUser)",
+      "  scope: kv",
+      "  properties: {",
+      "    roleDefinitionId: secretsUser",
+      "    principalId: uami.properties.principalId",
+      "    principalType: 'ServicePrincipal'",
+      "  }",
+      "}",
+      "",
+      "resource app 'Microsoft.Web/sites@2023-12-01' = {",
+      "  name: 'app-orders-api'",
+      "  location: location",
+      "  identity: {",
+      "    type: 'UserAssigned'",
+      "    userAssignedIdentities: { '${uami.id}': {} }",
+      "  }",
+      "  properties: {",
+      "    serverFarmId: planId",
+      "    httpsOnly: true",
+      "    keyVaultReferenceIdentity: uami.id",
+      "    siteConfig: {",
+      "      appSettings: [",
+      "        { name: 'Payments__ApiKey', value: '@Microsoft.KeyVault(VaultName=${kv.name};SecretName=payments-api-key)' }",
+      "      ]",
+      "    }",
+      "  }",
+      "}"
+    ], "lang": "bicep", "file": "orders-api-identity.bicep",
+     "summary": "A user-assigned identity gets read access to secrets in one vault, and a web app uses it to resolve a Key Vault reference.",
+     "notes": [
+       {"from": 1, "to": 2, "text": "The App Service plan is passed in; the vault already exists and is owned by the platform team."},
+       {"from": 4, "to": 6, "text": "Reference the existing vault so the role assignment can be scoped to it."},
+       {"from": 8, "to": 11, "text": "Step 4: The identity is its own resource, so it survives app redeployments and can be shared by several apps."},
+       {"from": 13, "to": 13, "text": "Built-in **Key Vault Secrets User**: read secret values, nothing else. Role IDs are the same in every tenant."},
+       {"from": 15, "to": 17, "text": "Step 5: `scope: kv` keeps the assignment on this one vault instead of the resource group or subscription."},
+       {"from": 18, "to": 22, "text": "`guid()` gives a stable, repeatable assignment name; `principalType` avoids replication delays for new identities."},
+       {"from": 25, "to": 31, "text": "Attach the identity to the web app."},
+       {"from": 32, "to": 35, "text": "`keyVaultReferenceIdentity` tells App Service which identity to use when it resolves Key Vault references."},
+       {"from": 36, "to": 41, "text": "Step 6: The app setting holds a reference, not the secret. App Service fetches the value at startup; no credential sits in config."}
+     ]},
+    {"p": "**Privileged Identity Management (PIM)** removes standing admin access. Instead of a permanent (active) assignment, a user gets an **eligible** assignment and activates it when needed, for a bounded time (up to 24 hours), with MFA, a justification, optional approval and a ticket number. Assignments themselves can be time-bound. PIM covers Entra roles, Azure resource roles at any scope, and PIM for Groups. It needs Entra ID P2 or Entra ID Governance licences for the users involved."},
+    {"code": [
+      "{",
+      "  \"Name\": \"VM Operator (start and stop)\",",
+      "  \"IsCustom\": true,",
+      "  \"Description\": \"Start, restart and deallocate VMs, and read their configuration.\",",
+      "  \"Actions\": [",
+      "    \"Microsoft.Compute/virtualMachines/read\",",
+      "    \"Microsoft.Compute/virtualMachines/start/action\",",
+      "    \"Microsoft.Compute/virtualMachines/restart/action\",",
+      "    \"Microsoft.Compute/virtualMachines/deallocate/action\",",
+      "    \"Microsoft.Resources/subscriptions/resourceGroups/read\"",
+      "  ],",
+      "  \"NotActions\": [],",
+      "  \"DataActions\": [],",
+      "  \"NotDataActions\": [],",
+      "  \"AssignableScopes\": [",
+      "    \"/providers/Microsoft.Management/managementGroups/mg-landingzones\"",
+      "  ]",
+      "}"
+    ], "lang": "json", "file": "vm-operator-role.json",
+     "summary": "A custom role for the operations team, created with `az role definition create --role-definition vm-operator-role.json`.",
+     "notes": [
+       {"from": 2, "to": 4, "text": "Name and description show in the portal; `IsCustom` must be true."},
+       {"from": 5, "to": 11, "text": "Step 7: Only the control-plane actions the team needs. Virtual Machine Contributor would also let them resize, delete and attach disks."},
+       {"from": 12, "to": 14, "text": "No data-plane permissions, which also keeps the role assignable at management group scope."},
+       {"from": 15, "to": 17, "text": "Where the role can be assigned. One management group covers every landing zone subscription below it."}
+     ]},
+    {"exam": "\"Just-in-time\", \"time-limited\", \"approval before using admin rights\" means PIM eligible assignments. \"Confirm every quarter that people still need access\" means access reviews, which can also review PIM roles. \"Least privilege\" in an RBAC question is usually decided by scope: a resource group or a single resource beats the subscription."},
+    {"h": "Authorizing access to on-premises resources", "skill": 4},
+    {"p": "Users who sign in with Entra ID still need to reach apps and servers that live on premises or in IaaS, and some of those apps only speak Kerberos, NTLM or LDAP. Choose the option by protocol and by whether you're publishing an existing app or moving it."},
+    {"table": [
+      ["Need", "Use", "Why"],
+      ["Publish an internal web app to remote users, browser only, with Entra pre-authentication and Conditional Access", "Microsoft Entra application proxy", "Private network connector makes outbound connections only; no inbound firewall ports, no VPN; Kerberos constrained delegation gives SSO to Windows-integrated apps"],
+      ["Replace the VPN for non-web protocols such as RDP, SSH, SMB or any TCP/UDP app", "Microsoft Entra Private Access", "Global Secure Access client tunnels per app or per IP range through the same connector, with Conditional Access on each app"],
+      ["Move an app that needs domain join, LDAP, Kerberos or NTLM into Azure without running domain controllers", "Microsoft Entra Domain Services", "Managed domain with two DCs per replica set, one-way sync from Entra ID, patched by Microsoft"],
+      ["Full AD control: schema extensions, Domain Admins, two-way trusts with existing forests", "AD DS domain controllers on Azure VMs", "You run and patch them, but nothing is limited"],
+      ["Windows Hello for Business users on Entra-joined devices need SSO to on-premises file shares", "Cloud Kerberos trust", "Entra ID issues partial Kerberos tickets that on-premises domain controllers exchange for full ones; no PKI needed"]
+    ]},
+    {"warn": "Microsoft Entra Domain Services syncs one way, from Entra ID into the managed domain. You don't get Domain Admin or Enterprise Admin rights, and you can't extend the schema. Users need password hashes the domain can use: synced users need password hash sync in Entra Connect, and cloud-only users must change their password once after the managed domain is enabled."},
+    {"exam": "\"Remote users, no VPN, existing app uses Windows-integrated authentication, minimize changes\" is application proxy with Kerberos constrained delegation. \"Lift and shift an LDAP-bound app to Azure, least administrative effort\" is Entra Domain Services, not domain controllers on VMs."},
+    {"h": "Managing secrets, keys and certificates", "skill": 5},
+    {"p": "**Azure Key Vault** stores three kinds of object: **secrets** (connection strings, API keys, passwords), **keys** (RSA, EC or AES keys used for wrapping, signing and encryption, for example customer-managed keys for Storage or SQL TDE) and **certificates** (with their private keys, renewed from an integrated CA). Use one vault per app, per environment, per region: vaults are cheap, and a separate vault limits the blast radius of an access mistake."},
+    {"table": [
+      ["Option", "Isolation", "Holds", "Choose it when"],
+      ["Key Vault Standard", "Multitenant", "Secrets, certificates, software-protected keys", "Most app secrets and certificates"],
+      ["Key Vault Premium", "Multitenant", "Adds HSM-protected keys (FIPS 140-3 Level 3 validated HSMs)", "Customer-managed keys that must be HSM-backed at the lowest cost"],
+      ["Key Vault Managed HSM", "Single-tenant pool with its own security domain", "Keys only (no secrets or certificates)", "You must control the HSM's security domain, need per-key local RBAC that subscription admins can't override, or require a dedicated HSM"]
+    ]},
+    {"ul": [
+      "**Access model**: use **Azure RBAC** (Key Vault Secrets User, Key Vault Crypto Service Encryption User, Key Vault Administrator, and so on). It is the default for new vaults from API version 2026-02-01. The legacy **access policy** model lets anyone with write rights on the vault, such as Contributor, grant themselves access to the data.",
+      "**Soft delete** is always on for new vaults: deleted vaults and objects stay recoverable for 7 to 90 days (90 by default, set at creation and fixed afterwards).",
+      "**Purge protection** is off by default and can't be turned off once enabled. While it's on, nobody, not even a subscription Owner, can purge a deleted vault or object before the retention period ends. Storage, SQL and most services that use customer-managed keys require it.",
+      "**Rotation**: give keys a **rotation policy** so Key Vault creates new versions on a schedule; let certificates **auto-renew** through an integrated CA (DigiCert or GlobalSign); for secrets, react to the `SecretNearExpiry` Event Grid event with a Function that rotates the credential.",
+      "**Network**: add a private endpoint and disable public network access; allow trusted Microsoft services only if a service needs it."
+    ]},
+    {"code": [
+      "az keyvault create --name kv-orders-weu --resource-group rg-orders \\",
+      "  --location westeurope --sku premium \\",
+      "  --enable-rbac-authorization true \\",
+      "  --enable-purge-protection true --retention-days 90 \\",
+      "  --public-network-access Disabled",
+      "",
+      "az keyvault key create --vault-name kv-orders-weu --name cmk-sql \\",
+      "  --kty RSA-HSM --size 3072",
+      "",
+      "az keyvault key rotation-policy update --vault-name kv-orders-weu \\",
+      "  --name cmk-sql --value rotation-policy.json",
+      "",
+      "az role assignment create --assignee-object-id \"$SQL_IDENTITY_ID\" \\",
+      "  --assignee-principal-type ServicePrincipal \\",
+      "  --role \"Key Vault Crypto Service Encryption User\" \\",
+      "  --scope \"$(az keyvault show -n kv-orders-weu --query id -o tsv)\""
+    ], "lang": "bash", "file": "cmk-vault.sh",
+     "summary": "A vault ready to hold a customer-managed key for SQL TDE: RBAC, purge protection, an HSM key that rotates, and a narrowly scoped role.",
+     "notes": [
+       {"from": 1, "to": 2, "text": "Premium SKU, because the key must be HSM-protected."},
+       {"from": 3, "to": 3, "text": "RBAC data-plane authorization instead of access policies."},
+       {"from": 4, "to": 4, "text": "Purge protection with the maximum retention. SQL refuses a TDE protector from a vault without it."},
+       {"from": 5, "to": 5, "text": "No public endpoint; a private endpoint is added separately."},
+       {"from": 7, "to": 8, "text": "`RSA-HSM` keys are generated inside the HSM and never leave it."},
+       {"from": 10, "to": 11, "text": "The JSON policy sets, for example, rotate 30 days before expiry and expire after one year."},
+       {"from": 13, "to": 16, "text": "The SQL server's managed identity gets wrap and unwrap rights on keys in this vault only, nothing else."}
+     ]},
+    {"exam": "\"Nobody, including administrators, can permanently delete a key for 90 days\" is purge protection. \"Single-tenant HSM whose security domain we hold\" is Managed HSM. \"Remove connection strings from app configuration\" is a managed identity, plus Key Vault references for any secret that can't be eliminated."},
+    {"h": "Practice questions"},
+    {"mcq": {
+      "title": "Phishing-resistant admins",
+      "setup": ["Your tenant has Microsoft Entra ID P1 licences for all users. 40 administrators hold Entra and Azure admin roles and currently approve Microsoft Authenticator push prompts with number matching.", "Auditors now require phishing-resistant authentication whenever an administrator signs in. Other users must keep their current MFA experience."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Turn on security defaults so every administrator is challenged for MFA at each sign-in", "why": "Security defaults require MFA but still accept Authenticator push, which isn't phishing-resistant. They also can't run alongside Conditional Access policies."},
+        {"text": "Add an Identity Protection sign-in risk policy that requires MFA for the admin roles", "why": "Risk policies need P2 and only trigger on risky sign-ins. They don't say which method satisfies the MFA requirement."},
+        {"text": "Issue FIDO2 keys and require the phishing-resistant authentication strength for admin roles", "why": "Correct. An authentication strength in Conditional Access (P1) restricts the targeted roles to passkeys, Windows Hello for Business or certificate-based authentication, and leaves other users alone."},
+        {"text": "Create a Conditional Access policy for admin roles with the Require multifactor authentication grant", "why": "The plain MFA grant accepts any registered method, including push with number matching, which a proxy phishing site can still relay."}
+      ],
+      "answers": ["C"],
+      "why": ["Key point: \"phishing-resistant\" means passkeys, Windows Hello for Business or certificates, enforced with an authentication strength."]
+    }},
+    {"mcq": {
+      "title": "No hashes in the cloud",
+      "setup": ["You are deploying hybrid identity for 8,000 users in one AD forest. The security policy forbids storing any form of password hash outside the on-premises network.", "Disabled AD accounts and logon-hour restrictions must take effect at the next cloud sign-in. You must keep the on-premises infrastructure as small as possible."],
+      "stem": "Which sign-in method should you recommend?",
+      "options": [
+        {"text": "Pass-through authentication, with agents installed on three member servers", "why": "Correct. PTA agents validate each password against AD in real time, so account state and logon hours apply at once, and no hash is stored in Entra ID. The agents are lightweight and outbound-only."},
+        {"text": "Password hash synchronization, with Microsoft Entra Connect Sync on one server", "why": "PHS stores a hash of the password hash in Entra ID, which the policy forbids, and account changes arrive only with the next sync cycle."},
+        {"text": "Federation with an AD FS farm and Web Application Proxy servers in a perimeter network", "why": "Federation meets the requirement but needs a farm of servers and proxies to run and patch, so it isn't the smallest footprint."},
+        {"text": "Password hash synchronization, with Microsoft Entra Cloud Sync agents on two servers", "why": "Cloud Sync reduces the sync footprint, but PHS still places password hashes in the cloud, which breaks the policy."}
+      ],
+      "answers": ["A"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Identity for twelve function apps",
+      "setup": ["Twelve Azure Functions apps in three resource groups read blobs from one storage account and secrets from one key vault. A pipeline deletes and recreates each app on every release.", "The security team must create the role assignments once, before any app exists, and no credential may be stored in app settings."],
+      "stem": "Which identity design should you recommend?",
+      "options": [
+        {"text": "A system-assigned managed identity on each function app, granted roles after each deployment", "why": "System-assigned identities are deleted with the app, so every release creates a new principal and the role assignments must be redone; they can't exist in advance."},
+        {"text": "One user-assigned managed identity attached to all twelve apps, with data roles on both resources", "why": "Correct. The identity exists independently of the apps, so the security team assigns Storage Blob Data Reader and Key Vault Secrets User once, and each recreated app attaches the same identity."},
+        {"text": "One app registration whose client secret is kept in each function app's application settings", "why": "This stores a credential in app settings, which the requirement rules out, and adds a secret to rotate."},
+        {"text": "One service principal with a certificate that each app loads from the key vault at startup", "why": "It works, but the apps would need an identity to read the certificate first, and the certificate must be renewed. A managed identity removes both."}
+      ],
+      "answers": ["B"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Windows-integrated app for remote staff",
+      "setup": ["An on-premises expense app runs on IIS with Windows-integrated authentication. Staff must reach it from home on personal devices using only a browser, with no client software installed.", "Access must be subject to Conditional Access with MFA, and the app itself must not be changed."],
+      "stem": "What should you recommend?",
+      "options": [
+        {"text": "Microsoft Entra Private Access, with the Global Secure Access client on each device", "why": "Private Access needs the Global Secure Access client, which the requirement rules out. It fits non-web protocols on managed devices."},
+        {"text": "Azure Application Gateway with a WAF policy and a public IP in front of the IIS server", "why": "Application Gateway can expose the site, but it doesn't pre-authenticate with Entra ID or translate the sign-in into Kerberos for the app."},
+        {"text": "Microsoft Entra Domain Services, with the app moved to a VM joined to the managed domain", "why": "This moves the app and still leaves the question of remote access. Domain Services is for lifting AD-dependent apps into Azure."},
+        {"text": "Microsoft Entra application proxy, with Kerberos constrained delegation on the connector", "why": "Correct. Users pre-authenticate to Entra ID under Conditional Access in the browser, and the connector uses Kerberos constrained delegation to sign them in to the unchanged IIS app."}
+      ],
+      "answers": ["D"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "Protecting the TDE protector",
+      "setup": ["A key vault created with a 90-day soft-delete retention holds the customer-managed key used for TDE on 30 Azure SQL databases.", "If the key is deleted, by mistake or by a compromised Owner account, it must stay recoverable for 90 days. Administrative effort must be as low as possible."],
+      "stem": "What should you do?",
+      "options": [
+        {"text": "Enable purge protection on the key vault", "why": "Correct. With purge protection, a deleted key stays in the soft-deleted state for the full retention period and nobody, Owners included, can purge it early. Azure SQL also requires it for a TDE protector."},
+        {"text": "Add a CanNotDelete resource lock on the key vault", "why": "A lock protects only the vault resource in the control plane. Deleting a key is a data-plane call, and an Owner can remove the lock first."},
+        {"text": "Back up the key each night to a storage account", "why": "A scheduled backup adds a job to run and secure, and a compromised Owner could delete the backups too."},
+        {"text": "Remove the purge permission with a custom role", "why": "An Owner can assign themselves another role or remove the custom one, so a role can't stop a compromised Owner from purging."}
+      ],
+      "answers": ["A"],
+      "why": []
+    }},
+    {"mcq": {
+      "title": "No more standing Owners",
+      "setup": ["25 engineers have permanent Owner assignments on 8 production subscriptions under the Prod management group. The tenant has Microsoft Entra ID P2.", "Engineers must hold Owner only when needed, for at most 4 hours at a time, after their manager approves. Every quarter, managers must confirm who still needs the access."],
+      "stem": "Which two actions should you take? (Pick two.)",
+      "options": [
+        {"text": "Convert the assignments to PIM eligible Owner assignments at the Prod management group", "why": "Correct. Eligible assignments with a 4-hour maximum activation and required approval give Owner only when needed, across all eight subscriptions."},
+        {"text": "Create a Conditional Access policy for the Azure portal with a 4-hour sign-in frequency", "why": "Sign-in frequency forces reauthentication but leaves the Owner role permanently assigned."},
+        {"text": "Replace Owner with a custom role that has no Microsoft.Authorization actions at all", "why": "A narrower role may be good practice, but it remains standing access and adds no approval or time limit."},
+        {"text": "Schedule a quarterly access review of the Owner role in PIM, with managers as reviewers", "why": "Correct. Access reviews of Azure resource roles ask managers to confirm or remove each eligible assignment every quarter."},
+        {"text": "Put ReadOnly resource locks on the eight subscriptions outside approved change windows", "why": "Locks block changes for everyone, including legitimate work, and Owners can remove them. They don't control who holds the role."}
+      ],
+      "answers": ["A", "D"],
+      "why": ["Key point: PIM gives just-in-time access; access reviews recertify who keeps it."]
+    }}
+  ],
+  "sources": [
+    {"title": "What is Conditional Access?", "url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview"},
+    {"title": "Choose the right authentication method for your Microsoft Entra hybrid identity solution", "url": "https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/choose-ad-authn"},
+    {"title": "Microsoft Entra Cloud Sync migration decision guide", "url": "https://learn.microsoft.com/en-us/entra/identity/hybrid/cloud-sync/connect-to-cloud-sync-decision-guide"},
+    {"title": "What are managed identities for Azure resources?", "url": "https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/overview"},
+    {"title": "What is Microsoft Entra Privileged Identity Management?", "url": "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure"},
+    {"title": "Overview of Microsoft Entra Domain Services", "url": "https://learn.microsoft.com/en-us/entra/identity/domain-services/overview"},
+    {"title": "Azure Key Vault soft-delete", "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview"}
+  ]
+}

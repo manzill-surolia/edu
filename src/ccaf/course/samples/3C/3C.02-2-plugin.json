@@ -1,0 +1,12 @@
+{
+  "name": "team-db",
+  "displayName": "Team DB tools",
+  "version": "1.2.0",
+  "description": "Database commands for Acme services: create-migration and friends",
+  "author": {
+    "name": "Acme Platform Team",
+    "email": "platform@acme.example"
+  },
+  "license": "MIT",
+  "keywords": ["database", "migrations"]
+}

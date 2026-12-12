@@ -1,0 +1,16 @@
+{
+  "name": "acme-tools",
+  "description": "Claude Code plugins maintained by Acme Platform",
+  "owner": {
+    "name": "Acme Platform Team",
+    "email": "platform@acme.example"
+  },
+  "plugins": [
+    {
+      "name": "team-db",
+      "source": "./plugins/team-db",
+      "description": "Database commands: create-migration and friends",
+      "category": "database"
+    }
+  ]
+}

@@ -1,0 +1,982 @@
+{
+  "slug": "task-3-4",
+  "blocks": [
+    {
+      "hash": "701335984666",
+      "first_line": "// File: src/payment/validation/validators.ts (BEFORE)",
+      "summary": "BEFORE code for a plan-mode case: validators share and mutate context.state, creating hidden ordering dependencies across functions. Exam takeaway: tangled, architectural changes like this warrant plan mode before any edits.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Each validator takes a shared mutable context, so its behavior depends on what other functions wrote there."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The result is written into shared state instead of simply returned, a side effect other validators silently rely on."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Branching on shared state means the outcome depends on earlier calls, not just this function's inputs."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Persisting the card number into state that outlives validation is another hidden, and risky, side effect."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Returns the value it just stored, mixing result reporting with state mutation."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The zip validator takes the same mutable context, inheriting every hidden dependency on prior calls."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Reads cardValid written by another function: a hidden coupling that only works if validateCardNumber ran first."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Sets zipRequired as a side effect, yet the check below ignores it, so the requirement never actually applies."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Returns only the format check, so the flag set above has no effect on this result."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "The orchestrator passes one shared context to both validators, relying on call order instead of explicit data flow."
+        },
+        {
+          "from": 24,
+          "to": 25,
+          "text": "Swapping these two calls silently changes results, because the zip logic reads state the card validator writes."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Returns the whole mutable state bag, so callers cannot cleanly tell success from errors."
+        }
+      ]
+    },
+    {
+      "hash": "d977f6797166",
+      "first_line": "# Validation Module Refactor Design",
+      "summary": "The design document plan mode produces after read-only exploration: problems found, alternative approaches, and a reasoned recommendation. Exam takeaway: plan mode fits work with several valid approaches and multi-file architectural impact.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Records the root problem found during exploration: validators coupled through shared mutable state."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Names the hidden dependency explicitly so the refactor can turn it into a visible parameter."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Mixed concerns explain why the validators cannot be tested independently today."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Implicit ordering is the main risk the refactor must remove; documenting it prevents regressions."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Step 4: listing several valid approaches is the hallmark of plan-mode work: the right design is not obvious upfront."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "A second option keeps the comparison honest; plan mode weighs trade-offs before any code changes."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "A third pattern shows the solution space is genuinely open, which is exactly when planning pays off."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The recommendation is justified by testability and safety, giving direct execution a clear target to implement."
+        }
+      ]
+    },
+    {
+      "hash": "660b86ae0954",
+      "first_line": "// File: src/payment/validation/validators.ts (AFTER - Approach A)",
+      "summary": "Direct execution of the chosen plan: pure validators return results and an orchestrator passes dependencies explicitly. Exam takeaway: plan first for architecture, then implement directly once the design is settled.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 6,
+          "text": "A result type returned by every validator replaces shared state; validity and error messages travel together explicitly."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "No context parameter anymore: the card validator depends only on its input, so it is pure and easy to test."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Same regex as before, but the result stays local instead of being written into shared state."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Returns a fresh result object with errors derived from validity, giving callers structured feedback without side effects."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "The zip validator receives card information as an explicit options parameter, turning the hidden dependency into a visible contract."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Basic five-digit format check, computed locally with no reads from shared state."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "The AMEX rule now reads explicit parameters rather than context.state, so behavior is predictable from the call site."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "The length check is redundant because the regex already requires five digits; harmless but adds no validation."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "Returns an AMEX-specific error message, so the reason for failure is explicit to the caller."
+        },
+        {
+          "from": 37,
+          "to": 39,
+          "text": "Default result for non-AMEX cases, again a plain returned value with a format-specific error."
+        },
+        {
+          "from": 44,
+          "to": 46,
+          "text": "The orchestrator takes only form data and returns a typed aggregate, so callers never touch internal state."
+        },
+        {
+          "from": 48,
+          "to": 48,
+          "text": "Card validation runs first because its result is needed next; ordering is now enforced by data flow."
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "text": "The card result is injected as a parameter, making the dependency explicit and impossible to satisfy out of order."
+        },
+        {
+          "from": 56,
+          "to": 60,
+          "text": "Combines both results into overall validity while keeping per-field results for detailed error reporting."
+        }
+      ]
+    },
+    {
+      "hash": "70e0c619e650",
+      "first_line": "src/payment/validation/",
+      "summary": "Resulting file layout, including the design document produced in plan mode. Exam takeaway: plan-mode output is a durable artifact that guides a multi-file implementation.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The refactor spans several new files, the multi-file scope that justifies planning before execution."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Label for the comparison table that follows this block on the page."
+        }
+      ]
+    },
+    {
+      "hash": "719425b26222",
+      "first_line": "// File: src/forms/dateValidator.ts (BEFORE)",
+      "summary": "A small, well-understood bug fix confined to one function: adding DD/MM/YYYY support to a date parser. Exam takeaway: clear, single-file changes suit direct execution; plan mode would only add overhead.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 1: BEFORE: the one function the stack trace points at; it returns a Date or null and only understands the US month-first format."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "One regex for two digits, two digits, four digits; it cannot tell month-first from day-first input."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "match returns the capture groups, or null when the input does not fit the pattern."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "Non-matching input returns null; DD/MM strings still match the regex and are misread, as the comment says."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Destructures month, day and year, assuming month-first order for every input."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "JavaScript months are zero-based, hence minus one; an out-of-range month silently rolls over instead of failing."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Step 2: AFTER: identical signature, so callers need no changes; a contained single-function fix suited to direct execution."
+        },
+        {
+          "from": 20,
+          "to": 21,
+          "text": "Tries the US format first, preserving existing behavior for inputs that already worked."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "On a match, destructures the fields in month, day, year order."
+        },
+        {
+          "from": 26,
+          "to": 27,
+          "text": "Converts fields to numbers so they can be range-checked before building a Date."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "The range check rejects impossible months, so 15/03/2024 falls through to the day-first branch."
+        },
+        {
+          "from": 30,
+          "to": 30,
+          "text": "The Date is built only when values are plausible, avoiding JavaScript's silent date rollover."
+        },
+        {
+          "from": 36,
+          "to": 37,
+          "text": "The pattern is identical to the first; only the interpretation of the captured fields changes."
+        },
+        {
+          "from": 39,
+          "to": 40,
+          "text": "Generic field names are used because their meaning is decided by the value check below."
+        },
+        {
+          "from": 41,
+          "to": 42,
+          "text": "Numeric conversion of both fields enables the day-versus-month disambiguation."
+        },
+        {
+          "from": 45,
+          "to": 45,
+          "text": "A first field above 12 cannot be a month, so the input is treated as day-first when the second field is a valid month."
+        },
+        {
+          "from": 46,
+          "to": 46,
+          "text": "Builds the Date in swapped order, using the second field as the zero-based month."
+        },
+        {
+          "from": 53,
+          "to": 53,
+          "text": "Everything else returns null, keeping the function's contract unchanged for callers."
+        }
+      ]
+    },
+    {
+      "hash": "71a05ac55b7b",
+      "first_line": "// File: src/forms/__tests__/dateValidator.test.ts",
+      "summary": "Unit tests written immediately after the direct fix. Exam takeaway: a well-scoped direct change is validated by quick tests, not an upfront design phase.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 3: a Jest describe block groups all parseDate tests, verifying the fix right after implementing it."
+        },
+        {
+          "from": 3,
+          "to": 5,
+          "text": "Regression test for the original US format, proving the new fallback did not break existing behavior."
+        },
+        {
+          "from": 8,
+          "to": 10,
+          "text": "Tests the new European format; 15/03/2024 must yield the same March 15 date as the US case."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Despite its title, this test asserts that ambiguous dates default to month-first rather than being rejected."
+        },
+        {
+          "from": 15,
+          "to": 16,
+          "text": "01/02/2024 parses as January 2, documenting the chosen default for ambiguous input."
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "text": "13/15/2024 fails both interpretations, so the parser returns null instead of rolling the date over."
+        }
+      ]
+    },
+    {
+      "hash": "f19ca21c763a",
+      "first_line": "src/forms/",
+      "summary": "The two files the direct fix touched, the implementation and its test. Exam takeaway: a change this small needs no planning phase.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Two files modified, implementation and test, a scope that needs no planning phase."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Label for the comparison table that follows this block on the page."
+        }
+      ]
+    },
+    {
+      "hash": "67809dd885b6",
+      "first_line": "# moment.js → date-fns Migration Plan",
+      "summary": "Plan-mode output for a 45-file library migration, grouping files by usage pattern and ordering the rollout. Exam takeaway: large multi-file migrations with sequencing decisions belong in plan mode before execution.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Pattern A: the largest group calls moment directly, so each of these files needs its own edits."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Pattern B: files call a wrapper, so changing the wrapper alone migrates all of them."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Pattern C: timezone handling uses moment-timezone and needs a different replacement library."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Direct calls are mapped one-to-one to date-fns functions, giving the execution phase a mechanical recipe."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Format tokens differ between libraries: moment uses YYYY and DD, date-fns uses yyyy and dd."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "moment's chained add becomes the standalone addDays function, since date-fns works on native Date objects."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "startOf('day') maps to startOfDay, which takes the date explicitly rather than chaining."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Step 7: migrating the wrapper first gives the biggest payoff for one change, a sequencing insight that planning surfaces."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "The wrapper hides the library behind its own API, so the swap is centralized in one file."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Because the wrapper's signature stays the same, consuming files need no changes at all."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "date-fns has no built-in timezone support, so the separate date-fns-tz package is required."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "The date-fns-tz v3 function names; before v3 they were called utcToZonedTime and zonedTimeToUtc."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "The riskiest pattern goes last so the core migration is stable before timezone behavior changes."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Rollout step one: the wrapper, where a single change benefits eight files."
+        },
+        {
+          "from": 28,
+          "to": 28,
+          "text": "Rollout step two: the bulk of mechanical edits across direct-call files, executed in batches."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Rollout step three: timezone files with special handling, once everything else is proven."
+        }
+      ]
+    },
+    {
+      "hash": "2f920ea8f018",
+      "first_line": "// File: src/utils/dateUtils.ts (BEFORE)",
+      "summary": "Direct execution of the planned Pattern B step: the wrapper swaps moment for date-fns behind an unchanged API. Exam takeaway: once the plan fixes the order, each step is a well-defined change suited to direct execution.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "BEFORE: the wrapper imports moment, so all its consumers depend on moment indirectly."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "formatDate passes moment-style format tokens straight through to moment."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "addDays wraps moment arithmetic and converts back to a native Date for callers."
+        },
+        {
+          "from": 12,
+          "to": 13,
+          "text": "startOfDay truncates to midnight via moment, again returning a native Date."
+        },
+        {
+          "from": 16,
+          "to": 17,
+          "text": "isSameDay compares two dates at day granularity using moment."
+        },
+        {
+          "from": 21,
+          "to": 26,
+          "text": "Step 9: AFTER, executed directly from the plan: imports date-fns functions, aliasing those whose names would collide with the wrapper's own exports."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "Same exported name and parameters, so every consumer keeps working unchanged; that is why Pattern B goes first."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "Translates moment tokens to date-fns tokens: YYYY becomes yyyy and DD becomes dd."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "Despite its comment, this collapses ddd to d rather than preserving it; real migrations need an explicit token map."
+        },
+        {
+          "from": 36,
+          "to": 36,
+          "text": "date-fns formats native Date objects, so string inputs are converted with new Date first."
+        },
+        {
+          "from": 39,
+          "to": 40,
+          "text": "Delegates to the aliased date-fns addDays, keeping the wrapper's signature identical."
+        },
+        {
+          "from": 43,
+          "to": 44,
+          "text": "Delegates to date-fns startOfDay; consumers see no difference."
+        },
+        {
+          "from": 47,
+          "to": 48,
+          "text": "Delegates to date-fns isSameDay, completing the swap behind an unchanged API."
+        }
+      ]
+    },
+    {
+      "hash": "6671c425cddd",
+      "first_line": "// File: src/components/OrderCard.tsx (BEFORE — Pattern A)",
+      "summary": "Pattern A direct execution: a component's inline moment calls are rewritten to equivalent date-fns calls. Exam takeaway: repetitive, well-specified edits from the plan are executed directly, in batches.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "BEFORE: the component imports moment directly, making it a Pattern A file needing its own edits."
+        },
+        {
+          "from": 4,
+          "to": 6,
+          "text": "A React component that renders order dates, each formatted inline with moment."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Formats the creation date with moment's YYYY-MM-DD tokens."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "Chains add and format to display a due date two days later."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Checks whether the order date is today by comparing with the start of the current day."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Closes the markup; every date expression above must change because moment is used inline."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "AFTER: imports only the date-fns functions this component needs, which also enables tree-shaking."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Same component signature and structure; only the date expressions change, keeping the edit mechanical."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "JSX comment recording the moment-to-date-fns mapping applied on the next line."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "date-fns needs lowercase yyyy and dd; uppercase YYYY and DD mean week-year and day-of-year and are rejected by default."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "JSX comment noting the chained moment call becomes nested addDays and format calls."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Nested calls replace chaining: addDays returns a new Date that format then renders."
+        },
+        {
+          "from": 26,
+          "to": 26,
+          "text": "JSX comment documenting the isSameDay replacement for the startOf and isSame chain."
+        },
+        {
+          "from": 27,
+          "to": 28,
+          "text": "Opens the paragraph and renders the label, with an explicit space expression for JSX whitespace."
+        },
+        {
+          "from": 29,
+          "to": 29,
+          "text": "isSameDay already compares at day granularity, so the startOfDay call is redundant but harmless."
+        },
+        {
+          "from": 30,
+          "to": 31,
+          "text": "Closes the paragraph and wrapper markup, unchanged from the original."
+        }
+      ]
+    },
+    {
+      "hash": "5ed3cc983b26",
+      "first_line": "// File: src/utils/timezoneUtils.ts (BEFORE — Pattern C)",
+      "summary": "Pattern C, migrated last: timezone conversion moves from moment-timezone to date-fns-tz. Exam takeaway: the plan isolated the riskiest, behavior-sensitive change so it runs after the core migration is stable.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "BEFORE: moment-timezone adds timezone-aware parsing and conversion on top of moment."
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Converts a UTC instant into the user's zone and formats it as a string."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Interprets a local time in the user's zone and converts it back to a UTC Date."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Imports the date-fns-tz v3 conversion functions (named utcToZonedTime and zonedTimeToUtc before v3)."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "Plain date-fns format suffices here; date-fns-tz also exports a zone-aware format for timezone tokens."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Same exported signature, so callers of the timezone utilities do not change."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Shifts the UTC instant to a Date whose local fields show the wall-clock time in the user's zone."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Formats the shifted Date with date-fns tokens, matching the old moment output."
+        },
+        {
+          "from": 22,
+          "to": 22,
+          "text": "The inverse conversion keeps the same signature as before."
+        },
+        {
+          "from": 24,
+          "to": 24,
+          "text": "Treats the local date as wall-clock time in the given zone and returns the true UTC instant."
+        }
+      ]
+    },
+    {
+      "hash": "f55ba5ebbda7",
+      "first_line": "src/",
+      "summary": "Summary of files touched and batch progress after the migration. Exam takeaway: plan mode sets the sequence, then direct execution proceeds in tracked batches.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "The migration touched utilities, dozens of components and package.json, a scope that justified planning first."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Tracking progress per batch keeps a long multi-file execution verifiable."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "Progress is reported per pattern, mirroring the order the plan prescribed."
+        },
+        {
+          "from": 14,
+          "to": 14,
+          "text": "The wrapper migration finished with zero consumer edits, the payoff of doing Pattern B first."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Direct-call files were updated in batches, keeping each review small."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Timezone handling finished last with its dedicated library, as planned."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Label for the comparison table that follows this block on the page."
+        }
+      ]
+    },
+    {
+      "hash": "9eeb8857a547",
+      "first_line": "# Developer runs plan mode with Explore subagent for discovery",
+      "summary": "Plan mode launched from the CLI delegates discovery to an Explore subagent that must return a structured summary. Exam takeaway: subagents isolate verbose exploration, so ask them for concise, structured results.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 5: --permission-mode plan starts Claude Code in plan mode: it researches read-only and edits nothing until you approve the plan."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The prompt handed to the Explore subagent; it sees only this text, not the parent conversation, so it must be self-contained."
+        },
+        {
+          "from": 7,
+          "to": 8,
+          "text": "States the goal precisely so the subagent knows what to map and what to prioritize."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Starts with file discovery, exactly the verbose search and read work worth isolating."
+        },
+        {
+          "from": 11,
+          "to": 15,
+          "text": "Specifies which facts to gather per file, keeping findings comparable and focused on risk and coverage."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Explicitly requests a structured summary so the returned result stays small in the main context."
+        },
+        {
+          "from": 18,
+          "to": 21,
+          "text": "Fixed output fields make the summary directly usable for planning, rather than a narrative the parent must re-parse."
+        },
+        {
+          "from": 23,
+          "to": 24,
+          "text": "Step 6: the Explore subagent's context is isolated: tool output stays there and only the final message returns to the parent."
+        }
+      ]
+    },
+    {
+      "hash": "0a94218d5afc",
+      "first_line": "{",
+      "summary": "The compact JSON the Explore subagent returns: coverage facts, high-risk gaps and a prioritized test plan. Exam takeaway: structured subagent output gives the coordinator decision-ready data without the discovery noise.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 5,
+          "text": "Headline metrics for the module, condensed from many file reads into a few numbers."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "Lists existing test tooling so the plan reuses infrastructure instead of inventing new setup."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Only untested high-risk functions are reported, focusing attention where failures matter most."
+        },
+        {
+          "from": 14,
+          "to": 17,
+          "text": "Each gap names file, function, risk and priority, giving the planner everything needed to rank work."
+        },
+        {
+          "from": 20,
+          "to": 23,
+          "text": "A session refresh gap rated high: bugs here cause user lockouts rather than security bypasses."
+        },
+        {
+          "from": 26,
+          "to": 29,
+          "text": "Password comparison is critical because timing differences can leak information, so it shares top priority."
+        },
+        {
+          "from": 32,
+          "to": 32,
+          "text": "The subagent also proposes a phased test plan, ready to become plan-mode output."
+        },
+        {
+          "from": 34,
+          "to": 36,
+          "text": "Phase one targets token validation first, matching the critical priority found above."
+        },
+        {
+          "from": 37,
+          "to": 41,
+          "text": "Concrete test cases cover the success path and each rejection mode the validator must handle."
+        },
+        {
+          "from": 45,
+          "to": 47,
+          "text": "Phase two covers session management, scheduled after the critical token work."
+        },
+        {
+          "from": 48,
+          "to": 51,
+          "text": "Session test cases cover refresh, expiry and invalidation, each with an expected outcome."
+        }
+      ]
+    },
+    {
+      "hash": "bed7e33bf3da",
+      "first_line": "# Authentication Module Test Coverage Plan",
+      "summary": "The plan-mode design document built from the Explore summary. Exam takeaway: the main conversation receives a concise plan, not the raw exploration output.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Baseline coverage carried over from the subagent summary, the starting point for measuring progress."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Critical gaps summarized in one line, the condensed result of the isolated exploration."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Notes available test infrastructure so execution reuses existing tools."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Phase one tackles the highest-risk token code first, following the subagent's priorities."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Phase two covers password hashing: bcryptCompare is the other priority-1 function, so it comes before session work."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Phase three handles session management, the priority-2 tier."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Integration tests come last, once unit-level behavior is verified."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "Conventions recorded in the plan keep tests consistent when executed later, even across sessions."
+        },
+        {
+          "from": 16,
+          "to": 16,
+          "text": "Mocking slow crypto keeps CI fast, though some tests should still exercise the real hashing path."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "Security-critical functions need failure-path tests as much as success paths."
+        },
+        {
+          "from": 18,
+          "to": 18,
+          "text": "Snapshot tests catch unintended changes to token payload structure."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "A measurable target lets the execution phase be checked against the plan."
+        }
+      ]
+    },
+    {
+      "hash": "3f43d73f0806",
+      "first_line": "// File: src/auth/__tests__/tokenValidator.test.ts (NEW — Direct Execution)",
+      "summary": "Direct execution of phase one: Jest tests for token validation written straight from the plan. Exam takeaway: with a clean plan in hand, implementation proceeds directly without re-exploring the codebase.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Imports the functions under test, exactly the phase one targets named in the plan."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "The jsonwebtoken library signs real tokens, so tests exercise genuine verification paths."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "The top-level describe labels these as phase one tests, tying the code back to the plan."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Uses the environment secret when set, falling back to a test-only value so tests run anywhere."
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "text": "Groups validateJWT cases; the first covers the success path with a correctly signed token."
+        },
+        {
+          "from": 10,
+          "to": 13,
+          "text": "Signs a payload with the shared secret and a one-hour expiry, producing a valid token."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "Asserts the token validates and the decoded payload carries the expected user ID."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "Second case from the plan: expired tokens must be rejected."
+        },
+        {
+          "from": 22,
+          "to": 25,
+          "text": "A negative expiresIn creates a token that is already expired at signing time."
+        },
+        {
+          "from": 28,
+          "to": 30,
+          "text": "Asserts rejection with an error mentioning expiry, so failures are diagnosable."
+        },
+        {
+          "from": 33,
+          "to": 37,
+          "text": "Signs a valid token as the starting point for a tampering test."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "Replaces the signature tail with fake characters, simulating an attacker altering the token."
+        },
+        {
+          "from": 43,
+          "to": 45,
+          "text": "Asserts the tampered token is rejected with a signature-related error."
+        },
+        {
+          "from": 49,
+          "to": 50,
+          "text": "Separate tests for tokenExpired, starting with an expired token."
+        },
+        {
+          "from": 51,
+          "to": 54,
+          "text": "Signs with a negative expiry again to produce a guaranteed-expired token."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "tokenExpired must report true for the expired token."
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "text": "Signs a token valid for one hour as the control case."
+        },
+        {
+          "from": 67,
+          "to": 67,
+          "text": "tokenExpired must report false for a token still inside its validity window."
+        }
+      ]
+    }
+  ]
+}

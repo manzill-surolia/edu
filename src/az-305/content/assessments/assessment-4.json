@@ -1,0 +1,1033 @@
+{
+ "title": "Practice Assessment 4",
+ "sections": [
+  {
+   "scenario": "S2",
+   "items": [
+    {
+     "ref": "scenario-2#2",
+     "task": "4.4"
+    },
+    {
+     "ref": "scenario-2#4",
+     "task": "4.2"
+    },
+    {
+     "ref": "scenario-2#6",
+     "task": "3.2"
+    },
+    {
+     "id": "a4-c2-1",
+     "task": "1.1",
+     "title": "Slow pages before complaints",
+     "setup": [
+      "Refer to the Brambleway Outfitters case study. The five-person operations team wants to hear about slow or failing pages before customers complain.",
+      "They need an alert when the storefront home page fails to load from test points in Singapore, Virginia and Amsterdam, and end-to-end traces that show which dependency (SQL Database, Redis or Service Bus) slowed a request, for all three regions in one place. Minimize administrative effort."
+     ],
+     "stem": "Which two actions should you take? (Pick two.)",
+     "options": [
+      {
+       "text": "Enable Application Insights on the App Service apps in all three regions, sending to one resource",
+       "why": "Correct. Application Insights collects requests and dependency calls from the apps and joins them into distributed traces, and one resource gives a single view of all three regions."
+      },
+      {
+       "text": "Install the Azure Monitor Agent on the App Service plans, with a data collection rule for counters",
+       "why": "The Azure Monitor Agent runs on VMs and Arc servers, not inside App Service plans, and performance counters don't show which dependency slowed a request."
+      },
+      {
+       "text": "Create standard availability tests in Application Insights from Asia, America and Europe locations",
+       "why": "Correct. Standard availability tests call the home page from Microsoft test locations on a schedule and fire an alert when they fail, without any servers to run."
+      },
+      {
+       "text": "Run Network Watcher connection monitors from test VMs in each region to the Front Door host",
+       "why": "Connection monitors test network reachability from VMs you deploy and keep patched. They don't load the page from customer markets or trace app dependencies."
+      },
+      {
+       "text": "Send the Front Door access logs to a Log Analytics workspace through a diagnostic setting",
+       "why": "Access logs show what the edge served, after the fact. They don't test the page proactively and can't see calls from the app to SQL, Redis or Service Bus."
+      }
+     ],
+     "answers": [
+      "A",
+      "C"
+     ],
+     "why": [
+      "Key point: availability tests answer \"is it up from where customers are?\"; Application Insights traces answer \"which call made it slow?\"."
+     ]
+    },
+    {
+     "id": "a4-c2-2",
+     "task": "4.3",
+     "title": "Moving Orders with little downtime",
+     "setup": [
+      "Refer to the Brambleway Outfitters case study. The Orders database (1.2 TB on SQL Server 2022) moves to Azure SQL Database.",
+      "Orders arrive around the clock, so the cutover may stop writes for no more than 15 minutes."
+     ],
+     "stem": "Which migration approach should you recommend?",
+     "options": [
+      {
+       "text": "An online migration with Azure Database Migration Service, with a cutover at the end",
+       "why": "Database Migration Service runs online migrations to SQL Managed Instance and SQL Server on VMs. For an Azure SQL Database target it supports offline migration."
+      },
+      {
+       "text": "Log Replay Service, restoring log backups from blob storage until the cutover",
+       "why": "Log Replay Service restores native backups, which only SQL Managed Instance accepts. Azure SQL Database can't restore a SQL Server backup."
+      },
+      {
+       "text": "Transactional replication, with the Azure SQL database as a push subscriber",
+       "why": "Correct. The database keeps syncing while Orders stays live, so the cutover is a short pause to let replication catch up and repoint the app."
+      },
+      {
+       "text": "A BACPAC export of Orders, imported into Azure SQL Database during a quiet night",
+       "why": "Exporting and importing 1.2 TB takes many hours with writes stopped, which breaks the 15-minute limit."
+      }
+     ],
+     "answers": [
+      "C"
+     ],
+     "why": [
+      "Key point: minimal downtime into Azure SQL Database means transactional replication; DMS online and Log Replay Service target Managed Instance."
+     ]
+    },
+    {
+     "id": "a4-c2-3",
+     "task": "2.2",
+     "title": "A partition key for carts",
+     "setup": [
+      "Refer to the Brambleway Outfitters case study. Each cart document belongs to one signed-in customer, and the storefront reads and updates the cart by customer ID on every page view.",
+      "About 400,000 carts are active at peak, and Black Friday brings 12 times the normal writes. Latency and request unit cost must stay as low as possible."
+     ],
+     "stem": "Which partition key should you choose for the carts container?",
+     "options": [
+      {
+       "text": "/country, so that the carts of each market are kept together",
+       "why": "Only 22 values exist, so the busiest countries become hot partitions and a large market can reach the 20 GB limit of a logical partition."
+      },
+      {
+       "text": "/createdDate, so that the carts of each day are kept together",
+       "why": "Every new cart on a given day lands in the same partition, so Black Friday writes pile onto one hot partition."
+      },
+      {
+       "text": "/productId of the first item, so that carts spread over the catalog",
+       "why": "The key doesn't appear in the storefront's lookup by customer, so each read becomes a cross-partition query that costs more RUs."
+      },
+      {
+       "text": "/customerId, so that each customer's cart is its own partition",
+       "why": "Correct. The key has millions of values, spreads writes evenly and matches the lookup the app makes on every page, so reads are cheap point reads."
+      }
+     ],
+     "answers": [
+      "D"
+     ],
+     "why": [
+      "Key point: pick a key with many values that also appears in the filter of the most frequent query."
+     ]
+    },
+    {
+     "id": "a4-c2-4",
+     "task": "3.1",
+     "title": "A bad price import",
+     "setup": [
+      "Refer to the Brambleway Outfitters case study. At 14:10 a faulty import overwrote the prices of 3,000 products in the catalog database in Azure SQL Database. The import was stopped at 14:20.",
+      "The correct prices must be recovered while the storefront stays online. Stock levels and other catalog changes made since 14:20 must not be lost. Minimize administrative effort."
+     ],
+     "stem": "What should you recommend for the catalog database?",
+     "options": [
+      {
+       "text": "Restore the database to 14:05 as a new database and copy the prices back",
+       "why": "Correct. A point-in-time restore creates a new database, so production keeps running. A query then copies the 3,000 correct prices back without touching later changes."
+      },
+      {
+       "text": "Fail the catalog over to its geo-secondary in the failover group",
+       "why": "Geo-replication copied the bad prices to the secondary within seconds, so failing over changes nothing."
+      },
+      {
+       "text": "Restore last week's long-term retention backup and switch the app to it",
+       "why": "Switching to a week-old copy loses every catalog change made since then, not only the bad prices."
+      },
+      {
+       "text": "Restore the database to 14:05 and point the storefront at the restored copy",
+       "why": "This brings back the prices but discards the stock and catalog changes made after 14:20, which must be kept."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "S5",
+   "items": [
+    {
+     "ref": "scenario-5#2",
+     "task": "2.1"
+    },
+    {
+     "ref": "scenario-5#4",
+     "task": "4.2"
+    },
+    {
+     "ref": "scenario-5#6",
+     "task": "3.2"
+    },
+    {
+     "id": "a4-c5-5",
+     "task": "1.2",
+     "title": "Reading secrets, nothing more",
+     "setup": [
+      "Refer to the Fernlight Software case study. The Key Vault for ShiftPilot uses the Azure RBAC permission model.",
+      "The user-assigned managed identity shared by the 14 container apps must read secret values at runtime. It must not create, change or delete secrets, and must not change the vault's settings."
+     ],
+     "stem": "Which role assignment should you recommend?",
+     "options": [
+      {
+       "text": "Key Vault Contributor for the identity, scoped to the vault",
+       "why": "Key Vault Contributor manages the vault resource itself on the control plane. It grants no access to secret values and lets the identity change the vault's settings."
+      },
+      {
+       "text": "Key Vault Secrets Officer for the identity, scoped to the vault",
+       "why": "Secrets Officer can read secrets, but it can also create, update and delete them, which breaks least privilege."
+      },
+      {
+       "text": "Key Vault Secrets User for the identity, scoped to the vault",
+       "why": "Correct. Secrets User reads secret contents and nothing else, and scoping it to the vault keeps the grant as small as the requirement."
+      },
+      {
+       "text": "Key Vault Reader for the identity, scoped to the subscription",
+       "why": "Key Vault Reader sees vault and secret metadata but can't read secret values, and the subscription scope is wider than needed."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a4-c5-6",
+     "task": "4.1",
+     "title": "A memory-hungry export service",
+     "setup": [
+      "Refer to the Fernlight Software case study. ShiftPilot runs in a Container Apps environment that uses workload profiles.",
+      "A new payroll export service needs 2 vCPUs and 12 GiB of memory per replica and must scale on HTTP traffic like the other services. The team still doesn't want to manage Kubernetes or VMs."
+     ],
+     "stem": "How should you host the payroll export service?",
+     "options": [
+      {
+       "text": "Add a D4 Dedicated workload profile to the environment and run the service on it",
+       "why": "Correct. A D4 profile offers 4 vCPUs and 16 GiB per node, enough for a 12 GiB replica, and the service keeps Container Apps scale rules with no cluster to run."
+      },
+      {
+       "text": "Raise the service's memory to 12 GiB on the environment's Consumption profile",
+       "why": "A replica on the Consumption profile can have at most 4 vCPUs and 8 GiB of memory, so 12 GiB isn't accepted."
+      },
+      {
+       "text": "Move the service to an AKS cluster with a memory-optimized user node pool",
+       "why": "AKS can host the service, but the team would run a Kubernetes cluster, which the platform requirement rules out."
+      },
+      {
+       "text": "Run the service as a Container Instances group with 12 GiB of memory",
+       "why": "Container Instances has no HTTP scale rules, so the service can't scale with traffic like the rest of ShiftPilot."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a4-c5-7",
+     "task": "2.3",
+     "title": "Nightly copy from every tenant",
+     "setup": [
+      "Refer to the Fernlight Software case study. The product team wants a nightly copy of the Shifts and Timesheets tables from every tenant database in an ADLS Gen2 account for cross-tenant reporting.",
+      "The tenant directory in the shared catalog database lists each tenant's server and database. New tenants must be included with no pipeline changes as the count grows from 380 to 2,000."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A Data Factory pipeline per tenant database, created from a template at sign-up",
+       "why": "This works, but Fernlight would deploy and maintain up to 2,000 pipelines, and each new tenant needs a deployment step."
+      },
+      {
+       "text": "One Data Factory pipeline that looks up the directory and runs a ForEach copy",
+       "why": "Correct. A Lookup reads the tenant list and a ForEach passes each server and database name to a parameterized linked service, so new tenants are copied with no change."
+      },
+      {
+       "text": "Elastic query on the catalog database, with an external table for each tenant",
+       "why": "Elastic query needs an external data source and table per remote database, and it is built for occasional cross-database queries, not nightly bulk copies."
+      },
+      {
+       "text": "Fabric mirroring of each tenant database, with one mirrored item per tenant",
+       "why": "Mirroring keeps a near-real-time copy, but each tenant needs its own mirrored database item, so every new tenant adds setup."
+      }
+     ],
+     "answers": [
+      "B"
+     ],
+     "why": [
+      "Key point: \"many similar sources, no per-source changes\" is a metadata-driven pipeline with a parameterized linked service."
+     ]
+    },
+    {
+     "id": "a4-c5-8",
+     "task": "3.1",
+     "title": "Any point in the last four weeks",
+     "setup": [
+      "Refer to the Fernlight Software case study. New customer contracts promise that a tenant's database can be restored to any point in time within the previous 28 days.",
+      "The tenant databases use the default backup settings of Azure SQL Database. Minimize cost and administrative effort."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Keep the default retention and add weekly long-term backups kept for four weeks",
+       "why": "Long-term retention keeps weekly full backups, so a tenant could only return to the moment of a weekly backup, not to any point in time."
+      },
+      {
+       "text": "Add an active geo-replica for each elastic pool in a second Azure region",
+       "why": "A geo-replica copies changes within seconds, including bad ones, so it can't go back in time, and the budget excludes a second region."
+      },
+      {
+       "text": "Set the short-term backup retention of each tenant database to 28 days",
+       "why": "Correct. Point-in-time restore covers 1 to 35 days, so raising retention from the 7-day default to 28 days meets the contract with no new service."
+      },
+      {
+       "text": "Export a BACPAC of each tenant database every night with a Container Apps job",
+       "why": "Nightly exports give one copy a day, not any point in time, and Fernlight would build and watch a job for up to 2,000 databases."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": null,
+   "items": [
+    {
+     "ref": "task-1-1#4"
+    },
+    {
+     "ref": "task-1-2#3"
+    },
+    {
+     "ref": "task-1-3#2"
+    },
+    {
+     "ref": "task-2-1#1"
+    },
+    {
+     "ref": "task-2-1#3"
+    },
+    {
+     "ref": "task-2-2#2"
+    },
+    {
+     "ref": "task-2-3#4"
+    },
+    {
+     "ref": "task-3-1#3"
+    },
+    {
+     "ref": "task-3-2#2"
+    },
+    {
+     "ref": "task-4-1#1"
+    },
+    {
+     "ref": "task-4-1#6"
+    },
+    {
+     "ref": "task-4-2#5"
+    },
+    {
+     "ref": "task-4-3#4"
+    },
+    {
+     "ref": "task-4-4#3"
+    },
+    {
+     "id": "a4-q9",
+     "task": "1.3",
+     "title": "Where new subscriptions land",
+     "setup": [
+      "Larchmont Health's tenant follows the Azure landing zone hierarchy. Teams create new subscriptions under an enterprise agreement, and each one appears under the tenant root group, where none of the landing zone policies apply.",
+      "Every new subscription must start under the Onboarding management group, which carries baseline policies, until the platform team moves it. Minimize administrative effort."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Assign the baseline policies at the tenant root group as well",
+       "why": "Assigning at the root also applies them to Platform and every landing zone, and new subscriptions still sit in the wrong place."
+      },
+      {
+       "text": "An Automation runbook that moves each new subscription every night",
+       "why": "It works with a delay and a script to maintain, when a hierarchy setting does the same at creation."
+      },
+      {
+       "text": "Set Onboarding as the default management group in hierarchy settings",
+       "why": "Correct. The default management group setting places every newly created subscription under Onboarding instead of the root, so its policies apply from the start."
+      },
+      {
+       "text": "A Deny policy at the tenant root that blocks subscriptions created there",
+       "why": "Policy evaluates resources inside subscriptions; it can't stop a subscription from being created under the root or move it."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a4-q10",
+     "task": "4.3",
+     "title": "Before the first wave",
+     "setup": [
+      "Gravelline Freight plans to move 300 servers to Azure in ten waves. In a pilot, each app team built its own virtual networks, with overlapping address spaces, public IP addresses and no common policy.",
+      "The CIO wants migrated workloads to arrive in a governed environment, following the Cloud Adoption Framework."
+     ],
+     "stem": "What should you recommend before the first wave starts?",
+     "options": [
+      {
+       "text": "Deploy an Azure landing zone with hub networking, identity, policy and monitoring",
+       "why": "Correct. CAF puts the landing zone first, so every wave lands in subscriptions that already have shared networking, identity, guardrails and monitoring."
+      },
+      {
+       "text": "Migrate the first wave into a new subscription, and add policy and networking later",
+       "why": "Retrofitting governance after a wave means re-addressing networks and fixing resources that are already live, which is the pilot's problem again."
+      },
+      {
+       "text": "Build a business case in Azure Migrate and replicate the 300 servers in one wave",
+       "why": "A business case justifies the move but builds nothing, and one big wave ignores the dependency grouping that CAF waves are for."
+      },
+      {
+       "text": "Let each app team create its own subscription and network as its wave arrives",
+       "why": "This repeats the pilot: overlapping address spaces and no common policy across teams."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a4-q11",
+     "task": "2.2",
+     "title": "Telemetry kept for 30 days",
+     "setup": [
+      "Ostrava Telematics stores vehicle events as documents in an Azure Cosmos DB for NoSQL container with provisioned throughput. Each document must be deleted 30 days after it was last written.",
+      "Today a nightly job queries for old documents and deletes them, which uses request units and sometimes throttles the app. The deletes must stop affecting the app, with the least code to maintain."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Move the job to a change feed processor that deletes documents as they age",
+       "why": "It's still code to maintain, and its deletes still consume the app's provisioned request units."
+      },
+      {
+       "text": "Switch the account to serverless so the deletes don't use provisioned RUs",
+       "why": "Serverless still charges the deletes in request units and has its own limits, and the job and its code remain."
+      },
+      {
+       "text": "Run the nightly delete job against the account's analytical store",
+       "why": "The analytical store is a read-only columnar copy for analytics; deleting there isn't possible and wouldn't remove container documents."
+      },
+      {
+       "text": "Set a default time to live of 30 days (2,592,000 seconds) on the container",
+       "why": "Correct. With TTL, Cosmos DB expires each document 30 days after its last write and deletes it in the background with spare request units, so the app isn't throttled and no job is needed."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a4-q12",
+     "task": "3.1",
+     "title": "Restoring a namespace elsewhere",
+     "setup": [
+      "Kestrel Logistics runs stateful apps on AKS with Azure Disk persistent volumes.",
+      "It needs daily backups of chosen namespaces with their volumes, kept for 30 days, and the ability to restore a namespace into a different AKS cluster. Minimize administrative effort, with no self-managed backup tooling."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Velero in the cluster, with a storage account as its backup location",
+       "why": "Velero can back up namespaces, but the team would install, upgrade and monitor it themselves, which the requirement rules out."
+      },
+      {
+       "text": "Site Recovery replication of the AKS node VMs to a second region",
+       "why": "Site Recovery doesn't protect AKS node pools, and replicating nodes wouldn't capture Kubernetes resources per namespace."
+      },
+      {
+       "text": "Azure Backup for AKS, with the backup extension and a Backup vault policy",
+       "why": "Correct. Azure Backup for AKS backs up cluster resources and disk volumes per namespace on a schedule, and can restore them into another cluster."
+      },
+      {
+       "text": "A Recovery Services vault VM policy applied to the node pool's scale set",
+       "why": "Node VMs are replaceable and hold no app state that matters. VM backups don't capture Kubernetes objects and can't restore one namespace."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a4-q13",
+     "task": "1.1",
+     "title": "Hearing about Azure incidents",
+     "setup": [
+      "Quillon Insurance runs workloads in West Europe and North Europe across 12 subscriptions.",
+      "The on-call team must get an SMS and an email when Azure declares a service incident or planned maintenance that affects Azure SQL Database or App Service in those regions. Minimize administrative effort."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Resource Health alerts on each database and web app, routed to an action group",
+       "why": "Resource Health reports when one of your resources is unavailable. It doesn't announce Azure incidents or planned maintenance in advance."
+      },
+      {
+       "text": "Service Health alerts for those services and regions, sent to an action group",
+       "why": "Correct. Service Health alerts fire on service issues, planned maintenance and advisories filtered by service and region, and the action group sends the SMS and email."
+      },
+      {
+       "text": "A log search alert on the AzureActivity table that looks for outage events",
+       "why": "This needs a custom query to maintain and depends on wording in activity records, instead of using the alert type built for Azure incidents."
+      },
+      {
+       "text": "Azure Advisor alerts for the reliability category, sent to an action group",
+       "why": "Advisor alerts fire on new best-practice recommendations, not on Azure service incidents or maintenance."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a4-q14",
+     "task": "4.4",
+     "title": "Inspecting outbound HTTPS",
+     "setup": [
+      "Ravensholt Bank sends all outbound internet traffic from its spoke networks through Azure Firewall Standard in the hub.",
+      "Auditors now require that outbound HTTPS be decrypted and checked against intrusion signatures, and that partners be allowed by URL path (one folder on a site), not by whole domain."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Upgrade to Azure Firewall Premium with TLS inspection, IDPS and URL filtering",
+       "why": "Correct. Premium decrypts outbound TLS with an intermediate CA certificate kept in Key Vault, applies signature-based IDPS and filters on the full URL path."
+      },
+      {
+       "text": "Keep Firewall Standard and add application rules with FQDNs for each partner",
+       "why": "Standard filters on FQDNs without decrypting traffic, so it can't match a URL path or inspect HTTPS payloads."
+      },
+      {
+       "text": "Route outbound traffic through an Application Gateway WAF v2 in the hub",
+       "why": "Application Gateway protects inbound HTTP traffic to your apps. It isn't a forward proxy for outbound internet traffic."
+      },
+      {
+       "text": "Add NSG rules with partner address ranges and service tags on each spoke",
+       "why": "NSGs filter on addresses and ports at layer 4. They can't decrypt HTTPS, match URLs or detect intrusions."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a4-q15",
+     "task": "2.3",
+     "title": "Lake data in Fabric without a copy",
+     "setup": [
+      "Pellwood Retail keeps 60 TB of Delta tables in an Azure Data Lake Storage Gen2 account that its Spark jobs write to. It has now bought a Microsoft Fabric capacity.",
+      "Analysts want to query those tables from a Fabric lakehouse and Power BI. The data must not be copied, and the Spark jobs must keep writing to the same account."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A Fabric Data Factory pipeline that copies the tables into the lakehouse each night",
+       "why": "It duplicates 60 TB and lags a day behind, which the no-copy requirement rules out."
+      },
+      {
+       "text": "Mirroring of the storage account into a mirrored database in Fabric",
+       "why": "Mirroring replicates operational databases such as Azure SQL Database or Cosmos DB into OneLake as a copy; it isn't for a lake account."
+      },
+      {
+       "text": "A OneLake shortcut in the lakehouse that points at the ADLS Gen2 folders",
+       "why": "Correct. A shortcut makes the existing Delta tables appear in the lakehouse without moving them, so Fabric and Power BI read the data where the Spark jobs keep writing it."
+      },
+      {
+       "text": "Move the Delta tables into OneLake and repoint the Spark jobs at it",
+       "why": "Moving the data changes where the Spark jobs write, which must stay the same."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a4-q16",
+     "task": "3.2",
+     "title": "A write region that fails over by itself",
+     "setup": [
+      "Harbourline Ferries keeps its booking data in an Azure Cosmos DB for NoSQL account with one write region, North Europe, and a read region, West Europe.",
+      "If North Europe goes down, writes must move to West Europe without anyone on call having to act. Writes in both regions at once aren't needed, and cost must stay as low as possible."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Enable multi-region writes so both regions accept writes from the app",
+       "why": "It meets the goal but bills for writes in every region, which the requirement says isn't needed."
+      },
+      {
+       "text": "Add availability zones to North Europe for the write region",
+       "why": "Zones protect against a datacenter failure inside North Europe, not the loss of the whole region."
+      },
+      {
+       "text": "Write a runbook that triggers a manual failover from an alert",
+       "why": "A runbook is custom code to maintain and test, while the account can promote the read region itself."
+      },
+      {
+       "text": "Enable service-managed failover with West Europe as priority one",
+       "why": "Correct. Cosmos DB then promotes West Europe to the write region on its own if North Europe is lost, with no second write region to pay for."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a4-q17",
+     "task": "1.2",
+     "title": "LDAP without domain controllers",
+     "setup": [
+      "Alderbrook College is moving a legacy student-records app to an Azure VM. The app needs a domain-joined server and authenticates users over LDAP and Kerberos.",
+      "All 6,000 users are cloud-only accounts in Microsoft Entra ID. The college has no on-premises Active Directory and wants no domain controllers to patch."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Microsoft Entra Domain Services, with the VM joined to the managed domain",
+       "why": "Correct. Domain Services gives a managed domain with LDAP and Kerberos, synced from Entra ID, with the domain controllers run by Microsoft. Cloud-only users reset their passwords once so the domain gets usable hashes."
+      },
+      {
+       "text": "Two AD DS domain controllers on Azure VMs, synced to Entra ID with Connect Sync",
+       "why": "This gives LDAP and Kerberos, but the college would patch and run domain controllers, and Connect Sync copies identities from AD to Entra ID, not the other way."
+      },
+      {
+       "text": "Microsoft Entra application proxy, with Kerberos constrained delegation to the VM",
+       "why": "Application proxy publishes apps that already use Active Directory. With no AD domain there is nothing to delegate to, and it gives no LDAP."
+      },
+      {
+       "text": "Microsoft Entra Kerberos, with the app server registered as a hybrid device",
+       "why": "Entra Kerberos issues tickets for scenarios such as Azure Files and passwordless sign-in. It doesn't provide a domain to join or an LDAP directory."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a4-q18",
+     "task": "4.1",
+     "title": "Tightly coupled simulations",
+     "setup": [
+      "Marrow Engineering runs fluid dynamics simulations with MPI. Each job spans 16 nodes that exchange data constantly, and a job fails if one node is lost.",
+      "Jobs are submitted a few times a week. The team wants no compute running between jobs and no scheduler of its own to manage."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "An Azure Batch pool of Spot D-series VMs, with each job split into independent tasks",
+       "why": "MPI jobs can't be split into independent tasks, D-series VMs lack InfiniBand, and a Spot eviction would kill the whole run."
+      },
+      {
+       "text": "A Container Apps job with 16 parallel replicas, started when a job is submitted",
+       "why": "Container Apps replicas have no low-latency interconnect between them, so tightly coupled MPI traffic would crawl."
+      },
+      {
+       "text": "An Azure Batch pool of dedicated HB-series VMs running multi-instance tasks",
+       "why": "Correct. HB-series VMs have InfiniBand, multi-instance tasks run MPI across nodes, dedicated nodes aren't evicted, and the pool can scale to zero between jobs."
+      },
+      {
+       "text": "Azure CycleCloud with a Slurm cluster of HB-series VMs kept running for jobs",
+       "why": "CycleCloud fits teams that want to keep their own scheduler. Here it means running Slurm and keeping nodes up between jobs."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a4-q19",
+     "task": "2.1",
+     "title": "No more SQL logins",
+     "setup": [
+      "Tamsin Pharma's apps connect to Azure SQL Database with managed identities, and its administrators sign in with Microsoft Entra accounts. A penetration test found that SQL logins with passwords still work against the server.",
+      "The security team wants SQL authentication blocked on the server for everyone, including the server admin login, while Entra identities keep working."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Disable the server's public network access and add a private endpoint",
+       "why": "This limits where connections come from, but a SQL login with a password still works over the private endpoint."
+      },
+      {
+       "text": "Turn on Microsoft Entra-only authentication for the logical server",
+       "why": "Correct. Entra-only authentication disables SQL authentication on the server, including the SQL admin login, so only Entra identities can connect."
+      },
+      {
+       "text": "Drop the SQL logins in each database and rotate the admin password",
+       "why": "The SQL admin login can't be dropped, and nothing stops someone from creating new SQL logins later."
+      },
+      {
+       "text": "Enable Microsoft Defender for SQL to alert on brute-force sign-ins",
+       "why": "Defender detects attacks on logins, but SQL authentication stays available."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a4-q20",
+     "task": "3.1",
+     "title": "Hyper-V and SQL on premises",
+     "setup": [
+      "Glenmoor Council has 40 Hyper-V VMs and four SQL Server instances on premises.",
+      "It needs application-consistent backups, restores of recent data from a local copy within minutes, and offsite copies kept in Azure for one year."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "The MARS agent on each Hyper-V host, backing up to a Recovery Services vault",
+       "why": "The MARS agent backs up files, folders and system state straight to Azure. It doesn't take application-consistent VM or SQL backups or keep a local copy."
+      },
+      {
+       "text": "Site Recovery replication of the Hyper-V VMs to Azure, with 24 hours of points",
+       "why": "Site Recovery is disaster recovery with short-lived recovery points, not backups kept for a year, and it doesn't protect SQL databases on their own."
+      },
+      {
+       "text": "Azure VM backup policies in a Recovery Services vault, after Arc-enabling the hosts",
+       "why": "Azure VM backup protects VMs running in Azure. Onboarding hosts to Azure Arc doesn't make on-premises VMs eligible for it."
+      },
+      {
+       "text": "Azure Backup Server on premises, with local disk and online copies to a vault",
+       "why": "Correct. MABS takes application-consistent backups of Hyper-V VMs and SQL Server to local disk for fast restores, and sends copies to a Recovery Services vault for long retention."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a4-q21",
+     "task": "1.3",
+     "title": "No resource group without an owner",
+     "setup": [
+      "Brindle Energy wants every new resource group in its landing zone subscriptions to carry an Owner tag, so that cost reports and incident calls reach the right team.",
+      "A deployment that creates a resource group without the tag must fail with a clear reason. Existing resource groups will be tagged by a separate project."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "Turn on tag inheritance in Cost Management for the subscriptions",
+       "why": "Tag inheritance copies tags into cost records, and it can't stop a resource group from being created untagged."
+      },
+      {
+       "text": "Assign the Inherit a tag from the subscription policy with the Modify effect",
+       "why": "Modify copies one value from the subscription, so every group would get the same Owner and nothing would fail."
+      },
+      {
+       "text": "Assign the Require a tag on resource groups policy with Deny at Landing zones",
+       "why": "Correct. The built-in definition denies any resource group created without the Owner tag, and the error names the policy, in every current and future landing zone subscription."
+      },
+      {
+       "text": "Apply a ReadOnly lock to each subscription until its groups carry the tag",
+       "why": "A lock blocks every change in the subscription, not untagged groups alone, and has to be set on each one."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a4-q22",
+     "task": "4.2",
+     "title": "A public API with private back ends",
+     "setup": [
+      "Wexcombe Media will publish partner APIs through Azure API Management. The API back ends run on App Service apps that accept traffic from a VNet through private endpoints.",
+      "Partners call the APIs over the internet. The gateway needs a production SLA but no availability zones, extra regions or full network isolation. Minimize cost."
+     ],
+     "stem": "Which API Management tier and configuration should you recommend?",
+     "options": [
+      {
+       "text": "Standard v2, with VNet integration to reach the private back ends",
+       "why": "Correct. Standard v2 keeps a public gateway for partners and uses VNet integration for outbound calls to back ends in a VNet, at a lower price than the isolated tiers."
+      },
+      {
+       "text": "Basic v2, with the back ends exposed through public endpoints",
+       "why": "Basic v2 can't reach back ends in a VNet, so the apps would have to accept public traffic, which they don't."
+      },
+      {
+       "text": "Premium v2, injected into the VNet with an external gateway",
+       "why": "Premium v2 meets the network needs but costs far more, and full network isolation isn't required."
+      },
+      {
+       "text": "Developer, with VNet injection into the back ends' virtual network",
+       "why": "The Developer tier has no SLA, so it's for evaluation, not production partners."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a4-q23",
+     "task": "2.2",
+     "title": "Holding documents for litigation",
+     "setup": [
+      "Thornbury Legal keeps case documents in Blob storage, one container per case.",
+      "When litigation starts, a case's documents must stay unchanged and undeletable by anyone, including account owners, until the lawyers formally release them. Nobody knows how long a case will last."
+     ],
+     "stem": "Which protection should you recommend for a case container?",
+     "options": [
+      {
+       "text": "A locked time-based retention policy of ten years on the container",
+       "why": "A locked policy fixes a period that can't be shortened, so documents stay locked for years after the case ends, or unlocked too early if it runs longer."
+      },
+      {
+       "text": "Blob soft delete and versioning, with a retention of 365 days",
+       "why": "Soft delete and versioning help recover from mistakes, but an owner can turn them off and purge data, and they expire after a set time."
+      },
+      {
+       "text": "A CanNotDelete resource lock on the storage account for the cases",
+       "why": "A resource lock blocks deleting the account on the control plane. It doesn't stop anyone from overwriting or deleting blobs."
+      },
+      {
+       "text": "A legal hold on the container, tagged with the case number",
+       "why": "Correct. A legal hold makes blobs immutable with no end date, and it lasts until the hold's tags are cleared when the case is released."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a4-q24",
+     "task": "1.1",
+     "title": "One interactive report for operations",
+     "setup": [
+      "Saltmere Bank's operations team wants one interactive report that combines VM CPU metrics, failed requests from Log Analytics and its open Azure Advisor recommendations. Users must pick a subscription and time range from drop-downs and drill from a chart into the matching rows.",
+      "The report must be shared through the Azure portal with Azure RBAC and add no extra service to pay for or run."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "An Azure Managed Grafana workspace with dashboards over the same data",
+       "why": "Grafana could build this, but it's a separate service with its own cost, which the requirement rules out."
+      },
+      {
+       "text": "An Azure Monitor workbook with parameters, saved as a shared workbook",
+       "why": "Correct. Workbooks combine metrics, log queries and Azure Resource Graph data in one portal report, with drop-down parameters and drill-down, shared through RBAC at no extra charge."
+      },
+      {
+       "text": "A Power BI report with scheduled refresh from the Log Analytics workspace",
+       "why": "Power BI needs its own licences, lives outside the portal and isn't shared through Azure RBAC."
+      },
+      {
+       "text": "An Azure dashboard with pinned charts from metrics and log queries",
+       "why": "Dashboards are good for at-a-glance tiles, but they lack parameter drop-downs that drive every query and drill-down into rows."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a4-q25",
+     "task": "4.3",
+     "title": "Sizing for month-end peaks",
+     "setup": [
+      "Halden Mills runs 220 VMware VMs that are generously over-provisioned. Several finance servers peak heavily during the month-end close.",
+      "The Azure Migrate appliance has been installed and has just started discovery. The target VM sizes must cut cost without throttling the month-end workload."
+     ],
+     "stem": "How should you produce the VM sizing?",
+     "options": [
+      {
+       "text": "Import an RVTools export and create an Azure VM assessment from it",
+       "why": "An import carries no measured performance, so sizing can only copy the allocated resources and keeps the over-provisioning."
+      },
+      {
+       "text": "Create an as-on-premises Azure VM assessment from the appliance data",
+       "why": "As-on-premises sizing copies each VM's allocated CPU and memory, so it keeps today's oversized VMs and their cost."
+      },
+      {
+       "text": "Create a performance-based assessment after one day of collected data",
+       "why": "Performance-based sizing is right, but one day of data misses the month-end peak, so the finance servers would be undersized."
+      },
+      {
+       "text": "Collect data through a month-end close, then run a performance-based assessment",
+       "why": "Correct. Performance-based sizing right-sizes the VMs, and data that includes the month-end close keeps the peak in the utilization the sizes are based on."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a4-q26",
+     "task": "1.2",
+     "title": "Wildcard certificates that renew",
+     "setup": [
+      "Kittering Retail runs 30 App Service apps under the wildcard domain *.shop.example.com.",
+      "Its security policy requires an OV wildcard certificate issued by DigiCert, where Kittering has an account, renewed automatically before expiry and picked up by every app without redeployment."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "An App Service managed certificate for each app, renewed by the platform",
+       "why": "Managed certificates are free and renew automatically, but they are DV certificates for a single host name and don't support wildcards."
+      },
+      {
+       "text": "An App Service certificate bought in Azure, with automatic renewal enabled",
+       "why": "App Service certificates are issued by GoDaddy, not DigiCert, so they break the policy even though they support wildcards and renewal."
+      },
+      {
+       "text": "A Key Vault certificate from the DigiCert issuer, imported into each app from the vault",
+       "why": "Correct. Key Vault requests and renews the certificate from DigiCert as an integrated CA, and App Service syncs the renewed version from the vault."
+      },
+      {
+       "text": "A PFX file from DigiCert uploaded to each app, with a reminder to replace it yearly",
+       "why": "Uploading files to 30 apps by hand each year is the manual process the policy is meant to remove, and a missed reminder means an outage."
+      }
+     ],
+     "answers": [
+      "C"
+     ]
+    },
+    {
+     "id": "a4-q27",
+     "task": "4.4",
+     "title": "One address for game servers",
+     "setup": [
+      "Pinecrest Games runs UDP game servers behind Standard public load balancers in East US 2 and West Europe.",
+      "Players need one static IP address worldwide that routes to the nearest healthy region, failover within seconds without waiting for DNS caches, and servers that see each player's source IP."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A global Azure Load Balancer with both regional load balancers in its backend",
+       "why": "Correct. The global tier gives a static anycast IP, routes UDP to the closest healthy region, fails over without DNS and passes the client IP through."
+      },
+      {
+       "text": "Azure Traffic Manager with performance routing to the two regional addresses",
+       "why": "Traffic Manager answers DNS queries, so clients get different addresses per region and failover waits for cached DNS records to expire."
+      },
+      {
+       "text": "Azure Front Door Premium with origins pointing at the two regional load balancers",
+       "why": "Front Door proxies HTTP and HTTPS. It can't carry UDP game traffic."
+      },
+      {
+       "text": "Application Gateway WAF v2 in each region, published under one shared DNS name",
+       "why": "Application Gateway is a regional HTTP load balancer. It doesn't carry UDP or provide one global address."
+      }
+     ],
+     "answers": [
+      "A"
+     ]
+    },
+    {
+     "id": "a4-q28",
+     "task": "1.3",
+     "title": "Settings inside the servers",
+     "setup": [
+      "Corvane Analytics must prove to auditors that the password-policy and TLS registry settings inside 300 Azure Windows VMs and 120 on-premises servers onboarded to Azure Arc match its baseline.",
+      "Results must appear with the rest of its compliance data in Azure Policy, new machines must be covered automatically, and administrative effort must be low."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A data collection rule that sends the servers' security events to a workspace",
+       "why": "Events show what happened, not whether the configured settings match the baseline, and nothing appears in Azure Policy compliance."
+      },
+      {
+       "text": "Azure Machine Configuration policies, with prerequisites deployed by policy",
+       "why": "Correct. Machine configuration audits settings inside the OS and reports them in Azure Policy. The prerequisites initiative adds the extension and managed identity to Azure VMs; Arc servers already include the agent."
+      },
+      {
+       "text": "A Group Policy object linked to the servers' organizational unit in AD DS",
+       "why": "Group Policy can set the values, but it doesn't report compliance into Azure Policy for the auditors."
+      },
+      {
+       "text": "Azure Automation runbooks that read the registry on each server weekly",
+       "why": "Runbooks are custom scripts to maintain, and their output doesn't appear in Azure Policy compliance."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    },
+    {
+     "id": "a4-q29",
+     "task": "1.1",
+     "title": "Each team sees its own logs",
+     "setup": [
+      "Larkspur Media sends logs from 300 Azure resources, owned by eight app teams, to one central Log Analytics workspace.",
+      "Each team must be able to query the logs of its own resources and no others. The central team wants no more workspaces and no per-team permissions to maintain on the workspace."
+     ],
+     "stem": "What should you recommend?",
+     "options": [
+      {
+       "text": "A workspace for each app team, with diagnostic settings pointed at each team's workspace",
+       "why": "Separate workspaces isolate the logs, but they add eight workspaces and break the central view the team wants to keep."
+      },
+      {
+       "text": "Table-level RBAC on the workspace, with a custom role for each team's tables",
+       "why": "The teams' logs share the same tables, such as AzureDiagnostics, so table-level access can't split them by owner, and it adds roles to maintain."
+      },
+      {
+       "text": "Log Analytics Reader on the workspace for each team, with saved per-team queries",
+       "why": "Workspace-level Reader shows every team's logs. Saved queries are a convenience, not an access boundary."
+      },
+      {
+       "text": "Resource-context access, based on each team's existing rights on its own resources",
+       "why": "Correct. With resource or workspace permissions enabled, a team that can read its own resources sees only their logs, with no workspace roles to grant."
+      }
+     ],
+     "answers": [
+      "D"
+     ]
+    },
+    {
+     "id": "a4-q30",
+     "task": "1.2",
+     "title": "Delegating some role assignments",
+     "setup": [
+      "At Ferrovia Systems, team leads must be able to grant the Reader and Virtual Machine Contributor roles to colleagues in their own resource group.",
+      "They must not be able to assign any other role, such as Owner or User Access Administrator. Use built-in features and least privilege."
+     ],
+     "stem": "What should you recommend for each team lead?",
+     "options": [
+      {
+       "text": "User Access Administrator on the resource group, with a quarterly access review",
+       "why": "User Access Administrator can assign any role, including Owner. A review afterwards finds misuse but doesn't stop it."
+      },
+      {
+       "text": "Role Based Access Control Administrator on the resource group, with a role condition",
+       "why": "Correct. This role manages role assignments, and a condition can limit it to assigning Reader and Virtual Machine Contributor only."
+      },
+      {
+       "text": "Owner on the resource group, with a CanNotDelete lock on the resource group",
+       "why": "Owner can assign any role and manage every resource. The lock stops deletions, not role assignments."
+      },
+      {
+       "text": "A custom role with roleAssignments/write permission, scoped to the resource group",
+       "why": "A custom role can't restrict which roles are assigned, so the lead could still grant Owner."
+      }
+     ],
+     "answers": [
+      "B"
+     ]
+    }
+   ]
+  }
+ ]
+}

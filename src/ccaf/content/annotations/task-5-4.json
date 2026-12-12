@@ -1,0 +1,792 @@
+{
+  "slug": "task-5-4",
+  "blocks": [
+    {
+      "hash": "dc017c67483e",
+      "first_line": "// BEFORE: Extended session without scratchpad",
+      "summary": "Shows context degradation in a long exploration: by turn 53 the agent answers from generic patterns instead of the specific facts it discovered earlier.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 4,
+          "text": "A precise question about one class; answering it correctly depends on a fact discovered 45 turns earlier."
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "text": "The agent falls back on typical patterns: early findings are diluted in a long context, so it answers confidently but wrongly."
+        }
+      ]
+    },
+    {
+      "hash": "2977b434e6aa",
+      "first_line": "project/",
+      "summary": "Adds an exploration-state folder of scratchpad files, so findings live on disk outside the conversation and can be reloaded at any time.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Project root: findings.md, class-index.json and flow-diagrams.md under exploration-state/ act as persistent memory for the exploration."
+        }
+      ]
+    },
+    {
+      "hash": "23184fc76fce",
+      "first_line": "# Codebase Exploration State",
+      "summary": "A Markdown scratchpad recording concrete discoveries (methods, state machine, dependents) and progress. Writing facts down lets later turns or sessions consult them instead of relying on fading context.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 7,
+          "text": "Key method signatures recorded verbatim, so later answers cite the actual API rather than a guessed one."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Step 1: The critical insight that was lost in the BEFORE example, now written down explicitly."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "The exact state sequence; answers about rollback can be checked against it instead of general knowledge."
+        },
+        {
+          "from": 11,
+          "to": 11,
+          "text": "Named rollback triggers make later reasoning about failures specific and verifiable."
+        },
+        {
+          "from": 13,
+          "to": 16,
+          "text": "Records which files depend on the class and how, giving impact analysis without re-grepping the codebase."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "Facts about a second class (storage, retry policy, fields) captured once and reused across turns."
+        },
+        {
+          "from": 25,
+          "to": 27,
+          "text": "Progress tracker: completed and in-progress phases (two hours so far) tell a resumed session exactly where to continue."
+        }
+      ]
+    },
+    {
+      "hash": "1cb05b533449",
+      "first_line": "# Project Configuration",
+      "summary": "CLAUDE.md tells Claude to consult and update the scratchpad and to flag contradictions, and imports findings.md. Takeaway: persistent instructions plus an imported scratchpad keep facts available across long sessions.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Frames the session as a long exploration, so Claude expects to manage its context deliberately."
+        },
+        {
+          "from": 7,
+          "to": 7,
+          "text": "Step 2: Directs Claude to check recorded facts before answering, preventing drift into generic patterns."
+        },
+        {
+          "from": 8,
+          "to": 10,
+          "text": "Points to each scratchpad file by purpose, so Claude knows which file holds which kind of fact."
+        },
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Makes recording discoveries part of the workflow, so the scratchpad stays current."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Specifies what to record: names, state machines and dependencies, the facts most often lost in long sessions."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Treat contradictions as a signal to verify against the code, not to overwrite silently or fall back on general knowledge."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "The current focus keeps the session anchored to its goal as the context grows."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "@path import, resolved relative to this .claude/CLAUDE.md, pulls findings.md into context whenever CLAUDE.md is loaded."
+        }
+      ]
+    },
+    {
+      "hash": "bcabb9152ba9",
+      "first_line": "{",
+      "summary": "A JSON class index: a machine-readable companion to findings.md with signatures, dependencies, state transitions and phase progress. Structured state is easy to query, update and compare across sessions.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Top-level catalog keyed by class name, each entry with its source file, so lookups are direct."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Methods are objects so each one can carry its signature and behaviour notes."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "Exact signature plus the key behaviour insight, preserving the fact that was lost in the BEFORE transcript."
+        },
+        {
+          "from": 12,
+          "to": 14,
+          "text": "Records that rollback validates state and which error it throws, crucial for answering rollback questions accurately."
+        },
+        {
+          "from": 17,
+          "to": 18,
+          "text": "Dependencies and a warning note make the non-standard design impossible to overlook."
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "text": "The second class entry follows the same shape, keeping the index uniform and easy to parse."
+        },
+        {
+          "from": 24,
+          "to": 26,
+          "text": "Method entry recording the custom retry policy, a detail easily forgotten deep into a session."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Storage facts recorded so the agent does not assume an ORM or a SQL database."
+        },
+        {
+          "from": 32,
+          "to": 34,
+          "text": "Entry for the state machine itself, listing every state it can be in."
+        },
+        {
+          "from": 35,
+          "to": 39,
+          "text": "Allowed transitions per state; SETTLED has none, so rollback from it is invalid. A checkable fact, not a guess."
+        },
+        {
+          "from": 41,
+          "to": 41,
+          "text": "The note explains why this class matters for reasoning about rollback."
+        },
+        {
+          "from": 44,
+          "to": 48,
+          "text": "Phase tracking with duration and completion, so a resumed session knows which work is finished."
+        },
+        {
+          "from": 50,
+          "to": 54,
+          "text": "A completed phase with its key findings attached, linking progress to concrete discoveries."
+        },
+        {
+          "from": 56,
+          "to": 59,
+          "text": "The in-progress phase marks exactly where to resume."
+        },
+        {
+          "from": 62,
+          "to": 62,
+          "text": "A timestamp lets a later session judge whether these findings might be stale."
+        }
+      ]
+    },
+    {
+      "hash": "231d6448f5de",
+      "first_line": "// AFTER: Turn 53 with scratchpad reference",
+      "summary": "The AFTER version: the prompt points to findings.md, and the answer cites the documented state machine instead of generic patterns.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Explicitly asking Claude to review the scratchpad brings the recorded facts back into recent context before it answers."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "The answer starts by grounding itself in the scratchpad, a sign it is using recorded facts."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "Step 3: Specific, checkable claims drawn from the findings: custom state machine, valid rollback states, exact exception."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Ties the explanation to actual code, which can be verified, unlike a generic description."
+        }
+      ]
+    },
+    {
+      "hash": "af316bffbe22",
+      "first_line": "# Django Codebase Exploration",
+      "summary": "CLAUDE.md that splits exploration between the main agent and a delegated subagent. Takeaway: delegate high-volume, supplementary analysis so its verbose output never fills the main context.",
+      "notes": [
+        {
+          "from": 6,
+          "to": 9,
+          "text": "The main agent keeps the high-level responsibilities and the core mental model it must retain for the whole session."
+        },
+        {
+          "from": 12,
+          "to": 15,
+          "text": "Delegation criteria: many files, verbose output and non-blocking knowledge are the signals to hand work to a subagent."
+        },
+        {
+          "from": 17,
+          "to": 20,
+          "text": "Defines a compact return contract; the subagent brings back conclusions only, never raw migration code."
+        }
+      ]
+    },
+    {
+      "hash": "8250805fd8f5",
+      "first_line": "name: analyze-django-migrations",
+      "summary": "A forked skill for migration analysis with a strict JSON return format and rules against verbose output. Takeaway: context: fork plus a compact contract keeps 40+ files of analysis out of the main session.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Skill names use lowercase letters, numbers and hyphens; omit name to use the directory name."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Step 4: Runs the skill in a forked subagent (general-purpose unless an agent field is set), so migration reading stays out of the main context."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Autocomplete hint for the optional argument; Claude Code shows it while typing but never prompts for it."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Pre-approves these tools without prompts; unscoped Bash means any command, so prefer patterns like Bash(git log:*)."
+        },
+        {
+          "from": 9,
+          "to": 9,
+          "text": "Reminds the subagent it works in isolation, so its final answer is all the caller will see."
+        },
+        {
+          "from": 12,
+          "to": 15,
+          "text": "Step 5: Narrow deliverables: breaking changes, ordering constraints and a timeline. Everything else is intentionally excluded."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "Array of breaking changes, the highest-value finding for the main agent."
+        },
+        {
+          "from": 21,
+          "to": 24,
+          "text": "Each change names the file, what changed, the risk and a mitigation, so the main agent can act without reading migrations."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Dependency entries capture ordering constraints between migrations."
+        },
+        {
+          "from": 29,
+          "to": 31,
+          "text": "The migration, its prerequisites and the reason: compact but sufficient for planning."
+        },
+        {
+          "from": 34,
+          "to": 34,
+          "text": "A one-line timeline condenses 50+ migrations into framework-version eras."
+        },
+        {
+          "from": 38,
+          "to": 41,
+          "text": "Output discipline: forbidding raw code and per-file narration keeps the returned summary small."
+        }
+      ]
+    },
+    {
+      "hash": "0b6ae5b4c2d4",
+      "first_line": "// Main agent orchestration (turn 5)",
+      "summary": "The main agent delegates migration analysis to the forked skill and receives a compact summary. Takeaway: the main context gains conclusions, not 40+ files of raw migration code.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "A broad request that would otherwise mean reading dozens of migration files in the main context."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Illustrative: the user types /analyze-django-migrations, the command the frontmatter name sets, or Claude invokes the skill itself via its Skill tool when the description matches."
+        },
+        {
+          "from": 11,
+          "to": 14,
+          "text": "Step 6: The subagent's compact result: counts, breaking changes and dependency status in a few lines instead of thousands."
+        },
+        {
+          "from": 16,
+          "to": 18,
+          "text": "The main agent links the summary to its own goal, turning delegated detail into an actionable design constraint."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "Exploration resumes in a context that was never flooded with migration output."
+        }
+      ]
+    },
+    {
+      "hash": "75b3a8b5a4f2",
+      "first_line": "# Exploration State After Subagent Delegation",
+      "summary": "The main agent's state file after integrating the subagent's result: only the architectural consequences are recorded, keeping both the scratchpad and the context compact.",
+      "notes": [
+        {
+          "from": 4,
+          "to": 5,
+          "text": "Core models and schema evolution in one line each, with the detail left in the subagent's output."
+        },
+        {
+          "from": 6,
+          "to": 8,
+          "text": "The single breaking change that matters to the main task, with its consequences and constraint spelled out."
+        },
+        {
+          "from": 11,
+          "to": 12,
+          "text": "High-level request flow as numbered steps, the map the main agent needs to keep tracing."
+        },
+        {
+          "from": 15,
+          "to": 17,
+          "text": "Explicit next steps, so this session or a successor knows what to do next."
+        }
+      ]
+    },
+    {
+      "hash": "bef556ac36f4",
+      "first_line": "# Session 8 Summary (to inject into Session 9)",
+      "summary": "A summary exported from session 8 that separates findings about unchanged files from files modified since. Takeaway: when resuming, reuse what is still valid and explicitly re-analyze what changed.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Marks the file as unchanged, so findings about it can be safely reused in the next session."
+        },
+        {
+          "from": 6,
+          "to": 9,
+          "text": "Records the integration pattern and the exact method signatures for reuse."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "A critical ordering fact, verify the signature before processing, worth preserving across sessions."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Unchanged model details carried forward: its fields and the exact status enum."
+        },
+        {
+          "from": 19,
+          "to": 21,
+          "text": "Step 7: The changed file is flagged with its old understanding and an instruction to re-analyze, so stale findings are not trusted."
+        },
+        {
+          "from": 24,
+          "to": 26,
+          "text": "Progress markers show which phase was left incomplete and why."
+        },
+        {
+          "from": 29,
+          "to": 30,
+          "text": "Open questions carried forward, so the next session resumes the same line of inquiry."
+        }
+      ]
+    },
+    {
+      "hash": "3964b95966f5",
+      "first_line": "// Session 9 START with injected context",
+      "summary": "Starting session 9 fresh with an injected summary instead of resuming. Takeaway: a clean session seeded with curated, labelled findings beats resuming a context full of stale tool output.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Step 8: The fresh session starts with the summary injected as context (pseudo-code), for example through an appended system prompt or the first message."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "The shell substitution is illustrative and must be run by your launcher; head -40 also truncates the summary, risking dropped findings."
+        },
+        {
+          "from": 9,
+          "to": 12,
+          "text": "Names what changed and demands a fresh read, while scoping which prior findings remain trustworthy."
+        },
+        {
+          "from": 14,
+          "to": 16,
+          "text": "Gives the new session a concrete starting task that combines fresh reading with reused findings."
+        },
+        {
+          "from": 19,
+          "to": 19,
+          "text": "The user confirms the change, reinforcing that the file's old analysis must not be reused."
+        },
+        {
+          "from": 21,
+          "to": 23,
+          "text": "The agent states which findings it reuses and which file it re-reads, cleanly separating fresh and prior knowledge."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Announces the fresh read before acting on the changed file."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Step 9: A Read tool call on the changed file: current contents replace stale assumptions."
+        }
+      ]
+    },
+    {
+      "hash": "69e8bca5275e",
+      "first_line": "// ❌ RISKY: Resume Session 8 without summary",
+      "summary": "Anti-pattern: resuming the old session after files changed, so the agent mixes stale prior findings with the modified code.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Saying the file changed is not enough; the resumed context still holds the old tool results about it."
+        },
+        {
+          "from": 5,
+          "to": 7,
+          "text": "The agent describes the pre-change implementation from memory, presenting stale findings as current fact."
+        }
+      ]
+    },
+    {
+      "hash": "31f10f8beba6",
+      "first_line": "// Turn 6 of main session - context warning signs:",
+      "summary": "Recognizing context-clutter signals early: slower answers while raw tool output piles up, even though only 45K of ~200K tokens are used. Takeaway: delegate verbose exploration before it degrades the main conversation, not when the window is full.",
+      "notes": [
+        {
+          "from": 12,
+          "to": 12,
+          "text": "Delegate proactively: the remaining tracing would add more raw output to the main context, so hand it to a subagent."
+        }
+      ]
+    },
+    {
+      "hash": "698a4051b6eb",
+      "first_line": "name: explore-report-pipeline",
+      "summary": "A forked exploration skill with inputs, steps and a summary-only JSON return format. Takeaway: the subagent can spend thousands of tokens exploring while the main agent receives only a compact result.",
+      "notes": [
+        {
+          "from": 1,
+          "to": 1,
+          "text": "Skill names use lowercase letters, numbers and hyphens (up to 64 characters); this name sets the /explore-report-pipeline command."
+        },
+        {
+          "from": 2,
+          "to": 2,
+          "text": "Forks into a subagent; the agent field below picks which one."
+        },
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Runs the forked skill in the read-only Explore subagent, as the step's heading says."
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "text": "Pre-approves the exploration tools so the subagent can search without prompts; it does not restrict other tools."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "One clear goal for the subagent: understand the end-to-end report pipeline."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "Passes what the main agent already knows, so the subagent starts from context instead of rediscovering it."
+        },
+        {
+          "from": 18,
+          "to": 21,
+          "text": "Concrete analysis steps make the subagent's exploration systematic and repeatable."
+        },
+        {
+          "from": 25,
+          "to": 25,
+          "text": "Pipeline stages as an ordered array, a compact map of the whole flow."
+        },
+        {
+          "from": 27,
+          "to": 30,
+          "text": "Each stage names its class, methods and output, the minimum needed to understand the handoff."
+        },
+        {
+          "from": 33,
+          "to": 36,
+          "text": "The data-retrieval stage uses the same shape as the others, which keeps parsing easy."
+        },
+        {
+          "from": 39,
+          "to": 42,
+          "text": "Rendering stage; the vague library value shows that returned findings should still be verified before reuse."
+        },
+        {
+          "from": 45,
+          "to": 48,
+          "text": "Cross-cutting findings such as caching, output formats and async processing, each in a single sentence."
+        },
+        {
+          "from": 50,
+          "to": 53,
+          "text": "Lists the files analyzed to show coverage, though this contradicts the later rule asking for a file count only."
+        },
+        {
+          "from": 57,
+          "to": 57,
+          "text": "A strong output constraint: anything beyond the JSON would leak verbose material into the main context."
+        },
+        {
+          "from": 58,
+          "to": 62,
+          "text": "Excluding code, raw output, file lists and reasoning keeps the returned payload small; this is how fork saves main context."
+        }
+      ]
+    },
+    {
+      "hash": "73d8341d035a",
+      "first_line": "// Turn 7 of main session",
+      "summary": "The main agent delegates pipeline exploration; the subagent spends about 15K tokens internally and returns a short summary.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "A broad tracing task that would otherwise require many reads in the main context."
+        },
+        {
+          "from": 6,
+          "to": 6,
+          "text": "Illustrative: the user invokes /explore-report-pipeline, the command the skill's name sets, or Claude invokes the skill through its Skill tool when relevant."
+        },
+        {
+          "from": 13,
+          "to": 13,
+          "text": "The main agent receives only the subagent's final summary, never its exploration transcript."
+        },
+        {
+          "from": 15,
+          "to": 19,
+          "text": "A four-step flow condensed from about 15K tokens of exploration into a few lines the main agent can keep."
+        },
+        {
+          "from": 21,
+          "to": 21,
+          "text": "One key implementation detail survives the summary: query results are cached."
+        },
+        {
+          "from": 23,
+          "to": 23,
+          "text": "The main agent carries on with its own context still lean."
+        }
+      ]
+    },
+    {
+      "hash": "2fbfee693a9e",
+      "first_line": "// Tokens after subagent completes:",
+      "summary": "Token accounting after delegation: the main context grows only by the summary (about 1K tokens), not by the subagent's 15K of raw exploration, so it stays focused.",
+      "notes": [
+        {
+          "from": 7,
+          "to": 8,
+          "text": "The main agent continues building on the summary, with plenty of context budget left for the next question."
+        }
+      ]
+    },
+    {
+      "hash": "372094d00465",
+      "first_line": "# Go Codebase Exploration",
+      "summary": "CLAUDE.md instructs Claude to export exploration state to a JSON manifest every few turns. Takeaway: persisted, structured state turns crash recovery into a reload instead of a re-exploration.",
+      "notes": [
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Periodic export bounds data loss to a few turns; CLAUDE.md is guidance, so only a hook could guarantee the export."
+        },
+        {
+          "from": 8,
+          "to": 8,
+          "text": "A fixed, known location, so any new session can find the manifest."
+        },
+        {
+          "from": 10,
+          "to": 10,
+          "text": "Defines the expected structure, keeping every export consistent."
+        },
+        {
+          "from": 12,
+          "to": 14,
+          "text": "Session identity, timestamp and turn number show how fresh and complete the saved state is."
+        },
+        {
+          "from": 15,
+          "to": 15,
+          "text": "The explored files list records what has been read, so it is not re-read after recovery."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "A per-file record with a type and condensed findings in place of the file's contents."
+        },
+        {
+          "from": 22,
+          "to": 24,
+          "text": "Architecture summary: layers and middleware kept as compact lists."
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "text": "Open questions define exactly where to resume after a crash."
+        }
+      ]
+    },
+    {
+      "hash": "6dd1354e5699",
+      "first_line": "// Turn 12 (before crash)",
+      "summary": "The agent performs its periodic manifest export just before a crash, so its state is already safe on disk.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 3,
+          "text": "Exporting is an explicit action the agent takes, following the CLAUDE.md instruction."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "Writes the manifest file; this state survives even if the session itself crashes."
+        },
+        {
+          "from": 7,
+          "to": 11,
+          "text": "A human-readable recap of what was saved: file count, architecture, services and the next phase."
+        }
+      ]
+    },
+    {
+      "hash": "7232f4baf885",
+      "first_line": "// Session RESUMED after crash",
+      "summary": "A new session seeded with the manifest picks up at turn 13 without re-exploring. Takeaway: inject structured, pre-exported state rather than relying on a crashed transcript.",
+      "notes": [
+        {
+          "from": 3,
+          "to": 4,
+          "text": "Pseudo-code: the launcher builds a system prompt telling the new session it is recovering earlier work."
+        },
+        {
+          "from": 6,
+          "to": 7,
+          "text": "Injects the whole manifest; the shell substitution has to be performed by your launcher, not by Claude."
+        },
+        {
+          "from": 9,
+          "to": 11,
+          "text": "Declares the manifest authoritative and forbids redundant re-reads, while allowing a refresh if findings look outdated."
+        },
+        {
+          "from": 13,
+          "to": 15,
+          "text": "The current task comes from next_questions, so work resumes exactly where it stopped."
+        },
+        {
+          "from": 17,
+          "to": 17,
+          "text": "An explicit turn number keeps continuity with the manifest's current_turn."
+        },
+        {
+          "from": 20,
+          "to": 20,
+          "text": "A status check confirms the recovered state before any new work starts."
+        },
+        {
+          "from": 22,
+          "to": 25,
+          "text": "The agent restates the recovered facts, showing the manifest loaded correctly."
+        },
+        {
+          "from": 27,
+          "to": 27,
+          "text": "Continues straight into the next planned phase without re-exploration."
+        }
+      ]
+    },
+    {
+      "hash": "7dd23d42d69a",
+      "first_line": "{",
+      "summary": "The manifest after resumption, extended with new findings and a crash_recovery record. Keeping it updated means a further crash loses at most a few turns.",
+      "notes": [
+        {
+          "from": 2,
+          "to": 4,
+          "text": "Same session ID with a new timestamp and turn count: the manifest continues the session rather than restarting it."
+        },
+        {
+          "from": 5,
+          "to": 5,
+          "text": "explored_files grows as each new file is analyzed."
+        },
+        {
+          "from": 7,
+          "to": 9,
+          "text": "An entry carried over unchanged from before the crash."
+        },
+        {
+          "from": 12,
+          "to": 14,
+          "text": "New auth finding with the specific algorithm, claim and failure status, precise enough to reuse."
+        },
+        {
+          "from": 17,
+          "to": 19,
+          "text": "Schema finding recorded with its exact columns and the role enum."
+        },
+        {
+          "from": 22,
+          "to": 25,
+          "text": "The architecture now notes where auth sits in the request path."
+        },
+        {
+          "from": 27,
+          "to": 29,
+          "text": "A recovery record documents that a crash happened and when, useful for auditing state continuity."
+        },
+        {
+          "from": 31,
+          "to": 33,
+          "text": "Next questions updated now that the earlier ones have been answered."
+        }
+      ]
+    }
+  ]
+}
