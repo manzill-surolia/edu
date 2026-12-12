@@ -175,3 +175,156 @@ def render_course(items: list[dict], comment_spans, explainer_html, standalone: 
                 )
     out.append("</section>")
     return "\n".join(out), toc
+
+
+# ---------------------------------------------------------------- reference pages
+
+SYLLABUS, LECTURES = "syllabus", "lectures"
+# The library's domain numbers (the exam guide's, and the course modules'), found
+# by name: the course description lists the same domains in another order.
+DOMAIN_KEYS = [(1, "agentic"), (2, "tool design"), (3, "claude code"), (4, "prompt"), (5, "context")]
+
+
+def domain_of(name: str) -> int | None:
+    low = name.lower()
+    return next((n for n, key in DOMAIN_KEYS if key in low), None)
+
+
+def _weights(course: dict) -> list[dict]:
+    """Domain name and weight from the course guide's overview table, in library order."""
+    page = course["other"].get("overview")
+    if not page:
+        return []
+    table = next((b for b in page["blocks"] if b["kind"] == "table"), None)
+    out = []
+    for row in (table["rows"][1:] if table else []):
+        n = domain_of(row[0])
+        if n:
+            out.append({"n": n, "name": row[0], "weight": row[1]})
+    return sorted(out, key=lambda d: d["n"])
+
+
+def exam_box(course: dict) -> str:
+    """"Exam at a glance" for the library home: format, then each domain's weight
+    with its cheat sheet (from the course guide's overview)."""
+    rows = "".join(
+        f'<li><span class="glance-n">D{d["n"]}</span><span class="glance-name">{E(d["name"])}</span>'
+        f'<span class="glance-w">{E(d["weight"])}</span>'
+        f'<a class="glance-link" href="cheatsheet-{d["n"]}.html">Cheat sheet</a></li>'
+        for d in _weights(course)
+    )
+    if not rows:
+        return ""
+    return (
+        '<section class="glance" aria-labelledby="glance-title">'
+        '<h2 id="glance-title" class="glance-title">Exam at a glance</h2>'
+        '<p class="glance-format">60 questions · two hours · five domains, weighted as below.</p>'
+        f'<ol class="glance-list">{rows}</ol>'
+        f'<p class="glance-more">The <a href="{SYLLABUS}.html">course topic checklist</a> lists what each domain '
+        f'covers; the <a href="{LECTURES}.html">lecture finder</a> shows where every course lecture now lives.</p>'
+        "</section>"
+    )
+
+
+def _task_label(slug: str) -> str:
+    if slug.startswith("task-"):
+        return "Task " + slug[5:].replace("-", ".")
+    if slug == EXTRAS:
+        return "More from the course"
+    return slug
+
+
+def reference_pages(course: dict, cmap: dict, first_index: int, group: str) -> list[dict]:
+    """The course topic checklist and the lecture finder, as pages with ready HTML."""
+    pages = []
+    syl = course["other"].get("syllabus")
+    if syl:
+        weights = {d["n"]: d["weight"] for d in _weights(course)}
+        sections: dict[int, dict] = {}
+        current = None
+        for b in syl["blocks"]:
+            if b["kind"] == "heading":
+                n = domain_of(b["lines"][0])
+                name = b["lines"][0].rsplit(" (", 1)[0]
+                current = sections.setdefault(n, {"name": name, "topics": [], "notes": []})
+            elif current is not None and b["kind"] == "list":
+                current["topics"] += b["lines"]
+            elif current is not None and b["kind"] == "note":
+                current["notes"] += b["lines"]
+        parts, toc, blocks = [], [], []
+        lead = ("Topic areas from the course description, grouped by exam domain. Use them as a revision "
+                "checklist; the task pages follow the exam guide's own task statements.")
+        parts.append(f"<p>{E(lead)}</p>")
+        blocks.append({"kind": "prose", "rows": [], "lines": [lead]})
+        for n in sorted(k for k in sections if k):
+            s = sections[n]
+            head = f'Domain {n}: {s["name"]}' + (f' ({weights[n]})' if n in weights else "")
+            toc.append({"id": f"d{n}", "text": head, "level": 1})
+            parts.append(f'<h2 id="d{n}" class="doc-h">{E(head)}</h2>')
+            parts.append('<ul class="doc-list syllabus-list">' + "".join(f"<li>{E(t)}</li>" for t in s["topics"]) + "</ul>")
+            parts += [f'<p class="course-note">{E(x)}</p>' for x in s["notes"]]
+            parts.append(f'<p class="syllabus-go"><a href="cheatsheet-{n}.html">Domain {n} cheat sheet</a></p>')
+            blocks += [{"kind": "heading", "rows": [], "lines": [head]},
+                       {"kind": "prose", "rows": [], "lines": s["topics"] + s["notes"]}]
+        foot = ("The course description lists the domains in another order (Claude Code second, Tool Design "
+                "fourth); this library numbers them as the exam guide and the course modules do.")
+        parts.append(f'<p class="course-note">{E(foot)}</p>')
+        pages.append({
+            "serial": "Topics", "title": "Course topic checklist by domain", "slug": SYLLABUS,
+            "source": {"book": "course/CCA-F_Course_Content_Guide.docx", "sheet": "syllabus"},
+            "html": '<div class="course-part is-standalone">' + "\n".join(parts) + "</div>", "toc": toc, "blocks": blocks,
+        })
+
+    # Lecture finder: every course lecture, A-Z, and where it lives now.
+    lecs = sorted(course["lectures"].values(), key=lambda x: x["title"].lower())
+    rows, blocks = [], []
+    for lec in lecs:
+        m = cmap["lectures"].get(lec["ref"], {"to": "", "use": []})
+        to = m["to"]
+        if m["use"]:
+            now = f'<a href="{to}.html#{lec["id"]}">{E(_task_label(to))}</a>'
+            plain = _task_label(to)
+        elif to.startswith("task-"):
+            now = f'Covered by <a href="{to}.html">{E(_task_label(to))}</a>'
+            plain = f"Covered by {_task_label(to)}"
+        else:
+            now = '<span class="is-empty">No study content</span>'
+            plain = "No study content"
+        rows.append(f'<tr><td>{E(lec["title"])}</td><td class="num">{E(lec["ref"])}</td>'
+                    f'<td class="num">{E(lec["duration"])}</td><td>{now}</td></tr>')
+        blocks.append({"kind": "prose", "rows": [], "lines": [f'{lec["ref"]} {lec["title"]} ({lec["duration"]}): {plain}']})
+    mods: dict[str, dict] = {}
+    for lec in course["lectures"].values():
+        md = mods.setdefault(lec["module"], {"title": lec["module_title"], "n": 0, "to": []})
+        md["n"] += 1
+        to = cmap["lectures"].get(lec["ref"], {}).get("to", "")
+        if to.startswith("task-") or to == EXTRAS:
+            if to not in md["to"]:
+                md["to"].append(to)
+    mod_rows = "".join(
+        f'<tr><td class="num">{E(k.upper())}</td><td>{E(v["title"])}</td><td class="num">{v["n"]}</td><td>'
+        + (", ".join(f'<a href="{t}.html">{E(_task_label(t))}</a>' for t in sorted(v["to"])) or "—")
+        + "</td></tr>"
+        for k, v in mods.items()
+    )
+    lead = ("Every lecture of the course guide, A to Z, and where it lives in this library now: on the task page "
+            "that teaches the same topic, or covered by that page's own content.")
+    html_ = (
+        f"<p>{E(lead)}</p>"
+        '<h2 id="by-lecture" class="doc-h">By lecture</h2>'
+        '<div class="table-wrap"><table class="lecture-table"><thead><tr><th>Lecture</th><th>Ref</th>'
+        f'<th>Length</th><th>Now on</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+        '<h2 id="by-module" class="doc-h">By course module</h2>'
+        '<div class="table-wrap"><table class="lecture-table"><thead><tr><th>Module</th><th>Title</th>'
+        f'<th>Lectures</th><th>Now on</th></tr></thead><tbody>{mod_rows}</tbody></table></div>'
+    )
+    pages.append({
+        "serial": "Finder", "title": "Lecture finder", "slug": LECTURES,
+        "source": {"book": "course/CCA-F_Course_Content_Guide.docx", "sheet": "lecture index"},
+        "html": '<div class="course-part is-standalone">' + html_ + "</div>",
+        "toc": [{"id": "by-lecture", "text": "By lecture", "level": 1}, {"id": "by-module", "text": "By course module", "level": 1}],
+        "blocks": [{"kind": "prose", "rows": [], "lines": [lead]}] + blocks,
+    })
+    for i, p in enumerate(pages):
+        p.update({"index": first_index + i, "group": group, "sort": (9, i + 1), "workflows": []})
+    return pages

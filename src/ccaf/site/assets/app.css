@@ -2239,3 +2239,19 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
 .course-part .doc-list li + li { margin-top: 3px; }
 .course-part .explainer { margin: 16px 0 14px; }
 .course-part .course-flow-title { font-size: 15px; }
+.course-part.is-standalone { margin-top: 0; padding-top: 0; border-top: 0; }
+.syllabus-go { margin: 8px 0 0; font-size: 13px; }
+.syllabus-go a, .glance a, .lecture-table a { color: var(--accent-text); }
+.syllabus-go a:hover, .glance a:hover, .lecture-table a:hover { text-decoration: underline; }
+.lecture-table td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* "Exam at a glance" on the home page (course_merge.exam_box). */
+.glance { margin-top: 26px; padding: 16px 18px; background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius); }
+.glance-title { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+.glance-format { margin: 0 0 10px; color: var(--text-soft); }
+.glance-list { display: grid; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
+.glance-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr) 46px auto; gap: 10px; align-items: baseline; }
+.glance-n { font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.glance-w { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.glance-link { font-size: 12.5px; }
+.glance-more { margin: 0; font-size: 13px; color: var(--text-soft); }

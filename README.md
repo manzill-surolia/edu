@@ -31,6 +31,9 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
   parts are shown. A lecture the task page already covers as well or better is left out.
   The build fails if a lecture is missing from the map.
 - Lectures that fit no task statement are on `/CCAF/course-extras` ("More from the course").
+- `/CCAF/syllabus` is the course's topic checklist (in the library's domain numbering),
+  `/CCAF/lectures` finds where any course lecture now lives, and the CCAF home shows the
+  exam's format and domain weights.
 - `src/ccaf/content/course-merge-review.md` lists the decisions and the issues the review found.
 
 ## Build and preview

@@ -869,7 +869,10 @@ def page_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> s
     mcqs = find_mcqs(p["blocks"])  # runs of blocks drawn as MCQ cards
     MCQ_STATS["warnings"].extend(mcq_warnings(p["slug"], p["blocks"], mcqs))
     MCQ_STATS["warnings"].extend(mcq_balance(p["slug"], mcqs, MCQ_STATS["balance"]))
-    body, toc = render_blocks(p["blocks"], steps, mcqs)
+    if p.get("html"):  # a course reference page, drawn by course_merge
+        body, toc = p["html"], list(p["toc"])
+    else:
+        body, toc = render_blocks(p["blocks"], steps, mcqs)
     course_html, course_toc = course_merge.render_course(
         p.get("course", []), comment_spans, course_explainer, standalone=p["slug"] == course_merge.EXTRAS)
     toc += course_toc
@@ -985,20 +988,22 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
     main = f"""<div class="home">
   <header class="hero">
     <p class="eyebrow">Claude Certified Architect \u2014 Foundations</p>
-    <h1>Case studies &amp; task statements</h1>
+    <h1>Case studies, task statements &amp; the course</h1>
     <p class="lede">All {n_content} scenarios and task statements, in serial order,
-    with every code sample and comparison table preserved from the source workbooks.{practice}</p>
+    with every code sample and comparison table preserved from the source workbooks.
+    Each task page also carries the course lectures on its topic, with their flows and sample code.{practice}</p>
     <div class="hero-actions">
       <a class="btn primary" href="pages/{pages[0]["slug"]}.html">Start at {E(pages[0]["serial"])}</a>
       {mm_btn}<a class="btn" href="data/index.json">View JSON index</a>
     </div>
+    {COURSE_BOX}
   </header>
   {"".join(cards)}
   {explainer}
 </div>"""
 
     return SHELL.format(
-        title="CCAF \u2014 Case &amp; Task Library",
+        title="CCAF \u2014 Task &amp; Course Library",
         desc=f"All {n_content} CCAF case studies and task statements.",
         root="",
         ver=ver,
@@ -1015,7 +1020,8 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
 
 ASSESS_GROUP = "Practice Assessments"
 JOURNEY_GROUP = "Workflows"  # the site-wide workflows, listed after the assessments
-COURSE_GROUP = "Course Guide"  # course lectures that fit no task statement (course_merge.extras_page)
+COURSE_GROUP = "Course Guide"  # course pages: extra lectures, topic checklist, lecture finder (course_merge)
+COURSE_BOX = ""  # "Exam at a glance" for the home page, set by main() from the course guide
 
 
 def is_content(p: dict) -> bool:
@@ -1709,6 +1715,10 @@ def main() -> int:
     shown = course_merge.attachments(course, cmap)
     if shown.get(course_merge.EXTRAS):
         pages.append(course_merge.extras_page(len(pages) + 1, COURSE_GROUP))
+    # The course's topic checklist and a finder for every lecture, then the exam box on the home page.
+    pages += course_merge.reference_pages(course, cmap, len(pages) + 1, COURSE_GROUP)
+    global COURSE_BOX
+    COURSE_BOX = course_merge.exam_box(course)
     course_warn = course_merge.check(course, cmap, {p["slug"] for p in pages})
     for p in pages:
         p["course"] = shown.get(p["slug"], [])
@@ -1907,7 +1917,7 @@ def main() -> int:
     n_shown = sum(len(v) for v in shown.values())
     print(
         f"course: {len(course['lectures'])} lectures; {n_shown} shown on {len(shown)} task pages, "
-        f"{len(course['lectures']) - n_shown} left out (the task page covers them)"
+        f"{len(course['lectures']) - n_shown} left out (covered by the task page, or no study content)"
     )
     for w in course_warn:
         print(f"  {w}")
