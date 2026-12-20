@@ -52,10 +52,11 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
   --shadow-lg: 0 12px 32px rgba(16, 24, 40, .12);
   --radius: 10px;
-  /* The index rail takes the room the article doesn't use: the article keeps
-     its 860px, the rail grows into what's left (324-420px). 924px = 860px
-     article + 2 x 24px padding + 16px for a scrollbar. */
-  --rail-left: clamp(324px, calc(100vw - var(--rail-right) - 924px), 420px);
+  /* The index rail is 356-462px: it grows with the window until the middle
+     column has 870px (822px article + 2 x 24px padding), then stops; past that
+     the article takes the rest of the middle column, up to --doc-max. */
+  --rail-left: clamp(356px, calc(100vw - var(--rail-right) - 870px), 462px);
+  --doc-max: 1100px;
   --rail-right: 316px;
   /* Type scale for the middle pane (screen only; print uses pt). Reading text
      is --fs-read/--fs-small, so it stays in step with the 13.2px left menu at
@@ -298,7 +299,7 @@ body.drawer-open { overflow: hidden; }
 
 /* Explicit column: the rails leave the grid flow when they become drawers. */
 .content { grid-column: 2; min-width: 0; padding: 36px 24px 96px; }
-.doc { max-width: 860px; margin: 0 auto; }
+.doc { max-width: var(--doc-max); margin: 0 auto; }
 
 .eyebrow {
   margin: 0 0 10px;
