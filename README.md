@@ -66,9 +66,10 @@ page has an AI key baked in. Each library's own notes are in its `CLAUDE.md`.
 ## Project workflow
 
 `src/project-workflow/index.html` is a page to read before starting a project with Claude: ten steps drawn from the CCAF
-tasks, and one finished prompt written from them. The reader writes their own prompt. `build.py` publishes it at
-https://edu.manzill.com/project-kickoff, where a kickoff form stood before. Only the link leads to it; the homepage and
-menus don't.
+tasks, each decision as a flowchart you can click through, and one finished prompt with the setup files it leads to and a
+replay of the run. The reader writes their own prompt. It is one file with its own styles and script; only its fonts come from Google Fonts, as on the homepage. `build.py` publishes
+it at https://edu.manzill.com/project-kickoff, where a kickoff form stood before. The homepage links to it from the top
+menu ("Project guide") and from a card under the programs.
 
 ## Publishing
 
