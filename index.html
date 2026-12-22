@@ -187,8 +187,8 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
 .site-nav a:hover { background: var(--accent-soft); color: var(--ink); }
 .site-nav .nav-lib { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line); }
 
-/* Eight tabs fit on one line from about 1000px; below that they move into the menu. */
-@media (max-width: 1000px) {
+/* Nine tabs fit on one line from about 1060px; below that they move into the menu. */
+@media (max-width: 1060px) {
   .nav-toggle { display: inline-flex; }
   .site-nav {
     display: none;
@@ -294,6 +294,9 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
 .program-cta h3 { color: var(--on-band); }
 .program-cta p { color: var(--on-band-muted); }
 .program-cta .btn { align-self: flex-start; }
+.program-guide { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; }
+.program-guide div { display: flex; flex-direction: column; gap: 10px; flex: 1 1 26rem; min-width: 0; }
+.program-guide .btn { flex: none; }
 
 @media (max-width: 960px) { .programs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .programs-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -429,6 +432,7 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
         <li class="nav-lib"><a href="/CCAF/">CCAF</a></li>
         <li><a href="/AZ-305/">AZ-305</a></li>
         <li><a href="/AZ-700/">AZ-700</a></li>
+        <li><a href="/project-kickoff/">Project guide</a></li>
       </ul>
     </nav>
   </div>
@@ -569,6 +573,14 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
           <p>Call us. We will talk through your background and goals and suggest where to start.</p>
           <a class="btn btn-primary" href="tel:+911416655323">Call 0141 6655323</a>
         </article>
+        <article class="program program-guide">
+          <div>
+            <span class="level">Free guide</span>
+            <h3>Running a project with Claude: a 10-step guide</h3>
+            <p class="for">For anyone about to hand a real job to Claude. Flowcharts for each decision, and one finished prompt to copy.</p>
+          </div>
+          <a class="btn btn-solid" href="/project-kickoff/">Open the guide</a>
+        </article>
       </div>
     </div>
   </section>
@@ -694,7 +706,7 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
     document.addEventListener('click', function (e) {
       if (nav.classList.contains('is-open') && !nav.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
     });
-    var wide = window.matchMedia('(min-width: 1001px)');
+    var wide = window.matchMedia('(min-width: 1061px)');
     function closeWhenWide(e) { if (e.matches) setOpen(false); }
     if (wide.addEventListener) wide.addEventListener('change', closeWhenWide);
     else if (wide.addListener) wide.addListener(closeWhenWide);

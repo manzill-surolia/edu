@@ -55,7 +55,7 @@ Rules of thumb:
 | CCAF course guide | `course/extras`, `course/topics`, `course/lectures` | `/CCAF/course/topics` |
 | Library home | `/<EXAM>/` | `/AZ-700/` |
 
-One page sits outside the exam libraries, so `sitekit` doesn't name it: `/project-kickoff`, how to run a project with Claude, step by step (`src/project-workflow/index.html`). `build.py` puts it there. Only its link leads to it; the homepage and menus don't.
+One page sits outside the exam libraries, so `sitekit` doesn't name it: `/project-kickoff`, how to run a project with Claude, step by step (`src/project-workflow/index.html`). `build.py` puts it there. The homepage links to it from its top menu and from a card under the programs.
 
 ### The words per exam
 
