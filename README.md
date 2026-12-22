@@ -63,13 +63,12 @@ python serve.py            # preview at http://localhost:8000/ (serves extension
 that every internal link and `#anchor` resolves, no link still uses `pages/`, `.html` or an old flat address, and no
 page has an AI key baked in. Each library's own notes are in its `CLAUDE.md`.
 
-## Project kickoff form
+## Project workflow
 
-`.claude/skills/project-kickoff/project-kickoff.html` is a questionnaire for the start of a client project, drawn
-from the CCAF tasks. `build.py` publishes it at https://edu.manzill.com/project-kickoff, a link to send to clients; the
-file also works offline. Answer it and give the downloaded file to Claude Code; `/project-kickoff` does the same from a
-session in this repository. Answers stay in the browser until they are downloaded. Filled-in forms don't belong in this
-repository, which is public.
+`src/project-workflow/index.html` is a page to read before starting a project with Claude: ten steps drawn from the CCAF
+tasks, and one finished prompt written from them. The reader writes their own prompt. `build.py` publishes it at
+https://edu.manzill.com/project-kickoff, where a kickoff form stood before. Only the link leads to it; the homepage and
+menus don't.
 
 ## Publishing
 
