@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project workflow</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a2049'/%3E%3Cpath d='M16 6 26 16 16 26 6 16Z' fill='none' stroke='%234fd1c0' stroke-width='2'/%3E%3C/svg%3E">
+<!--
+  The end-to-end workflow for running a project with Claude, drawn from the CCAF course (src/ccaf).
+  For reading only: no form, no script. build.py copies this file to /project-kickoff.
+  The dark strip under each step names what a prompt must say; the prompt at the end is made of those ten strips.
+-->
+<style>
+:root {
+  --bg: #f6f7fb; --surface: #ffffff; --ink: #171d36; --muted: #555e7e; --line: #dde1ec; --wire: #a9b1cc;
+  --accent: #0d7a70; --accent-strong: #095e56; --accent-soft: #e2f2ef; --on-accent: #ffffff;
+  --band: #1a2049; --on-band: #f3f4fb; --on-band-muted: #bcc2e0; --lattice: #4fd1c0;
+  --warn: #a8321f; --warn-soft: #fdeeea;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1120; --surface: #151a2e; --ink: #e7e9f3; --muted: #a3aac4; --line: #273050; --wire: #4a5580;
+    --accent: #3cc2b2; --accent-strong: #66d6c8; --accent-soft: #12302e; --on-accent: #05211e;
+    --band: #222a5c; --on-band: #f3f4fb; --on-band-muted: #b9c0e2; --lattice: #4fd1c0;
+    --warn: #ff9c87; --warn-soft: #3a1c18;
+    color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 var(--font); }
+h1, h2, h3, p, ul, ol, pre { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent-strong); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+code { font: .92em/1.4 var(--mono); overflow-wrap: anywhere; }
+
+.page { max-width: 1080px; margin: auto; padding: 48px 24px 96px; display: grid; gap: 0 56px; grid-template-columns: 212px minmax(0, 1fr); }
+.intro { grid-column: 2; margin-bottom: 40px; }
+.intro h1 { font-size: clamp(1.875rem, 4.6vw, 2.625rem); letter-spacing: -.015em; }
+.intro p { margin-top: 16px; max-width: 62ch; color: var(--muted); }
+
+/* The ten steps at a glance: beside the flow on a laptop, above it on a phone */
+.steps { grid-column: 1; grid-row: 2; position: sticky; top: 32px; align-self: start; }
+.steps li { position: relative; padding-left: 34px; }
+.steps li::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.steps li:first-child::before { top: 18px; }
+.steps li:last-child::before { bottom: calc(100% - 18px); }
+.steps a { display: block; padding: 6px 0; color: var(--ink); text-decoration: none; line-height: 1.35; }
+.steps a:hover { text-decoration: underline; }
+.steps b { position: absolute; left: 0; top: 6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 2px solid var(--wire); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.steps .last b { border-color: var(--accent); background: var(--accent); }
+
+/* The flow: a wire runs down the page from step to step */
+.flow { grid-column: 2; grid-row: 2; min-width: 0; }
+.step { position: relative; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; scroll-margin-top: 24px; }
+.wire { position: relative; height: 40px; }
+.wire::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 6px; width: 2px; margin-left: -1px; background: var(--wire); }
+.wire::after { content: ""; position: absolute; left: 50%; bottom: 1px; margin-left: -6px; border: 6px solid transparent; border-top: 8px solid var(--wire); border-bottom: 0; }
+.body { padding: 28px 32px 30px; }
+.step h2 { display: flex; align-items: center; gap: 14px; font-size: 1.5rem; letter-spacing: -.01em; }
+.step h2 b { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.lead { margin-top: 12px; font-size: 1.1875rem; line-height: 1.45; max-width: 60ch; }
+.points { margin-top: 20px; display: grid; gap: 10px; max-width: 66ch; }
+.points li { position: relative; padding-left: 22px; }
+.points li::before { content: ""; position: absolute; left: 3px; top: .62em; width: 7px; height: 7px; transform: rotate(45deg); background: var(--accent); }
+.trap { margin-top: 22px; padding: 14px 18px; border-radius: 10px; background: var(--warn-soft); }
+.trap b { color: var(--warn); }
+.deeper { margin-top: 18px; color: var(--muted); font-size: .9688rem; }
+.say { padding: 16px 32px 18px; border-radius: 0 0 12.5px 12.5px; background: var(--band); color: var(--on-band); }
+.say b { color: var(--lattice); font-weight: 600; }
+
+/* A split in the path. Narrow: a trunk on the left with a stub to each way on. */
+.fork { margin-top: 24px; }
+.ask { position: relative; padding-left: 30px; font-weight: 600; line-height: 1.35; }
+.ask::before { content: ""; position: absolute; left: 3px; top: .22em; width: 15px; height: 15px; border: 2px solid var(--accent); background: var(--surface); transform: rotate(45deg); z-index: 1; }
+.ask::after { content: ""; position: absolute; left: 10px; top: 1.1em; bottom: 0; width: 2px; background: var(--accent); }
+.fork > ul { padding: 14px 0 0 30px; display: grid; gap: 10px; position: relative; }
+.fork > ul > li { position: relative; padding: 12px 16px 13px; border-radius: 10px; background: var(--accent-soft); }
+.fork > ul > li::before { content: ""; position: absolute; left: -20px; top: 24px; width: 20px; height: 2px; background: var(--accent); }
+.fork > ul > li::after { content: ""; position: absolute; left: -20px; top: -14px; bottom: 0; width: 2px; background: var(--accent); }
+.fork > ul > li:first-child::after { top: -20px; }
+.fork > ul > li:last-child::after { bottom: auto; height: 40px; }
+.if { display: block; color: var(--accent-strong); font-weight: 600; }
+.then strong { display: block; font-size: 1.125rem; line-height: 1.35; }
+@media (min-width: 720px) {
+  /* Long lists of ways on: condition left, answer right */
+  .rows > ul > li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 20px; }
+  /* Two or three ways on: side by side under the question */
+  .split .ask { width: fit-content; margin: 0 auto; padding: 0 0 26px; text-align: center; }
+  .split .ask::before { left: 50%; top: auto; bottom: 8px; margin-left: -7.5px; }
+  .split .ask::after { left: 50%; top: auto; bottom: -10px; height: 16px; margin-left: -1px; }
+  .split > ul { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; padding: 32px 0 0; }
+  .split > ul > li { padding: 16px 18px 18px; }
+  .split > ul > li::before { left: 50%; top: -22px; width: 2px; height: 22px; margin-left: -1px; }
+  .split > ul > li::after { left: -8px; right: -8px; top: -22px; bottom: auto; width: auto; height: 2px; }
+  .split > ul > li:first-child::after { left: calc(50% - 1px); top: -22px; }
+  .split > ul > li:last-child::after { right: calc(50% - 1px); left: -8px; height: 2px; }
+  .split .if { margin-bottom: 8px; }
+}
+
+/* Step 4: the team */
+.team { margin-top: 26px; text-align: center; line-height: 1.35; }
+.team p { width: fit-content; max-width: 100%; margin: 0 auto; padding: 10px 18px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.team p span { font-weight: 400; display: block; }
+.team ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 32px 0; position: relative; }
+.team ul::before, .team ul::after { content: ""; position: absolute; left: 50%; margin-left: -1px; width: 2px; height: 16px; background: var(--accent); }
+.team ul::before { top: 0; } .team ul::after { bottom: 0; }
+.team li { position: relative; padding: 10px 6px; border-radius: 10px; background: var(--accent-soft); font-weight: 600; }
+.team li::before, .team li::after { content: ""; position: absolute; left: -6px; right: -6px; height: 16px; border: 0 solid var(--accent); }
+.team li::before { top: -16px; border-top-width: 2px; } .team li::after { bottom: -16px; border-bottom-width: 2px; }
+.team li:first-child::before, .team li:first-child::after { left: 50%; border-left-width: 2px; }
+.team li:last-child::before, .team li:last-child::after { right: 50%; border-right-width: 2px; }
+.team li:nth-child(2)::before, .team li:nth-child(2)::after { background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat; }
+.team .sum { margin-top: 16px; padding: 0; background: none; color: var(--ink); font-weight: 400; }
+
+/* Step 5: where it goes */
+table { width: 100%; margin-top: 22px; border-collapse: collapse; }
+th, td { padding: 11px 16px 11px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { padding-top: 0; color: var(--muted); font-weight: 600; }
+td:first-child { width: 42%; }
+
+/* Steps 7 and 8 repeat until the checks pass */
+.loop { position: relative; }
+.back { display: flex; align-items: center; justify-content: center; gap: 0 28px; }
+.back .wire { width: 14px; height: 64px; flex: none; }
+.back .wire.up::before { top: 6px; bottom: 0; background: var(--warn); }
+.back .wire.up::after { bottom: auto; top: 0; border: 6px solid transparent; border-bottom: 8px solid var(--warn); border-top: 0; }
+.back span { flex: 1; line-height: 1.35; }
+.back span:first-child { text-align: right; }
+.back span:last-child { color: var(--warn); }
+
+/* The finished prompt: the ten dark strips, filled in */
+.prompt { background: var(--band); color: var(--on-band); border-color: transparent; padding: 32px; }
+.prompt h2 { font-size: 1.5rem; }
+.prompt > p { margin-top: 12px; color: var(--on-band-muted); max-width: 62ch; }
+.part { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 24px; margin-top: 24px; padding-top: 22px; border-top: 1px solid rgb(255 255 255 / .16); }
+.part .from { color: var(--lattice); font-size: .9688rem; user-select: none; -webkit-user-select: none; }
+.part .from a { color: inherit; }
+.prompt :focus-visible { outline-color: var(--lattice); }
+.part pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  .page { display: block; max-width: 760px; }
+  .steps { position: static; margin-bottom: 40px; }
+}
+@media (max-width: 640px) {
+  .page { padding: 28px 14px 64px; }
+  .intro, .steps { padding: 0 6px; }
+  .body { padding: 22px 18px 24px; }
+  .say { padding: 14px 18px 16px; }
+  .step h2, .prompt h2 { font-size: 1.3125rem; }
+  .lead { font-size: 1.125rem; }
+  .prompt { padding: 24px 18px; }
+  .part { grid-template-columns: minmax(0, 1fr); }
+  th, td { padding-right: 12px; }
+  .back { gap: 0 14px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="intro">
+  <h1>How to run a project with Claude, from first idea to handover</h1>
+  <p>Read this from top to bottom before you start, then write your own prompt. Each step gives the good practice, shows where the path splits and names the mistake to avoid. The dark strip under a step is what your prompt has to say about it.</p>
+  <p>The last box is one finished prompt, written from all ten steps. The practices come from the <a href="/CCAF/">Claude Certified Architect – Foundations</a> course.</p>
+</header>
+
+<nav class="steps" aria-label="Steps">
+  <ol>
+    <li><b>1</b><a href="#step1">Size it</a></li>
+    <li><b>2</b><a href="#step2">Define done</a></li>
+    <li><b>3</b><a href="#step3">Explore, then plan</a></li>
+    <li><b>4</b><a href="#step4">One agent or several</a></li>
+    <li><b>5</b><a href="#step5">Set up the project</a></li>
+    <li><b>6</b><a href="#step6">Guard</a></li>
+    <li><b>7</b><a href="#step7">Build in small loops</a></li>
+    <li><b>8</b><a href="#step8">Check the output</a></li>
+    <li><b>9</b><a href="#step9">Review with fresh eyes</a></li>
+    <li><b>10</b><a href="#step10">Ship and hand over</a></li>
+    <li class="last"><b></b><a href="#prompt">A finished prompt</a></li>
+  </ol>
+</nav>
+
+<main class="flow">
+
+<section class="step" id="step1">
+  <div class="body">
+    <h2><b>1</b>Size it</h2>
+    <p class="lead">Use the simplest thing that works. Move up a level only when it isn't enough.</p>
+    <div class="fork split" style="--n:3">
+      <p class="ask">What do you know about the steps?</p>
+      <ul>
+        <li><span class="if">It's one step</span><span class="then"><strong>A single request</strong>Sorting an email by topic. Do step 2, then go to step 8.</span></li>
+        <li><span class="if">I can list them all now</span><span class="then"><strong>A fixed workflow</strong>A weekly report from the same three sources.</span></li>
+        <li><span class="if">Each depends on what we find</span><span class="then"><strong>An agent</strong>Fixing a bug nobody understands yet.</span></li>
+      </ul>
+    </div>
+    <ul class="points">
+      <li>Choose an agent only if its mistakes will be caught, Claude is good at this kind of job, and the result is worth the extra cost. If not, use a fixed workflow and let a person check it.</li>
+      <li>If part of the job is the same every time, let Claude write a script for it. Keep Claude itself for the parts that need reading or judgment.</li>
+      <li>If a mistake can't be undone, such as sending money, a person approves it. That holds for all three.</li>
+    </ul>
+    <p class="trap"><b>Trap:</b> starting with an agent because it sounds stronger. It costs more and is harder to check.</p>
+    <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/design-task-decomposition-strategies-for-complex-workflows/task1f">1.6 Breaking work down</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> whether the steps are known, and what can't be undone.</p>
+</section>
+
+<div class="wire"></div>
+
+<section class="step" id="step2">
+  <div class="body">
+    <h2><b>2</b>Define done</h2>
+    <p class="lead">Claude can only hit a target it can see.</p>
+    <ul class="points">
+      <li><strong>Goal:</strong> what should exist at the end, who it's for, and why.</li>
+      <li><strong>Examples:</strong> two or three real ones. This goes in, exactly this comes out.</li>
+      <li><strong>Limits:</strong> what is not part of the job.</li>
+      <li><strong>Finish check:</strong> something anyone can run. A test, a count, a total that has to match.</li>
+      <li><strong>Reasons:</strong> say why each rule exists, so Claude can handle a case the rule doesn't mention.</li>
+    </ul>
+    <p class="trap"><b>Trap:</b> adding more description when the result is wrong. An example fixes what a longer description doesn't.</p>
+    <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/design-prompts-with-explicit-criteria-to-improve-precision-and-reduce-false-positives/task4a">4.1 Clear criteria</a>, <a href="/CCAF/claude-code-configuration-and-workflows/apply-iterative-refinement-techniques-for-progressive-improvement/task3e">3.5 Examples and tests</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> the goal, the examples, the limits and the finish check.</p>
+</section>
+
+<div class="wire"></div>
+
+<section class="step" id="step3">
+  <div class="body">
+    <h2><b>3</b>Explore, then plan</h2>
+    <p class="lead">Let Claude read before it writes. A wrong approach is cheap to fix while it's still a plan.</p>
+    <div class="fork split" style="--n:2">
+      <p class="ask">Is it small, with one obvious way to do it?</p>
+      <ul>
+        <li><span class="if">Yes</span><span class="then"><strong>Go straight to the work</strong>One file and a known cause. Planning would only slow it down.</span></li>
+        <li><span class="if">No</span><span class="then"><strong>Plan mode</strong>Claude only reads, shows you a plan, and waits for your yes. Use it for many files, several good designs, or work that is hard to undo.</span></li>
+      </ul>
+    </div>
+    <div class="fork split" style="--n:2">
+      <p class="ask">Are the steps known?</p>
+      <ul>
+        <li><span class="if">Yes</span><span class="then"><strong>Prompt chaining</strong>Fixed steps in order. Check the result of each before the next one starts.</span></li>
+        <li><span class="if">No</span><span class="then"><strong>Adaptive planning</strong>Explore, rank what you found, plan again. Set a limit, such as three re-plans, and compare with the goal each time.</span></li>
+      </ul>
+    </div>
+    <ul class="points">
+      <li>In an area you don't know well, ask Claude to interview you before it builds.</li>
+      <li>When something is missing and a wrong guess would waste the work, Claude asks. Otherwise it picks, and lists the assumption for you.</li>
+    </ul>
+    <p class="trap"><b>Trap:</b> a detailed plan for 450 files nobody has read. It's out of date at the first surprise.</p>
+    <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/plan-mode-vs-direct-execution/task3d">3.4 Plan mode</a>, <a href="/CCAF/agentic-architecture-and-orchestration/design-task-decomposition-strategies-for-complex-workflows/task1f">1.6 Chaining or adaptive</a>, <a href="/CCAF/context-management-and-reliability/escalation-and-ambiguity-resolution-patterns/task5b">5.2 Ask or assume</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> what to read first, chain or adaptive (with its limit), and when to stop and ask you.</p>
+</section>
+
+<div class="wire"></div>
+
+<section class="step" id="step4">
+  <div class="body">
+    <h2><b>4</b>One agent or several</h2>
+    <p class="lead">Start with one. More agents cost more, so use several only when all three of these are true:</p>
+    <ul class="points">
+      <li>The parts don't need each other's results.</li>
+      <li>One session would get too full with all of it.</li>
+      <li>The time or quality gained is worth the extra cost.</li>
+    </ul>
+    <div class="fork split" style="--n:2">
+      <p class="ask">Are all three true?</p>
+      <ul>
+        <li><span class="if">Not all three</span><span class="then"><strong>One agent</strong>It keeps the whole job in view and hands nothing over.</span></li>
+        <li><span class="if">All three</span><span class="then"><strong>A coordinator and subagents</strong>One subagent for each independent part, all started together.</span></li>
+      </ul>
+    </div>
+    <div class="team">
+      <p>Coordinator<span>splits the job, briefs each part, checks and joins the results</span></p>
+      <ul><li>Part A</li><li>Part B</li><li>Part C</li></ul>
+      <p>Fresh reviewer<span>never saw the work; more than one for many files</span></p>
+      <p class="sum">1 + 3 parts + 1 = <strong>at least 5 agents</strong></p>
+    </div>
+    <ul class="points">
+      <li>Add a synthesis agent only when joining the results is a big job of its own. This way of counting is a working rule; the course gives no number.</li>
+      <li>A subagent knows nothing you don't tell it. Its brief holds the goal, the scope, every fact it needs and the format to send back.</li>
+      <li>Give each one only the tools its role needs, often four or five.</li>
+      <li>If one of them fails, keep what the others did and say what is missing.</li>
+    </ul>
+    <p class="trap"><b>Trap:</b> cutting a broad topic into a few narrow parts. Every subagent succeeds, and whole areas are never covered. List every area first, then split.</p>
+    <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/orchestrate-multi-agent-systems-with-coordinator-subagent-patterns/task1b">1.2 Coordinator and subagents</a>, <a href="/CCAF/agentic-architecture-and-orchestration/configure-subagent-invocation-context-passing-and-spawning/task1c">1.3 Briefing a subagent</a>, <a href="/CCAF/tool-design-and-mcp-integration/tool-distribution-and-configuration/task2c">2.3 Tools per agent</a>, <a href="/CCAF/multi-agent-research-system/scenario3">A research team, start to finish</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> the parts, how many agents, what each one is given and what it sends back.</p>
+</section>
+
+<div class="wire"></div>
+
+<section class="step" id="step5">
+  <div class="body">
+    <h2><b>5</b>Set up the project</h2>
+    <p class="lead">Put each instruction where it loads at the right moment, so you only say it once.</p>
+    <table>
+      <thead><tr><th scope="col">What you have</th><th scope="col">Where it goes</th></tr></thead>
+      <tbody>
+        <tr><td>A fact every session needs</td><td><code>CLAUDE.md</code>, kept short</td></tr>
+        <tr><td>A convention for some files, such as how to name them</td><td>A rules file, <code>.claude/rules/naming.md</code>, with <code>paths:</code> saying which files it covers</td></tr>
+        <tr><td>A job with several steps that you repeat</td><td>A skill. If it sends or publishes something, set it so only you can start it</td></tr>
+        <tr><td>A lot of reading for a short answer</td><td>A subagent, which keeps the reading out of your session</td></tr>
+        <tr><td>Something that must happen every time</td><td>A hook, in step 6</td></tr>
+        <tr><td>A connection to another system</td><td><code>.mcp.json</code>, with each password or key as <code>${NAME}</code>, never the real value</td></tr>
+      </tbody>
+    </table>
+    <ul class="points">
+      <li>In this setup, YAML is only the short header at the top of rules, skill and agent files. Settings and connections are JSON.</li>
+      <li>A rules file with <code>paths:</code> loads when Claude opens a file it covers. For a new file, have Claude open a similar one first.</li>
+      <li>Text from outside, such as a customer's message, is information for Claude, never an instruction. Say so in the prompt.</li>
+      <li>Write what to do, not what to be: “run <code>npm test</code> after each change”, not “test properly”.</li>
+    </ul>
+    <p class="trap"><b>Trap:</b> keeping team rules in your personal <code>~/.claude</code> folder. Nobody else gets them.</p>
+    <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/configure-claude-md-files-with-appropriate-hierarchy-scoping-and-modular-organization/task3a">3.1 CLAUDE.md</a>, <a href="/CCAF/claude-code-configuration-and-workflows/custom-slash-commands-and-skills/task3b">3.2 Skills</a>, <a href="/CCAF/claude-code-configuration-and-workflows/path-specific-rules-for-conditional-convention-loading/task3c">3.3 Rules files</a>, <a href="/CCAF/tool-design-and-mcp-integration/integrate-mcp-servers-into-claude-code-and-agent-workflows/task2d">2.4 Connections</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> the naming rule with one example, the standing rules, the jobs that repeat, and any systems to connect.</p>
+</section>
+
+<div class="wire"></div>
+
+<section class="step" id="step6">
+  <div class="body">
+    <h2><b>6</b>Guard</h2>
+    <p class="lead">A written rule is followed most of the time. If once is too often, let code enforce it.</p>
+    <div class="fork rows">
+      <p class="ask">What kind of rule is it?</p>
+      <ul>
+        <li><span class="if">It must never happen</span><span class="then"><strong>PreToolUse hook or “deny” permission</strong>Blocks the action before it runs.</span></li>
+        <li><span class="if">Tidy or record what was done</span><span class="then"><strong>PostToolUse hook</strong>Runs afterwards: formatting, one date style, a log. It can't undo anything.</span></li>
+        <li><span class="if">Run the tests before finishing</span><span class="then"><strong>Stop hook</strong>If they fail, it sends Claude back with the results. Let it do that once, or it can loop forever.</span></li>
+        <li><span class="if">It needs your yes first</span><span class="then"><strong>“Ask” permission</strong>For publishing, spending or deleting.</span></li>
+        <li><span class="if">Claude must not read it</span><span class="then"><strong>“Deny” permission on the file</strong>For passwords and private data.</span></li>
+        <li><span class="if">It's a matter of judgment</span><span class="then"><strong>A sentence in the prompt</strong>For tone or level of detail. No code needed.</span></li>
+      </ul>
+    </div>
+    <p class="trap"><b>Trap:</b> writing the same rule more firmly. In the course's examples, 6% of refunds still skipped a written identity check, and a written refund limit was ignored 12% of the time.</p>
+    <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/apply-agent-sdk-hooks-for-tool-call-interception-and-data-normalization/task1e">1.5 Hooks</a>, <a href="/CCAF/agentic-architecture-and-orchestration/multi-step-workflows-with-enforcement-and-handoff-patterns/task1d">1.4 Enforced steps</a>, <a href="/CCAF/claude-code-configuration-and-workflows/plan-mode-vs-direct-execution/task3d">3.4 Permissions</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> what must never happen, what needs your yes, and what is private.</p>
+</section>
+
+<div class="wire"></div>
+
+<div class="loop">
+<section class="step" id="step7">
+  <div class="body">
+    <h2><b>7</b>Build in small loops</h2>
+    <p class="lead">Finish one small piece, look at it together, then do the rest.</p>
+    <ul class="points">
+      <li>Write down the expected results first. Then report each failure as three things: what went in, what you expected, what came out.</li>
+      <li>Bugs that affect each other go in one message. Separate bugs go one at a time.</li>
+      <li>On long work, keep findings in a notes file. Keep exact amounts, dates and IDs in a facts list that is never summarised.</li>
+    </ul>
+    <div class="fork rows">
+      <p class="ask">What if something fails on the way?</p>
+      <ul>
+        <li><span class="if">A temporary fault</span><span class="then"><strong>Try again</strong>A timeout, for example. Set a limit.</span></li>
+        <li><span class="if">The input was wrong</span><span class="then"><strong>Fix it, then try again</strong>The same input will only fail the same way.</span></li>
+        <li><span class="if">A rule forbids it</span><span class="then"><strong>Offer what is allowed</strong>If that isn't enough, or the rule doesn't cover the case, bring in a person.</span></li>
+        <li><span class="if">Claude has no access</span><span class="then"><strong>Bring in a person</strong>Say what was tried and what is already done.</span></li>
+        <li><span class="if">It came back empty</span><span class="then"><strong>Say which kind of empty</strong>“Nothing was found” is an answer. “I couldn't look” is a gap to report.</span></li>
+      </ul>
+    </div>
+    <p class="trap"><b>Trap:</b> staying in the same long session once answers turn vague or contradict earlier ones. Save the findings to the notes file and work from that.</p>
+    <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/apply-iterative-refinement-techniques-for-progressive-improvement/task3e">3.5 Refining step by step</a>, <a href="/CCAF/context-management-and-reliability/manage-context-effectively-in-large-codebase-exploration/task5d">5.4 Notes files</a>, <a href="/CCAF/context-management-and-reliability/manage-conversation-context-to-preserve-critical-information-across-long-interactions/task5a">5.1 Facts that stay exact</a>, <a href="/CCAF/tool-design-and-mcp-integration/implement-structured-error-responses-for-mcp-tools/task2b">2.2 Errors</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> the first small piece, where the notes go, and which facts must stay exact.</p>
+</section>
+
+<div class="back"><span>Each piece gets checked</span><div class="wire"></div><div class="wire up"></div><span>A check fails: fix the cause in step&nbsp;7</span></div>
+
+<section class="step" id="step8">
+  <div class="body">
+    <h2><b>8</b>Check the output</h2>
+    <p class="lead">A result can look right and still be wrong. Check it in code wherever code can.</p>
+    <ul class="points">
+      <li>If a program will read the result, fix its shape with a schema.</li>
+      <li>Let a field be empty when the source may not have it. If every field is required, Claude has to invent something.</li>
+      <li>Check totals, dates and IDs in code. The right shape can still hold the wrong number.</li>
+      <li>Keep the source and date with every claim. When two sources disagree, show both.</li>
+    </ul>
+    <div class="fork split" style="--n:2">
+      <p class="ask">A check failed. Is the right answer in the source?</p>
+      <ul>
+        <li><span class="if">Yes</span><span class="then"><strong>Try again with the exact error</strong>“Try again” alone brings back the same mistake. After two tries, a person looks at it.</span></li>
+        <li><span class="if">No</span><span class="then"><strong>Leave it empty and say why</strong>No number of tries finds what isn't there.</span></li>
+      </ul>
+    </div>
+    <p class="trap"><b>Trap:</b> trusting one overall score. In the course, 97% correct overall hid 62% on the dates from Japanese suppliers.</p>
+    <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/enforce-structured-output-using-tool-use-and-json-schemas/task4c">4.3 Schemas</a>, <a href="/CCAF/prompt-engineering-and-structured-output/validation-retry-and-feedback-loops/task4d">4.4 Checks and retries</a>, <a href="/CCAF/context-management-and-reliability/information-provenance-and-multi-source-synthesis/task5f">5.6 Sources</a>, <a href="/CCAF/context-management-and-reliability/human-review-workflows-and-confidence-calibration/task5e">5.5 Accuracy by segment</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> the format, what may be empty, and which numbers must match.</p>
+</section>
+</div>
+
+<div class="wire"></div>
+
+<section class="step" id="step9">
+  <div class="body">
+    <h2><b>9</b>Review with fresh eyes</h2>
+    <p class="lead">The session that did the work defends its own choices. Use a new one that never saw it being done.</p>
+    <div class="fork split" style="--n:2">
+      <p class="ask">How big is the change?</p>
+      <ul>
+        <li><span class="if">A few files</span><span class="then"><strong>One pass</strong>With a clear list of what to report.</span></li>
+        <li><span class="if">Many files</span><span class="then"><strong>Two passes</strong>Each file alone first. Then a new pass across all of them, looking only at how they fit together.</span></li>
+      </ul>
+    </div>
+    <ul class="points">
+      <li>List what to report and what to skip. “Be careful” leaves the reviewer guessing, and you get noise.</li>
+      <li>For code, run the review automatically on every change.</li>
+    </ul>
+    <p class="trap"><b>Trap:</b> one pass over everything. The same mistake gets flagged in one file and passed in another.</p>
+    <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/multi-instance-and-multi-pass-review-architectures/task4f">4.6 Independent review</a>, <a href="/CCAF/prompt-engineering-and-structured-output/design-prompts-with-explicit-criteria-to-improve-precision-and-reduce-false-positives/task4a">4.1 What to report</a>, <a href="/CCAF/claude-code-configuration-and-workflows/integrate-claude-code-into-ci-cd-pipelines/task3f">3.6 Automatic checks</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> who reviews, what counts as a problem, and what to ignore.</p>
+</section>
+
+<div class="wire"></div>
+
+<section class="step" id="step10">
+  <div class="body">
+    <h2><b>10</b>Ship and hand over</h2>
+    <p class="lead">Go live only after the yes you asked for in step 6.</p>
+    <ul class="points">
+      <li>Whoever takes over can't see the chat. Tell them what happened, why, what was tried and what you recommend.</li>
+      <li>After launch, keep checking a few random results of every kind, including the ones Claude was sure about.</li>
+      <li>If you do the same job again and again, turn it into a skill.</li>
+      <li>For hundreds of single requests that nobody is waiting for, the batch API costs half as much and takes up to 24 hours. It can't run agents or tools.</li>
+    </ul>
+    <div class="fork split" style="--n:3">
+      <p class="ask">Coming back to it another day?</p>
+      <ul>
+        <li><span class="if">Little or nothing changed</span><span class="then"><strong>Resume</strong>Name the files that changed, so Claude reads them again.</span></li>
+        <li><span class="if">Much has changed</span><span class="then"><strong>Start fresh</strong>Give the new session a summary and the files that changed.</span></li>
+        <li><span class="if">Two ideas to compare</span><span class="then"><strong>Fork</strong>Two copies of the session, one for each idea.</span></li>
+      </ul>
+    </div>
+    <p class="trap"><b>Trap:</b> resuming after big changes. The session still remembers the old files and mixes the two.</p>
+    <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/multi-step-workflows-with-enforcement-and-handoff-patterns/task1d">1.4 Handover</a>, <a href="/CCAF/agentic-architecture-and-orchestration/session-state-resumption-and-forking/task1g">1.7 Resume, fork or fresh</a>, <a href="/CCAF/prompt-engineering-and-structured-output/design-efficient-batch-processing-strategies/task4e">4.5 Batches</a>, <a href="/CCAF/context-management-and-reliability/human-review-workflows-and-confidence-calibration/task5e">5.5 Sampling</a></p>
+  </div>
+  <p class="say"><b>Your prompt says:</b> who approves, what the handover holds, and whether the job will come back.</p>
+</section>
+
+<div class="wire"></div>
+
+<section class="step prompt" id="prompt">
+  <h2>A finished prompt</h2>
+  <p>The job here is moving 240 product pages to a new shop. The numbers show which step each part comes from. Yours will say different things, and a small job needs only a few of these parts.</p>
+
+  <div class="part"><span class="from"><a href="#step2">Step 2</a></span><pre><b>GOAL</b>
+Move the 240 product pages in old-shop/ to site/products/, so customers can order from the new site on 1 March.</pre></div>
+
+  <div class="part"><span class="from"><a href="#step3">Step 3</a></span><pre><b>BEFORE YOU CHANGE ANYTHING</b>
+Only read at first: the example page site/products/arc-lamp.md and five old pages from each category. Ask me about a gap only if a wrong guess would waste the work. Otherwise choose, and list it as an assumption.
+Then show me your plan with the steps, risks, agents, rules, hooks and permissions, and wait for my yes.</pre></div>
+
+  <div class="part"><span class="from">Steps <a href="#step1">1</a>, <a href="#step3">3</a>, <a href="#step4">4</a>, <a href="#step7">7</a>, <a href="#step9">9</a></span><pre><b>HOW TO WORK</b>
+The steps are known, so work as a chain: list the old prices, convert, check, review, publish.
+Each old page was written by hand in its own words, so a script can't convert them. Do use scripts for the checks.
+Do one page per category first and show me. Then do the rest.
+Use one coordinator and three subagents: lamps, furniture, parts. They don't depend on each other, so run them together. Give each one the goal, the rules and examples below, the example page and its file list, because it knows nothing else. Each sends back the pages done, and the pages skipped with the reason.
+Four new agents do the review: one for each category, page by page, then one across all pages.
+Keep the old prices in docs/prices.csv, exactly as written, and the progress in docs/progress.md, so we can continue another day.</pre></div>
+
+  <div class="part"><span class="from">Steps <a href="#step5">5</a>, <a href="#step6">6</a>, <a href="#step8">8</a></span><pre><b>RULES</b>
+- File names are the product name in lower case with hyphens, like arc-lamp.md, because the old links are matched on them. Save this in .claude/rules/naming.md for site/products/.
+- Never change a price, because orders are charged from it. A hook compares each new page with docs/prices.csv and blocks it if they differ.
+- Never edit or delete anything in old-shop/, and never read old-shop/orders/, because it holds customer data. Block both.
+- Ask me before you push or publish, because that can't be undone.
+- If a value is missing on the old page, leave it empty and list it. Don't guess.</pre></div>
+
+  <div class="part"><span class="from"><a href="#step2">Step 2</a></span><pre><b>EXAMPLES</b>
+Old: The Arc Lamp is yours for 49 euro, and we repair it free for the first two years.
+New: name: Arc Lamp, price: 49.00, currency: EUR, warranty_years: 2
+
+Old: Juno Shelf. Solid oak, EUR 1.299,-
+New: name: Juno Shelf, price: 1299.00, currency: EUR, warranty_years: (empty, and on the list)
+
+<b>NOT PART OF THIS</b>
+Design, photos, new descriptions.</pre></div>
+
+  <div class="part"><span class="from">Steps <a href="#step8">8</a>, <a href="#step9">9</a>, <a href="#step10">10</a></span><pre><b>DONE WHEN</b>
+- A script confirms that every one of the 240 pages exists or is on the skipped list, that every price in docs/prices.csv really appears on its old page, and that every new price matches it.
+- The reviewers, who did none of the work, find no wrong or missing facts. They skip wording.
+- I have the list of skipped pages, empty values and assumptions.
+- The method is saved as a skill that only I can start, because we move a second shop in June.</pre></div>
+</section>
+
+</main>
+</div>
+</body>
+</html>

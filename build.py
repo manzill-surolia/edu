@@ -8,7 +8,7 @@ Layout of _site/:
     /CCAF/       src/ccaf    (exam-task library merged with the course guide)
     /AZ-305/     src/az-305
     /AZ-700/     src/az-700
-    /project-kickoff   the client kickoff form, from .claude/skills/project-kickoff
+    /project-kickoff   how to run a project with Claude, step by step, from src/project-workflow
 
 Each library's builder writes its own src/<lib>/site/ (index.html, a folder
 per page such as custom-slash-commands-and-skills/task3b.html (see URLS.md),
@@ -41,9 +41,8 @@ LIBRARIES = [
     ("AZ-700", ROOT / "src" / "az-700", []),
 ]
 HOME_FILES = ["index.html", "CNAME", ".nojekyll"]
-# The kickoff form clients open from a link. The skill's file is the only copy;
-# as a folder's index.html it opens with or without a slash at the end.
-KICKOFF_FORM = ROOT / ".claude" / "skills" / "project-kickoff" / "project-kickoff.html"
+# The project workflow, a page to read before starting a project. Only its link leads to it.
+PROJECT_WORKFLOW = ROOT / "src" / "project-workflow" / "index.html"
 # The ids a builder uses for a baked-in AI key; none may reach the public site.
 KEY_IDS = ("ccaf-config", "az-config", "az700-config")
 # Builder report lines that mean something needs fixing.
@@ -83,7 +82,7 @@ def assemble() -> None:
     for name, src, _ in LIBRARIES:
         shutil.copytree(src / "site", OUT / name)
     (OUT / "project-kickoff").mkdir()
-    shutil.copy2(KICKOFF_FORM, OUT / "project-kickoff" / "index.html")
+    shutil.copy2(PROJECT_WORKFLOW, OUT / "project-kickoff" / "index.html")
 
 
 NOT_FOUND = """<!DOCTYPE html>
