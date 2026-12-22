@@ -9,9 +9,9 @@ The form is [project-kickoff.html](project-kickoff.html), next to this file. It 
 
 What was passed in: $ARGUMENTS
 
-**No filled-in form yet:** send the user `project-kickoff.html` as a file and tell them, in a few lines:
+**No filled-in form yet:** give the user the link https://edu.manzill.com/project-kickoff, send them `project-kickoff.html` as a file too, and tell them, in a few lines:
 
-1. Open it in a browser, or send it to the client. It works offline and nothing is uploaded.
+1. Send the client the link, or the file if they want to work offline. Nothing is uploaded: the answers stay in their browser.
 2. Answer from top to bottom, in one go. Ten questions are needed; the rest can be blank.
 3. Click **Download JSON** or **Download SKILL.md**, and attach that file here.
 

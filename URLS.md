@@ -55,6 +55,8 @@ Rules of thumb:
 | CCAF course guide | `course/extras`, `course/topics`, `course/lectures` | `/CCAF/course/topics` |
 | Library home | `/<EXAM>/` | `/AZ-700/` |
 
+One page sits outside the exam libraries, so `sitekit` doesn't name it: `/project-kickoff`, the client kickoff form. `build.py` puts it there. Only its link leads to it; the homepage and menus don't.
+
 ### The words per exam
 
 Each builder passes these to `Site(..., item=..., case=...)`:
