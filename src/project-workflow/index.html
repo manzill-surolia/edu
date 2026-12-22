@@ -5,56 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to run a project with Claude</title>
 <meta name="description" content="Ten steps for running a project with Claude, from first idea to handover: decision flowcharts you can walk, the Claude Code harness drawn out, and one finished prompt.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141413'/%3E%3Cpath d='M16 6 26 16 16 26 6 16Z' fill='none' stroke='%23d97757' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316191d'/%3E%3Cpath d='M16 6 26 16 16 26 6 16Z' fill='none' stroke='%23818cf8' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=JetBrains+Mono:wght@400..700&family=Newsreader:opsz,wght@6..72,400..600&display=swap">
-<script>document.documentElement.className = "js";</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<script>document.documentElement.className = "js";try{document.documentElement.dataset.theme=localStorage.getItem('ccaf-theme')||'dark'}catch(e){}</script>
 <!--
   How to run a project with Claude: ten steps drawn from the CCAF course (src/ccaf), then one finished prompt,
   the setup it leads to and a replay of the run. build.py copies this file to /project-kickoff.
 
-  One self-contained file: its own styles and script. Only the fonts come from outside (Google Fonts, as on the
-  homepage): Figtree, Newsreader and JetBrains Mono, the free faces closest to Claude's own. Anthropic's are named
-  first and used where they are installed; system fonts follow if nothing loads.
+  One self-contained file: its own styles and script. Only the fonts come from outside (Google Fonts): Inter and
+  JetBrains Mono, as in the CCAF library (src/ccaf/site/assets/app.css); system fonts follow if nothing loads.
   - The content is plain HTML. A decision is a .fork (a question and a list of answers); the steps menu is a list.
     With the script off, the page reads as that.
   - The script at the end draws each .fork as a flowchart (HTML nodes, SVG wires measured from them), plays it once
     when it scrolls into view and lets the reader pick an answer. It also draws the route in the menu and under the
     title, follows the scroll position, and runs the models in steps 4 to 8 and the terminal at the end.
-  - Colours follow Claude's own (cream, charcoal, clay). The terminal panes copy the look of Claude Code; what they
-    print is an illustration, not a recording.
+  - Colours are the CCAF library's (white or near-black, indigo accent; black code panes), and so is the theme:
+    localStorage 'ccaf-theme', dark unless the reader picked light, shared with /CCAF/ and /ccaf-code. The terminal
+    panes copy the layout of Claude Code; what they print is an illustration, not a recording.
 -->
 <style>
 :root {
-  --bg: #faf9f5; --surface: #ffffff; --sunken: #f0eee6; --ink: #141413; --soft: #5e5d59; --line: #e8e6dc; --line-strong: #d1cfc5;
-  --wire: #8c8a80; --clay: #d97757; --clay-text: #ae4a26; --clay-soft: #f6e5dc; --on-clay: #141413; --ring: rgb(217 119 87 / .28);
-  --ok: #55683c; --ok-soft: #e9eede; --warn: #a8321f; --warn-soft: #fbe9e4; --info: #3f6f9f;
-  --term: #1f1e1d; --term-2: #2a2927; --term-fg: #ece9df; --term-dim: #a19f96; --term-line: #3d3c38;
-  --t-clay: #e08a6b; --t-green: #a3bf83; --t-red: #ee8a76; --t-blue: #93b9de;
-  --sans: "Anthropic Sans", "Figtree", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --serif: "Anthropic Serif", "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-  --mono: "Anthropic Mono", "JetBrains Mono", "Cascadia Mono", "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Values from the CCAF library's app.css (:root and [data-theme="dark"]); the names are this page's own. */
+  --bg: #ffffff; --surface: #ffffff; --sunken: #f6f7f9; --ink: #16191d; --soft: #5b6470; --line: #e3e6ea; --line-strong: #d0d5dc;
+  --wire: #9aa3af; --clay: #4f46e5; --clay-text: #4338ca; --clay-soft: #eef0fe; --on-clay: #ffffff; --ring: rgb(79 70 229 / .25);
+  --ok: #15803d; --ok-soft: #ecfdf3; --warn: #b42318; --warn-soft: #fef3f2; --info: #2563eb;
+  --term: #000000; --term-2: #0d0f13; --term-fg: #ffffff; --term-dim: #9aa3af; --term-line: #2a3039;
+  --t-clay: #a5b4fc; --t-green: #86efac; --t-red: #fca5a5; --t-blue: #79b8ff;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --serif: var(--sans);
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
   --beat: .3s;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #262624; --surface: #30302e; --sunken: #1f1e1d; --ink: #f3f1e8; --soft: #bdbaae; --line: #3b3a37; --line-strong: #4d4c48;
-    --wire: #77756c; --clay: #d97757; --clay-text: #eb9a7b; --clay-soft: #46322a; --on-clay: #141413; --ring: rgb(217 119 87 / .4);
-    --ok: #a9c489; --ok-soft: #2f3a26; --warn: #f29b88; --warn-soft: #452621; --info: #93b9de;
-    --term: #1a1918; --term-2: #242321; --term-line: #55534d;
-    color-scheme: dark;
-  }
+[data-theme="dark"] {
+  --bg: #0f1115; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --line: #262c36; --line-strong: #333b47;
+  --wire: #59616d; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130; --on-clay: #0f1115; --ring: rgb(129 140 248 / .4);
+  --ok: #4ade80; --ok-soft: #10241a; --warn: #fca5a5; --warn-soft: #2a1614; --info: #79b8ff;
+  color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 28px; }
 @media (prefers-reduced-motion: no-preference) { html.smooth { scroll-behavior: smooth; } }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 var(--sans); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 var(--sans); font-size-adjust: .5; }
 h1, h2, h3, h4, p, ul, ol, pre, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.15; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--sans); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; text-wrap: balance; }
 a { color: var(--clay-text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 button { font: inherit; color: inherit; }
@@ -70,6 +68,11 @@ code { font: .9em/1.4 var(--mono); overflow-wrap: anywhere; }
 .top a { color: inherit; text-decoration: none; font-weight: 600; }
 .top a:hover { color: var(--ink); text-decoration: underline; }
 .top i { font-style: normal; color: var(--wire); }
+.top .theme-btn { margin-left: auto; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--soft); font-size: 15px; cursor: pointer; }
+.top .theme-btn:hover { background: var(--sunken); color: var(--ink); }
+.theme-btn .moon { display: none; }
+[data-theme="dark"] .theme-btn .sun { display: none; }
+[data-theme="dark"] .theme-btn .moon { display: inline; }
 .intro { grid-column: 2; max-width: 840px; padding: 40px 0 64px; }
 .eyebrow, .step-k, .kicker { font: 600 .8125rem/1.3 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--clay-text); }
 .intro h1 { margin-top: 14px; font-size: clamp(2.125rem, 4.4vw, 3.25rem); letter-spacing: -.015em; }
@@ -165,7 +168,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
 .step { padding: 64px 0 60px; border-top: 1px solid var(--line-strong); scroll-margin-top: 4px; }
 .step-head h2 { margin-top: 8px; font-size: clamp(1.75rem, 3.4vw, 2.375rem); letter-spacing: -.012em; }
 .step-k span { color: var(--soft); font-weight: 400; }
-.lead { margin-top: 16px; font: 1.3125rem/1.45 var(--serif); max-width: 58ch; }
+.lead { margin-top: 16px; font: 1.25rem/1.5 var(--sans); max-width: 58ch; }
 .points { margin-top: 26px; display: grid; gap: 11px; max-width: 68ch; }
 .points li { position: relative; padding-left: 22px; }
 .points li::before { content: ""; position: absolute; left: 3px; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: var(--clay); }
@@ -299,7 +302,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
 .term :focus-visible { outline-color: var(--t-clay); }
 .term-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; background: var(--term-2); border-bottom: 1px solid var(--term-line); color: var(--term-dim); font-size: .8438rem; }
 .term-dots { display: flex; gap: 6px; }
-.term-dots i { width: 11px; height: 11px; border-radius: 50%; background: #6b6961; }
+.term-dots i { width: 11px; height: 11px; border-radius: 50%; background: #3a404a; }
 .term-tabs { display: flex; gap: 6px; margin-left: auto; }
 .term-tab, .term .tool { border-color: var(--term-line); color: var(--term-dim); font-family: var(--mono); font-weight: 400; min-height: 32px; }
 .term-tab:hover, .term .tool:hover { border-color: var(--t-clay); color: var(--term-fg); }
@@ -452,7 +455,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
 <a class="skip" href="#step1">Skip to step 1</a>
 <div class="page">
 
-<p class="top"><a href="/">AI Education</a><i>/</i><span>Project guide</span></p>
+<p class="top"><a href="/">AI Education</a><i>/</i><span>Project guide</span><button class="theme-btn" type="button" id="themeToggle" aria-label="Toggle theme" title="Light or dark"><span class="sun">&#9728;</span><span class="moon">&#9681;</span></button></p>
 
 <header class="intro">
   <p class="eyebrow">Ten steps, one prompt</p>
@@ -1590,6 +1593,14 @@ Assumption: &ldquo;guarantee&rdquo; on an old page means warranty.</p><p class="
   }
   if (fontsIn) fontsIn.then(start); else start();
 })();
+</script>
+<script>
+// Light or dark, shared with /CCAF/ and /ccaf-code through localStorage 'ccaf-theme' (the head script applies it).
+document.getElementById("themeToggle").addEventListener("click", function () {
+  var root = document.documentElement, next = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = next;
+  try { localStorage.setItem("ccaf-theme", next); } catch (e) { /* private mode */ }
+});
 </script>
 </body>
 </html>

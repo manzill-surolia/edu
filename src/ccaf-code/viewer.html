@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CCAF Code Explorer · AI Education</title>
 <meta name="description" content="Every topic of the Claude Certified Architect — Foundations exam syllabus as a worked code example: browse the repository tree, read the code and its explanations, and jump by syllabus topic.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141413'/%3E%3Cpath d='M12 10 6 16l6 6M20 10l6 6-6 6' fill='none' stroke='%23d97757' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316191d'/%3E%3Cpath d='M12 10 6 16l6 6M20 10l6 6-6 6' fill='none' stroke='%23818cf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=JetBrains+Mono:wght@400..700&family=Newsreader:opsz,wght@6..72,400..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('ccaf-theme')||'dark'}catch(e){}</script>
 <!--
   CCAF Code Explorer. build_viewer.py fills the data block at the end with toc.json (the exam syllabus: domains -> topics ->
   paths) and every file of repo/, then build.py publishes the result at /ccaf-code.
@@ -18,53 +19,53 @@
   - middle the selected file with line numbers and highlighting; a folder shows its README and what it holds;
   - right  the syllabus. A topic opens its file: the tree opens down to it and marks it, the middle pane shows it.
            Opening a file from the tree marks its topic here, so the two sides always agree.
-  The address keeps the open path (#/<path>), so a link opens the same file. Colours follow the homepage and the
-  project guide (cream, charcoal, clay) and switch with the system's dark mode. One file: own styles and script.
+  The address keeps the open path (#/<path>), so a link opens the same file. Fonts and colours are the CCAF library's
+  (src/ccaf/site/assets/app.css: Inter, JetBrains Mono, indigo; black code with white text and blue comments), and the
+  theme is its choice too: localStorage 'ccaf-theme', dark unless the reader picked light. One file: own styles and script.
 -->
 <style>
 :root {
-  --bg: #faf9f5; --surface: #ffffff; --sunken: #f0eee6; --ink: #141413; --soft: #5e5d59; --faint: #8c8a80;
-  --line: #e8e6dc; --line-strong: #d1cfc5; --clay: #d97757; --clay-text: #ae4a26; --clay-soft: #f6e5dc;
-  --hover: #f3f1ea; --active: #f6e5dc; --ring: rgb(217 119 87 / .35);
-  --code-bg: #ffffff; --gutter: #a19f96;
-  --t-com: #7a6f5d; --t-doc: #8a5a2b; --t-kw: #a8321f; --t-str: #55683c; --t-num: #3f6f9f; --t-fn: #6a4c9c;
-  --t-cls: #2f6d6a; --t-key: #3f6f9f; --t-dec: #b0602a; --t-head: #ae4a26; --t-var: #8a4f9e; --t-code: #5e5d59;
-  --sans: "Anthropic Sans", "Figtree", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --serif: "Anthropic Serif", "Newsreader", "Iowan Old Style", Georgia, serif;
-  --mono: "Anthropic Mono", "JetBrains Mono", "Cascadia Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace;
-  --left: 300px; --right: 360px; --top: 52px;
+  /* Values from the CCAF library's app.css (:root and [data-theme="dark"]); the names are this page's own. */
+  --bg: #fbfcfd; --surface: #ffffff; --sunken: #f6f7f9; --ink: #16191d; --soft: #5b6470; --faint: #8b95a1;
+  --line: #e3e6ea; --line-strong: #d0d5dc; --clay: #4f46e5; --clay-text: #4338ca; --clay-soft: #eef0fe;
+  --hover: #f1f3f6; --active: #eef0fe; --ring: rgb(79 70 229 / .3);
+  --code-bg: #000000; --code-fg: #ffffff; --code-comment: #79b8ff; --code-hover: rgb(255 255 255 / .06); --gutter: #6e7681;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --serif: var(--sans);
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+  --left: 300px; --right: 360px; --top: 56px;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #262624; --surface: #30302e; --sunken: #1f1e1d; --ink: #f3f1e8; --soft: #bdbaae; --faint: #8c8a80;
-    --line: #3b3a37; --line-strong: #4d4c48; --clay-text: #eb9a7b; --clay-soft: #46322a;
-    --hover: #383835; --active: #46322a; --ring: rgb(217 119 87 / .5);
-    --code-bg: #1f1e1d; --gutter: #6e6c65;
-    --t-com: #a19a88; --t-doc: #d6a77a; --t-kw: #ee8a76; --t-str: #a3bf83; --t-num: #93b9de; --t-fn: #c3a6e8;
-    --t-cls: #7fc8c2; --t-key: #93b9de; --t-dec: #e0a46b; --t-head: #eb9a7b; --t-var: #d3a2e3; --t-code: #bdbaae;
-    color-scheme: dark;
-  }
+[data-theme="dark"] {
+  --bg: #12151a; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --faint: #7a838f;
+  --line: #262c36; --line-strong: #333b47; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130;
+  --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45);
+  color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); overflow: hidden; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); font-size-adjust: .5; overflow: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 a { color: var(--clay-text); }
 :focus-visible { outline: 2px solid var(--clay); outline-offset: -2px; border-radius: 4px; }
 
 /* Top bar */
-.top { height: var(--top); display: flex; align-items: center; gap: 14px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); white-space: nowrap; }
-.brand svg { width: 26px; height: 26px; flex: none; }
-.brand b { font: 500 1.15rem/1 var(--serif); }
-.brand span { color: var(--soft); font-size: .85rem; }
+.top { height: var(--top); display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.brand { display: flex; align-items: baseline; gap: 9px; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.brand b { font-weight: 700; letter-spacing: -.02em; font-size: 17px; background: linear-gradient(135deg, var(--clay), #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand span { color: var(--faint); font-size: 12.5px; }
 .top .sp { flex: 1; }
 .top nav { display: flex; gap: 4px; align-items: center; }
 .top nav a { text-decoration: none; color: var(--soft); font-size: .88rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
 .top nav a:hover { background: var(--hover); color: var(--ink); }
-.top nav a.dl { color: var(--ink); border: 1px solid var(--line-strong); }
+.top nav a.dl { color: var(--ink); border: 1px solid var(--line); }
+.top nav a.dl:hover { border-color: var(--clay); }
+.theme-btn { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--soft); font-size: 15px; text-align: center; }
+.theme-btn:hover { background: var(--sunken); color: var(--ink); }
+.theme-btn .moon { display: none; }
+[data-theme="dark"] .theme-btn .sun { display: none; }
+[data-theme="dark"] .theme-btn .moon { display: inline; }
 
 /* Mobile tabs */
 .tabs { display: none; }
@@ -74,7 +75,7 @@ a { color: var(--clay-text); }
 .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
 .pane-h { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); font-weight: 600; border-bottom: 1px solid var(--line); flex: none; }
 .pane-h .sp { flex: 1; }
-.icon-btn { width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 6px; color: var(--soft); }
+.icon-btn { width: 26px; height: 26px; flex: none; display: inline-grid; place-items: center; border-radius: 6px; color: var(--soft); }
 .icon-btn:hover { background: var(--hover); color: var(--ink); }
 .icon-btn svg { width: 16px; height: 16px; }
 .split { cursor: col-resize; background: var(--line); position: relative; touch-action: none; }
@@ -110,13 +111,14 @@ a { color: var(--clay-text); }
 .filtering .node.miss { display: none; }
 .filtering .node > .row .chev { transform: rotate(90deg); }
 mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
-.ic-py { background: #3f6f9f; } .ic-md { background: #5e5d59; } .ic-json { background: #b0802a; } .ic-jsonl { background: #b0802a; }
-.ic-sh { background: #55683c; } .ic-yml { background: #8a4f9e; } .ic-txt { background: #8c8a80; }
+.ic-py { background: #3b6fd4; } .ic-md { background: #5b6470; } .ic-json { background: #b7791f; } .ic-jsonl { background: #b7791f; }
+.ic-sh { background: #15803d; } .ic-yml { background: #7c3aed; } .ic-txt { background: #8b95a1; }
 
 /* Middle: code */
-.code-pane { background: var(--code-bg); }
+.code-pane { background: var(--bg); }
+#code-scroll { background: var(--code-bg); }
 .filetab { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); flex: none; }
-.filetab .tab { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; background: var(--code-bg); border: 1px solid var(--line); border-bottom: 0; border-top: 2px solid var(--clay); border-radius: 6px 6px 0 0; margin-bottom: -1px; font-size: .88rem; max-width: 60%; }
+.filetab .tab { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; background: var(--code-bg); border: 1px solid var(--line); border-bottom: 0; border-top: 2px solid var(--clay); border-radius: 6px 6px 0 0; margin-bottom: -1px; font-size: .88rem; max-width: 60%; color: var(--code-fg); }
 .filetab .tab .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filetab .sp { flex: 1; }
 .tool { font-size: .8rem; color: var(--soft); padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line-strong); white-space: nowrap; }
@@ -130,30 +132,30 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .topic-strip { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--clay-soft); flex: none; }
 .topic-strip .tid { font: 700 .8rem/1 var(--mono); color: #fff; background: var(--clay); border-radius: 6px; padding: 5px 7px; flex: none; }
 .topic-strip .tt { min-width: 0; }
-.topic-strip .tt b { display: block; font: 500 1.02rem/1.3 var(--serif); }
+.topic-strip .tt b { display: block; font: 650 1rem/1.3 var(--sans); letter-spacing: -.01em; }
 .topic-strip .tt span { font-size: .8rem; color: var(--soft); }
 .topic-strip .sp { flex: 1; }
 .topic-strip .nav { display: flex; gap: 6px; flex: none; }
 .folder-card { padding: 14px; border-bottom: 1px solid var(--line); background: var(--bg); }
-.folder-card h2 { font: 500 1.05rem/1.2 var(--serif); margin: 0 0 8px; }
+.folder-card h2 { font: 650 1.02rem/1.2 var(--sans); letter-spacing: -.01em; margin: 0 0 8px; }
 .folder-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .folder-card li button { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); }
 .folder-card li button:hover { border-color: var(--clay); }
 .folder-card li .ic { font: 700 .55rem/1 var(--mono); padding: 2px 3px; border-radius: 3px; color: #fff; }
 .folder-card li .ic.folder { color: var(--clay); background: none; font-size: .8rem; padding: 0; }
-.editor { font: 13.5px/1.6 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; padding: 10px 0 40px; counter-reset: ln; tab-size: 4; }
+.editor { color: var(--code-fg); font: 13.5px/1.6 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; padding: 10px 0 40px; counter-reset: ln; tab-size: 4; }
 .ln { display: flex; }
-.ln:hover { background: var(--hover); }
+.ln:hover { background: var(--code-hover); }
 .ln .no { flex: none; width: 52px; padding-right: 14px; text-align: right; color: var(--gutter); user-select: none; -webkit-user-select: none; }
 .ln .tx { flex: 1; min-width: 0; padding-right: 20px; white-space: pre; }
 .wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor:not(.wrap) { width: max-content; min-width: 100%; }
 .empty { padding: 40px 24px; color: var(--soft); }
-.t-com { color: var(--t-com); font-style: italic; } .t-doc { color: var(--t-doc); } .t-kw { color: var(--t-kw); font-weight: 600; }
-.t-str { color: var(--t-str); } .t-num { color: var(--t-num); } .t-fn { color: var(--t-fn); } .t-cls { color: var(--t-cls); }
-.t-key { color: var(--t-key); } .t-dec { color: var(--t-dec); } .t-con { color: var(--t-num); font-weight: 600; }
-.t-head { color: var(--t-head); font-weight: 700; } .t-var { color: var(--t-var); } .t-code { color: var(--t-code); background: var(--hover); }
-.t-bold { font-weight: 700; } .t-list { color: var(--clay-text); font-weight: 700; } .t-front { color: var(--t-str); } .t-flag { color: var(--t-dec); }
+/* As in the CCAF library's code blocks: code white, comments and explanations blue. The tokenizer still marks keywords,
+   strings and the rest; only these few get any styling. */
+.t-com, .t-doc { color: var(--code-comment); }
+.t-head, .t-bold, .t-list { font-weight: 700; }
+.t-code { background: rgb(255 255 255 / .08); border-radius: 3px; }
 
 /* Right: table of contents */
 .toc { padding: 10px 10px 30px; }
@@ -162,7 +164,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .dom-h { display: block; width: 100%; padding: 10px 12px 9px; border-bottom: 1px solid var(--line); }
 .dom-h:hover { background: var(--hover); }
 .dom-h small { display: flex; justify-content: space-between; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
-.dom-h b { display: block; font: 500 1.02rem/1.25 var(--serif); margin: 3px 0 7px; }
+.dom-h b { display: block; font: 650 .98rem/1.25 var(--sans); letter-spacing: -.01em; margin: 3px 0 7px; }
 .dom-h .bar { display: block; height: 4px; border-radius: 2px; background: var(--sunken); overflow: hidden; }
 .dom-h .bar i { display: block; height: 100%; width: calc(var(--w) * 3.4%); background: var(--clay); }
 .dom.current .dom-h { background: var(--clay-soft); }
@@ -175,10 +177,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .dom-note { margin: 4px 12px 10px; padding: 8px 10px; font-size: .78rem; font-style: italic; color: var(--soft); background: var(--sunken); border-radius: 8px; }
 
 /* Status bar */
-.status { height: 26px; display: flex; align-items: center; gap: 16px; padding: 0 12px; font: .74rem/1 var(--mono); color: #fff; background: #141413; }
+.status { height: 26px; display: flex; align-items: center; gap: 16px; padding: 0 12px; font: .74rem/1 var(--mono); color: var(--soft); background: var(--bg); border-top: 1px solid var(--line); }
 .status .sp { flex: 1; }
-.status kbd { font: inherit; padding: 1px 4px; border: 1px solid #5e5d59; border-radius: 3px; }
-@media (prefers-color-scheme: dark) { .status { background: #d97757; color: #141413; } .status kbd { border-color: #141413; } }
+.status kbd { font: inherit; padding: 1px 4px; border: 1px solid var(--line-strong); border-radius: 3px; }
 
 /* Phones and small tablets: one pane at a time */
 @media (max-width: 900px) {
@@ -208,7 +209,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 <body>
 <header class="top">
   <a class="brand" href="/">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#141413"/><path d="M12 10 6 16l6 6M20 10l6 6-6 6" fill="none" stroke="#d97757" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <b>CCAF Code Explorer</b><span>Claude Certified Architect — Foundations</span>
   </a>
   <div class="sp"></div>
@@ -217,6 +217,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     <a class="hide-s" href="/CCAF/">CCAF library</a>
     <a class="dl" href="/ccaf-code/ccaf-examples.zip" download>Download repo</a>
   </nav>
+  <button class="theme-btn" type="button" data-act="theme" aria-label="Toggle theme" title="Light or dark"><span class="sun">☀</span><span class="moon">◑</span></button>
 </header>
 
 <div class="tabs" role="tablist" aria-label="Panes">
@@ -229,6 +230,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   <aside class="pane files-pane" data-pane="files" aria-label="Repository files">
     <div class="pane-h">
       <span>Explorer · ccaf-examples</span><span class="sp"></span>
+      <button class="icon-btn" type="button" data-act="expand" title="Expand all folders" aria-label="Expand all folders">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l4 3 4-3M4 13l4-3 4 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button class="icon-btn" type="button" data-act="collapse" title="Collapse all folders" aria-label="Collapse all folders">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4-3 4 3M4 10l4 3 4-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -573,7 +577,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (act === "prev") step(-1);
     else if (act === "next") step(1);
     else if (act === "wrap") { var on = !editor.classList.contains("wrap"); editor.classList.toggle("wrap", on); b.setAttribute("aria-pressed", on); }
-    else if (act === "collapse") { Object.keys(open).forEach(function (p) { setOpen(p, false); }); }
+    else if (act === "collapse") { Object.keys(rows).forEach(function (p) { if (isDir(p)) setOpen(p, false); }); }
+    else if (act === "expand") { Object.keys(rows).forEach(function (p) { if (isDir(p)) setOpen(p, true); }); }
+    else if (act === "theme") {
+      var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("ccaf-theme", next); } catch (err) {}
+    }
     else if (act === "copy" && curText) {
       var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); };
       if (navigator.clipboard) navigator.clipboard.writeText(curText).then(done, function () {});
@@ -617,6 +627,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   /* ---------- Start: the address's path, else the repository's README ---------- */
   var fromHash = function () { var h = decodeURIComponent(location.hash.replace(/^#\/?/, "")); return h; };
   window.addEventListener("hashchange", function () { show(fromHash(), { from: "hash" }); });
+  TOC.domains.forEach(function (d) { setOpen(d.path, true); }); // the five domains open, their folders closed
   show(fromHash(), { from: "load" });
 })();
 </script>

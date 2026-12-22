@@ -640,6 +640,8 @@ def render_nav(pages: list[dict], current: str | None) -> str:
             # Pages arrive sorted, so a group change closes the previous section.
             if last_group is not None:
                 parts.append("</ul></section>")
+                if last_group == CHEAT_GROUP:
+                    parts.append(guides_nav())
             parts.append(
                 f'<section class="nav-group"><h3 class="nav-group-title">'
                 f'{E(p["group"])}</h3><ul class="nav-list">'
@@ -654,6 +656,8 @@ def render_nav(pages: list[dict], current: str | None) -> str:
             f'<span class="nav-title">{E(p["title"])}</span></a></li>'
         )
     parts.append("</ul></section>")
+    if last_group == CHEAT_GROUP:
+        parts.append(guides_nav())
     return "".join(parts)
 
 
@@ -928,6 +932,8 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         if p["group"] != last_group:
             if last_group is not None:
                 cards.append("</div></section>")
+                if last_group == CHEAT_GROUP:
+                    cards.append(guides_cards())
             cards.append(
                 f'<section class="group"><h2 class="group-title">{E(p["group"])}'
                 f'<span class="group-count">{sum(1 for q in pages if q["group"] == p["group"])}</span>'
@@ -966,6 +972,8 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
             f'<span class="card-meta">{" \u00b7 ".join(bits) or "text only"}</span></a>'
         )
     cards.append("</div></section>")
+    if last_group == CHEAT_GROUP:
+        cards.append(guides_cards())
 
     # The "How this library is built" explainer (the `pipeline` spec).
     explainer = ""
@@ -1463,6 +1471,36 @@ def journey_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -
 
 CHEAT_GROUP = "Cheat Sheets"  # one printable page per exam domain, after the workflows
 MINDMAP_GROUP = "Mindmap"  # the whole site on one page, last
+# Two site pages outside this library, listed after the cheat sheets (left menu and home page). Their links are
+# absolute site paths, so sitekit leaves them as they are and the strict build checks they exist.
+GUIDE_GROUP = "Guides"
+GUIDE_LINKS = [
+    {"href": "/project-kickoff/", "serial": "Guide", "title": "How to run a project with Claude",
+     "meta": "Ten steps, one prompt \u00b7 decision flowcharts"},
+    {"href": "/ccaf-code/", "serial": "Code", "title": "CCAF Code Explorer",
+     "meta": "55 syllabus topics as a repository \u00b7 download the code"},
+]
+
+
+def guides_nav() -> str:
+    """The Guides section of the left menu, in the same markup as the generated groups."""
+    items = "".join(
+        f'<li><a class="nav-link" href="{g["href"]}" '
+        f'data-search="{E((g["serial"] + " " + g["title"] + " " + g["meta"] + " guide").lower())}">'
+        f'<span class="nav-serial">{E(g["serial"])}</span><span class="nav-title">{E(g["title"])}</span></a></li>'
+        for g in GUIDE_LINKS)
+    return (f'<section class="nav-group"><h3 class="nav-group-title">{GUIDE_GROUP}</h3>'
+            f'<ul class="nav-list">{items}</ul></section>')
+
+
+def guides_cards() -> str:
+    """The Guides card group on the home page."""
+    cards = "".join(
+        f'<a class="card" href="{g["href"]}"><span class="card-serial">{E(g["serial"])}</span>'
+        f'<span class="card-title">{E(g["title"])}</span><span class="card-meta">{E(g["meta"])}</span></a>'
+        for g in GUIDE_LINKS)
+    return (f'<section class="group"><h2 class="group-title">{GUIDE_GROUP}'
+            f'<span class="group-count">{len(GUIDE_LINKS)}</span></h2><div class="card-grid">{cards}</div></section>')
 # Explainer lanes that show the mistake a page teaches; the Mindmap styles them as such.
 ANTI_LANE = re.compile(r"^(Before|Single pass|Prose loop|Import trap)$")
 
