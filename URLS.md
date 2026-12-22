@@ -55,7 +55,7 @@ Rules of thumb:
 | CCAF course guide | `course/extras`, `course/topics`, `course/lectures` | `/CCAF/course/topics` |
 | Library home | `/<EXAM>/` | `/AZ-700/` |
 
-Two pages sit outside the exam libraries, so `sitekit` doesn't name them. `build.py` puts both there, and the homepage links to each from its top menu and from a card under the programs:
+Two pages sit outside the exam libraries, so `sitekit` doesn't name them. `build.py` puts both there, and the CCAF library links to each from its Guides group (left menu and home page cards):
 - `/project-kickoff`, how to run a project with Claude, step by step (`src/project-workflow/index.html`);
 - `/ccaf-code`, the CCAF Code Explorer: the exam syllabus as an example repo (`src/ccaf-code/`). It is one page: the open file is in the address after `#/` (`/ccaf-code/#/03-prompt-engineering-and-structured-output/09_structured_outputs.py`), and `/ccaf-code/ccaf-examples.zip` is the repo to download.
 

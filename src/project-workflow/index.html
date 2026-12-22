@@ -36,6 +36,8 @@
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --serif: var(--sans);
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+  --faint: #8b95a1; --rail-bg: #fbfcfd; --hover: #f1f3f6;
+  --cc-top: 56px; --cc-rail: clamp(280px, calc(100vw - 1100px), 356px);
   --beat: .3s;
   color-scheme: light;
 }
@@ -43,13 +45,14 @@
   --bg: #0f1115; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --line: #262c36; --line-strong: #333b47;
   --wire: #59616d; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130; --on-clay: #0f1115; --ring: rgb(129 140 248 / .4);
   --ok: #4ade80; --ok-soft: #10241a; --warn: #fca5a5; --warn-soft: #2a1614; --info: #79b8ff;
+  --faint: #7a838f; --rail-bg: #12151a; --hover: #1b1f27;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 28px; }
+html { font-size: 15px; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--cc-top) + 24px); }
 @media (prefers-reduced-motion: no-preference) { html.smooth { scroll-behavior: smooth; } }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 var(--sans); font-size-adjust: .5; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.65 var(--sans); font-size-adjust: .5; }
 h1, h2, h3, h4, p, ul, ol, pre, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 h1, h2, h3 { font-family: var(--sans); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; text-wrap: balance; }
@@ -62,28 +65,82 @@ code { font: .9em/1.4 var(--mono); overflow-wrap: anywhere; }
 .skip { position: absolute; left: 12px; top: -60px; z-index: 20; padding: 10px 16px; background: var(--ink); color: var(--bg); border-radius: 8px; }
 .skip:focus { top: 12px; }
 
+/* ------------------------------------------------------------ the CCAF library frame
+   Copied from src/ccaf/site/assets/app.css (topbar, rails, nav, scrim) with a cc- prefix, because the library's own
+   class names (.top, .page, .flow, .step) are taken here. build.py puts the library's left menu in #ccNav. */
+.cc-topbar { position: sticky; top: 0; z-index: 50; height: var(--cc-top); display: flex; align-items: center; gap: 12px; padding: 0 16px; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: saturate(180%) blur(12px); border-bottom: 1px solid var(--line); }
+.cc-brand { display: flex; align-items: baseline; gap: 9px; text-decoration: none; }
+.cc-mark { font-weight: 700; letter-spacing: -.02em; font-size: 17px; background: linear-gradient(135deg, var(--clay), #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cc-sub { font-size: 12.5px; color: var(--faint); }
+.cc-home { margin-left: 14px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--faint); text-decoration: none; white-space: nowrap; }
+.cc-home:hover { color: var(--ink); border-color: var(--clay); }
+.cc-short { display: none; }
+.cc-spacer { flex: 1; }
+#ccFilter { width: 240px; height: 34px; padding: 0 12px; font: inherit; font-size: 13.5px; color: var(--ink); background: var(--sunken); border: 1px solid var(--line); border-radius: 8px; outline: none; transition: border-color .15s, box-shadow .15s, width .2s; }
+#ccFilter:focus { border-color: var(--clay); box-shadow: 0 0 0 3px var(--clay-soft); width: 290px; }
+.cc-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--soft); cursor: pointer; font-size: 15px; transition: background .15s, color .15s, border-color .15s; }
+.cc-icon:hover { background: var(--sunken); color: var(--ink); }
+.cc-icon[aria-expanded="true"] { background: var(--clay-soft); color: var(--clay-text); border-color: var(--clay); }
+.cc-menu { display: none; }
+.cc-bars, .cc-bars::before, .cc-bars::after { display: block; width: 15px; height: 1.5px; background: currentColor; border-radius: 2px; }
+.cc-bars { position: relative; }
+.cc-bars::before, .cc-bars::after { content: ""; position: absolute; left: 0; }
+.cc-bars::before { top: -5px; } .cc-bars::after { top: 5px; }
+.cc-layout { display: grid; grid-template-columns: var(--cc-rail) minmax(0, 1fr); align-items: start; }
+.cc-rail { position: sticky; top: var(--cc-top); height: calc(100dvh - var(--cc-top)); overflow-y: auto; overscroll-behavior: contain; background: var(--rail-bg); border-right: 1px solid var(--line); scrollbar-width: thin; }
+.cc-rail-inner { padding: 20px 16px 48px; }
+.cc-rail .nav-group + .nav-group { margin-top: 22px; }
+.cc-rail .nav-group-title { margin: 0 0 8px; padding: 0 8px; font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.cc-rail .nav-list { list-style: none; margin: 0; padding: 0; }
+.cc-rail .nav-link { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 7px; border-left: 2px solid transparent; text-decoration: none; transition: background .12s, border-color .12s; }
+.cc-rail .nav-link:hover { background: var(--sunken); }
+.cc-rail .nav-serial { font-size: 11px; font-weight: 600; color: var(--faint); letter-spacing: .02em; }
+.cc-rail .nav-title { font-size: 13.2px; line-height: 1.4; color: var(--soft); }
+.cc-rail .nav-link.is-current { background: var(--clay-soft); border-left-color: var(--clay); }
+.cc-rail .nav-link.is-current .nav-serial { color: var(--clay-text); }
+.cc-rail .nav-link.is-current .nav-title { color: var(--clay-text); font-weight: 600; }
+.cc-rail .is-hidden { display: none; }
+.cc-scrim { position: fixed; inset: var(--cc-top) 0 0; z-index: 44; background: rgba(10, 12, 16, .42); opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility 0s linear .22s; }
+.cc-scrim.is-open { opacity: 1; visibility: visible; transition: opacity .22s ease; }
+body.drawer-open { overflow: hidden; }
+@media (max-width: 980px) {
+  .cc-layout { display: block; }
+  .cc-menu { display: grid; }
+  .cc-sub { display: none; }
+  .cc-home { margin-left: 8px; padding: 3px 8px; }
+  .cc-long { display: none; } .cc-short { display: inline; }
+  #ccFilter, #ccFilter:focus { width: 200px; font-size: 16px; }
+  .cc-rail { position: fixed; inset: var(--cc-top) auto 0 0; width: min(330px, 86vw); height: auto; z-index: 45; transform: translateX(-100%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+  .cc-rail.is-open { transform: none; visibility: visible; box-shadow: 0 12px 32px rgba(0, 0, 0, .3); transition: transform .22s ease; }
+}
+@media (max-width: 600px) {
+  .cc-topbar { gap: 8px; padding: 0 12px; }
+  .cc-spacer { display: none; }
+  #ccFilter, #ccFilter:focus { flex: 1; min-width: 0; width: auto; }
+}
+
 /* ------------------------------------------------------------ page */
-.page { max-width: 1220px; margin: auto; padding: 0 32px 96px; display: grid; gap: 0 64px; grid-template-columns: 268px minmax(0, 1fr); }
-.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 22px 0; font-size: .9375rem; color: var(--soft); }
+.page { min-width: 0; max-width: 1140px; margin: 0 auto; padding: 0 32px 96px; display: grid; gap: 0 48px; grid-template-columns: minmax(0, 1fr) 236px; }
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 26px 0 0; font-size: 12px; color: var(--faint); }
 .top a { color: inherit; text-decoration: none; font-weight: 600; }
 .top a:hover { color: var(--ink); text-decoration: underline; }
 .top i { font-style: normal; color: var(--wire); }
-.top .theme-btn { margin-left: auto; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--soft); font-size: 15px; cursor: pointer; }
-.top .theme-btn:hover { background: var(--sunken); color: var(--ink); }
 .theme-btn .moon { display: none; }
 [data-theme="dark"] .theme-btn .sun { display: none; }
 [data-theme="dark"] .theme-btn .moon { display: inline; }
-.intro { grid-column: 2; max-width: 840px; padding: 40px 0 64px; }
-.eyebrow, .step-k, .kicker { font: 600 .8125rem/1.3 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--clay-text); }
-.intro h1 { margin-top: 14px; font-size: clamp(2.125rem, 4.4vw, 3.25rem); letter-spacing: -.015em; }
-.intro > p { margin-top: 18px; max-width: 64ch; color: var(--soft); font-size: 1.125rem; }
-.intro > p.eyebrow { margin-top: 0; font-size: .8125rem; color: var(--clay-text); }
+.intro { grid-column: 1; max-width: 840px; padding: 22px 0 42px; }
+.eyebrow, .step-k, .kicker { font: 600 11.5px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.step-k { color: var(--clay-text); }
+.intro h1 { margin-top: 10px; font-size: 40px; line-height: 1.12; font-weight: 750; letter-spacing: -.028em; }
+.intro > p { margin-top: 14px; max-width: 70ch; color: var(--soft); font-size: 15px; }
+.intro > p.eyebrow { margin-top: 0; font-size: 11.5px; color: var(--faint); }
 
 /* ------------------------------------------------------------ steps menu: the route, and where you are on it */
-.steps { grid-column: 1; grid-row: 2 / 4; position: sticky; top: 28px; align-self: start; padding: 44px 0 8px; }
+.steps { grid-column: 2; grid-row: 2 / 5; position: sticky; top: calc(var(--cc-top) + 2px); align-self: start; max-height: calc(100dvh - var(--cc-top) - 2px); overflow-y: auto; padding: 24px 0 16px 20px; border-left: 1px solid var(--line); }
+.steps::before { content: "On this page"; display: block; margin: 0 0 12px; font: 650 11px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
 .steps ol { position: relative; padding-left: 38px; }
 .steps li { position: relative; }
-.steps a { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 4px 0; color: var(--soft); text-decoration: none; line-height: 1.3; font-size: 1rem; }
+.steps a { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 4px 0; color: var(--soft); text-decoration: none; line-height: 1.35; font-size: 13.2px; }
 .steps a:hover span { color: var(--ink); text-decoration: underline; }
 .steps li b { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--wire); color: var(--soft); font: 600 .8125rem/1 var(--sans); font-variant-numeric: tabular-nums; transition: background .25s, border-color .25s, transform .25s; }
 .steps .last b { border-radius: 7px; font-family: var(--mono); }
@@ -92,7 +149,7 @@ code { font: .9em/1.4 var(--mono); overflow-wrap: anywhere; }
 .steps a[aria-current] { color: var(--ink); font-weight: 600; }
 .steps a[aria-current] b { background: var(--clay); border-color: var(--clay); color: var(--on-clay); transform: scale(1.14); box-shadow: 0 0 0 4px var(--ring); }
 .steps-now { display: none; }
-.steps-key { margin: 18px 0 0 38px; display: grid; gap: 5px; font-size: .8438rem; line-height: 1.35; color: var(--soft); }
+.steps-key { margin: 18px 0 0 38px; display: grid; gap: 5px; font-size: 12px; line-height: 1.35; color: var(--faint); }
 .steps-key span { display: flex; gap: 9px; align-items: center; }
 .steps-key svg { flex: none; }
 .js .steps-key { display: grid; } .steps-key { display: none; }
@@ -149,7 +206,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
 .map-stops b { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--ink); font: 600 .9375rem/1 var(--sans); font-variant-numeric: tabular-nums; }
 .map-stops a:hover b { background: var(--clay); border-color: var(--clay); color: var(--on-clay); }
 .map-stops .last b { border-radius: 9px; font-family: var(--mono); }
-.map-label { display: block; margin: 14px 5px 0; padding-top: 7px; border-top: 2px solid var(--line-strong); font: 600 .75rem/1.3 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--soft); text-align: center; }
+.map-label { display: block; margin: 14px 5px 0; padding-top: 7px; border-top: 2px solid var(--line-strong); font: 650 11px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--soft); text-align: center; }
 .map-lane { display: flex; flex-direction: column; }
 .map-lane .map-stops { flex: 1; }
 .map figcaption { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px 26px; font-size: .9063rem; color: var(--soft); }
@@ -164,9 +221,9 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
 .map.is-tall .map-label { margin: 6px 0; padding: 0 0 0 10px; border-top: 0; border-left: 2px solid var(--line-strong); writing-mode: vertical-rl; text-align: center; }
 
 /* ------------------------------------------------------------ steps */
-.flow { grid-column: 2; grid-row: 3; min-width: 0; max-width: 840px; }
-.step { padding: 64px 0 60px; border-top: 1px solid var(--line-strong); scroll-margin-top: 4px; }
-.step-head h2 { margin-top: 8px; font-size: clamp(1.75rem, 3.4vw, 2.375rem); letter-spacing: -.012em; }
+.flow { grid-column: 1; grid-row: 3; min-width: 0; max-width: 840px; }
+.step { padding: 48px 0 44px; border-top: 1px solid var(--line); scroll-margin-top: calc(var(--cc-top) + 4px); }
+.step-head h2 { margin-top: 8px; font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -.022em; }
 .step-k span { color: var(--soft); font-weight: 400; }
 .lead { margin-top: 16px; font: 1.25rem/1.5 var(--sans); max-width: 58ch; }
 .points { margin-top: 26px; display: grid; gap: 11px; max-width: 68ch; }
@@ -178,7 +235,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
 .deeper { margin-top: 22px; color: var(--soft); font-size: .9688rem; max-width: 72ch; }
 /* What the prompt has to say: drawn as Claude Code's input line */
 .say { margin-top: 34px; }
-.say-k { display: block; margin-bottom: 8px; font: 600 .8125rem/1.3 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--soft); }
+.say-k { display: block; margin-bottom: 8px; font: 650 11px/1.3 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
 .say p { position: relative; padding: 13px 18px 14px 44px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); font: .9688rem/1.5 var(--mono); }
 .say p::before { content: ">"; content: ">" / ""; position: absolute; left: 18px; color: var(--clay-text); font-weight: 700; }
 .say p::after { content: ""; display: inline-block; width: .55em; height: 1.05em; margin-left: 4px; vertical-align: -.18em; background: var(--clay); }
@@ -370,22 +427,23 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
 .run-ctrl .tool svg { width: 10px; height: 10px; fill: currentColor; }
 .run-end { margin-top: 18px; color: var(--term-dim); font-family: var(--sans); font-size: .9375rem; }
 
-.foot { grid-column: 2; max-width: 840px; margin-top: 8px; padding-top: 26px; border-top: 1px solid var(--line-strong); color: var(--soft); font-size: .9063rem; }
+.foot { grid-column: 1; max-width: 840px; margin-top: 8px; padding-top: 26px; border-top: 1px solid var(--line-strong); color: var(--soft); font-size: .9063rem; }
 
 /* ------------------------------------------------------------ narrow screens */
-@media (max-width: 1160px) { .page { gap: 0 28px; padding-inline: 20px; } }
+@media (max-width: 1440px) { .page { gap: 0 32px; padding-inline: 24px; } }
 /* A short window: the rail shrinks so its last item stays on screen */
-@media (min-width: 1076px) and (max-height: 40em) {
+@media (min-width: 1281px) and (max-height: 40em) {
   .steps { top: 8px; padding-top: 8px; }
   .steps a { min-height: 32px; padding: 2px 0; }
   .steps-key { display: none !important; }
 }
-@media (max-width: 1075px) {
-  .page { display: block; max-width: 800px; padding: 0 22px 72px; }
-  .steps { position: static; margin-bottom: 8px; }
+@media (max-width: 1280px) {
+  .page { display: block; max-width: 860px; padding: 0 22px 72px; }
+  .steps { position: static; margin-bottom: 8px; max-height: none; overflow: visible; border-left: 0; padding-left: 0; }
+  .steps::before { display: none; }
   .steps-key { display: none !important; }
   /* With the script on, the menu is a strip that stays at the top */
-  .js .steps { position: sticky; top: 0; z-index: 10; margin: 0 -22px; padding: 9px 22px 10px; background: var(--bg); border-bottom: 1px solid var(--line-strong); }
+  .js .steps { position: sticky; top: calc(var(--cc-top) + 2px); z-index: 10; margin: 0 -22px; padding: 9px 22px 10px; background: var(--bg); border-bottom: 1px solid var(--line-strong); }
   .js .steps::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--p, 0%); background: var(--clay); transition: width .3s; }
   .js .steps ol { display: flex; justify-content: space-between; gap: 0; padding: 0; }
   .js .steps li { flex: 1; }
@@ -394,24 +452,23 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
   .js .steps li b { width: 26px; height: 26px; font-size: .75rem; }
   .js .steps .is-done b { font-size: 0; }
   .js .steps .wires { display: none; }
-  .js .steps-now { display: block; margin-bottom: 7px; font: 600 .8438rem/1.3 var(--mono); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .js .steps-now { display: block; margin-bottom: 7px; font: 600 12px/1.3 var(--sans); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .js .steps-now b { color: var(--clay-text); }
-  html.js { scroll-padding-top: 96px; }
-  .js .step { scroll-margin-top: 0; }
+  html.js { scroll-padding-top: calc(var(--cc-top) + 96px); }
+  .js .step { scroll-margin-top: var(--cc-top); }
   .intro { padding: 24px 0 48px; }
 }
 /* A very short screen: the strip keeps only its row of steps */
-@media (max-width: 1075px) and (max-height: 420px) {
+@media (max-width: 1280px) and (max-height: 420px) {
   .js .steps-now { display: none; }
   .js .steps { padding-block: 5px 6px; }
-  html.js { scroll-padding-top: 60px; }
+  html.js { scroll-padding-top: calc(var(--cc-top) + 60px); }
 }
 @media (max-width: 640px) {
-  body { font-size: 1rem; }
   .page { padding: 0 16px 60px; }
   .js .steps { margin: 0 -16px; padding-inline: 8px; }
   .js .steps li b { width: 24px; height: 24px; }
-  .intro > p { font-size: 1.0625rem; }
+  .intro h1 { font-size: 30px; }
   .step { padding: 48px 0 44px; }
   .lead { font-size: 1.1875rem; }
   .pane { padding: 18px 14px 22px; }
@@ -453,9 +510,19 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
 </head>
 <body>
 <a class="skip" href="#step1">Skip to step 1</a>
+<header class="cc-topbar">
+  <button class="cc-icon cc-menu" id="ccMenu" type="button" aria-label="Toggle index" aria-expanded="false" aria-controls="ccRail"><span class="cc-bars"></span></button>
+  <a class="cc-brand" href="/CCAF/"><span class="cc-mark">CCAF</span><span class="cc-sub">Task &amp; Course Library</span></a>
+  <a class="cc-home" href="/" title="Back to the AI Education home page">&larr; <span class="cc-long">AI Education</span><span class="cc-short">Home</span></a>
+  <div class="cc-spacer"></div>
+  <input id="ccFilter" type="search" placeholder="Filter pages&hellip;" autocomplete="off" aria-label="Filter the library index">
+  <button class="cc-icon theme-btn" type="button" id="themeToggle" aria-label="Toggle theme" title="Light or dark"><span class="sun">&#9728;</span><span class="moon">&#9681;</span></button>
+</header>
+<div class="cc-layout">
+<nav class="cc-rail" id="ccRail" aria-label="CCAF library index"><div class="cc-rail-inner"><!-- CCAF-NAV --></div></nav>
 <div class="page">
 
-<p class="top"><a href="/">AI Education</a><i>/</i><span>Project guide</span><button class="theme-btn" type="button" id="themeToggle" aria-label="Toggle theme" title="Light or dark"><span class="sun">&#9728;</span><span class="moon">&#9681;</span></button></p>
+<p class="top"><a href="/CCAF/">CCAF library</a><i>/</i><span>Guides</span><i>/</i><span>Project guide</span></p>
 
 <header class="intro">
   <p class="eyebrow">Ten steps, one prompt</p>
@@ -949,6 +1016,8 @@ Assumption: &ldquo;guarantee&rdquo; on an old page means warranty.</p><p class="
 
 </main>
 </div>
+</div>
+<div class="cc-scrim" id="ccScrim"></div>
 
 <script>
 (function () {
@@ -1595,12 +1664,40 @@ Assumption: &ldquo;guarantee&rdquo; on an old page means warranty.</p><p class="
 })();
 </script>
 <script>
-// Light or dark, shared with /CCAF/ and /ccaf-code through localStorage 'ccaf-theme' (the head script applies it).
-document.getElementById("themeToggle").addEventListener("click", function () {
-  var root = document.documentElement, next = root.dataset.theme === "dark" ? "light" : "dark";
-  root.dataset.theme = next;
-  try { localStorage.setItem("ccaf-theme", next); } catch (e) { /* private mode */ }
-});
+// The CCAF frame: theme (shared with /CCAF/ and /ccaf-code through localStorage 'ccaf-theme'), the index filter and
+// the index drawer, as in the library's app.js.
+(function () {
+  var root = document.documentElement;
+  document.getElementById("themeToggle").addEventListener("click", function () {
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem("ccaf-theme", next); } catch (e) { /* private mode */ }
+  });
+  var rail = document.getElementById("ccRail"), menu = document.getElementById("ccMenu"), scrim = document.getElementById("ccScrim");
+  var setOpen = function (open) {
+    rail.classList.toggle("is-open", open); scrim.classList.toggle("is-open", open);
+    menu.setAttribute("aria-expanded", open ? "true" : "false"); document.body.classList.toggle("drawer-open", open);
+  };
+  var drawer = window.matchMedia("(max-width: 980px)");
+  menu.addEventListener("click", function () { setOpen(!rail.classList.contains("is-open")); });
+  scrim.addEventListener("click", function () { setOpen(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && rail.classList.contains("is-open")) setOpen(false); });
+  drawer.addEventListener("change", function () { if (!drawer.matches) setOpen(false); });
+  var filter = document.getElementById("ccFilter");
+  var links = [].slice.call(rail.querySelectorAll(".nav-link")), groups = [].slice.call(rail.querySelectorAll(".nav-group"));
+  filter.addEventListener("input", function () {
+    var q = filter.value.trim().toLowerCase();
+    links.forEach(function (a) { a.classList.toggle("is-hidden", !!q && (a.dataset.search || "").indexOf(q) < 0); });
+    groups.forEach(function (g) { g.classList.toggle("is-hidden", !g.querySelector(".nav-link:not(.is-hidden)")); });
+  });
+  filter.addEventListener("focus", function () { if (drawer.matches) setOpen(true); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "/" || /^(input|textarea|select)$/i.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault(); filter.focus();
+  });
+  var here = rail.querySelector(".nav-link.is-current");
+  if (here) rail.scrollTop = here.offsetTop - rail.clientHeight / 2;
+})();
 </script>
 </body>
 </html>
