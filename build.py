@@ -78,6 +78,20 @@ def run_builders(strict: bool) -> list[str]:
     return problems
 
 
+def kickoff_page() -> str:
+    """The project guide, inside the CCAF library's frame: the library's left menu, taken from its built home
+    page so it never goes stale, goes where the guide has its <!-- CCAF-NAV --> marker. The menu's links are
+    relative to /CCAF/, so they become absolute, and the guide's own entry (Guides group) is marked current."""
+    page = PROJECT_WORKFLOW.read_text(encoding="utf-8")
+    home = (ROOT / "src" / "ccaf" / "site" / "index.html").read_text(encoding="utf-8")
+    m = re.search(r'<nav class="rail rail-left"[^>]*>\s*<div class="rail-inner">(.*?)</div>\s*</nav>', home, re.S)
+    if not m or "<!-- CCAF-NAV -->" not in page:
+        sys.exit("error: cannot put the CCAF menu into the project guide (menu or marker not found)")
+    nav = re.sub(r'href="(?!/|https?:|#|mailto:)([^"]*)"', r'href="/CCAF/\1"', m.group(1))
+    nav = nav.replace('class="nav-link" href="/project-kickoff/"', 'class="nav-link is-current" aria-current="page" href="/project-kickoff/"')
+    return page.replace("<!-- CCAF-NAV -->", nav)
+
+
 def assemble() -> None:
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
@@ -87,7 +101,7 @@ def assemble() -> None:
     for name, src, _ in LIBRARIES:
         shutil.copytree(src / "site", OUT / name)
     (OUT / "project-kickoff").mkdir()
-    shutil.copy2(PROJECT_WORKFLOW, OUT / "project-kickoff" / "index.html")
+    (OUT / "project-kickoff" / "index.html").write_text(kickoff_page(), encoding="utf-8")
     shutil.copytree(CODE_EXPLORER / "site", OUT / "ccaf-code")
 
 
