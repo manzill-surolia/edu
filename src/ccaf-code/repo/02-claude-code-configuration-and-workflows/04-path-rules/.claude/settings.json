@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(./.env.example)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(**/*.pem)",
+      "Read(~/.aws/**)",
+      "Edit(./migrations/applied/**)"
+    ]
+  }
+}

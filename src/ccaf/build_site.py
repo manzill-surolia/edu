@@ -997,7 +997,7 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
     Each task page also carries the course lectures on its topic, with their flows and sample code.{practice}</p>
     <div class="hero-actions">
       <a class="btn primary" href="pages/{pages[0]["slug"]}.html">Start at {E(pages[0]["serial"])}</a>
-      {mm_btn}<a class="btn" href="data/index.json">View JSON index</a>
+      {mm_btn}<a class="btn" href="/ccaf-code/">Code explorer</a><a class="btn" href="data/index.json">View JSON index</a>
     </div>
     {COURSE_BOX}
   </header>

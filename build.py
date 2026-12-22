@@ -9,6 +9,8 @@ Layout of _site/:
     /AZ-305/     src/az-305
     /AZ-700/     src/az-700
     /project-kickoff   how to run a project with Claude, step by step, from src/project-workflow
+    /ccaf-code   CCAF Code Explorer: the exam syllabus as an example repo (tree | code | contents),
+                 built by src/ccaf-code/build_viewer.py
 
 Each library's builder writes its own src/<lib>/site/ (index.html, a folder
 per page such as custom-slash-commands-and-skills/task3b.html (see URLS.md),
@@ -43,6 +45,8 @@ LIBRARIES = [
 HOME_FILES = ["index.html", "CNAME", ".nojekyll"]
 # The project workflow, a page to read before starting a project. Only its link leads to it.
 PROJECT_WORKFLOW = ROOT / "src" / "project-workflow" / "index.html"
+# The CCAF Code Explorer: every syllabus topic as a file in an example repo, browsed in three panes.
+CODE_EXPLORER = ROOT / "src" / "ccaf-code"
 # The ids a builder uses for a baked-in AI key; none may reach the public site.
 KEY_IDS = ("ccaf-config", "az-config", "az700-config")
 # Builder report lines that mean something needs fixing.
@@ -61,13 +65,14 @@ ID = re.compile(r"""\sid=["']([^"']+)["']""")
 
 def run_builders(strict: bool) -> list[str]:
     problems: list[str] = []
-    for name, src, extra in LIBRARIES:
-        args = [sys.executable, "build_site.py", *(extra if strict else [])]
+    builders = [(name, src, [sys.executable, "build_site.py", *(extra if strict else [])]) for name, src, extra in LIBRARIES]
+    builders.append(("ccaf-code", CODE_EXPLORER, [sys.executable, "build_viewer.py"]))
+    for name, src, args in builders:
         res = subprocess.run(args, cwd=src, capture_output=True, text=True, encoding="utf-8")
         report = res.stdout + res.stderr
         print(f"--- {name}\n{report.rstrip()}")
         if res.returncode:
-            problems.append(f"{name}: build_site.py exited {res.returncode}")
+            problems.append(f"{name}: {Path(args[1]).name} exited {res.returncode}")
         if strict:
             problems += [f"{name}: {line.strip()}" for line in report.splitlines() if WARNING.search(line)]
     return problems
@@ -83,6 +88,7 @@ def assemble() -> None:
         shutil.copytree(src / "site", OUT / name)
     (OUT / "project-kickoff").mkdir()
     shutil.copy2(PROJECT_WORKFLOW, OUT / "project-kickoff" / "index.html")
+    shutil.copytree(CODE_EXPLORER / "site", OUT / "ccaf-code")
 
 
 NOT_FOUND = """<!DOCTYPE html>
@@ -162,7 +168,7 @@ def write_not_found() -> None:
 
 
 def is_redirect(f: Path) -> bool:
-    return "<title>Moved</title>" in f.read_text(encoding="utf-8")
+    return f.suffix == ".html" and "<title>Moved</title>" in f.read_text(encoding="utf-8")
 
 
 def target_file(base: Path, path: str) -> Path | None:

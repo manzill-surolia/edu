@@ -1,0 +1,84 @@
+# Topic 2.12 · CI/CD integration — non-interactive mode and the -p flag
+# Domain 2 · Claude Code Configuration & Workflows (20%)
+#
+# WHAT THE EXAM TESTS
+#   - -p / --print runs Claude Code headless: one prompt, output to stdout, exit. It is
+#     the building block for CI, scripts and pre-commit jobs.
+#   - In CI nobody can answer a permission prompt, so tools must be pre-approved with
+#     --allowedTools (or settings); unapproved calls are denied.
+#   - --output-format json gives a parseable result; a separate deterministic step turns
+#     it into pass/fail.
+#   - Safety: least-privilege tools, --max-turns, secrets from the CI secret store,
+#     PR content treated as untrusted input.
+#
+# KEY IDEAS
+#   - The model reviews; a script gates. Exit codes come from ci_gate.sh, not from
+#     whether the model's prose "sounds negative".
+#   - Ask for a fixed JSON shape in the prompt (or with --json-schema where available)
+#     so the gate can parse it.
+#   - Pull requests from forks do not get repository secrets; run this job only for
+#     branches in the same repository.
+#   - Distractor: "Run claude interactively in the job and pipe 'y' to approve tools."
+#     Wrong: use -p with --allowedTools.
+#   - Distractor: "Give the CI job every tool so it never gets stuck." Wrong: least
+#     privilege; a review job needs read tools and git diff only.
+#
+# RUN
+#   Copy to .github/workflows/ in a repository and add an ANTHROPIC_API_KEY secret.
+
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  contents: read          # the job only reads the code
+  pull-requests: write    # to post the summary comment
+
+jobs:
+  review:
+    # Fork PRs get no secrets and are untrusted: review only same-repo branches.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history, so git diff against the base branch works
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Install the Claude Code CLI.
+      - run: npm install -g @anthropic-ai/claude-code
+
+      # The headless run.
+      #   -p                     non-interactive print mode
+      #   --allowedTools         read tools and git diff only; no Edit, Write or other Bash
+      #   --max-turns            hard cap on agent-loop iterations
+      #   --output-format json   one JSON object on stdout; the review text is in .result
+      - name: Review the diff
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          claude -p "Review the changes in: git diff $BASE...HEAD.
+          Report only real bugs and security problems.
+          Reply with ONLY this JSON, no prose:
+          {\"verdict\": \"pass\" | \"fail\", \"findings\": [{\"severity\": \"high|medium|low\", \"file\": \"...\", \"line\": 0, \"problem\": \"...\"}]}" \
+            --allowedTools "Read,Grep,Glob,Bash(git diff:*)" \
+            --max-turns 8 \
+            --output-format json > claude-result.json
+
+      # The gate: a deterministic script decides pass or fail from the JSON.
+      - name: Gate on the verdict
+        run: bash ci_gate.sh claude-result.json
+
+      - name: Keep the raw result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claude-review
+          path: claude-result.json

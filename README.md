@@ -14,6 +14,7 @@ Website for **AI Education**, served at [edu.manzill.com](https://edu.manzill.co
 | `/CCAF/` | Claude Certified Architect — Foundations: exam-task library merged with the course guide | `src/ccaf/` (+ `src/ccaf/course/`) |
 | `/AZ-305/` | AZ-305 Azure architect design study library | `src/az-305/` |
 | `/AZ-700/` | AZ-700 Azure networking study guide | `src/az-700/` |
+| `/ccaf-code` | CCAF Code Explorer: every syllabus topic as a worked example, in three panes (repo tree · code · syllabus) | `src/ccaf-code/` |
 
 Page URLs follow one pattern, written up in [URLS.md](URLS.md) (follow it for any new exam):
 `/<EXAM>/<page-name>/<label><number>` (domain items and foundations: `/<EXAM>/<family>/<page-name>/<label><number>`),
@@ -70,6 +71,20 @@ tasks, each decision as a flowchart you can click through, and one finished prom
 replay of the run. The reader writes their own prompt. It is one file with its own styles and script; only its fonts come from Google Fonts, as on the homepage. `build.py` publishes
 it at https://edu.manzill.com/project-kickoff, where a kickoff form stood before. The homepage links to it from the top
 menu ("Project guide") and from a card under the programs.
+
+## CCAF Code Explorer
+
+`src/ccaf-code/` turns the CCAF exam syllabus (5 domains, 55 topics) into an example repository and a page to browse it:
+
+- `repo/` is the repository: one folder per domain, one file (or folder) per topic. Each file opens with the topic,
+  what the exam tests and the key ideas, and the code is explained by multi-line comments. Every folder has a README.
+- `toc.json` is the syllabus: domain, weight, topics, and the path each topic opens.
+- `viewer.html` is the page: the repo tree on the left, the open file in the middle, the syllabus on the right.
+  Picking a topic opens its file in the tree and the middle; opening a file marks its topic.
+- `build_viewer.py` (run by `build.py`) embeds `toc.json` and the files into `site/index.html` and zips `repo/` into
+  `site/ccaf-examples.zip`. It fails if a topic points at a missing path.
+
+To add or move a topic, change `toc.json` and the file together, then run `python build.py --strict`.
 
 ## Publishing
 

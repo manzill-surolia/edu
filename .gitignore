@@ -8,6 +8,8 @@ src/*/site/*/
 src/ccaf/course/site/*.html
 src/ccaf/course/site/data/
 src/ccaf/course/site/pages/
+# The code explorer's page and repo zip (src/ccaf-code/build_viewer.py writes both)
+src/ccaf-code/site/
 
 # Local secrets and environments
 .env

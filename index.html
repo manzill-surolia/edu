@@ -181,13 +181,13 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
 .nav-toggle svg { width: 22px; height: 22px; }
 .site-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
 .site-nav a {
-  display: block; padding: 10px 12px; border-radius: 6px;
+  display: block; padding: 10px 10px; border-radius: 6px; white-space: nowrap;
   color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.97rem;
 }
 .site-nav a:hover { background: var(--accent-soft); color: var(--ink); }
 .site-nav .nav-lib { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line); }
 
-/* Nine tabs fit on one line from about 1060px; below that they move into the menu. */
+/* Ten tabs fit on one line from about 1060px; below that they move into the menu. */
 @media (max-width: 1060px) {
   .nav-toggle { display: inline-flex; }
   .site-nav {
@@ -433,6 +433,7 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
         <li><a href="/AZ-305/">AZ-305</a></li>
         <li><a href="/AZ-700/">AZ-700</a></li>
         <li><a href="/project-kickoff/">Project guide</a></li>
+        <li><a href="/ccaf-code/">CCAF code</a></li>
       </ul>
     </nav>
   </div>
@@ -580,6 +581,14 @@ a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px
             <p class="for">For anyone about to hand a real job to Claude. Flowcharts for each decision, and one finished prompt to copy.</p>
           </div>
           <a class="btn btn-solid" href="/project-kickoff/">Open the guide</a>
+        </article>
+        <article class="program program-guide">
+          <div>
+            <span class="level">Free code explorer</span>
+            <h3>CCAF Code Explorer: the exam syllabus as a code repository</h3>
+            <p class="for">All five exam domains and 55 topics, each with a worked example explained line by line. Browse the folders, read the code, or jump straight to a syllabus topic.</p>
+          </div>
+          <a class="btn btn-solid" href="/ccaf-code/">Open the explorer</a>
         </article>
       </div>
     </div>
