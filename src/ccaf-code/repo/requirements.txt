@@ -1,0 +1,6 @@
+# The examples call Claude through the official Anthropic SDK, MCP servers through the MCP SDK,
+# and Claude Code programmatically through the Claude Agent SDK. Pure-logic demos need none of them.
+anthropic
+mcp
+claude-agent-sdk
+pydantic
