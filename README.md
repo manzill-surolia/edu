@@ -66,8 +66,9 @@ page has an AI key baked in. Each library's own notes are in its `CLAUDE.md`.
 ## Project kickoff form
 
 `.claude/skills/project-kickoff/project-kickoff.html` is a questionnaire for the start of a client project, drawn
-from the CCAF tasks. Open it in a browser, answer it, and give the downloaded file to Claude Code; `/project-kickoff`
-does the same from a session in this repository. It isn't part of the website. Filled-in forms don't belong in this
+from the CCAF tasks. `build.py` publishes it at https://edu.manzill.com/project-kickoff, a link to send to clients; the
+file also works offline. Answer it and give the downloaded file to Claude Code; `/project-kickoff` does the same from a
+session in this repository. Answers stay in the browser until they are downloaded. Filled-in forms don't belong in this
 repository, which is public.
 
 ## Publishing
