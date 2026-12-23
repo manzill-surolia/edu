@@ -589,7 +589,7 @@
       "mcq": {
         "title": "Two sites on one gateway IP",
         "setup": [
-          "One Application Gateway v2 has a single public IP. www.contoso.com must go to a VM pool and api.contoso.com to an App Service, both over HTTPS on port 443, each with its own certificate."
+          "One Application Gateway v2 has a single public IP. www.tailwindtraders.com must go to a VM pool and api.tailwindtraders.com to an App Service, both over HTTPS on port 443, each with its own certificate."
         ],
         "stem": "What should you configure on the gateway?",
         "options": [
@@ -626,7 +626,7 @@
       "mcq": {
         "title": "App Service backend returns 404",
         "setup": [
-          "Application Gateway forwards shop.contoso.com to app-shop.azurewebsites.net over HTTPS. The App Service has no custom domain configured.",
+          "Application Gateway forwards shop.tailwindtraders.com to app-shop.azurewebsites.net over HTTPS. The App Service has no custom domain configured.",
           "The backend health shows the App Service as unhealthy, and requests through the gateway return 404."
         ],
         "stem": "What should you change to fix the routing?",

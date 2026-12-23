@@ -551,7 +551,7 @@
       "mcq": {
         "title": "Inspecting encrypted downloads",
         "setup": [
-          "Contoso's hub firewall must find malware in files that spoke VMs download over HTTPS, using signatures, and must allow or block by full URL path, not only by host name."
+          "Adventure Works' hub firewall must find malware in files that spoke VMs download over HTTPS, using signatures, and must allow or block by full URL path, not only by host name."
         ],
         "stem": "Which firewall configuration meets the requirement?",
         "options": [
@@ -626,7 +626,7 @@
       "mcq": {
         "title": "Forced tunnelling through on-premises",
         "setup": [
-          "Fabrikam must send all internet-bound traffic from its hub firewall to an on-premises proxy over ExpressRoute.",
+          "Adventure Works keeps one hub VNet outside its virtual WAN. The Azure Firewall in that VNet must send all internet-bound traffic to an on-premises proxy over ExpressRoute.",
           "The firewall must stay manageable and receive platform updates while forced tunnelling is on."
         ],
         "stem": "What must the deployment include?",
