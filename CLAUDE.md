@@ -8,7 +8,9 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   e.g. `/AZ-700/application-delivery-services/azure-front-door/skill3c`). The rules are code in `src/sitekit.py`;
   change both together. Never break a published address: add it to `sitekit.aliases` so it
   gets a redirect page.
-- **Live examples and exercises** (`src/ccaf-live`): read its `AUTHORING.md` before changing a page; `python build_live.py --only scenarios/1` checks one.
+- **Live examples, case studies in code, domains in code and exercises** (`src/ccaf-live`: `scenarios/`, `cases/`, `domains/`, `exercises/`):
+  read its `AUTHORING.md` before changing a page; `python build_live.py --only scenarios/1` (or `cases/1`, `domains/1`) checks one.
+  `cases/` and `domains/` quote the CCAF workbooks, and the build checks each quote against the sheet.
 - **New exam:** follow "Adding a new exam" in `URLS.md`.
 - **Checks:** `python build.py --strict` must pass (links, anchors, old addresses, no baked-in
   AI key). Preview with `python serve.py`.

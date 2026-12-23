@@ -14,6 +14,9 @@ Layout of _site/:
     /CCAF/<scenario title>/live-example<N>, /CCAF/<exercise title>/exercise<N>
                  runnable code for the exam's 6 scenarios and 4 hands-on exercises,
                  built by src/ccaf-live/build_live.py (which runs every script and checks its output)
+    /CCAF/<scenario title>/live-case-studies<N>, /CCAF/<domain name>/live-domain<N>
+                 the same builder: each scenario's case studies as one project per case study, and each
+                 domain as one project with a program per task statement (checked against the workbooks)
 
 Each library's builder writes its own src/<lib>/site/ (index.html, a folder
 per page such as custom-slash-commands-and-skills/task3b.html (see URLS.md),

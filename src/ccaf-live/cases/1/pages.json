@@ -1,0 +1,130 @@
+{
+ "title": "Customer Support Resolution Agent",
+ "intro": "Scenario 1's three case studies as three projects you can run: a hook that makes the refund wait for customer verification, tool descriptions Claude can tell apart, and case facts that survive a long conversation.",
+ "moved": {},
+ "projects": [
+  {
+   "folder": "1-tool-ordering",
+   "case": 1,
+   "title": "Tool Ordering & Prerequisite Enforcement",
+   "problem": [
+    "Your support agent currently resolves 65% of cases on first contact (below the 80% target). Production logs reveal a critical issue: 12% of refund requests bypass customer verification. The agent calls process_refund directly using customer names from emails, leading to refunds issued to wrong accounts.",
+    {"code": [
+     "Current flow (broken):",
+     "Customer request → lookup_order (by name) → process_refund → WRONG CUSTOMER!",
+     "Expected flow (correct):",
+     "Customer request → get_customer (ID verification) → lookup_order → process_refund"
+    ]}
+   ],
+   "about": {
+    "project": "An online shop's support agent answers refund requests with three tools. In production some refunds skipped the customer check and went to another customer with the same name. This project adds a hook, so the refund tool cannot run until the customer is verified by email.",
+    "backend": "`backend/store.py` holds 3 customers, 3 orders and the refunds paid, in memory. Two customers are called John Smith, so a name never says who is writing. Like the old system, it pays whoever a call names; `mcp_server/tools.py` is the only code that talks to it.",
+    "flow": [
+     "`agent/options.py` ties the hook to `lookup_order` and `process_refund` by name. `get_customer` stays free, or nobody could get verified.",
+     "`agent/loop.py` sends the customer's message to Claude. Claude looks the customer up by name, gets two people, and asks for `process_refund` for the first one.",
+     "`hooks/verify_first.py` runs before the tool. Nobody is verified, so it denies the call and names the call to make first.",
+     "`agent/loop.py` sends the denial back as a `tool_result` with `is_error`. Claude reads the reason and calls `get_customer` with the email.",
+     "`hooks/verify_first.py` runs after `get_customer` and records the one customer the email matched. It reads the tool's result, not Claude's words.",
+     "`lookup_order` and `process_refund` now run through `mcp_server/tools.py`, for that customer's own order only.",
+     "Claude ends its turn. `agent/loop.py` then reads `backend/store.py` to show who was really paid: the order's owner."
+    ],
+    "structure": {
+     ".claude/": "Claude Code's settings for this project: tests and the scripted run don't ask, and Claude's file tools can't read .env.",
+     "agent/": "The agent loop that runs every tool call through the hooks, the table that registers them, and the system prompt.",
+     "backend/": "The shop's pretend systems in memory: customers, orders and refunds paid.",
+     "demo/": "One customer message and the scripted Claude replies, so the program runs without a key.",
+     "hooks/": "The rule in code: no order look-up and no refund until get_customer has verified the customer.",
+     "mcp_server/": "The three tools: descriptions that name the prerequisite, input schemas, and the code that runs a call.",
+     "tests/": "Seven tests of the rule; python -m unittest runs them offline."
+    }
+   },
+   "page": {
+    "id": "C1.1",
+    "title": "Verify the customer before any refund: a hook, not a prompt",
+    "tasks": ["1.4", "1.5"],
+    "files": ["agent/loop.py", "hooks/verify_first.py", "agent/options.py", "mcp_server/tools.py", "CLAUDE.md"]
+   }
+  },
+  {
+   "folder": "2-tool-descriptions",
+   "case": 2,
+   "title": "Tool Description Clarity & Selection Reliability",
+   "problem": [
+    "Your agent must choose between two tools for order lookups:",
+    {"list": [
+     "lookup_order: \"Retrieves order details\"",
+     "lookup_customer_order_history: \"Retrieves order information\""
+    ]},
+    "In testing, 45% of \"check my order\" requests call lookup_customer_order_history (returns full history, expensive API call) instead of lookup_order (returns specific order). This wastes tokens and returns irrelevant data."
+   ],
+   "about": {
+    "project": "An online shop's support agent can look up one order or a customer's whole order history. The two tool descriptions said almost the same thing, so a question about one order often brought back the whole list. This project checks the descriptions, rewrites them, and compares old and new on labelled customer requests.",
+    "backend": "`backend/store.py` holds 2 customers and 31 orders in memory. One customer has 30 of them, so the history is long: 25 orders for the last 12 months, against one record for a single look-up. The history has no tracking numbers. `mcp_server/lookups.py` is the only code that talks to it.",
+    "flow": [
+     "A customer writes: \"Please check my order O-13072, it still isn't here.\" `evals/compare.py` sends it with the old descriptions. The history tool is called and 25 orders come back.",
+     "`evals/audit.py` reads the two old descriptions. They share 2 of their 4 different words, and neither says its input, its result or when to use it.",
+     "`mcp_server/order_tools.py` holds the new descriptions. Each names its input and result, shows an example message, and says when the other tool is right.",
+     "`agent/prompts.py` adds a decision tree and three examples to the system prompt, for messages where neither tool fits: ask for the order number.",
+     "`agent/loop.py` sends the message again with the new words. `lookup_order` is called, and `mcp_server/lookups.py` returns one order with its tracking number.",
+     "`evals/compare.py` does this for five labelled requests and three set-ups, then counts right picks, orders returned and characters."
+    ],
+    "structure": {
+     ".claude/": "Claude Code's settings for this project: tests and scripted runs don't ask, and Claude's file tools can't read .env.",
+     "agent/": "The agent loop, and the system prompt with the decision tree and three examples.",
+     "backend/": "The shop's pretend order system in memory: 2 customers and 31 orders.",
+     "demo/": "A stand-in for Claude that reads the descriptions it is sent, so the program runs without a key.",
+     "evals/": "Two checks of the descriptions: an audit that needs no Claude, and a comparison on five labelled requests.",
+     "mcp_server/": "The two tools: their definitions before and after the rewrite, and the code behind them.",
+     "tests/": "Twelve tests of the audit, the tools and the count; python -m unittest runs them offline."
+    }
+   },
+   "page": {
+    "id": "C1.2",
+    "title": "Two look-ups Claude can tell apart: fix the descriptions first",
+    "tasks": ["2.1", "4.2"],
+    "files": ["evals/compare.py", "evals/audit.py", "mcp_server/order_tools.py", "agent/prompts.py", "mcp_server/lookups.py", "CLAUDE.md"]
+   }
+  },
+  {
+   "folder": "3-case-facts",
+   "case": 3,
+   "title": "Context Management & Error Propagation",
+   "problem": [
+    "Your agent handles multi-issue customer requests (e.g., \"My order is late AND I was overcharged\"). After resolving both issues across multiple tool calls, the final summary loses critical details:",
+    {"list": [
+     "Lost detail 1: Exact overcharge amount ($47.50 vs \"was overcharged\")",
+     "Lost detail 2: Order status changed during resolution (\"shipped\" → human added tracking)",
+     "Lost detail 3: Which actions were automated vs escalated"
+    ]},
+    "Customer receives vague response: \"We've looked into both issues and will help you.\" They must contact support again for specifics."
+   ],
+   "about": {
+    "project": "An online shop's support agent works on a late order and an overcharge for the same customer. Old messages are replaced by a short recap, so the last reply used to lose the exact amount, the new status and who did what. This project keeps those values in a block of case facts that code fills and sends with every request.",
+    "backend": "`backend/store.py` holds 2 customers, 2 orders, card charges, refunds and tickets, in memory. John's card was charged $47.50 too much, because tax was added twice. Between two messages a person at the shipping desk adds a tracking number, so his order changes. The first billing check gets no answer. `mcp_server/tools.py` is the only code that talks to it.",
+    "flow": [
+     "John writes: \"My order O-12345 is late AND I was overcharged.\" `agent/conversation.py` sends his message to Claude, which asks for the tools it needs.",
+     "After each call, `facts/case_facts.py` copies the exact values out of the result: the overcharge, the status, the references R-001 (agent) and H-001 (a person). A failed call is saved as failed.",
+     "`agent/conversation.py` adds the changed facts after the tool results, so the next request holds them.",
+     "John writes again. `agent/history.py` replaces the old messages with a recap that Claude writes. The recap says \"overcharged\" and no amount. The facts go in front of it.",
+     "A person added the tracking number meanwhile. The next `lookup_order` brings a new status, and `facts/case_facts.py` keeps both: in transit, was shipped.",
+     "John asks for a summary. `facts/closing.py` compares Claude's reply with the facts. If a value is missing or unknown, the customer gets a summary that code writes from the facts."
+    ],
+    "structure": {
+     ".claude/": "Claude Code's settings for this project: tests and the scripted run don't ask, and Claude's file tools can't read .env.",
+     "agent/": "The conversation loop, the code that replaces old messages with a recap, and the prompts.",
+     "backend/": "The shop's pretend systems in memory: customers, orders, card charges, refunds and tickets.",
+     "demo/": "John's three messages and the scripted Claude replies, so the program runs without a key.",
+     "facts/": "The case facts that code copies from tool results, and the check of the last reply against them.",
+     "mcp_server/": "The five tools: their definitions and the code behind them.",
+     "tests/": "Fifteen tests of what is sent, saved and checked; python -m unittest runs them offline."
+    }
+   },
+   "page": {
+    "id": "C1.3",
+    "title": "Case facts that a condensed history can't lose",
+    "tasks": ["5.1", "1.5"],
+    "files": ["agent/conversation.py", "facts/case_facts.py", "facts/closing.py", "agent/history.py", "mcp_server/tools.py", "CLAUDE.md"]
+   }
+  }
+ ]
+}

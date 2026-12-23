@@ -1,22 +1,28 @@
-"""Build the CCAF live examples (6 exam scenarios) and hands-on exercises (4) into site/.
+"""Build the CCAF live pages into site/: the 6 exam scenarios, the 4 hands-on exercises, the case studies of each
+scenario's library page (cases/) and the task statements of each domain (domains/).
 
-    python build_live.py                      build all ten pages
-    python build_live.py --only scenarios/1   check and build one (what an author runs)
-    python build_live.py --sync               copy common/ into every repo/ first
+    python build_live.py                      build every page
+    python build_live.py --only scenarios/1   check and build one (what an author runs); also cases/1, domains/1
+    python build_live.py --sync               copy common/ into every project first
 
-Reads, for each scenarios/N/ and exercises/N/:
-    pages.json    title, intro, links, moved, about (how the project works, shown under the exam's text), and per page
-                  (one program): id, title, files, run, tasks, live
-    repo/         the example project (real files in real folders; also the download)
+Reads, for each scenarios/N/, exercises/N/, cases/N/ and domains/N/:
+    pages.json    title, intro, moved, and
+                  scenarios, exercises, domains: about (how the project works, shown under the exam's text) and per page
+                    (one program): id, title, files, run, tasks, live; scenarios also links, domains also covers
+                  cases: projects, one per case study: folder, case, title, problem, about, page (its one program)
+    repo/         the example project (real files in real folders; also the download). In cases/N/ it holds one
+                  complete project per case study (repo/1-tool-ordering/ ...) under a short README.md
   and briefs.json the exam guide's own text of every scenario and exercise, shown word for word, one point per sentence
       tasks.json  the exam guide's 30 task statements; a page names the ones it practises
       live.html   the page template
-      common/     .env.example, claude_env.py and explain.py: every repo/ holds the same copies, because each
-                  repo/ must work on its own once downloaded
+      common/     .env.example, claude_env.py and explain.py: every project holds the same copies, because each
+                  must work on its own once downloaded
       ../ccaf-code/toc.json         the domains' weights, for the exam headers
+      workbook.py                   the library's workbooks: what a case study or a task sheet says, word for word
 
-Writes site/<page name>/live-example<N>.html or exercise<N>.html, and a .zip of repo/ beside it. build.py
-(repo root) copies site/ into _site/CCAF/.
+Writes site/<page name>/live-example<N>.html, exercise<N>.html, live-case-studies<N>.html (beside the scenario's
+pages) or site/<domain name>/live-domain<N>.html, and a .zip of repo/ beside it. build.py (repo root) copies site/
+into _site/CCAF/.
 
 Every page's program is run here, offline, the way a reader runs it (python -m folder.module), and its output is
 saved in the page (shown when the browser can't run Python). The project's tests are run too. The link between
@@ -42,11 +48,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from sitekit import name_slug, redirect_page  # noqa: E402
+import workbook  # noqa: E402
 
 SITE = HERE / "site"
 COMMON = HERE / "common"
-KINDS = {"scenarios": {"label": "live-example", "count": 6, "pages": 6, "prefix": "S"},
-         "exercises": {"label": "exercise", "count": 4, "pages": 5, "prefix": "E"}}
+# count: how many there are (None: as many as have a folder yet). pages: programs per project (None: counted
+# from the workbook or tasks.json). word: what the page calls itself, in its pane header and its title.
+KINDS = {"scenarios": {"label": "live-example", "count": 6, "pages": 6, "prefix": "S", "word": "Scenario"},
+         "exercises": {"label": "exercise", "count": 4, "pages": 5, "prefix": "E", "word": "Exercise"},
+         "cases": {"label": "live-case-studies", "count": None, "pages": 1, "prefix": "C", "word": "Case studies", "tab": "Cases"},
+         "domains": {"label": "live-domain", "count": None, "pages": None, "prefix": "D", "word": "Domain"}}
 SKIP_DIRS = {"__pycache__", ".pytest_cache", ".venv"}
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 KEY = re.compile(r"sk-ant-[A-Za-z0-9_-]{8,}")
@@ -399,18 +410,9 @@ def check_page(page: dict, kind: str, files: dict[str, str], out: str, weights: 
     return problems
 
 
-def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dict, brief: dict, template: str) -> tuple[list[str], str]:
-    spec, src = KINDS[kind], HERE / kind / str(n)
-    repo, where = src / "repo", f"{kind}/{n}"
-    if not (src / "pages.json").is_file():
-        return [f"{where}: no pages.json"], ""
-    data = json.loads((src / "pages.json").read_text(encoding="utf-8"))
-    problems = []
-    for f in COMMON.iterdir():
-        if f.is_file() and (not (repo / f.name).is_file() or (repo / f.name).read_bytes() != f.read_bytes()):
-            problems.append(f"{where}: repo/{f.name} differs from common/{f.name} (run build_live.py --sync)")
-    paths = repo_files(repo)
-    files = {}
+def read_repo(repo: Path, where: str) -> tuple[list[Path], dict[str, str], list[str]]:
+    """Every file of repo/ as text, and what must not be in one: a key, a .env, a leftover of a test run."""
+    paths, files, problems = repo_files(repo), {}, []
     for p in paths:
         rel = p.relative_to(repo).as_posix()
         if p.name == ".env":
@@ -421,14 +423,21 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             problems.append(f"{where}: repo/{rel} has something that looks like a real API key")
         if LEFTOVER.search(files[rel]):
             problems.append(f"{where}: repo/{rel} looks like a leftover of a test run (local paths or machine ids)")
+    return paths, files, problems
+
+
+def check_programs(where: str, kind: str, root: Path, files: dict[str, str], pages: list[dict], about: object, ids: list[str],
+                   pool: ThreadPoolExecutor, tasks: dict, weights: dict) -> tuple[list[dict], list[str]]:
+    """One project: its programs are named, run and checked, its folders and READMEs are as AUTHORING.md says, and its
+    tests pass. `files` are the project's own, by their path inside it. Returns the programs that ran, and the problems."""
+    problems = [f"{where}: repo/{f.name} differs from common/{f.name} (run build_live.py --sync)" for f in COMMON.iterdir()
+                if f.is_file() and (not (root / f.name).is_file() or (root / f.name).read_bytes() != f.read_bytes())]
     if "README.md" not in files:
         problems.append(f"{where}: repo/README.md is missing")
-    pages = data.get("pages", [])
-    if len(pages) != spec["pages"]:
-        problems.append(f"{where}: {len(pages)} pages, expected {spec['pages']}")
+    if len(pages) != len(ids):
+        problems.append(f"{where}: {len(pages)} pages, expected {len(ids)}")
     ok = []
-    for i, page in enumerate(pages, 1):
-        want = f"{spec['prefix']}{n}.{i}"
+    for i, (want, page) in enumerate(zip(ids, pages), 1):
         if page.get("id") != want:
             problems.append(f"{where}: page {i} should have id {want}")
         page.setdefault("run", (page.get("files") or [""])[0])
@@ -439,22 +448,132 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
         else:
             page["module"] = page["run"][:-3].replace("/", ".")
             ok.append(page)
-    if data["title"] != brief["title"]:
-        problems.append(f"{where}: title is not the exam's: {brief['title']}")
     problems += [f"{where}: {p}" for p in check_project(files, ok)]
-    problems += [f"{where}: {p}" for p in check_about(data.get("about"), files)]
-    tests = pool.submit(run_tests, repo, where, spec["pages"])
-    for page, (out, bad) in zip(ok, pool.map(lambda p: run_page(repo, p), ok)):
+    problems += [f"{where}: {p}" for p in check_about(about, files)]
+    tests = pool.submit(run_tests, root, where, max(len(ids), 2))
+    for page, (out, bad) in zip(ok, pool.map(lambda p: run_page(root, p), ok)):
         page["output"] = out
         problems += bad or check_page(page, kind, files, out, weights)
         problems += [f"{page['id']}: task {t} is not in tasks.json" for t in page["tasks"] if t not in tasks]
     problems += tests.result()
-    shown = {"domains": brief["domains"]}  # the exam's text, broken down
-    if kind == "exercises":
-        shown |= {"objective": brief["objective"], "steps": [{"to": p["files"][0], "lines": SENTENCE.split(s)} for p, s in zip(ok, brief["steps"])]}
-    elif len(ok) == spec["pages"]:
-        shown["text"], bad = text_links(brief["text"], data.get("links", {}), ok, files)
-        problems += [f"{where}: {p}" for p in bad]
+    return [p for p in ok if "steps" in p], problems
+
+
+def check_problem(problem: object, lines: list[str], where: str) -> list[str]:
+    """A case study's problem as the library's scenario page words it: paragraphs, {"list": [...]} and {"code": [...]},
+    every line word for word from the sheet (workbook.py)."""
+    shape = (f'{where}: "problem" is the case study\'s problem, word for word from the scenario page: a list of paragraphs, '
+             '{"list": [lines]} or {"code": [lines]}')
+    if not isinstance(problem, list) or not problem:
+        return [shape]
+    problems = []
+    for item in problem:
+        texts = [item] if isinstance(item, str) else (item.get("list") or item.get("code") or []) if isinstance(item, dict) and len(item) == 1 else []
+        if not texts or not all(isinstance(t, str) for t in texts):
+            return [shape]
+        problems += [f"{where}: problem: not in the sheet's case study, word for word: {t[:80]!r}" for t in texts if not workbook.quoted(t, lines)]
+    return problems
+
+
+NUMBER_ONLY = re.compile(r"(?:MCQ\s+)?(?:Question|Case Study|Step|Scenario)\s*#?[\dA-Z.]*:?", re.I)
+
+
+def check_covers(page: dict, task: str) -> list[str]:
+    """A domain page's program names what it covers of its task statement's library page: the titles of case studies,
+    questions or steps there, each with the step of the program that shows it."""
+    covers, pid, heads = page.get("covers"), page["id"], workbook.task_headings(task)
+    if not isinstance(covers, list) or len(covers) < 2 or not all(isinstance(c, dict) and set(c) == {"name", "step"} for c in covers):
+        return [f'{pid}: "covers" lists 2 or more things of Task {task}\'s library page that the program shows: '
+                '[{"name": a case study or question title there, "step": the step that shows it}]']
+    problems = []
+    for c in covers:
+        if NUMBER_ONLY.fullmatch(workbook.clean(str(c["name"]))) or len(str(c["name"])) < 10 or not workbook.quoted(str(c["name"]), heads):
+            problems.append(f"{pid}: covers: {c['name']!r} is not the title of a case study, question or step on Task {task}'s page")
+        if str(c["name"]).rstrip().endswith("?"):  # no question of the library is repeated on a code page
+            problems.append(f"{pid}: covers: {c['name']!r} is a question; name the case study, title or step instead")
+        if str(c["step"]) not in page.get("steps", {}):
+            problems.append(f"{pid}: covers: {c['name']!r} points at step {c['step']}, which the program doesn't have")
+    return problems
+
+
+def page_out(p: dict) -> dict:
+    """What the web page needs of a program. In a page of several projects, its paths start with its project's folder."""
+    base = p.get("base", "")
+    at = (lambda f: f"{base}/{f}") if base else (lambda f: f)
+    change = {"files": lambda v: [at(f) for f in v], "run": at, "steps": lambda v: {n: {**st, "file": at(st["file"])} for n, st in v.items()}}
+    out = {k: change.get(k, lambda v: v)(p[k]) for k in ("files", "run", "module", "steps", "output", "live") if k in p}
+    return out | ({"base": base} if base else {})
+
+
+def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dict, briefs: dict, template: str) -> tuple[list[str], str]:
+    spec, src = KINDS[kind], HERE / kind / str(n)
+    repo, where = src / "repo", f"{kind}/{n}"
+    if not (src / "pages.json").is_file():
+        return [f"{where}: no pages.json"], ""
+    data = json.loads((src / "pages.json").read_text(encoding="utf-8"))
+    paths, files, problems = read_repo(repo, where)
+    one = lambda i: f"{spec['prefix']}{n}.{i}"
+    sections, tags, shown = [], {}, {}
+    if kind == "cases":  # one complete project per case study of the scenario's library page, under a short README
+        brief, title = briefs[f"scenarios/{n}"], briefs[f"scenarios/{n}"]["title"]
+        projects, sheet, pages = data.get("projects", []), workbook.case_studies(n), []
+        if [p.get("case") for p in projects] != [c["n"] for c in sheet]:
+            problems.append(f"{where}: projects: one per case study of Scenario {n}'s sheet, in its order: " + ", ".join(f"{c['n']} {c['title']!r}" for c in sheet))
+        for k, (proj, case) in enumerate(zip(projects, sheet), 1):
+            folder, at = str(proj.get("folder", "")), f"{where}/{proj.get('folder', '')}"
+            if not re.fullmatch(rf"{k}-[a-z0-9]+(?:-[a-z0-9]+)*", folder) or not (repo / folder).is_dir():
+                problems.append(f"{where}: project {k}: \"folder\" is its folder in repo/, named '{k}-' and a few words (1-tool-ordering)")
+                continue
+            own = {f[len(folder) + 1:]: text for f, text in files.items() if f.startswith(folder + "/")}
+            good, bad = check_programs(at, kind, repo / folder, own, [proj.get("page") or {}], proj.get("about"), [one(k)], pool, tasks, weights)
+            problems += bad
+            if workbook.clean(str(proj.get("title", ""))) != case["title"]:
+                problems.append(f"{at}: title is not the case study's: {case['title']}")
+            problems += check_problem(proj.get("problem"), case["lines"], at)
+            for p in good:
+                p["base"] = folder
+                sections.append({"kicker": f"Case study {k}", "title": case["title"], "to": folder, "base": folder, "page": len(pages),
+                                 "program": f"{folder}/{p['run']}", "problem": proj.get("problem"), "about": proj.get("about")})
+                tags[folder] = f"Case {k}"
+                pages.append(p)
+        stray = sorted({f.split("/")[0] for f in files} - {str(p.get("folder")) for p in projects} - {"README.md"})
+        problems += [f"{where}: repo/{x} belongs in a case study's project (only README.md sits beside the projects)" for x in stray]
+        if "README.md" not in files:
+            problems.append(f"{where}: repo/README.md is missing (the page's front page: the scenario, its case studies, set-up, the tree)")
+        elif not problems:
+            problems += [f"{where}: {p}" for p in check_readme(files["README.md"], files, [page_out(p) for p in pages])]
+        shown = {"domains": brief["domains"], "text": [[{"words": x}] for x in SENTENCE.split(brief["text"])]}
+        label, library = f"Case studies \u00b7 Scenario {n}", (f"scenario{n}", f"Scenario {n} in the library")
+    elif kind == "domains":  # one project; one program per task statement of the domain
+        title, mine, pages = DOMAINS.get(n, ""), [t for t in tasks if t.split(".")[0] == str(n)], data.get("pages", [])
+        ok, bad = check_programs(where, kind, repo, files, pages, data.get("about"), [one(i) for i in range(1, len(mine) + 1)], pool, tasks, weights)
+        problems += bad
+        for page, t in zip(pages, mine):
+            if (page.get("tasks") or [""])[0] != t:
+                problems.append(f"{page.get('id')}: its first task must be {t}: one program per task statement, in the exam guide's order")
+            elif page in ok:
+                problems += check_covers(page, t)
+                top = page["run"].split("/")[0]
+                if top in tags:
+                    problems.append(f"{page['id']}: {top}/ already holds the program of {tags[top]}: one top-level folder per task statement")
+                tags[top] = f"Task {t}"
+                sections.append({"kicker": f"Task {t}", "title": tasks[t]["title"], "href": tasks[t]["href"], "to": page["files"][0],
+                                 "page": pages.index(page), "program": page["run"], "covers": page["covers"]})
+        shown = {"weight": weights.get(title, 0), "tasks": len(mine)}
+        label, library = f"Domain {n}", (f"cheat-sheet{n}", f"Domain {n} cheat sheet")
+    else:
+        brief, title, pages = briefs[where], briefs[where]["title"], data.get("pages", [])
+        ok, bad = check_programs(where, kind, repo, files, pages, data.get("about"), [one(i) for i in range(1, spec["pages"] + 1)], pool, tasks, weights)
+        problems += bad
+        shown = {"domains": brief["domains"]}  # the exam's text, broken down
+        if kind == "exercises":
+            shown |= {"objective": brief["objective"], "steps": [{"to": p["files"][0], "lines": SENTENCE.split(s)} for p, s in zip(ok, brief["steps"])]}
+        elif len(ok) == spec["pages"]:
+            shown["text"], bad = text_links(brief["text"], data.get("links", {}), ok, files)
+            problems += [f"{where}: {p}" for p in bad]
+        label, library = f"{spec['word']} {n}", None
+    if data.get("title") != title:
+        problems.append(f"{where}: title is not the exam's: {title}")
     problems += [f"{where}: moved: {old!r} leads to {new!r}, which is not in repo/" for old, new in data.setdefault("moved", {}).items() if new not in files]
     problems += [f"{where}: moved: {old!r} still exists in repo/, so its address works as it is" for old in data["moved"] if (repo / old).exists()]
     if problems:
@@ -463,16 +582,19 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
     name, leaf = name_slug(data["title"]), f"{spec['label']}{n}"
     folder = SITE / name
     folder.mkdir(parents=True, exist_ok=True)
-    label = "Scenario" if kind == "scenarios" else "Exercise"
-    live = [p["run"] for p in pages if p.get("live", True) is not False]
-    zip_path, library = f"/CCAF/{name}/{leaf}.zip", f"/CCAF/{name}/scenario{n}" if kind == "scenarios" else "/CCAF/"
-    shared = {"kind": kind, "title": data["title"], "label": f"{label} {n}", "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
-              "about": data["about"],
+    shown_pages = [page_out(p) for p in pages]
+    live = [p["run"] for p in shown_pages if p.get("live", True) is not False]
+    zip_path = f"/CCAF/{name}/{leaf}.zip"
+    to_library = f"/CCAF/{name}/{library[0]}" if library else f"/CCAF/{name}/scenario{n}" if kind == "scenarios" else "/CCAF/"
+    shared = {"kind": kind, "title": data["title"], "label": label, "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
+              "about": data.get("about"),
               "livePrograms": f"Programs that do call Claude: {', '.join(live)}." if live else "",
-              "pages": [{k: p[k] for k in ("files", "run", "module", "steps", "output", "live") if k in p} for p in pages]}
+              "pages": shown_pages}
+    if library:  # a page made from the library's own pages: its sections, and what the tree says beside a folder
+        shared |= {"sections": sections, "tags": tags, "libraryLabel": library[1]}
     html = template
-    for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": label, "__INTRO__": data["intro"].replace('"', "&quot;"),
-                       "__ZIP__": zip_path, "__LIBRARY__": library, "__DATA__": embed(shared)}.items():
+    for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": spec["word"], "__TAB__": spec.get("tab", spec["word"]), "__INTRO__": data["intro"].replace('"', "&quot;"),
+                       "__ZIP__": zip_path, "__LIBRARY__": to_library, "__DATA__": embed(shared)}.items():
         html = html.replace(key, value)
     (folder / f"{leaf}.html").write_text(html, encoding="utf-8")
     if kind == "exercises":  # the folder on its own leads to its page, as in the libraries
@@ -484,21 +606,35 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, p.read_bytes())
     lines = sum(t.count("\n") for t in files.values())
-    return [], f"{where}: {len(pages)} programs · {len(files)} files · {lines} lines -> {name}/{leaf}"
+    made = f"{len(sections)} projects \u00b7 " if kind == "cases" else ""
+    return [], f"{where}: {made}{len(pages)} programs \u00b7 {len(files)} files \u00b7 {lines} lines -> {name}/{leaf}"
+
+
+def numbers(kind: str) -> list[int]:
+    """Which pages of a kind there are: a fixed count, or every numbered folder that has a pages.json."""
+    count = KINDS[kind]["count"]
+    return list(range(1, count + 1)) if count else sorted(int(d.name) for d in (HERE / kind).glob("[0-9]*") if (d / "pages.json").is_file())
+
+
+def projects_of(kind: str, n: int) -> list[Path]:
+    """The folders that each hold one complete project: repo/ itself, or in cases/ every folder inside it."""
+    repo = HERE / kind / str(n) / "repo"
+    return sorted(d for d in repo.iterdir() if d.is_dir()) if kind == "cases" else [repo]
 
 
 def main() -> int:
     args = sys.argv[1:]
     only = args[args.index("--only") + 1] if "--only" in args else None
-    todo = [(k, n) for k, s in KINDS.items() for n in range(1, s["count"] + 1) if only in (None, f"{k}/{n}")]
+    todo = [(k, n) for k in KINDS for n in numbers(k) if only in (None, f"{k}/{n}")]
     if not todo:
-        print(f"error: --only takes scenarios/1..6 or exercises/1..4, not {only!r}")
+        print(f"error: --only takes scenarios/1..6, exercises/1..4, or a cases/N or domains/N that has a pages.json, not {only!r}")
         return 1
     if "--sync" in args:
         for k, n in todo:
-            for f in COMMON.iterdir():
-                if f.is_file():
-                    shutil.copy2(f, HERE / k / str(n) / "repo" / f.name)
+            for project in projects_of(k, n):
+                for f in COMMON.iterdir():
+                    if f.is_file():
+                        shutil.copy2(f, project / f.name)
     toc = json.loads((HERE.parent / "ccaf-code" / "toc.json").read_text(encoding="utf-8"))
     weights = {d["title"]: d["weight"] for d in toc["domains"]}
     tasks = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
@@ -509,7 +645,7 @@ def main() -> int:
     problems = []
     with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as pool:
         for k, n in todo:
-            bad, line = build(k, n, pool, tasks, weights, briefs[f"{k}/{n}"], template)
+            bad, line = build(k, n, pool, tasks, weights, briefs, template)
             problems += bad
             if line:
                 print(line)

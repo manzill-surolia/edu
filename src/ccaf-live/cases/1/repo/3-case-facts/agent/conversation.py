@@ -1,0 +1,164 @@
+"""
+C1.3 · Case facts that a condensed history can't lose
+Domain 5 · Context Management & Reliability (15%)
+
+WHAT THE EXAM TESTS
+  - A recap of an old conversation loses exact values first. "$47.50"
+    becomes "was overcharged", and the next recap can't bring it back.
+  - Amounts, dates, statuses and actions belong in a separate block of
+    case facts, outside the history that gets condensed.
+  - Code fills the block after every tool call (a PostToolUse hook is
+    the place for it), and the block goes with every request.
+  - Start and end of a long input are read best. Facts stand there,
+    not somewhere in the middle of old tool results.
+  - A failed call is a fact too. If it isn't written down, "could not
+    check" turns into "nothing was wrong" on the way to the customer.
+
+KEY IDEAS
+  - Code copies the values, Claude only reads them. What Claude never
+    rewrites can't get vague.
+  - Distractor: "ask for a recap that keeps every number". Wrong: that
+    makes it likely. After one slip the value can't come back.
+  - Distractor: "let Claude keep its own list of facts". Wrong: then a
+    mistake of Claude becomes a fact. Copy from the tool's result.
+  - Distractor: "send only the newest messages". Wrong: the amount was
+    found at the start of the case, so it is lost first.
+  - Distractor: "take a model with a bigger context window". Wrong: it
+    fills up later, and the few values that matter are still buried.
+
+RUN
+  python -m agent.conversation          scripted replies, no key
+  python -m agent.conversation --live   real Claude (key in .env)
+"""
+
+from __future__ import annotations
+
+import re
+
+from agent.history import as_text, condense
+from agent.prompts import FACTS_RULE, SYSTEM
+from claude_env import MODEL
+from facts.case_facts import CaseFacts, quiet
+from facts.closing import closing_reply, missing
+from mcp_server.tools import TOOLS, call_tool
+
+MAX_ROUNDS = 12  # safety net only
+
+
+def text_block(text: str) -> dict:
+    return {"type": "text", "text": text}
+
+
+class Conversation:
+    """One customer's case over any number of messages. send_facts=False is the agent before the fix: it collects the
+    same facts, so a run can show what was missing, but it doesn't send them."""
+
+    def __init__(self, client, *, send_facts: bool = True, log=quiet):
+        self.client, self.send_facts, self.log = client, send_facts, log
+        self.system = f"{SYSTEM}\n\n{FACTS_RULE}" if send_facts else SYSTEM
+        self.facts = CaseFacts(log if send_facts else quiet)
+        self.messages: list[dict] = []
+        self.sent_block = ""  # the newest facts block in self.messages
+        self.last_request = ""  # everything the newest request held, as text
+
+    def new_facts(self) -> list[dict]:
+        block = self.facts.block()
+        if not self.send_facts or block == self.sent_block:
+            return []
+        # Step 3: Put the changed block at the end: after the tool results, or at the start of the customer's
+        # next message. So every request holds the facts as they are now. The system prompt stays the same:
+        # newer Claude models can refuse a request in which an earlier part was changed (see the README).
+        self.sent_block = block
+        self.log(f"[3] facts sent with the request: {len(block.splitlines()) - 2} line(s), {len(block)} characters")
+        return [text_block(block)]
+
+    def send(self, message: str) -> str:
+        """One message of the customer. Returns the agent's reply."""
+        message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)  # only our code writes a facts block
+        recap = condense(self.client, self.messages, self.log)
+        if recap:  # the old messages are gone, and the facts block with them: it is sent again
+            self.messages, self.sent_block, message = [], "", f"<recap>\n{recap}\n</recap>\n\n{message}"
+        self.messages.append({"role": "user", "content": [*self.new_facts(), text_block(message)]})
+
+        for _ in range(MAX_ROUNDS):
+            self.last_request = f"{self.system}\n{as_text(self.messages)}"
+            response = self.client.messages.create(model=MODEL, max_tokens=16000, system=self.system, tools=TOOLS,
+                                                   messages=list(self.messages))
+            if response.stop_reason not in ("tool_use", "end_turn"):  # max_tokens, refusal: this is no answer
+                return f"[stopped early: {response.stop_reason}]"
+            answer = "".join(b.text for b in response.content if b.type == "text").strip()
+            if response.stop_reason == "end_turn" and not answer:
+                # Claude can end its turn with an empty reply, more often when text follows a tool result, as our facts
+                # do. Sending that reply back doesn't help: leave it out and ask Claude to go on, in a new message.
+                self.messages.append({"role": "user", "content": [text_block("Please continue.")]})
+                continue
+            self.messages.append({"role": "assistant", "content": response.content})
+            if response.stop_reason == "end_turn":
+                return answer
+            results = [self.use_tool(b) for b in response.content if b.type == "tool_use"]
+            self.messages.append({"role": "user", "content": results + self.new_facts()})
+        return "[stopped: round limit reached]"
+
+    def use_tool(self, block) -> dict:
+        """Run one tool, then the hook: PostToolUse after a result, PostToolUseFailure after an error."""
+        result = call_tool(block.name, block.input)
+        event = {"tool_name": block.name, "tool_input": block.input, "tool_use_id": block.id}
+        if result["isError"]:
+            self.facts.after_tool({"hook_event_name": "PostToolUseFailure", "error": result["content"][0]["text"], **event})
+        else:
+            self.facts.after_tool({"hook_event_name": "PostToolUse", "tool_response": result["content"], **event})
+        return {"type": "tool_result", "tool_use_id": block.id, "content": result["content"], "is_error": result["isError"]}
+
+    def close(self, message: str) -> str:
+        """The customer's last message. The reply goes out only when it agrees with the facts."""
+        return closing_reply(self.send(message), self.facts, self.log)
+
+
+def main() -> None:
+    from backend import store
+    from claude_env import get_client
+    from demo.two_issues import MESSAGES, SCRIPT
+    from explain import explained
+
+    say = explained({
+        1: "Claude writes a short recap of the old messages. Nothing makes sure an exact value is in it.",
+        2: "Code copies exact values out of each tool's result, never out of Claude's words.",
+        3: "Changed facts are added at the end, so every request holds them as they are now.",
+        4: "A failed call gives no value. Write that down, or it looks as if nothing was wrong.",
+        5: "Each action is saved with its reference and who does the work: the agent, or a person.",
+        6: "The same field has a new value now. The facts keep both: how it is, and how it was.",
+        7: "Before the last reply is sent, code compares its values with the facts.",
+        8: "A reply that fails is not sent. Code writes this summary from the facts instead.",
+    })
+    first, second, last = MESSAGES
+    for n, message in enumerate(MESSAGES, 1):
+        print(f"message {n}: {message}")
+
+    print("\nBEFORE: old messages become a recap, no case facts are sent")
+    store.reset(outage="billing")
+    before = Conversation(get_client(SCRIPT), send_facts=False, log=say)
+    before.send(first)
+    store.work_tickets()
+    before.send(second)
+    old_answer = before.send(last)
+    # A tool's result says 47.5 where the facts say $47.50, so an amount is only lost when both are missing.
+    lost = [v for v in missing(before.last_request, before.facts) if v.strip("$").rstrip("0") not in before.last_request]
+    print(f"missing from the last request to Claude: {', '.join(lost) or 'nothing, all of it was there'}")
+    print(f"answer 3: {old_answer}")
+
+    print("\nAFTER: the same messages, now with case facts")
+    store.reset(outage="billing")
+    chat = Conversation(get_client(SCRIPT), log=say)
+    print(f"answer 1: {chat.send(first)}")
+    print(f"\n(people finish ticket {', '.join(store.work_tickets()) or 'none'} before message 2)")
+    print(f"answer 2: {chat.send(second)}\n")
+    print(f"answer 3: {chat.close(last)}")
+
+    print("\nwhat the last reply must name, in the facts block:")
+    print("\n".join("  " + line for line in chat.facts.block().splitlines() if any(v in line for v in chat.facts.must_say())))
+    print("\nthe BEFORE answer, put through the same check:")
+    print(closing_reply(old_answer, chat.facts, say))
+
+
+if __name__ == "__main__":
+    main()

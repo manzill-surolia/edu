@@ -1,0 +1,2 @@
+# The scripted run and the tests need plain Python only. This one is for --live, which calls real Claude with the key in .env.
+anthropic  # claude_env.py: the Claude API, for python -m evals.compare --live

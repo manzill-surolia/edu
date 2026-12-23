@@ -20,7 +20,7 @@ Parent family / title / sequence number. Each part is used when it has a name:
 | `<EXAM>` | The exam code, in capitals, as on the homepage nav | `AZ-305`, `AZ-700`, `CCAF` |
 | `<family>` | Domain items: the domain's name; foundations pages: `foundations`. The name is written the same way as a page name, without "Domain N" | "Domain 1 · Identity, governance & monitoring" → `identity-governance-and-monitoring` |
 | `<page-name>` | The page's own title, all lowercase: `&` becomes "and", and any run of other characters (spaces, commas, dots, slashes, colons) becomes one hyphen | "Azure Front Door" → `azure-front-door` |
-| `<label>` | What the exam calls this kind of page, lowercase | `skill`, `task`, `domain`, `case-study`, `scenario`, `workflow`, `live-example`, `exercise` |
+| `<label>` | What the exam calls this kind of page, lowercase | `skill`, `task`, `domain`, `case-study`, `scenario`, `workflow`, `live-example`, `live-case-studies`, `live-domain`, `exercise` |
 | `<number>` | Its number. Domain items: the domain number + the item's position as a letter (1 → a, 2 → b, …) | Skill 3.3 → `3c`, Case study 5 → `5` |
 
 Examples:
@@ -33,6 +33,8 @@ Examples:
 - `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a`: CCAF, Task 1.1
 - `/CCAF/customer-support-resolution-agent/scenario1`: CCAF, Scenario 1
 - `/CCAF/customer-support-resolution-agent/live-example1`: CCAF, the runnable code for Scenario 1
+- `/CCAF/customer-support-resolution-agent/live-case-studies1`: CCAF, Scenario 1's case studies as projects you can run
+- `/CCAF/agentic-architecture-and-orchestration/live-domain1`: CCAF, Domain 1 as one project, a program per task
 - `/CCAF/build-a-multi-tool-agent-with-escalation-logic/exercise1`: CCAF, Exercise 1
 - `/CCAF/claude-code-configuration-and-workflows/configure-claude-md-files-with-appropriate-hierarchy-scoping-and-modular-organization/task3a`: the full title is used even when it's long
 
@@ -54,18 +56,21 @@ Rules of thumb:
 | Cheat sheet for foundations | `foundations/cheat-sheetf0` | `/AZ-305/foundations/cheat-sheetf0` |
 | Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`; CCAF's five all cover everything → `full-syllabus/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
 | Live example for scenario N (CCAF) | `<scenario's page-name>/live-example<N>`, beside `scenario<N>` | `/CCAF/structured-data-extraction/live-example6` |
+| Case studies of scenario N in code (CCAF) | `<scenario's page-name>/live-case-studies<N>`, beside `scenario<N>` | `/CCAF/customer-support-resolution-agent/live-case-studies1` |
+| Domain N in code (CCAF) | `<domain name>/live-domain<N>`, in the domain's folder beside `cheat-sheet<N>` | `/CCAF/agentic-architecture-and-orchestration/live-domain1` |
 | Hands-on exercise N (CCAF) | `<page-name>/exercise<N>` | `/CCAF/build-a-structured-data-extraction-pipeline/exercise3` |
 | Mindmap | `mindmap` | `/AZ-700/mindmap` |
-| CCAF course guide | `course/extras`, `course/topics`, `course/lectures` | `/CCAF/course/topics` |
+| CCAF course guide (published, but not in the menu) | `course/extras`, `course/topics`, `course/lectures` | `/CCAF/course/topics` |
 | Library home | `/<EXAM>/` | `/AZ-700/` |
 
 Two pages sit outside the exam libraries, so `sitekit` doesn't name them. `build.py` puts both there, and the CCAF library links to each from its Guides group (left menu and home page cards):
 - `/project-kickoff`, how to run a project with Claude, step by step (`src/project-workflow/index.html`);
 - `/ccaf-code`, the CCAF Code Explorer: the exam syllabus as an example repo (`src/ccaf-code/`). It is one page: the open file is in the address after `#/` (`/ccaf-code/#/03-prompt-engineering-and-structured-output/09_structured_outputs.py`), and `/ccaf-code/ccaf-examples.zip` is the repo to download.
 
-Live examples and exercises come from `src/ccaf-live/build_live.py`, which builds their addresses with `sitekit.name_slug`. Each is one page: the open
-file is in the address after `#/` (`/CCAF/customer-support-resolution-agent/live-example1#/agent/loop.py`), and its code to download is
-the same address plus `.zip`. When a file in a `repo/` moves, add its old path to `moved` in that folder's `pages.json`, so old links still open it.
+Live examples, case studies in code, domains in code and exercises come from `src/ccaf-live/build_live.py`, which builds their addresses with
+`sitekit.name_slug`. Each is one page: the open file is in the address after `#/` (`/CCAF/customer-support-resolution-agent/live-example1#/agent/loop.py`;
+on a case-studies page the path starts with the case study's project, `live-case-studies1#/1-tool-ordering/agent/loop.py`), and its code to
+download is the same address plus `.zip`. When a file in a `repo/` moves, add its old path to `moved` in that folder's `pages.json`, so old links still open it.
 
 ### The words per exam
 

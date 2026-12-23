@@ -1,0 +1,79 @@
+"""
+D1.4 · The hand-over note: fixed fields for a person who can't see the conversation
+
+Code fills every field it knows from the records. Claude fills the three that need judgement. Free text could leave out the
+amount or the reason; here a missing field has a name, and the note goes back until it is there.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+from backend import accounts, store
+from workflow.concerns import EmailCase
+
+
+FROM_CLAUDE = ("root_cause", "recommended", "rationale")  # the other fields come from the desk's records
+
+
+@dataclass
+class HandOver:
+    # from the desk's records
+    customer: str
+    claim: str
+    paid_so_far: str
+    findings: list[str]
+    why_a_person: str
+    earlier_emails: str
+    # from Claude
+    root_cause: str = ""
+    recommended: str = ""
+    rationale: str = ""
+
+
+def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
+    """The note for one email. `said` is the input of hand_to_person. Without it, when a run broke off, Claude's three
+    fields stay empty."""
+    claim, plan, said = store.claim(case.claim_id), case.plan or {}, said or {}
+    earlier = accounts.EARLIER_EMAILS.get(case.claim_id, [])
+    who = f"{case.customer['name']}, {case.customer['customer_id']}, verified" if case.customer else "NOT VERIFIED"
+    # Step 7: Who, what, how much and why a person: code writes these from its records, the same way for
+    # every email. The root cause, the range and its rationale are Claude's. They can be wrong, so the
+    # person sees them next to the facts.
+    note = HandOver(
+        customer=f"{who}, wrote from {case.email['from']}",
+        claim=f"{claim['claim_id']}, {claim['what']}, invoice ${claim['amount']:,.2f}, {claim['date']}",
+        paid_so_far=f"${accounts.paid_before(case.claim_id):,.2f}",
+        findings=plan.get("findings") or ["none: the desk got no further"],
+        why_a_person=why(case),
+        earlier_emails=f"{len(earlier)}, first on {earlier[0]}" if earlier else "none",
+        root_cause=str(said.get("root_cause") or "").strip(),
+        rationale=str(said.get("rationale") or "").strip())
+    if "recommended_min" in said and "recommended_max" in said:
+        note.recommended = f"${said['recommended_min']:,.2f} to ${said['recommended_max']:,.2f}"
+    return note
+
+
+def why(case: EmailCase) -> str:
+    if case.checked and not case.customer:
+        return f"the sender is not verified: {case.not_verified}"
+    return (case.plan or {}).get("why_a_person") or "the agent asks for a person"
+
+
+def not_ready(case: EmailCase, note: HandOver, said: dict) -> str:
+    """What is wrong with the note, or '' when a person can decide from it."""
+    if empty := [name for name, value in asdict(note).items() if not value]:
+        return f"The note has no {', '.join(empty)}. The person can't ask you, so fill in every field."
+    low, high, most = said["recommended_min"], said["recommended_max"], (case.plan or {}).get("total", 0)
+    if not 0 <= low <= high <= most:
+        return f"The recommended range must run from low to high, between $0.00 and the plan's ${most:,.2f}."
+    return ""
+
+
+def as_text(note: dict) -> str:
+    """The note as the person reads it: one line per field, and one per finding."""
+    lines = []
+    for name, value in note.items():
+        lines.append(f"{name.replace('_', ' ')}: " + ("" if isinstance(value, list) else value or "MISSING"))
+        lines += [f"  {n}. {item}" for n, item in enumerate(value, 1)] if isinstance(value, list) else []
+    return "\n".join(line.rstrip() for line in lines)

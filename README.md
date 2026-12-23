@@ -16,6 +16,8 @@ Website for **AI Education**, served at [edu.manzill.com](https://edu.manzill.co
 | `/AZ-700/` | AZ-700 Azure networking study guide | `src/az-700/` |
 | `/ccaf-code` | CCAF Code Explorer: every syllabus topic as a worked example, in three panes (repo tree · code · syllabus) | `src/ccaf-code/` |
 | `/CCAF/<scenario title>/live-example1` … `6` | Runnable code for the exam's 6 scenarios: read it, run it in the browser, download it | `src/ccaf-live/scenarios/` |
+| `/CCAF/<scenario title>/live-case-studies1` … `6` | Each scenario's case studies, one runnable project per case study, in one tree | `src/ccaf-live/cases/` |
+| `/CCAF/<domain name>/live-domain1` … `5` | Each exam domain as one runnable project, one program per task statement | `src/ccaf-live/domains/` |
 | `/CCAF/<exercise title>/exercise1` … `4` | Runnable code for the exam's 4 hands-on exercises | `src/ccaf-live/exercises/` |
 
 Page URLs follow one pattern, written up in [URLS.md](URLS.md) (follow it for any new exam):
@@ -49,6 +51,9 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
 - `/CCAF/course/topics` is the course's topic checklist (in the library's domain numbering),
   `/CCAF/course/lectures` finds where any course lecture now lives, and the CCAF home shows the
   exam's format and domain weights.
+- These three course pages are published but not listed: since 2026-12-23 the left menu, the home page
+  cards and the ←/→ pager leave the "Course Guide" group out (`listed()` in `src/ccaf/build_site.py`).
+  Their addresses still work, and the task pages and the home page's exam box still link to them.
 - `src/ccaf/content/course-merge-review.md` lists the decisions and the issues the review found.
 
 ## Build and preview
@@ -94,15 +99,26 @@ To add or move a topic, change `toc.json` and the file together, then run `pytho
 
 `src/ccaf-live/` holds one complete project for each of the exam's 6 scenarios (`scenarios/1` … `6`) and 4 hands-on
 exercises (`exercises/1` … `4`), with 56 programs in all, reached from the CCAF left menu (the group Live examples).
+In the same format it holds the library's own two workbook sections as code:
+
+- `cases/N`: the case studies of scenario N's library page, one complete project per case study (24 in all), all in one
+  tree on one page (`live-case-studies<N>`). The right pane shows the scenario's text, then a section per case study:
+  its problem, word for word from the workbook, and how its project works.
+- `domains/N`: exam domain N as one project with one program per task statement (30 in all), on one page
+  (`live-domain<N>`). The right pane has a section per task, with what the program covers of that task's library page.
+- `workbook.py` reads the two CCAF workbooks, and the build checks every quoted title and problem line against them.
+  `python workbook.py case 1 2` and `python workbook.py task 1.5` print a sheet for an author.
+
+For all four kinds:
 
 - Each folder has a `pages.json` (key files and exam tasks per program) and a `repo/`: real folders with a README each,
   an exam header on every key file, and tests. Readers see it, run it and download it. `briefs.json` has the exam's own texts, word for word.
-- `live.html` is the page. Left: the project's folders. Middle: empty until a file is opened, then its code. Right: the exam's text, one
+- `live.html` is the page. Left: the project's folders. Middle: the project's README until a file is opened, then its code. Right: the exam's text, one
   numbered point per sentence and nothing else, whose words or steps open the code that does them; or the terminal. One is open, the other is a slim bar, and a click on a bar swaps them. **Run** opens the terminal and executes the open file's program in the visitor's browser (Pyodide, from jsDelivr) with scripted Claude replies, so it needs no key.
 - On a laptop the same files run with `python -m folder.module`, and with real Claude with `--live`: copy `.env.example` to `.env` and put
   your key after `ANTHROPIC_API_KEY=`. `.env` is git-ignored; never add one here.
 - `build_live.py` (run by `build.py`) runs every program and every project's tests, saves the output into the page as the fallback, and fails on
-  a crash, a `FAIL` line, a `# Step n:` with no output or no explaining comment (`# ...`, printed by `explain.py`) in the run, a folder with no README, a missing exam header, or anything that looks like a key. `python build_live.py --only scenarios/1` checks one folder.
+  a crash, a `FAIL` line, a `# Step n:` with no output or no explaining comment (`# ...`, printed by `explain.py`) in the run, a folder with no README, a missing exam header, or anything that looks like a key. `python build_live.py --only scenarios/1` (or `cases/1`, `domains/1`) checks one folder.
 - `common/` holds the files every `repo/` shares; change them there, then run `python build_live.py --sync`.
 - `AUTHORING.md` has the rules for writing a page.
 

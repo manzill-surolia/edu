@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m agent.conversation)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

@@ -13,6 +13,12 @@
 <!--
   A CCAF live example: one exam scenario (or hands-on exercise) as a complete project you can read, run and download.
   build_live.py fills the placeholders from briefs.json, pages.json and repo/; build.py publishes it under /CCAF/.
+  Two more kinds of page use it, made from the library's own pages (DATA.sections):
+  - case studies  one complete project per case study of a scenario's library page, each in its own top folder of the
+                  tree; the right pane has a section per case study: its problem, then how its project works;
+  - domain        one project with one program per task statement; the right pane has a section per task: its program
+                  and what it covers of the task's library page; then how the project works.
+  The section of the open file opens by itself, and Run starts that section's program.
 
   The look is the CCAF Code Explorer's (src/ccaf-code/viewer.html, which this page started from):
   - left    the project's folders and files, as a tree: the top-level folders start open, one level deep;
@@ -118,6 +124,7 @@ a { color: var(--clay-text); }
 .row .nm { overflow: hidden; text-overflow: ellipsis; }
 .node:not(.file) > .row .nm { font-weight: 600; }
 .row .ct { flex: none; margin-left: 2px; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.row .tag { flex: none; margin-left: auto; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 999px; font: 600 10.5px/16px var(--sans); color: var(--soft); }
 .row.active { background: var(--active); }
 .row.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--clay); }
 .row.active .nm { color: var(--clay-text); font-weight: 600; }
@@ -197,6 +204,30 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .about .struct dt { margin: 0; white-space: nowrap; }
 .about .struct dd { margin: 0; }
 @media (max-width: 420px) { .about .struct { grid-template-columns: minmax(0, 1fr); gap: 0 0; } .about .struct dd { margin: 0 0 8px; } }
+/* Pages made from the library's own pages: one section per case study or task statement, one open at a time. */
+.brief .lead { margin-bottom: 12px; }
+.sec { margin: 0 -16px; padding: 0 16px; border-top: 1px solid var(--line); }
+.sec:last-of-type { border-bottom: 1px solid var(--line); }
+.sec > summary { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 10px 0; cursor: pointer; list-style: none; border-radius: 6px; }
+.sec > summary::-webkit-details-marker { display: none; }
+.sec > summary::before { content: ""; grid-row: 1 / span 2; width: 7px; height: 7px; margin: 5px 0 0 2px; border: solid var(--soft); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.sec[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+.sec > summary:hover .sec-t { color: var(--clay-text); }
+.sec-k { font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--clay-text); }
+.sec-t { grid-column: 2; font: 600 14px/1.4 var(--sans); color: var(--ink); }
+.sec.cur > summary .sec-k::after { content: " · open on the left"; letter-spacing: .02em; text-transform: none; font-weight: 500; color: var(--soft); }
+.sec-b { padding: 0 0 12px 22px; }
+.sec-b h3 { margin: 12px 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.sec-b > p, .sec-b li { font-size: 13.5px; line-height: 1.6; color: var(--read); }
+.sec-b > ul { margin: 0 0 8px; padding: 0 0 0 18px; }
+.sec-b > ul > li { margin: 0 0 4px; }
+.sec-b .go { margin: 0 0 4px; font-size: 13px; color: var(--read); }
+.sec-b .go a.ph, .sec-b .covers a.ph { font: 12px/1.4 var(--mono); }
+.sec-b .covers a.ph { white-space: nowrap; }
+.sec-b .quote { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken); color: var(--ink); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.sec-b .about { margin-top: 12px; padding-top: 10px; }
+.sec-b .about h2 { font-size: .93rem; }
+.out { white-space: nowrap; }
 /* Walk-through: the explained lines are lit, the rest dimmed, the words in a bar under the code. */
 .ln.is-step { background: rgb(121 184 255 / .16); }
 .editor.wt-on .ln:not(.is-step) { opacity: .35; }
@@ -282,7 +313,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 <div class="tabs" role="tablist" aria-label="Panes">
   <button role="tab" aria-selected="false" data-tab="files">Files</button>
   <button role="tab" aria-selected="false" data-tab="code">Code</button>
-  <button role="tab" aria-selected="true" data-tab="side">__KIND__ and run</button>
+  <button role="tab" aria-selected="true" data-tab="side">__TAB__ and run</button>
 </div>
 
 <main class="ide" id="ide">
@@ -389,14 +420,18 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var LABEL = { py: "PY", md: "MD", json: "{}", jsonl: "{}", sh: "$_", yml: "YML", yaml: "YML", txt: "TXT", toml: "TML" };
   var icon = function (name) { var e = ext(name); if (e === "yaml") e = "yml"; return '<span class="ic ic-' + (LABEL[e] ? e : "txt") + '">' + (LABEL[e] || "TXT") + "</span>"; };
   // What each top-level folder does (pages.json "about"), shown when the pointer rests on it.
-  var FOLDER_NOTE = {};
-  Object.keys((DATA.about || {}).structure || {}).forEach(function (k) { FOLDER_NOTE[k.replace(/\/$/, "")] = DATA.about.structure[k]; });
+  // On a page of several projects (DATA.sections with a base), a project's folders are under its own top folder.
+  var FOLDER_NOTE = {}, SECTIONS = DATA.sections || [], TAGS = DATA.tags || {};
+  var under = function (base, p) { return base ? base + "/" + p : p; };
+  var noteFolders = function (a, base) { Object.keys((a || {}).structure || {}).forEach(function (k) { FOLDER_NOTE[under(base, k.replace(/\/$/, ""))] = a.structure[k]; }); };
+  noteFolders(DATA.about, "");
+  SECTIONS.forEach(function (s) { if (s.base) { FOLDER_NOTE[s.base] = s.kicker + ": " + s.title; noteFolders(s.about, s.base); } });
   function build(n, depth, host) {
     dirsOf(n).forEach(function (d) {
       var wrap = document.createElement("div"); wrap.className = "node"; wrap.dataset.path = d.path; wrap.style.setProperty("--d", depth);
       var count = Object.keys(d.dirs).length + d.files.length, note = FOLDER_NOTE[d.path];
       wrap.innerHTML = '<button class="row" type="button" role="treeitem" aria-expanded="false"' + (note ? ' title="' + esc(note).replace(/"/g, "&quot;") + '"' : "") + ">" + CHEV +
-        '<span class="ic folder">' + FOLDER_SVG + '</span><span class="nm">' + esc(d.name) + '</span><span class="ct" aria-label="' + count + ' items">' + count + "</span></button>" +
+        '<span class="ic folder">' + FOLDER_SVG + '</span><span class="nm">' + esc(d.name) + '</span><span class="ct" aria-label="' + count + ' items">' + count + "</span>" + (TAGS[d.path] ? '<span class="tag">' + esc(TAGS[d.path]) + "</span>" : "") + "</button>" +
         '<div class="kids" role="group"></div>';
       host.appendChild(wrap);
       rows[d.path] = wrap.firstChild;
@@ -450,34 +485,77 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
   /* ---------- Right: the exam's text, word for word, then how the project works ---------- */
   // `a path` becomes a link that opens that file or folder; any other `text` is shown as code.
-  var inline = function (s) {
+  var inline = function (s, base) {
     return s.split(/(`[^`]+`)/).map(function (part) {
       if (!/^`.+`$/.test(part)) return esc(part);
-      var t = part.slice(1, -1), p = t.replace(/\/$/, "");
+      var t = part.slice(1, -1), p = under(base, t.replace(/\/$/, ""));
       return Object.prototype.hasOwnProperty.call(FILES, p) || (p && isDir(p)) ? link("ph", p, esc(t)) : "<code>" + esc(t) + "</code>";
     }).join("");
   };
-  function about(a) {
+  function about(a, base) {
     if (!a) return "";
     var folders = Object.keys(a.structure).sort(function (x, y) { return x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" }); });
     return '<section class="about" aria-label="How this project works"><h2>How this project works</h2>' +
-      "<h3>The project</h3><p>" + inline(a.project) + "</p>" +
-      "<h3>The backend</h3><p>" + inline(a.backend) + "</p>" +
-      '<h3>The logic, step by step</h3><ol class="flow">' + a.flow.map(function (s) { return "<li>" + inline(s) + "</li>"; }).join("") + "</ol>" +
-      '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`") + "</dt><dd>" + inline(a.structure[f]) + "</dd>"; }).join("") + "</dl></section>";
+      "<h3>The project</h3><p>" + inline(a.project, base) + "</p>" +
+      "<h3>The backend</h3><p>" + inline(a.backend, base) + "</p>" +
+      '<h3>The logic, step by step</h3><ol class="flow">' + a.flow.map(function (s) { return "<li>" + inline(s, base) + "</li>"; }).join("") + "</ol>" +
+      '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`", base) + "</dt><dd>" + inline(a.structure[f], base) + "</dd>"; }).join("") + "</dl></section>";
   }
   var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
+  // href is split from the text before it, here and in section(): build.py reads " href=…" in a script as a real link.
   var link = function (cls, to, html) { return '<a class="' + cls + '" ' + 'href="#/' + to + '" title="Open ' + to + '">' + html + "</a>"; };
   var words = function (parts) { return parts.map(function (t) { return t.to ? link("ph", t.to, esc(t.words)) : esc(t.words); }).join(""); };
-  briefEl.innerHTML = "<h1>" + esc(DATA.label + ": " + DATA.title) + "</h1>" + (exercise
+  // A section of a page made from the library's pages: a case study (its problem, then how its project works) or a
+  // task statement (its program, and what the program covers of the task's page, each with the step that shows it).
+  function section(s, i) {
+    var file = function (p) { return p.slice(s.base ? s.base.length + 1 : 0); };
+    var go = s.base
+      ? "Project " + link("ph", s.base, esc(s.base + "/")) + " \u00b7 program " + link("ph", s.program, esc(file(s.program)))
+      : "Program " + link("ph", s.program, esc(s.program)) + ' \u00b7 <a class="out" href="' + s.href + '" title="Task ' + esc(s.kicker.slice(5)) + ' in the library">Task page \u2197</a>';
+    var body = '<p class="go">' + go + "</p>";
+    if (s.problem) body += "<h3>The problem</h3>" + s.problem.map(function (b) {
+      return typeof b === "string" ? "<p>" + esc(b) + "</p>"
+        : b.list ? "<ul>" + b.list.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>"
+        : '<pre class="quote">' + esc(b.code.join("\n")) + "</pre>"; }).join("");
+    if (s.covers) body += "<h3>From the task page, in this program</h3>" + '<ul class="covers">' + s.covers.map(function (c) {
+      return "<li>" + esc(c.name) + ' <a class="ph" ' + 'href="#/' + s.program + '" data-page="' + s.page + '" data-step="' + c.step + '" title="Show step ' + c.step + ' in the code">Step ' + c.step + "</a></li>"; }).join("") + "</ul>";
+    return '<details class="sec"' + (i ? "" : " open") + '><summary><span class="sec-k">' + esc(s.kicker) + '</span><span class="sec-t">' + esc(s.title) + "</span></summary>" +
+      '<div class="sec-b">' + body + about(s.about, s.base) + "</div></details>";
+  }
+  var lead = DATA.kind === "domains"
+    ? '<p class="lead"><b>' + DATA.brief.weight + "% of the exam.</b> " + DATA.brief.tasks + " task statements, one program each, in one project. Open a task below or its folder on the left, then press Run.</p>"
+    : "";
+  briefEl.innerHTML = "<h1>" + esc(DATA.label + ": " + DATA.title) + "</h1>" + (DATA.kind === "domains" ? lead : exercise
     ? "<p><b>Objective:</b> " + esc(DATA.brief.objective) + "</p><p><b>Steps:</b></p>" + '<ol class="points">' + DATA.brief.steps.map(function (s) {
       var more = s.lines.slice(1).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("");
       return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
     : "<p>" + words(DATA.brief.text[0]) + '</p><ol class="points">' + DATA.brief.text.slice(1).map(function (s) { return "<li>" + words(s) + "</li>"; }).join("") + "</ol>") +
-    "<p><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>" + about(DATA.about);
+    (DATA.kind === "domains" ? "" : "<p" + (SECTIONS.length ? ' class="lead"' : "") + "><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>") +
+    SECTIONS.map(section).join("") + about(DATA.about);
+  var secEls = briefEl.querySelectorAll("details.sec"), secAt = -1;
+  // The section a path belongs to: a case study's project folder, or the folder of a task's program.
+  function sectionOf(path) {
+    for (var i = 0; i < SECTIONS.length; i++) {
+      var top = SECTIONS[i].base || SECTIONS[i].program.split("/")[0];
+      if (path === top || path.indexOf(top + "/") === 0) return i;
+    }
+    return -1;
+  }
+  function openSection(i) {
+    secAt = i;
+    secEls.forEach(function (d, k) { d.open = k === i; d.classList.toggle("cur", k === i); });
+    if (secEls[i] && side.scrollTop > secEls[i].offsetTop) side.scrollTop = Math.max(0, secEls[i].offsetTop - 8);
+  }
   side.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return;
-    e.preventDefault(); show(a.getAttribute("href").slice(2), { from: "text" });
+    var href = a.getAttribute("href");
+    if (href.indexOf("#/") !== 0) return; // a link out of this page (the task's page in the library)
+    e.preventDefault();
+    if (!a.dataset.step) { show(href.slice(2), { from: "text" }); return; }
+    var p = PAGES[+a.dataset.page]; // "Step n" of a task's program: open its file and light the step
+    if (p !== page) { page = p; termReset(); }
+    show(p.steps[a.dataset.step].file, { from: "text" });
+    goStep(+a.dataset.step);
   });
 
   function showPane(name) {
@@ -617,8 +695,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     codePane.toggleAttribute("data-empty", !path);
 
     // Right: the words or the step that lead to this file, and the program Run starts. A shared file leaves the program as it is.
-    var t = path ? pageOf(path) : null;
+    var t = path ? pageOf(path) : null, at = path ? sectionOf(path) : -1;
+    if (at >= 0) t = PAGES[SECTIONS[at].page]; // any file of a section's folder belongs to that section's program
     if (t && t !== page) { page = t; termReset(); }
+    if (at >= 0 && at !== secAt) openSection(at);
     briefEl.querySelectorAll(".ph").forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#/" + path); });
     briefEl.querySelectorAll(".step").forEach(function (a, i) { a.classList.toggle("on", !!t && PAGES[i] === t); });
 
@@ -803,6 +883,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     "        print(_e.code, file=sys.stderr)"].join("\n");
   var PACKAGES = Object.keys(FILES).some(function (p) { return /\.py$/.test(p) && /^\s*(?:import|from) jsonschema\b/m.test(FILES[p]); }) ? ["jsonschema"] : [];
   var termEl = $("#term"), worker = null, job = null;
+  // A program of a page of several projects runs in its own project: only that folder's files, by their paths inside it.
+  function projectFiles(p) {
+    if (!p.base) return FILES;
+    var out = {}, pre = p.base + "/";
+    Object.keys(FILES).forEach(function (k) { if (k.indexOf(pre) === 0) out[k.slice(pre.length)] = FILES[k]; });
+    return out;
+  }
 
   function termLine(cls, text) {
     var d = document.createElement("div"), m = /^\[(\d+)\]/.exec(text);
@@ -822,15 +909,16 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     termEl.textContent = "";
     termLine("cmd", "> python -m " + page.module);
     var offline = page.live === false; // this program never calls Claude
+    var unzip = "<li>Download the code and unzip it, then open a terminal in " + (page.base ? "its <code>" + esc(page.base) + "</code> folder" : "that folder") + ".</li>";
     $("#local-t").textContent = "Run it on your computer" + (offline ? "" : ", with your own Claude key");
     termLine("note", offline ? "Press Run. It runs here, in your browser. This program doesn't call Claude: no key, no cost."
       : "Press Run. It runs here, in your browser, with scripted Claude replies: no key, no cost.");
     if (offline) {
-      $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>python -m " + esc(page.module) +
+      $("#local").innerHTML = unzip + "<li><code>python -m " + esc(page.module) +
         "</code></li>" + TESTS + "<li>This program needs no key and nothing to install: it reads the files beside it and never calls Claude. " + esc(DATA.livePrograms) + "</li>";
       return;
     }
-    $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>pip install -r requirements.txt</code></li>" +
+    $("#local").innerHTML = unzip + "<li><code>pip install -r requirements.txt</code></li>" +
       "<li>Copy the key file. Windows: <code>copy .env.example .env</code><br>Mac or Linux: <code>cp .env.example .env</code></li>" +
       "<li>Open <code>.env</code> and paste your key after <code>ANTHROPIC_API_KEY=</code></li>" +
       "<li><code>python -m " + esc(page.module) + "</code> runs free, without a key.<br><code>python -m " + esc(page.module) + " --live</code> " + esc(typeof page.live === "string" ? page.live : "uses real Claude and your key.") + "</li>" + TESTS;
@@ -891,11 +979,11 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       else if (m.type === "failed") { push("err", m.text); end("Stopped by an error."); }
       else if (m.type === "done") end("Done.");
     };
-    worker.postMessage({ base: PYODIDE, packages: PACKAGES, files: FILES, module: page.module, boot: BOOT });
+    worker.postMessage({ base: PYODIDE, packages: PACKAGES, files: projectFiles(page), module: page.module, boot: BOOT });
   }
 
   /* ---------- Start: the file in the address, else no file ---------- */
-  if (DATA.kind === "exercises") $("#lib-link").textContent = "CCAF library"; else $("#lib-link").textContent = DATA.label + " in the library";
+  $("#lib-link").textContent = DATA.libraryLabel || (DATA.kind === "exercises" ? "CCAF library" : DATA.label + " in the library");
   var fromHash = function () { return decodeURIComponent(location.hash.replace(/^#\/?/, "")); };
   var start = function (how) { var at = fromHash(); show(at || "README.md", { from: at ? how : "start" }); };
   window.addEventListener("hashchange", function () { start("hash"); });
