@@ -1,0 +1,38 @@
+{
+ "desk-trial": {
+  "gold": {
+   "title": "Standing desks and afternoon alertness",
+   "study_type": "randomized_trial",
+   "study_type_detail": null,
+   "published": "2024-03",
+   "sample_size": 84,
+   "funder": "Northfield Trust",
+   "doi": "10.5555/demo.desk",
+   "cited_works": [{"author": "Okafor", "year": 2019}]
+  }
+ },
+ "light-trial": {
+  "gold": {
+   "title": "Morning light and sleep quality",
+   "study_type": "randomized_trial",
+   "study_type_detail": null,
+   "published": "2023-06",
+   "sample_size": null,
+   "funder": null,
+   "doi": null,
+   "cited_works": []
+  }
+ },
+ "nap-diary": {
+  "gold": {
+   "title": "Short naps in shift work",
+   "study_type": "other",
+   "study_type_detail": "diary study",
+   "published": null,
+   "sample_size": 31,
+   "funder": null,
+   "doi": null,
+   "cited_works": [{"author": "Lind", "year": 2021}]
+  }
+ }
+}

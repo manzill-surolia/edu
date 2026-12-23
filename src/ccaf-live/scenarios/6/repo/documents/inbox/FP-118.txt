@@ -1,0 +1,6 @@
+FENLAND PACKAGING         Invoice FP-118
+Date 2026-11-18   PO 7802   Due 2026-12-18
+200 x Mailing box @ 0.45     90.00
+Goods total                  90.00
+VAT 20%                      18.00
+Invoice total GBP           108.00

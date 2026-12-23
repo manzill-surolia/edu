@@ -1,13 +1,33 @@
 {
  "title": "Customer Support Resolution Agent",
  "intro": "An Agent SDK support agent for returns, billing disputes and account issues. It works through four MCP tools and aims for 80% or more first-contact resolution while knowing when to escalate.",
- "domains": ["Agentic Architecture & Orchestration", "Tool Design & MCP Integration", "Context Management & Reliability"],
+ "links": {
+  "customer support resolution agent": "S1.1",
+  "Claude Agent SDK": "agent/sdk_agent.py",
+  "high-ambiguity requests": "S1.4",
+  "returns, billing disputes, and account issues": "S1.5",
+  "your backend systems": "backend/store.py",
+  "custom Model Context Protocol (MCP) tools": "S1.2",
+  "process_refund": "S1.3",
+  "80%+ first-contact resolution": "evals/score.py",
+  "knowing when to escalate": "S1.4"
+ },
+ "moved": {
+  "01_agent_loop.py": "agent/loop.py",
+  "02_mcp_server.py": "mcp_server/server.py",
+  "03_refund_hook.py": "hooks/refund_guard.py",
+  "04_escalate.py": "policies/escalation.py",
+  "05_case_facts.py": "agent/case_facts.py",
+  "06_full_agent.py": "agent/support_agent.py",
+  "backend.py": "backend/store.py",
+  "support_agent.py": "agent/loop.py"
+ },
  "pages": [
   {
    "id": "S1.1",
    "title": "The agent loop: let stop_reason drive the support agent",
-   "path": "01_agent_loop.py",
-   "run": "01_agent_loop.py",
+   "tasks": ["1.1"],
+   "files": ["agent/loop.py", "agent/sdk_agent.py"],
    "problem": "Asha writes about two orders in one message. An agent that stops at the first reply containing text would quit after \"Thanks Asha, checking both orders\", before the refund is made.",
    "solution": "The loop looks only at stop_reason. While it is tool_use, the code runs every requested tool and returns all results in one user message. It ends when Claude says end_turn.",
    "lanes": [
@@ -16,13 +36,13 @@
     {"label": "Finish", "steps": ["end_turn: return the answer"], "loop": false}
    ],
    "topics": ["1.1", "1.10"],
-   "trap": "Checking whether the reply has text, or counting rounds, to decide the agent is done. Claude can write text and call a tool in the same reply; only stop_reason says which one it is waiting on."
+   "trap": "Checking whether the reply has text, looking for words like \"done\", or counting rounds, to decide the agent is finished. Claude can write text and call a tool in the same reply; only stop_reason says which one it is waiting on."
   },
   {
    "id": "S1.2",
    "title": "An MCP server whose tools say when to use them, and why they failed",
-   "path": "02_mcp_server.py",
-   "run": "02_mcp_server.py",
+   "tasks": ["2.1", "2.2"],
+   "files": ["mcp_server/server.py", "mcp_server/schemas.py", "mcp_server/errors.py"],
    "problem": "The order database times out, a customer types order \"1001\", and a refund asks for more than the order cost. If all three come back as \"Operation failed\", the agent retries what can't work and gives up on what would.",
    "solution": "Four tools with descriptions that say when to use each one and when not. Every failure returns isError with an errorCategory, isRetryable and a message that names the next move. A search that finds nobody is a normal, empty result.",
    "lanes": [
@@ -36,8 +56,8 @@
   {
    "id": "S1.3",
    "title": "A hook that stops a refund the rules don't allow",
-   "path": "03_refund_hook.py",
-   "run": "03_refund_hook.py",
+   "tasks": ["1.5", "1.4"],
+   "files": ["hooks/refund_guard.py"],
    "problem": "Asha gives a customer number and asks for two refunds: $47.50 for a lamp and $780 for a chair. The prompt says to verify first, but in this run the agent goes straight to process_refund.",
    "solution": "A PreToolUse hook denies any order or refund call until get_customer has verified the owner, and any refund over $500 per order. Each denial tells Claude the allowed route, so the lamp gets refunded and the chair goes to a person.",
    "lanes": [
@@ -52,8 +72,8 @@
   {
    "id": "S1.4",
    "title": "When to hand a case to a person, and when not to",
-   "path": "04_escalate.py",
-   "run": "04_escalate.py",
+   "tasks": ["5.2"],
+   "files": ["policies/escalation.py"],
    "problem": "Five customers write: one is furious about a broken lamp, one shares a name with another customer, one wants a person, one wants a price match, and one hits a system that is down. Which of them need a human?",
    "solution": "The system prompt lists three triggers and shows examples of both sides. The last three cases are handed over. The angry customer gets a refund, and the shared name gets a question.",
    "lanes": [
@@ -67,12 +87,12 @@
   {
    "id": "S1.5",
    "title": "Keep the case facts, drop the rest",
-   "path": "05_case_facts.py",
-   "run": "05_case_facts.py",
+   "tasks": ["5.1", "1.5"],
+   "files": ["agent/case_facts.py"],
    "problem": "Asha raises three issues over three messages. Each order lookup returns close to 900 characters, mostly warehouse and carrier data, and a summary of the chat would turn \"$47.50, reference R-001\" into \"a refund\".",
-   "solution": "A hook trims each order to five fields before Claude sees it, and saves exact values in a case facts block. Every new request starts with that block, so everything the last question asks for is already there.",
+   "solution": "A PostToolUse hook trims each order to five fields and turns the refund's status number and Unix time into a word and a date, before Claude sees them. It also saves the exact values as case facts. Every new request starts with that block, so everything the last question asks for is already there.",
    "lanes": [
-    {"label": "Each tool result", "steps": ["keep only the fields the case needs", "save exact values as case facts"], "loop": false},
+    {"label": "Each tool result", "steps": ["keep only the fields the case needs", "save exact values, all in one format"], "loop": false},
     {"label": "Each new message", "steps": ["shorten the earlier talk", "send facts first, question last"], "loop": false},
     {"label": "Before you answer", "steps": ["check ids and amounts against the facts"], "loop": false}
    ],
@@ -82,16 +102,17 @@
   {
    "id": "S1.6",
    "title": "The full agent, its hand-over note, and a score against 80%",
-   "path": "06_full_agent.py",
-   "run": "06_full_agent.py",
+   "tasks": ["1.4", "5.2"],
+   "files": ["agent/support_agent.py", "agent/handoff.py", "evals/score.py"],
+   "run": "evals/score.py",
    "problem": "The team wants 80% of cases solved on first contact without agents closing cases they shouldn't. And when a case does go to a colleague, that person can't see the chat.",
-   "solution": "The agent combines the tools, hook, prompt and case facts of the earlier pages. A hand-over note mixes Claude's explanation with exact values from code. Ten labelled tickets are then judged by what the backend shows.",
+   "solution": "The agent combines the tools, hook, prompt and case facts of the earlier pages, and its hand-over note puts exact values from code next to Claude's explanation. Ten labelled tickets are judged by what the backend shows. This scripted run solves 7: two hand-overs are right, the one for an angry customer is needless, and that is the one to fix.",
    "lanes": [
     {"label": "Each ticket", "steps": ["run the agent with a clean state", "write a note a person can act on", "judge it by what the backend shows"], "loop": false},
     {"label": "The whole set", "steps": ["resolved out of all tickets vs 80%", "list needless and missed hand-overs"], "loop": false}
    ],
    "topics": ["1.14", "1.9", "3.11"],
-   "trap": "Counting every closed chat as resolved, or raising the rate by escalating less. A missed hand-over is worse than a needless one, so score both next to the rate."
+   "trap": "Counting every closed chat as resolved, or telling the agent to escalate less. A missed hand-over is worse than a needless one, so score both next to the rate."
   }
  ]
 }

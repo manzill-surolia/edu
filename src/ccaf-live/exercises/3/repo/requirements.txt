@@ -1,6 +1,3 @@
-# The scripts run offline with plain Python (jsonschema only where a page validates JSON).
-# The rest is for --live, which calls real Claude with the key in your .env file.
-anthropic
-claude-agent-sdk
-mcp
-jsonschema
+# The pages run on plain Python and jsonschema. The rest is for --live, which calls real Claude with the key in your .env file.
+anthropic         # claude_env.py
+jsonschema        # extraction/extract.py, validation/rules.py

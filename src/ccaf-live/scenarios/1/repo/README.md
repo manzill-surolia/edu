@@ -1,43 +1,55 @@
 # Scenario 1: Customer Support Resolution Agent
 
-A support agent that handles returns, billing disputes and account issues through four tools:
-`get_customer`, `lookup_order`, `process_refund` and `escalate_to_human`. The target is 80% or more of
-cases solved on first contact, while knowing when to hand over to a person.
+A support agent that handles returns, billing disputes and account issues through four MCP tools: `get_customer`, `lookup_order`, `process_refund` and `escalate_to_human`. The target is 80% or more of cases solved on first contact, while knowing when to hand over to a person.
 
-| Page | What it shows |
-| --- | --- |
-| `01_agent_loop.py` | S1.1 The agent loop, driven by `stop_reason` |
-| `02_mcp_server.py` | S1.2 MCP tools: descriptions, schemas and structured errors |
-| `03_refund_hook.py` | S1.3 A hook: no refund before `get_customer`, none over $500 |
-| `04_escalate.py` | S1.4 When to hand a case to a person, and when not to |
-| `05_case_facts.py` | S1.5 Trimmed tool output and a block of exact case facts |
-| `06_full_agent.py` | S1.6 The full agent, its hand-over note, and a score against 80% |
+| Folder | What it does | Exam page |
+| --- | --- | --- |
+| `agent/` | The loop, the prompt, the memory of a case, the hand-over note | S1.1, S1.5, S1.6 |
+| `mcp_server/` | The four tools: descriptions, schemas, structured errors | S1.2 |
+| `hooks/` | The rules that hold every time: verify first, no refund over $500 | S1.3 |
+| `policies/` | The refund policy in words, and when to escalate | S1.4 |
+| `evals/` | Ten labelled tickets and the score against 80% | S1.6 |
+| `backend/` | The support systems behind the tools (pretend data) | |
+| `demo/` | Sample messages and scripted Claude replies, so everything runs without a key | |
+| `tests/` | One test file per exam page: `python -m unittest` | |
 
-Helper files:
+```
+customer -> agent/loop.py -> Claude: stop_reason = tool_use
+                  |
+                  v
+   hooks/refund_guard.py (before) -> mcp_server/server.py -> backend/store.py
+                  |                                               |
+   agent/case_facts.py (after)  <------------ result -------------+
+                  |
+                  v
+            Claude: stop_reason = end_turn -> answer, or a ticket for a person
+```
 
-- `backend.py` is the pretend support system the tools talk to.
-- `support_agent.py` is the loop of S1.1 as a function, with a hook before and after each tool call. Pages 2 to 6 use it.
-- `claude_env.py` reads your `.env` and switches between scripted replies and real Claude.
+**Remember:** hard rules go in code, judgement calls in the prompt, exact values in the case facts.
 
 ## Run it
 
 ```bash
-python 01_agent_loop.py
+python -m agent.loop
 ```
 
-That uses scripted replies: no key, no cost, the same output every time.
+That uses scripted replies: no key, no cost, the same output every time. The other pages: `mcp_server.server`, `hooks.refund_guard`, `policies.escalation`, `agent.case_facts`, `evals.score`.
 
 ## Run it with real Claude
 
 1. `pip install -r requirements.txt`
 2. Copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`)
 3. Open `.env` and paste your key after `ANTHROPIC_API_KEY=`
-4. `python 01_agent_loop.py --live`
+4. `python -m agent.support_agent --live "asha@example.com. My lamp A-1001 arrived broken."`
 
-`03_refund_hook.py --live` runs in the Claude Agent SDK. The other pages call the Messages API directly.
+`hooks.refund_guard --live` and `agent.sdk_agent --live` run in the Claude Agent SDK. The other files call the Messages API directly. If you already use the `ant` CLI, `ant auth login` works instead of steps 2 and 3 ([quickstart](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
 
-`python 02_mcp_server.py --serve` offers the same four tools as a real MCP server over stdio. To try them in Claude
-Code: `claude mcp add support -- python /full/path/to/02_mcp_server.py --serve`
+## Open it in Claude Code
 
-If you already use the `ant` CLI, `ant auth login` works instead of steps 2 and 3
-([quickstart](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
+| File | What Claude Code does with it |
+| --- | --- |
+| `CLAUDE.md` | Reads it at the start of every session: how to run, test and extend this project |
+| `.mcp.json` | Offers the four tools of `mcp_server/` as a real MCP server, behind the refund guard (Mac/Linux: change `python` to `python3` if needed) |
+| `.claude/settings.json` | Lets the two look-ups run, asks you before a refund or a hand-over, and blocks reading `.env` |
+
+Start `claude` in this folder and accept the `support` server when it asks. It needs `pip install mcp`.

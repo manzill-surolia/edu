@@ -2,6 +2,3 @@
 .env
 .venv/
 __pycache__/
-
-# Files a live run may save
-research-run*/

@@ -1,0 +1,98 @@
+{
+  "KB-2041": {
+    "doc_type": "invoice", "doc_type_detail": null, "vendor": "Kestrel Bearings Ltd",
+    "document_number": "KB-2041", "po_number": "7731", "currency": "GBP",
+    "issue_date": "2026-11-12", "due_date": "2026-12-12",
+    "lines": [
+      {"description": "Deep groove bearing", "quantity": 40, "unit_price": 3.2, "amount": 128.0},
+      {"description": "Shaft seal", "quantity": 10, "unit_price": 1.75, "amount": 17.5}
+    ],
+    "tax": 29.1, "total": 174.6
+  },
+  "HH-005518": {
+    "doc_type": "receipt", "doc_type_detail": null, "vendor": "Harbour Hardware",
+    "document_number": "005518", "po_number": null, "currency": "unclear",
+    "issue_date": "2026-11-14", "due_date": null,
+    "lines": [
+      {"description": "Masking tape", "quantity": 2, "unit_price": 2.5, "amount": 5.0},
+      {"description": "Paint roller", "quantity": 1, "unit_price": 6.75, "amount": 6.75}
+    ],
+    "tax": null, "total": 11.75
+  },
+  "TW-1128": {
+    "doc_type": "invoice", "doc_type_detail": null, "vendor": "Tidewater Cleaning",
+    "document_number": null, "po_number": null, "currency": "EUR",
+    "issue_date": "2026-11-28", "due_date": "2026-12-15",
+    "lines": [
+      {"description": "Office clean", "quantity": 3, "unit_price": 85.0, "amount": 255.0},
+      {"description": "Window clean", "quantity": 1, "unit_price": 120.0, "amount": 120.0}
+    ],
+    "tax": null, "total": 375.0
+  },
+  "BS-440": {
+    "doc_type": "other", "doc_type_detail": "pro forma invoice", "vendor": "Brightwell Signs",
+    "document_number": "BS-440", "po_number": null, "currency": "EUR",
+    "issue_date": "2026-11-20", "due_date": null,
+    "lines": [
+      {"description": "Shopfront sign", "quantity": 1, "unit_price": 640.0, "amount": 640.0}
+    ],
+    "tax": null, "total": 640.0
+  },
+  "FP-118": {
+    "doc_type": "invoice", "doc_type_detail": null, "vendor": "Fenland Packaging",
+    "document_number": "FP-118", "po_number": "7802", "currency": "GBP",
+    "issue_date": "2026-11-18", "due_date": "2026-12-18",
+    "lines": [
+      {"description": "Mailing box", "quantity": 200, "unit_price": 0.45, "amount": 90.0}
+    ],
+    "tax": 18.0, "total": 108.0
+  },
+  "GS-77": {
+    "doc_type": "invoice", "doc_type_detail": null, "vendor": "Greyfriars Stationery",
+    "document_number": "GS-77", "po_number": null, "currency": "GBP",
+    "issue_date": "2026-11-19", "due_date": "2026-12-19",
+    "lines": [
+      {"description": "Copier paper", "quantity": 5, "unit_price": 4.2, "amount": 21.0}
+    ],
+    "tax": null, "total": 21.0
+  },
+  "OT-530": {
+    "doc_type": "invoice", "doc_type_detail": null, "vendor": "Oakline Timber",
+    "document_number": "OT-530", "po_number": "7810", "currency": "GBP",
+    "issue_date": "2026-11-21", "due_date": "2026-12-21",
+    "lines": [
+      {"description": "Oak plank", "quantity": 12, "unit_price": 14.0, "amount": 168.0},
+      {"description": "Delivery", "quantity": 1, "unit_price": 20.0, "amount": 20.0}
+    ],
+    "tax": null, "total": 198.0
+  },
+  "MS-900": {
+    "doc_type": "invoice", "doc_type_detail": null, "vendor": "Marlow Supplies",
+    "document_number": "MS-900", "po_number": "7844", "currency": "GBP",
+    "issue_date": "2026-11-25", "due_date": "2026-12-25",
+    "lines": [
+      {"description": "Safety gloves", "quantity": 50, "unit_price": 4.0, "amount": 200.0},
+      {"description": "Dust mask", "quantity": 20, "unit_price": 6.5, "amount": 130.0},
+      {"description": "Hard hat", "quantity": 8, "unit_price": 25.0, "amount": 200.0}
+    ],
+    "tax": 106.0, "total": 636.0
+  },
+  "MC-2198": {
+    "doc_type": "receipt", "doc_type_detail": null, "vendor": "Mill Road Cafe",
+    "document_number": "2198", "po_number": null, "currency": "GBP",
+    "issue_date": "2026-12-01", "due_date": null,
+    "lines": [
+      {"description": "Lunch special", "quantity": 4, "unit_price": 8.5, "amount": 34.0}
+    ],
+    "tax": null, "total": 34.0
+  },
+  "MC-2207": {
+    "doc_type": "receipt", "doc_type_detail": null, "vendor": "Mill Road Cafe",
+    "document_number": "2207", "po_number": null, "currency": "GBP",
+    "issue_date": "2026-12-02", "due_date": null,
+    "lines": [
+      {"description": "Lunch special", "quantity": 2, "unit_price": 9.4, "amount": 18.8}
+    ],
+    "tax": null, "total": 18.8
+  }
+}

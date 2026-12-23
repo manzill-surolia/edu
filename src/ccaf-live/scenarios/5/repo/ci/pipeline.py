@@ -1,0 +1,93 @@
+"""
+S5.6 · The pipeline: GitHub Actions workflow, gate, sync or batch
+Domain 3 · Claude Code Configuration & Workflows (20%)
+
+WHAT THE EXAM TESTS
+  - `claude -p` runs in the CI job. A separate script reads its JSON and
+    decides pass or fail.
+  - Does somebody wait for the result? A check before a merge blocks a
+    developer, so it uses normal, synchronous calls.
+  - The Message Batches API costs half, but a result can take up to 24
+    hours. It suits work that blocks nobody: an overnight report, a
+    weekly audit. It can't run your own tools in the middle of a
+    request.
+  - Batch results come back in any order. custom_id matches each to its
+    request.
+
+KEY IDEAS
+  - Claude reports, code decides. The gate gives the same review the
+    same answer every time, and an unfinished review never passes.
+  - Distractor: "move the pre-merge check to the batch API, batches
+    usually finish within an hour". Wrong: usually is not a promise, and
+    a developer is waiting for the merge button.
+  - Distractor: "the report is read next morning, less than 24 hours
+    away, so it can't be a batch". Wrong: if it comes late, nobody is
+    blocked. The question is who waits, not how many hours there are.
+  - Distractor: "avoid batches, their results can't be matched to the
+    requests". Wrong: that is what custom_id is for.
+  - Distractor: "let the job pass when the review fails, so it blocks
+    nobody". Wrong: then every outage is a green tick.
+
+RUN
+  python -m ci.pipeline          reads the workflow, gates 3 saved runs
+  python -m ci.pipeline --live   gates one real review of the diff
+"""
+
+from __future__ import annotations
+
+from ci.gate import gate
+from ci.nightly_batch import build_requests
+from claude_env import LIVE
+from review.headless import review_diff
+from runner.claude_cli import ROOT, note
+
+WORKFLOW = ROOT / ".github" / "workflows" / "claude-review.yml"
+
+# job, does somebody wait for it, does it run commands or read files along the way?
+JOBS = [("review before merge", True, True),
+        ("tech-debt report, read next morning", False, False),
+        ("test ideas, every night", False, False),
+        ("fix flaky tests, every night", False, True)]
+
+
+def choose(somebody_waits: bool, needs_tools: bool) -> str:
+    # Step 4: Choose by who is waiting, not by the hours. A batch promises a result within 24 hours and no
+    # sooner. That can't hold up a merge, but an overnight report that comes late blocks nobody. Work that
+    # needs a tool loop stays with claude -p as well.
+    if somebody_waits:
+        return "claude -p, now: a batch may take 24 h"
+    if needs_tools:
+        return "claude -p, on a schedule: needs tools"
+    return "Message Batches API: half the price"
+
+
+def show_workflow() -> None:
+    lines = [line.strip() for line in WORKFLOW.read_text(encoding="utf-8").splitlines()]
+    print("[1] runs on " + lines[lines.index("on:") + 1])
+    note(lines[lines.index("on:") + 2])
+    note("token: " + lines[lines.index("permissions:") + 1])
+    start = next(i for i, line in enumerate(lines) if line.startswith("claude --bare"))
+    print("[2] " + lines[start].rstrip(" \\"))
+    for line in lines[start + 1:start + 6]:
+        note(line.rstrip(" \\"))
+
+
+def main() -> None:
+    show_workflow()
+
+    names = ["real review"] if LIVE else ["medium_only", "one_high", "outage"]
+    for name in names:
+        code, annotations = gate(review_diff(f"gate/{name}"))  # with --live, one real run
+        print(f"[3] {name}: exit {code}, {'check passes' if code == 0 else 'check fails'}")
+        for annotation in annotations:  # one line each in the CI log, wrapped here to fit
+            note(annotation)
+
+    for job, somebody_waits, needs_tools in JOBS:
+        print(f"[4] {job}\n      -> {choose(somebody_waits, needs_tools)}")
+
+    requests = build_requests()
+    print(f"[5] nightly batch: {len(requests)} requests\n      " + ", ".join(r["custom_id"] for r in requests))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+KESTREL BEARINGS LTD
+INVOICE KB-2041      Date: 2026-11-12
+PO: 7731             Payment due: 2026-12-12
+Item                  Qty   Unit    Amount
+Deep groove bearing    40   3.20    128.00
+Shaft seal             10   1.75     17.50
+VAT 20%                              29.10
+TOTAL GBP                           174.60

@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "description": "The claim's id, e.g. R1"},
+          "verdict": {"type": "string", "enum": ["confirmed", "rejected"]},
+          "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+          "why": {"type": "string"}
+        },
+        "required": ["id", "verdict", "confidence", "why"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["verdicts"],
+  "additionalProperties": false
+}

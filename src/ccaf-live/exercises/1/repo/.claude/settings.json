@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__expenses__get_expense",
+      "mcp__expenses__search_expenses"
+    ],
+    "ask": [
+      "mcp__expenses__approve_reimbursement",
+      "mcp__expenses__escalate_to_manager"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

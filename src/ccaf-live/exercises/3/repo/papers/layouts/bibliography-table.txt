@@ -1,0 +1,13 @@
+Fewer email checks and stress
+A randomised trial, published April 2023.
+
+Stress fell, as predicted [1].
+
+| Group | Enrolled | Analysed |
+| Three checks | 72 | 70 |
+| Usual | 71 | 64 |
+| Total | 143 | 134 |
+
+References
+[1] Virtanen O. Interruptions. 2016.
+[2] Reyes M. Inbox habits. 2012.

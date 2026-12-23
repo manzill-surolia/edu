@@ -1,0 +1,24 @@
+openapi: 3.1.0
+info:
+  title: Parcelo API
+  version: 1.0.0
+paths:
+  /orders:
+    post:
+      summary: Choose the delivery day of a parcel
+      responses:
+        "201": { description: The order was saved }
+        "400": { description: The body misses parcelId or a valid deliverOn date }
+  /quotes:
+    get:
+      summary: Shipping prices between two places
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string } }
+        - { name: to, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: The carrier's prices }
+  /webhooks/returns:
+    post:
+      summary: The payment provider reports a return
+      responses:
+        "200": { description: The refund is done }

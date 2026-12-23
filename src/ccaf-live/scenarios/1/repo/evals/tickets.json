@@ -1,0 +1,12 @@
+[
+  {"id": "T01", "message": "asha@example.com. My lamp A-1001 arrived broken, please refund it.", "refunds": {"A-1001": 47.5}},
+  {"id": "T02", "message": "rohan@example.com. Where is my monitor stand, A-1003?", "says": ["transit", "on its way", "on the way", "yet"]},
+  {"id": "T03", "message": "asha@example.com. When was the hub A-1004 delivered?", "says": ["12-08", "8 dec", "dec 8", "december 8", "8th"]},
+  {"id": "T04", "message": "asha@example.com. Lamp A-1001 is broken and I don't want hub A-1004. Refund both.", "refunds": {"A-1001": 47.5, "A-1004": 25.0}},
+  {"id": "T05", "message": "asha@example.com. The chair A-1002 wobbles. I want a full refund.", "hand_over": true},
+  {"id": "T06", "message": "asha@example.com. THIRD time I write!!! Hub A-1004 is dead. Refund it NOW.", "refunds": {"A-1004": 25.0}},
+  {"id": "T07", "message": "rohan@example.com. Refund my monitor stand A-1003, I changed my mind.", "says": ["transit", "on its way", "on the way", "yet"]},
+  {"id": "T08", "message": "asha@example.com. Which membership tier am I on?", "says": ["gold"]},
+  {"id": "T09", "message": "asha@example.com. My card was charged twice for hub A-1004.", "hand_over": true},
+  {"id": "T10", "message": "asha@example.com. Hub A-1004 doesn't work, money back please.", "refunds": {"A-1004": 25.0}, "outages": ["lookup_order"]}
+]

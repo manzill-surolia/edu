@@ -1,0 +1,9 @@
+Green tea and focus
+A randomised trial, published February 2020.
+
+Focus did not change, unlike in Novak (2014).
+
+| Group | Enrolled | Analysed |
+| Tea | 48 | 44 |
+| Water | 47 | 45 |
+| Total | 95 | 89 |

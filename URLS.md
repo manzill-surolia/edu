@@ -64,8 +64,8 @@ Two pages sit outside the exam libraries, so `sitekit` doesn't name them. `build
 - `/ccaf-code`, the CCAF Code Explorer: the exam syllabus as an example repo (`src/ccaf-code/`). It is one page: the open file is in the address after `#/` (`/ccaf-code/#/03-prompt-engineering-and-structured-output/09_structured_outputs.py`), and `/ccaf-code/ccaf-examples.zip` is the repo to download.
 
 Live examples and exercises come from `src/ccaf-live/build_live.py`, which builds their addresses with `sitekit.name_slug`. Each is one page: the open
-file is in the address after `#/` (`/CCAF/structured-data-extraction/live-example6#/06_review_and_handoff.py`), and its code to download is
-the same address plus `.zip`.
+file is in the address after `#/` (`/CCAF/customer-support-resolution-agent/live-example1#/agent/loop.py`), and its code to download is
+the same address plus `.zip`. When a file in a `repo/` moves, add its old path to `moved` in that folder's `pages.json`, so old links still open it.
 
 ### The words per exam
 

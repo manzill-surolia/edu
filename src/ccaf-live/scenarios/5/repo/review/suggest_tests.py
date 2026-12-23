@@ -1,0 +1,62 @@
+"""
+S5.5 · Ideas for tests that the project doesn't have yet, checked before a person reads them
+
+  python -m review.suggest_tests          saved reply, no key needed
+  python -m review.suggest_tests --live   one real `claude -p` run
+"""
+
+from __future__ import annotations
+
+import ast
+
+from claude_env import LIVE
+from review.headless import ask
+from review.sources import FIRST_PUSH, as_text, python_files
+from runner.claude_cli import SOURCE, load_prompt, load_schema, note
+
+
+def suggest_tests(file: str) -> list[dict]:
+    # Step 4: Show the existing tests and the fixtures next to the code. The standards come from
+    # shop/CLAUDE.md, which Claude Code loads because it runs in the shop's folder.
+    code = as_text(FIRST_PUSH, python_files(FIRST_PUSH) + python_files(FIRST_PUSH, "tests"))
+    prompt = f"{load_prompt('suggest_tests')} {file}"
+    reply = ask(prompt, load_schema("tests"), "rerun/suggested_tests", stdin=code, cwd=FIRST_PUSH)
+    return reply["structured_output"]["tests"]
+
+
+def existing_names() -> set[str]:
+    """Every function in the shop's tests folder: the tests and the fixtures."""
+    code = "\n".join((FIRST_PUSH / file).read_text(encoding="utf-8") for file in python_files(FIRST_PUSH, "tests"))
+    return {n.name for n in ast.walk(ast.parse(code)) if isinstance(n, ast.FunctionDef)}
+
+
+def why_reject(test: dict, names: set[str]) -> str | None:
+    # Step 5: Cheap checks before a person reads them: valid Python, a new name, and an assertion. A test
+    # that asserts nothing always passes. Then run them: one that fails may have found a real bug.
+    try:
+        nodes = list(ast.walk(ast.parse(test["code"])))
+    except SyntaxError:
+        return "reject: not valid Python"
+    if names & {n.name for n in nodes if isinstance(n, ast.FunctionDef)}:
+        return "reject: a test with this name exists"
+    raises = any(isinstance(n, ast.Attribute) and n.attr == "raises" for n in nodes)
+    if not raises and not any(isinstance(n, ast.Assert) for n in nodes):
+        return "reject: it checks nothing"
+    return None
+
+
+def show_suggestions() -> None:
+    names, tests = existing_names(), suggest_tests("shop/cart.py")
+    old = [name for name in names if name.startswith("test_")]
+    print(f"[4] {len(old)} existing tests sent, {len(tests)} suggested ({SOURCE})")
+    for t in tests:
+        print(f"[5] {t['name']}")
+        note(t["covers"])
+        note(f"-> {why_reject(t, names) or 'keep'}")
+    if not LIVE:
+        note("Both kept tests fail on shop/first_push/, where they catch real bugs, and pass on "
+             "shop/second_push/. shop/README.md shows how to try it.")
+
+
+if __name__ == "__main__":
+    show_suggestions()

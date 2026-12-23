@@ -11,14 +11,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
 <script>document.documentElement.classList.add('js');try{document.documentElement.dataset.theme=localStorage.getItem('ccaf-theme')||'dark'}catch(e){}</script>
 <!--
-  A CCAF live example: one exam scenario (or hands-on exercise) as a small repository you can read, run and download.
-  build_live.py fills the placeholders from pages.json and repo/; build.py publishes it under /CCAF/.
+  A CCAF live example: one exam scenario (or hands-on exercise) as a complete project you can read, run and download.
+  build_live.py fills the placeholders from briefs.json, pages.json and repo/; build.py publishes it under /CCAF/.
 
-  The look is the CCAF Code Explorer's (src/ccaf-code/viewer.html, which this page started from), with three additions:
-  - middle  above a page's code: the problem, how it's solved, and the library's animated flow. A step opens the code
-            that does it ("# Step n:" comments); Walk through plays those comments one by one;
-  - right   the page list, and under it a terminal. Run executes the page's Python in the browser (Pyodide, in a
-            worker). A printed line that starts with [n] lights step n of the flow;
+  The look is the CCAF Code Explorer's (src/ccaf-code/viewer.html, which this page started from):
+  - left    the project's folders and files. A tag (S1.3) marks the key files of a page;
+  - middle  the open file's code, nothing else. Walk through plays its "# Step n:" comments one by one;
+  - right   the exam's own text, where a phrase opens the code that does it. Below it the open page's animated flow,
+            and under that a terminal. Run executes the page's Python in the browser (Pyodide, in a worker). A printed
+            line that starts with [n] lights step n of the flow; a flow step opens the code that does it;
   - if Python can't load, the terminal plays the output saved at build time and says so.
   The address keeps the open path (#/<path>). Theme: localStorage 'ccaf-theme', shared with the library.
 -->
@@ -32,7 +33,7 @@
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --serif: var(--sans);
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
-  --left: 270px; --right: 430px; --top: 56px; --term: 58%;
+  --left: 270px; --right: clamp(390px, 31vw, 520px); --top: 56px; --term: 36%;
   /* The names the library's flow styles use (app.css, "explainers"). */
   --accent: var(--clay); --accent-text: var(--clay-text); --accent-soft: var(--clay-soft); --border: var(--line); --border-strong: var(--line-strong);
   --bg-sunken: var(--sunken); --text-soft: var(--soft); --text-faint: var(--faint); --radius: 10px;
@@ -139,13 +140,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .crumbs button { padding: 1px 4px; border-radius: 4px; }
 .crumbs button:hover { background: var(--hover); color: var(--ink); }
 .crumbs i { font-style: normal; color: var(--faint); }
-.topic-strip { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--bg); flex: none; }
-.topic-strip .tid { font: 650 13px/1 var(--sans); color: var(--clay-text); background: var(--clay-soft); border: 1px solid var(--clay); border-radius: 999px; padding: 5px 10px; flex: none; }
-.topic-strip .tt { min-width: 0; }
-.topic-strip .tt b { display: block; font: 650 18.5px/1.35 var(--sans); letter-spacing: -.012em; }
-.topic-strip .tt span { font-size: 12px; color: var(--faint); }
-.topic-strip .sp { flex: 1; }
-.topic-strip .nav { display: flex; gap: 6px; flex: none; }
 .folder-card { padding: 14px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .folder-card h2 { font: 650 1.02rem/1.2 var(--sans); letter-spacing: -.01em; margin: 0 0 8px; }
 .folder-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -157,8 +151,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .ln { display: flex; }
 .ln:hover { background: var(--code-hover); }
 .ln .no { flex: none; width: 52px; padding-right: 14px; text-align: right; color: var(--gutter); user-select: none; -webkit-user-select: none; }
-.ln .tx { flex: 1; min-width: 0; padding-right: 20px; white-space: pre; }
-.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ln .tx { flex: 1; min-width: 0; padding-right: 10px; white-space: pre; }
+.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(var(--in) * 1ch); text-indent: calc(var(--in) * -1ch); }
 .editor:not(.wrap) { width: max-content; min-width: 100%; }
 .empty { padding: 40px 24px; color: var(--soft); }
 /* As in the CCAF library's code blocks: code white, comments and explanations blue. The tokenizer still marks keywords,
@@ -167,13 +161,38 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .t-head, .t-bold, .t-list { font-weight: 700; }
 .t-code { background: rgb(255 255 255 / .08); border-radius: 3px; }
 
-/* Middle: the lesson above a page's code (problem, solution, flow, trap) */
-.lesson { padding: 14px 16px 4px; background: var(--bg); border-bottom: 1px solid var(--line); }
+/* Right: the exam's text, with the phrases that lead into the code */
+.brief { padding: 14px 16px 12px; }
+.brief h1 { margin: 0 0 8px; font: 650 1.12rem/1.3 var(--sans); letter-spacing: -.012em; }
+.brief p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+.brief b { color: var(--ink); font-weight: 600; }
+.brief > p:last-child { margin: 0; }
+.ph { color: var(--clay-text); text-decoration-line: underline; text-decoration-color: color-mix(in srgb, var(--clay) 45%, transparent); text-underline-offset: 3px; border-radius: 3px; }
+.ph:hover, .ph.on { background: var(--clay-soft); text-decoration-color: var(--clay); }
+.tasks { list-style: none; margin: 0 -16px 8px; padding: 0; }
+.task { display: flex; gap: 10px; width: 100%; padding: 7px 16px 7px 14px; border-left: 2px solid transparent; font-size: 13.2px; line-height: 1.5; color: var(--soft); }
+.task:hover { background: var(--hover); color: var(--ink); }
+.task .tid { flex: none; min-width: 30px; font: 600 11px/1.8 var(--sans); color: var(--faint); }
+.task.active { border-left-color: var(--clay); background: var(--active); color: var(--ink); }
+.task.active .tid { color: var(--clay-text); }
+
+/* Right: the open page. Its flow comes first, right under the text, then the words */
+.lesson { padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.tasks .lesson { border-bottom: 1px solid var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.chip { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font: 600 11.5px/1.2 var(--sans); color: var(--soft); background: var(--surface); }
+.chip:hover { border-color: var(--clay); color: var(--ink); }
+.chip.active { background: var(--clay-soft); border-color: var(--clay); color: var(--clay-text); }
+.lesson h2 { margin: 0 0 10px; font: 650 15px/1.35 var(--sans); letter-spacing: -.01em; }
 .lesson .explainer { margin: 0 0 12px; }
-.lesson .ps-cell p { font-size: 13.5px; line-height: 1.5; }
-.trap { margin: 0 0 12px; padding: 9px 13px; font-size: 13.5px; line-height: 1.5; border-left: 3px solid var(--problem-border); background: var(--sunken); border-radius: 0 8px 8px 0; }
+.lesson .explainer .ps { grid-template-columns: 1fr; gap: 8px; margin: 12px 0 0; }
+.lesson .ps-cell p { font-size: 13.2px; line-height: 1.5; }
+.trap { margin: 0 0 12px; padding: 9px 13px; font-size: 13.2px; line-height: 1.5; border-left: 3px solid var(--problem-border); background: var(--sunken); border-radius: 0 8px 8px 0; }
 .trap b { color: var(--problem-text); }
-.used { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 12px; color: var(--faint); align-items: center; }
+.task-ref { margin: 0 0 4px; font-size: 12.5px; line-height: 1.45; color: var(--soft); }
+.task-ref a { color: var(--clay); font-weight: 600; }
+.task-ref + .explainer { margin-top: 10px; }
+.used { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--faint); align-items: center; }
 .used a { display: inline-block; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--soft); text-decoration: none; }
 .used a:hover { border-color: var(--clay); color: var(--ink); }
 /*__FLOW_CSS__*/
@@ -192,9 +211,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .wt-bar .wt-ctrl button { width: 28px; height: 26px; text-align: center; border: 1px solid var(--line); border-radius: 6px; color: var(--soft); }
 .wt-bar .wt-ctrl button:hover { color: var(--ink); border-color: var(--clay); }
 
-/* Right: pages above, terminal below */
+/* Right: the text and the flow above, the terminal below */
 .right-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.right-col .toc-pane { flex: 1 1 0; }
+.right-col .text-pane { flex: 1 1 0; }
 .right-col .term-pane { flex: 0 0 var(--term); }
 .hsplit { height: 5px; flex: none; cursor: row-resize; background: var(--line); touch-action: none; }
 .hsplit:hover, .hsplit.drag { background: var(--clay); }
@@ -215,23 +234,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .local li { margin-bottom: 6px; }
 .local code { font: 11.5px/1.5 var(--mono); padding: 1px 5px; background: var(--sunken); border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; }
 
-/* Right: table of contents */
-.toc { padding: 10px 10px 30px; }
-.toc-intro { font-size: 13px; color: var(--soft); padding: 4px 6px 12px; }
-.dom { margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
-.dom-h { display: block; width: 100%; padding: 10px 12px 9px; border-bottom: 1px solid var(--line); }
-.dom-h:hover { background: var(--hover); }
-.dom-h small { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); font-weight: 650; }
-.dom-h b { display: block; font: 650 .98rem/1.25 var(--sans); letter-spacing: -.01em; margin: 3px 0 7px; }
-.dom.current .dom-h { background: var(--clay-soft); }
-.dom ol { list-style: none; margin: 0; padding: 4px 0; }
-.tp { display: flex; gap: 10px; width: 100%; padding: 6px 12px; font-size: 13.2px; line-height: 1.4; border-left: 2px solid transparent; color: var(--soft); }
-.tp:hover { background: var(--hover); color: var(--ink); }
-.tp .tid { flex: none; min-width: 30px; font: 600 11px/1.75 var(--sans); letter-spacing: .02em; color: var(--faint); }
-.tp.active { border-left-color: var(--clay); background: var(--active); color: var(--clay-text); font-weight: 600; }
-.tp.active .tid { color: var(--clay-text); }
-.dom-note { margin: 4px 12px 10px; padding: 8px 10px; font-size: .78rem; font-style: italic; color: var(--soft); background: var(--sunken); border-radius: 8px; }
-
 /* Status bar */
 .status { height: 26px; display: flex; align-items: center; gap: 16px; padding: 0 12px; font: 11.5px/1 var(--sans); color: var(--soft); background: var(--bg); border-top: 1px solid var(--line); }
 .status .sp { flex: 1; }
@@ -246,19 +248,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   .tabs button { flex: 1; text-align: center; font-size: .9rem; color: var(--soft); border-bottom: 2px solid transparent; }
   .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--clay); font-weight: 600; }
   .ide { display: block; height: calc(100dvh - var(--top) - 42px - 26px); }
-  .ide .pane { height: 100%; }
-  .ide .pane:not(.shown) { display: none; }
-  .lesson { padding: 12px 12px 2px; }
+  .ide > [data-pane] { height: 100%; }
+  .ide > [data-pane]:not(.shown) { display: none; }
+  .right-col .term-pane { flex-basis: 42%; }
   .split, .hsplit { display: none; }
-  .right-col { display: contents; }
   .status .hide-s { display: none; }
   .filetab .tab { max-width: 48%; }
   .filetab [data-act="wrap"] { display: none; }
-  .topic-strip { flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px; }
-  .topic-strip .tt { flex: 1 1 0; }
-  .topic-strip .tt span { display: none; }
-  .topic-strip .sp { display: none; }
-  .topic-strip .nav { width: 100%; justify-content: flex-end; }
   .crumbs { font-size: .72rem; padding: 5px 12px; }
   .editor { font-size: 12.5px; }
   .ln .no { width: 36px; padding-right: 10px; }
@@ -283,8 +279,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 <div class="tabs" role="tablist" aria-label="Panes">
   <button role="tab" aria-selected="false" data-tab="files">Files</button>
   <button role="tab" aria-selected="true" data-tab="code">Code</button>
-  <button role="tab" aria-selected="false" data-tab="toc">Contents</button>
-  <button role="tab" aria-selected="false" data-tab="term">Run</button>
+  <button role="tab" aria-selected="false" data-tab="side">__KIND__ and run</button>
 </div>
 
 <main class="ide" id="ide">
@@ -312,18 +307,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       <button class="tool" type="button" data-act="copy" title="Copy this file">Copy</button>
     </div>
     <div class="crumbs" id="crumbs" aria-label="Path"></div>
-    <div class="topic-strip" id="strip" hidden>
-      <span class="tid" id="strip-id"></span>
-      <div class="tt"><b id="strip-title"></b><span id="strip-dom"></span></div>
-      <span class="sp"></span>
-      <div class="nav">
-        <button class="tool" type="button" data-act="prev" title="Previous page ( [ )">&larr; Prev</button>
-        <button class="tool" type="button" data-act="next" title="Next page ( ] )">Next &rarr;</button>
-      </div>
-    </div>
     <div class="scroll" id="code-scroll">
       <div id="folder"></div>
-      <div class="lesson" id="lesson" hidden></div>
       <div class="editor wrap" id="editor"><noscript><p class="empty">This page needs JavaScript to show the files. Use “Download” to get them all.</p></noscript></div>
     </div>
     <div class="wt-bar" id="wt-bar" role="region" aria-label="Code walk-through" hidden>
@@ -331,16 +316,16 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       <span class="wt-ctrl"><button type="button" data-wt="prev" aria-label="Previous step">‹</button><button type="button" data-wt="play" aria-label="Play">▶</button><button type="button" data-wt="next" aria-label="Next step">›</button><button type="button" data-wt="stop" aria-label="End walk-through">✕</button></span>
     </div>
   </section>
-  <div class="split" data-split="right" role="separator" aria-orientation="vertical" aria-label="Resize contents"></div>
+  <div class="split" data-split="right" role="separator" aria-orientation="vertical" aria-label="Resize the right pane"></div>
 
-  <div class="right-col">
-  <aside class="pane toc-pane" data-pane="toc" aria-label="Table of contents">
-    <div class="pane-h"><span>Contents</span></div>
-    <div class="scroll"><div class="toc" id="toc"></div></div>
+  <div class="right-col" data-pane="side">
+  <aside class="pane text-pane" aria-label="__KIND__">
+    <div class="pane-h"><span>__LABEL__</span></div>
+    <div class="scroll" id="side"><section class="brief" id="brief"></section><section class="lesson" id="lesson" aria-label="The open page"></section></div>
   </aside>
   <div class="hsplit" role="separator" aria-orientation="horizontal" aria-label="Resize terminal"></div>
-  <section class="pane term-pane" data-pane="term" aria-label="Terminal">
-    <div class="pane-h"><span>Terminal</span><span class="sp"></span>
+  <section class="pane term-pane" aria-label="Terminal">
+    <div class="pane-h"><span>Terminal <span id="term-id"></span></span><span class="sp"></span>
       <button class="run-btn stop" type="button" data-act="stop" hidden>■ Stop</button>
       <button class="run-btn" type="button" data-act="run">▶ Run</button>
     </div>
@@ -351,7 +336,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 </main>
 <footer class="status" aria-label="Status">
   <span id="st-topic"></span><span class="sp"></span>
-  <span class="hide-s"><kbd>[</kbd> <kbd>]</kbd> page &nbsp; <kbd>/</kbd> filter</span>
+  <span class="hide-s"><kbd>[</kbd> <kbd>]</kbd> __STEP__ &nbsp; <kbd>/</kbd> filter</span>
   <span id="st-lang"></span><span id="st-lines"></span><span class="hide-s">UTF-8</span>
 </footer>
 
@@ -387,16 +372,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     });
   };
 
-  var PAGE_AT = {}; // a page's own path (its file or folder), and the file it runs
-  PAGES.forEach(function (p, i) { p.index = i; PAGE_AT[p.path] = p; });
+  var PAGE_AT = {}; // the key files of each page; a file that two pages use is tagged with the first
+  PAGES.forEach(function (p, i) { p.index = i; p.files.forEach(function (f) { PAGE_AT[f] = PAGE_AT[f] || p; }); });
   var ancestors = function (p) { var a = [], parts = p.split("/"); for (var i = parts.length - 1; i > 0; i--) a.push(parts.slice(0, i).join("/")); return a; };
   var isDir = function (p) { return p === "" || Object.prototype.hasOwnProperty.call(DIRS, p); };
-  // A path belongs to a page when it is the page's file or folder, or sits inside that folder.
-  var pageOf = function (p) {
-    var chain = [p].concat(ancestors(p));
-    for (var i = 0; i < chain.length; i++) if (PAGE_AT[chain[i]]) return PAGE_AT[chain[i]];
-    return null;
-  };
+  var page = PAGES[0]; // the page the right pane and the terminal are on
+  // The open page when the path is one of its files, else the page the path is tagged with.
+  var pageOf = function (p) { return page.files.indexOf(p) >= 0 ? page : PAGE_AT[p] || null; };
 
   /* ---------- Left: the tree ---------- */
   var tree = $("#tree"), rows = {}, open = {};
@@ -460,18 +442,25 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     });
   });
 
-  /* ---------- Right: the page list ---------- */
-  var tocEl = $("#toc"), pageBtns = {};
-  tocEl.innerHTML = '<p class="toc-intro">' + esc(DATA.intro) + '</p><section class="dom current"><button class="dom-h" type="button"><small><span>' + esc(DATA.label) +
-    "</span><span>" + PAGES.length + (DATA.kind === "exercises" ? " steps" : " pages") + "</span></small><b>" + esc(DATA.title) + "</b></button><ol>" +
-    PAGES.map(function (p) { return '<li><button class="tp" type="button" data-page="' + p.id + '"><span class="tid">' + p.id + "</span><span>" + esc(p.title) + "</span></button></li>"; }).join("") +
-    '</ol><p class="dom-note">' + esc(DATA.domains.join(" · ")) + "</p></section>";
-  PAGES.forEach(function (p) { pageBtns[p.id] = tocEl.querySelector('[data-page="' + p.id + '"]'); });
-  tocEl.addEventListener("click", function (e) {
-    var tp = e.target.closest(".tp");
-    if (tp) show(PAGES.filter(function (p) { return p.id === tp.dataset.page; })[0].run, { from: "toc" });
-    else if (e.target.closest(".dom-h")) show("", { from: "toc" });
+  /* ---------- Right: the exam's text ---------- */
+  var briefEl = $("#brief"), lessonEl = $("#lesson"), side = $("#side"), exercise = DATA.kind === "exercises";
+  briefEl.innerHTML = "<h1>" + esc(DATA.title) + "</h1>" + (exercise
+    ? "<p><b>Objective:</b> " + esc(DATA.brief.objective) + "</p><p><b>Steps:</b></p>" + '<ol class="tasks">' + PAGES.map(function (p) {
+      return '<li><button class="task" type="button" data-page="' + p.id + '"><span class="tid">' + p.id + "</span><span>" + esc(p.problem) + "</span></button></li>"; }).join("") + "</ol>"
+    : "<p>" + DATA.brief.text.map(function (t) { return t.to ? '<a class="ph" ' + 'href="#/' + t.to + '" title="' + (t.page ? t.page + " · " : "") + "Open " + t.to + '">' + esc(t.words) + "</a>" : esc(t.words); }).join("") + "</p>") +
+    "<p><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>";
+  side.addEventListener("click", function (e) {
+    var ph = e.target.closest(".ph"), b = e.target.closest("[data-page]");
+    if (ph) { e.preventDefault(); show(ph.getAttribute("href").slice(2), { from: "text" }); }
+    else if (b) openPage(PAGES.filter(function (p) { return p.id === b.dataset.page; })[0]);
   });
+
+  function showPane(name) {
+    document.querySelectorAll(".tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
+    document.querySelectorAll(".ide > [data-pane]").forEach(function (p) { p.classList.toggle("shown", p.dataset.pane === name); });
+    if (name === "side") fitFlow();
+  }
+  $(".tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) showPane(b.dataset.tab); });
 
   /* ---------- Middle: highlighting ---------- */
   var KW_PY = /(?:and|as|assert|async|await|break|continue|def|class|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield|match|case)\b/y;
@@ -557,17 +546,26 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       });
     });
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
-    return { html: lines.map(function (l, i) { return '<div class="ln"><span class="no">' + (i + 1) + '</span><span class="tx">' + (l || " ") + "</span></div>"; }).join(""), count: lines.length };
+    // A wrapped line continues under its own text: its indent, plus the "- " or "# " in front of the words.
+    var raw = text.replace(/\r\n/g, "\n").split("\n"), hang = function (l) { return Math.min(16, /^ *(?:(?:[-*]|\d+\.|#+|\/\/) )?/.exec(l)[0].length); };
+    return { html: lines.map(function (l, i) { return '<div class="ln"><span class="no">' + (i + 1) + '</span><span class="tx" style="--in:' + hang(raw[i]) + '">' + (l || " ") + "</span></div>"; }).join(""), count: lines.length };
   }
   var langOf = function (p) { var e = ext(p.split("/").pop()); return e === "jsonl" ? "json" : e === "yaml" ? "yml" : e; };
 
   /* ---------- Showing a path everywhere at once ---------- */
-  var current = null, page = null, curText = "", editor = $("#editor"), folderEl = $("#folder"), codeScroll = $("#code-scroll");
+  var current = null, curText = "", editor = $("#editor"), folderEl = $("#folder"), codeScroll = $("#code-scroll");
   function readmeOf(dir) { var n = DIRS[dir]; if (!n) return null; var r = n.files.filter(function (f) { return /^readme\.md$/i.test(f.name); })[0]; return r ? r.path : null; }
+
+  // An address from before the files were sorted into folders (#/01_agent_loop.py) still opens the right file.
+  function movedTo(path) {
+    var chain = [path].concat(ancestors(path));
+    for (var i = 0; i < chain.length; i++) if (DATA.moved[chain[i]]) return DATA.moved[chain[i]];
+    return "";
+  }
 
   function show(path, opt) {
     opt = opt || {};
-    if (!isDir(path) && !Object.prototype.hasOwnProperty.call(FILES, path)) path = "";
+    if (!isDir(path) && !Object.prototype.hasOwnProperty.call(FILES, path)) path = movedTo(path);
     current = path;
     if (!opt.keepWalk) walkStop();
     var dir = isDir(path), file = dir ? readmeOf(path) : path;
@@ -583,26 +581,18 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       if (opt.from !== "tree") { void row.offsetWidth; row.classList.add("flash"); row.scrollIntoView({ block: "center", behavior: opt.from === "load" ? "auto" : "smooth" }); }
     }
 
-    // Right: the page this path belongs to. The terminal keeps the last page while a shared file is open.
+    // Right: the page this path belongs to. A shared file or a folder leaves the open page as it is.
     var t = pageOf(path);
-    tocEl.querySelectorAll(".tp.active").forEach(function (b) { b.classList.remove("active"); });
-    if (t) pageBtns[t.id].classList.add("active");
-    if (t && t !== page) { page = t; termReset(); }
+    if (t) setPage(t);
+    briefEl.querySelectorAll(".ph").forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#/" + path); });
 
-    // Middle: breadcrumb, topic strip, folder contents, then the code.
+    // Middle: breadcrumb, folder contents, then the code.
     var parts = path ? path.split("/") : [];
     var crumbs = '<button type="button" data-path="">' + ROOT + '</button>';
     parts.forEach(function (p, i) { crumbs += "<i>/</i>" + '<button type="button" data-path="' + esc(parts.slice(0, i + 1).join("/")) + '">' + esc(p) + "</button>"; });
     if (dir && file) crumbs += "<i>/</i><span>README.md</span>";
     $("#crumbs").innerHTML = crumbs;
-    $("#strip").hidden = !t;
-    if (t) {
-      $("#strip-id").textContent = t.id;
-      $("#strip-title").textContent = t.title;
-      $("#strip-dom").textContent = DATA.label + " · " + DATA.title;
-      $('[data-act="prev"]').disabled = t.index === 0;
-      $('[data-act="next"]').disabled = t.index === PAGES.length - 1;
-    }
+    $("#walk-btn").hidden = !Object.keys(page.steps).some(function (n) { return page.steps[n].file === path; });
     var name = dir ? (path ? parts[parts.length - 1] + "/" : ROOT + "/") : parts[parts.length - 1];
     $("#tab").innerHTML = (dir ? '<span class="ic folder" style="color:var(--clay)">' + FOLDER_SVG + "</span>" : icon(name)) + '<span class="nm">' + esc(name) + "</span>";
     if (dir) {
@@ -611,7 +601,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       filesOf(n).forEach(function (c) { if (c.path !== file) items += '<li><button type="button" data-path="' + esc(c.path) + '">' + icon(c.name) + esc(c.name) + (PAGE_AT[c.path] ? " · " + PAGE_AT[c.path].id : "") + "</button></li>"; });
       folderEl.innerHTML = '<div class="folder-card"><h2>' + esc(name) + "</h2>" + (items ? "<ul>" + items + "</ul>" : "") + "</div>";
     } else folderEl.innerHTML = "";
-    lesson(t && file === t.run ? t : null);
     if (file) {
       curText = FILES[file];
       var r = renderCode(curText, langOf(file));
@@ -622,26 +611,24 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       curText = ""; editor.innerHTML = '<p class="empty">This folder has no README.</p>';
       $("#st-lang").textContent = ""; $("#st-lines").textContent = "";
     }
-    $("#st-topic").textContent = t ? t.id + " · " + DATA.label : ROOT;
+    $("#st-topic").textContent = page.id + " · " + DATA.label;
     codeScroll.scrollTop = 0; codeScroll.scrollLeft = 0;
     var hash = "#/" + path;
     if (location.hash !== hash && opt.from !== "load") history.replaceState(null, "", hash);
-    if (opt.from === "tree" || opt.from === "toc") showPane("code");
+    if (opt.from === "tree" || opt.from === "text") showPane("code");
   }
 
   $("#crumbs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "crumb" }); });
   folderEl.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "card" }); });
 
-  function step(by) {
-    var i = page && pageOf(current) ? page.index + by : by > 0 ? 0 : PAGES.length - 1;
-    if (i >= 0 && i < PAGES.length) show(PAGES[i].run, { from: "step" });
+  function step(by) { // from a shared file or a folder, the first press goes back to the open page
+    var i = page.files.indexOf(current) < 0 ? page.index : page.index + by;
+    if (i >= 0 && i < PAGES.length) openPage(PAGES[i]);
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]"); if (!b) return;
     var act = b.dataset.act;
-    if (act === "prev") step(-1);
-    else if (act === "next") step(1);
-    else if (act === "run") run();
+    if (act === "run") run();
     else if (act === "stop") stop("Stopped.");
     else if (act === "walk") { if (walk) walkStop(); else walkStart(); }
     else if (act === "wrap") { var on = !editor.classList.contains("wrap"); editor.classList.toggle("wrap", on); b.setAttribute("aria-pressed", on); }
@@ -670,7 +657,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
   /* ---------- Panes: resizing on wide screens, tabs on narrow ones ---------- */
   var ide = $("#ide");
-  try { ["left", "right"].forEach(function (k) { var v = localStorage.getItem("ccaf-live-" + k); if (v) ide.style.setProperty("--" + k, v); }); } catch (err) {}
+  try { ["left", "right"].forEach(function (k) { var v = localStorage.getItem("ccaf-project-" + k); if (v) ide.style.setProperty("--" + k, v); }); } catch (err) {}
   document.querySelectorAll(".split").forEach(function (sp) {
     sp.addEventListener("pointerdown", function (e) {
       var side = sp.dataset.split, startX = e.clientX, rect = ide.getBoundingClientRect();
@@ -683,49 +670,46 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       };
       var up = function () {
         sp.classList.remove("drag"); sp.removeEventListener("pointermove", move); sp.removeEventListener("pointerup", up);
-        try { localStorage.setItem("ccaf-live-" + side, ide.style.getPropertyValue("--" + side)); } catch (err) {}
+        try { localStorage.setItem("ccaf-project-" + side, ide.style.getPropertyValue("--" + side)); } catch (err) {}
       };
       sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
     });
   });
   (function (sp) {
     var col = $(".right-col");
-    // Until the reader drags it, the split leaves the contents just enough room to show every page.
-    var kept = null;
-    try { kept = localStorage.getItem("ccaf-live-term"); } catch (err) {}
-    var fit = function () {
-      if (kept) { ide.style.setProperty("--term", kept); return; }
-      var pane = $(".toc-pane"), h = col.getBoundingClientRect().height;
-      if (window.innerWidth <= 900 || !h) return;
-      ide.style.setProperty("--term", "85%"); // small first, so the list is measured at its own height
-      var need = pane.offsetHeight - tocEl.parentNode.clientHeight + tocEl.offsetHeight;
-      ide.style.setProperty("--term", Math.max(40, Math.min(62, (h - need - 8) / h * 100)).toFixed(1) + "%");
-    };
-    fit();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    try { var kept = localStorage.getItem("ccaf-project-term"); if (kept) ide.style.setProperty("--term", kept); } catch (err) {}
     sp.addEventListener("pointerdown", function (e) {
       sp.classList.add("drag"); sp.setPointerCapture(e.pointerId);
       var move = function (ev) { var b = col.getBoundingClientRect(); ide.style.setProperty("--term", Math.max(20, Math.min(85, (b.bottom - ev.clientY) / b.height * 100)).toFixed(1) + "%"); };
       var up = function () {
         sp.classList.remove("drag"); sp.removeEventListener("pointermove", move); sp.removeEventListener("pointerup", up);
-        try { localStorage.setItem("ccaf-live-term", ide.style.getPropertyValue("--term")); } catch (err) {}
+        try { localStorage.setItem("ccaf-project-term", ide.style.getPropertyValue("--term")); } catch (err) {}
       };
       sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
     });
   })($(".hsplit"));
-  function showPane(name) {
-    document.querySelectorAll(".tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
-    document.querySelectorAll(".ide .pane").forEach(function (p) { p.classList.toggle("shown", p.dataset.pane === name); });
-  }
-  $(".tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) showPane(b.dataset.tab); });
 
-  /* ---------- Middle: the lesson (problem, solution, animated flow) ---------- */
+  /* ---------- Right, below the text: the open page (animated flow, problem, solution, trap) ---------- */
   var reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var lessonEl = $("#lesson"), flowEl = null, flowSize = null;
+  var flowEl = null, flowSize = null;
+  function openPage(p) {
+    setPage(p); show(p.files[0], { from: "page" });
+    if (!exercise && flowEl.getBoundingClientRect().bottom > side.getBoundingClientRect().bottom) sideTo($(".chips", lessonEl)); // the animation in view
+  }
+  function setPage(p) {
+    if (p === page && flowEl) return;
+    page = p;
+    lesson(p);
+    termReset();
+    briefEl.querySelectorAll(".task").forEach(function (b) { b.classList.toggle("active", b.dataset.page === p.id); });
+    if (exercise) { // the open step's flow sits right under that step's text
+      var task = briefEl.querySelector('.task[data-page="' + p.id + '"]');
+      task.parentNode.appendChild(lessonEl);
+      if (p.index) sideTo(task); else side.scrollTop = 0;
+    }
+  }
+  function sideTo(el) { side.scrollTo({ top: side.scrollTop + el.getBoundingClientRect().top - side.getBoundingClientRect().top - 8, behavior: reduceMotion ? "auto" : "smooth" }); }
   function lesson(p) {
-    $("#walk-btn").hidden = !p;
-    lessonEl.hidden = !p; flowEl = null;
-    if (!p) { lessonEl.innerHTML = ""; return; }
     var n = 0, labelled = p.lanes.some(function (l) { return l.label; });
     // The markup of render_flow() in src/ccaf/build_site.py, so the same styles draw it.
     var lanes = p.lanes.map(function (l) {
@@ -740,11 +724,15 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
         '<div class="flow-track" style="--n:' + l.steps.length + '"><ol class="flow-steps" start="' + first + '">' + items + "</ol>" +
         (l.loop ? '<span class="flow-loop" style="--i:' + n + '"><span>↺ back to ' + first + "</span></span>" : "") + "</div></div>";
     }).join("");
-    lessonEl.innerHTML = '<section class="explainer"><div class="ps"><div class="ps-cell ps-problem"><h3>' + (DATA.kind === "exercises" ? "Your task" : "Problem") + "</h3><p>" + esc(p.problem) +
-      '</p></div><div class="ps-cell ps-solution"><h3>How it\u2019s solved</h3><p>' + esc(p.solution) + '</p></div></div><figure class="flow' + (labelled ? " has-labels" : "") +
-      '" aria-label="Flow"><figcaption class="flow-head"><span>Flow</span><span class="flow-hint">Click a step to see it in the code</span><button class="flow-replay" type="button">Replay ▶</button></figcaption>' +
-      '<div class="flow-lanes">' + lanes + '</div></figure></section><p class="trap"><b>Exam trap.</b> ' + esc(p.trap) + "</p>" +
-      (p.topics.length ? '<ul class="used"><li>In the Code Explorer:</li>' + p.topics.map(function (t) { return "<li><a " + 'href="/ccaf-code/#/' + t.path + '">' + t.id + " " + esc(t.title) + "</a></li>"; }).join("") + "</ul>" : "");
+    var cell = function (kind, name, words) { return '<div class="ps-cell ps-' + kind + '"><h3>' + name + "</h3><p>" + esc(words) + "</p></div>"; };
+    lessonEl.innerHTML = (exercise ? "" : '<div class="chips">' + PAGES.map(function (q) {
+      return '<button class="chip' + (q === p ? " active" : "") + '" type="button" data-page="' + q.id + '" title="' + esc(q.title).replace(/"/g, "&quot;") + '">' + q.id + "</button>"; }).join("") + "</div>") +
+      "<h2>" + esc(p.title) + "</h2>" + (p.tasks || []).map(function (t) {
+        return '<p class="task-ref"><a ' + 'href="' + t.href + '" title="Read this task in the library">Task ' + t.id + "</a> " + esc(t.title) + "</p>"; }).join("") + '<section class="explainer"><figure class="flow' + (labelled ? " has-labels" : "") +
+      '" aria-label="Flow"><figcaption class="flow-head"><span>Flow</span><span class="flow-hint">Click a step to see its code</span><button class="flow-replay" type="button">Replay ▶</button></figcaption>' +
+      '<div class="flow-lanes">' + lanes + '</div></figure><div class="ps">' + (exercise ? "" : cell("problem", "Problem", p.problem)) + cell("solution", "How it\u2019s solved", p.solution) +
+      '</div></section><p class="trap"><b>Exam trap.</b> ' + esc(p.trap) + "</p>" +
+      (p.topics.length ? '<ul class="used"><li>In the Code Explorer:</li>' + p.topics.map(function (t) { return "<li><a " + 'href="/ccaf-code/#/' + t.path + '">' + esc(t.title) + "</a></li>"; }).join("") + "</ul>" : "");
     flowEl = $(".flow", lessonEl);
     fitFlow();
     if (flowSize) flowSize.disconnect();
@@ -770,7 +758,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
   // Open the file that does step n and light its lines.
   function goStep(n, opt) {
-    var s = page && page.steps[n]; if (!s) return null;
+    var s = page.steps[n]; if (!s) return null;
     if (current !== s.file) show(s.file, { from: "step", keepWalk: opt && opt.walk });
     else showPane("code");
     editor.querySelectorAll(".is-step").forEach(function (l) { l.classList.remove("is-step"); });
@@ -784,7 +772,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var walk = null, wtBar = $("#wt-bar");
   function dwell(t) { return Math.min(9000, 2200 + t.length * 40); }
   function walkStart() {
-    if (!page) return;
     walk = { steps: Object.keys(page.steps).map(Number).sort(function (a, b) { return a - b; }), i: 0, timer: 0, playing: false };
     wtBar.hidden = false; $("#walk-btn").textContent = "■ Stop";
     walkShow(0);
@@ -839,14 +826,14 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     "  py.setStdout({ batched: (t) => say('out', t) });",
     "  py.setStderr({ batched: (t) => say('err', t) });",
     "  try {",
-    "    py.globals.set('job', JSON.stringify({ files: m.files, run: m.run }));",
+    "    py.globals.set('job', JSON.stringify({ files: m.files, module: m.module }));",
     "    py.runPython(m.boot);",
     "    say('done');",
     "  } catch (err) { say('failed', String(err.message || err)); }",
     "};"].join("\n");
   // Each run starts clean: a fresh copy of the files, and none of the last run's modules.
   var BOOT = [
-    "import json, os, runpy, shutil, sys",
+    "import importlib, json, os, runpy, shutil, sys",
     "_job = json.loads(job)",
     "_root = '/home/pyodide/repo'",
     "os.chdir('/')",
@@ -857,14 +844,16 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     "    with open(_path, 'w', encoding='utf-8') as _f:",
     "        _f.write(_body)",
     "for _name, _mod in list(sys.modules.items()):",
-    "    if (getattr(_mod, '__file__', None) or '').startswith(_root):",
+    "    _where = [getattr(_mod, '__file__', None), *(getattr(_mod, '__path__', None) or [])]",
+    "    if any(str(p or '').startswith(_root) for p in _where):",
     "        del sys.modules[_name]",
     "sys.path[:] = [p for p in sys.path if not p.startswith(_root)]",
     "os.chdir(_root)",
-    "sys.argv = [_job['run']]",
-    "sys.path.insert(0, os.path.dirname(os.path.join(_root, _job['run'])))",
+    "sys.argv = [_job['module']]",
+    "sys.path.insert(0, _root)", // what "python -m" does
+    "importlib.invalidate_caches()",
     "try:",
-    "    runpy.run_path(_job['run'], run_name='__main__')",
+    "    runpy.run_module(_job['module'], run_name='__main__', alter_sys=True)",
     "except SystemExit as _e:",
     "    if _e.code not in (None, 0):",
     "        print(_e.code, file=sys.stderr)"].join("\n");
@@ -888,30 +877,35 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (!flowEl) return;
     flowEl.classList.remove("is-armed", "is-playing"); flowEl.classList.add("is-running");
     flowEl.querySelectorAll(".flow-step.is-now").forEach(function (s) { s.classList.remove("is-now"); });
-    var s = flowEl.querySelector('.flow-step[data-n="' + n + '"]'); if (s) s.classList.add("is-now", "is-done");
+    var s = flowEl.querySelector('.flow-step[data-n="' + n + '"]'); if (!s) return;
+    s.classList.add("is-now", "is-done");
+    var a = s.getBoundingClientRect(), b = side.getBoundingClientRect(); // keep the glowing step in view
+    if (a.top < b.top || a.bottom > b.bottom) side.scrollTo({ top: side.scrollTop + a.top - b.top - b.height / 3, behavior: reduceMotion ? "auto" : "smooth" });
   }
   function flowIdle() {
     if (!flowEl) return;
     flowEl.classList.remove("is-running");
     flowEl.querySelectorAll(".flow-step").forEach(function (s) { s.classList.remove("is-now", "is-done"); });
   }
+  var TESTS = "<li>The project's own tests: <code>python -m unittest</code></li>";
   function termReset() {
     stop();
+    $("#term-id").textContent = "· " + page.id;
     termEl.textContent = "";
-    termLine("cmd", "> python " + page.run);
+    termLine("cmd", "> python -m " + page.module);
     var offline = page.live === false; // this page never calls Claude
     $("#local-t").textContent = "Run it on your computer" + (offline ? "" : ", with your own Claude key");
     termLine("note", offline ? "Press Run. It runs here, in your browser. This page doesn't call Claude: no key, no cost."
       : "Press Run. It runs here, in your browser, with scripted Claude replies: no key, no cost.");
     if (offline) {
-      $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>python " + esc(page.run) +
-        "</code></li><li>This page needs no key and nothing to install: it reads the files beside it and never calls Claude. " + esc(DATA.liveIds) + "</li>";
+      $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>python -m " + esc(page.module) +
+        "</code></li>" + TESTS + "<li>This page needs no key and nothing to install: it reads the files beside it and never calls Claude. " + esc(DATA.liveIds) + "</li>";
       return;
     }
     $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>pip install -r requirements.txt</code></li>" +
       "<li>Copy the key file. Windows: <code>copy .env.example .env</code><br>Mac or Linux: <code>cp .env.example .env</code></li>" +
       "<li>Open <code>.env</code> and paste your key after <code>ANTHROPIC_API_KEY=</code></li>" +
-      "<li><code>python " + esc(page.run) + "</code> runs free, without a key.<br><code>python " + esc(page.run) + " --live</code> " + esc(typeof page.live === "string" ? page.live : "uses real Claude and your key.") + "</li>";
+      "<li><code>python -m " + esc(page.module) + "</code> runs free, without a key.<br><code>python -m " + esc(page.module) + " --live</code> " + esc(typeof page.live === "string" ? page.live : "uses real Claude and your key.") + "</li>" + TESTS;
   }
   // Lines come faster than anyone can read, so they are shown at a steady pace, slower where a step starts.
   function pump() {
@@ -947,11 +941,11 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     push("out", p.output.replace(/\n$/, "")); end("Done (saved output).");
   }
   function run() {
-    if (!page) show(PAGES[0].run, { from: "step" });
     stop(); walkStop();
-    if (current !== page.run && window.innerWidth > 900) show(page.run, { from: "step" });
+    if (page.files.indexOf(current) < 0) show(page.files[0], { from: "step" });
     codeScroll.scrollTop = 0;
-    termEl.textContent = ""; termLine("cmd", "> python " + page.run);
+    sideTo(flowEl); // the animation runs with the program, right above its output
+    termEl.textContent = ""; termLine("cmd", "> python -m " + page.module);
     $('[data-act="run"]').hidden = true; $('[data-act="stop"]').hidden = false;
     var j = job = { queue: [], timer: 0, over: null, page: page };
     var note = worker ? null : termLine("note", "Loading Python (about 6 MB, only the first time)…");
@@ -970,15 +964,15 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       else if (m.type === "failed") { push("err", m.text); end("Stopped by an error."); }
       else if (m.type === "done") end("Done.");
     };
-    worker.postMessage({ base: PYODIDE, packages: PACKAGES, files: FILES, run: page.run, boot: BOOT });
+    worker.postMessage({ base: PYODIDE, packages: PACKAGES, files: FILES, module: page.module, boot: BOOT });
   }
 
-  /* ---------- Start: the address's path, else the first page ---------- */
+  /* ---------- Start: the address's path, else the project's front page, with the first page's flow playing ---------- */
   if (DATA.kind === "exercises") $("#lib-link").textContent = "CCAF library"; else $("#lib-link").textContent = DATA.label + " in the library";
   var fromHash = function () { return decodeURIComponent(location.hash.replace(/^#\/?/, "")); };
   window.addEventListener("hashchange", function () { show(fromHash(), { from: "hash" }); });
-  page = PAGES[0]; termReset();
-  show(location.hash ? fromHash() : PAGES[0].run, { from: "load" });
+  setPage(page);
+  show(fromHash(), { from: "load" });
 })();
 </script>
 </body>

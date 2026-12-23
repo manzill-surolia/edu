@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__code-index__find_callers"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./legacy/**)"
+    ]
+  }
+}

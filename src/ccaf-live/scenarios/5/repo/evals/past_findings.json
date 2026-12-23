@@ -1,0 +1,14 @@
+[
+  {"id": "F01", "category": "bug", "code": "for i in range(len(rows) - 1): total += rows[i].amount", "said": "the last row is never added", "label": "real"},
+  {"id": "F02", "category": "bug", "code": "expires = now_ms + 3600  # one hour", "said": "the token lives 3.6 seconds, not an hour", "label": "real"},
+  {"id": "F03", "category": "bug", "code": "label = f'{cents / 100:.2f}'  # shown on the receipt", "said": "float used for money", "label": "noise"},
+  {"id": "F04", "category": "security", "code": "db.execute(f\"SELECT * FROM users WHERE email = '{email}'\")", "said": "SQL injection", "label": "real"},
+  {"id": "F05", "category": "security", "code": "db.execute('SELECT * FROM users WHERE id = ?', (user_id,))", "said": "possible SQL injection", "label": "noise"},
+  {"id": "F06", "category": "security", "code": "log.info('login %s %s', email, password)", "said": "password written to the log", "label": "real"},
+  {"id": "F07", "category": "comments", "code": "# returns None if missing\ndef find(key): return TABLE[key]", "said": "it raises KeyError instead", "label": "real"},
+  {"id": "F08", "category": "comments", "code": "# bump the counter\ncounter += 1", "said": "the comment is not precise", "label": "noise"},
+  {"id": "F09", "category": "comments", "code": "\"\"\"Load the config.\"\"\"\ndef load_config(path): ...", "said": "path is not documented", "label": "noise"},
+  {"id": "F10", "category": "comments", "code": "# TODO: add a cache here", "said": "unfinished work", "label": "noise"},
+  {"id": "F11", "category": "style", "code": "for i in items: send(i)", "said": "rename i to item", "label": "noise"},
+  {"id": "F12", "category": "style", "code": "options = dict(retries=3)", "said": "use a literal", "label": "noise"}
+]

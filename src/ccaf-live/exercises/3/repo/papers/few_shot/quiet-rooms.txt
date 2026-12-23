@@ -1,0 +1,13 @@
+Quiet rooms and recall
+A randomised trial, published January 2021.
+
+Recall improved, as others saw [1].
+
+| Group | Enrolled | Analysed |
+| Quiet | 66 | 61 |
+| Usual | 65 | 59 |
+| Total | 131 | 120 |
+
+References
+[1] Sato K. Noise and memory. 2017.
+[2] Brandt L. Open offices. 2015.

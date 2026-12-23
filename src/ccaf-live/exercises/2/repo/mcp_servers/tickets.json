@@ -1,0 +1,5 @@
+{
+  "PW-31": "Fix src/lib/nights.ts: it counts a night too many, so a one-night stay is charged as two.",
+  "PW-32": "Replace moment with date-fns in the whole project. moment gets no new features any more.",
+  "PW-33": "Tell a waiting list when a pitch becomes free."
+}
