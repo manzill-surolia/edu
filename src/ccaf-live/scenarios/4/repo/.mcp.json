@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "code-index": {
+      "command": "${DEPOT_PYTHON:-python}",
+      "args": ["-m", "mcp_server.server"],
+      "env": { "DEPOT_ROOT": "${DEPOT_ROOT:-legacy/depot}" }
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer ${GITHUB_PAT}" }
+    }
+  }
+}

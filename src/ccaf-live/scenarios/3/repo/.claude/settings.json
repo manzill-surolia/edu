@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__research__search_web",
+      "mcp__research__read_document",
+      "mcp__research__verify_fact"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

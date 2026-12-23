@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "ratings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "severity": {"type": "string", "enum": ["high", "medium", "low", "none"]},
+          "why": {"type": "string"},
+          "fix": {"type": ["string", "null"]}
+        },
+        "required": ["id", "severity", "why", "fix"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["ratings"],
+  "additionalProperties": false
+}

@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./documents/inbox/**)"
+    ]
+  }
+}

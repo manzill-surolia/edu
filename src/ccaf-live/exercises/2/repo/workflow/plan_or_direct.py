@@ -1,0 +1,168 @@
+"""
+E2.5 · Plan mode or direct execution: three tasks, both ways
+Domain 3 · Claude Code Configuration & Workflows (20%)
+
+WHAT THE EXAM TESTS
+  - Plan mode: Claude explores and proposes, and its file edits are
+    blocked until you approve the plan.
+  - Use it for changes across many files, or when there are several
+    valid approaches to choose between.
+  - Use direct execution when the change is small and clear, such as a
+    one-file fix.
+  - Combine them: plan a migration first, then let Claude carry out the
+    approved plan directly.
+  - The Explore subagent does a search with a lot of output in its own
+    context and returns a summary, so planning doesn't fill the main
+    conversation.
+
+KEY IDEAS
+  - The ticket already says how big the task is. Decide before the first
+    edit, when changing your mind is still free.
+  - Distractor: "start directly, switch to plan mode if it gets
+    complicated". Wrong for a library migration: that it covers many
+    files is known at the start.
+  - Distractor: "plan every change, to be safe". Wrong for a one-line
+    fix: you approve a plan that is longer than the change.
+  - Distractor: "start directly, with very detailed instructions". Wrong
+    for the feature: nobody has explored the code yet, so the details
+    are guesses.
+
+RUN
+  python -m workflow.plan_or_direct          scripted replies on a copy
+                                             of the app in memory, no
+                                             key needed
+  python -m workflow.plan_or_direct --live   real Claude Code does each
+                                             task both ways (9 sessions,
+                                             about $1 each)
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from checks.stand_in import agent_loop, project_files, run_tool
+from checks.team import PROJECT, check
+
+TICKETS = json.loads((PROJECT / "mcp_servers" / "tickets.json").read_text(encoding="utf-8"))
+
+# Step 1: Three tasks from the team's tracker. `scope` finds the files a task touches, and `approaches` lists
+# the answers that would all be correct. You can fill in both before any code is written.
+TASKS = {
+    "bug fix": {"ticket": "PW-31", "scope": r"\+ 1;", "approaches": ["remove the + 1"]},
+    "migration": {"ticket": "PW-32", "scope": r"\bmoment\b", "approaches": ["date-fns"]},
+    "feature": {"ticket": "PW-33", "scope": None,
+                "approaches": ["tell everyone, first to book gets it", "hold it for the first person for 24 hours"]},
+}
+
+
+def request(task: dict) -> str:
+    return f"{task['ticket']}: {TICKETS[task['ticket']]}"
+
+
+def choose_mode(task: dict, files: dict[str, str]) -> tuple[str, str]:
+    # Step 2: Two questions decide it. One file and one sensible approach: go direct. If you could describe the
+    # change in one sentence, a plan only repeats that sentence.
+    touched = [path for path, body in files.items() if task["scope"] and re.search(task["scope"], body)]
+    if len(task["approaches"]) > 1:
+        return "plan", f"{len(task['approaches'])} valid approaches"
+    return ("plan", f"{len(touched)} files") if len(touched) > 1 else ("direct", f"{len(touched)} file, 1 approach")
+
+
+def run(replies: list, files: dict[str, str], messages: list, planning: bool) -> dict:
+    """One scripted session on `files`. Returns its closing text and what it did."""
+    seen = {"edited": [], "blocked": 0}
+
+    def use_tool(name: str, args: dict) -> tuple[str, bool]:
+        # Step 3: Plan mode's gate is in the code around Claude, not in the prompt. Reading and searching work;
+        # an edit is refused until the plan is approved. (In real Claude Code this covers the file tools. A shell
+        # command that runs while planning can still change files, so read what you approve.)
+        if planning and name in ("Edit", "Write"):
+            seen["blocked"] += 1
+            return f"Cannot write to {args['file_path']} while in plan mode.", True
+        output, wrong = run_tool(name, args, files)
+        if name in ("Edit", "Write") and not wrong:
+            seen["edited"].append(args["file_path"])
+        return output, wrong
+
+    seen["answer"] = agent_loop(replies, messages, use_tool)
+    return seen
+
+
+def plan_then_build(ticket: str, plan: list, build: list, approval: str, files: dict[str, str]) -> tuple[dict, dict]:
+    # Step 4: Two phases in one conversation. You read the plan while changing your mind is still free, and your
+    # reply carries the decision. The building phase then has the exploration and the approved plan in its context.
+    messages = [{"role": "user", "content": ticket}]
+    planned = run(plan, files, messages, planning=True)
+    messages.append({"role": "user", "content": approval})
+    return planned, run(build, files, messages, planning=False)
+
+
+def main() -> None:
+    from demo.plan_replies import API, NIGHTS, SCRIPTS, UI
+
+    before = project_files()
+    for name, task in TASKS.items():
+        print(f"[1] {name}:\n      {request(task)}")
+    modes = {name: choose_mode(task, before) for name, task in TASKS.items()}
+    for name, (mode, why) in modes.items():
+        print(f"[2] {name}: {mode} ({why})")
+
+    direct, planned, built, after = {}, {}, {}, {}
+    for name, script in SCRIPTS.items():
+        after[name, "direct"], after[name, "plan"] = dict(before), dict(before)
+        ticket = request(TASKS[name])
+        direct[name] = run(script["direct"], after[name, "direct"], [{"role": "user", "content": ticket}], planning=False)
+        planned[name], built[name] = plan_then_build(ticket, script["plan"], script["build"], script["approval"], after[name, "plan"])
+        print(f"[3] {name}, planning: {len(planned[name]['edited'])} edits made, {planned[name]['blocked']} blocked")
+        print(f"[4] {planned[name]['answer']}\n      you: {script['approval']}")
+
+    left = {mode: [p for p, body in after["migration", mode].items() if re.search(r"\bmoment\b", body)] for mode in ("direct", "plan")}
+    waitlist = {mode: after["feature", mode]["src/lib/waitlist.ts"] for mode in ("direct", "plan")}
+    chosen = {mode: code.splitlines()[0][3:] for mode, code in waitlist.items()}  # the comment on its first line
+
+    # Step 5: What planning bought, task by task, in this scripted run. For the bug fix: nothing, both runs end
+    # with the same file. For the migration: the list of files. For the feature: you made the decision, not Claude.
+    same = after["bug fix", "direct"] == after["bug fix", "plan"]
+    print(f"[5] bug fix: {'same result, one extra approval' if same else 'different results'}")
+    print(f"[5] migration, files still using moment in this script:\n      direct {len(left['direct'])}, after a plan {len(left['plan'])}")
+    print(f"[5] feature, who decided:\n      direct, Claude: {chosen['direct']}\n      plan, you: {chosen['plan']}")
+
+    check("direct chosen for the fix, plan for the others", [m for m, _ in modes.values()] == ["direct", "plan", "plan"])
+    check("plan mode made no edit before approval", not any(p["edited"] for p in planned.values()) and planned["bug fix"]["blocked"] == 1)
+    check("bug fix: the plan added nothing", same and direct["bug fix"]["edited"] == [NIGHTS])
+    check("migration: the scripted direct run missed 2 files, the planned one none", not left["plan"] and left["direct"] == [API, UI])
+    check("feature: the person's choice is what was built", "HOLD_HOURS = 24" in waitlist["plan"] and "HOLD_HOURS" not in waitlist["direct"])
+
+
+async def live() -> None:
+    """Each task directly, then in plan mode with an approval. Prints what to compare; the judgement is yours."""
+    from checks.claude_code import claude_code
+
+    limits = {"strict_mcp_config": True, "max_budget_usd": 1.0, "max_turns": 40}
+    note = " Don't install or run anything: this copy has no node_modules."
+    for name, task in TASKS.items():
+        go = await claude_code(request(task) + note, permission_mode="acceptEdits", **limits)
+        plan = await claude_code(request(task) + note, permission_mode="plan", **limits)
+        untouched = project_files(plan.project) == project_files()
+        print(f"\nlive {name}: the plan (first 600 characters)\n{(plan.result.result or '[none]')[:600]}")
+        # Same session, new mode: this is what approving a plan does in the terminal.
+        build = await claude_code("Approved. Where you offered options, take the one you recommend." + note, folder=plan.project.parent,
+                                  resume=plan.result.session_id, permission_mode="acceptEdits", **limits)
+        for label, session in [("direct", go), ("plan + build", build)]:
+            cost = session.result.total_cost_usd or 0  # a resumed session's total already includes the planning
+            now, old = project_files(session.project), project_files()
+            moment = sum("moment" in body for body in now.values())
+            print(f"  {label}: {sum(old.get(p) != now[p] for p in now)} files changed, {moment} still mention moment, "
+                  f"${cost:.2f}, ended {session.result.subtype}")
+        check(f"{name}: no file changed while planning", untouched)
+
+
+if __name__ == "__main__":
+    from claude_env import LIVE
+
+    main()
+    if LIVE:
+        import asyncio
+
+        asyncio.run(live())

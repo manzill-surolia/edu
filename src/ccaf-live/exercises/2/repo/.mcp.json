@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "tracker": {
+      "type": "stdio",
+      "command": "${PYTHON:-python}",
+      "args": ["${CLAUDE_PROJECT_DIR:-.}/mcp_servers/tracker_server.py"],
+      "env": {
+        "TRACKER_URL": "${TRACKER_URL:-https://tracker.example.com}",
+        "TRACKER_TOKEN": "${TRACKER_TOKEN}"
+      }
+    }
+  }
+}

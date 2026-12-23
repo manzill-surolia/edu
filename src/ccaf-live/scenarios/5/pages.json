@@ -1,16 +1,48 @@
 {
  "title": "Claude Code for Continuous Integration",
  "intro": "A CI pipeline that uses Claude Code for automated code review, test generation and pull request feedback. The feedback has to be something developers can act on, with few false positives.",
- "domains": ["Claude Code Configuration & Workflows", "Prompt Engineering & Structured Output"],
+ "links": {
+  "integrating Claude Code": "S5.1",
+  "Continuous Integration/Continuous Deployment (CI/CD) pipeline": "S5.6",
+  "automated code reviews": "S5.4",
+  "generates test cases": "review/suggest_tests.py",
+  "feedback on pull requests": "S5.5",
+  "design prompts": "prompts/README.md",
+  "actionable feedback": "S5.3",
+  "minimize false positives": "S5.2"
+ },
+ "moved": {
+  "01_headless_review.py": "review/headless.py",
+  "02_criteria.py": "review/criteria.py",
+  "03_few_shot_severity.py": "review/severity.py",
+  "04_multi_pass_review.py": "review/multi_pass.py",
+  "05_rerun_and_tests.py": "review/rerun.py",
+  "06_pipeline/gate.py": "ci/gate.py",
+  "06_pipeline/nightly_batch.py": "ci/nightly_batch.py",
+  "06_pipeline/.github": ".github/workflows/claude-review.yml",
+  "06_pipeline": "ci/pipeline.py",
+  "claude_cli.py": "runner/claude_cli.py",
+  "posted_findings.json": "shop/posted_findings.json",
+  "pr/CLAUDE.md": "shop/CLAUDE.md",
+  "pr/change.diff": "shop/first_push/change.diff",
+  "pr/tests": "shop/first_push/tests/test_cart.py",
+  "pr/shop/cart.py": "shop/first_push/shop/cart.py",
+  "pr/shop/discounts.py": "shop/first_push/shop/discounts.py",
+  "pr/shop/payments.py": "shop/first_push/shop/payments.py",
+  "pr": "shop/README.md",
+  "push2/shop/discounts.py": "shop/second_push/shop/discounts.py",
+  "push2/shop/payments.py": "shop/second_push/shop/payments.py",
+  "push2": "shop/second_push/shop/cart.py"
+ },
  "pages": [
   {
    "id": "S5.1",
    "title": "claude -p with a JSON schema: a review a script can read",
-   "path": "01_headless_review.py",
-   "run": "01_headless_review.py",
+   "tasks": ["3.6", "4.3"],
+   "files": ["review/headless.py", "runner/claude_cli.py", "prompts/review_diff.md", "schemas/findings.json"],
    "live": "runs the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
    "problem": "A pull request adds discount codes to the checkout. The CI job should review the diff with nobody at the keyboard, and the next step has to turn the review into pull request comments.",
-   "solution": "claude -p runs once and exits. --output-format json with --json-schema returns every finding with a file, line, severity and fix. The script checks that the run finished before it reads structured_output.",
+   "solution": "claude -p runs once and exits. --output-format json with --json-schema returns every finding with a file, line, severity and fix, and --max-turns and --max-budget-usd stop a run without end. The script checks that the run finished before it reads structured_output.",
    "lanes": [
     {"label": "Ask", "steps": ["fix the shape of a finding with a schema", "build the claude -p command", "pipe in the diff, get one JSON object"], "loop": false},
     {"label": "Read", "steps": ["check that the run finished", "take findings from structured_output"], "loop": false}
@@ -21,8 +53,8 @@
   {
    "id": "S5.2",
    "title": "Explicit criteria, with false positives measured",
-   "path": "02_criteria.py",
-   "run": "02_criteria.py",
+   "tasks": ["4.1"],
+   "files": ["review/criteria.py", "prompts/criteria.md", "prompts/criteria_vague.md", "schemas/reported.json", "evals/past_findings.json"],
    "live": "makes two runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
    "problem": "Developers have stopped reading the review comments. Of 12 past findings, 7 were dismissed as noise, and the prompt already says \"be conservative\".",
    "solution": "Measure noise per category on labelled findings and switch the worst categories off for now. Then replace \"be conservative\" with what to report and what to skip, and compare both prompts on the same labelled code.",
@@ -37,14 +69,14 @@
   {
    "id": "S5.3",
    "title": "Few-shot examples and severity levels that stay put",
-   "path": "03_few_shot_severity.py",
-   "run": "03_few_shot_severity.py",
+   "tasks": ["4.2", "4.1"],
+   "files": ["review/severity.py", "REVIEW.md", "prompts/rate_snippets.md", "schemas/ratings.json", "evals/severity_snippets.json"],
    "live": "makes four runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
    "problem": "The same unguarded orders[-1] is rated high on one run and medium on the next. High blocks the merge, so whether the build passes depends on luck.",
-   "solution": "Each level gets one line of real code to compare with. Three examples cover the unclear cases and give the reason for the level, including one where the right answer is to say nothing. Each prompt is then run twice on new code.",
+   "solution": "REVIEW.md gives each level one line of real code to compare with, and three examples of unclear cases, each with the reason for its level. In one of them the right answer is to say nothing. New snippets are rated twice without that file and twice with it, and the pipeline's reviews get the same file.",
    "lanes": [
-    {"label": "Prompt", "steps": ["define each level with a line of code", "add examples of the unclear cases"], "loop": false},
-    {"label": "Test", "steps": ["rate new snippets twice per prompt", "compare the runs and the team's levels"], "loop": false}
+    {"label": "REVIEW.md", "steps": ["define each level with a line of code", "add examples of the unclear cases"], "loop": false},
+    {"label": "Test", "steps": ["rate new snippets twice, with and without", "compare the runs and the team's levels"], "loop": false}
    ],
    "topics": ["3.4", "3.1"],
    "trap": "Adding adjectives (\"critical means very serious\") or examples of the easy cases. Two to four examples of the borderline cases, each with its reason, are what steady the levels."
@@ -52,8 +84,8 @@
   {
    "id": "S5.4",
    "title": "A pass per file, a pass across files, an independent reviewer",
-   "path": "04_multi_pass_review.py",
-   "run": "04_multi_pass_review.py",
+   "tasks": ["4.6", "1.6"],
+   "files": ["review/multi_pass.py", "prompts/one_file.md", "prompts/across_files.md", "prompts/verify.md", "schemas/verdicts.json"],
    "live": "makes five runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
    "problem": "discounts.py returns 10 for 10%, and cart.py uses it as a fraction. Each file looks fine alone, so only a look at both finds the bug. One prompt with every file, on the other hand, spreads attention too thin.",
    "solution": "Review each file in its own run, then make one run about how the files connect. A new session, which never saw the first reviewer's reasoning, tries to disprove every finding. Doubtful ones go to a person.",
@@ -67,11 +99,11 @@
   {
    "id": "S5.5",
    "title": "No repeated comments after a push, and tests that add something",
-   "path": "05_rerun_and_tests.py",
-   "run": "05_rerun_and_tests.py",
+   "tasks": ["3.6"],
+   "files": ["review/rerun.py", "review/suggest_tests.py", "prompts/rerun.md", "prompts/suggest_tests.md", "schemas/earlier.json", "schemas/tests.json"],
    "live": "makes two runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
-   "problem": "After the second push the review posts the card number finding again, two comments for one problem. The test job suggests a test for a cart without a code, which the project already has.",
-   "solution": "The re-run gets the earlier findings, says which are fixed, and reports only new ones. A check in code drops repeats by file, function and category. The test job gets the existing tests and the standards in CLAUDE.md.",
+   "problem": "When the review posts its findings as comments, the second push posts the card number finding again: two comments for one problem. And Claude suggests a test for a cart without a code, which the project already has.",
+   "solution": "The re-run gets the earlier findings and reports only what is new or still open. A check in code drops repeats by file, function and category. For test ideas, Claude gets the existing tests and the standards in CLAUDE.md.",
    "lanes": [
     {"label": "After a push", "steps": ["load the findings already posted", "ask what is fixed and what is new", "drop repeats by place, not by line"], "loop": false},
     {"label": "Tests", "steps": ["send existing tests and the standards", "keep new tests that check something"], "loop": false}
@@ -82,11 +114,11 @@
   {
    "id": "S5.6",
    "title": "The pipeline: GitHub Actions workflow, gate, sync or batch",
-   "path": "06_pipeline",
-   "run": "06_pipeline/run.py",
+   "tasks": ["3.6", "4.5"],
+   "files": ["ci/pipeline.py", ".github/workflows/claude-review.yml", "ci/gate.py", "ci/nightly_batch.py"],
    "live": "makes one run of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
    "problem": "The review has to run on every push and block a merge when it finds a serious bug. Somebody also suggests moving everything to the batch API, because it costs half.",
-   "solution": "The workflow runs claude -p with a read-only token and saves the JSON. gate.py turns it into an exit code: high severity or an unfinished run fails the check, and making that check required in GitHub blocks the merge. The nightly test ideas go to the batch API, the merge check stays synchronous.",
+   "solution": "The workflow runs claude -p with a read-only token and saves the JSON. ci/gate.py turns it into an exit code: high severity or an unfinished run fails the check, and making that check required in GitHub blocks the merge. Work that nobody waits for, such as an overnight report, goes to the batch API. The merge check stays synchronous.",
    "lanes": [
     {"label": "Workflow", "steps": ["run on each push, read-only token", "claude -p writes review.json"], "loop": false},
     {"label": "Gate", "steps": ["block on high, or an unfinished run"], "loop": false},

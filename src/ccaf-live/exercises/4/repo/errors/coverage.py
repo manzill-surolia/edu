@@ -1,0 +1,145 @@
+"""
+E4.4 · A subagent times out, and the report says what is missing
+Domain 5 · Context Management & Reliability (15%)
+
+WHAT THE EXAM TESTS
+  - A failed subagent sends back an error result (is_error) that says
+    what kind of failure it was, what it was trying, what it had found
+    so far, and what could be tried instead.
+  - It first tries to recover on its own. Here a wrong file name goes
+    back to the subagent, not to the coordinator (subagents/runner.py).
+    It passes on only what it can't solve.
+  - With that, the coordinator can choose: retry, try something
+    narrower, or go on with what there is.
+  - A search that timed out and a search that found nothing are
+    different answers.
+  - The final report says where the evidence is thin, and why.
+
+KEY IDEAS
+  - One failure costs one subagent's work, not the whole run. The other
+    reports go back as usual.
+  - Distractor: "catch the timeout and return an empty result marked as
+    successful". Wrong: the report then says "no evidence", when nobody
+    finished looking.
+  - Distractor: "retry inside the subagent, then return 'search
+    unavailable'". The retry is fine, the message is not: it hides the
+    query and the partial results.
+  - Distractor: "let the exception end the whole workflow". Wrong: the
+    other subagent's findings are good, and the coordinator could still
+    use them.
+
+RUN
+  python -m errors.coverage         scripted replies, no key needed
+  python -m errors.coverage --live  real Claude; the slow search is
+                                    simulated, so nothing really waits
+"""
+
+from __future__ import annotations
+
+import json
+
+from coordinator.calls import run_call
+from coordinator.delegate import ROLE, coordinate
+from coordinator.loop import AgentStopped, json_format, quiet, read_json, wrap
+from coordinator.parallel import run_together
+from errors.deadline import with_deadline
+from findings.schema import STRING, listing, obj
+from sources.library import BY_SOURCE
+from subagents.team import RESEARCHERS
+
+TEAM = ROLE + (" Make Agent calls that don't depend on each other in the same response. If a subagent fails, use its "
+               "partial_results and retry at most once with a narrower brief. List every topic you could not cover in "
+               "coverage_gaps. Never write that there is no evidence for a topic whose search did not finish.")
+PROMPT = TEAM + " Write the report yourself, from the subagents' reports."
+GAPS = listing(obj(
+    topic=STRING,
+    agent={"type": "string", "enum": list(RESEARCHERS)},
+    reason={"type": "string", "description": "Why it is missing, for example: the search timed out"}))
+SOURCES = {"type": "array", "items": STRING, "description": "Addresses or file names only, exactly as reported"}
+REPORT_SCHEMA = obj(statements=listing(obj(text=STRING, sources=SOURCES)), coverage_gaps=GAPS)
+
+
+def update_failed(failed: set[str], calls: list, results: list[dict]) -> None:
+    """Keep the set of researchers whose work is still missing. A retry that worked closes its gap. Failures are added
+    last: one in the same response stays open. The code sees agents, not topics: any later report counts as the
+    retry."""
+    outcome = [(call.input["subagent_type"], result["is_error"]) for call, result in zip(calls, results)
+               if call.input["subagent_type"] in RESEARCHERS]
+    failed -= {name for name, is_error in outcome if not is_error}
+    failed |= {name for name, is_error in outcome if is_error}
+
+
+def report_with_gaps(client, question: str, took, log=quiet) -> tuple[dict, list[dict], list[str], set[str]]:
+    """Run the team. Returns the report, the errors the coordinator received, who did send a report, and whose work is
+    still missing at the end."""
+    errors, came_through, failed = [], [], set()
+
+    def run_one(call) -> dict:
+        partial: list[dict] = []
+        # Step 4: run_call() catches a failure per subagent, so it costs only that subagent's work. The other
+        # reports go back as usual, and is_error marks the failed one for Claude.
+        return run_call(client, call, partial, run_tool=with_deadline(partial, took, log))
+
+    def run_calls(calls: list) -> list[dict]:
+        results = run_together(calls, run_one)
+        # Read the errors from the messages the coordinator is about to get, so the checks test what was sent.
+        errors.extend(json.loads(r["content"]) for r in results if r["is_error"])
+        came_through.extend(c.input["subagent_type"] for c, r in zip(calls, results) if not r["is_error"])
+        update_failed(failed, calls, results)
+        return results
+
+    # Step 5: The coordinator carries on with what it has. The report has its own field for gaps, so what is
+    # missing can't get lost in the prose.
+    output = coordinate(client, question, run_calls, prompt=PROMPT, output_config=json_format(REPORT_SCHEMA))
+    return read_json(output), errors, came_through, failed
+
+
+def unnamed_gaps(failed: set[str], gaps: list[dict]) -> list[str]:
+    # Step 6: Compare the gaps in the report with the failures the code recorded. Don't rely on the model
+    # to admit a gap: the code knows which subagents failed. It can't judge whether the topic is worded right.
+    return sorted(failed - {gap["agent"] for gap in gaps})
+
+
+def render_gaps(gaps: list[dict]) -> str:
+    lines = [f"    {gap['topic']}\n" + wrap(f"{gap['agent']}: {gap['reason']}", 6) for gap in gaps]
+    return "\n".join(["  NOT COVERED", *(lines or ["    nothing: every topic was covered"])])
+
+
+def main() -> None:
+    from claude_env import get_client
+    from demo import timeout_replies as demo
+    from demo.checks import check
+
+    client = get_client(demo.SCRIPT)
+    report, errors, came_through, failed = report_with_gaps(client, demo.QUESTION, demo.SlowSearch(), log=print)
+    for e in errors:
+        print(f"[3] {e['agent']} -> coordinator, is_error: true")
+        print(f"      failure_type: {e['failure_type']}\n      attempted_query: {e['attempted_query']}")
+        print("      partial_results: " + (", ".join(p["source"] for p in e["partial_results"]) or "none"))
+    print(f"[4] reports that came through: {', '.join(came_through) or 'none'}")
+
+    print("[5] report")
+    for s in report["statements"]:
+        print("\n      ".join([wrap(s["text"], 4), *s["sources"]]))
+    print(render_gaps(report["coverage_gaps"]))
+    unnamed = unnamed_gaps(failed, report["coverage_gaps"])
+    print(f"[6] still failed: {', '.join(sorted(failed)) or 'none'}")
+    print(f"      not named in the gaps: {', '.join(unnamed) or 'none'}")
+
+    used = {s for statement in report["statements"] for s in statement["sources"]}
+    partial = {p["source"] for e in errors for p in e["partial_results"]}
+    check("a subagent timed out", any(e["failure_type"] == "timeout" for e in errors))
+    check("the coordinator got failure type, attempted query and partial results",
+          all(e["failure_type"] and e["attempted_query"] for e in errors)
+          and any(e["partial_results"] for e in errors))
+    check("the other subagent's report came through", "document-analyst" in came_through)
+    check("the report uses the partial results", bool(partial & used))
+    check("every source in the report is a real one", used <= set(BY_SOURCE))
+    check("every failed subagent is named in the coverage gaps", bool(failed) and not unnamed)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except AgentStopped as exc:  # real Claude can refuse, or run out of tokens
+        raise SystemExit(f"No answer: {exc}")

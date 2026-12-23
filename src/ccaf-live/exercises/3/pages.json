@@ -1,13 +1,21 @@
 {
  "title": "Build a Structured Data Extraction Pipeline",
  "intro": "Practice designing JSON schemas, using tool_use for structured output, implementing validation-retry loops and designing batch processing strategies. The project turns short research papers into study records; each step adds to the one before.",
- "domains": ["Prompt Engineering & Structured Output", "Context Management & Reliability"],
+ "moved": {
+  "step1_extract.py": "extraction/extract.py",
+  "step2_validate_retry.py": "validation/retry.py",
+  "step3_few_shot.py": "extraction/few_shot.py",
+  "step4_batch.py": "batch/pipeline.py",
+  "step5_review.py": "review/routing.py",
+  "papers.py": "papers/library.py",
+  "corpus.py": "papers/corpus.py"
+ },
  "pages": [
   {
    "id": "E3.1",
    "title": "A schema that lets Claude say \"not in the document\"",
-   "path": "step1_extract.py",
-   "run": "step1_extract.py",
+   "tasks": ["4.3"],
+   "files": ["extraction/extract.py", "schemas/study_record.py", "extraction/verify.py"],
    "problem": "Define an extraction tool with a JSON schema containing required and optional fields, an enum with an \"other\" + detail string pattern, and nullable fields for information that may not exist in source documents. Process documents where some fields are absent and verify the model returns null rather than fabricating values.",
    "solution": "record_study asks for a title and citations every time, and allows null for the date, sample size, funder and DOI. Three papers go through it, two with gaps. The code checks that the gaps came back as null and that every other value, except our own study_type label, can be found in the text.",
    "lanes": [
@@ -21,8 +29,8 @@
   {
    "id": "E3.2",
    "title": "Validate, retry with the error, know when to stop",
-   "path": "step2_validate_retry.py",
-   "run": "step2_validate_retry.py",
+   "tasks": ["4.4"],
+   "files": ["validation/retry.py", "validation/rules.py"],
    "problem": "Implement a validation-retry loop: when Pydantic or JSON schema validation fails, send a follow-up request including the document, the failed extraction, and the specific validation error. Track which errors are resolvable via retry (format mismatches) versus which are not (information absent from source).",
    "solution": "One draft has a date and a DOI in the wrong format: the retry carries the document, the draft and both errors, and fixes them. One trial never states its sample size: after one retry the value is still null, so the loop stops and a person gets the paper.",
    "lanes": [
@@ -35,8 +43,8 @@
   {
    "id": "E3.3",
    "title": "Few-shot examples for papers laid out differently",
-   "path": "step3_few_shot.py",
-   "run": "step3_few_shot.py",
+   "tasks": ["4.2"],
+   "files": ["extraction/few_shot.py", "extraction/scoring.py", "papers/few_shot/labels.json"],
    "problem": "Add few-shot examples demonstrating extraction from documents with varied formats (e.g., inline citations vs bibliographies, narrative descriptions vs structured tables) and verify improved handling of structural variety.",
    "solution": "Two worked examples cover inline citations, a bibliography, a narrative and a table, and each says why its answer is right. Four other papers are extracted without and with the examples, and scored field by field against correct records.",
    "lanes": [
@@ -49,12 +57,13 @@
   {
    "id": "E3.4",
    "title": "100 papers in a batch, failures resubmitted by id",
-   "path": "step4_batch.py",
-   "run": "step4_batch.py",
+   "tasks": ["4.5"],
+   "files": ["batch/pipeline.py", "batch/submit.py", "batch/failures.py", "batch/deadline.py"],
+   "live": "sends a real batch of 10 papers with your key, which can take up to 24 hours. Add --all to send all 100.",
    "problem": "Design a batch processing strategy: submit a batch of 100 documents using the Message Batches API, handle failures by custom_id, resubmit failed documents with modifications (e.g., chunking oversized documents), and calculate total processing time relative to SLA constraints.",
    "solution": "Five of the 100 papers fail in the scripted run. The two that are too long are split, one gets more room for its answer, and two server errors are sent again as they were. The time left before the 30-hour deadline decides whether the retries go in a second batch or through the Messages API.",
    "lanes": [
-    {"label": "Batch round", "steps": ["submit one request per custom_id", "store results by custom_id", "choose a fix for each failure", "resubmit only the failures, changed"], "loop": true},
+    {"label": "Batch round", "steps": ["submit one request per custom_id", "store results by custom_id", "choose a fix for each failure", "resubmit only the failures"], "loop": true},
     {"label": "Deadline", "steps": ["compare the hours used with the SLA"], "loop": false}
    ],
    "topics": ["5.7", "1.12"],
@@ -63,8 +72,9 @@
   {
    "id": "E3.5",
    "title": "Confidence per field decides what a person checks",
-   "path": "step5_review.py",
-   "run": "step5_review.py",
+   "tasks": ["5.5"],
+   "files": ["review/routing.py", "review/accuracy.py", "schemas/with_confidence.py"],
+   "live": "has real Claude read 40 papers with your key: 40 calls.",
    "problem": "Implement a human review routing strategy: have the model output field-level confidence scores, route low-confidence extractions to human review, and analyze accuracy by document type and field to verify consistent performance.",
    "solution": "Claude gives each field its own confidence score. Forty labelled papers show where those scores can be trusted, and each document type and field gets its own threshold or goes to a person every time. Forty other papers then test the routing.",
    "lanes": [

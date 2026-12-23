@@ -65,6 +65,7 @@ OLD_ADDRESS = re.compile(
 )
 
 HREF = re.compile(r"""\s(?:href|src)=["']([^"']*)["']""")
+DATA_HREF = re.compile(r'"href":\s*"(/CCAF/[^"]+)"')  # the exam tasks a live page links to, in its JSON
 ID = re.compile(r"""\sid=["']([^"']+)["']""")
 
 
@@ -224,7 +225,7 @@ def check_links() -> list[str]:
         redirect_page = "<title>Moved</title>" in text
         if any(f'id="{k}"' in text for k in KEY_IDS):
             problems.append(f"{rel}: has a baked-in API key")
-        for raw in HREF.findall(text):
+        for raw in HREF.findall(text) + (DATA_HREF.findall(text) if 'id="explorer-data"' in text else []):
             url = html.unescape(raw)
             parts = urlsplit(url)
             if parts.scheme or url.startswith("//"):

@@ -2,6 +2,8 @@
 .env
 .venv/
 __pycache__/
+node_modules/
 
-# Files a live run may save
-research-run*/
+# Claude Code files that are yours alone, not the team's
+CLAUDE.local.md
+.claude/settings.local.json

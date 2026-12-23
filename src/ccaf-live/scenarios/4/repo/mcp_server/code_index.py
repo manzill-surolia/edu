@@ -1,0 +1,92 @@
+"""
+S4.4 · What the code-index server knows: who calls a function, and which modules exist
+
+  find_callers   who calls a function, including through old names and wrappers. The server's tool.
+  modules        every module, what it is for and what it imports. The server's resource, depot://modules.
+
+Plain Python on the syntax tree, so other files can call it directly. mcp_server/server.py offers it over MCP.
+"""
+
+from __future__ import annotations
+
+import ast
+import os
+from pathlib import Path
+
+DEPOT = Path(__file__).resolve().parents[1] / "legacy" / "depot"
+ROOT = Path(os.environ.get("DEPOT_ROOT") or DEPOT)  # .mcp.json passes DEPOT_ROOT to the server
+
+def parse(root: Path) -> dict[str, ast.Module]:
+    """{"shop.pricing": syntax tree} for every .py file."""
+    found = {}
+    for path in sorted(root.rglob("*.py")):
+        name = path.relative_to(root).with_suffix("").as_posix().replace("/", ".").removesuffix(".__init__")
+        found[name] = ast.parse(path.read_text(encoding="utf-8"))
+    return found
+
+
+def imported_names(tree: ast.Module) -> dict[str, str]:
+    """What each imported name stands for: {"price_it": "shop.compat.calc"}."""
+    names = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            names |= {a.asname or a.name: f"{node.module}.{a.name}" for a in node.names}
+        elif isinstance(node, ast.Import):
+            names |= {a.asname or a.name: a.name for a in node.names}
+    return names
+
+
+def full_name(node: ast.AST, module: str, names: dict[str, str]) -> str:
+    """compat.calc in labels.py -> shop.compat.calc"""
+    written = ast.unparse(node)
+    for name in sorted(names, key=len, reverse=True):  # longest first: `import shop.pricing` is one name
+        if written == name or written.startswith(name + "."):
+            return names[name] + written[len(name):]
+    return f"{module}.{written}"
+
+
+def find_callers(function: str, root: Path = ROOT) -> list[dict]:
+    """Every call of the function, under any name: file, line, and the name used there."""
+    trees = parse(root)
+    same = {f"{m}.{function}" for m, tree in trees.items()
+            for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function}
+    if not same:
+        raise ValueError(f"no function named {function!r}. Give the bare name, without a module or brackets.")
+
+    # Step 2: Read the code's structure instead of its text, and collect every other name of the function: an
+    # alias (`calc = pricing.shipping_fee`), and a wrapper whose whole body is `return pricing.shipping_fee(...)`.
+    # A new name can be renamed again, so repeat until nothing is added.
+    before = 0
+    while len(same) != before:
+        before = len(same)
+        for module, tree in trees.items():
+            names = imported_names(tree)
+            same |= {f"{module}.{alias}" for alias, target in names.items() if target in same}
+            for node in tree.body:
+                if isinstance(node, ast.Assign) and full_name(node.value, module, names) in same:
+                    same |= {f"{module}.{t.id}" for t in node.targets if isinstance(t, ast.Name)}
+                if isinstance(node, ast.FunctionDef) and len(node.body) == 1 and isinstance(node.body[0], ast.Return):
+                    value = node.body[0].value
+                    if isinstance(value, ast.Call) and full_name(value.func, module, names) in same:
+                        same.add(f"{module}.{node.name}")
+
+    calls = []
+    for module, tree in trees.items():
+        names = imported_names(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and full_name(node.func, module, names) in same:
+                calls.append({"file": module.replace(".", "/") + ".py", "line": node.lineno,
+                              "called_as": ast.unparse(node.func)})
+    return sorted(calls, key=lambda c: (c["file"], c["line"]))
+
+
+def modules(root: Path = ROOT) -> list[dict]:
+    """The catalogue: every module, its one-line purpose and the project modules it imports."""
+    trees = parse(root)
+    listing = []
+    for module, tree in trees.items():
+        targets = imported_names(tree).values()
+        uses = sorted(m for m in trees if m != module and any(t == m or t.rpartition(".")[0] == m for t in targets))
+        uses = [m for m in uses if not any(other.startswith(m + ".") for other in trees)]  # skip the package itself
+        listing.append({"module": module, "about": (ast.get_docstring(tree) or "").split("\n")[0], "uses": uses})
+    return listing

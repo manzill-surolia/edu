@@ -1,15 +1,23 @@
 {
  "title": "Design and Debug a Multi-Agent Research Pipeline",
- "intro": "Practice orchestrating subagents, managing context passing, implementing error propagation, and handling synthesis with provenance tracking. The project researches remote work and productivity; each step adds to the one before.",
- "domains": ["Agentic Architecture & Orchestration", "Tool Design & MCP Integration", "Context Management & Reliability"],
+ "intro": "Practice orchestrating subagents, managing context passing, implementing error propagation, and handling synthesis with provenance tracking. The project researches remote work and productivity. Each step is one part of it, and coordinator/pipeline.py runs all parts together.",
+ "moved": {
+  "step1_coordinator.py": "coordinator/delegate.py",
+  "step1_agent_sdk.py": "coordinator/agent_sdk.py",
+  "step2_parallel.py": "coordinator/parallel.py",
+  "step3_findings.py": "findings/attribution.py",
+  "step4_errors.py": "errors/coverage.py",
+  "step5_conflicts.py": "synthesis/conflicts.py",
+  "sources.py": "sources/library.py"
+ },
  "pages": [
   {
    "id": "E4.1",
    "title": "A coordinator that delegates, and briefs that stand alone",
-   "path": "step1_coordinator.py",
-   "run": "step1_coordinator.py",
+   "tasks": ["1.3", "1.2"],
+   "files": ["coordinator/delegate.py", "subagents/runner.py", "subagents/web_search.py", "subagents/document_analysis.py", "subagents/synthesis.py", "coordinator/agent_sdk.py"],
    "problem": "Build a coordinator agent that delegates to at least two subagents (e.g., web search and document analysis). Ensure the coordinator's allowedTools includes \"Task\" and that each subagent receives its research findings directly in its prompt rather than relying on automatic context inheritance.",
-   "solution": "The coordinator's only tool is Agent, the current name of Task. Each subagent runs in a new conversation that holds just its brief. A check refuses a synthesis brief that leaves out findings, so \"combine the findings above\" never runs.",
+   "solution": "The coordinator's only tool is Agent, the current name of Task. Each subagent runs in a new conversation that holds just its brief. A check refuses a synthesis brief that leaves out a source or a percentage from the reports, so \"combine the findings above\" never runs.",
    "lanes": [
     {"label": "Set up", "steps": ["allow the coordinator only the Agent tool"], "loop": false},
     {"label": "Delegate", "steps": ["Claude picks a subagent, writes its brief", "run it in a fresh context"], "loop": true},
@@ -21,25 +29,26 @@
   {
    "id": "E4.2",
    "title": "Two subagents at once, and the time it saves",
-   "path": "step2_parallel.py",
-   "run": "step2_parallel.py",
+   "tasks": ["1.3"],
+   "files": ["coordinator/parallel.py"],
    "problem": "Implement parallel subagent execution by having the coordinator emit multiple Task tool calls in a single response. Measure the latency improvement compared to sequential execution.",
-   "solution": "The same team runs twice: once limited to one Agent call per response, once free to make both calls in one response. The code runs the calls of a response together and compares the times. Offline the clock is simulated; --live measures real seconds.",
+   "solution": "The same team runs twice: once limited to one Agent call per response, once free to make both calls in one response. The code runs the calls of a response together, times each subagent, and compares the two runs. Offline the clock is simulated; --live measures real seconds.",
    "lanes": [
     {"label": "Two runs", "steps": ["sequential: one call per response", "parallel: several calls in one response"], "loop": false},
     {"label": "Each response", "steps": ["run its calls at the same time", "send all results in one message"], "loop": false},
     {"label": "Measure", "steps": ["compare the two times"], "loop": false}
    ],
    "topics": ["1.5", "1.7"],
-   "trap": "Making the calls one per response and expecting them to overlap. The coordinator only writes the next call after it has read the last result, so nothing runs in parallel."
+   "trap": "Making the calls one per response and expecting them to overlap. The coordinator only writes the next call after it has read the last result, so nothing runs in parallel.",
+   "live": "runs the team twice with real Claude and your key, and measures real seconds."
   },
   {
    "id": "E4.3",
    "title": "Findings that keep their source",
-   "path": "step3_findings.py",
-   "run": "step3_findings.py",
+   "tasks": ["5.6", "1.3"],
+   "files": ["findings/attribution.py", "findings/schema.py", "findings/collect.py", "synthesis/drafts.py"],
    "problem": "Design structured output for subagents that separates content from metadata: each finding should include a claim, evidence excerpt, source URL/document name, and publication date. Verify that the synthesis subagent preserves source attribution when combining findings.",
-   "solution": "Subagents return findings against a JSON schema, and code compares each excerpt with its source. The synthesis subagent cites findings by id. Code checks that every finding is used and every figure is in a cited excerpt, then builds the citations from the stored metadata.",
+   "solution": "Subagents return findings against a JSON schema, and code compares each excerpt and date with its source. The synthesis subagent cites findings by id. Code checks that every finding is used and every percentage is in a cited excerpt, then builds the citations from the stored metadata.",
    "lanes": [
     {"label": "Research", "steps": ["ask for content and metadata apart", "compare each excerpt with its source", "give each finding an id"], "loop": false},
     {"label": "Synthesise", "steps": ["pass the findings whole, with their ids", "check that no source was lost"], "loop": true},
@@ -51,28 +60,29 @@
   {
    "id": "E4.4",
    "title": "A subagent times out, and the report says what is missing",
-   "path": "step4_errors.py",
-   "run": "step4_errors.py",
+   "tasks": ["5.3", "2.2"],
+   "files": ["errors/coverage.py", "errors/deadline.py", "errors/context.py"],
    "problem": "Implement error propagation: simulate a subagent timeout and verify the coordinator receives structured error context (failure type, attempted query, partial results). Test that the coordinator can proceed with partial results and annotate the final output with coverage gaps.",
-   "solution": "The second web search hangs, so the subagent is stopped at its deadline. The coordinator gets the failure type, the query and the page already found, next to the other subagent's normal report. Its own report lists the topic nobody could cover, and code checks that every failed subagent is named there.",
+   "solution": "The second web search hangs, so the subagent is stopped at its deadline. The coordinator gets the failure type, the query and the page already found, next to the other subagent's normal report. Its own report lists the topic nobody could cover, and code checks that every subagent that still failed is named there.",
    "lanes": [
     {"label": "Subagent", "steps": ["keep each result as it arrives", "deadline passed: stop with a timeout"], "loop": false},
     {"label": "Coordinator", "steps": ["get the failure as structured data", "keep the other subagent's report"], "loop": false},
     {"label": "Report", "steps": ["use partial results, list the gaps", "check every failed subagent is listed"], "loop": false}
    ],
    "topics": ["1.9", "1.11", "4.3"],
-   "trap": "Returning an empty result when a search fails. The coordinator then reports that no evidence exists, when in fact nobody finished looking."
+   "trap": "Returning an empty result when a search fails. The coordinator then reports that no evidence exists, when in fact nobody finished looking.",
+   "live": "uses real Claude and your key. The slow search is still simulated, so nothing really waits."
   },
   {
    "id": "E4.5",
    "title": "Two credible sources disagree, and the report keeps both",
-   "path": "step5_conflicts.py",
-   "run": "step5_conflicts.py",
+   "tasks": ["5.6"],
+   "files": ["synthesis/conflicts.py", "synthesis/report.py"],
    "problem": "Test with conflicting source data (e.g., two credible sources with different statistics) and verify the synthesis output preserves both values with source attribution rather than arbitrarily selecting one, and structures the report to distinguish well-established from contested findings.",
-   "solution": "One study found 9% more tickets per hour, another 6% fewer. Every statement must carry a status, and code sends back a draft that drops a finding or a figure, or adds a figure no source gave. The report puts contested findings in their own section, with both sources, dates and a likely reason.",
+   "solution": "One study found 9% more tickets per hour, another 6% fewer. The research subagent that reads both marks the conflict, and code sends back a draft that splits it, drops a finding or a percentage, or adds one no source gave. The report puts contested findings in their own section, with both sources, dates and a likely reason.",
    "lanes": [
-    {"label": "Research", "steps": ["collect findings, conflicting ones too"], "loop": false},
-    {"label": "Synthesise", "steps": ["give every statement a status", "check no figure is dropped or made up"], "loop": true},
+    {"label": "Research", "steps": ["keep both values, mark the conflict"], "loop": false},
+    {"label": "Synthesise", "steps": ["give every statement a status", "check no percentage is dropped or made up"], "loop": true},
     {"label": "Report", "steps": ["one section per status, both figures"], "loop": false}
    ],
    "topics": ["1.9", "5.5"],

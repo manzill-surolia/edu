@@ -1,0 +1,30 @@
+{
+ "office-plants": {
+  "format": ["inline citations", "narrative"],
+  "why": "sample_size is the people analysed (58), not the people invited (70). Each inline citation is a cited work.",
+  "gold": {
+   "title": "Office plants and stress",
+   "study_type": "cohort",
+   "study_type_detail": null,
+   "published": "2022-05",
+   "sample_size": 58,
+   "funder": null,
+   "doi": null,
+   "cited_works": [{"author": "Haddad", "year": 2018}, {"author": "Moreau", "year": 2020}]
+  }
+ },
+ "quiet-rooms": {
+  "format": ["bibliography", "table"],
+  "why": "sample_size is the Analysed total (120). [1] in the text stands for entry 1 of the reference list. Entry 2 is listed but never cited, so it is left out.",
+  "gold": {
+   "title": "Quiet rooms and recall",
+   "study_type": "randomized_trial",
+   "study_type_detail": null,
+   "published": "2021-01",
+   "sample_size": 120,
+   "funder": null,
+   "doi": null,
+   "cited_works": [{"author": "Sato", "year": 2017}]
+  }
+ }
+}

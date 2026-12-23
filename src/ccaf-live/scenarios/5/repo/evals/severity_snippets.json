@@ -1,0 +1,5 @@
+[
+  {"id": "A", "code": "latest = orders[-1]  # orders can be empty for a new customer", "level": "medium"},
+  {"id": "B", "code": "try: bank.refund(order)\nexcept TimeoutError: order.status = 'refunded'", "level": "high"},
+  {"id": "C", "code": "timeout = config.get('timeout', 30)  # ops runbook: 30 s when not set", "level": "none"}
+]

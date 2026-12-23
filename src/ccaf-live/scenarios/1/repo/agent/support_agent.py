@@ -1,0 +1,77 @@
+"""
+S1.6 · The complete support agent: every part of this project working on one customer's case
+
+  python -m agent.support_agent                    one scripted case, no key needed
+  python -m agent.support_agent --live "message"   real Claude answers your own message
+"""
+
+from __future__ import annotations
+
+import sys
+
+from agent.case_facts import CaseFacts, next_request, not_in_facts, shorten
+from agent.handoff import as_text, hand_over
+from agent.loop import Run, quiet, run_agent
+from agent.prompts import SYSTEM
+from backend import store
+from hooks.refund_guard import RefundGuard
+from mcp_server.errors import ok
+from mcp_server.server import TOOLS, call_tool, input_problem
+from policies.escalation import StuckCheck
+
+
+class Conversation:
+    """One customer's case, over as many messages as it takes."""
+
+    def __init__(self, client, log=quiet):
+        # Step 1: Everything is new for each customer, so no verification or fact leaks from one to the next.
+        # Hard rules sit in the guard, judgement calls in the prompt, exact values in the facts.
+        self.client, self.guard, self.facts = client, RefundGuard(), CaseFacts(log)
+        self.tools = StuckCheck(self.call)
+        self.recap: list[str] = []  # the earlier talk, one short line per message
+        self.unknown: list[str] = []  # ids and amounts in the last answer that no tool result holds
+
+    def call(self, name: str, args: dict) -> dict:
+        if name == "escalate_to_human" and not input_problem(name, args):
+            return ok(hand_over(self.facts, self.guard, **args))
+        return call_tool(name, args)
+
+    def after_tool(self, event: dict) -> dict:
+        """Two PostToolUse hooks in one: the guard records who is verified, the facts save and shorten."""
+        self.guard.after_tool(event)
+        return self.facts.after_tool(event)
+
+    def send(self, message: str) -> Run:
+        """One message from the customer. The first goes out as it is, later ones with the facts and the recap."""
+        run = run_agent(self.client, next_request(self.facts, self.recap, message), system=SYSTEM, tools=TOOLS,
+                        call_tool=self.tools, before_tool=self.guard.before_tool, after_tool=self.after_tool)
+        self.recap += [f"customer: {shorten(message)}", f"agent: {shorten(run.answer)}"]
+        self.unknown = not_in_facts(run.answer, self.facts)
+        return run
+
+
+def work_ticket(client, message: str) -> Run:
+    """A case with a single message, which is what evals/ scores."""
+    return Conversation(client).send(message)
+
+
+def main() -> None:
+    from claude_env import LIVE, get_client
+    from demo.ticket_replies import SCRIPTS
+    from evals.score import load_tickets
+
+    ticket = next(t for t in load_tickets() if t.id == "T05")
+    words = " ".join(a for a in sys.argv[1:] if not a.startswith("--"))
+    message = words if LIVE and words else ticket.message
+    store.reset()
+    print(f"customer: {message}")
+    chat = Conversation(get_client(SCRIPTS["T05"]))
+    run = chat.send(message)
+    print(f"tools:    {', '.join(run.calls) or 'none'}\nanswer:   {run.answer}")
+    print(f"check:    ids and amounts not in the facts: {', '.join(chat.unknown) or 'none'}")
+    for ticket in store.ESCALATIONS:
+        print("\nThe colleague gets this note:\n" + as_text(ticket))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,54 @@
+{
+ "inline-narrative": {
+  "format": ["inline citations", "narrative"],
+  "gold": {
+   "title": "Walking meetings and ideas",
+   "study_type": "randomized_trial",
+   "study_type_detail": null,
+   "published": "2022-10",
+   "sample_size": 86,
+   "funder": null,
+   "doi": null,
+   "cited_works": [{"author": "Castell", "year": 2016}, {"author": "Iyer", "year": 2020}]
+  }
+ },
+ "inline-table": {
+  "format": ["inline citations", "table"],
+  "gold": {
+   "title": "Green tea and focus",
+   "study_type": "randomized_trial",
+   "study_type_detail": null,
+   "published": "2020-02",
+   "sample_size": 89,
+   "funder": null,
+   "doi": null,
+   "cited_works": [{"author": "Novak", "year": 2014}]
+  }
+ },
+ "bibliography-narrative": {
+  "format": ["bibliography", "narrative"],
+  "gold": {
+   "title": "Background music and typing speed",
+   "study_type": "cohort",
+   "study_type_detail": null,
+   "published": "2019-08",
+   "sample_size": 133,
+   "funder": null,
+   "doi": null,
+   "cited_works": [{"author": "Dlamini", "year": 2013}]
+  }
+ },
+ "bibliography-table": {
+  "format": ["bibliography", "table"],
+  "gold": {
+   "title": "Fewer email checks and stress",
+   "study_type": "randomized_trial",
+   "study_type_detail": null,
+   "published": "2023-04",
+   "sample_size": 134,
+   "funder": null,
+   "doi": null,
+   "cited_works": [{"author": "Virtanen", "year": 2016}]
+  }
+ }
+}

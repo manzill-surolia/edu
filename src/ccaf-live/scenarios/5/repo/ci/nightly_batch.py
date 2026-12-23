@@ -1,0 +1,70 @@
+"""
+S5.6 · The nightly job: test ideas for every source file, through the Message Batches API at half the price
+
+  python -m ci.nightly_batch submit               send the batch, print its id  (real API, needs a key)
+  python -m ci.nightly_batch collect <id>         read the results once it has ended
+  python -m ci.nightly_batch submit <custom_id>   send one again that failed, or several
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+
+from claude_env import MODEL, require_key
+from review.sources import FIRST_PUSH, SHOP, as_text, labelled, python_files
+from runner.claude_cli import load_prompt, load_schema
+
+
+def build_requests(only: list[str] | None = None) -> list[dict]:
+    """A request for every file, or only for the custom_ids that have to be sent again."""
+    # Step 5: One request per file. Results come back in any order, so custom_id is how each one finds its
+    # file again. A batch request is one call without tools of ours, and it doesn't load CLAUDE.md, so the
+    # standards, the existing tests and the code all go in the prompt.
+    shared = labelled(SHOP, "CLAUDE.md") + "\n\n" + as_text(FIRST_PUSH, python_files(FIRST_PUSH, "tests"))
+    files = {"tests-" + file.split("/")[-1].removesuffix(".py"): file for file in python_files(FIRST_PUSH)}
+    requests = []
+    for custom_id in only or files:
+        file = files[custom_id]
+        prompt = f"{load_prompt('suggest_tests')} {file}\n\n{shared}\n\n{labelled(FIRST_PUSH, file)}"
+        output = {"format": {"type": "json_schema", "schema": load_schema("tests")}}
+        requests.append({"custom_id": custom_id,
+                         "params": {"model": MODEL, "max_tokens": 16000, "output_config": output,
+                                    "messages": [{"role": "user", "content": prompt}]}})
+    return requests
+
+
+def collect(client, batch_id: str) -> tuple[dict, list[str]]:
+    """Finished answers by custom_id, and the ids to send again. Before you do, change what made one fail: a
+    higher max_tokens for an answer that was cut off, a shorter file for one that didn't fit."""
+    done, again = {}, []
+    for item in client.messages.batches.results(batch_id):
+        if item.result.type == "succeeded" and item.result.message.stop_reason == "end_turn":
+            text = "".join(b.text for b in item.result.message.content if b.type == "text")
+            done[item.custom_id] = json.loads(text)["tests"]
+        else:  # errored, canceled, expired, or cut off before the answer was complete
+            again.append(item.custom_id)
+    return done, again
+
+
+def main() -> None:
+    if sys.argv[1:2] not in (["submit"], ["collect"]) or (sys.argv[1] == "collect" and len(sys.argv) < 3):
+        sys.exit(__doc__)
+    require_key()
+    import anthropic
+
+    api = anthropic.Anthropic()
+    if sys.argv[1] == "submit":
+        only = [arg for arg in sys.argv[2:] if arg != "--live"]
+        print(api.messages.batches.create(requests=build_requests(only)).id)
+    elif (state := api.messages.batches.retrieve(sys.argv[2]).processing_status) != "ended":
+        print(f"Not ready: {state}. Most batches end within an hour; the limit is 24 hours.")
+    else:
+        finished, resend = collect(api, sys.argv[2])
+        for custom_id, tests in finished.items():
+            print(custom_id, *(f"  {t['name']}: {t['covers']}" for t in tests), sep="\n")
+        print(f"send again: {' '.join(resend) or 'none'}")
+
+
+if __name__ == "__main__":
+    main()

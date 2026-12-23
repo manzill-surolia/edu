@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "earlier": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "description": "The id of a finding posted after an earlier push"},
+          "status": {"type": "string", "enum": ["fixed", "still_open"]}
+        },
+        "required": ["id", "status"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["earlier"],
+  "additionalProperties": false
+}

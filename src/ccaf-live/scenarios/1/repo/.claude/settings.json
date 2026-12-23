@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__support__get_customer",
+      "mcp__support__lookup_order"
+    ],
+    "ask": [
+      "mcp__support__process_refund",
+      "mcp__support__escalate_to_human"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

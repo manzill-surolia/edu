@@ -3,5 +3,9 @@
 .venv/
 __pycache__/
 
-# Files a live run may save
+# Claude Code files that are yours alone, not the team's
+CLAUDE.local.md
+.claude/settings.local.json
+
+# What a live run saves, to pick up after a crash
 research-run*/

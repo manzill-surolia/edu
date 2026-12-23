@@ -1,11 +1,12 @@
 """
-Shared set-up for every page: your .env file, and the switch between scripted and real Claude.
+Shared set-up for the whole project: your .env file, and the switch between scripted and real Claude.
 
-  python <page>.py          scripted replies: free, offline, the same output every time
-  python <page>.py --live   real Claude: uses ANTHROPIC_API_KEY from .env
+  python -m folder.module          scripted replies: free, offline, the same output every time
+  python -m folder.module --live   real Claude: uses ANTHROPIC_API_KEY from .env
 
-Both runs go through the same code. Only the client differs: get_client() returns the real
-Anthropic client with --live, and a stand-in that plays back a list of replies without it.
+Without --live, get_client() returns a stand-in that plays back a list of replies. With it, the real
+Anthropic client. The code that uses the client is the same. Programs that start Claude Code itself
+take only the key and the model from here.
 """
 
 from __future__ import annotations
@@ -35,16 +36,16 @@ MODEL = os.environ.get("CLAUDE_MODEL") or "claude-opus-5-6"
 
 
 def require_key() -> None:
-    """Stop with a clear message when --live has nothing to sign in with."""
+    """Stop with a clear message when a run with real Claude has nothing to sign in with."""
     signed_in = [Path.home() / ".config" / "anthropic", Path(os.environ.get("APPDATA") or "-") / "Anthropic"]
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN") or any(p.is_dir() for p in signed_in):
         return
     sys.exit(
-        "--live needs a Claude API key.\n"
+        "This run calls real Claude, so it needs a Claude API key.\n"
         "  1. Copy .env.example to .env   (Windows: copy .env.example .env   Mac/Linux: cp .env.example .env)\n"
         "  2. Open .env and paste your key after ANTHROPIC_API_KEY=\n"
         "  3. Run the same command again.\n"
-        "Without --live this page runs free, with scripted replies."
+        "Without --live the pages run free, with scripted replies."
     )
 
 

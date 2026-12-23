@@ -1,0 +1,21 @@
+# Pinewood: campsite bookings
+
+TypeScript service and web form for booking campsite pitches. `src/api` handles requests, `src/lib` holds the
+shared date and price code, `src/ui` is the booking form.
+
+## Commands
+- Test: `npm test` (one file: `npx vitest run src/lib/nights.test.ts`). Run it before you say a change is done.
+- Check types: `npm run typecheck`. A hook runs it before you commit, and an error stops the commit.
+- After a change to this file, `.claude/` or `.mcp.json`: `python -m unittest`
+
+<!-- Step 1: Everyone who clones the project gets these lines. Each one is concrete enough to check. -->
+## Coding standards
+- TypeScript: 2-space indentation, single quotes, no `any`.
+- Pass dates around as ISO strings (`2026-07-14`). Parse them only where you compare or show them.
+- Money is a whole number of cents, never a decimal.
+## Testing
+- Every bug fix starts with a test that fails without the fix.
+- Tests sit beside the code: `nights.ts` and `nights.test.ts`.
+- `tests/` holds only the Python tests of this Claude Code setup.
+
+<!-- Maintainers: rules for one area belong in .claude/rules/, not here. These comments are not sent to Claude. -->
