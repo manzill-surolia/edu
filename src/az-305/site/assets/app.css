@@ -2095,21 +2095,10 @@ tbody tr:hover td { background: var(--bg-sunken); }
 }
 
 /* ---------------------------------------------------------------- practice assessments */
-/* build_site.assessment_html: the format, a sticky score bar, four scenarios of
- * MCQ cards, and a results table that app.js fills in. */
+/* build_site.assessment_html: the title, a sticky score bar, the MCQ cards
+ * (a .mcq-scn tag names the case study; open it for the background), and a
+ * results table that app.js fills in. */
 
-.assess-intro { margin: 0 0 22px; font-size: 14.5px; color: var(--text-soft); }
-.assess-intro p { margin: 0 0 12px; }
-.assess-blueprint { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
-.assess-blueprint li {
-  padding: 4px 10px;
-  font-size: var(--fs-small);
-  color: var(--text-soft);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-.assess-blueprint b { color: var(--accent-text); }
 .assess-bar {
   position: sticky;
   top: calc(var(--topbar-h) + 6px);
@@ -2145,10 +2134,22 @@ tbody tr:hover td { background: var(--bg-sunken); }
 }
 .assess-reset:hover { border-color: var(--accent); }
 .assess-reset:focus-visible, .assess-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.prose .assess-scn { margin-top: 44px; padding-top: 14px; border-top: 2px solid var(--accent); color: var(--accent-text); }
-.prose .assess-scn:first-child { margin-top: 0; }
-.assess-scn-intro { color: var(--accent-text); }
-.assess-scn-link { white-space: nowrap; font-size: 13px; }
+.assess .prose > .mcq:first-child { margin-top: 0; }
+.mcq-scn { margin: 10px 16px 0; font-size: var(--fs-small); color: var(--text-soft); }
+.mcq-scn summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 11px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mcq-scn summary:hover { text-decoration: underline; }
+.mcq-scn summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prose .mcq-scn p { margin: 8px 0 2px; font-size: var(--fs-small); }
+.mcq-scn a { color: var(--accent-text); white-space: nowrap; }
 .mcq-badge {
   padding: 2px 8px;
   font-size: var(--fs-label);
@@ -2173,11 +2174,13 @@ tbody tr:hover td { background: var(--bg-sunken); }
 .assess-table tbody tr:hover th { background: var(--bg-sunken); }
 .assess-missed a { margin: 0 1px; }
 .assess-note { font-size: 13px; color: var(--text-faint); }
+.assess-note a { color: var(--accent-text); }
 /* Without JS there is no score: the cards show their answers. */
 html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
 @media (max-width: 600px) {
   .assess-bar { gap: 4px 12px; padding: 8px 10px; font-size: 12.5px; }
   .assess-jump { margin-left: 0; }
+  .mcq-scn { margin-inline: 12px; }
 }
 
 @media print {

@@ -56,6 +56,7 @@ python build_site.py --only=2.1,S3  # check just those pages; writes nothing
     - `{"ref": "task-2-1#3"}`: the 3rd card on that page. Case-study cards carry their own `task`.
     - A new question, in `make_mcq`'s shape, with `task`.
     - `{"todo": true}`: a slot not yet written. A form with any open slot is pending and gets no page.
+  - **Page** (`assessment_html`): nothing comes between the title and Question 1 but the score bar: no intro, source line, "On this page" or section headings. Keep it that way. Each case-study question has a tag (`details.mcq-scn`) that opens the case study's intro and link; general questions have none.
 
 ## Code
 

@@ -98,6 +98,7 @@ The build prints a report. Keep it clean before pushing:
 - `scenarios.json`: the six case studies (title, intro, page).
 - `assessment-N.json`: `{title, scenarios: [{id, items}]}`. An item is either a study-page card, `{"ref": "task-1-3#2", "domain", "task", "check"}`, or a full question written for the exam, in the page `mcq` shape plus `id`, `domain` and `task`.
 - `new/`: the exam-only questions before they were placed in forms. The build still checks these files.
+- **Page** (`assessment_html`): nothing comes between the title and Question 1 but the score bar: no intro, source line, "On this page" or scenario headings. Keep it that way. Each question has a tag (`details.mcq-scn`) that opens its scenario's intro and case-study link.
 
 ### Workflows, cheat sheets, Mindmap
 
