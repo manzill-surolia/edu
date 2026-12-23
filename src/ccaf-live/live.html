@@ -502,6 +502,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`", base) + "</dt><dd>" + inline(a.structure[f], base) + "</dd>"; }).join("") + "</dl></section>";
   }
   var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
+  // href is split from the text before it, here and in section(): build.py reads " href=…" in a script as a real link.
   var link = function (cls, to, html) { return '<a class="' + cls + '" ' + 'href="#/' + to + '" title="Open ' + to + '">' + html + "</a>"; };
   var words = function (parts) { return parts.map(function (t) { return t.to ? link("ph", t.to, esc(t.words)) : esc(t.words); }).join(""); };
   // A section of a page made from the library's pages: a case study (its problem, then how its project works) or a
@@ -517,7 +518,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
         : b.list ? "<ul>" + b.list.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>"
         : '<pre class="quote">' + esc(b.code.join("\n")) + "</pre>"; }).join("");
     if (s.covers) body += "<h3>From the task page, in this program</h3>" + '<ul class="covers">' + s.covers.map(function (c) {
-      return "<li>" + esc(c.name) + ' <a class="ph" href="#/' + s.program + '" data-page="' + s.page + '" data-step="' + c.step + '" title="Show step ' + c.step + ' in the code">Step ' + c.step + "</a></li>"; }).join("") + "</ul>";
+      return "<li>" + esc(c.name) + ' <a class="ph" ' + 'href="#/' + s.program + '" data-page="' + s.page + '" data-step="' + c.step + '" title="Show step ' + c.step + ' in the code">Step ' + c.step + "</a></li>"; }).join("") + "</ul>";
     return '<details class="sec"' + (i ? "" : " open") + '><summary><span class="sec-k">' + esc(s.kicker) + '</span><span class="sec-t">' + esc(s.title) + "</span></summary>" +
       '<div class="sec-b">' + body + about(s.about, s.base) + "</div></details>";
   }
