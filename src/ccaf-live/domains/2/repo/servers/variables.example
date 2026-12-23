@@ -1,0 +1,12 @@
+# D2.4 · The variables that .mcp.json names. This file is in git, so it has their names and no value that is secret.
+# Claude Code reads neither this file nor .env. Give it the values in one of these two places:
+#   - your system: export GITHUB_PAT=... in your shell's profile (Windows: setx GITHUB_PAT ...)
+#   - ~/.claude/settings.json, in your home folder: { "env": { "GITHUB_PAT": "..." } }
+# Start Claude Code again after a change. The command "claude mcp list" names a variable that is still missing.
+
+# A fine-grained token with read access to the issues of larkway/claims-portal, nothing else.
+# Make it at https://github.com/settings/personal-access-tokens and don't share it.
+GITHUB_PAT=your-token-here
+
+# Optional: how Python is called on your computer. Without it: python.
+LARKWAY_PYTHON=python3

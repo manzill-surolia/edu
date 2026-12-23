@@ -6,6 +6,9 @@
       "Bash(python -m evals.audit)",
       "Bash(python -m evals.compare)"
     ],
+    "ask": [
+      "Bash(* --live)"
+    ],
     "deny": [
       "Read(./.env)"
     ]

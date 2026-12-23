@@ -1,0 +1,75 @@
+"""
+C3.3 · After a failure: the coordinator's decision, and the limits that code puts on it
+
+Claude reads the error and decides with one tool, handle_subagent_error. Code refuses a decision that can't help and says
+why, then carries out the others. The error itself is not an input of the tool: code has it already.
+"""
+
+from __future__ import annotations
+
+from backend.sources import SECTIONS
+from coordinator.gaps import Section
+from subagents.search import WHERE, read_where, spans
+
+MAX_SEARCHES = 4  # for one section: the first one and three more
+ACTIONS = {
+    "retry_with_modification": "ask the same source again, for fewer years. Only when is_retryable is true",
+    "use_alternative_source": "ask a source that was not asked yet for this section",
+    "proceed_with_partial": "go on with the documents you have. The report names the missing years",
+    "escalate": "a person has to do something first, for example renew a key. The report names the missing years",
+}
+HANDLE_TOOL = {
+    "name": "handle_subagent_error",
+    "description": "Decide what happens after a subagent handed over an error, or while a section still misses years. "
+                   "The program carries your decision out and returns the new hand-over. The actions: "
+                   + ". ".join(f"{name}: {about}" for name, about in ACTIONS.items()) + ".",
+    "strict": True,
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "subagent_id": {"type": "string", "enum": list(SECTIONS), "description": "The section the error is about"},
+            "recovery_action": {"type": "string", "enum": list(ACTIONS)},
+            "recovery_parameters": {
+                "description": "The new search, for the first two actions. null for the other two",
+                "anyOf": [{"type": "object", "properties": WHERE, "required": list(WHERE), "additionalProperties": False},
+                          {"type": "null"}]},
+        },
+        "required": ["subagent_id", "recovery_action", "recovery_parameters"], "additionalProperties": False},
+}
+
+
+def read_decision(args: object, sections: dict[str, Section]) -> tuple[Section, str, str, list[int]]:
+    """(section, action, source, years) from the tool call. Raises ValueError when the decision can't be carried out."""
+    args = args if isinstance(args, dict) else {}
+    name, action = str(args.get("subagent_id")), str(args.get("recovery_action"))
+    if name not in sections:
+        raise ValueError(f"subagent_id must be one of: {', '.join(sections)}")
+    if action not in ACTIONS:
+        raise ValueError(f"recovery_action must be one of: {', '.join(ACTIONS)}")
+    section = sections[name]
+    if not section.searches:
+        raise ValueError("it has no hand-over yet. Start its subagent with Agent first")
+    if not section.missing:
+        raise ValueError("nothing is missing there, so there is nothing to recover")
+    if action == "proceed_with_partial" and not section.documents:
+        raise ValueError("there is no document to go on with. Ask another source, or escalate")
+    source, years = read_where(args.get("recovery_parameters")) if action in list(ACTIONS)[:2] else ("", [])
+    if source and (problem := no_use(section, source, years)):
+        raise ValueError(problem)
+    return section, action, source, years
+
+
+def no_use(section: Section, source: str, years: list[int]) -> str:
+    """Why this new search can't help. "" means: go ahead."""
+    before = [s for s in section.searches if s.source == source]
+    # Step 6: Code holds the limits, whatever Claude decides. No search where the source said no, none that is
+    # as wide as one that failed, none for years that are there, and no endless tries.
+    if refused := next((s.error for s in before if s.error and not s.error["is_retryable"]), None):
+        return f"is_retryable is false for the {source}: {refused['error_type']}"
+    if any(s.error and set(years) >= set(s.years) for s in before):
+        return f"the {source} failed on these years already. Ask for fewer, or ask another source"
+    if not set(years) & set(section.missing):
+        return f"these years are there. Missing: {spans(section.missing)}"
+    if len(section.searches) >= MAX_SEARCHES:
+        return f"{MAX_SEARCHES} searches were made. Choose proceed_with_partial or escalate"
+    return ""

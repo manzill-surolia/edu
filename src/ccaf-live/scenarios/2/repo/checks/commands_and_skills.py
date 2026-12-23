@@ -17,8 +17,8 @@ KEY IDEAS
     tool away.
   - Good to know: commands and skills are now one feature, and command
     files still work; a sub-folder adds a prefix (/api:endpoint). $0 is
-    the first word you type. /review now runs the built-in /code-review,
-    so pick another name.
+    the first word you type. Your own review.md runs as /review; without
+    one, /review starts Claude Code's built-in code review.
   - Distractor: "put the command in ~/.claude/commands/ so the team gets
     it". Wrong: that folder is personal. Git shares only what is in the
     project.

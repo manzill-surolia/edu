@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "claims": {
+      "type": "stdio",
+      "command": "${LARKWAY_PYTHON:-python}",
+      "args": ["-m", "servers.claims_server"]
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/x/issues/readonly",
+      "headers": { "Authorization": "Bearer ${GITHUB_PAT}" }
+    }
+  }
+}

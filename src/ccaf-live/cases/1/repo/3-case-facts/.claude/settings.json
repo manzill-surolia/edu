@@ -5,6 +5,9 @@
       "Bash(python -m unittest *)",
       "Bash(python -m agent.conversation)"
     ],
+    "ask": [
+      "Bash(* --live)"
+    ],
     "deny": [
       "Read(./.env)"
     ]

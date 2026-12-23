@@ -1,0 +1,118 @@
+"""
+C2.3 · What the shop promises: every route, who may call it, and how it answers an error
+
+  read_routes(shop)            the 12 routes, read from the code, on Express or on Fastify
+  broken_promises(old, new)    what is no longer the same
+  check_phase(old, new, phase) everything the code can check after one phase of the plan
+
+It reads the text of the files and runs none of them. When it can't find something, it says so: that is a finding to
+look at, never a pass. What only a running shop can show (CORS, the log, a body) is the work of `npm test`.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+
+APP, PACKAGES = "src/app.js", "package.json"
+QUOTED, ADDRESS = r"""["'`]([^"'`]+)["'`]""", r"""["'`](/[^"'`]*)["'`]"""
+SHORT = re.compile(rf"\.(get|post|put|patch|delete)\(\s*{ADDRESS}")  # server.get("/orders", ...
+LONG = re.compile(rf"method:\s*{QUOTED}\s*,\s*url:\s*{ADDRESS}")  # server.route({ method: "GET", url: "/orders", ...
+HANDLER = re.compile(r"\basync\b|\bfunction\b|\(\s*(?:req|request|_)\b")  # where a route's own code starts
+ANSWERS_ITSELF = re.compile(r"success:\s*false|\.(?:code|status)\(\s*[45]\d\d|setErrorHandler")  # an error answer of its own
+ANSWERED_BY = {"shared": "the shared handler", "own": "the route itself", "default": "the framework"}  # Route.errors in words
+
+
+@dataclass(frozen=True)
+class Route:
+    name: str  # GET /orders
+    file: str
+    framework: str  # express, fastify, or "nothing" when app.js doesn't use the file
+    who: str  # anyone, signed-in customers, staff
+    errors: str  # shared: middleware/error-handler.js answers. own: the route does. default: the framework does
+
+
+def code_of(text: str) -> str:
+    """The code without its comments: a guard that is commented out guards nothing."""
+    return re.sub(r"(?m)(^|\s)//.*$", r"\1", re.sub(r"(?s)/\*.*?\*/", "", text))
+
+
+def is_route_file(name: str) -> bool:
+    return name.startswith("src/api/") and name.endswith(".js") and not name.endswith(".test.js")
+
+
+def names_for(app: str, file: str) -> str:
+    """A pattern for a file inside app.js: its require() itself, or the names that app.js gives to it."""
+    path = re.escape(file.removeprefix("src/").removesuffix(".js"))
+    direct = rf"""require\(["'`]\./{path}(?:\.js)?["'`]\)"""
+    named = re.search(rf"(?:const|let|var)\s+(\{{[^}}]*\}}|\w+)\s*=\s*{direct}", app)
+    return "|".join([direct, *(rf"{word}\b" for word in re.findall(r"\w+", named[1] if named else ""))])
+
+
+def used_by_app(app: str, file: str) -> str:
+    """How app.js brings a route file in: register() is Fastify, use() is Express."""
+    call = re.search(rf"""\.(register|use)\(\s*(?:["'`][^"'`]*["'`]\s*,\s*)?(?:{names_for(app, file)})""", app)
+    return {"register": "fastify", "use": "express"}[call[1]] if call else "nothing"
+
+
+def read_routes(shop: dict[str, str]) -> dict[str, Route]:
+    """{"GET /orders": Route}, for every route file in src/api/."""
+    app, routes = code_of(shop.get(APP, "")), {}
+    handler = names_for(app, "src/middleware/error-handler.js")
+    shared = {"express": re.search(rf"\.use\(\s*(?:{handler})", app), "fastify": re.search(rf"\.setErrorHandler\(\s*(?:{handler})", app)}
+    for file in sorted(filter(is_route_file, shop)):
+        code, framework = code_of(shop[file]), used_by_app(app, file)
+        everywhere = "".join(re.findall(r"addHook\([^;]*;", code))  # a guard for all routes of the file
+        starts = sorted([*SHORT.finditer(code), *LONG.finditer(code)], key=lambda m: m.start())
+        # Step 6: Before the first edit, write down what must stay the same. It comes from the code, not from the plan
+        # and not from memory: each route, who may call it, and who answers when something goes wrong.
+        for start, end in zip(starts, [m.start() for m in starts[1:]] + [len(code)]):
+            block = code[start.end():end]
+            own_code = HANDLER.search(block)
+            guards = everywhere + block[:own_code.start() if own_code else len(block)]
+            who = "anyone" if "authenticate" not in guards else "staff" if "requireAdmin" in guards else "signed-in customers"
+            itself = ANSWERS_ITSELF.search(block) or ANSWERS_ITSELF.search(code[:starts[0].start()])  # or a helper above
+            errors = "own" if itself else "shared" if shared.get(framework) else "default"
+            name = f"{start[1].upper()} {start[2]}"
+            routes[name] = Route(name, file, framework, who, errors)
+    return routes
+
+
+def broken_promises(old: dict[str, Route], new: dict[str, Route]) -> list[str]:
+    """Every difference that somebody who calls the shop would notice."""
+    found = [f"{name}: gone, or written so that this check can't find it" for name in old if name not in new]
+    found += [f"{name}: a route that wasn't there" for name in new if name not in old]
+    for name in (n for n in old if n in new):
+        if new[name].framework == "nothing":
+            found.append(f"{name}: app.js no longer uses {new[name].file}")
+        if old[name].who != new[name].who:
+            found.append(f"{name}: was for {old[name].who}, now for {new[name].who}")
+        if old[name].errors != new[name].errors:
+            found.append(f"{name}: error answers came from {ANSWERED_BY[old[name].errors]}, now from {ANSWERED_BY[new[name].errors]}")
+    return found
+
+
+def packages_missing(shop: dict[str, str]) -> list[str]:
+    """Packages that the code asks for and package.json doesn't have."""
+    try:
+        listed = json.loads(shop.get(PACKAGES, ""))
+    except ValueError:
+        listed = None
+    if not isinstance(listed, dict):
+        return ["package.json is not a JSON object"]
+    known = {name for part in ("dependencies", "devDependencies") for name in listed.get(part) or {}}
+    asked = {name for file, text in shop.items() if file.endswith(".js") for name in re.findall(rf"require\({QUOTED}\)", code_of(text))}
+    return [f"package.json doesn't list {name}" for name in sorted(asked - known) if not name.startswith((".", "node:"))]
+
+
+def check_phase(old: dict[str, str], new: dict[str, str], phase: dict, moves: bool = True) -> list[str]:
+    """What is wrong after one phase. An empty list is the only way on to the next phase. With a wrapper, `moves` is
+    False: the routes stay on Express."""
+    # Step 8: The phase is done when a check says so, not when Claude says so. Only the phase's own files changed, its
+    # routes are on Fastify, and all 12 routes, the ones that wait for their turn too, keep their promises.
+    changed = sorted(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))
+    found = [f"{name}: changed, but it isn't in this phase" for name in changed if name not in phase["files"]]
+    routes = read_routes(new)
+    found += [f"{r.name}: still on Express" for r in routes.values() if moves and r.file in phase["files"] and r.framework == "express"]
+    return found + broken_promises(read_routes(old), routes) + packages_missing(new)

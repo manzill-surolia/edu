@@ -1,0 +1,75 @@
+"""
+C3.4 · The compact hand-over: all that the coordinator gets to see of a subagent's work
+
+Code builds it from what it recorded while the subagent worked. Claude chooses the findings that matter most and writes
+one line of advice. It counts nothing, so it can't miscount, and it can't make the hand-over longer than BUDGET.
+"""
+
+from __future__ import annotations
+
+import json
+import textwrap
+from dataclasses import dataclass, field
+
+BUDGET = 500  # tokens for one hand-over, as in the case study
+MAX_KEY_FINDINGS = 5  # maxItems in .claude/schemas/subagent_output_compact.json
+CHARS_PER_TOKEN = 2.7  # the docs' glossary: 3.5 for older models, and newer ones make 30 percent more tokens
+KINDS = {"peer_reviewed": "peer_reviewed_count", "industry_report": "industry_reports_count", "news": "news_count"}
+
+
+def tokens(value: object) -> int:
+    """How many tokens a request or a hand-over takes. A rough estimate: the API reports the true number in `usage`."""
+    def fields(block: object) -> object:  # a block of a reply is an object, scripted or from the SDK
+        return getattr(block, "__dict__", str(block))
+
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=fields)
+    return round(len(text) / CHARS_PER_TOKEN)
+
+
+@dataclass
+class Work:
+    """What one subagent really did. Its tools fill this in, not its words."""
+    domains: list[str]  # what it was asked for
+    pages: dict[str, list[str]] = field(default_factory=dict)  # domain -> the urls its search returned
+    findings: list[dict] = field(default_factory=list)  # everything it saved
+    stopped: str = ""  # why it ended early; empty when it ended normally
+
+    def saved(self, domain: str) -> int:
+        return sum(finding["domain"] == domain for finding in self.findings)
+
+    def finished(self, domain: str) -> bool:
+        """Searched, and nothing it read got lost. Then the same kind of subagent has no reason to look again."""
+        if domain not in self.pages:
+            return False
+        used = {finding["source_url"] for finding in self.findings}
+        unused = [url for url in self.pages[domain] if url not in used]
+        return not unused or (not self.stopped and self.saved(domain) > 0)
+
+
+def compact(work: Work, location: str, chosen: object = (), guidance: object = "") -> dict:
+    """The hand-over in the format of .claude/schemas/subagent_output_compact.json. `location` is the file with everything."""
+    chosen = chosen if isinstance(chosen, (list, tuple)) else ()
+    sources = {finding["source_url"]: finding for finding in work.findings}
+    years = sorted(finding["publication_date"][:4] for finding in work.findings)
+    known = {finding["id"]: finding for finding in work.findings}
+    key = [known[n] for n in dict.fromkeys(n for n in chosen if isinstance(n, int) and n in known)] or work.findings
+    advice = " ".join(str(guidance or "").split())
+    if work.stopped:
+        advice = f"Stopped early: {work.stopped}. {advice}"
+    output = {
+        "summary": {
+            "total_findings": len(work.findings),
+            "domains_covered": [d for d in work.domains if work.saved(d)],
+            "domains_uncovered": [d for d in work.domains if work.finished(d) and not work.saved(d)],
+            "domains_unfinished": [d for d in work.domains if not work.finished(d)],
+            "source_diversity": {name: sum(s["source_type"] == kind for s in sources.values()) for kind, name in KINDS.items()},
+            "temporal_coverage": f"{years[0]}-{years[-1]}" if years else ""},
+        "findings_compact": [{name: finding[name] for name in ("claim", "source_url", "publication_date")}
+                             for finding in key[:MAX_KEY_FINDINGS]],
+        "external_reference": {"storage_location": location},
+        "coordinator_guidance": textwrap.shorten(advice, 240, placeholder=" ...")}
+    # Step 3: Code holds the size, whatever the subagent wrote. Findings leave the summary from the end until it
+    # fits. Nothing is lost by that: the file has them all, and total_findings says how many there are.
+    while tokens(output) > BUDGET and output["findings_compact"]:
+        output["findings_compact"].pop()
+    return output

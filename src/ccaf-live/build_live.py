@@ -624,7 +624,11 @@ def projects_of(kind: str, n: int) -> list[Path]:
 
 def main() -> int:
     args = sys.argv[1:]
-    only = args[args.index("--only") + 1] if "--only" in args else None
+    only = args[args.index("--only") + 1] if "--only" in args[:-1] else None
+    unknown = [a for a in args if a not in ("--sync", "--only", only)]
+    if unknown or ("--only" in args and only is None):   # a mistyped option must not start a full build, which empties site/ first
+        print("error: usage: python build_live.py [--sync] [--only scenarios/1]" + (f" (unknown: {' '.join(unknown)})" if unknown else ""))
+        return 1
     todo = [(k, n) for k in KINDS for n in numbers(k) if only in (None, f"{k}/{n}")]
     if not todo:
         print(f"error: --only takes scenarios/1..6, exercises/1..4, or a cases/N or domains/N that has a pages.json, not {only!r}")

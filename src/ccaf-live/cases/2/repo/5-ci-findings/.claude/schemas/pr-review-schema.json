@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "The pull request and its review in one or two sentences"
+    },
+    "files": {
+      "type": "array",
+      "description": "One entry per file that has an issue or something good to say",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "File path from the repository root, as in the diff, e.g. src/api/auth.js"
+          },
+          "positive_observations": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "What the change does well, if anything"
+          },
+          "issues": {
+            "type": "array",
+            "description": "Empty when the file has no issue",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "description": "The line of the new file where the issue is: the number in front of it in the diff"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "What goes wrong, and with which input"
+                },
+                "suggestion": {
+                  "type": "string",
+                  "description": "The change to make, in one sentence"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": ["security", "performance", "bug", "style", "testing"]
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"],
+                  "description": "What each level means is in CLAUDE.md"
+                }
+              },
+              "required": ["line", "message", "category", "severity"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["path", "issues"],
+        "additionalProperties": false
+      }
+    },
+    "overall_status": {
+      "type": "string",
+      "enum": ["APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED"],
+      "description": "REVIEW_REQUIRED: a person has to decide"
+    }
+  },
+  "required": ["summary", "files", "overall_status"],
+  "additionalProperties": false
+}

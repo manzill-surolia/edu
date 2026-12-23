@@ -1,0 +1,2 @@
+# The scripted run needs plain Python only. This one is for --live, which calls real Claude with the key in .env.
+anthropic  # claude_env.py: the Messages API, for python -m coordinator.research --live

@@ -1,0 +1,4 @@
+# The scripted runs need plain Python only. This is for --live, which calls real Claude with the key in .env,
+# and for the real MCP servers.
+anthropic  # claude_env.py: the Messages API
+mcp>=2     # servers/claims_server.py, servers/try_server.py, servers/home-example/tools/data_model.py

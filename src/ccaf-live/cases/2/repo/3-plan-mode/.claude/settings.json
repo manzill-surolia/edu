@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m session.migrate)",
+      "Bash(npm test)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  },
+  "plansDirectory": "./plans"
+}

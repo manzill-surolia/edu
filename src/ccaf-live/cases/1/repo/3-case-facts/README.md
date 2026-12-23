@@ -117,4 +117,4 @@ The SDK runs the loop and condenses a long conversation by itself ([compaction](
 ## Open it in Claude Code
 
 - `CLAUDE.md` loads at the start of every session: how to run and test, and the rules for the facts.
-- `.claude/settings.json` lets Claude Code run the tests and the scripted program without asking, and denies reading `.env`. A `--live` run still asks, because it costs money.
+- `.claude/settings.json` lets Claude Code run the tests and the scripted program without asking, and denies reading `.env`. Its `ask` rule makes a `--live` run ask you every time, because it costs money.

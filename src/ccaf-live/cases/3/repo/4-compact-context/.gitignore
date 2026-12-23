@@ -1,0 +1,11 @@
+# Your key lives in .env: never commit it.
+.env
+.venv/
+__pycache__/
+
+# What a --live run saves: the full findings, the manifest and the report
+projects/
+
+# Claude Code files that are yours alone, not the team's
+CLAUDE.local.md
+.claude/settings.local.json

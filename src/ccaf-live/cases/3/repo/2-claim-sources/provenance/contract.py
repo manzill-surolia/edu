@@ -1,0 +1,107 @@
+"""
+C3.2 · The contract for a hand-over: the format of a finding, and its check against the source
+
+The format is a file of its own, .claude/schemas/structured_finding.json, because three readers share it: this check,
+Claude (as the format of its reply) and Claude Code (CLAUDE.md imports it).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from jsonschema import Draft7Validator, FormatChecker
+
+from prompts.files import PROJECT
+
+SCHEMA_FILE = ".claude/schemas/structured_finding.json"
+COPIED = {"source_document_name": "title", "publication_date": "published"}  # field -> what the tool returned
+
+
+def finding_format(domains: list[str]) -> dict:
+    # Step 1: One format for every finding. The claim and its source are fields of one record, so whoever passes
+    # the claim on passes the source on too. Every subagent gets the same format, whatever it reads.
+    schema = json.loads((PROJECT / SCHEMA_FILE).read_text(encoding="utf-8"))
+    schema["properties"]["domain"]["enum"] = list(domains)
+    return {key: value for key, value in schema.items() if key != "$schema"}
+
+
+def an_object(**fields: dict) -> dict:
+    """A JSON schema for an object with exactly these fields."""
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
+def hand_over(finding: dict) -> dict:
+    """What a research subagent returns: a list of findings, each in this format."""
+    return an_object(findings={"type": "array", "items": finding, "description": "Empty when nothing was found"})
+
+
+def check(text: str, sources: dict[str, dict], finding: dict) -> tuple[list[dict], list[str]]:
+    """The findings of a hand-over that keep the contract, and what is wrong with the others."""
+    listed = rows(text, "findings")
+    if listed is None:
+        return [], ["no findings in it: a hand-over is JSON with a list called findings"]
+    kept, problems = [], []
+    for n, entry in enumerate(map(tidy, listed), 1):
+        # Step 3: Check every finding when it is handed over, while its subagent can still correct it. First the
+        # format: is a field missing or empty? Then the source: does it have this title, date and sentence?
+        wrong = misfits(entry, finding) or untrue(entry, sources)
+        problems += [f"finding {n}: {problem}" for problem in wrong]
+        kept += [] if wrong else [entry]
+    return kept, problems
+
+
+def misfits(entry: object, schema: dict) -> list[str]:
+    """Where an entry doesn't fit its format, field by field, in words that its writer can act on."""
+    if not isinstance(entry, dict):
+        return ["not an object with fields"]
+    fields = schema["properties"]
+    errors = Draft7Validator(schema, format_checker=FormatChecker()).iter_errors(entry)
+    bad = {error.path[0] for error in errors if error.path}
+    return ([f"{name} is missing" for name in schema["required"] if name not in entry]
+            + [f"{name} doesn't fit. {fields[name]['description']}" for name in fields if name in bad]
+            + [f"{name} is not a field of the format" for name in entry if name not in fields])
+
+
+def untrue(entry: dict, sources: dict[str, dict]) -> list[str]:
+    """What a finding says about its source, compared with what the tool returned."""
+    source = sources.get(entry["source_url"])
+    if source is None:
+        return [f"{entry['source_url']} is no source that you read"]
+    problems = [f"{field} is not the source's: {json.dumps(source[key], ensure_ascii=False)}"
+                for field, key in COPIED.items() if entry[field] != source[key]]
+    if not quoted(entry["evidence_excerpt"], plain(source["text"])):
+        problems.append("evidence_excerpt is not a sentence of the source, word for word")
+    if extra := numbers(entry["claim"]) - numbers(entry["evidence_excerpt"]):
+        problems.append(f"the claim has a number that its excerpt doesn't have: {', '.join(sorted(extra))}. Leave it out, "
+                        "or quote the sentence that has it")
+    return problems
+
+
+def quoted(excerpt: str, text: str) -> bool:
+    """Is the excerpt in the text word for word, from the start of a sentence to its end? Half a sentence could leave
+    out the part that matters: "only if ..."."""
+    whole = rf"(?:^|[.!?:] ){re.escape(excerpt)}(?= |$)"  # the colon: after a page number, "p. 42: ..."
+    return excerpt.endswith((".", "!", "?")) and bool(re.search(whole, text))
+
+
+def rows(text: str, key: str) -> list | None:
+    """The list under `key` in a JSON text. None when the text is prose, broken JSON or something else."""
+    try:
+        listed = json.loads(text)[key]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return listed if isinstance(listed, list) else None
+
+
+def plain(value: str) -> str:
+    return " ".join(value.split())
+
+
+def tidy(entry: object) -> object:
+    """The same entry with single spaces in its texts, so a field of blanks counts as empty."""
+    return {k: plain(v) if isinstance(v, str) else v for k, v in entry.items()} if isinstance(entry, dict) else entry
+
+
+def numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d+(?:[.,]\d+)*", text))

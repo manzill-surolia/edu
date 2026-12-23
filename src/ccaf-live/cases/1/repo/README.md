@@ -9,7 +9,7 @@ Scenario 1's three case studies, each as a project of its own that you can run. 
 3. Open a terminal in a case study's folder, for example `ccaf-live-case-studies1/1-tool-ordering` (Windows 11: right-click the folder and choose **Open in Terminal**). Each one has its own README with the same steps.
 4. Optional, so the packages stay inside the project: `python -m venv .venv`, then `.venv\Scripts\activate` (Windows; if PowerShell says that running scripts is disabled, type `cmd` first) or `source .venv/bin/activate` (Mac/Linux).
 5. `pip install -r requirements.txt` installs what that project needs for real Claude. The scripted runs need no packages.
-6. Run the project with scripted replies (no key, no cost): the command is in the table below. Then its tests: `python -m unittest`.
+6. Run the project with scripted replies (no key, no cost): the command is in the table below (leave out its `cd` when your terminal is in that folder already). Then its tests: `python -m unittest`.
 7. With real Claude: in the project's folder copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`), paste your key after `ANTHROPIC_API_KEY=`, and add `--live` to the command.
 
 ## Project structure

@@ -1,0 +1,23 @@
+{
+  "type": "result",
+  "subtype": "error_max_structured_output_retries",
+  "is_error": true,
+  "duration_ms": 0,
+  "duration_api_ms": 0,
+  "num_turns": 6,
+  "stop_reason": "tool_use",
+  "session_id": "00000000-0000-4000-8000-000000000005",
+  "total_cost_usd": 0,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 0
+  },
+  "modelUsage": {},
+  "permission_denials": [],
+  "errors": [
+    "Failed to provide valid structured output after 5 attempts — last StructuredOutput error: Output does not match required schema: /files/0/issues/0/severity: must be equal to one of the allowed values: [\"CRITICAL\",\"HIGH\",\"MEDIUM\",\"LOW\"]"
+  ],
+  "uuid": "00000000-0000-4000-9000-000000000005"
+}

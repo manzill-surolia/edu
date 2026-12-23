@@ -1,0 +1,123 @@
+"""
+C3.1 · The map of the topic: the tool Claude hands it in with, and the two checks before a subagent starts
+
+read_map()     is every angle answered, and is no subject in two domains?
+check_calls()  does this reply start one subagent for each domain of the map?
+
+Both say what is wrong in words that Claude can act on. An empty list of problems means: go ahead.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from subagents.tools import obj, string, tool
+
+THINK = "think_about_decomposition"
+# The sides to look at a topic from. They are questions, not domains: the domains come from the topic.
+ANGLES = {
+    "money": "payments, insurance, costs",
+    "data": "records, sharing, privacy",
+    "operations": "daily work, development, supply",
+    "rules": "laws, inspections, proof for an auditor",
+    "emerging": "new uses that are only starting",
+    "industry": "what only this industry does",
+}
+
+
+def think_tool(team: list[str]) -> dict:
+    angle = {"type": "string", "enum": list(ANGLES)}
+    domain = obj(angle=angle, domain=string("A short name, 2-6 words"),
+                 scope={"type": "array", "items": {"type": "string"},
+                        "description": "The subjects that belong to this domain and to no other"},
+                 rationale=string("Why the report needs this domain"),
+                 expected_subagent={"type": "string", "enum": team})
+    empty_angle = obj(reason=string("Why this topic has nothing here"), angle=angle)
+    return tool(THINK,
+                "Hand in the map of the topic. Do this first: no subagent starts before a map is accepted. Every angle needs a "
+                "domain or a reason why it has none, and no subject may be in two domains. If the map comes back with "
+                "problems, correct them and hand in the whole map again.",
+                topic=string("The research topic"),
+                identified_domains={"type": "array", "items": domain},
+                angles_without_a_domain={"type": "array", "items": empty_angle})
+
+
+@dataclass
+class TopicMap:
+    domains: dict[str, dict] = field(default_factory=dict)  # name -> its entry
+    left_out: dict[str, str] = field(default_factory=dict)  # angle -> the reason it has no domain
+
+    def find(self, name: object) -> str | None:
+        """The domain with this name, whatever its capitals and spaces."""
+        return next((d for d in self.domains if same(d) == same(name)), None)
+
+
+def same(value: object) -> str:
+    return " ".join(value.lower().split()) if isinstance(value, str) else ""
+
+
+def rows_in(args: object, key: str) -> list[dict]:
+    """The entries of a list in the tool's input. An input that isn't as asked has none."""
+    listed = args.get(key) if isinstance(args, dict) else None
+    return [row for row in listed if isinstance(row, dict)] if isinstance(listed, list) else []
+
+
+def read_map(args: dict, team: list[str], accepted: TopicMap) -> tuple[TopicMap, list[str]]:
+    """The map Claude handed in, and what is wrong with it."""
+    new = TopicMap()
+    problems = [] if rows_in(args, "identified_domains") else ["the map has no domain"]
+    for entry in rows_in(args, "identified_domains"):
+        name = " ".join(entry["domain"].split()) if same(entry.get("domain")) else ""
+        name = accepted.find(name) or name  # one name for one domain, or its result would get lost
+        scope = [same(s) for s in entry["scope"] if same(s)] if isinstance(entry.get("scope"), list) else []
+        angle, who = same(entry.get("angle")), same(entry.get("expected_subagent"))
+        if not name or not scope or angle not in ANGLES or who not in team:
+            problems.append(f"{name or 'a domain'}: needs a name, an angle, a scope and a subagent of the team")
+        elif new.find(name):
+            problems.append(f"{name} is there twice")
+        else:
+            new.domains[name] = {"angle": angle, "scope": scope, "expected_subagent": who}
+
+    # Step 2: Check the map, not the number of subtasks. Each angle needs a domain or a reason, so a side of
+    # the topic can't be skipped without a word. A subject in two domains would be researched twice.
+    empty = [a for a in ANGLES if a not in {entry["angle"] for entry in new.domains.values()}]
+    reasons = {same(r.get("angle")): r["reason"] for r in rows_in(args, "angles_without_a_domain") if same(r.get("reason"))}
+    new.left_out = {a: reasons[a] for a in empty if a in reasons}
+    skipped = [a for a in empty if a not in reasons]
+    problems += [f"no domain and no reason for: {', '.join(skipped)}"] if skipped else []
+    taken: set[str] = set()
+    for name, entry in new.domains.items():
+        if twice := [subject for subject in entry["scope"] if subject in taken]:
+            problems.append(f"{name} has subjects of another domain: {', '.join(twice)}")
+        taken |= set(entry["scope"])
+
+    # A later map may add a domain. It may not drop one: a forgotten subtask could be hidden that way.
+    dropped = [d for d in accepted.domains if not new.find(d)]
+    problems += [f"domains of the accepted map are gone: {', '.join(dropped)}"] if dropped else []
+    return new, problems
+
+
+def usable(call, team: list[str]) -> bool:
+    """An Agent call names a domain and a subagent of the team, and has a prompt."""
+    asked = call.input if isinstance(call.input, dict) else {}
+    return bool(same(asked.get("domain")) and same(asked.get("prompt"))) and asked.get("subagent_type") in team
+
+
+def check_calls(calls: list, topic_map: TopicMap, team: list[str], done: set[str], started: set[str]) -> list[str]:
+    """What is wrong with the Agent calls of one reply. `done`: domains with findings. `started`: every domain so far."""
+    if not topic_map.domains:
+        return [f"there is no accepted map yet. Hand one in with {THINK}"]
+    problems, here = [], set()
+    # Step 3: Compare the calls with the map before anything is paid for. Each domain gets one subagent: none
+    # is forgotten, none is done twice. If something is wrong, none of the calls runs.
+    for call in calls:
+        domain = topic_map.find(call.input["domain"]) if usable(call, team) else None
+        if not usable(call, team):
+            problems.append("a call needs a domain, a prompt and a subagent of the team")
+        elif domain is None:
+            problems.append(f"{call.input['domain']} is not a domain of the map")
+        elif domain in here or domain in done:
+            problems.append(f"{domain} already has a subagent")
+        here |= {domain} if domain else set()
+    missing = [d for d in topic_map.domains if d not in here | started]
+    return problems + ([f"no subagent for: {', '.join(missing)}"] if missing else [])

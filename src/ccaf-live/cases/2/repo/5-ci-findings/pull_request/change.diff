@@ -1,0 +1,60 @@
+diff --git a/src/api/auth.js b/src/api/auth.js
+index 054643c..744c2a1 100644
+--- a/src/api/auth.js
++++ b/src/api/auth.js
+@@ -1,5 +1,22 @@
+ // Customers of the bike workshop sign in and out. The session is a signed cookie (cookie-session).
++const bcrypt = require("bcrypt");
++const db = require("../lib/db");
++const { asyncRoute } = require("../lib/async-route");
++
+ module.exports = function authRoutes(app) {
++  app.post("/api/sign-in", asyncRoute(async (req, res) => {
++    const { email, password } = req.body;
++    const { rows } = await db.query(
++      "SELECT id, password_hash FROM customers WHERE email = '" + email + "'"
++    );
++    const customer = rows[0];
++    if (!customer || !(await bcrypt.compare(password, customer.password_hash))) {
++      return res.status(401).json({ error: "Email or password is wrong" });
++    }
++    req.session.customerId = customer.id;
++    res.json({ id: customer.id });
++  }));
++
+   app.post("/api/sign-out", (req, res) => {
+     req.session = null;
+     res.status(204).end();
+diff --git a/src/api/bookings.js b/src/api/bookings.js
+index aa88b77..39e0155 100644
+--- a/src/api/bookings.js
++++ b/src/api/bookings.js
+@@ -6,11 +6,25 @@ const { asyncRoute } = require("../lib/async-route");
+ module.exports = function bookingRoutes(app) {
+   app.get("/api/bookings", asyncRoute(async (req, res) => {
+     const { rows: bookings } = await db.query(
+-      `SELECT bookings.id, starts_at, brand, model
+-         FROM bookings JOIN bikes ON bikes.id = bike_id
+-        WHERE bookings.customer_id = $1`,
++      "SELECT id, bike_id, starts_at FROM bookings WHERE customer_id = $1",
+       [req.session.customerId]
+     );
++    for (const booking of bookings) {
++      const { rows } = await db.query("SELECT brand, model FROM bikes WHERE id = $1", [booking.bike_id]);
++      booking.bike = rows[0];
++    }
+     res.json(bookings);
+   }));
++
++  app.delete("/api/bookings/:id", asyncRoute(async (req, res) => {
++    const { rows } = await db.query(
++      "SELECT starts_at FROM bookings WHERE id = $1 AND customer_id = $2",
++      [req.params.id, req.session.customerId]
++    );
++    if (rows[0].starts_at < new Date()) {
++      return res.status(409).json({ error: "This booking is in the past" });
++    }
++    await db.query("DELETE FROM bookings WHERE id = $1", [req.params.id]);
++    res.status(204).end();
++  }));
+ };
