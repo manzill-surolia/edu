@@ -1,0 +1,215 @@
+"""
+D2.3 · The event desk: each agent has only the tools of its own job
+Domain 2 · Tool Design & MCP Integration (18%)
+
+WHAT THE EXAM TESTS
+  - Every tool on the list makes the choice harder. The exam's
+    numbers: 4 or 5 tools are fine for one agent, 18 are too many.
+  - An agent with tools of another job uses them: a writer that can
+    open web pages does the research again. So each agent gets the
+    tools of its own job.
+  - A small need that comes up all the time gets one narrow tool, such
+    as verify_fact. Anything bigger goes through the coordinator.
+  - tool_choice "auto" also allows an answer in text, "any" makes
+    Claude call some tool, {"type": "tool", "name": ...} this one.
+
+KEY IDEAS
+  - Force only the first request and use auto after it. Opus 5.6 and
+    other new models refuse to be forced: there, ask for the tool by
+    name and check the reply.
+  - Distractor: "tell the writer in its prompt not to search". Less
+    likely, not impossible. A tool that isn't on its list can't be
+    chosen.
+  - Distractor: "give the writer the web tools, so that it can check
+    for itself". It needs one figure from one page, not the web.
+  - Distractor: "force verify_fact, then the report is right". Wrong:
+    that makes sure the check runs, not what it finds. A gate in code
+    reads the result before the report goes out.
+  - Distractor: "any makes sure that the facts come first". Wrong: any
+    allows every tool on the list. Only a named tool or a gate does it.
+
+RUN
+  python -m roles.event_desk          scripted replies, no key
+  python -m roles.event_desk --live   real Claude (key in .env)
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from functools import partial
+
+from agent.loop import Run, run_agent
+from backend import documents, payouts, store
+from descriptions import lookups
+from descriptions.lookups import fail, input_problem, ok, read_result
+from roles.first_call import run_first, worked
+from roles.gate import LOOK_UPS, must_wait
+from roles.team import TEAM, TOOLBOX, Role, tools_for
+from roles.team_tools import HANDLERS, Work, sources_in
+
+MOST_QUESTIONS = 3  # that the writer may send to the coordinator for one report
+
+
+def quiet(line: str) -> None:
+    """The default log: say nothing."""
+
+
+def writer_request(event: dict, claims, findings: str) -> str:
+    return (f"Write the report about flight {event['flight']} on {event['date']}: what happened, whether the weather was part of "
+            f"the reason, and what we pay for {' and '.join(claims)}.\n\nThe event: {json.dumps(event)}\n\nFindings:\n{findings}")
+
+
+class EventDesk:
+    """One report about one event. The coordinator is this code, not Claude: the order of the jobs is always the same."""
+
+    def __init__(self, client, document_id: str, claims, *, log=quiet):
+        self.client, self.claims, self.log = client, claims, log
+        self.work = Work(document_id, sources={document_id: documents.document(document_id)["text"]})
+        self.runs: list[tuple[str, Run]] = []  # who worked, in order, and what each one did
+        self.questions = 0
+
+    def write(self) -> str:
+        """From the claim form to the filed report. Returns the report's number, or "" when a person has to go on."""
+        form = self.work.sources[self.work.document_id]
+        facts = self.start("researcher", f"This claim form ({self.work.document_id}) has come in. What happened at the event?\n"
+                                         f"<document>{form}</document>", first="record_event")
+        if not (self.work.event and facts.finished):
+            return self.give_up("the researcher brought no facts")
+        checks = self.start("claims checker", f"Which of these claims are covered, and what can be paid? {', '.join(self.claims)}")
+        if not checks.finished:
+            return self.give_up("the claims were not checked")
+
+        findings = f"researcher:\n{facts.answer}\n\nclaims checker:\n{checks.answer}"
+        self.start("writer", writer_request(self.work.event, self.claims, findings))
+        return self.work.report_id or self.give_up("the writer filed no report")
+
+    def start(self, name: str, request: str, first: str = "") -> Run:
+        """One agent in a conversation of its own, with the tools on its own list."""
+        role, place = TEAM[name], len(self.runs)
+        agent = {"system": role.job, "tools": tools_for(role), "call_tool": partial(self.call_tool, role)}
+        run = run_first(self.client, request, first, log=self.log, **agent) if first else run_agent(self.client, request, **agent)
+        self.runs.insert(place, (name, run))  # before the ones that were started from inside this run
+        return run
+
+    def call_tool(self, role: Role, name: str, args: dict) -> dict:
+        """Every call of the team comes through here: is the tool on the list, is the input right, does it have to wait?"""
+        if name not in role.tools:  # it was never sent, but a call can still arrive
+            return fail(f"the {role.name} has no tool {name}")
+        if problem := input_problem(TOOLBOX[name]["input_schema"], args):
+            return fail(problem)
+        if reason := must_wait(self.work, name, args):
+            self.log(f"[4] {role.name}, {name}: refused\n    {reason}")
+            return fail(reason)
+        if name == "ask_coordinator":
+            return self.find_out(**args)
+        if name not in HANDLERS:
+            result = lookups.call_tool(name, args)
+        else:
+            try:
+                result = ok(HANDLERS[name](self.work, **args))
+            except (LookupError, ValueError) as problem:
+                result = fail(str(problem))
+        self.note(name, args, result)
+        return result
+
+    def note(self, name: str, args: dict, result: dict) -> None:
+        """What a result changes for the calls after it, and the lines of the run."""
+        data = read_result(result)
+        if not result["isError"]:
+            self.work.keep(sources_in(name, data))
+        if name == "record_event":
+            self.log(f"[4] record_event: {data.get('error') or 'done, the look-ups are open'}")
+        elif name == "verify_fact":
+            found = data.get("error") or ("yes" if data["is_verified"] else f"no\n    {data['note']}")
+            self.log(f"[5] {args['words']} in {args['source']}: {found}")
+
+    def find_out(self, question: str) -> dict:
+        # Step 6: What needs new research goes the long way: the coordinator starts the researcher, and only the
+        # answer and its sources come back. The writer never gets the tools for it, however useful they look.
+        if self.questions == MOST_QUESTIONS:
+            return fail(f"{MOST_QUESTIONS} questions were the limit. Say in the report what is still open")
+        self.questions += 1
+        self.log(f'[6] the writer asks: "{question}"')
+        run = self.start("researcher", f"{question}\n\nThe event is recorded already: {json.dumps(self.work.event)}")
+
+        sources = dict.fromkeys(source for call in run.calls if not call.result["isError"]
+                                for source in sources_in(call.name, read_result(call.result)))
+        if not (run.finished and sources):  # an answer without a source is only an opinion
+            return fail("The researcher found no source for that. Say in the report that it is still open")
+        self.log(f"    the researcher: {run.answer}")
+        return ok({"question": question, "answer": run.answer, "sources": list(sources)})
+
+    def give_up(self, why: str) -> str:
+        payouts.open_ticket(team="claims team", note=f"No report for {self.work.document_id}: {why}.")
+        return ""
+
+
+def calls_of(run: Run) -> str:
+    """The names of the called tools in order, each once, with a count when there were more."""
+    names = [call.name for call in run.calls]
+    return ", ".join(name + (f" x{names.count(name)}" if names.count(name) > 1 else "") for name in dict.fromkeys(names)) or "none"
+
+
+def main() -> None:
+    from claude_env import LIVE, get_client, reply, text, tool_use
+    from demo.event_report import CLAIMS, EARLIER, FORM, scripted_claude
+    from explain import explained
+    from roles.first_call import allows
+    from roles.old_team import ALL_TOOLS, old_call_tool
+
+    say = explained({
+        1: "The writer only has to write up what others found, but it may use every tool there is.",
+        2: "Each agent gets the tools of its job. What isn't on the list is never sent to Claude.",
+        3: "What each choice allows. Many models refuse the last two, so code sends auto and checks.",
+        4: "Code holds the order. A call that comes too early gets an error with the step to do first.",
+        5: "The small check stays with the writer. The tool only looks into what the team has opened.",
+        6: "New research is the researcher's job. The writer gets the answer and its source.",
+    })
+    client = get_client([scripted_claude] * 60)  # the scripted stand-in answers whatever the code sends
+
+    def show(report: str) -> None:
+        for line in report.splitlines():
+            print(f"    {line}")
+
+    print("BEFORE, one list of tools for everybody")
+    store.reset()
+    say(f"[1] the writer's list: {len(ALL_TOOLS)} tools\n    6 of the document desk, 3 of the payout desk, file_report")
+    print("  its colleagues have found:")
+    show(EARLIER["findings"])
+    writer = TEAM["writer"]
+    run = run_agent(client, writer_request(EARLIER["event"], CLAIMS, EARLIER["findings"]), system=writer.job, tools=ALL_TOOLS,
+                    call_tool=old_call_tool)
+    print(f"  the writer called: {calls_of(run)}\n  opened again: {', '.join(store.READS) or 'nothing'}\n  its report:")
+    report = store.REPORTS[-1]["text"] if store.REPORTS else "none"
+    show(report)
+    amounts = dict.fromkeys(amount for amount in re.findall(r"\$[\d,]+", report) if amount not in EARLIER["findings"])
+    print(f"  amounts that no colleague had found: {', '.join(amounts) or 'none'}")
+
+    print("\nAFTER, a short list for each job")
+    store.reset()
+    for role in TEAM.values():
+        say(f"[2] {role.name}: {', '.join(role.tools)}")
+    say("[3] first reply              auto  any  named tool")
+    for what, answer in (("is only text", reply("end_turn", text("Which flight is it?"))),
+                         ("calls a look-up", reply("tool_use", tool_use("a", LOOK_UPS[0], {}))),
+                         ("calls record_event", reply("tool_use", tool_use("a", "record_event", {})))):
+        may = ["yes" if allows(choice, answer) else "no" for choice in
+               ({"type": "auto"}, {"type": "any"}, {"type": "tool", "name": "record_event"})]
+        print(f"    {what:<25}{may[0]:<6}{may[1]:<5}{may[2]}")
+
+    print(f"\nA claim form comes in, {FORM}")
+    desk = EventDesk(client, FORM, CLAIMS, log=say)
+    report_id = desk.write()
+    print(f"  the report: {report_id or 'none, a person goes on'}")
+    show(store.REPORTS[-1]["text"] if report_id else payouts.TICKETS[-1]["note"])
+
+    print("\nWho called what")
+    for name, run in desk.runs:
+        print(f"  {name}: {calls_of(run)}")
+    if not LIVE:
+        print("\nClaude's part is scripted. Add --live to see what Claude does with these lists.")
+
+
+if __name__ == "__main__":
+    main()

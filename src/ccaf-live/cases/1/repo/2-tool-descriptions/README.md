@@ -100,4 +100,4 @@ The names, the inputs and the code of the tools are the same in all three.
 ## Open it in Claude Code
 
 - `CLAUDE.md` loads at the start of every session: how to run and test, and what a description must say.
-- `.claude/settings.json` lets Claude Code run the tests and the scripted runs without asking, and denies reading `.env`. A `--live` run still asks, because it costs money.
+- `.claude/settings.json` lets Claude Code run the tests and the scripted runs without asking, and denies reading `.env`. Its `ask` rule makes a `--live` run ask you every time, because it costs money.

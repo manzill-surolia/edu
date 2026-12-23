@@ -83,4 +83,4 @@ hooks/verify_first.py  before_tool: is a customer verified?
 ## Open it in Claude Code
 
 - `CLAUDE.md` loads at the start of every session: how to run and test, and the rule nobody may loosen.
-- `.claude/settings.json` lets Claude Code run the tests and the scripted program without asking, and denies reading `.env`. A `--live` run still asks, because it costs money.
+- `.claude/settings.json` lets Claude Code run the tests and the scripted program without asking, and denies reading `.env`. Its `ask` rule makes a `--live` run ask you every time, because it costs money.

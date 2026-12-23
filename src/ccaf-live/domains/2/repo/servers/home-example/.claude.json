@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "data-model": {
+      "type": "stdio",
+      "command": "${LARKWAY_PYTHON:-python}",
+      "args": ["${HOME}/tools/data_model.py"]
+    }
+  }
+}

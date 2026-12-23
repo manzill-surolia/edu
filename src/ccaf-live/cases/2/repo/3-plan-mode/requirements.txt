@@ -1,0 +1,3 @@
+# The scripted run needs plain Python only. These two are for --live, which calls real Claude with the key in .env.
+anthropic         # claude_env.py: the Claude API, for python -m session.migrate --live
+claude-agent-sdk  # session/claude_code.py: Claude Code's own plan mode, for python -m session.claude_code --live

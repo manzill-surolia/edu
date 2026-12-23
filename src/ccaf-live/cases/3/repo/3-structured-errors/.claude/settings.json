@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m coordinator.research)",
+      "WebSearch"
+    ],
+    "ask": [
+      "Bash(* --live)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

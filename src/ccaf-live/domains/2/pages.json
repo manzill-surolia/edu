@@ -1,0 +1,100 @@
+{
+ "title": "Tool Design & MCP Integration",
+ "intro": "Domain 2 as one project: the tools that Claude uses at a made-up travel insurer. Each task statement has its own program, and you can run every one in the browser.",
+ "about": {
+  "project": "Larkway Travel Insurance is a made-up small insurer. Its claims team asks what a policy pays and whether a claim is covered, and customers want their money. An agent answers by calling tools. The project shows how to build those tools, so that Claude picks the right one and knows what to do when a call fails. The last part is about the tools that Claude Code brings along.",
+  "backend": "`backend/store.py` holds 3 customers, 3 policies and 5 claims in memory, everything that was read and every report. `backend/documents.py` holds eight documents as text: policies, claim forms, letters, a clinic's report. `backend/public_web.py` stands in for the web, `backend/issue_tracker.py` for GitHub. `backend/payouts.py` holds accounts, payouts, tickets and a pretend bank that can fail. `builtin/claims-portal/` is the insurer's own software, with a bug in it.",
+  "flow": [
+   "A colleague asks: \"What is the limit for lost baggage on policy LT-204?\" `agent/loop.py` sends the question to Claude, with the prompt from `descriptions/prompts.py` and the six tools from `descriptions/contracts.py`.",
+   "Claude knows the tools only by their names, descriptions and input fields. One description says that it is for the limit of a policy, and names the tool for a claim. So Claude asks for `extract_coverage_terms` with LT-204 and baggage.",
+   "`descriptions/lookups.py` checks the input, then reads the policy's text in `backend/documents.py`. The limit of $2,000 and the deductible of $75 go back to Claude, with the policy's own sentence. Claude answers and ends its turn, and `agent/loop.py` stops.",
+   "When somebody changes a description or the prompt, `descriptions/check.py` runs the example of every tool and looks for words that pull to the wrong one. `descriptions/document_desk.py` then asks six labelled questions.",
+   "A customer asks for the money of a claim, and `errors/payout_desk.py` answers. When the payout fails, `errors/payout_tools.py` names the kind of failure. `errors/recovery.py` repeats only what can work a moment later, and picks the team for what needs a person.",
+   "Some work needs several agents. `roles/event_desk.py` has a report written on a strike: `roles/team.py` gives each of the three agents a short list of tools, and `roles/gate.py` holds the report back until its figures are checked.",
+   "The insurer's developers want the same tools in Claude Code. `.mcp.json` gives everybody `servers/claims_server.py` and GitHub's server, and `servers/scopes.py` shows who gets what. For ten claims at once Claude reads the list of all policies instead of asking ten times.",
+   "One of GitHub's issues is #7: the payout letter shows the deductible twice. `builtin/portal_desk.py` lets Claude repair a copy of `builtin/claims-portal/`. It searches first, opens the files that matter, finds everyone who uses a function, changes one line and runs the tests."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings for this project: the tests and the scripted programs run without asking, and Claude's file tools can't read .env.",
+   "agent/": "The agent loop that every program uses. It keeps each tool call with its input and its result.",
+   "backend/": "The insurer's pretend systems in memory: customers, policies, claims, documents, payouts, a bank, and a small piece of the public web.",
+   "builtin/": "Task 2.5: Claude Code's own tools, used on the code of the claims portal: search, read, change one place, run the tests; and the rules as they were before.",
+   "demo/": "Labelled questions and requests, and a scripted Claude that reads what the code sends it, so every program runs without a key.",
+   "descriptions/": "Task 2.1: the six tools of the document desk, a check that compares their texts with what the code does, and the tools as they were before.",
+   "errors/": "Task 2.2: the payout desk. Its errors say what kind of failure it was, what the customer may hear and who takes over; and the desk as it was before.",
+   "roles/": "Task 2.3: a team of three that writes a report on one event. Each agent has only the tools of its job, and code holds the order of the calls.",
+   "servers/": "Task 2.4: the team's MCP servers. Who gets which server, our own server with a catalog of all policies, and the set-up as it was.",
+   "tests/": "One test file per task and one for the loop; python -m unittest runs them all offline."
+  }
+ },
+ "moved": {},
+ "pages": [
+  {
+   "id": "D2.1",
+   "title": "The document desk: six tools that Claude can tell apart",
+   "tasks": ["2.1"],
+   "files": ["descriptions/document_desk.py", "descriptions/contracts.py", "descriptions/check.py", "descriptions/prompts.py", "descriptions/old_tools.py", "descriptions/lookups.py"],
+   "covers": [
+    {"name": "Diagnosing Tool Description Failure", "step": 1},
+    {"name": "WHEN NOT TO USE THIS TOOL", "step": 2},
+    {"name": "Fixing Overlapping Tool Functionality", "step": 3},
+    {"name": "System Prompt Impact on Tool Selection", "step": 6}
+   ]
+  },
+  {
+   "id": "D2.2",
+   "title": "The payout desk: errors that say what to do next",
+   "tasks": ["2.2"],
+   "files": ["errors/payout_desk.py", "errors/failures.py", "errors/payout_tools.py", "errors/recovery.py", "errors/old_payout.py"],
+   "covers": [
+    {"name": "Refund Tool - Error Recovery in Production", "step": 1},
+    {"name": "Define Structured Error Schema", "step": 2},
+    {"name": "Implement Structured Error Handling in Tool", "step": 3},
+    {"name": "Implement Agent Error-Aware Recovery Logic", "step": 5}
+   ]
+  },
+  {
+   "id": "D2.3",
+   "title": "The event desk: each agent has only the tools of its own job",
+   "tasks": ["2.3"],
+   "files": ["roles/event_desk.py", "roles/team.py", "roles/team_tools.py", "roles/first_call.py", "roles/gate.py", "roles/old_team.py"],
+   "covers": [
+    {"name": "Over-Provisioning & Selection Degradation", "step": 1},
+    {"name": "Tool Distribution & Configuration", "step": 2},
+    {"name": "tool_choice Forced Selection for Multi-Step Operations", "step": 3},
+    {"name": "Forced Tool Selection & Sequential Enforcement", "step": 4},
+    {"name": "Multi-Agent Research Pipeline", "step": 5}
+   ]
+  },
+  {
+   "id": "D2.4",
+   "title": "The team's MCP servers: one shared file, no secret in it, one catalog",
+   "tasks": ["2.4"],
+   "files": ["servers/server_desk.py", "servers/scopes.py", "servers/session.py", "servers/claims_server.py", "servers/old_setup.py", ".mcp.json", "servers/home-example/.claude.json", "servers/try_server.py"],
+   "live": "sends the same questions to real Claude with your key; the servers stay stand-ins. To start the real ones, without a key: python -m servers.try_server.",
+   "covers": [
+    {"name": "Audit Current MCP Configuration", "step": 1},
+    {"name": "Design Project-Level Configuration", "step": 2},
+    {"name": "Create Env Variable Documentation", "step": 3},
+    {"name": "Configure User-Level Personal Servers", "step": 4},
+    {"name": "Verify Multi-Server Discovery", "step": 5},
+    {"name": "Exposing MCP Resources vs. Tools", "step": 6},
+    {"name": "Community vs. Custom MCP Servers", "step": 7}
+   ]
+  },
+  {
+   "id": "D2.5",
+   "title": "The portal desk: search first, read little, change one place",
+   "tasks": ["2.5"],
+   "files": ["builtin/portal_desk.py", "builtin/rules.py", "builtin/old_rules.py", "builtin/toolbox.py", "builtin/working_copy.py", "builtin/story.py"],
+   "covers": [
+    {"name": "Incremental Codebase Understanding – Grep-Driven Exploration", "step": 2},
+    {"name": "Tracing Function Dependencies", "step": 4},
+    {"name": "Multi-File Search – Glob + Grep for Cross-File Analysis", "step": 4},
+    {"name": "Attempt Edit with minimal context (fails)", "step": 5},
+    {"name": "Retry Edit with a longer, unique anchor", "step": 6},
+    {"name": "Fallback only if no unique anchor exists", "step": 7}
+   ]
+  }
+ ]
+}

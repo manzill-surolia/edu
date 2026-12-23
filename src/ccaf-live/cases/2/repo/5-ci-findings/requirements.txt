@@ -1,0 +1,3 @@
+# The offline run and the workflow need jsonschema. Only the shared file claude_env.py names anthropic.
+jsonschema  # ci/read_result.py: is the result what .claude/schemas/pr-review-schema.json says?
+anthropic   # claude_env.py: the Claude API. Not used here: --live starts the claude command

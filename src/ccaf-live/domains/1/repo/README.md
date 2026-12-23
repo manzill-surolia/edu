@@ -145,4 +145,4 @@ open questions go to the audit desk (1.6), and a claim that takes days keeps its
 ## Open it in Claude Code
 
 - `CLAUDE.md` loads at the start of every session: how to run and test, and where a change belongs.
-- `.claude/settings.json` lets Claude Code run the tests and the scripted programs without asking, and denies reading `.env`.
+- `.claude/settings.json` lets Claude Code run the tests and the scripted programs without asking, and denies reading `.env`. Its `ask` rule makes a `--live` run ask you every time, because it costs money.
