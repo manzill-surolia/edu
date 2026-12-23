@@ -51,16 +51,6 @@
    "tasks": ["3.1"],
    "files": ["CLAUDE.md", "docs/coding-standards.md", "docs/log-format.md", "docs/pull-requests.md", "CLAUDE.local.md", "legacy/CLAUDE.md", "home-example/priya/.claude/CLAUDE.md", ".claude/settings.json", "checks/what_loads.py"],
    "run": "checks/what_loads.py",
-   "problem": "Tom joins the Parcelo team and clones the repository. His Claude doesn't know the team's API error format, although Priya's Claude has always followed it. The rule is in Priya's own ~/.claude/CLAUDE.md.",
-   "solution": "The script lists the files Claude Code loads for each of them: user level, project level with its @imports, local notes, and a folder's CLAUDE.md later. Comparing the two lists shows the rules that never left Priya's laptop, so the team can move the shared one into the project's CLAUDE.md. The last step shows what doesn't depend on Claude reading a file: the deny rule and the hook in .claude/settings.json.",
-   "lanes": [
-    {"label": "At launch", "steps": ["user file: only on your machine", "project file: shared through git", "follow each @import, up to 4 hops", "CLAUDE.local.md: your own notes"], "loop": false},
-    {"label": "Later", "steps": ["folder file: when Claude works in there"], "loop": false},
-    {"label": "Check the team", "steps": ["list the rules a teammate never gets"], "loop": false},
-    {"label": "Enforced", "steps": ["never: a deny rule; every time: a hook"], "loop": false}
-   ],
-   "topics": ["2.3", "2.5"],
-   "trap": "Putting team standards in ~/.claude/CLAUDE.md. That file is personal and git never shares it, so a new teammate's Claude doesn't get them. They belong in the project's CLAUDE.md or .claude/rules/.",
    "live": false
   },
   {
@@ -69,15 +59,6 @@
    "tasks": ["3.3"],
    "files": [".claude/rules/testing.md", ".claude/rules/api.md", ".claude/rules/react.md", ".claude/rules/security.md", "checks/path_rules.py"],
    "run": "checks/path_rules.py",
-   "problem": "React components, API handlers and tests each have their own conventions, and the tests sit next to the code in three different folders. One big CLAUDE.md would load all of it in every session, even for a README fix.",
-   "solution": "Each topic gets a file in .claude/rules/ with glob patterns under paths. The script matches each file Claude opens against them and shows which rules load and when. It also checks a draft whose field name is wrong, which Claude Code would ignore without an error.",
-   "lanes": [
-    {"label": "At launch", "steps": ["read the rule files and their paths", "load the rules without paths"], "loop": false},
-    {"label": "Each file opened", "steps": ["match the file against every pattern", "load the rules not in context yet"], "loop": true},
-    {"label": "Check", "steps": ["compare with a CLAUDE.md per folder", "find a field Claude Code would ignore"], "loop": false}
-   ],
-   "topics": ["2.4", "2.5"],
-   "trap": "Using a CLAUDE.md in each folder for test conventions when tests are spread over the whole codebase. Folder files follow folders; only a glob such as **/*.test.tsx follows a file type.",
    "live": false
   },
   {
@@ -86,15 +67,6 @@
    "tasks": ["3.2"],
    "files": [".claude/commands/pr-check.md", ".claude/skills/map-legacy/SKILL.md", ".claude/skills/release/SKILL.md", "home-example/priya/.claude/skills/map-legacy/SKILL.md", "checks/commands_and_skills.py"],
    "run": "checks/commands_and_skills.py",
-   "problem": "The team wants one pull request check that everybody gets with git pull, and a skill that maps old code before someone changes it. That skill reads many files, and Priya has an old personal copy with the same name.",
-   "solution": "The check is a command file in .claude/commands/. The skill runs with context: fork, so a subagent does the reading and only its answer reaches the conversation, and disallowed-tools takes Edit and Write away. The script reads these files and shows who can start each one, what the prompt becomes and what stays behind.",
-   "lanes": [
-    {"label": "The / menu", "steps": ["list commands, skills and who starts them", "find a personal copy that hides the team's"], "loop": false},
-    {"label": "Run a command", "steps": ["put what you typed into $ARGUMENTS"], "loop": false},
-    {"label": "Run a forked skill", "steps": ["check which tools it may use", "work in a subagent, return the answer"], "loop": false}
-   ],
-   "topics": ["2.6", "2.7"],
-   "trap": "Putting the team's command in ~/.claude/commands/. That folder is personal, so a teammate who clones the repository never gets it. A team command goes in the project's .claude/commands/, where git shares it. For allowed-tools, the exam's answer is that it restricts a skill's tools; in today's Claude Code the field that takes a tool away is disallowed-tools.",
    "live": false
   },
   {
@@ -102,45 +74,19 @@
    "title": "Plan mode or direct execution",
    "tasks": ["3.4"],
    "files": ["workflow/plan_or_direct.py"],
-   "problem": "Four tickets are waiting: a missing date check, a package to replace in several files, a cache that could be built in two ways, and a question about where data goes. Starting to edit straight away is right for only one of them.",
-   "solution": "The script searches the project to see how many files each ticket touches and looks at what is still undecided. It then picks the Explore subagent, plan mode or direct execution, and prints the command to start with. The cache ticket gets a plan although it touches one file, because two decisions are open.",
-   "lanes": [
-    {"label": "Measure", "steps": ["search which files the ticket touches"], "loop": false},
-    {"label": "Choose", "steps": ["a question: Explore subagent", "open decision or many files: plan mode", "one clear change: direct execution"], "loop": false},
-    {"label": "Start", "steps": ["print the command to type", "correct and approve the plan, then edit"], "loop": false}
-   ],
-   "topics": ["1.4", "2.2"],
-   "trap": "Starting with direct execution and switching to plan mode once it gets complicated. If the ticket already names several approaches or many files, plan first; finding out halfway means redoing the edits.",
    "live": false
   },
   {
    "id": "S2.5",
    "title": "Iterate with an interview, examples and tests",
    "tasks": ["3.5"],
-   "files": ["workflow/iterate.py"],
-   "problem": "\"Turn the weight a seller typed into grams\" sounds clear, but 1,5 kg, 750 and heavy each need a decision. A function written from that sentence alone handles some inputs wrongly, and \"please fix it\" doesn't say which.",
-   "solution": "Claude first asks about the open cases. We answer with decisions and four input/output examples, and write nine tests before any code exists. In the scripted run the first version has two bugs that affect each other, so both failing tests go back in one message, each with its input, result and expected value.",
-   "lanes": [
-    {"label": "Agree on the task", "steps": ["let Claude interview you", "answer with input/output examples", "write the tests before the code"], "loop": false},
-    {"label": "Iterate", "steps": ["ask Claude for the function", "run the tests", "send all failures back in one message"], "loop": true}
-   ],
-   "topics": ["3.4", "3.1"],
-   "trap": "Answering a wrong result with a longer description. If prose was misread once, show two or three concrete input/output pairs or the failing test instead."
+   "files": ["workflow/iterate.py"]
   },
   {
    "id": "S2.6",
    "title": "Long sessions: Explore, /compact, resume and fork",
    "tasks": ["5.4", "1.7"],
    "files": ["workflow/long_sessions.py", "workflow/notes/refund-bug.md"],
-   "problem": "Finding out why a customer got two refunds takes two days. A summary on Monday can lose the order id and the times, and by Tuesday a colleague has changed one of the files Claude read.",
-   "solution": "Explore reads the files and returns a short report, and exact facts go to a notes file before /compact. On Tuesday the script compares the files with Monday's fingerprints and prints the command that resumes the session and names the changed file. Two forks try the two possible fixes from the same analysis.",
-   "lanes": [
-    {"label": "Explore", "steps": ["Explore reads, the session gets a report"], "loop": false},
-    {"label": "Before /compact", "steps": ["write exact facts to a notes file", "compact, and say what to keep"], "loop": false},
-    {"label": "The next day", "steps": ["find files that changed since then", "resume and name them, or start fresh", "fork to compare two fixes"], "loop": false}
-   ],
-   "topics": ["5.8", "2.2", "1.10"],
-   "trap": "Resuming an old session after the code has changed without saying so. Claude still has the old file contents and reasons from them. Name the changed files, or start fresh with a summary if most have changed.",
    "live": false
   }
  ]

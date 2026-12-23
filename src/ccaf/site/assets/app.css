@@ -291,9 +291,6 @@ body.drawer-open { overflow: hidden; }
 .nav-link.is-current .nav-serial { color: var(--accent-text); }
 .nav-link.is-current .nav-title { color: var(--accent-text); font-weight: 600; }
 
-.nav-sub { margin: 1px 0 3px 12px; padding: 4px 10px; }
-.nav-sub .nav-title { font-size: 12.4px; color: var(--accent-text); }
-
 .nav-link.is-hidden { display: none; }
 .nav-group.is-hidden { display: none; }
 
