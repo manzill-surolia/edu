@@ -428,7 +428,7 @@
       "mcq": {
         "title": "On-premises resolving a private endpoint",
         "setup": [
-          "Storage account stcontoso has a blob private endpoint in the hub. The privatelink.blob.core.windows.net zone is linked to the hub, and Azure VMs resolve the private IP.",
+          "Storage account stwoodgrove has a blob private endpoint in the hub. The privatelink.blob.core.windows.net zone is linked to the hub, and Azure VMs resolve the private IP.",
           "On-premises servers, connected over ExpressRoute, still get the public IP. The hub already has a DNS Private Resolver with an inbound endpoint at 10.10.3.4."
         ],
         "stem": "What should you configure so that on-premises servers get the private IP?",
@@ -466,7 +466,7 @@
       "mcq": {
         "title": "A second registration link fails",
         "setup": [
-          "vnet-app is linked to the private zone apps.contoso.com with auto-registration on. An engineer now links vnet-app to data.contoso.com, also with auto-registration on, and the deployment fails."
+          "vnet-app is linked to the private zone apps.woodgrovebank.com with auto-registration on. An engineer now links vnet-app to data.woodgrovebank.com, also with auto-registration on, and the deployment fails."
         ],
         "stem": "Why does the second link fail?",
         "options": [
@@ -503,9 +503,9 @@
       "mcq": {
         "title": "What an apex alias can point to",
         "setup": [
-          "Contoso hosts contoso.com in Azure DNS and wants the bare domain, with no www, to reach its application. The record must update itself if the target's address changes."
+          "Woodgrove Bank hosts woodgrovebank.com in Azure DNS and wants the bare domain, with no www, to reach its application. The record must update itself if the target's address changes."
         ],
-        "stem": "Which two targets can an alias record set at the apex of contoso.com point to? (Select 2.)",
+        "stem": "Which two targets can an alias record set at the apex of woodgrovebank.com point to? (Select 2.)",
         "select": 2,
         "options": [
           {
@@ -547,19 +547,19 @@
       "mcq": {
         "title": "Azure VMs resolving on-premises names",
         "setup": [
-          "Spoke VMs use Azure-provided DNS. They must resolve corp.fabrikam.local, hosted only on on-premises DNS at 10.0.0.10 and reached over a VPN through the hub.",
+          "Spoke VMs use Azure-provided DNS. They must resolve corp.contoso.local, hosted only on on-premises DNS at 10.0.0.10 and reached over a VPN through the hub.",
           "The hub has a DNS Private Resolver with an outbound endpoint and a forwarding ruleset in the same region as the spokes."
         ],
-        "stem": "What should you configure so the spoke VMs resolve corp.fabrikam.local?",
+        "stem": "What should you configure so the spoke VMs resolve corp.contoso.local?",
         "options": [
           {
             "letter": "A",
-            "text": "A private zone named corp.fabrikam.local linked to the spokes",
+            "text": "A private zone named corp.contoso.local linked to the spokes",
             "why": "An empty private zone with that name answers NXDOMAIN and hides the on-premises records."
           },
           {
             "letter": "B",
-            "text": "On-premises forwarding of corp.fabrikam.local to the inbound IP",
+            "text": "On-premises forwarding of corp.contoso.local to the inbound IP",
             "why": "That sends on-premises queries into Azure, the opposite direction to the one needed."
           },
           {
@@ -569,7 +569,7 @@
           },
           {
             "letter": "D",
-            "text": "A ruleset rule for corp.fabrikam.local. and links to the spokes",
+            "text": "A ruleset rule for corp.contoso.local. and links to the spokes",
             "why": "Linked VNets use the ruleset, which forwards that domain through the outbound endpoint to 10.0.0.10."
           }
         ],

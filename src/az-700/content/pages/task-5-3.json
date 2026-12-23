@@ -587,8 +587,8 @@
       "mcq": {
         "title": "Stricter rules for one path",
         "setup": [
-          "One Application Gateway WAF_v2 hosts shop.contoso.example and a legacy site. A global WAF policy is attached to the gateway.",
-          "Requests to shop.contoso.example/admin must use a stricter policy; the rest of the shop and the legacy site keep the current one."
+          "One Application Gateway WAF_v2 hosts shop.tailwindtraders.com and a legacy site. A global WAF policy is attached to the gateway.",
+          "Requests to shop.tailwindtraders.com/admin must use a stricter policy; the rest of the shop and the legacy site keep the current one."
         ],
         "stem": "Where should you attach the stricter WAF policy?",
         "options": [
@@ -599,7 +599,7 @@
           },
           {
             "letter": "B",
-            "text": "To the HTTPS listener for shop.contoso.example",
+            "text": "To the HTTPS listener for shop.tailwindtraders.com",
             "why": "A listener policy covers the whole shop site, not only the /admin path."
           },
           {
