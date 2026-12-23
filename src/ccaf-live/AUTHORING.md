@@ -18,6 +18,19 @@ other is a slim bar. Nothing else goes in the right pane: no notes, traps or tas
   `claude_env.py`, `explain.py` and config files sit at the top. Files import each other with normal imports
   (`from mcp_server.server import call_tool`); there is one agent loop, one tool server and so on, and the later pages
   build on the parts of the earlier ones. No numbers in file names.
+- **The project's README.md** is the page's front page (it opens first), in this order:
+  1. `# Scenario N: Title` (or `# Exercise N: ...`) and one paragraph: what the project is.
+  2. `## Set up on your computer`: numbered steps a beginner can follow on Windows, Mac or Linux. Python 3.10 or newer;
+     get the code (the page's Download code button, then unzip); a virtual environment (optional); `pip install -r
+     requirements.txt` and what it installs; the first program offline; `python -m unittest`; then real Claude: `.env`
+     from `.env.example`, the key, a `--live` command. Add Claude Code or anything else the project needs, with the command.
+  3. `## Project structure`: an annotated tree in a ```` ```text ```` block, starting at the download's folder
+     (`ccaf-live-example1/`): every folder, and every file except `__init__.py`, each with its page id where it has one
+     and what it does in a few words. A folder of many alike files (`demo/`, `tests/`, `documents/`) may be one line with
+     a count. Lines of at most 100 characters.
+  4. Then the rest, as the project needs: `## How it works` (the diagram and the line to remember), `## Open it in Claude
+     Code` (what each Claude Code file does). The build checks the first two headings and that the tree names every
+     top-level folder and every file a page lists.
 - **A README in every folder**, in the style of `../ccaf-code/repo`: a small table (file, page id, what it does), a diagram
   or table where it helps, and one line to remember. Not inside `.claude/`, where Claude Code would load it as a command,
   rule or agent; the project's README explains those files. A small sub-folder may be explained in the README above it.

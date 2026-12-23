@@ -38,13 +38,14 @@
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
   --left: 270px; --right: clamp(390px, 31vw, 520px); --top: 56px; --step: 18px;
   --guide: #848c98; /* tree lines: 3:1 or more on --bg and --hover (WCAG 1.4.11) */
+  --read: #3a424c; /* running text in the right pane: brighter than --soft */
   --ok: #4ade80; --bad: #fca5a5;
   color-scheme: light;
 }
 [data-theme="dark"] {
   --bg: #12151a; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --faint: #7a838f;
   --line: #262c36; --line-strong: #333b47; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130;
-  --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45); --guide: #67717f;
+  --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45); --guide: #67717f; --read: #d6dbe2;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -140,6 +141,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .filetab { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); flex: none; }
 .filetab .tab { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; background: var(--code-bg); border: 1px solid var(--line); border-bottom: 0; border-top: 2px solid var(--clay); border-radius: 6px 6px 0 0; margin-bottom: -1px; font-size: .88rem; max-width: 60%; color: var(--code-fg); }
 .filetab .tab .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filetab .tab .x { flex: none; width: 20px; height: 20px; margin-right: -6px; display: grid; place-items: center; border-radius: 4px; color: var(--gutter); font-size: 16px; line-height: 1; }
+.filetab .tab .x:hover { background: rgb(255 255 255 / .12); color: var(--code-fg); }
+.code-pane[data-empty] .empty { color: #b1b8c2; } /* on --code-bg (black) in both themes: 9:1 */
+.code-pane[data-empty] .empty a { color: #a5b4fc; }
 .filetab .sp { flex: 1; }
 .tool { font-size: 12px; font-weight: 500; color: var(--soft); padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
 .tool:hover { color: var(--ink); background: var(--hover); }
@@ -166,10 +171,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 /* Right: the exam's text, with the phrases that lead into the code */
 .brief { padding: 14px 16px 12px; }
 .brief h1 { margin: 0 0 8px; font: 650 1.12rem/1.3 var(--sans); letter-spacing: -.012em; }
-.brief p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+.brief p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: var(--read); }
 .brief b { color: var(--ink); font-weight: 600; }
 .brief > p:last-child { margin: 0; }
-.points { margin: 0 0 10px; padding: 0 0 0 22px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+.points { margin: 0 0 10px; padding: 0 0 0 22px; font-size: 13.5px; line-height: 1.6; color: var(--read); }
 .points > li { margin: 0 0 8px; padding-left: 2px; }
 .points > li::marker { color: var(--clay-text); font-weight: 650; }
 .ph { color: var(--clay-text); text-decoration-line: underline; text-decoration-color: color-mix(in srgb, var(--clay) 45%, transparent); text-underline-offset: 3px; border-radius: 3px; }
@@ -185,10 +190,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .about p { margin: 0 0 6px; }
 .about code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
 .about a.ph { font: 12px/1.4 var(--mono); }
-.about .flow { margin: 0 0 6px; padding: 0 0 0 22px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+.about .flow { margin: 0 0 6px; padding: 0 0 0 22px; font-size: 13.5px; line-height: 1.6; color: var(--read); }
 .about .flow > li { margin: 0 0 6px; padding-left: 2px; }
 .about .flow > li::marker { color: var(--clay-text); font-weight: 650; }
-.about .struct { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; margin: 2px 0 4px; font-size: 13px; line-height: 1.5; color: var(--soft); }
+.about .struct { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; margin: 2px 0 4px; font-size: 13px; line-height: 1.5; color: var(--read); }
 .about .struct dt { margin: 0; white-space: nowrap; }
 .about .struct dd { margin: 0; }
 @media (max-width: 420px) { .about .struct { grid-template-columns: minmax(0, 1fr); gap: 0 0; } .about .struct dd { margin: 0 0 8px; } }
@@ -607,7 +612,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     }
     current = path;
     if (!opt.keepWalk) walkStop();
-    mark(path, opt.from);
+    if (path) mark(path, opt.from);
+    else tree.querySelectorAll(".row.active, .row.trail, .kids.cur").forEach(function (r) { r.classList.remove("active", "trail", "flash", "cur"); });
     codePane.toggleAttribute("data-empty", !path);
 
     // Right: the words or the step that lead to this file, and the program Run starts. A shared file leaves the program as it is.
@@ -621,10 +627,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     $("#crumbs").innerHTML = !path ? "" : '<button type="button" data-path="README.md">' + ROOT + "</button>" + parts.map(function (p, i) {
       return "<i>/</i>" + '<button type="button" data-path="' + esc(parts.slice(0, i + 1).join("/")) + '">' + esc(p) + "</button>"; }).join("");
     $("#walk-btn").hidden = !Object.keys(page.steps).some(function (n) { return page.steps[n].file === path; });
-    $("#tab").innerHTML = path ? icon(name) + '<span class="nm">' + esc(name) + "</span>" : "";
+    $("#tab").innerHTML = path ? icon(name) + '<span class="nm">' + esc(name) + '</span><button class="x" type="button" data-act="close" title="Close" aria-label="Close ' + esc(name) + '">×</button>' : "";
     curText = path ? FILES[path] : "";
     var r = path ? renderCode(curText, langOf(path)) : null;
-    editor.innerHTML = r ? r.html : "";
+    editor.innerHTML = r ? r.html : '<p class="empty">No file is open. Pick one in the tree, or open <a href="#/README.md" data-act="readme">README.md</a>.</p>';
     $("#st-lang").textContent = r ? LANG[ext(path)] || "Plain text" : "";
     $("#st-lines").textContent = r ? r.count + " lines" : "";
     codeScroll.scrollTop = 0; codeScroll.scrollLeft = 0;
@@ -639,6 +645,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     var act = b.dataset.act;
     if (act === "run") run();
     else if (act === "stop") stop("Stopped.");
+    else if (act === "close") { show("", { from: "close" }); $("#editor .empty a").focus(); } // as an editor with no file open; the tree stays as it is
+    else if (act === "readme") { e.preventDefault(); show("README.md", { from: "text" }); } // like the right pane's links: no extra history entry
     else if (act === "walk") { if (walk) walkStop(); else walkStart(); }
     else if (act === "wrap") { var on = !editor.classList.contains("wrap"); editor.classList.toggle("wrap", on); b.setAttribute("aria-pressed", on); }
     else if (act === "collapse") { Object.keys(rows).forEach(function (p) { if (isDir(p)) setOpen(p, false); }); }

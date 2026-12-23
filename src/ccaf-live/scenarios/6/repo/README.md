@@ -2,18 +2,70 @@
 
 Turns supplier invoices and purchase receipts into records an accounts payable ledger can use: extract with a JSON schema, check the result, retry what a retry can fix, and send the doubtful ones to a person.
 
-| Folder | What it does | Exam page |
-| --- | --- | --- |
-| `schemas/` | The record's fields, and the strict tools built from them | S6.1, S6.2 |
-| `extraction/` | The call to Claude, the gaps, the few-shot examples | S6.1, S6.2, S6.3 |
-| `validation/` | Checks in code, and a retry that sends the errors back | S6.4 |
-| `batch/` | The night run: `custom_id`, and a new batch for failures only | S6.5 |
-| `review/` | The whole path of a document; thresholds, and who looks at what | S6.6 |
-| `downstream/` | The ledger, which posts each vendor and number once | S6.6 |
-| `evals/` | The right answers a person wrote, and the score per field | S6.3 |
-| `documents/` | The unstructured source documents, as text files (invented) | |
-| `demo/` | Scripted Claude replies, so everything runs without a key | |
-| `tests/` | One test file per exam page: `python -m unittest` | |
+## Set up on your computer
+
+1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/). Check it in a terminal: `python --version` (Mac/Linux: `python3 --version`; use `python3` wherever this file says `python`).
+2. Get the code: **Download code** on the page, unzip it, and open a terminal in the `ccaf-live-example6` folder.
+3. Optional, so the packages stay inside this project: `python -m venv .venv`, then `.venv\Scripts\activate` (Windows) or `source .venv/bin/activate` (Mac/Linux).
+4. `pip install -r requirements.txt` installs `anthropic` (the Claude API, for `--live`) and `jsonschema` (checks a record against a JSON schema). Only `extraction.missing_values` and the tests need `jsonschema`; the other scripted runs need neither package.
+5. Run the first page, with scripted replies (no key, no cost, the same output every time): `python -m extraction.extract`. The other pages: `python -m extraction.missing_values`, `extraction.few_shot`, `validation.retry`, `batch.nightly`, `review.routing`.
+6. Run the tests: `python -m unittest` (offline, no key).
+7. With real Claude: copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`), paste your key after `ANTHROPIC_API_KEY=`, then `python -m extraction.extract --live`. Every page's `--live` calls the Claude API with your key; none of them needs Claude Code. `batch.nightly --live` sends a real batch at half the price and waits for it, then up to two more for the failures: each often takes minutes, and at most 24 hours. A record that fails a check is then retried with an ordinary call. If you use the `ant` CLI, `ant auth login` works instead of the `.env` file ([quickstart](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
+
+## Project structure
+
+```text
+ccaf-live-example6/
+├── .claude/
+│   └── settings.json           Claude Code: the tests run, .env is never read, inbox/ can't change
+├── batch/                      the night run, on the Batch API at half the price
+│   ├── nightly.py        S6.5  sends a batch, matches results by custom_id, resends only failures
+│   ├── failures.py       S6.5  why a request in a batch failed, and the change that fixes it
+│   ├── split.py          S6.5  splits a document that is too long, joins its pages' records again
+│   └── README.md
+├── demo/                       scripted replies and batch results, so runs need no key (7 files)
+├── documents/
+│   ├── inbox/                  the invented invoices and receipts, as text files (11 files)
+│   ├── reader.py               reads a document from inbox/ by its id
+│   └── README.md
+├── downstream/
+│   ├── ledger.py         S6.6  the ledger, in memory: each vendor and document number posted once
+│   └── README.md
+├── evals/
+│   ├── field_scores.py   S6.3  scores two prompts against the labels and names the wrong fields
+│   ├── labels.json             the right record for 10 of the documents, written by a person
+│   ├── labels.py               reads labels.json; demo/ builds its scripted replies from it
+│   └── README.md
+├── extraction/                 from a document's text to a record
+│   ├── extract.py        S6.1  the request to Claude, and the check that a tool was called
+│   ├── missing_values.py S6.2  what a closed schema refuses, and the next step for each kind of gap
+│   ├── few_shot.py       S6.3  the prompt with worked examples, compared with the plain one
+│   ├── examples.py       S6.3  the examples: one per format, with the reason behind each answer
+│   └── README.md
+├── review/
+│   ├── routing.py        S6.6  process(), the one path of every document: to the ledger or a person
+│   ├── calibration.py    S6.6  works out a threshold per document type and field
+│   ├── review_log.csv          90 values people checked: the confidence given, right or wrong
+│   └── README.md
+├── schemas/
+│   ├── tools.py          S6.1  the strict tools: one per document type, or one for every type
+│   ├── fields.py         S6.2  every field once, with room for null, "other" and "unclear"
+│   └── README.md
+├── tests/                      one test file per page: python -m unittest (6 files)
+├── validation/
+│   ├── retry.py          S6.4  sends the document, the failed record and the errors back
+│   ├── rules.py          S6.4  the checks a schema can't do: sums, amounts, dates, missing values
+│   └── README.md
+├── .env.example                copy to .env and paste your key (only for --live)
+├── .gitignore                  keeps .env, .venv/ and your own Claude Code files out of git
+├── CLAUDE.md                   Claude Code reads it first: how to run, test and extend the project
+├── claude_env.py               the switch between scripted replies and real Claude (--live)
+├── explain.py                  prints the # lines above each step, so a run explains itself
+├── requirements.txt            anthropic for --live, jsonschema for S6.2 and the tests
+└── README.md                   this file
+```
+
+## How it works
 
 ```
                 documents/inbox/*.txt
@@ -36,29 +88,9 @@ Turns supplier invoices and purchase receipts into records an accounts payable l
                                   in review/review_log.csv
 ```
 
-Every document takes this one path: `process()` in `review/routing.py`. A night's batch only brings the first record. `python -m review.routing` takes a few documents the whole way, `python -m batch.nightly` a night's worth. The other programs show one part each, with the same request, schema, checks and documents.
+Every document takes this one path: `process()` in `review/routing.py`. A night's batch only brings the first record. `python -m review.routing` takes a few documents the whole way, `python -m batch.nightly` a night's worth. The other programs each show one part of the path, on documents from the same inbox.
 
 **Remember:** the schema gets the shape right, code checks the values, and a person takes what neither can settle.
-
-## Run it
-
-```bash
-python -m pip install jsonschema
-python -m extraction.extract
-```
-
-That uses scripted replies: no key, no cost, the same output every time. The other pages: `extraction.missing_values`, `extraction.few_shot`, `validation.retry`, `batch.nightly`, `review.routing`. Only `extraction.missing_values` and the tests need `jsonschema`; the others run on plain Python.
-
-## Run it with real Claude
-
-1. `pip install -r requirements.txt`
-2. Copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`)
-3. Open `.env` and paste your key after `ANTHROPIC_API_KEY=`
-4. `python -m extraction.extract --live`
-
-`batch.nightly --live` sends a real batch and waits for it, then up to two more for the failures. Each one often takes minutes, and at most 24 hours. A record that fails a check is then retried with an ordinary call.
-
-If you already use the `ant` CLI, `ant auth login` works instead of steps 2 and 3 ([quickstart](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
 
 ## Open it in Claude Code
 

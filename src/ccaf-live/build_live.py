@@ -171,6 +171,42 @@ def check_header(page: dict, files: dict[str, str], weights: dict[str, int]) -> 
     return [f"{page['id']}: {p}" for p in problems]
 
 
+def tree_paths(tree: str) -> set[str]:
+    """The paths an annotated ├──/└── tree shows: each entry is the first word on its line, under the folder one level up."""
+    paths, stack = set(), []
+    for line in tree.splitlines()[1:]:
+        m = re.match(r"^((?:[│ ]   )*)[├└]── (\S+)", line)
+        if not m:
+            continue
+        depth = len(m[1]) // 4
+        stack[depth:] = [m[2]]
+        paths.add("".join(stack))
+    return paths
+
+
+def check_readme(text: str, files: dict[str, str], pages: list[dict]) -> list[str]:
+    """The project's README opens first, so it starts with how to set the project up, then an annotated tree of it."""
+    heads = re.findall(r"^## (.+)$", text, re.M)
+    if heads[:2] != ["Set up on your computer", "Project structure"]:
+        return [f"repo/README.md: its first two sections must be '## Set up on your computer' and '## Project structure', not {heads[:2]}"]
+    setup = text.split("## Set up on your computer", 1)[1].split("\n## ", 1)[0]
+    problems = [f"repo/README.md: '## Set up on your computer' should mention {w}" for w in ("3.10", "pip install -r requirements.txt", "python -m unittest")
+                if w not in setup]
+    if not re.search(r"(?<![\w.])\.env(?!\w|\.\w)", setup):
+        problems.append("repo/README.md: '## Set up on your computer' should say where the key goes (.env)")
+    part = text.split("## Project structure", 1)[1].split("\n## ", 1)[0]
+    tree = re.search(r"```text\n(.*?)```", part, re.S)
+    if not tree:
+        return problems + ["repo/README.md: '## Project structure' needs the annotated tree in a ```text block"]
+    shown = tree_paths(tree[1])
+    top = sorted({f.split("/")[0] + "/" for f in files if "/" in f})
+    problems += [f"repo/README.md: the tree under '## Project structure' doesn't show {d}" for d in top if d not in shown]
+    listed = sorted({f for p in pages for f in p["files"]})
+    problems += [f"repo/README.md: the tree doesn't show {f}, a file of a page" for f in listed if f not in shown]
+    problems += [f"repo/README.md: a tree line is over 100 characters: {x[:60]!r}" for x in tree[1].splitlines() if len(x) > 100]
+    return problems
+
+
 def check_project(files: dict[str, str], pages: list[dict]) -> list[str]:
     """A project, not a pile of scripts: code in folders, and a README that explains each folder."""
     problems = [f"repo/{f} belongs in a folder" for f in files if "/" not in f and f.endswith(".py") and not (COMMON / f).is_file()]
@@ -183,6 +219,7 @@ def check_project(files: dict[str, str], pages: list[dict]) -> list[str]:
         above = files.get("/".join([*d.split("/")[:-1], "README.md"]), "")
         if f"{d}/README.md" not in files and ("/" not in d or d.split("/")[-1] + "/" not in above):
             problems.append(f"repo/{d}/ has no README.md (a sub-folder may instead be explained, as `{d.split('/')[-1]}/`, in the README above it)")
+    problems += check_readme(files.get("README.md", ""), files, pages)
     if ".env" not in files.get(".gitignore", "").split():
         problems.append("repo/.gitignore must list .env, where the reader's key goes")
     listed = set(re.findall(r"^[\w-]+", files.get("requirements.txt", ""), re.M))
