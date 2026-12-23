@@ -71,13 +71,16 @@ def call_tool(name: str, args: dict) -> dict:
     """Run one tool. Always returns {"content": [...], "isError": bool}; a failure is a result too."""
     try:
         if name == "get_customer":
-            by = "email" if args.get("email") else "name"
-            matches = store.find_by_email(args["email"]) if by == "email" else store.find_by_name(args.get("name") or "")
-            return ok({"matched_by": by, "matches": matches})
+            if args.get("email"):
+                return ok({"matched_by": "email", "matches": store.find_by_email(args["email"])})
+            # A match by name leaves the email out. Claude could send it back to this tool, and the hook would
+            # take that as proof: a name alone would then be enough for a refund.
+            found = store.find_by_name(args.get("name") or "")
+            return ok({"matched_by": "name", "matches": [{"customer_id": c["customer_id"], "name": c["name"]} for c in found]})
         if name == "lookup_order":
             return ok(store.order(args["order_id"]))
         if name == "process_refund":
             return ok(store.pay_refund(args["customer_id"], args["order_id"], float(args["amount"])))
         return fail(f"no tool called {name}")
-    except (KeyError, LookupError, ValueError) as problem:
+    except (LookupError, TypeError, ValueError) as problem:
         return fail(str(problem))

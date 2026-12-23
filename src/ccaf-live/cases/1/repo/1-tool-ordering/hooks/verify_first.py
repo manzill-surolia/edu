@@ -46,7 +46,7 @@ class VerifyFirst:
             self.denied.append(name)
             self.log(f"[4] {name}: DENIED, no customer is verified yet")
             return deny("No customer is verified in this conversation. Call get_customer with the email the "
-                        "customer wrote from, then make this call again.")
+                        "customer wrote from (ask for it if you don't have it), then make this call again.")
 
         # Step 6: Somebody is verified, so the call may run for that customer only: their own order, and a
         # refund paid to them. Anything else is denied, whatever customer_id the call names.

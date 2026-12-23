@@ -4,9 +4,9 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 
 ## Set up on your computer
 
-1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/). Check it in a terminal: `python --version` (Mac/Linux: `python3 --version`; use `python3` wherever this file says `python`).
+1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/). Check it in a terminal: `python --version` (Mac/Linux: `python3 --version`; use `python3` and `pip3` wherever this file says `python` and `pip`).
 2. Get the code: **Download code** on the page, unzip it, and open a terminal in the `ccaf-live-case-studies1/1-tool-ordering` folder. Each case study is a project of its own.
-3. Optional, so the packages stay inside this project: `python -m venv .venv`, then `.venv\Scripts\activate` (Windows) or `source .venv/bin/activate` (Mac/Linux).
+3. Optional, so the packages stay inside this project: `python -m venv .venv`, then `.venv\Scripts\activate` (Windows; if PowerShell says that running scripts is disabled, type `cmd` first) or `source .venv/bin/activate` (Mac/Linux).
 4. `pip install -r requirements.txt` installs `anthropic` (the Claude API) and `claude-agent-sdk` (the same agent in the Claude Agent SDK). The scripted run needs neither.
 5. Run it with scripted replies (no key, no cost, the same output every time): `python -m agent.loop`.
 6. Run the tests: `python -m unittest` (offline, no key).
@@ -18,7 +18,7 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 ```text
 1-tool-ordering/
 ├── .claude/
-│   └── settings.json          Claude Code: the tests run without asking; no Read of .env
+│   └── settings.json          Claude Code: tests and the scripted run don't ask; no Read of .env
 ├── agent/                     the support agent
 │   ├── loop.py          C1.1  the program: the loop that runs each tool call through the hooks
 │   ├── options.py       C1.1  which hook runs for which tools; the same table for the Agent SDK
@@ -37,7 +37,7 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 │   ├── tools.py         C1.1  the three tool definitions, each naming what must come first
 │   └── README.md
 ├── tests/
-│   ├── test_verify_first.py   six tests of the rule: python -m unittest
+│   ├── test_verify_first.py   seven tests of the rule: python -m unittest
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
@@ -72,7 +72,15 @@ hooks/verify_first.py  before_tool: is a customer verified?
 
 **Remember:** a prompt makes the right order likely. A hook makes the wrong order impossible.
 
+## Where this project differs from the case study
+
+- The case study registers its hook in `.claude/agent_config.json` and gives the tools the fields `prerequisite` and `blocked_until`. Neither Claude Code nor the Claude API reads those. A hook goes into `ClaudeAgentOptions.hooks`, as in `agent/options.py` (in Claude Code: under `hooks` in `.claude/settings.json`), and a tool's `description` says what has to come first.
+- The case study's hook stops a call by raising an error. In the Agent SDK a hook that raises lets the call go on, unless `on_failure="block"` is set. So this hook returns a deny, and `on_failure="block"` is there in case it crashes.
+- The case study's hook asks only whether somebody is verified. This one also checks that the order and the refund belong to that customer.
+- The case study also accepts a phone number as proof and sends refunds over $500 to a person. Both are left out, so this project shows one rule.
+- An email in the message counts as proof here, as in the case study. Anybody can type an address, so a real shop takes it from the sign-in or sends a code to it.
+
 ## Open it in Claude Code
 
 - `CLAUDE.md` loads at the start of every session: how to run and test, and the rule nobody may loosen.
-- `.claude/settings.json` lets Claude Code run the tests and the scripted program without asking, and denies reading `.env`.
+- `.claude/settings.json` lets Claude Code run the tests and the scripted program without asking, and denies reading `.env`. A `--live` run still asks, because it costs money.

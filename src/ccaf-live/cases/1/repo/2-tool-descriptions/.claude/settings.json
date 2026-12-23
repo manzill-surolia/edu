@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m evals.audit)",
+      "Bash(python -m evals.compare)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

@@ -17,7 +17,7 @@ KEY IDEAS
   - The cost of one mistake picks the guard: money and identity need
     code, wording and tone need a prompt.
   - Distractor: "strengthen the system prompt: ALWAYS verify first".
-    Wrong: it lowers the 12%, it cannot make it 0%.
+    Wrong: it can lower the 12%, it cannot make it 0%.
   - Distractor: "add few-shot examples that show the right order".
     Wrong for the same reason: examples steer, they don't enforce.
   - Distractor: "check after the refund and reverse wrong ones".
@@ -140,7 +140,9 @@ def main() -> None:
     if not LIVE:  # the problem first: the same agent with no hook, on replies that skip the verification
         store.reset()
         run_agent(get_client(demo.WITHOUT_HOOK), demo.REQUEST, system=SYSTEM, tools=TOOLS, call_tool=call_tool)
-        print(f"without the hook, paid: {paid()}\n")
+        print("without the hook: Claude looks up the name, gets two people and refunds the first one")
+        print(f"paid: {paid()}\n")
+        print("the same message, now with the hook:")
 
     store.reset()
     guard = VerifyFirst(log=say)

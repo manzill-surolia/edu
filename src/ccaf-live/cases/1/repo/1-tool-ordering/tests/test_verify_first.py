@@ -48,6 +48,11 @@ class VerifyFirstTest(unittest.TestCase):
         verify(self.guard, name="Mei Tanaka")  # one match, but by name
         self.assertIsNone(self.guard.verified)
 
+    def test_a_match_by_name_shows_no_email(self):
+        by_name = call_tool("get_customer", {"email": None, "name": "John Smith"})["content"][0]["text"]
+        self.assertIn("C-101", by_name)
+        self.assertNotIn("@", by_name)  # or Claude could verify a customer who only gave a name
+
     def test_a_verified_customer_gets_only_their_own_order(self):
         verify(self.guard, email="jsmith.home@example.com")  # C-102
         self.assertEqual(ask(self.guard, "lookup_order", order_id="A-2001"), "deny")  # C-101's order
