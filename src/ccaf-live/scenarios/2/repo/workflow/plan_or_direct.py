@@ -36,6 +36,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from explain import explained
+
 PROJECT = Path(__file__).resolve().parents[1]
 CODE = (".ts", ".tsx", ".js")
 MANY = 4  # files that must change together: this team's number, not a rule
@@ -89,6 +91,14 @@ def after_the_plan(planned: list[str]) -> str:
 
 
 def main() -> None:
+    say = explained({
+        1: "Measure the size instead of guessing it. A ticket that sounds like one line can touch many files.",
+        2: "There is nothing to plan here. The Explore subagent searches, and the files it reads stay out of your conversation.",
+        3: "Many files or an open decision: plan first. Changing the approach is cheap in a plan and expensive after the edits.",
+        4: "A plan would only repeat this ticket, so Claude edits right away. A test then shows whether the change works.",
+        5: "The command to type. For a plan the flag is --permission-mode plan; a flag named --plan doesn't exist.",
+        6: "Ask for changes to a plan as often as you need. The edits follow in the same session, so Claude still has the plan.",
+    })
     tickets = json.loads((PROJECT / "demo" / "tickets.json").read_text(encoding="utf-8"))
     planned = []
     for ticket in tickets:
@@ -96,10 +106,10 @@ def main() -> None:
         mode, reason = choose(ticket, files)
         planned += [ticket["id"]] if mode == "plan" else []
         print(f"{ticket['id']} {ticket['title']}")
-        print(f"[1]   found in {len(files)} file(s):\n      " + "\n      ".join(files))
-        print(f"[{STEP[mode]}]   {mode}: {reason}")
-        print(f"[5]   {what_to_type(mode, ticket)}\n")
-    print(f"[6] {after_the_plan(planned)}")
+        say(f"[1]   found in {len(files)} file(s):\n      " + "\n      ".join(files))
+        say(f"[{STEP[mode]}]   {mode}: {reason}")
+        say(f"[5]   {what_to_type(mode, ticket)}\n")
+    say(f"[6] {after_the_plan(planned)}")
 
 
 if __name__ == "__main__":

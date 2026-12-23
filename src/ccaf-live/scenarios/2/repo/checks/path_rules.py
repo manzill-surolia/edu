@@ -102,28 +102,37 @@ def ignored_fields(rule: dict) -> list[str]:
 
 def main() -> None:
     from demo.config_session import DRAFT_RULE, OPENED
+    from explain import explained
 
+    say = explained({
+        1: "Each file in .claude/rules covers one topic. Its paths say which files it is for: a folder, or one kind of file.",
+        2: "A rule without paths is there from the start of every session. That fits only what holds everywhere.",
+        3: "Claude Code compares each file Claude opens with the paths. One file can match several rules, or none.",
+        4: "The matching rule arrives by itself, just before Claude needs it. If it is already there, it isn't loaded again.",
+        5: "A CLAUDE.md in each folder would mean copies of the same test rules, and a new folder would start without them.",
+        6: "Check a draft before you commit it: Claude Code ignores a field it doesn't know and gives no error.",
+    })
     rules = read_rules()
     for rule in rules:
-        print(f"[1] {rule['name']:<13}{', '.join(rule['paths']) or '(no paths)'}")
+        say(f"[1] {rule['name']:<13}{', '.join(rule['paths']) or '(no paths)'}")
     always = at_launch(rules)
-    print(f"\n[2] at launch: {', '.join(r['name'] for r in always)}")
+    say(f"\n[2] at launch: {', '.join(r['name'] for r in always)}")
 
     print("\nClaude opens")
     in_context = [r["name"] for r in always]
     for path in OPENED:
-        print(f"[3] {path}\n      matches {', '.join(matching(rules, path)) or 'nothing'}")
+        say(f"[3] {path}\n      matches {', '.join(matching(rules, path)) or 'nothing'}")
         if new := load_for_file(rules, path, in_context):
-            print(f"[4]   loads {', '.join(new)}")
+            say(f"[4]   loads {', '.join(new)}")
 
     folders = folders_with_tests()
-    print(f"\n[5] tests are in {', '.join(folders)}")
+    say(f"\n[5] tests are in {', '.join(folders)}")
     print(f"      as folder CLAUDE.md files: {len(folders)} copies\n      as one path rule: 1 file")
     print(f"      a session that only edits README.md carries\n      about {sum(r['tokens'] for r in always)} of "
           f"{sum(r['tokens'] for r in rules)} rule tokens")
 
     draft = read_rule(DRAFT_RULE)
-    print(f"\n[6] {DRAFT_RULE.relative_to(PROJECT).as_posix()}: unknown field {', '.join(ignored_fields(draft))}")
+    say(f"\n[6] {DRAFT_RULE.relative_to(PROJECT).as_posix()}: unknown field {', '.join(ignored_fields(draft))}")
     print(f"      without paths it would load {'only for matching files' if draft['paths'] else 'in every session'}")
 
 

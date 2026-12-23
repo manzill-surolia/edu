@@ -92,9 +92,19 @@ def main() -> None:
     from backend import store
     from claude_env import LIVE, get_client
     from demo.escalation_cases import CASES
+    from explain import explained
     from mcp_server.server import TOOLS, call_tool
 
-    print(f"[1] {len(HAND_OVER)} triggers in the prompt, with {len(EXAMPLES)} examples")
+    say = explained({
+        1: "The prompt says when to hand a case to a person. Each trigger can be checked; an angry tone or doubt is not one.",
+        2: "Angry, but the policy covers it completely, so the agent should solve it.",
+        3: "Two customers have this name. The agent should ask for the email instead of picking one.",
+        4: "The customer asks for a person, so the hand-over should be the first call, with no lookup before it.",
+        5: "The policy says nothing about price matching. A yes or a no would be a made-up rule, so a person decides.",
+        6: "The lookup keeps failing. Code counts the failures and tells Claude when to stop trying and hand over.",
+    })
+
+    say(f"[1] {len(HAND_OVER)} triggers in the prompt, with {len(EXAMPLES)} examples")
     right = 0
     for case in CASES:
         store.reset()
@@ -107,7 +117,7 @@ def main() -> None:
         if case.at_once and got == "handed over" and run.calls[0] != "escalate_to_human":
             got = "handed over, but not at once"
         right += got == case.expected
-        print(f"[{case.step}] {case.message}\n      tools: {', '.join(run.calls) or 'none'}")
+        say(f"[{case.step}] {case.message}\n      tools: {', '.join(run.calls) or 'none'}")
         print(f"      {got} (expected: {case.expected})" + (f": {store.ESCALATIONS[0]['reason']}" if store.ESCALATIONS else ""))
     print(f"{right} of {len(CASES)} as expected" + ("" if LIVE else " (scripted replies: --live tests the prompt itself)"))
 

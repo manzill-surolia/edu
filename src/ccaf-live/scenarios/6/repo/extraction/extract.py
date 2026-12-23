@@ -104,14 +104,21 @@ def main() -> None:
     from claude_env import get_client
     from demo.extract_replies import DOCS, SCRIPT
     from documents.reader import read_document
+    from explain import explained
 
-    print("[1] tools: " + ", ".join(f"{t['name']} (strict)" for t in BY_TYPE))
-    print(f"[2] tool_choice: {TOOL_CHOICE['type']}   (exam answer: any)")
+    say = explained({
+        1: "Claude records each document by calling a tool. The call's input is the record, and strict holds it to the schema.",
+        2: '"any" would force a tool call, but most current models reject it. With "auto", the prompt has to ask for one.',
+        3: "Not every reply holds a record: auto allows plain text, and a reply can be refused or cut short. So check first.",
+        4: "A tool was called, so there is a record: a dict that fits the schema. The tool's name gives the document type.",
+    })
+    say("[1] tools: " + ", ".join(f"{t['name']} (strict)" for t in BY_TYPE))
+    say(f"[2] tool_choice: {TOOL_CHOICE['type']}   (exam answer: any)")
     client = get_client(SCRIPT)
     for doc_id in DOCS:
         print(f"\n    document {doc_id}")
         try:
-            record = extract(client, as_document(read_document(doc_id)), BY_TYPE, log=print)
+            record = extract(client, as_document(read_document(doc_id)), BY_TYPE, log=say)
             for name, value in (record | {"lines": len(record["lines"])}).items():
                 print(f"      {name:<16} {'null' if value is None else value}")
         except NoRecord as why:

@@ -38,6 +38,7 @@ import re
 
 from checks.team import PROJECT, check, read_frontmatter, split_frontmatter
 from checks.team_memory import memory_at_launch
+from explain import explained
 
 RULES_FOLDER = PROJECT / ".claude" / "rules"
 RULES = {path.name: read_frontmatter(path)[0].get("paths") for path in sorted(RULES_FOLDER.glob("*.md"))}
@@ -89,17 +90,24 @@ EXPECTED = {
 
 
 def main() -> None:
-    for name, paths in RULES.items():
-        print(f"[1] {name}: {', '.join(paths) if paths else 'no paths, always loaded'}")
-    for pattern, file in [("**/*.test.*", "src/lib/nights.test.ts"), ("src/lib/*.ts", "src/lib/old/nights.ts")]:
-        print(f"[2] {pattern} {'matches' if matches(pattern, file) else 'does not match'} {file}")
+    say = explained({
+        1: "A rule with paths waits until Claude works on a matching file. Without paths it loads in every session.",
+        2: "Two stars cross folders, one star stays inside a folder. So a rule can follow a file type wherever it is.",
+        3: "Reading, editing or writing a matching file loads its rule once. Changing it with a shell command does not.",
+        4: "Compare with what we expect. The last two files prove the most, because no rule with paths may load for them.",
+    })
 
-    after_other = run_session([("Edit", "src/lib/nights.ts"), ("Bash sed -i", "src/api/bookings.ts")])
-    after_edits = run_session([("Edit", "src/api/bookings.ts"), ("Edit", "src/api/bookings.test.ts")])
+    for name, paths in RULES.items():
+        say(f"[1] {name}: {', '.join(paths) if paths else 'no paths, always loaded'}")
+    for pattern, file in [("**/*.test.*", "src/lib/nights.test.ts"), ("src/lib/*.ts", "src/lib/old/nights.ts")]:
+        say(f"[2] {pattern} {'matches' if matches(pattern, file) else 'does not match'} {file}")
+
+    after_other = run_session([("Edit", "src/lib/nights.ts"), ("Bash sed -i", "src/api/bookings.ts")], log=say)
+    after_edits = run_session([("Edit", "src/api/bookings.ts"), ("Edit", "src/api/bookings.test.ts")], log=say)
 
     results = {file: rules_for(file) for file in EXPECTED}
     for file, got in results.items():
-        print(f"[4] {file}: {', '.join(got) or 'none'}")
+        say(f"[4] {file}: {', '.join(got) or 'none'}")
 
     renamed = (RULES_FOLDER / "api.md").read_text(encoding="utf-8").replace("paths:", "globs:")
     mistyped = {**RULES, "api.md": split_frontmatter(renamed)[0].get("paths")}  # the same rule with the wrong field name

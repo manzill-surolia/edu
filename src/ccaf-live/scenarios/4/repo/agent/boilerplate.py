@@ -80,11 +80,11 @@ def write_module_sdk(ws: CodingTools, task: str, hooks: Hooks) -> str:
                tools=TOOLS, allowed_tools=["Read", "Grep", "Glob"], permission_mode="acceptEdits")
 
 
-def report(ws: CodingTools) -> None:
+def report(ws: CodingTools, say=print) -> None:
     # Step 6: Compare the folder with the original. This is the promise the hook makes: files were added,
     # and nothing that existed is different.
     changed, added = ws.changes()
-    print(f"\n[6] existing files changed: {len(changed)} of {len(ws.files()) - len(added)}")
+    say(f"\n[6] existing files changed: {len(changed)} of {len(ws.files()) - len(added)}")
     print(f"    added: {', '.join(added) or 'nothing'}")
     for name in added:
         print(f"    {name}: {len(problems_in(ws.text(name)))} problem(s) left")
@@ -92,13 +92,23 @@ def report(ws: CodingTools) -> None:
 
 def main() -> None:
     from demo.boilerplate_replies import BLANKS, SCRIPT
+    from explain import explained
+
+    say = explained({
+        1: "A hook is your own code around a tool call. Bash is left out: it could write files that these hooks never see.",
+        2: "PreToolUse runs before the tool, so it can still say no. New .py files in shop/ and files the agent made may pass.",
+        3: "Claude reads the refusal as the tool's result. It says what to do instead, because a bare 'no' invites another try.",
+        4: "PostToolUse runs after the write and checks the file on disk. Copying an old module can copy its bad habits.",
+        5: "This hook can't undo the write. It sends the problems back with the result, so Claude can fix them in the next round.",
+        6: "Look at the folder, not at the answer: were files only added, and is every old file still the same?",
+    })
 
     ws, task = CodingTools(), request(**BLANKS)
     print(wrapped(task, "task: ") + "\n")
-    hooks = guarded(ws, log=print)
+    hooks = guarded(ws, log=say)
     answer = write_module_sdk(ws, task, hooks) if LIVE else write_module(get_client(SCRIPT), ws, task, hooks)
     print("\n" + wrapped(answer, "answer: "))
-    report(ws)
+    report(ws, say)
 
 
 if __name__ == "__main__":

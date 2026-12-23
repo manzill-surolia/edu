@@ -100,9 +100,9 @@ def agent_options(entry: dict) -> dict:
             "allowed_tools": [CALLERS, "ListMcpResourcesTool", "ReadMcpResourceTool"]}
 
 
-def report(person: str, scopes: dict, env: dict[str, str]) -> dict:
+def report(person: str, scopes: dict, env: dict[str, str], say=print) -> dict:
     """Print the servers one developer ends up with, and return their entries with the variables filled in."""
-    print(f"\n[3] {person} gets:")
+    say(f"\n[3] {person} gets:")
     ready = {}
     for name, (scope, entry) in sorted(merge(scopes).items()):
         missing: set[str] = set()
@@ -110,24 +110,34 @@ def report(person: str, scopes: dict, env: dict[str, str]) -> dict:
         target = ready[name].get("url") or " ".join([ready[name]["command"], *ready[name]["args"]])
         print(f"      {name:<11}{scope:<9}{target}")
         if missing:
-            print(f"[4]     warning: {', '.join(sorted(missing))} is not set, sign-in will fail")
+            say(f"[4]     warning: {', '.join(sorted(missing))} is not set, sign-in will fail")
         elif "${" in json.dumps(entry):
-            print("[4]     variables filled in")  # never print the values: one of them is a token
+            say("[4]     variables filled in")  # never print the values: one of them is a token
     return ready
 
 
 def main() -> None:
     from demo.developers import ASHA_ENV, BEN_ENV, PROJECT, QUESTION
+    from explain import explained
+
+    say = explained({
+        1: "This file is committed to git, so everyone who clones the project gets the same servers.",
+        2: "This one is in the home folder, so no teammate gets its servers. user: in every project, local: only in this one.",
+        3: "One name, one server: local beats project, project beats user. So Asha can test hers without touching the team's.",
+        4: ".mcp.json holds ${GITHUB_PAT}, not the token itself. Each developer's environment fills it in, so git never sees it.",
+        5: "A resource is a catalogue Claude reads once, here of all modules. Without it, Claude opens file after file.",
+        6: "Only tools approved here by name may run; the rest are refused. An MCP tool's name is mcp__<server>__<tool>.",
+    })
 
     asha = servers_by_scope(load(ROOT / "home-example" / ".claude.json"), PROJECT)
     ben = servers_by_scope({}, PROJECT)  # nothing personal set up yet
-    print(f"[1] .mcp.json (team): {', '.join(asha['project'])}")
-    print(f"[2] ~/.claude.json (Asha): {', '.join(asha['user'])} (user), {', '.join(asha['local'])} (local)")
-    report("Asha (GITHUB_PAT is set)", asha, ASHA_ENV)
-    team = report("Ben (new, nothing set up yet)", ben, BEN_ENV)
+    say(f"[1] .mcp.json (team): {', '.join(asha['project'])}")
+    say(f"[2] ~/.claude.json (Asha): {', '.join(asha['user'])} (user), {', '.join(asha['local'])} (local)")
+    report("Asha (GITHUB_PAT is set)", asha, ASHA_ENV, say)
+    team = report("Ben (new, nothing set up yet)", ben, BEN_ENV, say)
 
     listing = modules()
-    print(f"\n[5] depot://modules: {len(listing)} modules in one read")
+    say(f"\n[5] depot://modules: {len(listing)} modules in one read")
     for item in listing:
         if item["uses"]:
             print(f"      {item['module']:<13} uses {', '.join(item['uses'])}")
@@ -135,7 +145,7 @@ def main() -> None:
 
     # Live, the server needs the `mcp` package, so start it with the Python that runs this page.
     options = agent_options({**team["code-index"], "command": sys.executable if LIVE else "python"})
-    print("\n[6] the agent may call:")
+    say("\n[6] the agent may call:")
     print("\n".join(f"      {name}" for name in options["allowed_tools"]))
     if LIVE:
         from agent.sdk_agent import ask

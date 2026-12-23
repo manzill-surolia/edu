@@ -133,8 +133,18 @@ def main() -> None:
     from demo.batch_results import NIGHT, RETRIES, SCRIPT, ScriptedBatches
     from documents.reader import read_document
     from downstream.ledger import Ledger
+    from explain import explained
     from review.calibration import calibrate, load_log
 
+    say = explained({
+        1: "Nobody is waiting, so the documents go as a batch at half the price. Each request's custom_id is its document's id.",
+        2: "A batch can take 24 hours, so the code checks now and then. The status ended doesn't mean that all of it worked.",
+        3: "Results come back in any order, so each one is matched to its document by custom_id, never by position.",
+        4: "The cause decides the fix: split a long document, give an unfinished reply more room, send an expired request again.",
+        5: "Only the failures go into the next batch, so nobody pays twice for a record that is already there.",
+        6: "The total is on the last page and the lines are on all of them, so only the joined record can be checked.",
+        7: "Now the usual path: check, retry, then the ledger or a person. Retries are ordinary calls: a batch can take a day.",
+    })
     client = get_client(RETRIES)
     if LIVE:
         batches = client.messages.batches  # these documents are short, so expect no "too long" here
@@ -142,8 +152,8 @@ def main() -> None:
         print("(MS-900 is short here; the script plays a scan of\nhundreds of pages that is over the size limit)\n")
         batches = ScriptedBatches(SCRIPT)
     documents, router = {doc_id: read_document(doc_id) for doc_id in NIGHT}, Router(calibrate(load_log()), Ledger())
-    night = run_night(batches, documents, log=print)
-    hand_over(client, night, documents, router, log=print)
+    night = run_night(batches, documents, log=say)
+    hand_over(client, night, documents, router, log=say)
 
     print(f"\nrequests in batches: {night.sent}")
     print(f"in the ledger: {len(router.ledger.entries)}   waiting for a person: {len(router.queue)}")

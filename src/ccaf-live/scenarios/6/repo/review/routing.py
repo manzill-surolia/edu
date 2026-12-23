@@ -101,10 +101,19 @@ def main() -> None:
     from claude_env import get_client
     from demo.review_replies import DOCS, SCRIPT
     from documents.reader import read_document
+    from explain import explained
     from review.calibration import calibrate, load_log
 
+    say = explained({
+        1: "These are values people have already checked. The average hides a weak corner; the split by type and field shows it.",
+        2: "From this confidence up, checked values were right often enough. Each field has its own, because some are harder.",
+        3: "New documents are extracted and checked. Claude says per field how sure it is, so a person knows where to look.",
+        4: "A person decides when a check still fails, however sure Claude is, or when Claude is not sure enough of a value.",
+        5: "Good enough to post without a person. Some of each type are still checked: high confidence can be wrong too.",
+        6: "Each record is posted under its vendor and number, so an invoice that is emailed twice can't be paid twice.",
+    })
     client = get_client(SCRIPT)
-    router = Router(calibrate(load_log(), log=print), Ledger(), log=print)
+    router = Router(calibrate(load_log(), log=say), Ledger(), log=say)
     for doc_id in DOCS:
         process(client, router, doc_id, read_document(doc_id))
 

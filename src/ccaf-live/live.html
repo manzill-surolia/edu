@@ -17,9 +17,10 @@
   The look is the CCAF Code Explorer's (src/ccaf-code/viewer.html, which this page started from):
   - left    the project's folders and files. A tag (S1.3) marks the key files of a page;
   - middle  the open file's code, nothing else. Walk through plays its "# Step n:" comments one by one;
-  - right   the exam's own text, where a phrase opens the code that does it. Below it the open page's animated flow,
-            and under that a terminal. Run executes the page's Python in the browser (Pyodide, in a worker). A printed
-            line that starts with [n] lights step n of the flow; a flow step opens the code that does it;
+  - right   the exam's own text, where a phrase opens the code that does it, with the open page's animated flow below
+            it; or the terminal. One is open, the other is only its bar, and a click on a bar swaps them. Run opens the
+            terminal and executes the page's Python in the browser (Pyodide, in a worker). A printed line that starts
+            with [n] lights step n of the flow; a flow step opens the code that does it;
   - if Python can't load, the terminal plays the output saved at build time and says so.
   The address keeps the open path (#/<path>). Theme: localStorage 'ccaf-theme', shared with the library.
 -->
@@ -33,7 +34,7 @@
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --serif: var(--sans);
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
-  --left: 270px; --right: clamp(390px, 31vw, 520px); --top: 56px; --term: 36%;
+  --left: 270px; --right: clamp(390px, 31vw, 520px); --top: 56px;
   /* The names the library's flow styles use (app.css, "explainers"). */
   --accent: var(--clay); --accent-text: var(--clay-text); --accent-soft: var(--clay-soft); --border: var(--line); --border-strong: var(--line-strong);
   --bg-sunken: var(--sunken); --text-soft: var(--soft); --text-faint: var(--faint); --radius: 10px;
@@ -211,13 +212,20 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .wt-bar .wt-ctrl button { width: 28px; height: 26px; text-align: center; border: 1px solid var(--line); border-radius: 6px; color: var(--soft); }
 .wt-bar .wt-ctrl button:hover { color: var(--ink); border-color: var(--clay); }
 
-/* Right: the text and the flow above, the terminal below */
+/* Right: the text with the flow, or the terminal. One is open, the other is only its bar. */
 .right-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.right-col .text-pane { flex: 1 1 0; }
-.right-col .term-pane { flex: 0 0 var(--term); }
-.hsplit { height: 5px; flex: none; cursor: row-resize; background: var(--line); touch-action: none; }
-.hsplit:hover, .hsplit.drag { background: var(--clay); }
-.term-pane .pane-h { height: 42px; }
+.right-col > .pane { flex: 0 0 auto; }
+.right-col[data-open="text"] > .text-pane, .right-col[data-open="term"] > .term-pane { flex: 1 1 0; }
+.right-col .pane-h { height: 42px; padding-left: 0; }
+.right-col .pane-h:hover { background: var(--hover); }
+.term-pane .pane-h { border-top: 1px solid var(--line); }
+.bar { flex: 1; align-self: stretch; min-width: 0; display: flex; align-items: center; gap: 8px; padding-left: 12px; letter-spacing: inherit; text-transform: inherit; }
+.bar::before { content: ""; width: 7px; height: 7px; margin: 0 3px 0 1px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.bar[aria-expanded="true"]::before { transform: translateY(-2px) rotate(45deg); }
+.bar[aria-expanded="false"] { color: var(--soft); }
+/* Out of sight but not removed, so each keeps its place while it is closed. */
+.right-col[data-open="term"] #side, .right-col[data-open="text"] .term { flex: 0 0 0; padding-block: 0; visibility: hidden; }
+.right-col[data-open="text"] .local { display: none; }
 .run-btn { font: 600 12px/1 var(--sans); letter-spacing: 0; text-transform: none; padding: 7px 14px; border-radius: 8px; color: #fff; background: #4f46e5; border: 1px solid transparent; }
 .run-btn:hover { background: #4338ca; }
 .run-btn.stop { color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
@@ -225,6 +233,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .term div { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.55em; }
 .term .cmd { color: var(--code-comment); }
 .term .note { color: var(--gutter); }
+.term .why { color: var(--code-comment); }
 .term .err, .term .fail { color: var(--bad); }
 .term .pass { color: var(--ok); }
 .term .st { color: #a5b4fc; font-weight: 600; cursor: pointer; }
@@ -250,8 +259,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   .ide { display: block; height: calc(100dvh - var(--top) - 42px - 26px); }
   .ide > [data-pane] { height: 100%; }
   .ide > [data-pane]:not(.shown) { display: none; }
-  .right-col .term-pane { flex-basis: 42%; }
-  .split, .hsplit { display: none; }
+  .split { display: none; }
   .status .hide-s { display: none; }
   .filetab .tab { max-width: 48%; }
   .filetab [data-act="wrap"] { display: none; }
@@ -318,14 +326,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   </section>
   <div class="split" data-split="right" role="separator" aria-orientation="vertical" aria-label="Resize the right pane"></div>
 
-  <div class="right-col" data-pane="side">
+  <div class="right-col" data-pane="side" data-open="text">
   <aside class="pane text-pane" aria-label="__KIND__">
-    <div class="pane-h"><span>__LABEL__</span></div>
+    <div class="pane-h"><button class="bar" type="button" data-bar="text" aria-controls="side" aria-expanded="true"><span>__LABEL__</span></button></div>
     <div class="scroll" id="side"><section class="brief" id="brief"></section><section class="lesson" id="lesson" aria-label="The open page"></section></div>
   </aside>
-  <div class="hsplit" role="separator" aria-orientation="horizontal" aria-label="Resize terminal"></div>
   <section class="pane term-pane" aria-label="Terminal">
-    <div class="pane-h"><span>Terminal <span id="term-id"></span></span><span class="sp"></span>
+    <div class="pane-h"><button class="bar" type="button" data-bar="term" aria-controls="term" aria-expanded="false"><span>Terminal <span id="term-id"></span></span></button>
       <button class="run-btn stop" type="button" data-act="stop" hidden>■ Stop</button>
       <button class="run-btn" type="button" data-act="run">▶ Run</button>
     </div>
@@ -675,19 +682,14 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
     });
   });
-  (function (sp) {
-    var col = $(".right-col");
-    try { var kept = localStorage.getItem("ccaf-project-term"); if (kept) ide.style.setProperty("--term", kept); } catch (err) {}
-    sp.addEventListener("pointerdown", function (e) {
-      sp.classList.add("drag"); sp.setPointerCapture(e.pointerId);
-      var move = function (ev) { var b = col.getBoundingClientRect(); ide.style.setProperty("--term", Math.max(20, Math.min(85, (b.bottom - ev.clientY) / b.height * 100)).toFixed(1) + "%"); };
-      var up = function () {
-        sp.classList.remove("drag"); sp.removeEventListener("pointermove", move); sp.removeEventListener("pointerup", up);
-        try { localStorage.setItem("ccaf-project-term", ide.style.getPropertyValue("--term")); } catch (err) {}
-      };
-      sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
-    });
-  })($(".hsplit"));
+  // The right pane shows the text or the terminal. A click on either bar swaps them; Run opens the terminal.
+  var rightCol = $(".right-col");
+  function openSide(name) {
+    rightCol.dataset.open = name;
+    rightCol.querySelectorAll(".bar").forEach(function (b) { b.setAttribute("aria-expanded", String(b.dataset.bar === name)); });
+    if (name === "text" && job) sideTo(flowEl); // back during a run: the steps light up here
+  }
+  rightCol.addEventListener("click", function (e) { if (e.target.closest(".bar")) openSide(rightCol.dataset.open === "text" ? "term" : "text"); });
 
   /* ---------- Right, below the text: the open page (animated flow, problem, solution, trap) ---------- */
   var reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -862,7 +864,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
   function termLine(cls, text) {
     var d = document.createElement("div"), m = /^\[(\d+)\]/.exec(text);
-    if (cls === "out") cls = /^PASS\b/.test(text) ? "pass" : /^FAIL\b/.test(text) ? "fail" : "";
+    if (cls === "out") cls = /^# /.test(text) ? "why" : /^PASS\b/.test(text) ? "pass" : /^FAIL\b/.test(text) ? "fail" : "";
     if (cls) d.className = cls;
     if (m && !cls) {
       var b = document.createElement("span"); b.className = "st"; b.textContent = m[0]; b.dataset.step = m[1]; b.title = "Show step " + m[1] + " in the code";
@@ -879,6 +881,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     flowEl.querySelectorAll(".flow-step.is-now").forEach(function (s) { s.classList.remove("is-now"); });
     var s = flowEl.querySelector('.flow-step[data-n="' + n + '"]'); if (!s) return;
     s.classList.add("is-now", "is-done");
+    if (rightCol.dataset.open !== "text") return;
     var a = s.getBoundingClientRect(), b = side.getBoundingClientRect(); // keep the glowing step in view
     if (a.top < b.top || a.bottom > b.bottom) side.scrollTo({ top: side.scrollTop + a.top - b.top - b.height / 3, behavior: reduceMotion ? "auto" : "smooth" });
   }
@@ -907,7 +910,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       "<li>Open <code>.env</code> and paste your key after <code>ANTHROPIC_API_KEY=</code></li>" +
       "<li><code>python -m " + esc(page.module) + "</code> runs free, without a key.<br><code>python -m " + esc(page.module) + " --live</code> " + esc(typeof page.live === "string" ? page.live : "uses real Claude and your key.") + "</li>" + TESTS;
   }
-  // Lines come faster than anyone can read, so they are shown at a steady pace, slower where a step starts.
+  // Lines come faster than anyone can read, so they are shown at a steady pace, slower at comments and steps.
   function pump() {
     if (!job) return;
     var j = job;
@@ -918,7 +921,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     }
     var l = j.queue.shift();
     termLine(l[0], l[1]);
-    j.timer = setTimeout(pump, reduceMotion ? 0 : /^\[\d+\]/.test(l[1]) ? 420 : 90);
+    j.timer = setTimeout(pump, reduceMotion ? 0 : /^# /.test(l[1]) ? 450 : /^\[\d+\]/.test(l[1]) ? 280 : 90);
   }
   function push(cls, text) { text.split("\n").forEach(function (t) { job.queue.push([cls, t]); }); if (!job.timer) pump(); }
   function end(note) { job.over = note; if (!job.timer) pump(); }
@@ -944,7 +947,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     stop(); walkStop();
     if (page.files.indexOf(current) < 0) show(page.files[0], { from: "step" });
     codeScroll.scrollTop = 0;
-    sideTo(flowEl); // the animation runs with the program, right above its output
+    openSide("term");
     termEl.textContent = ""; termLine("cmd", "> python -m " + page.module);
     $('[data-act="run"]').hidden = true; $('[data-act="stop"]').hidden = false;
     var j = job = { queue: [], timer: 0, over: null, page: page };

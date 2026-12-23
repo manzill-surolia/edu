@@ -90,22 +90,31 @@ def cite(fid: str, findings: dict[str, dict]) -> str:
 def main() -> None:
     from claude_env import get_client
     from demo import two_studies
+    from explain import explained
     from provenance.conflicts import as_text, compare, write_conclusions
     from subagents.runner import AgentStopped
     from subagents.team import TEAM
 
+    say = explained({
+        1: "The source travels with every single claim. A list of sources at the end wouldn't show which claim came from where.",
+        2: "Code looks up each excerpt and date in its source. A claim that doesn't match is dropped, however good it sounds.",
+        3: "Two values for the same thing? Data from different years shows a change over time. Otherwise the sources disagree.",
+        4: "Synthesis gets every finding in full, conflicts marked. It has to keep settled and contested points apart.",
+        5: "Code checks each draft: does it show both sides of every conflict and use every finding? If not, it asks again.",
+        6: "Code adds source and date to every line. Claude never retypes a url, so no citation is mistyped or lost on the way.",
+    })
     client, records = get_client(two_studies.SCRIPT), []
     try:
         for name, prompt in two_studies.TASKS:
-            records += collect(client, TEAM[name], prompt, log=print)[0]
+            records += collect(client, TEAM[name], prompt, log=say)[0]
         findings = with_ids(records)
         conflicts, changes = compare(findings)
-        print(f"[3] conflicts: {conflicts}   changes over time: {changes}")
-        conclusions, problems = write_conclusions(client, findings, conflicts, changes, log=print)
+        say(f"[3] conflicts: {conflicts}   changes over time: {changes}")
+        conclusions, problems = write_conclusions(client, findings, conflicts, changes, log=say)
     except AgentStopped as exc:
         print(f"[stopped early: {exc}]")
         return
-    print("[6] the report")
+    say("[6] the report")
     print("\n".join(as_text(conclusions, problems, findings)))
 
 

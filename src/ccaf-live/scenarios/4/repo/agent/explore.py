@@ -93,6 +93,16 @@ def compare(answer: str, ws: CodingTools, function: str) -> tuple[list[str], lis
 def main() -> None:
     from claude_env import get_client
     from demo.explore_replies import FUNCTION, SCRIPT, TASK
+    from explain import explained
+
+    say = explained({
+        1: "Start at the entry point, the file that starts the program. From there you see which parts are really used.",
+        2: "Its imports are the map of the program. Open another file only when an import or a search points to it.",
+        3: "Now search for the function itself. If the three commands in run.py are missing, something else passes it on.",
+        4: "This file passes it on under other names. Collect every name: stop at the first, and you miss callers.",
+        5: "Search for every one of those names. Read the hits with care: tax.calc only shares a name, it is another function.",
+        6: "Check the answer against the code itself, which gives the full list of callers. An extra file is a mistake too.",
+    })
 
     ws, opened = CodingTools(), set()
 
@@ -100,7 +110,7 @@ def main() -> None:
         if name == "Read" and not output.startswith("Error"):
             opened.add(ws.name_of(args["file_path"]))
         # The script makes one call per round, in the order of the flow. Real Claude picks its own route.
-        show(name, args, output, f"round {round_no}:" if LIVE else f"[{round_no}]", limit=9)
+        show(name, args, output, f"round {round_no}:" if LIVE else f"[{round_no}]", limit=9, say=say)
 
     words = " ".join(a for a in sys.argv[1:] if not a.startswith("--"))
     task = words if LIVE and words else TASK
@@ -110,7 +120,7 @@ def main() -> None:
     if task != TASK:  # the check below knows only who calls FUNCTION
         return
     callers, missed, others = compare(answer, ws, FUNCTION)
-    print(f"[6] {len(callers) - len(missed)} of {len(callers)} calling files named")
+    say(f"[6] {len(callers) - len(missed)} of {len(callers)} calling files named")
     print(f"    missed: {', '.join(missed) or 'none'}")
     print(f"    other files named: {', '.join(others) or 'none'}")
     print(f"    files opened with Read: {len(opened)} of {len(ws.files())}")

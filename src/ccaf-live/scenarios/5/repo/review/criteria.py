@@ -32,6 +32,7 @@ import json
 from collections import defaultdict
 
 from claude_env import LIVE
+from explain import explained
 from review.headless import ask
 from runner.claude_cli import ROOT, SOURCE, load_prompt, load_schema
 
@@ -66,26 +67,34 @@ def reported_ids(prompt: str, replay: str, findings: list[dict]) -> set[str]:
 
 
 def main() -> None:
+    say = explained({
+        1: "People judged these past review findings: real ones led to a fix, noise was dismissed. So noise can be measured.",
+        2: "Count per category. One overall number would hide which part of the prompt is weak.",
+        3: "Noisy categories make people ignore the rest too. Switch them off, but only for now: real findings are hidden as well.",
+        4: "Instead of \"be conservative\", the new prompt draws the line in words that a reviewer could check.",
+        5: "The labels score both prompts. Look at missed findings too: fewer reports could just mean fewer bugs found.",
+    })
+
     findings = past_findings()
     real = {f["id"] for f in findings if f["label"] == "real"}
-    print(f"[1] {len(findings)} past findings: {len(real)} real, {len(findings) - len(real)} noise")
+    say(f"[1] {len(findings)} past findings: {len(real)} real, {len(findings) - len(real)} noise")
 
     rates = noise_by_category(findings)
     for category, rate in rates.items():
-        print(f"[2]   {category:9} {rate:4.0%} noise")
+        say(f"[2]   {category:9} {rate:4.0%} noise")
 
     off = switch_off(rates)
     lost = [f["id"] for f in findings if f["category"] in off and f["label"] == "real"]
-    print(f"[3] off for now: {', '.join(off)} (also hides {', '.join(lost) or 'nothing'})")
+    say(f"[3] off for now: {', '.join(off)} (also hides {', '.join(lost) or 'nothing'})")
 
     vague, explicit = load_prompt("criteria_vague"), load_prompt("criteria")
-    print(f"[4] new prompt: {explicit.count(chr(10) + '- ')} things to report, and what to skip")
+    say(f"[4] new prompt: {explicit.count(chr(10) + '- ')} things to report, and what to skip")
 
     # Step 5: Run both prompts over the same snippets and compare with the labels. The new skip list was
     # written from these same 12, so this shows only that it fits them. Before you trust the gain, score it
     # on labelled findings it was not written from. (ask() runs in the project's root without REVIEW.md, the
     # pipeline's own report-and-skip list, so the vague run gets no criteria from another file.)
-    print(f"[5] both prompts on the same snippets ({SOURCE}):")
+    say(f"[5] both prompts on the same snippets ({SOURCE}):")
     for name, prompt in (("vague", vague), ("explicit", explicit)):
         reported = reported_ids(prompt, f"criteria/{name}", findings)
         noise = sorted(reported - real)

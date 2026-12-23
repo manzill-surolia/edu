@@ -134,11 +134,21 @@ def main() -> None:
     from claude_env import get_client
     from demo.checks import check, repeated
     from demo.error_cases import CASES
+    from explain import explained
     from mcp_server.server import call_tool
 
-    print("[1] " + ", ".join(dict.fromkeys(category for category, _ in KINDS.values())))
+    say = explained({
+        1: "Each kind of failure needs a different next move. \"business\" is a rule that says no: nothing is broken.",
+        2: "isError marks the failure, and three fields say what kind it is. \"Operation failed\" would leave Claude guessing.",
+        3: "An outage may pass, so a retry can help. But after three failed tries, the code no longer calls the tool.",
+        4: "Now the agent. The first lookup is set to time out. Nothing is wrong with the call, so trying it again can work.",
+        5: "The id in this request doesn't exist, so asking again is useless. The error names the tool that finds the right one.",
+        6: "This claim belongs to somebody else. The employee should hear that they have no access, and nothing about the claim.",
+        7: "Here a rule says no: there is no receipt. A retry can't change that, so the agent should say why and what to do next.",
+    })
+    say("[1] " + ", ".join(dict.fromkeys(category for category, _ in KINDS.values())))
     sample = call_tool("get_expense", {"expense_id": "EX-999"})
-    print(f"[2] isError={sample['isError']}, content:")
+    say(f"[2] isError={sample['isError']}, content:")
     for key, value in read_result(sample).items():
         print(f"      {key}: {value}")
 
@@ -148,21 +158,21 @@ def main() -> None:
     left = expenses.OUTAGES["get_expense"]
     capped_tool(*lookup)
     capped = expenses.OUTAGES["get_expense"] == left  # unchanged, so the fourth call never reached the tool
-    print(f"[3] outage, isRetryable per try: {outage}")
-    print(f"[3] fourth call reached the tool: {not capped}")
+    say(f"[3] outage, isRetryable per try: {outage}")
+    say(f"[3] fourth call reached the tool: {not capped}")
 
     runs, unpaid = {}, True
     for kind, (n, request, script) in CASES.items():
         expenses.reset()
         expenses.OUTAGES["get_expense"] = 1 if kind == "transient" else 0
-        print(f"[{n}] {kind}: {request}")
+        say(f"[{n}] {kind}: {request}")
         messages = [{"role": "user", "content": request}]
         run = runs[kind] = run_agent(get_client(script), messages, agent_tools())
         for c in run.calls:
             out = c["output"]
             result = f"{out['errorCategory']}, retryable: {out['isRetryable']}" if c["failed"] else "ok"
-            print(f"[{n}]   {c['name']} {' '.join(str(v) for v in c['input'].values())} -> {result}")
-        print(f"[{n}]   {run.answer or 'unfinished: ' + run.stop_reason}")
+            say(f"[{n}]   {c['name']} {' '.join(str(v) for v in c['input'].values())} -> {result}")
+        say(f"[{n}]   {run.answer or 'unfinished: ' + run.stop_reason}")
         unpaid = unpaid and not expenses.PAYMENTS
 
     print()

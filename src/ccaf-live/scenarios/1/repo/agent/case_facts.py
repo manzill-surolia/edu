@@ -135,20 +135,28 @@ def main() -> None:
     from backend import store
     from claude_env import get_client
     from demo.long_case import TURNS
+    from explain import explained
     from mcp_server.server import TOOLS
 
+    say = explained({
+        1: "A hook cuts each order to the few fields the case needs before Claude reads it, so the context stays small.",
+        2: "Exact values are saved as they arrive, in one format: status 2 becomes approved, a Unix time becomes a date.",
+        3: "The talk itself shrinks to one short line per message. Values may get cut here: the facts have them.",
+        4: "The next request starts with the facts, then the recap, then the new question. Old tool results are not sent again.",
+        5: "Each id and amount in the last answer is compared with the facts, so a made-up value would show here.",
+    })
     store.reset()
-    chat = Conversation(get_client([r for _, script in TURNS for r in script]), log=print)  # the full agent of S1.6
+    chat = Conversation(get_client([r for _, script in TURNS for r in script]), log=say)  # the full agent of S1.6
     for n, (message, _) in enumerate(TURNS, 1):
         print(f"--- message {n}: {message}")
         run = chat.send(message)
         print(f"    tools: {', '.join(run.calls) or 'none needed'}\n    answer: {run.answer}")
     facts = chat.facts
-    print("[2] the facts at the end of the case:")
+    say("[2] the facts at the end of the case:")
     print("\n".join("      " + line for line in facts.block().splitlines()[1:-1]))
-    print("[3] the recap, with values cut off:")
+    say("[3] the recap, with values cut off:")
     print("\n".join("      " + line for line in chat.recap[:4]))
-    print(f"[5] ids and amounts not in the facts: {', '.join(chat.unknown) or 'none'}")
+    say(f"[5] ids and amounts not in the facts: {', '.join(chat.unknown) or 'none'}")
     print(f"all tool output: {facts.raw_size} characters; the facts: {len(facts.block())}")
     print(f"the {len(TOOLS)} tool definitions: {len(json.dumps(TOOLS))} characters, sent with every request")
 

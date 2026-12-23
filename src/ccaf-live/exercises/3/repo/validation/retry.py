@@ -112,18 +112,26 @@ def main() -> None:
     from claude_env import LIVE, get_client
     from demo.checks import check
     from demo.retry_replies import DRAFT, SCRIPT
+    from explain import explained
     from papers.library import PAPERS
 
+    say = explained({
+        1: "The tool's schema doesn't enforce these rules, so code checks them. The exact message goes into the retry.",
+        2: "A retry is a whole new request. Without the paper Claude can't look again, without the error it can only guess.",
+        3: "Did the retry help? A wrong format can be fixed. A value that is still null when asked for again counts as absent.",
+        4: "Only a clean record is accepted. For the rest, a person can look for the full paper, which no retry can do.",
+        5: "The kind tells you what to change: for many format errors the prompt or schema, for many missing values the sources.",
+    })
     client, results = get_client(SCRIPT), {}
     for paper in PAPERS:
         draft = DRAFT if paper is PAPERS[0] else None
         print(f"{paper['id']}{' (starts from a broken draft)' if draft else ''}")
-        r = results[paper["id"]] = extract_checked(client, paper, draft, log=print)
-        print(f"[4]   {destination(r)} after {len(r['prompts'])} retry(s)")
+        r = results[paper["id"]] = extract_checked(client, paper, draft, log=say)
+        say(f"[4]   {destination(r)} after {len(r['prompts'])} retry(s)")
 
     meaning = {"fixed": "fixed by a retry", "absent": "not in the document", "open": "still wrong"}
     for (kind, outcome), n in sorted(tally(list(results.values())).items()):
-        print(f"[5] {kind}: {n} {meaning[outcome]}")
+        say(f"[5] {kind}: {n} {meaning[outcome]}")
 
     print(f"\n{'Real Claude' if LIVE else 'Scripted replies: this tests the loop. --live tests Claude'}")
     desk, light = results["desk-trial"], results["light-trial"]

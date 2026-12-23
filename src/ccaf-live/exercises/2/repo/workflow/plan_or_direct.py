@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import re
+import textwrap
 
 from checks.stand_in import agent_loop, project_files, run_tool
 from checks.team import PROJECT, check
@@ -100,13 +101,21 @@ def plan_then_build(ticket: str, plan: list, build: list, approval: str, files: 
 
 def main() -> None:
     from demo.plan_replies import API, NIGHTS, SCRIPTS, UI
+    from explain import explained
 
+    say = explained({
+        1: "Plan mode or direct execution? The tickets tell you enough to choose before Claude makes the first edit.",
+        2: "One file and one sensible approach: go direct. Several files or several valid approaches: plan first.",
+        3: "Plan mode is enforced by code, not by the prompt: reading works, and edits are refused until you approve.",
+        4: "You read the plan while changing your mind is still free. Your reply decides, and only then does Claude build.",
+        5: "Compare both ways: a plan is worth it when it finds files you would miss or a choice you want to make yourself.",
+    })
     before = project_files()
     for name, task in TASKS.items():
-        print(f"[1] {name}:\n      {request(task)}")
+        say(f"[1] {name}:\n      {request(task)}")
     modes = {name: choose_mode(task, before) for name, task in TASKS.items()}
     for name, (mode, why) in modes.items():
-        print(f"[2] {name}: {mode} ({why})")
+        say(f"[2] {name}: {mode} ({why})")
 
     direct, planned, built, after = {}, {}, {}, {}
     for name, script in SCRIPTS.items():
@@ -114,8 +123,8 @@ def main() -> None:
         ticket = request(TASKS[name])
         direct[name] = run(script["direct"], after[name, "direct"], [{"role": "user", "content": ticket}], planning=False)
         planned[name], built[name] = plan_then_build(ticket, script["plan"], script["build"], script["approval"], after[name, "plan"])
-        print(f"[3] {name}, planning: {len(planned[name]['edited'])} edits made, {planned[name]['blocked']} blocked")
-        print(f"[4] {planned[name]['answer']}\n      you: {script['approval']}")
+        say(f"[3] {name}, planning: {len(planned[name]['edited'])} edits made, {planned[name]['blocked']} blocked")
+        say(f"[4] {planned[name]['answer']}\n      you: {script['approval']}")
 
     left = {mode: [p for p, body in after["migration", mode].items() if re.search(r"\bmoment\b", body)] for mode in ("direct", "plan")}
     waitlist = {mode: after["feature", mode]["src/lib/waitlist.ts"] for mode in ("direct", "plan")}
@@ -124,9 +133,9 @@ def main() -> None:
     # Step 5: What planning bought, task by task, in this scripted run. For the bug fix: nothing, both runs end
     # with the same file. For the migration: the list of files. For the feature: you made the decision, not Claude.
     same = after["bug fix", "direct"] == after["bug fix", "plan"]
-    print(f"[5] bug fix: {'same result, one extra approval' if same else 'different results'}")
-    print(f"[5] migration, files still using moment in this script:\n      direct {len(left['direct'])}, after a plan {len(left['plan'])}")
-    print(f"[5] feature, who decided:\n      direct, Claude: {chosen['direct']}\n      plan, you: {chosen['plan']}")
+    say(f"[5] bug fix: {'same result, one extra approval' if same else 'different results'}")
+    say(f"[5] migration, files still using moment in this script:\n      direct {len(left['direct'])}, after a plan {len(left['plan'])}")
+    say(f"[5] feature, who decided:\n      direct, Claude: {chosen['direct']}\n      plan, you: {chosen['plan']}")
 
     check("direct chosen for the fix, plan for the others", [m for m, _ in modes.values()] == ["direct", "plan", "plan"])
     check("plan mode made no edit before approval", not any(p["edited"] for p in planned.values()) and planned["bug fix"]["blocked"] == 1)
@@ -145,7 +154,8 @@ async def live() -> None:
         go = await claude_code(request(task) + note, permission_mode="acceptEdits", **limits)
         plan = await claude_code(request(task) + note, permission_mode="plan", **limits)
         untouched = project_files(plan.project) == project_files()
-        print(f"\nlive {name}: the plan (first 600 characters)\n{(plan.result.result or '[none]')[:600]}")
+        print(f"\nlive {name}: the plan (first 600 characters)\n"
+              + textwrap.indent((plan.result.result or "[none]")[:600], "      "))
         # Same session, new mode: this is what approving a plan does in the terminal.
         build = await claude_code("Approved. Where you offered options, take the one you recommend." + note, folder=plan.project.parent,
                                   resume=plan.result.session_id, permission_mode="acceptEdits", **limits)

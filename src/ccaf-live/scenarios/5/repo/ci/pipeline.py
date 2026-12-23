@@ -38,6 +38,7 @@ from __future__ import annotations
 from ci.gate import gate
 from ci.nightly_batch import build_requests
 from claude_env import LIVE
+from explain import explained
 from review.headless import review_diff
 from runner.claude_cli import ROOT, note
 
@@ -61,32 +62,39 @@ def choose(somebody_waits: bool, needs_tools: bool) -> str:
     return "Message Batches API: half the price"
 
 
-def show_workflow() -> None:
+def show_workflow(say=print) -> None:
     lines = [line.strip() for line in WORKFLOW.read_text(encoding="utf-8").splitlines()]
-    print("[1] runs on " + lines[lines.index("on:") + 1])
+    say("[1] runs on " + lines[lines.index("on:") + 1])
     note(lines[lines.index("on:") + 2])
     note("token: " + lines[lines.index("permissions:") + 1])
     start = next(i for i, line in enumerate(lines) if line.startswith("claude --bare"))
-    print("[2] " + lines[start].rstrip(" \\"))
+    say("[2] " + lines[start].rstrip(" \\"))
     for line in lines[start + 1:start + 6]:
         note(line.rstrip(" \\"))
 
 
 def main() -> None:
-    show_workflow()
+    say = explained({
+        1: "Every push to a pull request starts the job. Its token can only read, because somebody else wrote the code.",
+        2: "The review is saved as a file. --bare skips the repository's hooks and CLAUDE.md, so the command passes the rules in.",
+        3: "Claude reports, code decides. A high finding fails the check, and so does a review that didn't finish.",
+        4: "Is somebody waiting? A batch costs half but can take 24 hours, so not before a merge. It can't run your tools either.",
+        5: "One request per file. Results come back in any order, so custom_id says which file each one belongs to.",
+    })
+    show_workflow(say)
 
     names = ["real review"] if LIVE else ["medium_only", "one_high", "outage"]
     for name in names:
         code, annotations = gate(review_diff(f"gate/{name}"))  # with --live, one real run
-        print(f"[3] {name}: exit {code}, {'check passes' if code == 0 else 'check fails'}")
+        say(f"[3] {name}: exit {code}, {'check passes' if code == 0 else 'check fails'}")
         for annotation in annotations:  # one line each in the CI log, wrapped here to fit
             note(annotation)
 
     for job, somebody_waits, needs_tools in JOBS:
-        print(f"[4] {job}\n      -> {choose(somebody_waits, needs_tools)}")
+        say(f"[4] {job}\n      -> {choose(somebody_waits, needs_tools)}")
 
     requests = build_requests()
-    print(f"[5] nightly batch: {len(requests)} requests\n      " + ", ".join(r["custom_id"] for r in requests))
+    say(f"[5] nightly batch: {len(requests)} requests\n      " + ", ".join(r["custom_id"] for r in requests))
 
 
 if __name__ == "__main__":

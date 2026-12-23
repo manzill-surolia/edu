@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import json
 import re
+import textwrap
 
 from checks.team import HOMES, PROJECT, check
 
@@ -93,26 +94,33 @@ def servers_for(env: dict, project_file: dict, personal_file: dict) -> tuple[dic
 
 def main() -> None:
     from demo.environments import ENVIRONMENT
+    from explain import explained
 
+    say = explained({
+        1: "The team's .mcp.json is in git, so it names the token's variable, not the token. The address may have a default.",
+        2: "Your environment fills in the values. With no value and no default, Claude Code warns and the server fails later.",
+        3: "Servers in your own home folder reach nobody else, so you can try one out without changing the team's setup.",
+        4: "All servers are added together. Only when two share a name does one win, and then its whole entry is used.",
+    })
     shared = load(PROJECT / ".mcp.json")
     for key, value in shared["mcpServers"]["tracker"]["env"].items():
-        print(f"[1] {key}:\n      {value}")
+        say(f"[1] {key}:\n      {value}")
 
     personal = load(HOMES / "alice" / ".claude.json")
     alice, alice_missing = servers_for(ENVIRONMENT["alice"], shared, personal)
     carla, carla_missing = servers_for(ENVIRONMENT["carla"], shared, load(HOMES / "carla" / ".claude.json"))
     env = alice["tracker"][1]["env"]
-    print(f"[2] alice: TRACKER_URL = {env['TRACKER_URL']}\n      TRACKER_TOKEN = {'*' * 8} (from her environment)")
-    print(f"[2] carla: warning, {', '.join(carla_missing)} is not set")
+    say(f"[2] alice: TRACKER_URL = {env['TRACKER_URL']}\n      TRACKER_TOKEN = {'*' * 8} (from her environment)")
+    say(f"[2] carla: warning, {', '.join(carla_missing)} is not set")
 
-    print(f"[3] alice's own ~/.claude.json adds: {', '.join(personal['mcpServers'])}")
+    say(f"[3] alice's own ~/.claude.json adds: {', '.join(personal['mcpServers'])}")
     for person, servers in {"alice": alice, "carla": carla}.items():
-        print(f"[4] {person} has " + " and ".join(f"{name} ({scope})" for name, (scope, _) in sorted(servers.items())))
+        say(f"[4] {person} has " + " and ".join(f"{name} ({scope})" for name, (scope, _) in sorted(servers.items())))
 
     # Alice tries a new version of the team's server: same name, local scope, this project only.
     trial = {**personal, "projects": {str(PROJECT): {"mcpServers": {"tracker": {"type": "http", "url": "https://trial.example.com/mcp"}}}}}
     trying, _ = servers_for(ENVIRONMENT["alice"], shared, trial)
-    print(f"[4] two servers named tracker:\n      alice gets her {trying['tracker'][0]} one, the team keeps theirs")
+    say(f"[4] two servers named tracker:\n      alice gets her {trying['tracker'][0]} one, the team keeps theirs")
 
     leaky = {"tracker": {"env": {"TRACKER_TOKEN": "a-real-token-pasted-here"}}}
     check("no plain-text secret in .mcp.json", not literal_secrets(shared["mcpServers"]) and literal_secrets(leaky) == ["tracker.TRACKER_TOKEN"])
@@ -132,7 +140,7 @@ async def live() -> None:
                           tools=[], allowed_tools=tools)
     status = {server["name"]: server["status"] for server in s.start.get("mcp_servers", [])}
     called = [name for name, _, _ in s.calls]
-    print(f"\nlive servers: {status}\n{s.result.result or f'[no answer: {s.result.subtype}]'}")
+    print(f"\nlive servers: {status}\n" + textwrap.indent(s.result.result or f"[no answer: {s.result.subtype}]", "      "))
     check("both servers are connected at once", all(status.get(name) == "connected" for name in ("tracker", "forecast")))
     check("Claude called a tool on each", set(tools) <= set(called))
 

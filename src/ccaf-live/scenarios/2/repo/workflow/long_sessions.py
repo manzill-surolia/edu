@@ -95,21 +95,30 @@ def fork_commands(session: str, fixes: list[str]) -> list[str]:
 
 def main() -> None:
     from demo.refund_session import COMPACT_SUMMARY, EXACT, EXPLORE_REPORT, FIXES, NAME
+    from explain import explained
 
+    say = explained({
+        1: "Explore searches in its own context. The main session gets only the report and keeps its space for the fix.",
+        2: "Exact facts go into a file as soon as Claude finds them. No summary and no new session can lose them there.",
+        3: "/compact replaces the conversation with a summary, and exact values get lost easily. So tell it what to keep.",
+        4: "The saved session still holds the files as Claude read them. Find out what changed before you go on.",
+        5: "When little changed, resume and name the files to read again. When most changed, start a new session from the notes.",
+        6: "Both fixes need the same analysis. A fork copies the conversation but not your files, so each needs its own folder.",
+    })
     saved = json.loads(read(FINGERPRINTS))
-    print(f"Monday\n[1] {explore_command(NAME)}")
+    say(f"Monday\n[1] {explore_command(NAME)}")
     print(f"      Explore reads {len(saved)} files, about {tokens(''.join(read(s) for s in saved))} tokens\n"
           f"      its report adds about {tokens(EXPLORE_REPORT)} to the main session")
-    print(f"\n[2] {NOTES}\n      holds {sum(e in read(NOTES) for e in EXACT)} of {len(EXACT)} exact details")
+    say(f"\n[2] {NOTES}\n      holds {sum(e in read(NOTES) for e in EXACT)} of {len(EXACT)} exact details")
     lost = [e for e in EXACT if e not in COMPACT_SUMMARY]
-    print(f"[3] a sample summary (written for this page) keeps {len(EXACT) - len(lost)}. Lost:\n      {', '.join(lost)}\n"
-          f"      {compact_command()}")
+    say(f"[3] a sample summary (written for this page) keeps {len(EXACT) - len(lost)}. Lost:\n      {', '.join(lost)}\n"
+        f"      {compact_command()}")
 
     changed = changed_since(saved)
-    print(f"\nTuesday\n[4] changed since Monday: {', '.join(changed) or 'nothing'}")
+    say(f"\nTuesday\n[4] changed since Monday: {', '.join(changed) or 'nothing'}")
     session, command = how_to_continue(NAME, changed, len(saved))
-    print(f"[5] {command}")
-    print("\n[6] compare two fixes, each in its own git worktree:")
+    say(f"[5] {command}")
+    say("\n[6] compare two fixes, each in its own git worktree:")
     for fork in fork_commands(session, FIXES):
         print(f"      {fork}")
 

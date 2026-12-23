@@ -36,6 +36,7 @@ RUN
 from __future__ import annotations
 
 import re
+import textwrap
 from fnmatch import fnmatch
 
 from checks.stand_in import agent_loop, project_files, run_tool
@@ -95,23 +96,30 @@ def size(messages: list) -> int:
 
 def main() -> None:
     from demo.impact_replies import ANSWER, ARGUMENT, EARLIER, SCRIPT
+    from explain import explained
 
+    say = explained({
+        1: "Exam answer: allowed-tools limits a skill. Today it only pre-approves; disallowed-tools and deny rules block.",
+        2: "context: fork runs the skill in a subagent. It can't see what you said before, so SKILL.md states the whole task.",
+        3: "Only the closing answer reaches you. Everything the subagent searched and read stays behind in the fork.",
+        4: "Run the same skill without the fork to compare: now everything it reads lands in the main conversation.",
+    })
     skill, _ = read_frontmatter(SKILL)
     calls = [("Read", "src/lib/nights.ts"), ("Read", ".env"), ("Bash", "grep -rn moment src"), ("Bash", "npm install"), ("Edit", "")]
     for tool, call in calls:
-        print(f"[1] {tool} {call}".rstrip() + f": {permission(tool, call, skill)}")
+        say(f"[1] {tool} {call}".rstrip() + f": {permission(tool, call, skill)}")
 
     main_chat, inline_chat, files = list(EARLIER), list(EARLIER), project_files()
     work, decisions = run_skill(ARGUMENT, main_chat, SCRIPT, files)
-    print(f"[2] fork starts with project memory and SKILL.md\n      {len(EARLIER)} earlier messages stay out")
-    print("[2] " + "\n[2] ".join(dict.fromkeys(decisions)))
-    print(f"[3] comes back: {len(ANSWER.splitlines())} lines, {len(ANSWER)} characters")
+    say(f"[2] fork starts with project memory and SKILL.md\n      {len(EARLIER)} earlier messages stay out")
+    say("[2] " + "\n[2] ".join(dict.fromkeys(decisions)))
+    say(f"[3] comes back: {len(ANSWER.splitlines())} lines, {len(ANSWER)} characters")
 
     # Step 4: The same skill and the same scripted replies without `context: fork`. The difference in size is
     # real file content from the project; only the choice of which files to open is scripted.
     run_skill(ARGUMENT, inline_chat, SCRIPT, files, fork=False)
     forked, inline = size(main_chat) - size(EARLIER), size(inline_chat) - size(EARLIER)
-    print(f"[4] added to the main conversation:\n      with fork {forked} characters, without {inline}")
+    say(f"[4] added to the main conversation:\n      with fork {forked} characters, without {inline}")
 
     check("the skill is in the project, so the team shares it", SKILL.is_file() and skill["context"] == "fork")
     check("the fork never saw the earlier conversation", "Ben is on holiday" not in str(work))
@@ -128,7 +136,7 @@ async def live() -> None:
     inside = [name for name, _, by_subagent in s.calls if by_subagent]
     outside = [name for name, _, by_subagent in s.calls if not by_subagent]
     print(f"\nlive: {len(inside)} tool calls in the fork ({', '.join(inside)}), {len(outside)} in the main conversation")
-    print(s.result.result or f"[no answer: {s.result.subtype}]")
+    print(textwrap.indent(s.result.result or f"[no answer: {s.result.subtype}]", "      "))
     check("Claude Code found the skill", "impact" in s.start.get("skills", []))
     check("the searching happened in the fork", bool(inside) and not outside)
     check("the skill changed no file", project_files(s.project) == project_files())

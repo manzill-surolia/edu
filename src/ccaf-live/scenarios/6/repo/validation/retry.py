@@ -104,12 +104,20 @@ def main() -> None:
     from claude_env import get_client
     from demo.retry_replies import DOCS, SCRIPT
     from documents.reader import read_document
+    from explain import explained
 
+    say = explained({
+        1: "The record fits the schema, but that says nothing about the values: a wrong total is a number too.",
+        2: "Code found what the schema can't see. The message names the field and the numbers, so Claude knows what to check.",
+        3: "Is the value in the document at all? If not, no retry can find it, and asking again would invite a made-up one.",
+        4: "Claude needs all three to look again. The prompt also says to keep what is really there, even if the sum is off.",
+        5: "Check and retry ends when no error is left, the same errors return or the limit is reached. A person gets the rest.",
+    })
     client, results = get_client(SCRIPT), {}
     for doc_id in DOCS:
         print(f"\n    document {doc_id}")
-        done = results[doc_id] = extract_checked(client, read_document(doc_id), log=print)
-        print(f"[5]   {done.outcome} (retries: {done.retries})")
+        done = results[doc_id] = extract_checked(client, read_document(doc_id), log=say)
+        say(f"[5]   {done.outcome} (retries: {done.retries})")
     to_person = [doc_id for doc_id, done in results.items() if done.problems]
     print(f"\npassed the checks: {len(results) - len(to_person)}   for a person: {', '.join(to_person) or 'none'}")
 

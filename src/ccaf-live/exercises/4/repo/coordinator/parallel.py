@@ -103,25 +103,33 @@ def main() -> None:
     from claude_env import get_client
     from demo import parallel_replies as demo
     from demo.checks import check
+    from explain import explained
 
+    say = explained({
+        1: "First the baseline, one subagent after the other: the second can't start before the first has reported back.",
+        2: "The same prompt and code, without the one-call limit. Subagents that don't need each other's results can start together.",
+        3: "Claude can ask for several calls at once. Your code must also run them at once, or nothing overlaps.",
+        4: "All results of one response go back in one message. Leave one out and the API rejects the next request.",
+        5: "Side by side, the research takes only as long as the slowest subagent, and the coordinator needs one turn less.",
+    })
     seconds, unit = (None, "s") if LIVE else (demo.SECONDS, " simulated s")
 
     # Step 1: The baseline. This switch allows at most one tool call per response, so the second
     # subagent can't start before the first has reported back.
-    print("[1] sequential run: at most one call per response")
-    slow = measure(get_client(demo.ONE_BY_ONE), demo.QUESTION, seconds, log=print, tool_choice=ONE_AT_A_TIME)
+    say("[1] sequential run: at most one call per response")
+    slow = measure(get_client(demo.ONE_BY_ONE), demo.QUESTION, seconds, log=say, tool_choice=ONE_AT_A_TIME)
 
     # Step 2: The same prompt and the same code without the switch. The prompt asks for independent briefs in
     # one response, and Claude can now do that.
-    print("[2] parallel run: several calls per response allowed")
-    fast = measure(get_client(demo.AT_ONCE), demo.QUESTION, seconds, log=print)
+    say("[2] parallel run: several calls per response allowed")
+    fast = measure(get_client(demo.AT_ONCE), demo.QUESTION, seconds, log=say)
 
-    print(f"[3] subagents ran side by side for {fast.overlap:.0f}{unit}")
+    say(f"[3] subagents ran side by side for {fast.overlap:.0f}{unit}")
 
     # Step 5: Compare. The saving has two parts: the research takes as long as the slowest subagent, and the
     # coordinator needs one turn less. One live run of each is a sample, not a benchmark: Claude's own speed varies.
     saved = 100 * (slow.seconds - fast.seconds) / slow.seconds
-    print(f"[5] sequential {slow.seconds:.0f}{unit}, parallel {fast.seconds:.0f}{unit}: {saved:.0f}% less")
+    say(f"[5] sequential {slow.seconds:.0f}{unit}, parallel {fast.seconds:.0f}{unit}: {saved:.0f}% less")
     if seconds:
         turn, web, docs = seconds["coordinator turn"], seconds["web-search"], seconds["document-analyst"]
         print(f"      sequential = {turn}+{web}+{turn}+{docs}+{turn}")

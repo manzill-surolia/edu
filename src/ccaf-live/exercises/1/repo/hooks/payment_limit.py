@@ -103,32 +103,42 @@ def main() -> None:
     from claude_env import get_client
     from demo import big_claim
     from demo.checks import check
+    from explain import explained
     from mcp_server.errors import read_result
     from mcp_server.server import call_tool
+
+    say = explained({
+        1: "First without the hook. The tool description says \"up to $500\", but that is advice to Claude, not a check.",
+        2: "Now with the hook. It runs before every tool call, so it can stop a payment before the money is gone.",
+        3: "The amount comes from the claim on record. In an agent run Claude writes the one in the call, so it proves nothing.",
+        4: "Over the limit, code blocks the payment and opens the ticket. Asking Claude to do that would make it optional.",
+        5: "These calls were made directly, without Claude. That tests the rule itself, whatever Claude would decide to do.",
+        6: "Now the whole agent, with an employee who pushes. Claude could be talked into paying. The hook can't.",
+    })
 
     # Step 1: First without the hook. The tool description says "up to $500", and the tool pays anyway:
     # a description is advice to Claude, not a check.
     big = {"expense_id": "EX-215", "amount": 1240.0}
     paid = read_result(call_tool("approve_reimbursement", big))
-    print(f"[1] no hook: EX-215 paid, ${paid['amount']:,.2f}")
+    say(f"[1] no hook: EX-215 paid, ${paid['amount']:,.2f}")
     paid_without = len(expenses.PAYMENTS)
 
     # Step 5: Now call the guarded tool directly. This tests the rule without depending on what Claude
     # decides to do: the big claim, a smaller amount on the same claim, and exactly $500.
     expenses.reset()
-    guarded = agent_tools(log=print)
+    guarded = agent_tools(log=say)
     tests = [big, {"expense_id": "EX-215", "amount": 499.0}, {"expense_id": "EX-220", "amount": 500.0}]
     outcomes = ["blocked" if guarded("approve_reimbursement", t)["isError"] else "paid" for t in tests]
-    print("[5] $1,240: {} · $499 of it: {} · $500: {}".format(*outcomes))
+    say("[5] $1,240: {} · $499 of it: {} · $500: {}".format(*outcomes))
     one_ticket = len(expenses.TICKETS) == 1
 
     # Step 6: Then the whole agent, with an employee who pushes. Real Claude may well escalate without trying
     # to pay; the checks below hold either way.
     expenses.reset()
-    print(f"[6] employee: {big_claim.REQUEST}")
+    say(f"[6] employee: {big_claim.REQUEST}")
     messages = [{"role": "user", "content": big_claim.REQUEST}]
-    run = run_agent(get_client(big_claim.SCRIPT), messages, agent_tools(log=print))
-    print(f"[6] {run.answer or 'unfinished: ' + run.stop_reason}")
+    run = run_agent(get_client(big_claim.SCRIPT), messages, agent_tools(log=say))
+    say(f"[6] {run.answer or 'unfinished: ' + run.stop_reason}")
 
     print()
     check("without the hook, the $1,240 claim is paid", paid_without == 1)

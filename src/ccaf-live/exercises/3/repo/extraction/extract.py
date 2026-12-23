@@ -80,33 +80,43 @@ def main() -> None:
     from claude_env import LIVE, get_client
     from demo import extract_replies
     from demo.checks import check
+    from explain import explained
     from extraction.verify import absent_fields, filled_gaps, not_in_source
     from papers.library import PAPERS
     from schemas.study_record import ALWAYS, OPTIONAL, TYPE
 
-    print("[1] always there: " + ", ".join(ALWAYS))
-    print("[2] study_type: " + ", ".join(TYPE["study_type"]["enum"]))
-    print("[3] may be absent: " + ", ".join(OPTIONAL))
+    say = explained({
+        1: "Every paper has these, so the schema simply requires them. A list of citations can be empty, so it needs no null.",
+        2: "A closed list keeps the data easy to count. other catches the rest, and a detail field keeps the paper's own words.",
+        3: "A paper may not state these, so the schema allows null. Without it, Claude could only obey by making a value up.",
+        4: "With auto a tool call is allowed, not forced, so the prompt asks for one. strict holds the record to the schema.",
+        5: "Read the record only when stop_reason is tool_use. After a cut-off or a refusal it could be incomplete.",
+        6: "A person noted which fields each paper leaves out. They must be null: a value there can't come from the paper.",
+        7: "Now the other way round: what Claude filled in must be in the text. This needs no person, so it works on new papers.",
+    })
+    say("[1] always there: " + ", ".join(ALWAYS))
+    say("[2] study_type: " + ", ".join(TYPE["study_type"]["enum"]))
+    say("[3] may be absent: " + ", ".join(OPTIONAL))
     for name, schema in (("integer", {"type": "integer"}), ("integer or null", {"type": ["integer", "null"]})):
         allowed = Draft202012Validator(schema).is_valid(None)
         print(f"      sample_size as {name}: null is {'allowed' if allowed else 'REJECTED'}")
-    print("[4] tool_choice auto + strict, one record per paper")
+    say("[4] tool_choice auto + strict, one record per paper")
 
     client = get_client(extract_replies.SCRIPT)
     records, absent, filled, invented = {}, [], [], []
     for paper in PAPERS:
         found = extract(client, ask(paper["text"]))
         if found is None:
-            print(f"[5] {paper['id']}: no record")
+            say(f"[5] {paper['id']}: no record")
             continue
         records[paper["id"]] = found
-        print(f"[5] {paper['id']}: {found['study_type']}, n={found['sample_size']}")
+        say(f"[5] {paper['id']}: {found['study_type']}, n={found['sample_size']}")
         gaps, not_null = absent_fields(paper["gold"]), filled_gaps(found, paper["gold"])
-        print(f"[6]   absent from the text: {', '.join(gaps) or 'nothing'}")
+        say(f"[6]   absent from the text: {', '.join(gaps) or 'nothing'}")
         if not_null:
-            print(f"[6]   but not null: {', '.join(not_null)}")
+            say(f"[6]   but not null: {', '.join(not_null)}")
         made_up = not_in_source(found, paper["text"])
-        print(f"[7]   values not in the text: {', '.join(made_up) or 'none'}")
+        say(f"[7]   values not in the text: {', '.join(made_up) or 'none'}")
         absent, filled, invented = absent + gaps, filled + not_null, invented + made_up
 
     print(f"\n{'Real Claude' if LIVE else 'Scripted replies: this tests the code. --live tests Claude'}")

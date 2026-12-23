@@ -118,9 +118,16 @@ def main() -> None:
     from claude_env import get_client
     from demo import conflict_replies as demo
     from demo.checks import check
+    from explain import explained
 
+    say = explained({
+        1: "A subagent that finds a conflict reports both values and marks it. It doesn't choose, because it knows only its brief.",
+        2: "Each statement needs a status, so Claude has to decide whether its sources agree.",
+        3: "Code looks for the signs of a silent choice: a finding left out, a percentage lost, or an average no source gave.",
+        4: "One section per status shows how firm each statement is. Contested figures stand side by side, each with its source.",
+    })
     client = get_client(demo.SCRIPT)
-    statements, problems, findings = research_report(client, demo.QUESTION, demo.BRIEFS, log=print)
+    statements, problems, findings = research_report(client, demo.QUESTION, demo.BRIEFS, log=say)
 
     # The two studies that disagree, looked up by source: a live run may number its findings differently.
     sources = {f["metadata"]["source"] for f in (demo.UP, demo.DOWN)}

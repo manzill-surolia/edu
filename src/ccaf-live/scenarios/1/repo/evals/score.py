@@ -79,6 +79,15 @@ def main() -> None:
     from agent.support_agent import work_ticket
     from claude_env import LIVE, get_client
     from demo.ticket_replies import SCRIPTS
+    from explain import explained
+
+    say = explained({
+        1: "The agent gets test tickets with a known right outcome. Each is a new conversation, so nothing leaks between them.",
+        2: "The colleague can't see the chat, so the note holds all they need: the cause, the amount and what to do next.",
+        3: "The backend shows what was done; the answer only claims it. Where an answer is the whole job, its words are checked.",
+        4: "A right hand-over is good work, but not a first-contact resolution. It stays in the total.",
+        5: "The ones that went wrong say what to fix. A needless hand-over means the criteria are unclear.",
+    })
 
     tickets, verdicts = load_tickets(), {}
     for ticket in tickets:
@@ -86,26 +95,26 @@ def main() -> None:
         store.OUTAGES.extend(ticket.outages)
         run = work_ticket(get_client(SCRIPTS[ticket.id]), ticket.message)
         verdicts[ticket.id] = got = verdict(ticket, run)
-        print(f"[1] {ticket.id} {ticket.message.split('. ', 1)[1]}")
+        say(f"[1] {ticket.id} {ticket.message.split('. ', 1)[1]}")
         if store.ESCALATIONS and ticket.hand_over:
-            print("[2] " + as_text(store.ESCALATIONS[0]).replace("\n", "\n    "))
+            say("[2] " + as_text(store.ESCALATIONS[0]).replace("\n", "\n    "))
         if len(ticket.refunds) > 1:  # several concerns in one message
             print(f"    {len(ticket.refunds)} items: {', '.join(run.calls)}\n    one answer: {run.answer}")
-        print(f"[3]     {got}" + (f": {run.answer}" if got == "wrong" else ""))
+        say(f"[3]     {got}" + (f": {run.answer}" if got == "wrong" else ""))
 
     # Step 4: The rate is resolved tickets out of ALL tickets. A right hand-over is good work but not a
     # first-contact resolution, so it stays in the total; leaving it out would flatter the number.
     resolved = sum(v == "resolved" for v in verdicts.values())
     rate = resolved / len(tickets)
-    print(f"[4] first-contact resolution: {resolved} of {len(tickets)} = {rate:.0%} "
-          f"(target {TARGET:.0%}: {'reached' if rate >= TARGET else 'missed'})")
+    say(f"[4] first-contact resolution: {resolved} of {len(tickets)} = {rate:.0%} "
+        f"(target {TARGET:.0%}: {'reached' if rate >= TARGET else 'missed'})")
 
     # Step 5: Then read the ones that went wrong: they say what to fix. A needless hand-over means the prompt's
     # criteria are unclear. A missed one is worse, because a customer got an answer nobody was allowed to give.
     for kind, fix in (("needless hand-over", "make the criteria clearer"), ("missed hand-over", "make the criteria clearer"),
                       ("wrong", "read the answer")):
         found = ", ".join(t for t, v in verdicts.items() if v == kind)
-        print(f"[5] {kind}: " + (f"{found} -> {fix}" if found else "none"))
+        say(f"[5] {kind}: " + (f"{found} -> {fix}" if found else "none"))
     if not LIVE:
         print("These replies are scripted, so the rate shows the scoring, not how good Claude is. Use --live for that.")
 

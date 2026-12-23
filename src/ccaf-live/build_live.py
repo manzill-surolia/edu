@@ -11,8 +11,8 @@ Reads, for each scenarios/N/ and exercises/N/:
   and briefs.json the exam guide's own text of every scenario and exercise, shown word for word
       tasks.json  the exam guide's 30 task statements, each with the library page that teaches it
       live.html   the page template
-      common/     .env.example and claude_env.py: every repo/ holds the same copies, because each repo/ must
-                  work on its own once downloaded
+      common/     .env.example, claude_env.py and explain.py: every repo/ holds the same copies, because each
+                  repo/ must work on its own once downloaded
       ../ccaf/site/assets/app.css   the animated flow's styles, taken from there so both always match
       ../ccaf-code/toc.json         the syllabus topics that pages link to, and the domains' weights
 
@@ -23,7 +23,8 @@ Every page's program is run here, offline, the way a reader runs it (python -m f
 saved in the page (shown when the browser can't run Python). The project's tests are run too. The link between
 flow, code and output is one convention, checked below:
     - the page's files have a comment "# Step n: why" for every step n of the flow;
-    - the run prints at least one line that starts with "[n]" for every step n.
+    - the run prints at least one line that starts with "[n]" for every step n, and above the first of them
+      1-3 comment lines ("# ...") that say why the step happens (explain.py).
 AUTHORING.md has the rules for the project's folders, READMEs and exam headers, which are checked here as well.
 """
 from __future__ import annotations
@@ -172,7 +173,7 @@ def check_header(page: dict, files: dict[str, str], weights: dict[str, int]) -> 
 
 def check_project(files: dict[str, str], pages: list[dict]) -> list[str]:
     """A project, not a pile of scripts: code in folders, and a README that explains each folder."""
-    problems = [f"repo/{f} belongs in a folder" for f in files if "/" not in f and f.endswith(".py") and f != "claude_env.py"]
+    problems = [f"repo/{f} belongs in a folder" for f in files if "/" not in f and f.endswith(".py") and not (COMMON / f).is_file()]
     folders = sorted({"/".join(f.split("/")[:i]) for f in files for i in range(1, f.count("/") + 1)})
     for d in folders:
         if any(part.startswith(".") for part in d.split("/")):
@@ -219,6 +220,26 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
     return [p for p in [*parts, {"words": text[at:]}] if p["words"]], problems
 
 
+def check_notes(out: str) -> list[str]:
+    """The run explains itself: comment lines right above the first line of every step, and nowhere else."""
+    problems, seen, notes = [], set(), []
+    for line in [*out.splitlines(), ""]:
+        if line.startswith("#"):
+            notes.append(line)
+            continue
+        step = re.match(r"\[(\d+)\]", line)
+        first = step and step[1] not in seen
+        if first:
+            seen.add(step[1])
+        if first and not 1 <= len(notes) <= 3:
+            problems.append(f"the run prints {len(notes)} comment lines above the first [{step[1]}] (want 1-3, see explain.py)")
+        elif notes and not first:
+            problems.append(f"printed line {notes[-1]!r} starts with '#', but isn't above the first line of a step")
+        problems += [f"comment line over 48 characters: {n!r}" for n in notes if len(n) > 48 or not n.startswith("# ")]
+        notes = []
+    return problems
+
+
 def check_page(page: dict, kind: str, files: dict[str, str], out: str, topics: dict, weights: dict) -> list[str]:
     pid = page["id"]
     problems = [f"{pid}: pages.json has no {f!r}" for f in FIELDS if not page.get(f)]
@@ -244,6 +265,7 @@ def check_page(page: dict, kind: str, files: dict[str, str], out: str, topics: d
         if n not in printed:
             problems.append(f"{pid}: the run prints no line starting with [{n}]")
     problems += [f"{pid}: [{n}] or 'Step {n}:' has no step in the flow" for n in sorted((printed | set(found)) - set(range(1, total + 1)))]
+    problems += [f"{pid}: {p}" for p in check_notes(out)]
     problems += [f"{pid}: topic {t} is not in ccaf-code/toc.json" for t in page["topics"] if t not in topics]
     if kind == "exercises" and not re.search(r"^PASS\b", out, re.M):
         problems.append(f"{pid}: the run prints no PASS line")
@@ -252,7 +274,7 @@ def check_page(page: dict, kind: str, files: dict[str, str], out: str, topics: d
     # "live" in pages.json: false when the page never calls Claude, or a sentence when --live needs explaining.
     own = "\n".join(files[f] for f in {*page["files"], page["run"]})
     for m in set(re.findall(r"^\s*(?:from|import) ([\w.]+)(?: import (\w+))?", own, re.M)):  # and the modules they use
-        own += "".join(files.get(f"{x}.py", "") for x in (m[0].replace(".", "/"), "/".join(m).replace(".", "/")) if x != "claude_env")
+        own += "".join(files.get(f"{x}.py", "") for x in (m[0].replace(".", "/"), "/".join(m).replace(".", "/")) if x not in ("claude_env", "explain"))
     if page.get("live", True) is not False and not re.search(r"get_client\(|\bLIVE\b|require_key\(", own):
         problems.append(f"{pid}: this page never calls Claude: say \"live\": false in pages.json")
     longest = max((len(x) for x in out.splitlines()), default=0)

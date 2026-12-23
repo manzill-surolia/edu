@@ -98,11 +98,11 @@ exercises (`exercises/1` … `4`), with 56 code pages in all, reached from the C
 - Each folder has a `pages.json` (key files, problem, solution, flow and exam trap per code page) and a `repo/`: real folders with a README each,
   an exam header on every key file, and tests. Readers see it, run it and download it. `briefs.json` has the exam's own texts, word for word.
 - `live.html` is the page. Left: the project's folders. Middle: the open file's code. Right: the exam's text, whose words open the code
-  that does them, then the open page's animated flow, then a terminal. **Run** executes the page's Python in the visitor's browser (Pyodide, from jsDelivr) with scripted Claude replies, so it needs no key.
+  that does them, then the open page's animated flow, or the terminal: one is open, the other is a slim bar, and a click on a bar swaps them. **Run** opens the terminal and executes the page's Python in the visitor's browser (Pyodide, from jsDelivr) with scripted Claude replies, so it needs no key.
 - On a laptop the same files run with `python -m folder.module`, and with real Claude with `--live`: copy `.env.example` to `.env` and put
   your key after `ANTHROPIC_API_KEY=`. `.env` is git-ignored; never add one here.
 - `build_live.py` (run by `build.py`) runs every page's program and every project's tests, saves the output into the page as the fallback, and fails on
-  a crash, a `FAIL` line, a flow step with no code or output, a folder with no README, a missing exam header, or anything that looks like a key. `python build_live.py --only scenarios/1` checks one folder.
+  a crash, a `FAIL` line, a flow step with no code, no output or no explaining comment (`# ...`, printed by `explain.py`) in the run, a folder with no README, a missing exam header, or anything that looks like a key. `python build_live.py --only scenarios/1` checks one folder.
 - `common/` holds the files every `repo/` shares; change them there, then run `python build_live.py --sync`.
 - `AUTHORING.md` has the rules for writing a page.
 

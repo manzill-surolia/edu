@@ -347,7 +347,7 @@ def concept_warnings(concepts: dict, slugs: set[str]) -> tuple[list[str], dict]:
 
     Every guide item (`guide`: {"1.1": [k, s]}) needs exactly one concept with
     its ref ("1.1.k2"), every task at least two anti-patterns, and every link a
-    real page (`#step-n` anchors are checked by the build once pages render).
+    real page or live project (`#step-n` anchors are checked by the build once pages render).
     """
     warnings: list[str] = []
     stats = {"tasks": 0, "items": 0, "covered": 0, "k": 0, "s": 0, "antipatterns": 0, "exact": 0}

@@ -46,6 +46,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 from checks.team import HOMES, PROJECT, TEAM, check
+from explain import explained
 
 # What the team agreed on. Each phrase must be in the project's CLAUDE.md, because that is the file that travels
 # with the repository.
@@ -90,31 +91,39 @@ def enforced() -> tuple[list[str], dict[str, str]]:
 
 
 def main() -> None:
+    say = explained({
+        1: "Team standards go in the project's CLAUDE.md. It is in git, so everyone who clones the project gets them.",
+        2: "The files are added together and none replaces another. If two lines disagree, Claude has to pick one.",
+        3: "Does every standard reach everyone? Carla is the useful test, because she has no personal settings at all.",
+        4: "The same test finds the usual mistake: a line in one person's home folder works there, and nobody else has it.",
+        5: "CLAUDE.md is a request, and Claude can miss a line. Claude Code itself enforces a deny rule and a hook.",
+    })
+
     project_text = (PROJECT / "CLAUDE.md").read_text(encoding="utf-8")
     for topic, phrases in STANDARDS.items():
-        print(f"[1] {topic}: {sum(p in project_text for p in phrases)} of {len(phrases)} in the project CLAUDE.md")
+        say(f"[1] {topic}: {sum(p in project_text for p in phrases)} of {len(phrases)} in the project CLAUDE.md")
 
     memory = {person: memory_at_launch(person) for person in TEAM}
     for person, files in memory.items():
-        print(f"[2] {person} loads: " + ", then ".join(f"{level} CLAUDE.md" for level, _, _ in files))
+        say(f"[2] {person} loads: " + ", then ".join(f"{level} CLAUDE.md" for level, _, _ in files))
 
     # Step 3: The consistency test. For each standard, list the people whose session contains it.
     # Carla has no personal settings at all, which is what makes her the useful test.
     everything = [p for phrases in STANDARDS.values() for p in phrases]
     reached = {phrase: who_gets(phrase, memory) for phrase in everything}
     for phrase, people in reached.items():
-        print(f"[3] {len(people)}/{len(TEAM)} get: {phrase[:41]}")
+        say(f"[3] {len(people)}/{len(TEAM)} get: {phrase[:41]}")
 
     # Step 4: The same test finds the usual mistake. This line was written in Alice's home folder, so it works
     # on her machine, she reports no problem, and nobody else has it.
     personal = "Show the diff first"
     only = who_gets(personal, memory)
-    print(f"[4] {len(only)}/{len(TEAM)} get: {personal}\n      only {', '.join(only)}: it is in ~/.claude/CLAUDE.md")
+    say(f"[4] {len(only)}/{len(TEAM)} get: {personal}\n      only {', '.join(only)}: it is in ~/.claude/CLAUDE.md")
 
     denied, before = enforced()
-    print(f"[5] always blocked: {', '.join(denied)}")
+    say(f"[5] always blocked: {', '.join(denied)}")
     for call, command in before.items():
-        print(f"[5] always before {call}:\n      {command}")
+        say(f"[5] always before {call}:\n      {command}")
 
     sent = [text for files in memory.values() for level, _, text in files if level == "project"]
     check("the project file has coding and testing standards", all(p in project_text for p in everything))
