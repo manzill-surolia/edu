@@ -1,0 +1,49 @@
+{
+ "title": "Customer Support Resolution Agent",
+ "intro": "Scenario 1's three case studies as three projects you can run: a hook that makes the refund wait for customer verification, tool descriptions Claude can tell apart, and case facts that survive a long conversation.",
+ "moved": {},
+ "projects": [
+  {
+   "folder": "1-tool-ordering",
+   "case": 1,
+   "title": "Tool Ordering & Prerequisite Enforcement",
+   "problem": [
+    "Your support agent currently resolves 65% of cases on first contact (below the 80% target). Production logs reveal a critical issue: 12% of refund requests bypass customer verification. The agent calls process_refund directly using customer names from emails, leading to refunds issued to wrong accounts.",
+    {"code": [
+     "Current flow (broken):",
+     "Customer request → lookup_order (by name) → process_refund → WRONG CUSTOMER!",
+     "Expected flow (correct):",
+     "Customer request → get_customer (ID verification) → lookup_order → process_refund"
+    ]}
+   ],
+   "about": {
+    "project": "An online shop's support agent answers refund requests with three tools. In production some refunds skipped the customer check and went to another customer with the same name. This project adds a hook, so the refund tool cannot run until the customer is verified by email.",
+    "backend": "`backend/store.py` holds 3 customers, 3 orders and the refunds paid, in memory. Two customers are called John Smith, so a name never says who is writing. Like the old system, it pays whoever a call names; `mcp_server/tools.py` is the only code that talks to it.",
+    "flow": [
+     "`agent/options.py` ties the hook to `lookup_order` and `process_refund` by name. `get_customer` stays free, or nobody could get verified.",
+     "`agent/loop.py` sends the customer's message to Claude. Claude looks the customer up by name, gets two people, and asks for `process_refund` for the first one.",
+     "`hooks/verify_first.py` runs before the tool. Nobody is verified, so it denies the call and names the call to make first.",
+     "`agent/loop.py` sends the denial back as a `tool_result` with `is_error`. Claude reads the reason and calls `get_customer` with the email.",
+     "`hooks/verify_first.py` runs after `get_customer` and records the one customer the email matched. It reads the tool's result, not Claude's words.",
+     "`lookup_order` and `process_refund` now run through `mcp_server/tools.py`, for that customer's own order only.",
+     "Claude ends its turn. `agent/loop.py` then reads `backend/store.py` to show who was really paid: the order's owner."
+    ],
+    "structure": {
+     ".claude/": "Claude Code's settings for this project: the tests run without asking, and Claude's file tools can't read .env.",
+     "agent/": "The agent loop that runs every tool call through the hooks, the table that registers them, and the system prompt.",
+     "backend/": "The shop's pretend systems in memory: customers, orders and refunds paid.",
+     "demo/": "One customer message and the scripted Claude replies, so the program runs without a key.",
+     "hooks/": "The rule in code: no order look-up and no refund until get_customer has verified the customer.",
+     "mcp_server/": "The three tools: descriptions that name the prerequisite, input schemas, and the code that runs a call.",
+     "tests/": "Six tests of the rule; python -m unittest runs them offline."
+    }
+   },
+   "page": {
+    "id": "C1.1",
+    "title": "Verify the customer before any refund: a hook, not a prompt",
+    "tasks": ["1.4", "1.5"],
+    "files": ["agent/loop.py", "hooks/verify_first.py", "agent/options.py", "mcp_server/tools.py", "CLAUDE.md"]
+   }
+  }
+ ]
+}

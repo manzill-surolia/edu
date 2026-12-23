@@ -1361,6 +1361,8 @@ def load_assessments(pages: list[dict], mcqs: dict[str, list[dict]]) -> tuple[li
                 item["m"], item["blocks"] = _synthetic(raw)
                 item.update(kind="new", domain=raw["domain"], task=raw["task"],
                             label="Written for the practice assessments")
+                if raw.get("source"):  # a question about a file of a live project: "live-domain1#/hooks/normalize.py"
+                    item["source"] = raw["source"]
                 warnings.extend(_new_warnings(path.stem, raw, item["m"]))
                 stats["new"] += 1
             warnings.extend(f"{path.stem}: {key} points at another question: {ln[:80]!r}"

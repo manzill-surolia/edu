@@ -1,6 +1,7 @@
 # Writing a live example or exercise
 
-One folder per web page: `scenarios/N/` (6 programs) or `exercises/N/` (5 programs, one per step). A "page" below is one
+One folder per web page: `scenarios/N/` (6 programs) or `exercises/N/` (5 programs, one per step); `cases/N/` and
+`domains/N/` have a section each further down, and everything before it applies to them too. A "page" below is one
 program with its key files, an entry in `pages.json`; its id (S1.3) is in the code only, never on the web page.
 **`scenarios/1/` is the pattern**: read its `pages.json` and its whole `repo/` first.
 Check your work with `python build_live.py --only scenarios/N`; it must print no `error:` line.
@@ -113,6 +114,55 @@ hold a comment: its folder README and the page's program explain it. The build c
 - **Exercises** end with `PASS ...` / `FAIL ...` lines, one per thing the exercise says to test or verify.
 - `common/` files are copied into every `repo/` with `--sync`; never edit the copies. No `.env`, no real-looking key.
 - `requirements.txt` lists exactly the packages this project imports, `.gitignore` what this project must keep out of git (`.env` always).
+
+## Case studies in code (`cases/N/`)
+
+One web page per scenario, `/CCAF/<scenario>/live-case-studies<N>`: every case study of the scenario's library page
+(the "Case Study k" sections of its sheet in `../ccaf/CCAF Cases.xlsx`) as a project of its own, all in one tree.
+**`cases/1/` is the pattern**: read its `pages.json`, `repo/README.md` and the whole of `repo/1-tool-ordering/`.
+Check with `python build_live.py --only cases/N`.
+
+- **`repo/<k>-<few-words>/`** is one complete project for case study k (`1-tool-ordering`): everything above applies
+  to it on its own. Its own README (title `# Case study k: <the case study's title>`, then the same order), folder
+  READMEs, `tests/`, `requirements.txt`, `.gitignore`, the `common/` files. Nothing is shared between projects: a
+  reader opens one folder and runs it. Run its programs and tests from inside that folder.
+- **One program per project**, id `C<N>.<k>` (C1.2), which shows the case study's problem and then the fix. Where it
+  can, the run shows the problem first (the broken flow, in the scripted replies) and then the same request with the
+  fix in place. Its steps are the case study's implementation steps, in the order they happen in a run; the project's
+  README has a table "The case study's step → where it is in this project".
+- **`repo/README.md`** is the page's front page: `# Case studies N: <scenario title>`, one paragraph, `## Set up on
+  your computer` (once, for all projects), `## Project structure` (a tree from `ccaf-live-case-studiesN/`: every
+  project folder, its top-level folders and every file its page lists), then `## The case studies` (a table: case
+  study, the problem, the fix, the command). Nothing else sits beside the project folders.
+- **`pages.json`**: `title` (the scenario's, from `briefs.json`), `intro`, `moved`, and `projects`, one per case study
+  in the sheet's order: `folder`, `case` (its number), `title` (the case study's, as the sheet has it), `problem`,
+  `about` and `page` (`id`, `title`, `tasks`, `files`, and `run` when it isn't the first file).
+  - `problem` is the case study's problem statement **word for word from the sheet** (it is the owner's own text):
+    a list of paragraphs, `{"list": [lines]}` or `{"code": [lines]}`. Stop before the question. The build checks every
+    line against the sheet (`workbook.py`); print a sheet with
+    `python -c "import workbook; [print(l) for l in workbook.case_studies(N)[k-1]['lines'][:20]]"`.
+  - `about` is that project's own "How this project works"; its paths are inside the project.
+  - No `links`: the right pane shows the scenario's text, then a section per case study.
+- The page shows no questions. Don't copy the sheet's MCQ options or explanations into code, README or `pages.json`.
+
+## A domain in code (`domains/N/`)
+
+One web page per domain, `/CCAF/<domain>/live-domain<N>`: **one project**, one program per task statement of the
+domain, in the exam guide's order (`tasks.json`). Check with `python build_live.py --only domains/N`.
+
+- Ids are `D<N>.<i>` for Task N.i (D1.5 is Task 1.5); the page's first `tasks` entry is that task.
+- **One top-level folder per task**, named for the part it is (`loop/`, `coordinator/`, `hooks/`), holding that
+  task's program and its own files; the tree shows "Task 1.5" beside it. Shared parts get their own folders
+  (`backend/`, `demo/`, `tests/`), and a later program imports the earlier ones instead of copying them.
+- Each program is built from that task's library page (its sheet in `../ccaf/CCAF Tasks.xlsx`): the case studies and
+  code there, made to run. `covers` on its page lists 2 or more of that sheet's headings with the step that shows
+  each: `[{"name": "Loop Termination Logic", "step": 2}]`. The name must be on the sheet, word for word (part of a
+  heading is enough); print the headings with
+  `python -c "import workbook; [print(h) for h in workbook.task_headings('1.1')]"`.
+- `pages.json` is as for a scenario (`title` is the domain's name, `intro`, `about`, `pages`, `moved`), without
+  `links`. The README's title is `# Domain N: <name>`.
+- The right pane shows the domain and its weight, a section per task (its title from `tasks.json`, its program, what
+  it covers, a link to the task's library page), then "How this project works".
 
 ## What makes a page good
 

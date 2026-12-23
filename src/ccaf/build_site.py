@@ -637,7 +637,7 @@ def render_nav(pages: list[dict], current: str | None) -> str:
     """
     parts: list[str] = []
     last_group = None
-    for p in pages:
+    for p in listed(pages):
         if p["group"] != last_group:
             # Pages arrive sorted, so a group change closes the previous section.
             if last_group is not None:
@@ -787,9 +787,9 @@ PAGE_KEYS = ("index", "serial", "title", "group", "slug", "source", "blocks", "w
 def render_pager(p: dict, pages: list[dict]) -> str:
     """Previous/next links at the foot of a page (also driven by ←/→ in app.js);
     an empty <span> keeps the grid columns in place at either end."""
-    total = len(pages)
+    total = len(listed(pages))  # the unlisted pages come last and have no neighbours
     # p["index"] is 1-based, so pages[index - 2] is the previous page and pages[index] the next one.
-    prev_p = pages[p["index"] - 2] if p["index"] > 1 else None
+    prev_p = pages[p["index"] - 2] if 1 < p["index"] <= total else None
     next_p = pages[p["index"]] if p["index"] < total else None
     pager = []
     for q, cls, label in ((prev_p, "prev", "Previous"), (next_p, "next", "Next")):
@@ -888,7 +888,8 @@ def page_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> s
     STEP_STATS["linked"] += len(steps["linked"])
     LINKED_STEPS[p["slug"]] = set(steps["linked"])
     STEP_STATS["bad"].extend(f'{p["slug"]}: {b}' for b in steps["bad"])
-    total = len(pages)
+    total = len(listed(pages))
+    place = f' <span class="sep">/</span> {p["index"]} of {total}' if p["index"] <= total else ""
 
     toc_html = ""
     if toc:
@@ -898,7 +899,7 @@ def page_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> s
         )
 
     main = f"""<article class="doc">
-  <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {total}</p>
+  <p class="eyebrow">{E(p["group"])}{place}</p>
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
   <p class="source">Source: {E(p["source"]["book"])} <span class="sep">/</span> {E(p["source"]["sheet"])}</p>
   {render_fits(p["slug"])}
@@ -929,7 +930,7 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
     """The home page: one card per page, grouped, plus the pipeline explainer."""
     cards = []
     last_group = None
-    for p in pages:
+    for p in listed(pages):
         if p["group"] != last_group:
             if last_group is not None:
                 cards.append("</div></section>")
@@ -996,8 +997,10 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         practice += (" Before the exam, review the cheat sheets, one per domain, and the Mindmap, "
                      "which shows every domain, task and scenario on one page.")
     if LIVE_EXAMPLES:
-        practice += (f" The live examples are the code for the {len(LIVE_EXAMPLES)} scenarios and {len(EXERCISES)} hands-on exercises: "
-                     "run it in the browser or download it.")
+        sets = [(len(LIVE_EXAMPLES), "scenario", "scenarios"), (len(CASE_CODE), "set of case studies", "sets of case studies"),
+                (len(DOMAIN_CODE), "domain", "domains"), (len(EXERCISES), "hands-on exercise", "hands-on exercises")]
+        named = [f"{n} {one if n == 1 else many}" for n, one, many in sets if n]
+        practice += f" The live examples are code you can run in the browser or download: {and_list(named)}."
     mm_btn = ('<a class="btn" href="pages/mindmap.html">See the whole map</a>'
               if any(p["group"] == MINDMAP_GROUP for p in pages) else "")
     main = f"""<div class="home">
@@ -1022,7 +1025,7 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         desc=f"All {n_content} CCAF case studies and task statements.",
         root="",
         ver=ver,
-        count=len(pages),
+        count=len(listed(pages)),
         ai_toggle="",
         nav=nav,
         main=main,
@@ -1043,6 +1046,13 @@ def is_content(p: dict) -> bool:
     """A page parsed from a workbook sheet (not an assessment, a site-wide
     workflow, a cheat sheet or the Mindmap)."""
     return p["group"] not in (ASSESS_GROUP, JOURNEY_GROUP, CHEAT_GROUP, MINDMAP_GROUP, COURSE_GROUP)
+
+def listed(pages: list[dict]) -> list[dict]:
+    """The pages the left menu, the home page cards and the pager show. The Course Guide pages are left out
+    (owner's choice, 23 Dec 2026): they keep their addresses, and the task pages and the home page's exam box
+    still link to them. main() puts them last, so a listed page's index is its place among the listed ones."""
+    return [p for p in pages if p["group"] != COURSE_GROUP]
+
 
 ASSESS_TITLE = "Practice exam: full syllabus"  # also the address: /CCAF/full-syllabus/assessment<N>
 # Before 23 Dec 2026 each assessment covered four scenarios and was named after them.
@@ -1089,7 +1099,7 @@ def assessment_pages(forms: list[dict], first_index: int) -> list[dict]:
             blocks.extend(_item_blocks(it, f["scenarios"][it["scenario"]]))
             items.append({
                 "n": k, "scenario": it["scenario"], "domain": it["domain"], "task": it["task"],
-                "kind": it["kind"], "ref": it["ref"], "source": it["label"], "title": m["title"],
+                "kind": it["kind"], "ref": it["ref"], "source": source_label(it), "title": m["title"],
                 "stem": m["stem"], "select": len(m["answers"]) if len(m["answers"]) > 1 else 1,
                 "options": [{"letter": o["letter"], "text": o["text"], "why": o["why"]} for o in m["options"]],
                 "answers": m["answers"],
@@ -1101,6 +1111,13 @@ def assessment_pages(forms: list[dict], first_index: int) -> list[dict]:
             "blocks": blocks, "workflows": [], "items": items, "form": f, "sort": (9, f["n"]),
         })
     return out
+
+
+def source_label(it: dict) -> str:
+    """Where an assessment item comes from. A question about a file of a live project names the project and the
+    file: "Domain 1 in code: hooks/normalize.py"."""
+    m = re.fullmatch(r"live-(case-studies|domain)(\d+)#/(.+)", it.get("source") or "")
+    return f'{"Case studies" if m[1] == "case-studies" else "Domain"} {m[2]} in code: {m[3]}' if m else it["label"]
 
 
 def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> str:
@@ -1133,6 +1150,8 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
         tag = (f'<details class="mcq-scn"><summary>Scenario {sc["id"]} · {E(sc["title"])}</summary>'
                f'<p>{E(sc["intro"])}{link}</p></details>')
         where = (f'<a href="{it["href"]}">{E(it["label"])} ↗</a>' if it["href"] else E(it["label"]))
+        if it.get("source"):  # a question about code: its file in the live project
+            where = f'<a href="{href_of(it["source"])}">{E(source_label(it))} ↗</a>'
         src = f'Domain {it["domain"]} · Task {E(it["task"])} · {where}'
         attrs = {"q": it["k"], "domain": it["domain"], "task": it["task"], "scenario": sc["id"], "kind": it["kind"]}
         body.append(render_mcq(m, it["blocks"], steps, heading,
@@ -1180,7 +1199,7 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     # Saved answers are kept by question number, so they belong to this exact list of questions.
     form_id = hashlib.sha1("|".join(it["ref"] for it in items).encode()).hexdigest()[:8]
     main = f"""<article class="doc assess" data-assess="{p["slug"]}" data-form="{form_id}">
-  <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(pages)}</p>
+  <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(listed(pages))}</p>
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
   {bar}
   <div class="prose">{"".join(body)}</div>
@@ -1190,7 +1209,7 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     return SHELL.format(
         title=E(f'{p["serial"]}: Practice exam — CCAF'),
         desc=E(f'CCAF practice assessment {f["n"]}: {total} questions on the full syllabus'),
-        root="", ver=ver, count=len(pages), ai_toggle=AI_TOGGLE, nav=nav, main=main,
+        root="", ver=ver, count=len(listed(pages)), ai_toggle=AI_TOGGLE, nav=nav, main=main,
         aside=AI_PANEL, data=page_data(p, config),
     )
 
@@ -1440,7 +1459,7 @@ def journey_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -
     else:
         src += f' · {len(j["choices"])} decisions across the {len(DOMAINS)} exam domains'
     main = f"""<article class="doc journey" data-journey="{p["slug"]}">
-  <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(pages)}</p>
+  <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(listed(pages))}</p>
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
   <p class="source">Source: {src}</p>
   <p class="journey-summary">{E(j["summary"])}</p>
@@ -1451,7 +1470,7 @@ def journey_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -
     return SHELL.format(
         title=E(f'{p["serial"]}: {p["title"]} — CCAF'),
         desc=E(f'CCAF workflow {j["n"]}: {j["title"]}'),
-        root="", ver=ver, count=len(pages), ai_toggle=AI_TOGGLE, nav=nav, main=main,
+        root="", ver=ver, count=len(listed(pages)), ai_toggle=AI_TOGGLE, nav=nav, main=main,
         aside=AI_PANEL, data=page_data(p, config),
     )
 
@@ -1495,7 +1514,8 @@ def guides_cards() -> str:
 # ---------------------------------------------------------------- live examples and exercises
 
 # Runnable code pages built by src/ccaf-live/build_live.py (which also names their addresses, the same way):
-# one per scenario and one per hands-on exercise, together in the group "Live examples" after the scenarios.
+# one per scenario, one for each scenario's case studies, one per domain and one per hands-on exercise, together in
+# the group "Live examples" after the scenarios.
 SCENARIO_GROUP = "Scenarios"  # the group name ccaf_parse gives the scenario sheets
 LIVE_GROUP = "Live examples"
 LIVE = Path(__file__).resolve().parent.parent / "ccaf-live"
@@ -1506,12 +1526,17 @@ def live_links(kind: str, label: str) -> dict[int, dict]:
     out = {}
     for f in sorted((LIVE / kind).glob("*/pages.json"), key=lambda f: int(f.parent.name)):
         d, n = json.loads(f.read_text(encoding="utf-8")), int(f.parent.name)
-        out[n] = {"href": f"/CCAF/{name_slug(d['title'])}/{label}{n}", "title": d["title"]}
+        out[n] = {"href": f"/CCAF/{name_slug(d['title'])}/{label}{n}", "title": d["title"],
+                  "first": [(q.get("files") or [""])[0] for q in d.get("pages", [])]}  # each program's first file
     return out
 
 
 LIVE_EXAMPLES = live_links("scenarios", "live-example")
 EXERCISES = live_links("exercises", "exercise")
+CASE_CODE = live_links("cases", "live-case-studies")  # a scenario's case studies, one project each
+DOMAIN_CODE = live_links("domains", "live-domain")  # a domain, one program per task statement
+LIVE_KINDS = {"live-example": LIVE_EXAMPLES, "exercise": EXERCISES, "live-case-studies": CASE_CODE, "live-domain": DOMAIN_CODE}
+LIVE_NAMES = {f"{label}{n}" for label, pages in LIVE_KINDS.items() for n in pages}  # what a content link may name
 
 
 def live_for(slug: str) -> dict | None:
@@ -1520,21 +1545,32 @@ def live_for(slug: str) -> dict | None:
 
 
 def live_page(name: str) -> dict | None:
-    """The live project a content link names: live-example5 or exercise2."""
-    m = re.fullmatch(r"(live-example|exercise)(\d+)", name)
-    return (LIVE_EXAMPLES if m[1] == "live-example" else EXERCISES).get(int(m[2])) if m else None
+    """The live project a content link names: live-example5, exercise2, live-case-studies1 or live-domain3."""
+    m = re.fullmatch(r"(live-example|exercise|live-case-studies|live-domain)(\d+)", name)
+    return LIVE_KINDS[m[1]].get(int(m[2])) if m else None
 
 
 def live_button(slug: str) -> str:
-    """The way from a scenario page to its runnable code."""
-    g = live_for(slug)
-    return (f'<p class="live-cta"><a href="{g["href"]}">\u25b6 Live example</a>'
-            '<span>The code for this scenario: read it, run it in the browser, download it</span></p>') if g else ""
+    """The way from a scenario page to its runnable code and to its case studies in code, and from a task
+    statement's page to its program in the domain's project."""
+    cta = lambda href, label, about: f'<p class="live-cta"><a href="{href}">\u25b6 {label}</a><span>{about}</span></p>'
+    out = ""
+    if g := live_for(slug):
+        out += cta(g["href"], "Live example", "The code for this scenario: read it, run it in the browser, download it")
+    if re.fullmatch(r"scenario-\d+", slug) and (g := CASE_CODE.get(int(slug[9:]))):
+        out += cta(g["href"], "Case studies in code", "Every case study on this page as a project you can run")
+    if m := re.fullmatch(r"task-(\d+)-(\d+)", slug):
+        g = DOMAIN_CODE.get(int(m[1]))
+        if g and int(m[2]) <= len(g["first"]):
+            out += cta(f'{g["href"]}#/{g["first"][int(m[2]) - 1]}', f"Task {m[1]}.{m[2]} in code",
+                       f"This task as a program in the Domain {m[1]} project: read it, run it in the browser, download it")
+    return out
 
 
 def live_items() -> list[tuple[str, dict]]:
-    """Every live example with its serial: Scenario 1-6, then Exercise 1-4."""
-    return [(f"Scenario {n}", g) for n, g in LIVE_EXAMPLES.items()] + [(f"Exercise {n}", g) for n, g in EXERCISES.items()]
+    """Every live example with its serial: Scenario 1-6, Case studies 1-6, Domain 1-5, then Exercise 1-4."""
+    return [(f"{word} {n}", g) for word, pages in (("Scenario", LIVE_EXAMPLES), ("Case studies", CASE_CODE), ("Domain", DOMAIN_CODE),
+                                                   ("Exercise", EXERCISES)) for n, g in pages.items()]
 
 
 def live_nav() -> str:
@@ -1575,7 +1611,7 @@ def task_num(slug: str) -> str:
 
 def href_of(to: str) -> str:
     """A content link as a URL: "task-1-1" or "task-1-1#step-3" beside this page, or a file of a live project,
-    "live-example5#/REVIEW.md"."""
+    "live-example5#/REVIEW.md" or "live-domain1#/hooks/normalize.py"."""
     page, _, frag = to.partition("#")
     if g := live_page(page):
         return f'{g["href"]}#{frag}'
@@ -1631,7 +1667,7 @@ def _doc_shell(p: dict, pages: list[dict], config: dict, ver: str, nav: str, cls
     """The frame the cheat sheets and the Mindmap share with the other pages."""
     toc_html = f'<details class="toc" open><summary>On this page</summary>{render_toc(toc)}</details>'
     main = f"""<article class="doc {cls}">
-  <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(pages)}</p>
+  <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(listed(pages))}</p>
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
   <p class="source">Source: {src}{tools}</p>
   <p class="journey-summary">{lead}</p>
@@ -1641,7 +1677,7 @@ def _doc_shell(p: dict, pages: list[dict], config: dict, ver: str, nav: str, cls
 </article>"""
     return SHELL.format(
         title=E(f'{p["serial"]}: {p["title"]} — CCAF'), desc=E(f'CCAF {p["serial"]}: {p["title"]}'),
-        root="", ver=ver, count=len(pages), ai_toggle=AI_TOGGLE, nav=nav, main=main,
+        root="", ver=ver, count=len(listed(pages)), ai_toggle=AI_TOGGLE, nav=nav, main=main,
         aside=AI_PANEL, data=page_data(p, config),
     )
 
@@ -1832,6 +1868,9 @@ def main() -> int:
         p["search"] = " ".join(f'{lec["ref"]} {lec["title"]}' for lec in p["course"])
     # Practice assessments: a page each once written, listed after Task 5.6.
     forms, assess_warn, assess_stats = load_assessments(pages, {p["slug"]: find_mcqs(p["blocks"]) for p in pages})
+    assess_warn += [f'{f["slug"]}: {it["ref"]} source {it["source"]!r} is not a file of a case-studies or domain page (live-domain1#/path)'
+                    for f in forms for it in f["items"]
+                    if it.get("source") and not (source_label(it) != it["label"] and live_page(it["source"].split("#")[0]))]
     pages += assessment_pages(forms, len(pages) + 1)
     # Site-wide workflows: last, after the assessments.
     content_slugs = {p["slug"] for p in pages if is_content(p)}
@@ -1839,7 +1878,7 @@ def main() -> int:
     pages += journey_pages(len(pages) + 1, pages)
     # Cheat sheets (one per domain) and the Mindmap: last.
     concept_warn, concept_stats = concept_warnings(
-        CONCEPTS, content_slugs | {f"live-example{n}" for n in LIVE_EXAMPLES} | {f"exercise{n}" for n in EXERCISES})
+        CONCEPTS, content_slugs | LIVE_NAMES)
     scen = json.loads((HERE / "content" / "assessments" / "scenarios.json").read_text(encoding="utf-8"))["scenarios"]
     for p in pages:
         for it in p.get("items", []):
@@ -1847,6 +1886,10 @@ def main() -> int:
             if page:
                 SCENARIO_TASKS.setdefault(page, set()).add("task-" + it["task"].replace(".", "-"))
     pages += extra_pages(len(pages) + 1)
+    # The Course Guide pages are published but not listed: they go last, and every page counts on from 1.
+    pages = listed(pages) + [p for p in pages if p["group"] == COURSE_GROUP]
+    for i, p in enumerate(pages, 1):
+        p["index"] = i
     config = ai_config(load_env())
     ver = asset_version()
 
