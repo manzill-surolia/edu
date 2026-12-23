@@ -1,0 +1,61 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 0,
+  "duration_api_ms": 0,
+  "num_turns": 2,
+  "result": "Done. The review is in the structured output.",
+  "stop_reason": "end_turn",
+  "session_id": "00000000-0000-4000-8000-000000000005",
+  "total_cost_usd": 0,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 0
+  },
+  "modelUsage": {},
+  "permission_denials": [],
+  "structured_output": {
+    "reported": [
+      {
+        "id": "F01",
+        "why": "range stops one short, so the last row is skipped"
+      },
+      {
+        "id": "F02",
+        "why": "3600 is added to milliseconds"
+      },
+      {
+        "id": "F04",
+        "why": "email is placed in the SQL text"
+      },
+      {
+        "id": "F06",
+        "why": "the password reaches the log"
+      },
+      {
+        "id": "F03",
+        "why": "money is handled as a float"
+      },
+      {
+        "id": "F05",
+        "why": "a query is built from user input"
+      },
+      {
+        "id": "F07",
+        "why": "the comment and the code disagree"
+      },
+      {
+        "id": "F08",
+        "why": "the comment adds nothing"
+      },
+      {
+        "id": "F10",
+        "why": "unfinished work"
+      }
+    ]
+  },
+  "uuid": "00000000-0000-4000-9000-000000000005"
+}

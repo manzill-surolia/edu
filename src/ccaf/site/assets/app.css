@@ -291,6 +291,9 @@ body.drawer-open { overflow: hidden; }
 .nav-link.is-current .nav-serial { color: var(--accent-text); }
 .nav-link.is-current .nav-title { color: var(--accent-text); font-weight: 600; }
 
+.nav-sub { margin: 1px 0 3px 12px; padding: 4px 10px; }
+.nav-sub .nav-title { font-size: 12.4px; color: var(--accent-text); }
+
 .nav-link.is-hidden { display: none; }
 .nav-group.is-hidden { display: none; }
 
@@ -860,6 +863,10 @@ body.drawer-open { overflow: hidden; }
 .fits a:hover { text-decoration: underline; }
 .fits-item > a:first-child { font-weight: 650; }
 .fits-steps { margin-left: 2px; }
+/* A scenario page's way to its runnable code (src/ccaf-live). */
+.live-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 18px; font-size: 13.5px; color: var(--text-soft); }
+.live-cta a { padding: 8px 16px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 650; text-decoration: none; }
+.live-cta a:hover { filter: brightness(1.08); }
 
 /* Decision card: question box, a branch line, 2-4 option boxes, then the trap. */
 .choice {
@@ -2187,7 +2194,7 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
   .flow-step, .flow-loop, .choice-q, .choice-link, .choice-trap { opacity: 1 !important; animation: none !important; }
   .choice-q::after, .choice-opts::before, .choice-opt::before, .choice-opt::after { opacity: 1 !important; animation: none !important; }
   .tree-check, .tree-ans, .tree-yes, .tree-no, .tree-trap, .tree .choice-q, .cs-block, .mm-block { opacity: 1 !important; animation: none !important; transform: none !important; }
-  .tree-walk, .tree-walk-btn, .cs-print, .toc, .fits, .ai-panel { display: none !important; }
+  .tree-walk, .tree-walk-btn, .cs-print, .toc, .fits, .live-cta, .ai-panel { display: none !important; }
   .tree, .mm-task, .cs-box, .cs-last { break-inside: avoid; }
   .cheat .doc-title { font-size: 20px; }
   .cheat .journey-summary { margin: 0 0 8px; font-size: 11pt; }

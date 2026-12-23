@@ -1,0 +1,97 @@
+{
+ "title": "Multi-Agent Research System",
+ "intro": "A coordinator delegates to subagents for web search, document analysis, synthesis and report writing, and produces a cited report. The question it researches here: how do cities cut heat in summer?",
+ "domains": ["Agentic Architecture & Orchestration", "Tool Design & MCP Integration", "Context Management & Reliability"],
+ "pages": [
+  {
+   "id": "S3.1",
+   "title": "Coordinator and subagents: nothing is shared by itself",
+   "path": "01_coordinator.py",
+   "run": "01_coordinator.py",
+   "problem": "The user names a budget of $2 million, and two subagents collect evidence. The synthesis subagent sees neither the budget nor the findings, because each subagent starts with an empty conversation.",
+   "solution": "The coordinator writes everything a subagent needs into that subagent's prompt, including the findings in full. Each subagent works in its own message list and sends back one final message.",
+   "lanes": [
+    {"label": "Coordinator", "steps": ["give the coordinator only the Agent tool", "write a complete prompt for a subagent"], "loop": false},
+    {"label": "Subagent", "steps": ["start with an empty conversation", "work with its own prompt and tools", "return only the last message"], "loop": false},
+    {"label": "Finish", "steps": ["answer from the returned findings"], "loop": false}
+   ],
+   "topics": ["1.7", "1.8", "2.8"],
+   "trap": "Assuming the synthesis subagent can see what the search subagents found. A subagent gets only its system prompt and the prompt the coordinator writes, so the findings must be in that prompt."
+  },
+  {
+   "id": "S3.2",
+   "title": "Cover the whole question, then research it in parallel",
+   "path": "02_plan_and_spawn.py",
+   "run": "02_plan_and_spawn.py",
+   "problem": "Asked how cities cut heat, the coordinator first plans three subtopics that are all about trees and parks. Every subagent would succeed, and the report would still say nothing about roofs, people or cost.",
+   "solution": "Each Agent call names the area it covers, so code can see what is missing and hold the plan back. The complete set of five calls comes in one reply and runs side by side.",
+   "lanes": [
+    {"label": "Plan", "steps": ["ask for subtopics in every area", "hold the plan if an area is missing"], "loop": true},
+    {"label": "Run", "steps": ["take all Agent calls from one reply", "run them at the same time", "send all results in one message"], "loop": false},
+    {"label": "Finish", "steps": ["answer, and name areas not researched"], "loop": false}
+   ],
+   "topics": ["1.4", "1.5", "1.7"],
+   "trap": "Blaming the search or synthesis subagent when a report misses whole areas. If the coordinator split the question too narrowly, every subagent did its job and the gap was there from the start."
+  },
+  {
+   "id": "S3.3",
+   "title": "Each subagent gets its own tools, plus one narrow check",
+   "path": "03_scoped_tools.py",
+   "run": "03_scoped_tools.py",
+   "problem": "Synthesis has to check numbers while it writes: one finding says 289 ambulance calls where the source says 298. Sending every check through the coordinator is slow, and giving synthesis the full web search takes it out of its role.",
+   "solution": "Synthesis gets verify_fact, which only looks for one value in a source it already has. A question that needs new research goes back to the coordinator, which sends it to the web-search subagent.",
+   "lanes": [
+    {"label": "Define", "steps": ["write a narrow verify_fact tool", "give each role its own tool list"], "loop": false},
+    {"label": "Synthesis", "steps": ["check its numbers with verify_fact", "return open questions separately"], "loop": false},
+    {"label": "Coordinator", "steps": ["send open questions to web-search"], "loop": false}
+   ],
+   "topics": ["4.1", "4.2", "1.7"],
+   "trap": "Giving synthesis all the search tools so it never has to wait. Agents with tools outside their role tend to use them; add one narrow tool for the common small need and route the rest through the coordinator."
+  },
+  {
+   "id": "S3.4",
+   "title": "Keep the source on every claim, and both sides of a conflict",
+   "path": "04_claims_and_conflicts.py",
+   "run": "04_claims_and_conflicts.py",
+   "problem": "Two credible studies disagree: trees cool the air by 1.6 °C in one and 0.7 °C in the other. The first draft of the report uses 1.6 °C and doesn't mention the second study.",
+   "solution": "Every finding is a record with its source, date, excerpt and method, and code checks the excerpt against the source. Conflicts are marked before synthesis, and a draft that drops one side is sent back.",
+   "lanes": [
+    {"label": "Collect", "steps": ["ask for findings as records", "check each excerpt in its source"], "loop": false},
+    {"label": "Compare", "steps": ["tell a conflict from a change over time"], "loop": false},
+    {"label": "Report", "steps": ["write established and contested parts", "send back a draft that drops a side"], "loop": true},
+    {"label": "Finish", "steps": ["print source and date with each claim"], "loop": false}
+   ],
+   "topics": ["1.9", "5.5", "3.9"],
+   "trap": "Averaging conflicting numbers or keeping only the newer one. Report both values with their sources, dates and methods, and mark the point as contested."
+  },
+  {
+   "id": "S3.5",
+   "title": "A timeout is not an empty result",
+   "path": "05_timeout_vs_empty.py",
+   "run": "05_timeout_vs_empty.py",
+   "problem": "One subagent runs three searches: one finds a survey, one finds nothing, and one never gets an answer. If the timeout is passed on as an empty list, the report will say there is no evidence on heat deaths.",
+   "solution": "The subagent's search retries a timeout, then reports it with the query, the attempts, what was found so far and alternatives. The coordinator tries another source, and the report lists what was not reached.",
+   "lanes": [
+    {"label": "Subagent", "steps": ["retry a timeout close to the failure", "accept an empty result as an answer", "describe a failure that stays", "send up partial results and failures"], "loop": false},
+    {"label": "Coordinator", "steps": ["read the failure, choose another source", "list the gaps in the report"], "loop": false}
+   ],
+   "topics": ["1.9", "1.12", "4.3"],
+   "trap": "Returning an empty list when a search times out, or stopping the whole run because of it. The first hides the failure, the second throws away good results."
+  },
+  {
+   "id": "S3.6",
+   "title": "The whole pipeline: fill gaps, cite everything, survive a crash",
+   "path": "06_full_pipeline.py",
+   "run": "06_full_pipeline.py",
+   "problem": "The connection drops after the first of three research tasks. After the restart, synthesis finds that nothing in the findings covers cost. Starting again from zero would repeat paid work, and ignoring the gap would leave the report incomplete.",
+   "solution": "A manifest file lists every task and its state, so the second run skips the finished task. Synthesis names the gap, code turns it into one follow-up task, and the final report gets its source numbers from code.",
+   "lanes": [
+    {"label": "Start", "steps": ["read the manifest, or plan and save it"], "loop": false},
+    {"label": "Research", "steps": ["run open tasks, save each result", "synthesise and list the gaps", "add a follow-up task for each gap"], "loop": true},
+    {"label": "Report", "steps": ["write sentences with finding ids", "number the sources, check citations"], "loop": false}
+   ],
+   "topics": ["1.10", "1.6", "5.5"],
+   "trap": "Relying on the conversation as the record of progress. After a crash it may be gone or too long; a manifest and saved results let a new process continue from the last finished task."
+  }
+ ]
+}

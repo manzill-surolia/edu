@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "forecast": {
+      "type": "stdio",
+      "command": "${PYTHON:-python}",
+      "args": ["${HOME}/tools/forecast_server.py"]
+    }
+  }
+}

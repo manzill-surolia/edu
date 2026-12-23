@@ -1,0 +1,80 @@
+{
+ "title": "Build a Multi-Tool Agent with Escalation Logic",
+ "intro": "Practice designing an agentic loop with tool integration, structured error handling and escalation patterns. The project is an expense assistant; each step adds to the one before.",
+ "domains": ["Agentic Architecture & Orchestration", "Tool Design & MCP Integration", "Context Management & Reliability"],
+ "pages": [
+  {
+   "id": "E1.1",
+   "title": "Four MCP tools, two of them easy to confuse",
+   "path": "step1_tools.py",
+   "run": "step1_tools.py",
+   "problem": "Define 3-4 MCP tools with detailed descriptions that clearly differentiate each tool's purpose, expected inputs, and boundary conditions. Include at least two tools with similar functionality that require careful description to avoid selection confusion.",
+   "solution": "get_expense and search_expenses both return claims. Each description gives its purpose, input format and result, and names the other tool for the case it doesn't cover. The two action tools state their limits.",
+   "lanes": [
+    {"label": "Describe", "steps": ["start from two vague descriptions", "rewrite the similar pair with boundaries", "state the limits of the action tools"], "loop": false},
+    {"label": "Test", "steps": ["send test messages, check the tool picked"], "loop": false}
+   ],
+   "topics": ["4.1", "4.2"],
+   "trap": "Adding a routing layer or few-shot examples as the first fix for a wrong tool choice. The descriptions are what Claude chooses by, so rewrite those first."
+  },
+  {
+   "id": "E1.2",
+   "title": "The agentic loop: stop_reason decides what happens next",
+   "path": "step2_loop.py",
+   "run": "step2_loop.py",
+   "problem": "Implement an agentic loop that checks stop_reason to determine whether to continue tool execution or present the final response. Handle both \"tool_use\" and \"end_turn\" stop reasons correctly.",
+   "solution": "On tool_use the loop runs every requested tool, sends all the results back in one message and calls Claude again. On end_turn it returns the answer. Any other stop_reason ends the run as unfinished, and none of that reply's tool calls are run.",
+   "lanes": [
+    {"label": "Start", "steps": ["send the message and the tool list"], "loop": false},
+    {"label": "Loop", "steps": ["read stop_reason", "tool_use: run every tool asked for", "send all results in one message"], "loop": true},
+    {"label": "Finish", "steps": ["end_turn: return the answer", "anything else: report it as unfinished"], "loop": false}
+   ],
+   "topics": ["1.1", "1.10"],
+   "trap": "Treating every reply that isn't tool_use as finished. A reply cut off by max_tokens then reaches the employee as if it were complete. Only end_turn means Claude is done."
+  },
+  {
+   "id": "E1.3",
+   "title": "Structured errors: tell Claude what kind of failure it was",
+   "path": "step3_errors.py",
+   "run": "step3_errors.py",
+   "problem": "Add structured error responses to your tools: include errorCategory (transient/validation/permission), isRetryable boolean, and human-readable descriptions. Test that the agent handles each error type appropriately (retrying transient errors, explaining business errors to the user).",
+   "solution": "One table maps each exception to a category and to whether a retry can help. A fourth category, business, covers the policy refusals the step asks the agent to explain. The code also caps retries, so after three timeouts the same call no longer reaches the tool.",
+   "lanes": [
+    {"label": "Build", "steps": ["sort failures into categories", "return three fields and is_error", "cap the retries in code"], "loop": false},
+    {"label": "Test each type", "steps": ["transient: the same call again", "validation: find the right input", "permission: explain, reveal nothing", "business: explain the rule"], "loop": false}
+   ],
+   "topics": ["4.3", "1.11", "1.12"],
+   "trap": "Returning the same \"Operation failed\" for everything. Claude can't tell a timeout from a refusal, so it retries calls that can never work and gives up on ones that would have worked."
+  },
+  {
+   "id": "E1.4",
+   "title": "A hook that blocks payments over $500 and escalates them",
+   "path": "step4_hook.py",
+   "run": "step4_hook.py",
+   "problem": "Implement a programmatic hook that intercepts tool calls to enforce a business rule (e.g., blocking operations above a threshold amount), redirecting to an escalation workflow when triggered.",
+   "solution": "A hook runs before every tool call and looks up the claim's real amount. Over $500 it denies the payment, opens a ticket with the manager itself, and gives Claude the ticket number to pass on. It answers in the format the Agent SDK's PreToolUse hooks use.",
+   "lanes": [
+    {"label": "Without a hook", "steps": ["the tool pays $1,240 anyway"], "loop": false},
+    {"label": "Hook", "steps": ["run before every tool call", "look up the claim's real amount", "over $500: block and open a ticket"], "loop": false},
+    {"label": "Test", "steps": ["call the guarded tool directly", "run the agent with a pushy employee"], "loop": false}
+   ],
+   "topics": ["1.13", "1.14", "2.9"],
+   "trap": "Putting the limit in the system prompt or tool description and calling it enforced. A prompt makes a mistake rarer. A hook before the tool makes it impossible. A PostToolUse hook is too late: the money is gone."
+  },
+  {
+   "id": "E1.5",
+   "title": "One message, four concerns, one reply",
+   "path": "step5_multi_concern.py",
+   "run": "step5_multi_concern.py",
+   "problem": "Test with multi-concern messages (e.g., requests involving multiple issues) and verify the agent decomposes the request, handles each concern, and synthesizes a unified response.",
+   "solution": "One call splits the message into a list of concerns. The agent then works through the list with the errors and the hook from steps 3 and 4. Before replying, the code compares the draft with the list and asks for a complete reply if a claim was left out.",
+   "lanes": [
+    {"label": "Split", "steps": ["list the separate concerns"], "loop": false},
+    {"label": "Handle", "steps": ["work through the list with the tools", "record what happened to each"], "loop": false},
+    {"label": "Reply", "steps": ["look for claims the draft left out", "send one reply that covers them all"], "loop": false}
+   ],
+   "topics": ["1.4", "3.9"],
+   "trap": "Taking end_turn as proof that everything was answered. It only says that Claude has finished writing. Keep the list of concerns in code and check the reply against it, knowing what the check can't see: here, a concern without a claim id."
+  }
+ ]
+}

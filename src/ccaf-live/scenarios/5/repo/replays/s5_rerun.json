@@ -1,0 +1,57 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 0,
+  "duration_api_ms": 0,
+  "num_turns": 2,
+  "result": "Done. The review is in the structured output.",
+  "stop_reason": "end_turn",
+  "session_id": "00000000-0000-4000-8000-000000000016",
+  "total_cost_usd": 0,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 0
+  },
+  "modelUsage": {},
+  "permission_denials": [],
+  "structured_output": {
+    "earlier": [
+      {
+        "id": "R3",
+        "status": "fixed"
+      },
+      {
+        "id": "R4",
+        "status": "still_open"
+      },
+      {
+        "id": "R5",
+        "status": "fixed"
+      }
+    ],
+    "findings": [
+      {
+        "file": "shop/payments.py",
+        "line": 16,
+        "symbol": "charge",
+        "category": "security",
+        "severity": "high",
+        "issue": "card number logged in clear text",
+        "fix": "Log the last four digits only."
+      },
+      {
+        "file": "shop/payments.py",
+        "line": 24,
+        "symbol": "refund",
+        "category": "contract",
+        "severity": "high",
+        "issue": "refund sends dollars, the gateway takes whole cents",
+        "fix": "Pass amount_cents unchanged."
+      }
+    ]
+  },
+  "uuid": "00000000-0000-4000-9000-000000000016"
+}

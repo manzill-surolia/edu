@@ -15,6 +15,8 @@ Website for **AI Education**, served at [edu.manzill.com](https://edu.manzill.co
 | `/AZ-305/` | AZ-305 Azure architect design study library | `src/az-305/` |
 | `/AZ-700/` | AZ-700 Azure networking study guide | `src/az-700/` |
 | `/ccaf-code` | CCAF Code Explorer: every syllabus topic as a worked example, in three panes (repo tree · code · syllabus) | `src/ccaf-code/` |
+| `/CCAF/<scenario title>/live-example1` … `6` | Runnable code for the exam's 6 scenarios, 6 pages each: read it, run it in the browser, download it | `src/ccaf-live/scenarios/` |
+| `/CCAF/<exercise title>/exercise1` … `4` | The 4 hands-on exercises, one code page per step (5 each) | `src/ccaf-live/exercises/` |
 
 Page URLs follow one pattern, written up in [URLS.md](URLS.md) (follow it for any new exam):
 `/<EXAM>/<page-name>/<label><number>` (domain items and foundations: `/<EXAM>/<family>/<page-name>/<label><number>`),
@@ -51,10 +53,10 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
 
 ## Build and preview
 
-Python 3.12+. CCAF reads its workbooks with `openpyxl`.
+Python 3.12+. CCAF reads its workbooks with `openpyxl`; the live examples validate with `jsonschema`.
 
 ```bash
-pip install openpyxl==3.1.5
+pip install openpyxl==3.1.5 jsonschema==4.26.0
 python build.py            # build everything into _site/ and check every link
 python build.py --strict   # also fail on any builder warning (CI runs this)
 python serve.py            # preview at http://localhost:8000/ (serves extensionless addresses like Pages does)
@@ -87,6 +89,21 @@ from its Guides group (left menu and home page); the homepage doesn't.
   `site/ccaf-examples.zip`. It fails if a topic points at a missing path.
 
 To add or move a topic, change `toc.json` and the file together, then run `python build.py --strict`.
+
+## Live examples and exercises
+
+`src/ccaf-live/` holds runnable code for the exam's 6 scenarios (`scenarios/1` … `6`) and 4 hands-on exercises
+(`exercises/1` … `4`): 56 code pages, reached from the CCAF left menu (under each scenario, and the Exercises group).
+
+- Each folder has a `pages.json` (problem, solution, flow and exam trap per code page) and a `repo/`, the code readers see, run and download.
+- `live.html` is the page: files, code with an animated flow and walk-through, contents, and a terminal. **Run** executes the
+  open page's Python in the visitor's browser (Pyodide, from jsDelivr) with scripted Claude replies, so it needs no key.
+- On a laptop the same files run with `python <file>`, and with real Claude with `--live`: copy `.env.example` to `.env` and put
+  your key after `ANTHROPIC_API_KEY=`. `.env` is git-ignored; never add one here.
+- `build_live.py` (run by `build.py`) runs every script, saves its output into the page as the fallback, and fails on a crash, a `FAIL` line,
+  a flow step with no code or output, or anything that looks like a key. `python build_live.py --only scenarios/1` checks one folder.
+- `common/` holds the files every `repo/` shares; change them there, then run `python build_live.py --sync`.
+- `AUTHORING.md` has the rules for writing a page.
 
 ## Publishing
 

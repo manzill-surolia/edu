@@ -1,0 +1,55 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 0,
+  "duration_api_ms": 0,
+  "num_turns": 2,
+  "result": "Done. The review is in the structured output.",
+  "stop_reason": "end_turn",
+  "session_id": "00000000-0000-4000-8000-000000000015",
+  "total_cost_usd": 0,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 0
+  },
+  "modelUsage": {},
+  "permission_denials": [],
+  "structured_output": {
+    "verdicts": [
+      {
+        "id": "R1",
+        "verdict": "rejected",
+        "confidence": "high",
+        "why": "CLAUDE.md: qty is checked before it reaches shop/"
+      },
+      {
+        "id": "R2",
+        "verdict": "confirmed",
+        "confidence": "medium",
+        "why": "code and docstring disagree; which one is intended?"
+      },
+      {
+        "id": "R3",
+        "verdict": "confirmed",
+        "confidence": "high",
+        "why": "the except branch returns status paid"
+      },
+      {
+        "id": "R4",
+        "verdict": "confirmed",
+        "confidence": "high",
+        "why": "card['number'] is passed to log.info unmasked"
+      },
+      {
+        "id": "R5",
+        "verdict": "confirmed",
+        "confidence": "high",
+        "why": "5000 cents with WELCOME10 gives 5000 * (1 - 10) = -45000"
+      }
+    ]
+  },
+  "uuid": "00000000-0000-4000-9000-000000000015"
+}

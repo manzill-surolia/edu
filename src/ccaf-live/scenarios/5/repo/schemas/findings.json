@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {"type": "string", "description": "Path from the project root, e.g. shop/cart.py"},
+          "line": {"type": "integer", "description": "Line number in the new version of the file"},
+          "symbol": {"type": "string", "description": "The function the problem is in"},
+          "category": {"type": "string", "enum": ["bug", "security", "contract"]},
+          "severity": {"type": "string", "enum": ["high", "medium", "low"]},
+          "issue": {"type": "string", "description": "What goes wrong, and with which input"},
+          "fix": {"type": "string", "description": "The change to make, in one sentence"}
+        },
+        "required": ["file", "line", "symbol", "category", "severity", "issue", "fix"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["findings"],
+  "additionalProperties": false
+}

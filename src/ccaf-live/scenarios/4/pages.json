@@ -1,0 +1,244 @@
+{
+ "title": "Developer Productivity with Claude",
+ "intro": "An Agent SDK agent that helps engineers explore an unfamiliar codebase, understand a legacy system, generate boilerplate and automate repetitive work, using Claude's built-in tools and MCP servers. Every page works on the same small legacy project.",
+ "domains": [
+  "Tool Design & MCP Integration",
+  "Claude Code Configuration & Workflows",
+  "Agentic Architecture & Orchestration"
+ ],
+ "pages": [
+  {
+   "id": "S4.1",
+   "title": "The right tool for each job, and what to do when Edit refuses",
+   "path": "01_choosing_tools.py",
+   "run": "01_choosing_tools.py",
+   "problem": "Heavy returns are charged 9 extra instead of 4. The line to change, fee += 9, is in pricing.py twice: once for returns and once for normal shipping, where 9 is right. Edit refuses a text that matches twice.",
+   "solution": "Grep finds the code by its content, Glob finds the test file by its name, and Read opens the one file that matters. After the refusal, Edit gets the lines above as well, so the text matches once. Bash runs the tests.",
+   "lanes": [
+    {
+     "label": "Find",
+     "steps": [
+      "Grep: which file mentions it?",
+      "Glob: is there a test file?",
+      "Read the one file that matters"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Change",
+     "steps": [
+      "Edit refused: the text matches twice",
+      "Edit with the lines above it: one match"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Prove",
+     "steps": [
+      "Bash: run the tests"
+     ],
+     "loop": false
+    }
+   ],
+   "topics": [
+    "2.1",
+    "4.3"
+   ],
+   "trap": "Setting replace_all to get past the uniqueness error. It would also change the normal shipping price, which is correct. Send more surrounding lines; use Read + Write only when no unique text exists."
+  },
+  {
+   "id": "S4.2",
+   "title": "Exploring a codebase: entry point first, then follow the names",
+   "path": "02_explore_codebase.py",
+   "run": "02_explore_codebase.py",
+   "problem": "The team wants to change shipping_fee and asks which files call it. One Grep shows only a wrapper module and the tests. Invoices, labels and the nightly job call it too, under the older names get_rate and calc.",
+   "solution": "Claude starts at the entry point and reads only what its searches point to. When it meets the wrapper, it collects every name the wrapper exports and searches for those as well. The page then checks the answer against the code itself, for files missed and files wrongly named.",
+   "lanes": [
+    {
+     "label": "Get the map",
+     "steps": [
+      "Grep for the entry point",
+      "Read it: which modules does it use?"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Follow the names",
+     "steps": [
+      "Grep the function: a wrapper appears",
+      "Read the wrapper: collect its names",
+      "Grep for every one of those names"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Check",
+     "steps": [
+      "compare the answer with the real calls"
+     ],
+     "loop": false
+    }
+   ],
+   "topics": [
+    "1.4",
+    "2.2"
+   ],
+   "trap": "Taking one Grep as the full list of callers. A re-export, an alias or a wrapper gives the function a new name, and the files that use the new name never show up."
+  },
+  {
+   "id": "S4.3",
+   "title": "Sharing MCP servers: .mcp.json, personal servers, secrets, resources",
+   "path": "03_mcp_config",
+   "run": "03_mcp_config/run.py",
+   "problem": "The Depot team wants everyone to have the same two MCP servers, but one needs a GitHub token that must not be in git. Asha is also testing her own version of the other server, which her teammates should not get.",
+   "solution": "The shared servers go in .mcp.json with the token written as ${GITHUB_PAT}. Asha's servers stay in her ~/.claude.json, where her local entry replaces the team's for her alone. The module list is a resource, so Claude reads it once.",
+   "lanes": [
+    {
+     "label": "Configure",
+     "steps": [
+      "team servers in .mcp.json",
+      "personal servers in ~/.claude.json"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Load",
+     "steps": [
+      "same name: local, then project, then user",
+      "fill in ${VAR} from the environment"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Use",
+     "steps": [
+      "read the catalogue resource once",
+      "allow tools as mcp__server__tool"
+     ],
+     "loop": false
+    }
+   ],
+   "topics": [
+    "4.4",
+    "4.6",
+    "4.10"
+   ],
+   "trap": "Committing the token in .mcp.json. The file is shared through git, so write ${GITHUB_PAT} and let each developer set it. Don't add an empty default either: the missing-variable warning tells a new developer what to set.",
+   "live": "starts code_index.py as an MCP server and runs a real Agent SDK agent that uses it, with your key."
+  },
+  {
+   "id": "S4.4",
+   "title": "Tool descriptions: why Claude picks Grep over your better tool",
+   "path": "04_tool_descriptions.py",
+   "run": "04_tool_descriptions.py",
+   "problem": "The team's find_callers tool follows aliases and wrappers, which Grep can't. But its description says only \"Searches code for a function\", so Claude has no reason to choose it over Grep, and may get an incomplete list.",
+   "solution": "The new description says what the tool finds, shows its input and result, and says when to use it instead of Grep and when Grep is better. The page asks the same questions with both descriptions and counts the right choices.",
+   "lanes": [
+    {
+     "label": "Same question, two tools",
+     "steps": [
+      "Grep sees only the text",
+      "find_callers follows the new names"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Describe",
+     "steps": [
+      "the vague description",
+      "the clear one: input, result, when to use"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Compare",
+     "steps": [
+      "ask with each description",
+      "count the right choices"
+     ],
+     "loop": false
+    }
+   ],
+   "topics": [
+    "4.1",
+    "4.5"
+   ],
+   "trap": "Removing Grep, or ordering Claude in the system prompt to always use the new tool. Plain text searches still need Grep. The description is what Claude chooses by, so fix that first."
+  },
+  {
+   "id": "S4.5",
+   "title": "Legacy code: a plan that changes, notes on disk, picking up later",
+   "path": "05_legacy_plan_and_sessions.py",
+   "run": "05_legacy_plan_and_sessions.py",
+   "problem": "\"Add tests to this legacy code\" has no fixed list of steps. Halfway through, Claude finds that the nightly job changes the tax rate for everything that runs after it in the same process, such as the next test. Then a colleague edits a file that Claude has already read.",
+   "solution": "Claude maps the code, writes a first plan and rewrites it when it finds the shared tax rate. The plan, the findings and a fingerprint of each file read are saved in NOTES.md. The next session loads NOTES.md, resumes, and names the one file that changed.",
+   "lanes": [
+    {
+     "label": "Session 1",
+     "steps": [
+      "map: how many modules depend on each?",
+      "write a first plan from the map",
+      "found something: change the plan",
+      "save notes to disk after every change"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Session 2",
+     "steps": [
+      "resume, and name the changed files",
+      "fork to compare two approaches"
+     ],
+     "loop": false
+    }
+   ],
+   "topics": [
+    "1.6",
+    "1.10",
+    "2.2"
+   ],
+   "trap": "Resuming without saying what changed. The old file contents are still in the history. Name the changed files, or start a new session from the notes when most of them changed."
+  },
+  {
+   "id": "S4.6",
+   "title": "A boilerplate agent that hooks keep in bounds",
+   "path": "06_boilerplate_agent.py",
+   "run": "06_boilerplate_agent.py",
+   "problem": "An agent writes new modules by copying the pattern of old ones. It must not change existing files, and the old modules have a habit the team wants to drop: importing from the old-names module.",
+   "solution": "A PreToolUse hook refuses any write to an existing file and tells Claude what to do instead. A PostToolUse hook checks each new file and sends the problems back, so Claude can correct it in the next round.",
+   "lanes": [
+    {
+     "label": "Set up",
+     "steps": [
+      "tie two hooks to Write and Edit"
+     ],
+     "loop": false
+    },
+    {
+     "label": "Every write",
+     "steps": [
+      "before: is this a new file in shop/?",
+      "if not: refuse, and say what to do",
+      "after: check the file on disk",
+      "send the problems back to Claude"
+     ],
+     "loop": true
+    },
+    {
+     "label": "Finish",
+     "steps": [
+      "prove that no old file changed"
+     ],
+     "loop": false
+    }
+   ],
+   "topics": [
+    "2.9",
+    "2.11",
+    "1.13"
+   ],
+   "trap": "Protecting files with a PostToolUse hook, or with a line in the prompt. After the tool has run the file is already overwritten, and a prompt is not followed every time. Only PreToolUse can refuse the call.",
+   "live": "runs a real Agent SDK agent with the same two hooks, on a temporary copy of legacy/, with your key."
+  }
+ ]
+}

@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__LABEL__: __TITLE__ · Live example · CCAF</title>
+<meta name="description" content="__INTRO__">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316191d'/%3E%3Cpath d='M12 10 6 16l6 6M20 10l6 6-6 6' fill='none' stroke='%23818cf8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<script>document.documentElement.classList.add('js');try{document.documentElement.dataset.theme=localStorage.getItem('ccaf-theme')||'dark'}catch(e){}</script>
+<!--
+  A CCAF live example: one exam scenario (or hands-on exercise) as a small repository you can read, run and download.
+  build_live.py fills the placeholders from pages.json and repo/; build.py publishes it under /CCAF/.
+
+  The look is the CCAF Code Explorer's (src/ccaf-code/viewer.html, which this page started from), with three additions:
+  - middle  above a page's code: the problem, how it's solved, and the library's animated flow. A step opens the code
+            that does it ("# Step n:" comments); Walk through plays those comments one by one;
+  - right   the page list, and under it a terminal. Run executes the page's Python in the browser (Pyodide, in a
+            worker). A printed line that starts with [n] lights step n of the flow;
+  - if Python can't load, the terminal plays the output saved at build time and says so.
+  The address keeps the open path (#/<path>). Theme: localStorage 'ccaf-theme', shared with the library.
+-->
+<style>
+:root {
+  /* Values from the CCAF library's app.css (:root and [data-theme="dark"]); the names are this page's own. */
+  --bg: #fbfcfd; --surface: #ffffff; --sunken: #f6f7f9; --ink: #16191d; --soft: #5b6470; --faint: #8b95a1;
+  --line: #e3e6ea; --line-strong: #d0d5dc; --clay: #4f46e5; --clay-text: #4338ca; --clay-soft: #eef0fe;
+  --hover: #f1f3f6; --active: #eef0fe; --ring: rgb(79 70 229 / .3);
+  --code-bg: #000000; --code-fg: #ffffff; --code-comment: #79b8ff; --code-hover: rgb(255 255 255 / .06); --gutter: #6e7681;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --serif: var(--sans);
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
+  --left: 270px; --right: 430px; --top: 56px; --term: 58%;
+  /* The names the library's flow styles use (app.css, "explainers"). */
+  --accent: var(--clay); --accent-text: var(--clay-text); --accent-soft: var(--clay-soft); --border: var(--line); --border-strong: var(--line-strong);
+  --bg-sunken: var(--sunken); --text-soft: var(--soft); --text-faint: var(--faint); --radius: 10px;
+  --problem-bg: #fff7ed; --problem-border: #fed7aa; --problem-text: #9a3412; --flow-line: #9aa3af; --flow-step: .6s;
+  --fs-small: 13px; --fs-meta: 12px; --fs-label: 11.5px; --fs-tiny: 11px;
+  --ok: #4ade80; --bad: #fca5a5;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #12151a; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --faint: #7a838f;
+  --line: #262c36; --line-strong: #333b47; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130;
+  --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45);
+  --problem-bg: #241a12; --problem-border: #5c3a1c; --problem-text: #fdba74; --flow-line: #59616d;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); font-size-adjust: .5; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+a { color: var(--clay-text); }
+:focus-visible { outline: 2px solid var(--clay); outline-offset: -2px; border-radius: 4px; }
+
+/* Top bar */
+.top { height: var(--top); display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.brand { display: flex; align-items: baseline; gap: 9px; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.brand b { font-weight: 700; letter-spacing: -.02em; font-size: 17px; background: linear-gradient(135deg, var(--clay), #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand span { color: var(--faint); font-size: 12.5px; }
+.home-link { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--faint); text-decoration: none; white-space: nowrap; }
+.home-link:hover { color: var(--ink); border-color: var(--clay); }
+.show-s { display: none; }
+.top .sp { flex: 1; }
+.top nav { display: flex; gap: 4px; align-items: center; }
+.top nav a { text-decoration: none; color: var(--soft); font-size: 13px; font-weight: 500; padding: 7px 12px; border-radius: 8px; white-space: nowrap; }
+.top nav a:hover { background: var(--hover); color: var(--ink); }
+.top nav a.dl { color: var(--ink); border: 1px solid var(--line); }
+.top nav a.dl:hover { border-color: var(--clay); }
+.theme-btn { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--soft); font-size: 15px; text-align: center; }
+.theme-btn:hover { background: var(--sunken); color: var(--ink); }
+.theme-btn .moon { display: none; }
+[data-theme="dark"] .theme-btn .sun { display: none; }
+[data-theme="dark"] .theme-btn .moon { display: inline; }
+
+/* Mobile tabs */
+.tabs { display: none; }
+
+/* The three panes */
+.ide { height: calc(100dvh - var(--top) - 26px); display: grid; grid-template-columns: var(--left) 5px minmax(0, 1fr) 5px var(--right); }
+.pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+.pane-h { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); font-weight: 650; border-bottom: 1px solid var(--line); flex: none; }
+.pane-h .sp { flex: 1; }
+.icon-btn { width: 26px; height: 26px; flex: none; display: inline-grid; place-items: center; border-radius: 6px; color: var(--soft); }
+.icon-btn:hover { background: var(--hover); color: var(--ink); }
+.icon-btn svg { width: 16px; height: 16px; }
+.split { cursor: col-resize; background: var(--line); position: relative; touch-action: none; }
+.split:hover, .split.drag { background: var(--clay); }
+.scroll { overflow: auto; min-height: 0; flex: 1; scrollbar-width: thin; }
+
+/* Left: tree */
+.filter { padding: 8px 10px; border-bottom: 1px solid var(--line); flex: none; }
+.filter input { width: 100%; font: inherit; font-size: .88rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
+.filter input:focus { outline: 2px solid var(--ring); border-color: var(--clay); }
+.tree { padding: 6px 0 24px; font-size: 13.2px; }
+.row { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 8px 0 calc(8px + var(--d) * 14px); white-space: nowrap; position: relative; color: var(--ink); }
+.row:hover { background: var(--hover); }
+.row .chev { width: 14px; height: 14px; flex: none; color: var(--faint); transition: transform .12s; }
+.row .chev.none { visibility: hidden; }
+.node.open > .row .chev { transform: rotate(90deg); }
+.row .ic, .filetab .ic { flex: none; font: 700 .58rem/1 var(--mono); width: 22px; height: 16px; display: inline-grid; place-items: center; border-radius: 3px; color: #fff; }
+.filetab .ic.folder { width: 16px; background: none; } .filetab .ic.folder svg { width: 16px; height: 16px; }
+.row .ic.folder { width: 16px; color: var(--clay); background: none; }
+.row .ic.folder svg { width: 16px; height: 16px; }
+.row .nm { overflow: hidden; text-overflow: ellipsis; }
+.row .tag { margin-left: auto; font: 600 11px/1 var(--sans); color: var(--faint); padding-left: 8px; }
+.row.has-topic .tag { color: var(--clay-text); }
+.row.active { background: var(--active); }
+.row.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--clay); }
+.row.active .nm { color: var(--clay-text); font-weight: 600; }
+.row.trail .nm { font-weight: 600; }
+.row.flash { animation: flash 1.1s ease-out; }
+@keyframes flash { 0% { background: var(--clay); color: #fff; } 100% { background: var(--active); } }
+.kids { position: relative; }
+.kids::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(15px + var(--d) * 14px); border-left: 1px solid var(--line); }
+.node:not(.open) > .kids { display: none; }
+.filtering .node > .kids { display: block; }
+.filtering .node.miss { display: none; }
+.filtering .node > .row .chev { transform: rotate(90deg); }
+mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
+.ic-py { background: #3b6fd4; } .ic-md { background: #5b6470; } .ic-json { background: #b7791f; } .ic-jsonl { background: #b7791f; }
+.ic-sh { background: #15803d; } .ic-yml { background: #7c3aed; } .ic-txt { background: #8b95a1; }
+
+/* Middle: code */
+.code-pane { background: var(--bg); }
+#code-scroll { background: var(--code-bg); }
+.filetab { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); flex: none; }
+.filetab .tab { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; background: var(--code-bg); border: 1px solid var(--line); border-bottom: 0; border-top: 2px solid var(--clay); border-radius: 6px 6px 0 0; margin-bottom: -1px; font-size: .88rem; max-width: 60%; color: var(--code-fg); }
+.filetab .tab .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filetab .sp { flex: 1; }
+.tool { font-size: 12px; font-weight: 500; color: var(--soft); padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
+.tool:hover { color: var(--ink); background: var(--hover); }
+.tool[aria-pressed="true"] { color: var(--ink); background: var(--active); border-color: var(--clay); }
+.tool:disabled { opacity: .4; cursor: default; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 14px; font: 12px/1.4 var(--sans); color: var(--faint); border-bottom: 1px solid var(--line); flex: none; }
+.crumbs button { padding: 1px 4px; border-radius: 4px; }
+.crumbs button:hover { background: var(--hover); color: var(--ink); }
+.crumbs i { font-style: normal; color: var(--faint); }
+.topic-strip { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--bg); flex: none; }
+.topic-strip .tid { font: 650 13px/1 var(--sans); color: var(--clay-text); background: var(--clay-soft); border: 1px solid var(--clay); border-radius: 999px; padding: 5px 10px; flex: none; }
+.topic-strip .tt { min-width: 0; }
+.topic-strip .tt b { display: block; font: 650 18.5px/1.35 var(--sans); letter-spacing: -.012em; }
+.topic-strip .tt span { font-size: 12px; color: var(--faint); }
+.topic-strip .sp { flex: 1; }
+.topic-strip .nav { display: flex; gap: 6px; flex: none; }
+.folder-card { padding: 14px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.folder-card h2 { font: 650 1.02rem/1.2 var(--sans); letter-spacing: -.01em; margin: 0 0 8px; }
+.folder-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.folder-card li button { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); }
+.folder-card li button:hover { border-color: var(--clay); }
+.folder-card li .ic { font: 700 .55rem/1 var(--mono); padding: 2px 3px; border-radius: 3px; color: #fff; }
+.folder-card li .ic.folder { color: var(--clay); background: none; font-size: .8rem; padding: 0; }
+.editor { color: var(--code-fg); font: 12.6px/1.55 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; padding: 10px 0 40px; counter-reset: ln; tab-size: 4; }
+.ln { display: flex; }
+.ln:hover { background: var(--code-hover); }
+.ln .no { flex: none; width: 52px; padding-right: 14px; text-align: right; color: var(--gutter); user-select: none; -webkit-user-select: none; }
+.ln .tx { flex: 1; min-width: 0; padding-right: 20px; white-space: pre; }
+.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
+.editor:not(.wrap) { width: max-content; min-width: 100%; }
+.empty { padding: 40px 24px; color: var(--soft); }
+/* As in the CCAF library's code blocks: code white, comments and explanations blue. The tokenizer still marks keywords,
+   strings and the rest; only these few get any styling. */
+.t-com, .t-doc { color: var(--code-comment); }
+.t-head, .t-bold, .t-list { font-weight: 700; }
+.t-code { background: rgb(255 255 255 / .08); border-radius: 3px; }
+
+/* Middle: the lesson above a page's code (problem, solution, flow, trap) */
+.lesson { padding: 14px 16px 4px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.lesson .explainer { margin: 0 0 12px; }
+.lesson .ps-cell p { font-size: 13.5px; line-height: 1.5; }
+.trap { margin: 0 0 12px; padding: 9px 13px; font-size: 13.5px; line-height: 1.5; border-left: 3px solid var(--problem-border); background: var(--sunken); border-radius: 0 8px 8px 0; }
+.trap b { color: var(--problem-text); }
+.used { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 12px; color: var(--faint); align-items: center; }
+.used a { display: inline-block; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--soft); text-decoration: none; }
+.used a:hover { border-color: var(--clay); color: var(--ink); }
+/*__FLOW_CSS__*/
+.flow-go { padding: 0; }
+/* While a run prints: steps wait dimmed, the current one glows, finished ones stay lit. */
+.flow.is-running .flow-step { opacity: .35; transition: opacity .2s, box-shadow .2s, border-color .2s; }
+.flow.is-running .flow-step.is-done { opacity: 1; }
+.flow.is-running .flow-step.is-now { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+/* Walk-through: the explained lines are lit, the rest dimmed, the words in a bar under the code. */
+.ln.is-step { background: rgb(121 184 255 / .16); }
+.editor.wt-on .ln:not(.is-step) { opacity: .35; }
+.wt-bar { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface); font-size: 13.5px; flex: none; }
+.wt-bar .wt-count { flex: none; color: var(--clay-text); font-weight: 650; }
+.wt-bar .wt-text { flex: 1; min-width: 0; max-height: 7.5em; overflow: auto; }
+.wt-bar .wt-ctrl { display: flex; gap: 4px; flex: none; }
+.wt-bar .wt-ctrl button { width: 28px; height: 26px; text-align: center; border: 1px solid var(--line); border-radius: 6px; color: var(--soft); }
+.wt-bar .wt-ctrl button:hover { color: var(--ink); border-color: var(--clay); }
+
+/* Right: pages above, terminal below */
+.right-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.right-col .toc-pane { flex: 1 1 0; }
+.right-col .term-pane { flex: 0 0 var(--term); }
+.hsplit { height: 5px; flex: none; cursor: row-resize; background: var(--line); touch-action: none; }
+.hsplit:hover, .hsplit.drag { background: var(--clay); }
+.term-pane .pane-h { height: 42px; }
+.run-btn { font: 600 12px/1 var(--sans); letter-spacing: 0; text-transform: none; padding: 7px 14px; border-radius: 8px; color: #fff; background: #4f46e5; border: 1px solid transparent; }
+.run-btn:hover { background: #4338ca; }
+.run-btn.stop { color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
+.term { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 10px 12px 14px; background: var(--code-bg); color: var(--code-fg); font: 12px/1.55 var(--mono); font-variant-ligatures: none; scrollbar-width: thin; }
+.term div { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.55em; }
+.term .cmd { color: var(--code-comment); }
+.term .note { color: var(--gutter); }
+.term .err, .term .fail { color: var(--bad); }
+.term .pass { color: var(--ok); }
+.term .st { color: #a5b4fc; font-weight: 600; cursor: pointer; }
+.local { flex: none; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--soft); max-height: 55%; overflow: auto; }
+.local summary { padding: 9px 12px; cursor: pointer; font-weight: 600; color: var(--ink); }
+.local ol { margin: 0; padding: 0 14px 12px 30px; }
+.local li { margin-bottom: 6px; }
+.local code { font: 11.5px/1.5 var(--mono); padding: 1px 5px; background: var(--sunken); border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; }
+
+/* Right: table of contents */
+.toc { padding: 10px 10px 30px; }
+.toc-intro { font-size: 13px; color: var(--soft); padding: 4px 6px 12px; }
+.dom { margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.dom-h { display: block; width: 100%; padding: 10px 12px 9px; border-bottom: 1px solid var(--line); }
+.dom-h:hover { background: var(--hover); }
+.dom-h small { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); font-weight: 650; }
+.dom-h b { display: block; font: 650 .98rem/1.25 var(--sans); letter-spacing: -.01em; margin: 3px 0 7px; }
+.dom.current .dom-h { background: var(--clay-soft); }
+.dom ol { list-style: none; margin: 0; padding: 4px 0; }
+.tp { display: flex; gap: 10px; width: 100%; padding: 6px 12px; font-size: 13.2px; line-height: 1.4; border-left: 2px solid transparent; color: var(--soft); }
+.tp:hover { background: var(--hover); color: var(--ink); }
+.tp .tid { flex: none; min-width: 30px; font: 600 11px/1.75 var(--sans); letter-spacing: .02em; color: var(--faint); }
+.tp.active { border-left-color: var(--clay); background: var(--active); color: var(--clay-text); font-weight: 600; }
+.tp.active .tid { color: var(--clay-text); }
+.dom-note { margin: 4px 12px 10px; padding: 8px 10px; font-size: .78rem; font-style: italic; color: var(--soft); background: var(--sunken); border-radius: 8px; }
+
+/* Status bar */
+.status { height: 26px; display: flex; align-items: center; gap: 16px; padding: 0 12px; font: 11.5px/1 var(--sans); color: var(--soft); background: var(--bg); border-top: 1px solid var(--line); }
+.status .sp { flex: 1; }
+.status kbd { font: inherit; padding: 1px 4px; border: 1px solid var(--line-strong); border-radius: 3px; }
+
+/* Phones and small tablets: one pane at a time */
+@media (max-width: 900px) {
+  :root { --top: 48px; }
+  .brand span, .hide-s { display: none; }
+  .show-s { display: inline; }
+  .tabs { display: flex; height: 42px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .tabs button { flex: 1; text-align: center; font-size: .9rem; color: var(--soft); border-bottom: 2px solid transparent; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--clay); font-weight: 600; }
+  .ide { display: block; height: calc(100dvh - var(--top) - 42px - 26px); }
+  .ide .pane { height: 100%; }
+  .ide .pane:not(.shown) { display: none; }
+  .lesson { padding: 12px 12px 2px; }
+  .split, .hsplit { display: none; }
+  .right-col { display: contents; }
+  .status .hide-s { display: none; }
+  .filetab .tab { max-width: 48%; }
+  .filetab [data-act="wrap"] { display: none; }
+  .topic-strip { flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px; }
+  .topic-strip .tt { flex: 1 1 0; }
+  .topic-strip .tt span { display: none; }
+  .topic-strip .sp { display: none; }
+  .topic-strip .nav { width: 100%; justify-content: flex-end; }
+  .crumbs { font-size: .72rem; padding: 5px 12px; }
+  .editor { font-size: 12.5px; }
+  .ln .no { width: 36px; padding-right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .row.flash { animation: none; } .row .chev { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/CCAF/" title="CCAF library">
+    <b>CCAF</b><span>Live example</span>
+  </a>
+  <a class="home-link" href="/" title="Back to the AI Education home page">&larr; <span class="hide-s">AI Education</span><span class="show-s">Home</span></a>
+  <div class="sp"></div>
+  <nav aria-label="Site">
+    <a class="hide-s" href="__LIBRARY__" id="lib-link">CCAF library</a>
+    <a class="dl" href="__ZIP__" download>Download<span class="hide-s"> code</span></a>
+  </nav>
+  <button class="theme-btn" type="button" data-act="theme" aria-label="Toggle theme" title="Light or dark"><span class="sun">☀</span><span class="moon">◑</span></button>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Panes">
+  <button role="tab" aria-selected="false" data-tab="files">Files</button>
+  <button role="tab" aria-selected="true" data-tab="code">Code</button>
+  <button role="tab" aria-selected="false" data-tab="toc">Contents</button>
+  <button role="tab" aria-selected="false" data-tab="term">Run</button>
+</div>
+
+<main class="ide" id="ide">
+  <aside class="pane files-pane" data-pane="files" aria-label="Repository files">
+    <div class="pane-h">
+      <span>Files</span><span class="sp"></span>
+      <button class="icon-btn" type="button" data-act="expand" title="Expand all folders" aria-label="Expand all folders">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l4 3 4-3M4 13l4-3 4 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="icon-btn" type="button" data-act="collapse" title="Collapse all folders" aria-label="Collapse all folders">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4-3 4 3M4 10l4 3 4-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="filter"><input type="search" id="filter" placeholder="Filter files  ( / )" aria-label="Filter files" autocomplete="off" spellcheck="false"></div>
+    <div class="scroll"><div class="tree" id="tree" role="tree" aria-label="Files"></div></div>
+  </aside>
+  <div class="split" data-split="left" role="separator" aria-orientation="vertical" aria-label="Resize file tree"></div>
+
+  <section class="pane code-pane shown" data-pane="code" aria-label="Code">
+    <div class="filetab">
+      <div class="tab" id="tab"><span class="ic"></span><span class="nm">README.md</span></div>
+      <span class="sp"></span>
+      <button class="tool" type="button" data-act="walk" id="walk-btn" hidden>▶ Walk through</button>
+      <button class="tool" type="button" data-act="wrap" aria-pressed="true" title="Wrap long lines">Wrap</button>
+      <button class="tool" type="button" data-act="copy" title="Copy this file">Copy</button>
+    </div>
+    <div class="crumbs" id="crumbs" aria-label="Path"></div>
+    <div class="topic-strip" id="strip" hidden>
+      <span class="tid" id="strip-id"></span>
+      <div class="tt"><b id="strip-title"></b><span id="strip-dom"></span></div>
+      <span class="sp"></span>
+      <div class="nav">
+        <button class="tool" type="button" data-act="prev" title="Previous page ( [ )">&larr; Prev</button>
+        <button class="tool" type="button" data-act="next" title="Next page ( ] )">Next &rarr;</button>
+      </div>
+    </div>
+    <div class="scroll" id="code-scroll">
+      <div id="folder"></div>
+      <div class="lesson" id="lesson" hidden></div>
+      <div class="editor wrap" id="editor"><noscript><p class="empty">This page needs JavaScript to show the files. Use “Download” to get them all.</p></noscript></div>
+    </div>
+    <div class="wt-bar" id="wt-bar" role="region" aria-label="Code walk-through" hidden>
+      <span class="wt-count"></span><span class="wt-text" aria-live="polite"></span>
+      <span class="wt-ctrl"><button type="button" data-wt="prev" aria-label="Previous step">‹</button><button type="button" data-wt="play" aria-label="Play">▶</button><button type="button" data-wt="next" aria-label="Next step">›</button><button type="button" data-wt="stop" aria-label="End walk-through">✕</button></span>
+    </div>
+  </section>
+  <div class="split" data-split="right" role="separator" aria-orientation="vertical" aria-label="Resize contents"></div>
+
+  <div class="right-col">
+  <aside class="pane toc-pane" data-pane="toc" aria-label="Table of contents">
+    <div class="pane-h"><span>Contents</span></div>
+    <div class="scroll"><div class="toc" id="toc"></div></div>
+  </aside>
+  <div class="hsplit" role="separator" aria-orientation="horizontal" aria-label="Resize terminal"></div>
+  <section class="pane term-pane" data-pane="term" aria-label="Terminal">
+    <div class="pane-h"><span>Terminal</span><span class="sp"></span>
+      <button class="run-btn stop" type="button" data-act="stop" hidden>■ Stop</button>
+      <button class="run-btn" type="button" data-act="run">▶ Run</button>
+    </div>
+    <div class="term" id="term" role="log" aria-live="off" tabindex="0" aria-label="Output"></div>
+    <details class="local"><summary id="local-t">Run it on your computer</summary><ol id="local"></ol></details>
+  </section>
+  </div>
+</main>
+<footer class="status" aria-label="Status">
+  <span id="st-topic"></span><span class="sp"></span>
+  <span class="hide-s"><kbd>[</kbd> <kbd>]</kbd> page &nbsp; <kbd>/</kbd> filter</span>
+  <span id="st-lang"></span><span id="st-lines"></span><span class="hide-s">UTF-8</span>
+</footer>
+
+<script type="application/json" id="explorer-data">__DATA__</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("explorer-data").textContent);
+  var FILES = DATA.files, PAGES = DATA.pages, ROOT = DATA.root;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+  var FOLDER_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" fill="currentColor" opacity=".9"/></svg>';
+  var CHEV = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  /* ---------- Model: tree, topics, and which topic a path belongs to ---------- */
+  var root = { name: ROOT, path: "", dirs: {}, files: [] };
+  Object.keys(FILES).forEach(function (p) {
+    var parts = p.split("/"), node = root;
+    for (var i = 0; i < parts.length - 1; i++) {
+      var sub = parts.slice(0, i + 1).join("/");
+      node = node.dirs[parts[i]] || (node.dirs[parts[i]] = { name: parts[i], path: sub, dirs: {}, files: [] });
+    }
+    node.files.push({ name: parts[parts.length - 1], path: p });
+  });
+  var DIRS = {};
+  (function index(n) { DIRS[n.path] = n; Object.keys(n.dirs).forEach(function (k) { index(n.dirs[k]); }); })(root);
+  var byName = function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }); };
+  var dirsOf = function (n) { return Object.keys(n.dirs).map(function (k) { return n.dirs[k]; }).sort(byName); };
+  var filesOf = function (n) {
+    return n.files.slice().sort(function (a, b) { // README first, as a project's front page
+      var ra = /^readme/i.test(a.name), rb = /^readme/i.test(b.name);
+      return ra !== rb ? (ra ? -1 : 1) : byName(a, b);
+    });
+  };
+
+  var PAGE_AT = {}; // a page's own path (its file or folder), and the file it runs
+  PAGES.forEach(function (p, i) { p.index = i; PAGE_AT[p.path] = p; });
+  var ancestors = function (p) { var a = [], parts = p.split("/"); for (var i = parts.length - 1; i > 0; i--) a.push(parts.slice(0, i).join("/")); return a; };
+  var isDir = function (p) { return p === "" || Object.prototype.hasOwnProperty.call(DIRS, p); };
+  // A path belongs to a page when it is the page's file or folder, or sits inside that folder.
+  var pageOf = function (p) {
+    var chain = [p].concat(ancestors(p));
+    for (var i = 0; i < chain.length; i++) if (PAGE_AT[chain[i]]) return PAGE_AT[chain[i]];
+    return null;
+  };
+
+  /* ---------- Left: the tree ---------- */
+  var tree = $("#tree"), rows = {}, open = {};
+  var ext = function (name) { var m = /\.([a-z0-9]+)$/i.exec(name); return m ? m[1].toLowerCase() : "txt"; };
+  var LABEL = { py: "PY", md: "MD", json: "{}", jsonl: "{}", sh: "$_", yml: "YML", yaml: "YML", txt: "TXT", toml: "TML" };
+  var icon = function (name) { var e = ext(name); if (e === "yaml") e = "yml"; return '<span class="ic ic-' + (LABEL[e] ? e : "txt") + '">' + (LABEL[e] || "TXT") + "</span>"; };
+  function build(n, depth, host) {
+    dirsOf(n).forEach(function (d) {
+      var wrap = document.createElement("div"); wrap.className = "node"; wrap.dataset.path = d.path;
+      var t = PAGE_AT[d.path];
+      wrap.innerHTML = '<button class="row' + (t ? " has-topic" : "") + '" type="button" role="treeitem" aria-expanded="false" style="--d:' + depth + '">' + CHEV +
+        '<span class="ic folder">' + FOLDER_SVG + '</span><span class="nm">' + esc(d.name) + "</span>" + (t ? '<span class="tag">' + t.id + "</span>" : "") + "</button>" +
+        '<div class="kids" role="group" style="--d:' + depth + '"></div>';
+      host.appendChild(wrap);
+      rows[d.path] = wrap.firstChild;
+      build(d, depth + 1, wrap.lastChild);
+    });
+    filesOf(n).forEach(function (f) {
+      var wrap = document.createElement("div"); wrap.className = "node file"; wrap.dataset.path = f.path;
+      var t = PAGE_AT[f.path];
+      wrap.innerHTML = '<button class="row' + (t ? " has-topic" : "") + '" type="button" role="treeitem" style="--d:' + depth + '">' +
+        '<svg class="chev none" viewBox="0 0 16 16" aria-hidden="true"></svg>' + icon(f.name) + '<span class="nm">' + esc(f.name) + "</span>" +
+        (t ? '<span class="tag">' + t.id + "</span>" : "") + "</button>";
+      host.appendChild(wrap);
+      rows[f.path] = wrap.firstChild;
+    });
+  }
+  build(root, 0, tree);
+
+  // A move from anywhere but the tree shows only what matters: the folders down to the target.
+  function focusTree(path) {
+    var keep = {};
+    ancestors(path).forEach(function (a) { keep[a] = 1; });
+    if (isDir(path)) keep[path] = 1;
+    Object.keys(rows).forEach(function (p) { if (isDir(p)) setOpen(p, !!keep[p]); });
+  }
+  function setOpen(path, on) {
+    var row = rows[path]; if (!row) return;
+    open[path] = on; row.parentNode.classList.toggle("open", on); row.setAttribute("aria-expanded", on ? "true" : "false");
+  }
+  tree.addEventListener("click", function (e) {
+    var row = e.target.closest(".row"); if (!row) return;
+    var path = row.parentNode.dataset.path;
+    if (isDir(path) && current === path && open[path]) { setOpen(path, false); return; }
+    show(path, { from: "tree" });
+  });
+
+  // Filter: keep matching files and the folders on the way to them.
+  var filter = $("#filter");
+  filter.addEventListener("input", function () {
+    var q = filter.value.trim().toLowerCase();
+    var paneTree = tree;
+    paneTree.classList.toggle("filtering", !!q);
+    var keep = {};
+    if (q) Object.keys(FILES).forEach(function (p) { if (p.toLowerCase().indexOf(q) >= 0) { keep[p] = 1; ancestors(p).forEach(function (a) { keep[a] = 1; }); } });
+    Object.keys(rows).forEach(function (p) {
+      var node = rows[p].parentNode, nm = rows[p].querySelector(".nm"), name = p.split("/").pop();
+      node.classList.toggle("miss", !!q && !keep[p] && !Object.keys(keep).some(function (k) { return k.indexOf(p + "/") === 0; }));
+      var i = q ? name.toLowerCase().indexOf(q) : -1;
+      nm.innerHTML = i < 0 ? esc(name) : esc(name.slice(0, i)) + "<mark>" + esc(name.slice(i, i + q.length)) + "</mark>" + esc(name.slice(i + q.length));
+    });
+  });
+
+  /* ---------- Right: the page list ---------- */
+  var tocEl = $("#toc"), pageBtns = {};
+  tocEl.innerHTML = '<p class="toc-intro">' + esc(DATA.intro) + '</p><section class="dom current"><button class="dom-h" type="button"><small><span>' + esc(DATA.label) +
+    "</span><span>" + PAGES.length + (DATA.kind === "exercises" ? " steps" : " pages") + "</span></small><b>" + esc(DATA.title) + "</b></button><ol>" +
+    PAGES.map(function (p) { return '<li><button class="tp" type="button" data-page="' + p.id + '"><span class="tid">' + p.id + "</span><span>" + esc(p.title) + "</span></button></li>"; }).join("") +
+    '</ol><p class="dom-note">' + esc(DATA.domains.join(" · ")) + "</p></section>";
+  PAGES.forEach(function (p) { pageBtns[p.id] = tocEl.querySelector('[data-page="' + p.id + '"]'); });
+  tocEl.addEventListener("click", function (e) {
+    var tp = e.target.closest(".tp");
+    if (tp) show(PAGES.filter(function (p) { return p.id === tp.dataset.page; })[0].run, { from: "toc" });
+    else if (e.target.closest(".dom-h")) show("", { from: "toc" });
+  });
+
+  /* ---------- Middle: highlighting ---------- */
+  var KW_PY = /(?:and|as|assert|async|await|break|continue|def|class|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield|match|case)\b/y;
+  var lineStart = function (src, pos) { var i = src.lastIndexOf("\n", pos - 1) + 1; return /^\s*$/.test(src.slice(i, pos)); };
+  var RULES = {
+    py: [
+      [/[rRbBfFuU]{0,2}("""[\s\S]*?(?:"""|$(?![\s\S]))|'''[\s\S]*?(?:'''|$(?![\s\S])))/y, function (src, pos) { return lineStart(src, pos) ? "doc" : "str"; }],
+      [/#[^\n]*/y, "com"],
+      [/[rRbBfFuU]{0,2}("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')/y, "str"],
+      [/@[\w.]+/y, "dec"],
+      [KW_PY, "kw"],
+      [/(?:True|False|None|self|cls)\b/y, "con"],
+      [/\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?\b/iy, "num"],
+      [/[A-Za-z_]\w*(?=\()/y, function (src, pos, m) { return /^[A-Z]/.test(m) ? "cls" : "fn"; }],
+      [/[A-Z][A-Z0-9_]+\b/y, "con"],
+      [/[A-Z]\w*/y, "cls"],
+      [/[A-Za-z_]\w*/y, null]
+    ],
+    json: [
+      [/"(?:\\.|[^"\\\n])*"(?=\s*:)/y, "key"],
+      [/"(?:\\.|[^"\\\n])*"/y, "str"],
+      [/(?:true|false|null)\b/y, "con"],
+      [/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/iy, "num"],
+      [/\/\/[^\n]*/y, "com"]
+    ],
+    sh: [
+      [/(?:^|(?<=\s))#[^\n]*/my, "com"],
+      [/"(?:\\.|[^"\\])*"|'[^']*'/y, "str"],
+      [/\$\{[^}\n]*\}|\$[\w@#?*!]+/y, "var"],
+      [/(?:if|then|else|elif|fi|for|do|done|case|esac|while|until|function|in|return|exit|local|export|set|echo|trap)\b/y, "kw"],
+      [/(?<=\s)--?[A-Za-z][\w-]*/y, "flag"],
+      [/\d+\b/y, "num"],
+      [/[A-Za-z_][\w.-]*/y, null]
+    ],
+    yml: [
+      [/(?:^|(?<=\s))#[^\n]*/my, "com"],
+      [/\$\{\{[^}\n]*\}\}/y, "var"],
+      [/^[ \t]*(?:- )?[\w.$/-]+(?=:(?:\s|$))/my, "key"],
+      [/"(?:\\.|[^"\\\n])*"|'[^'\n]*'/y, "str"],
+      [/(?:true|false|null|yes|no|on)\b(?=\s*$)/my, "con"],
+      [/-?\d+(?:\.\d+)?\b/y, "num"],
+      [/[A-Za-z_][\w.-]*/y, null]
+    ],
+    md: [
+      [/<!--[\s\S]*?(?:-->|$(?![\s\S]))/y, "com"],
+      [/^```[^\n]*\n[\s\S]*?(?:^```[^\n]*|$(?![\s\S]))/my, "code"],
+      [/^#{1,6} [^\n]*/my, "head"],
+      [/^[ \t]*(?:[-*+]|\d+\.)(?= )/my, "list"],
+      [/`[^`\n]+`/y, "code"],
+      [/\*\*[^*\n]+\*\*/y, "bold"],
+      [/\$ARGUMENTS|\$\d\b|!`[^`\n]*`/y, "var"],
+      [/(?<=\s|^)@[\w~./-]+/my, "dec"],
+      [/[A-Za-z_][\w'-]*/y, null]
+    ]
+  };
+  RULES.yaml = RULES.yml;
+  var LANG = { py: "Python", json: "JSON", jsonl: "JSON Lines", md: "Markdown", sh: "Shell", yml: "YAML", yaml: "YAML", txt: "Plain text", toml: "TOML" };
+  function tokenize(src, lang) {
+    var out = [], rules = RULES[lang], pos = 0, plain = "";
+    if (lang === "md" && /^---\n/.test(src)) { // YAML frontmatter on top of SKILL.md, agents, commands, rules
+      var end = src.indexOf("\n---", 4);
+      if (end > 0) { end = src.indexOf("\n", end + 1); if (end < 0) end = src.length; out = out.concat(tokenize(src.slice(0, end), "yml").map(function (t) { return [t[0] || "front", t[1]]; })); pos = end; }
+    }
+    if (!rules) return out.concat([[null, src.slice(pos)]]);
+    while (pos < src.length) {
+      var hit = null;
+      for (var i = 0; i < rules.length; i++) {
+        var re = rules[i][0]; re.lastIndex = pos; var m = re.exec(src);
+        if (m && m[0].length) { var c = rules[i][1]; hit = [typeof c === "function" ? c(src, pos, m[0]) : c, m[0]]; break; }
+      }
+      if (hit) { if (plain) { out.push([null, plain]); plain = ""; } out.push(hit); pos += hit[1].length; }
+      else { plain += src[pos]; pos++; }
+    }
+    if (plain) out.push([null, plain]);
+    return out;
+  }
+  function renderCode(text, lang) {
+    var lines = [""], toks = tokenize(text.replace(/\r\n/g, "\n"), lang);
+    toks.forEach(function (t) {
+      t[1].split("\n").forEach(function (part, i) {
+        if (i) lines.push("");
+        if (part) lines[lines.length - 1] += t[0] ? '<span class="t-' + t[0] + '">' + esc(part) + "</span>" : esc(part);
+      });
+    });
+    if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+    return { html: lines.map(function (l, i) { return '<div class="ln"><span class="no">' + (i + 1) + '</span><span class="tx">' + (l || " ") + "</span></div>"; }).join(""), count: lines.length };
+  }
+  var langOf = function (p) { var e = ext(p.split("/").pop()); return e === "jsonl" ? "json" : e === "yaml" ? "yml" : e; };
+
+  /* ---------- Showing a path everywhere at once ---------- */
+  var current = null, page = null, curText = "", editor = $("#editor"), folderEl = $("#folder"), codeScroll = $("#code-scroll");
+  function readmeOf(dir) { var n = DIRS[dir]; if (!n) return null; var r = n.files.filter(function (f) { return /^readme\.md$/i.test(f.name); })[0]; return r ? r.path : null; }
+
+  function show(path, opt) {
+    opt = opt || {};
+    if (!isDir(path) && !Object.prototype.hasOwnProperty.call(FILES, path)) path = "";
+    current = path;
+    if (!opt.keepWalk) walkStop();
+    var dir = isDir(path), file = dir ? readmeOf(path) : path;
+
+    // Left: open every folder on the way, mark the trail and the row, bring it into view.
+    if (opt.from === "tree") { ancestors(path).forEach(function (a) { setOpen(a, true); }); if (dir && path) setOpen(path, true); }
+    else focusTree(path);
+    tree.querySelectorAll(".row.active, .row.trail").forEach(function (r) { r.classList.remove("active", "trail", "flash"); });
+    ancestors(path).forEach(function (a) { if (rows[a]) rows[a].classList.add("trail"); });
+    var row = rows[path];
+    if (row) {
+      row.classList.add("active");
+      if (opt.from !== "tree") { void row.offsetWidth; row.classList.add("flash"); row.scrollIntoView({ block: "center", behavior: opt.from === "load" ? "auto" : "smooth" }); }
+    }
+
+    // Right: the page this path belongs to. The terminal keeps the last page while a shared file is open.
+    var t = pageOf(path);
+    tocEl.querySelectorAll(".tp.active").forEach(function (b) { b.classList.remove("active"); });
+    if (t) pageBtns[t.id].classList.add("active");
+    if (t && t !== page) { page = t; termReset(); }
+
+    // Middle: breadcrumb, topic strip, folder contents, then the code.
+    var parts = path ? path.split("/") : [];
+    var crumbs = '<button type="button" data-path="">' + ROOT + '</button>';
+    parts.forEach(function (p, i) { crumbs += "<i>/</i>" + '<button type="button" data-path="' + esc(parts.slice(0, i + 1).join("/")) + '">' + esc(p) + "</button>"; });
+    if (dir && file) crumbs += "<i>/</i><span>README.md</span>";
+    $("#crumbs").innerHTML = crumbs;
+    $("#strip").hidden = !t;
+    if (t) {
+      $("#strip-id").textContent = t.id;
+      $("#strip-title").textContent = t.title;
+      $("#strip-dom").textContent = DATA.label + " · " + DATA.title;
+      $('[data-act="prev"]').disabled = t.index === 0;
+      $('[data-act="next"]').disabled = t.index === PAGES.length - 1;
+    }
+    var name = dir ? (path ? parts[parts.length - 1] + "/" : ROOT + "/") : parts[parts.length - 1];
+    $("#tab").innerHTML = (dir ? '<span class="ic folder" style="color:var(--clay)">' + FOLDER_SVG + "</span>" : icon(name)) + '<span class="nm">' + esc(name) + "</span>";
+    if (dir) {
+      var n = DIRS[path], items = "";
+      dirsOf(n).forEach(function (c) { items += '<li><button type="button" data-path="' + esc(c.path) + '"><span class="ic folder">&#9656;</span>' + esc(c.name) + (PAGE_AT[c.path] ? " · " + PAGE_AT[c.path].id : "") + "</button></li>"; });
+      filesOf(n).forEach(function (c) { if (c.path !== file) items += '<li><button type="button" data-path="' + esc(c.path) + '">' + icon(c.name) + esc(c.name) + (PAGE_AT[c.path] ? " · " + PAGE_AT[c.path].id : "") + "</button></li>"; });
+      folderEl.innerHTML = '<div class="folder-card"><h2>' + esc(name) + "</h2>" + (items ? "<ul>" + items + "</ul>" : "") + "</div>";
+    } else folderEl.innerHTML = "";
+    lesson(t && file === t.run ? t : null);
+    if (file) {
+      curText = FILES[file];
+      var r = renderCode(curText, langOf(file));
+      editor.innerHTML = r.html;
+      $("#st-lang").textContent = LANG[ext(file)] || "Plain text";
+      $("#st-lines").textContent = r.count + " lines";
+    } else {
+      curText = ""; editor.innerHTML = '<p class="empty">This folder has no README.</p>';
+      $("#st-lang").textContent = ""; $("#st-lines").textContent = "";
+    }
+    $("#st-topic").textContent = t ? t.id + " · " + DATA.label : ROOT;
+    codeScroll.scrollTop = 0; codeScroll.scrollLeft = 0;
+    var hash = "#/" + path;
+    if (location.hash !== hash && opt.from !== "load") history.replaceState(null, "", hash);
+    if (opt.from === "tree" || opt.from === "toc") showPane("code");
+  }
+
+  $("#crumbs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "crumb" }); });
+  folderEl.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "card" }); });
+
+  function step(by) {
+    var i = page && pageOf(current) ? page.index + by : by > 0 ? 0 : PAGES.length - 1;
+    if (i >= 0 && i < PAGES.length) show(PAGES[i].run, { from: "step" });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b) return;
+    var act = b.dataset.act;
+    if (act === "prev") step(-1);
+    else if (act === "next") step(1);
+    else if (act === "run") run();
+    else if (act === "stop") stop("Stopped.");
+    else if (act === "walk") { if (walk) walkStop(); else walkStart(); }
+    else if (act === "wrap") { var on = !editor.classList.contains("wrap"); editor.classList.toggle("wrap", on); b.setAttribute("aria-pressed", on); }
+    else if (act === "collapse") { Object.keys(rows).forEach(function (p) { if (isDir(p)) setOpen(p, false); }); }
+    else if (act === "expand") { Object.keys(rows).forEach(function (p) { if (isDir(p)) setOpen(p, true); }); }
+    else if (act === "theme") {
+      var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("ccaf-theme", next); } catch (err) {}
+    }
+    else if (act === "copy" && curText) {
+      var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); };
+      if (navigator.clipboard) navigator.clipboard.writeText(curText).then(done, function () {});
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    var typing = /^(input|textarea)$/i.test(e.target.tagName);
+    if (e.key === "Escape" && typing) { filter.value = ""; filter.dispatchEvent(new Event("input")); filter.blur(); return; }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (walk && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { walkPlay(false); walkShow(walk.i + (e.key === "ArrowRight" ? 1 : -1)); e.preventDefault(); return; }
+    if (walk && e.key === "Escape") { walkStop(); return; }
+    if (e.key === "]") { step(1); e.preventDefault(); }
+    else if (e.key === "[") { step(-1); e.preventDefault(); }
+    else if (e.key === "/") { showPane("files"); filter.focus(); e.preventDefault(); }
+  });
+
+  /* ---------- Panes: resizing on wide screens, tabs on narrow ones ---------- */
+  var ide = $("#ide");
+  try { ["left", "right"].forEach(function (k) { var v = localStorage.getItem("ccaf-live-" + k); if (v) ide.style.setProperty("--" + k, v); }); } catch (err) {}
+  document.querySelectorAll(".split").forEach(function (sp) {
+    sp.addEventListener("pointerdown", function (e) {
+      var side = sp.dataset.split, startX = e.clientX, rect = ide.getBoundingClientRect();
+      var start = side === "left" ? $(".files-pane").offsetWidth : $(".right-col").offsetWidth;
+      sp.classList.add("drag"); sp.setPointerCapture(e.pointerId);
+      var move = function (ev) {
+        var w = start + (side === "left" ? ev.clientX - startX : startX - ev.clientX);
+        w = Math.max(180, Math.min(w, rect.width * 0.45));
+        ide.style.setProperty("--" + side, w + "px");
+      };
+      var up = function () {
+        sp.classList.remove("drag"); sp.removeEventListener("pointermove", move); sp.removeEventListener("pointerup", up);
+        try { localStorage.setItem("ccaf-live-" + side, ide.style.getPropertyValue("--" + side)); } catch (err) {}
+      };
+      sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
+    });
+  });
+  (function (sp) {
+    var col = $(".right-col");
+    // Until the reader drags it, the split leaves the contents just enough room to show every page.
+    var kept = null;
+    try { kept = localStorage.getItem("ccaf-live-term"); } catch (err) {}
+    var fit = function () {
+      if (kept) { ide.style.setProperty("--term", kept); return; }
+      var pane = $(".toc-pane"), h = col.getBoundingClientRect().height;
+      if (window.innerWidth <= 900 || !h) return;
+      ide.style.setProperty("--term", "85%"); // small first, so the list is measured at its own height
+      var need = pane.offsetHeight - tocEl.parentNode.clientHeight + tocEl.offsetHeight;
+      ide.style.setProperty("--term", Math.max(40, Math.min(62, (h - need - 8) / h * 100)).toFixed(1) + "%");
+    };
+    fit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    sp.addEventListener("pointerdown", function (e) {
+      sp.classList.add("drag"); sp.setPointerCapture(e.pointerId);
+      var move = function (ev) { var b = col.getBoundingClientRect(); ide.style.setProperty("--term", Math.max(20, Math.min(85, (b.bottom - ev.clientY) / b.height * 100)).toFixed(1) + "%"); };
+      var up = function () {
+        sp.classList.remove("drag"); sp.removeEventListener("pointermove", move); sp.removeEventListener("pointerup", up);
+        try { localStorage.setItem("ccaf-live-term", ide.style.getPropertyValue("--term")); } catch (err) {}
+      };
+      sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
+    });
+  })($(".hsplit"));
+  function showPane(name) {
+    document.querySelectorAll(".tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
+    document.querySelectorAll(".ide .pane").forEach(function (p) { p.classList.toggle("shown", p.dataset.pane === name); });
+  }
+  $(".tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) showPane(b.dataset.tab); });
+
+  /* ---------- Middle: the lesson (problem, solution, animated flow) ---------- */
+  var reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var lessonEl = $("#lesson"), flowEl = null, flowSize = null;
+  function lesson(p) {
+    $("#walk-btn").hidden = !p;
+    lessonEl.hidden = !p; flowEl = null;
+    if (!p) { lessonEl.innerHTML = ""; return; }
+    var n = 0, labelled = p.lanes.some(function (l) { return l.label; });
+    // The markup of render_flow() in src/ccaf/build_site.py, so the same styles draw it.
+    var lanes = p.lanes.map(function (l) {
+      var first = n + 1, last = l.steps.length - 1;
+      var items = l.steps.map(function (s, k) {
+        n++;
+        return '<li class="flow-step is-linked" data-n="' + n + '" style="--i:' + (n - 1) + '"><b class="flow-n">' + n + '</b><span class="flow-text">' + esc(s) + "</span>" +
+          '<button class="flow-go" type="button" data-step="' + n + '" title="Show step ' + n + ' in the code" aria-label="Step ' + n + ': show it in the code"></button>' +
+          (k < last ? '<span class="flow-arrow" aria-hidden="true"></span>' : "") + "</li>";
+      }).join("");
+      return '<div class="flow-lane' + (l.loop ? " is-loop" : "") + '">' + (labelled ? '<span class="flow-label">' + esc(l.label) + "</span>" : "") +
+        '<div class="flow-track" style="--n:' + l.steps.length + '"><ol class="flow-steps" start="' + first + '">' + items + "</ol>" +
+        (l.loop ? '<span class="flow-loop" style="--i:' + n + '"><span>↺ back to ' + first + "</span></span>" : "") + "</div></div>";
+    }).join("");
+    lessonEl.innerHTML = '<section class="explainer"><div class="ps"><div class="ps-cell ps-problem"><h3>' + (DATA.kind === "exercises" ? "Your task" : "Problem") + "</h3><p>" + esc(p.problem) +
+      '</p></div><div class="ps-cell ps-solution"><h3>How it\u2019s solved</h3><p>' + esc(p.solution) + '</p></div></div><figure class="flow' + (labelled ? " has-labels" : "") +
+      '" aria-label="Flow"><figcaption class="flow-head"><span>Flow</span><span class="flow-hint">Click a step to see it in the code</span><button class="flow-replay" type="button">Replay ▶</button></figcaption>' +
+      '<div class="flow-lanes">' + lanes + '</div></figure></section><p class="trap"><b>Exam trap.</b> ' + esc(p.trap) + "</p>" +
+      (p.topics.length ? '<ul class="used"><li>In the Code Explorer:</li>' + p.topics.map(function (t) { return "<li><a " + 'href="/ccaf-code/#/' + t.path + '">' + t.id + " " + esc(t.title) + "</a></li>"; }).join("") + "</ul>" : "");
+    flowEl = $(".flow", lessonEl);
+    fitFlow();
+    if (flowSize) flowSize.disconnect();
+    if ("ResizeObserver" in window) { flowSize = new ResizeObserver(fitFlow); flowSize.observe(flowEl); }
+    if (!reduceMotion) { flowEl.classList.add("is-armed"); playFlow(); }
+  }
+  // playFlow and fitFlow are the library's (src/ccaf/site/assets/app.js): play from the top, and stack the lanes
+  // when a step box would be narrower than about 110px.
+  function playFlow() { flowEl.classList.remove("is-playing"); void flowEl.offsetWidth; flowEl.classList.add("is-playing"); }
+  function fitFlow() {
+    if (!flowEl) return;
+    var most = 0, label = 0;
+    flowEl.querySelectorAll(".flow-steps").forEach(function (ol) { most = Math.max(most, ol.children.length); });
+    flowEl.querySelectorAll(".flow-label").forEach(function (l) { label = Math.max(label, l.offsetWidth + 14); });
+    var width = $(".flow-lanes", flowEl).clientWidth;
+    if (width) flowEl.classList.toggle("is-stacked", (width - label - (most - 1) * 26) / most < 110);
+  }
+  lessonEl.addEventListener("click", function (e) {
+    var go = e.target.closest(".flow-go");
+    if (go) { goStep(+go.dataset.step); return; }
+    if (e.target.closest(".flow-replay")) { flowIdle(); playFlow(); }
+  });
+
+  // Open the file that does step n and light its lines.
+  function goStep(n, opt) {
+    var s = page && page.steps[n]; if (!s) return null;
+    if (current !== s.file) show(s.file, { from: "step", keepWalk: opt && opt.walk });
+    else showPane("code");
+    editor.querySelectorAll(".is-step").forEach(function (l) { l.classList.remove("is-step"); });
+    var lines = editor.children, first = lines[s.from - 1];
+    for (var i = s.from - 1; i < s.to; i++) if (lines[i]) lines[i].classList.add("is-step");
+    if (first) codeScroll.scrollTo({ top: codeScroll.scrollTop + first.getBoundingClientRect().top - codeScroll.getBoundingClientRect().top - 60, behavior: reduceMotion ? "auto" : "smooth" });
+    return s;
+  }
+
+  /* ---------- Walk through: the "Step n:" comments, one at a time (as in the library's walk-through) ---------- */
+  var walk = null, wtBar = $("#wt-bar");
+  function dwell(t) { return Math.min(9000, 2200 + t.length * 40); }
+  function walkStart() {
+    if (!page) return;
+    walk = { steps: Object.keys(page.steps).map(Number).sort(function (a, b) { return a - b; }), i: 0, timer: 0, playing: false };
+    wtBar.hidden = false; $("#walk-btn").textContent = "■ Stop";
+    walkShow(0);
+    if (!reduceMotion) walkPlay(true);
+  }
+  function walkShow(i) {
+    walk.i = Math.max(0, Math.min(i, walk.steps.length - 1));
+    var s = goStep(walk.steps[walk.i], { walk: true });
+    editor.classList.add("wt-on"); $("#walk-btn").hidden = false;
+    walk.text = "Step " + walk.steps[walk.i] + ": " + s.text;
+    $(".wt-count", wtBar).textContent = (walk.i + 1) + " / " + walk.steps.length;
+    $(".wt-text", wtBar).textContent = walk.text;
+  }
+  function walkPlay(on) {
+    clearTimeout(walk.timer); walk.playing = on;
+    var b = $('[data-wt="play"]', wtBar); b.textContent = on ? "❚❚" : "▶"; b.setAttribute("aria-label", on ? "Pause" : "Play");
+    if (on) walk.timer = setTimeout(function () {
+      if (!walk || !walk.playing) return;
+      if (walk.i >= walk.steps.length - 1) { walkPlay(false); return; }
+      walkShow(walk.i + 1); walkPlay(true);
+    }, dwell(walk.text));
+  }
+  function walkStop() {
+    if (!walk) return;
+    clearTimeout(walk.timer); walk = null; wtBar.hidden = true;
+    editor.classList.remove("wt-on"); $("#walk-btn").textContent = "▶ Walk through";
+    editor.querySelectorAll(".is-step").forEach(function (l) { l.classList.remove("is-step"); });
+  }
+  wtBar.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-wt]"); if (!b || !walk) return;
+    var act = b.dataset.wt;
+    if (act === "stop") walkStop();
+    else if (act === "play") walkPlay(!walk.playing);
+    else { walkPlay(false); walkShow(walk.i + (act === "next" ? 1 : -1)); }
+  });
+
+  /* ---------- Right: the terminal ---------- */
+  // Python runs in a worker, so a long run never freezes the page and Stop can end it at once.
+  var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+  var WORKER = [
+    "let py = null;",
+    "onmessage = async (e) => {",
+    "  const m = e.data, say = (type, text) => postMessage({ type, text });",
+    "  try {",
+    "    if (!py) {",
+    "      const { loadPyodide } = await import(m.base + 'pyodide.mjs');",
+    "      py = await loadPyodide({ indexURL: m.base });",
+    "    }",
+    "    if (m.packages.length) await py.loadPackage(m.packages, { messageCallback: () => {} });",
+    "  } catch (err) { say('unavailable', String(err)); return; }",
+    "  say('ready');",
+    "  py.setStdout({ batched: (t) => say('out', t) });",
+    "  py.setStderr({ batched: (t) => say('err', t) });",
+    "  try {",
+    "    py.globals.set('job', JSON.stringify({ files: m.files, run: m.run }));",
+    "    py.runPython(m.boot);",
+    "    say('done');",
+    "  } catch (err) { say('failed', String(err.message || err)); }",
+    "};"].join("\n");
+  // Each run starts clean: a fresh copy of the files, and none of the last run's modules.
+  var BOOT = [
+    "import json, os, runpy, shutil, sys",
+    "_job = json.loads(job)",
+    "_root = '/home/pyodide/repo'",
+    "os.chdir('/')",
+    "shutil.rmtree(_root, ignore_errors=True)",
+    "for _name, _body in _job['files'].items():",
+    "    _path = os.path.join(_root, _name)",
+    "    os.makedirs(os.path.dirname(_path), exist_ok=True)",
+    "    with open(_path, 'w', encoding='utf-8') as _f:",
+    "        _f.write(_body)",
+    "for _name, _mod in list(sys.modules.items()):",
+    "    if (getattr(_mod, '__file__', None) or '').startswith(_root):",
+    "        del sys.modules[_name]",
+    "sys.path[:] = [p for p in sys.path if not p.startswith(_root)]",
+    "os.chdir(_root)",
+    "sys.argv = [_job['run']]",
+    "sys.path.insert(0, os.path.dirname(os.path.join(_root, _job['run'])))",
+    "try:",
+    "    runpy.run_path(_job['run'], run_name='__main__')",
+    "except SystemExit as _e:",
+    "    if _e.code not in (None, 0):",
+    "        print(_e.code, file=sys.stderr)"].join("\n");
+  var PACKAGES = Object.keys(FILES).some(function (p) { return /\.py$/.test(p) && /^\s*(?:import|from) jsonschema\b/m.test(FILES[p]); }) ? ["jsonschema"] : [];
+  var termEl = $("#term"), worker = null, job = null;
+
+  function termLine(cls, text) {
+    var d = document.createElement("div"), m = /^\[(\d+)\]/.exec(text);
+    if (cls === "out") cls = /^PASS\b/.test(text) ? "pass" : /^FAIL\b/.test(text) ? "fail" : "";
+    if (cls) d.className = cls;
+    if (m && !cls) {
+      var b = document.createElement("span"); b.className = "st"; b.textContent = m[0]; b.dataset.step = m[1]; b.title = "Show step " + m[1] + " in the code";
+      d.appendChild(b); d.appendChild(document.createTextNode(text.slice(m[0].length)));
+      flowAt(+m[1]);
+    } else d.textContent = text;
+    termEl.appendChild(d); termEl.scrollTop = termEl.scrollHeight;
+    return d;
+  }
+  termEl.addEventListener("click", function (e) { var b = e.target.closest(".st"); if (b) goStep(+b.dataset.step); });
+  function flowAt(n) {
+    if (!flowEl) return;
+    flowEl.classList.remove("is-armed", "is-playing"); flowEl.classList.add("is-running");
+    flowEl.querySelectorAll(".flow-step.is-now").forEach(function (s) { s.classList.remove("is-now"); });
+    var s = flowEl.querySelector('.flow-step[data-n="' + n + '"]'); if (s) s.classList.add("is-now", "is-done");
+  }
+  function flowIdle() {
+    if (!flowEl) return;
+    flowEl.classList.remove("is-running");
+    flowEl.querySelectorAll(".flow-step").forEach(function (s) { s.classList.remove("is-now", "is-done"); });
+  }
+  function termReset() {
+    stop();
+    termEl.textContent = "";
+    termLine("cmd", "> python " + page.run);
+    var offline = page.live === false; // this page never calls Claude
+    $("#local-t").textContent = "Run it on your computer" + (offline ? "" : ", with your own Claude key");
+    termLine("note", offline ? "Press Run. It runs here, in your browser. This page doesn't call Claude: no key, no cost."
+      : "Press Run. It runs here, in your browser, with scripted Claude replies: no key, no cost.");
+    if (offline) {
+      $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>python " + esc(page.run) +
+        "</code></li><li>This page needs no key and nothing to install: it reads the files beside it and never calls Claude. " + esc(DATA.liveIds) + "</li>";
+      return;
+    }
+    $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>pip install -r requirements.txt</code></li>" +
+      "<li>Copy the key file. Windows: <code>copy .env.example .env</code><br>Mac or Linux: <code>cp .env.example .env</code></li>" +
+      "<li>Open <code>.env</code> and paste your key after <code>ANTHROPIC_API_KEY=</code></li>" +
+      "<li><code>python " + esc(page.run) + "</code> runs free, without a key.<br><code>python " + esc(page.run) + " --live</code> " + esc(typeof page.live === "string" ? page.live : "uses real Claude and your key.") + "</li>";
+  }
+  // Lines come faster than anyone can read, so they are shown at a steady pace, slower where a step starts.
+  function pump() {
+    if (!job) return;
+    var j = job;
+    if (!j.queue.length) {
+      j.timer = 0;
+      if (j.over) finish(j.over);
+      return;
+    }
+    var l = j.queue.shift();
+    termLine(l[0], l[1]);
+    j.timer = setTimeout(pump, reduceMotion ? 0 : /^\[\d+\]/.test(l[1]) ? 420 : 90);
+  }
+  function push(cls, text) { text.split("\n").forEach(function (t) { job.queue.push([cls, t]); }); if (!job.timer) pump(); }
+  function end(note) { job.over = note; if (!job.timer) pump(); }
+  function finish(note) {
+    job = null;
+    if (note) termLine("note", note);
+    if (flowEl) flowEl.querySelectorAll(".is-now").forEach(function (s) { s.classList.remove("is-now"); });
+    $('[data-act="stop"]').hidden = true; $('[data-act="run"]').textContent = "▶ Run again"; $('[data-act="run"]').hidden = false;
+  }
+  function stop(note) {
+    if (job) {
+      clearTimeout(job.timer); clearTimeout(job.wait);
+      if (worker) { worker.terminate(); worker = null; }
+      finish(note);
+    }
+    $('[data-act="run"]').textContent = "▶ Run"; flowIdle();
+  }
+  function saved(p) {
+    termLine("note", "Python couldn't load in this browser, so this is the output saved when the site was built.");
+    push("out", p.output.replace(/\n$/, "")); end("Done (saved output).");
+  }
+  function run() {
+    if (!page) show(PAGES[0].run, { from: "step" });
+    stop(); walkStop();
+    if (current !== page.run && window.innerWidth > 900) show(page.run, { from: "step" });
+    codeScroll.scrollTop = 0;
+    termEl.textContent = ""; termLine("cmd", "> python " + page.run);
+    $('[data-act="run"]').hidden = true; $('[data-act="stop"]').hidden = false;
+    var j = job = { queue: [], timer: 0, over: null, page: page };
+    var note = worker ? null : termLine("note", "Loading Python (about 6 MB, only the first time)…");
+    var giveUp = function () { if (job !== j) return; clearTimeout(j.wait); if (worker) { worker.terminate(); worker = null; } if (note) note.remove(); saved(j.page); };
+    try {
+      if (!worker) worker = new Worker(URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" })), { type: "module" });
+    } catch (err) { giveUp(); return; }
+    j.wait = setTimeout(giveUp, 60000);
+    worker.onerror = giveUp;
+    worker.onmessage = function (e) {
+      if (job !== j) return;
+      var m = e.data;
+      if (m.type === "unavailable") giveUp();
+      else if (m.type === "ready") { clearTimeout(j.wait); if (note) note.remove(); }
+      else if (m.type === "out" || m.type === "err") push(m.type, m.text);
+      else if (m.type === "failed") { push("err", m.text); end("Stopped by an error."); }
+      else if (m.type === "done") end("Done.");
+    };
+    worker.postMessage({ base: PYODIDE, packages: PACKAGES, files: FILES, run: page.run, boot: BOOT });
+  }
+
+  /* ---------- Start: the address's path, else the first page ---------- */
+  if (DATA.kind === "exercises") $("#lib-link").textContent = "CCAF library"; else $("#lib-link").textContent = DATA.label + " in the library";
+  var fromHash = function () { return decodeURIComponent(location.hash.replace(/^#\/?/, "")); };
+  window.addEventListener("hashchange", function () { show(fromHash(), { from: "hash" }); });
+  page = PAGES[0]; termReset();
+  show(location.hash ? fromHash() : PAGES[0].run, { from: "load" });
+})();
+</script>
+</body>
+</html>

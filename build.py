@@ -11,6 +11,9 @@ Layout of _site/:
     /project-kickoff   how to run a project with Claude, step by step, from src/project-workflow
     /ccaf-code   CCAF Code Explorer: the exam syllabus as an example repo (tree | code | contents),
                  built by src/ccaf-code/build_viewer.py
+    /CCAF/<scenario title>/live-example<N>, /CCAF/<exercise title>/exercise<N>
+                 runnable code for the exam's 6 scenarios and 4 hands-on exercises,
+                 built by src/ccaf-live/build_live.py (which runs every script and checks its output)
 
 Each library's builder writes its own src/<lib>/site/ (index.html, a folder
 per page such as custom-slash-commands-and-skills/task3b.html (see URLS.md),
@@ -47,6 +50,8 @@ HOME_FILES = ["index.html", "CNAME", ".nojekyll"]
 PROJECT_WORKFLOW = ROOT / "src" / "project-workflow" / "index.html"
 # The CCAF Code Explorer: every syllabus topic as a file in an example repo, browsed in three panes.
 CODE_EXPLORER = ROOT / "src" / "ccaf-code"
+# Runnable code for the CCAF scenarios and exercises, published inside /CCAF/.
+CCAF_LIVE = ROOT / "src" / "ccaf-live"
 # The ids a builder uses for a baked-in AI key; none may reach the public site.
 KEY_IDS = ("ccaf-config", "az-config", "az700-config")
 # Builder report lines that mean something needs fixing.
@@ -67,6 +72,7 @@ def run_builders(strict: bool) -> list[str]:
     problems: list[str] = []
     builders = [(name, src, [sys.executable, "build_site.py", *(extra if strict else [])]) for name, src, extra in LIBRARIES]
     builders.append(("ccaf-code", CODE_EXPLORER, [sys.executable, "build_viewer.py"]))
+    builders.append(("ccaf-live", CCAF_LIVE, [sys.executable, "build_live.py"]))
     for name, src, args in builders:
         res = subprocess.run(args, cwd=src, capture_output=True, text=True, encoding="utf-8")
         report = res.stdout + res.stderr
@@ -103,6 +109,8 @@ def assemble() -> None:
     (OUT / "project-kickoff").mkdir()
     (OUT / "project-kickoff" / "index.html").write_text(kickoff_page(), encoding="utf-8")
     shutil.copytree(CODE_EXPLORER / "site", OUT / "ccaf-code")
+    # A scenario's folder already holds its page, so the live example goes in beside it.
+    shutil.copytree(CCAF_LIVE / "site", OUT / "CCAF", dirs_exist_ok=True)
 
 
 NOT_FOUND = """<!DOCTYPE html>
@@ -176,6 +184,10 @@ def write_not_found() -> None:
                 topic = OLD_TOPIC.search(old)
                 if topic:
                     m["id:" + topic.group(1)] = p["href"]
+    for f in (CCAF_LIVE / "site").rglob("*.html"):
+        if f.name != "index.html":
+            href = f.relative_to(CCAF_LIVE / "site").with_suffix("").as_posix()
+            names["CCAF"][href.lower()] = names["CCAF"]["id:" + f.stem.lower()] = href
     (OUT / "404.html").write_text(
         NOT_FOUND.replace("__MAP__", json.dumps(names, separators=(",", ":"), sort_keys=True)), encoding="utf-8"
     )

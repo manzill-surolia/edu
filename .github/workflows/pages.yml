@@ -22,14 +22,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # The builders need Python 3.12+; CCAF reads its workbooks with openpyxl.
+      # The builders need Python 3.12+; CCAF reads its workbooks with openpyxl;
+      # the live examples validate with jsonschema (the build runs every one of them).
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: src/ccaf/requirements.txt
 
-      - run: pip install openpyxl==3.1.5
+      - run: pip install openpyxl==3.1.5 jsonschema==4.26.0
 
       # Builds every library, assembles _site/, and fails on any builder
       # warning, broken link or anchor, old-style URL, or baked-in API key.
