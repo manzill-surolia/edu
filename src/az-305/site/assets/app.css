@@ -27,6 +27,7 @@
   --text: #16191d;
   --text-soft: #5b6470;
   --text-faint: #8b95a1;
+  --nav-label: #4b5563;  /* left menu: group headings and serial lines */
   --accent: #0369a1;
   --accent-soft: #e6f3fb;
   --accent-text: #075985;
@@ -59,7 +60,7 @@
   --doc-max: 1100px;
   --rail-right: 316px;
   /* Type scale for the middle pane (screen only; print uses pt). Reading text
-     is --fs-read/--fs-small, so it stays in step with the 13.2px left menu at
+     is --fs-read/--fs-small, so it stays in step with the 14px left menu at
      any browser zoom; nothing on screen goes below --fs-tiny. */
   --fs-read: 14px;
   --fs-small: 13px;
@@ -81,6 +82,7 @@
   --text: #e8eaed;
   --text-soft: #a3adba;
   --text-faint: #7a838f;
+  --nav-label: #b6c0cc;
   --accent: #38bdf8;
   --accent-soft: #0f1e2a;
   --accent-text: #7dd3fc;
@@ -260,17 +262,19 @@ body.drawer-open { overflow: hidden; }
 
 /* ---------------------------------------------------------------- nav */
 /* The left index: grouped page links; .is-current marks this page and
-   .is-hidden is set by the filter in app.js. */
+   .is-hidden is set by the filter in app.js. Titles use --text and labels
+   --nav-label, not the soft greys: the menu has to read at a glance. Same
+   rules as ../../../ccaf/site/assets/app.css. */
 
 .nav-group + .nav-group { margin-top: 22px; }
 .nav-group-title {
   margin: 0 0 8px;
   padding: 0 8px;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: .07em;
   text-transform: uppercase;
-  color: var(--text-faint);
+  color: var(--nav-label);
 }
 .nav-list { list-style: none; margin: 0; padding: 0; }
 
@@ -284,8 +288,8 @@ body.drawer-open { overflow: hidden; }
   transition: background .12s, border-color .12s;
 }
 .nav-link:hover { background: var(--bg-sunken); }
-.nav-serial { font-size: 11px; font-weight: 600; color: var(--text-faint); letter-spacing: .02em; }
-.nav-title { font-size: 13.2px; line-height: 1.4; color: var(--text-soft); }
+.nav-serial { font-size: 12px; font-weight: 600; color: var(--nav-label); letter-spacing: .02em; }
+.nav-title { font-size: 14px; font-weight: 450; line-height: 1.4; color: var(--text); }
 
 .nav-link.is-current { background: var(--accent-soft); border-left-color: var(--accent); }
 .nav-link.is-current .nav-serial { color: var(--accent-text); }
