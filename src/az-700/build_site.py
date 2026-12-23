@@ -457,6 +457,7 @@ def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
         f'<span class="mcq-hint">{f"Pick {len(answers)} answers" if multi else "Pick an answer"}</span>'
         '<button class="mcq-reveal" type="button">Reveal answer</button>'
         '<button class="mcq-again" type="button">Try again ↺</button></div>'
+        + extra.get("tag", "") +
         f'{head}<ol class="mcq-track" aria-label="Steps">{track}</ol>'
         + (panel("scenario", "Scenario", "".join(scenario)) if scenario else "")
         + panel("question", "Question", f'<p class="mcq-q">{stem}</p>')
@@ -1070,29 +1071,26 @@ def assessment_pages(forms: list[dict], first_index: int) -> list[dict]:
 
 
 def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> str:
-    """A practice assessment: the exam format, a score bar, the five scenarios
-    with their 10 question cards, and a results panel (app.js keeps the score)."""
+    """A practice assessment: the title, the score bar, then straight to Question 1.
+    The five scenarios have 10 question cards each, and every card has a tag naming
+    its scenario; a results panel closes the page (app.js keeps the score)."""
     f = p["form"]
     total = sum(len(sc["items"]) for sc in f["scenarios"])
     steps = {"count": 0, "linked": set(), "bad": []}
-    toc: list[dict] = []
     hn = 0
 
-    def heading(text: str, cls: str = "doc-h", level: int = 2) -> str:
+    def heading(text: str, cls: str = "doc-h") -> str:
         nonlocal hn
         hn += 1
-        hid = heading_id(hn)
-        toc.append({"id": hid, "text": text, "level": level})
-        return f'<h2 id="{hid}" class="{cls}">{E(text)}</h2>'
+        return f'<h2 id="{heading_id(hn)}" class="{cls}">{E(text)}</h2>'
 
     body = []
     ms = []
     exempt = set()
     for sc in f["scenarios"]:
-        link = (f' <a class="assess-scn-link" href="{sc["page"]}.html">Case study page ↗</a>'
-                if sc["page"] else "")
-        body.append(heading(f'Scenario {sc["id"]}: {sc["title"]}', "doc-h assess-scn", 1))
-        body.append(f'<p class="assess-scn-intro">{E(sc["intro"])}{link}</p>')
+        link = f' <a href="{sc["page"]}.html">Case study page ↗</a>' if sc["page"] else ""
+        tag = (f'<details class="mcq-scn"><summary>Scenario {sc["id"]} · {E(sc["title"])}</summary>'
+               f'<p>{E(sc["intro"])}{link}</p></details>')
         for it in sc["items"]:
             m = {**it["m"], "k": it["k"], "total": total}
             ms.append(m)
@@ -1100,8 +1098,8 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
             where = (f'<a href="{it["href"]}">{E(it["label"])} ↗</a>' if it["href"] else E(it["label"]))
             src = f'Domain {it["domain"]} · Skill {E(it["task"])} · {where}'
             attrs = {"q": it["k"], "domain": it["domain"], "task": it["task"], "scenario": sc["id"], "kind": it["kind"]}
-            body.append(render_mcq(m, it["blocks"], steps, lambda t, c="doc-h": heading(t, c, 2),
-                                   stats=ASSESS_STATS, extra={"badge": badge, "src": src, "attrs": attrs}))
+            body.append(render_mcq(m, it["blocks"], steps, heading,
+                                   stats=ASSESS_STATS, extra={"badge": badge, "tag": tag, "src": src, "attrs": attrs}))
             ASSESS_STATS[m["style"]] += 1
     bal: dict = {}
     ASSESS_STATS["warnings"].extend(mcq_balance(p["slug"], ms, bal, exempt))
@@ -1122,28 +1120,15 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     head = "<thead><tr><th>{}</th><th>Items</th><th>Answered</th><th>Correct</th><th>Score</th></tr></thead>"
     result = (
         f'<section class="assess-result" id="assess-result">'
-        + heading("Your results", "doc-h", 1)
+        + heading("Your results")
         + '<p class="assess-summary" data-v="summary">Answer a question to start your score.</p>'
         f'<div class="table-wrap"><table class="assess-table">{head.format("Domain")}<tbody>{rows_d}</tbody></table></div>'
         f'<div class="table-wrap"><table class="assess-table">{head.format("Scenario")}<tbody>{rows_s}</tbody></table></div>'
         '<p class="assess-missed" data-v="missed"></p>'
         '<p class="assess-note">The real exam reports a scaled score from 1 to 1,000 and passes at 700. '
-        'This page shows the raw share of questions you got right on the first try.</p>'
-        '</section>'
-    )
-    blueprint = "".join(f"<li><b>{dom_n[d]}</b> {E(name)}</li>" for d, name in DOMAINS.items())
-    kinds = Counter(it["kind"] for sc in f["scenarios"] for it in sc["items"])
-    intro = (
-        '<div class="assess-intro">'
-        f'<p>{total} questions on {len(f["scenarios"])} of the six case studies, {total // max(1, len(f["scenarios"]))} under each, '
-        'weighted by domain like the real exam. Pick an answer to see whether it’s right, with a reason under every '
-        'option. A question that says “Pick 2 answers” needs both picks, then Check. Only your first answer to '
-        'each question counts; Try again lets you retry without changing the score. Your answers are saved in this browser.</p>'
-        f'<ul class="assess-blueprint">{blueprint}</ul>'
-        f'<p>The real exam typically runs about {EXAM_MINUTES} minutes with 40–60 items, some of them in case '
-        'studies, and passes at a scaled 700 out of 1,000. Check the format before you book. '
+        'This page shows the raw share of questions you got right on the first try. '
         f'<a href="{EXAM_PAGE}" rel="noopener">Official exam page ↗</a></p>'
-        '</div>'
+        '</section>'
     )
     bar = (
         f'<div class="assess-bar" id="assessBar" data-total="{total}" role="status" aria-live="polite">'
@@ -1154,15 +1139,9 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
         '<button class="assess-reset" type="button">Reset</button>'
         '</div>'
     )
-    toc_html = ('<details class="toc"><summary>On this page</summary>'
-                f"{render_toc(toc)}</details>")
-    src = f'{kinds["site"]} questions from the study pages · {kinds["new"]} written for this assessment'
     main = f"""<article class="doc assess" data-assess="{p["slug"]}">
   <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(pages)}</p>
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
-  <p class="source">Source: {src}</p>
-  {intro}
-  {toc_html}
   {bar}
   <div class="prose">{"".join(body)}</div>
   {result}
