@@ -5,24 +5,22 @@
     python build_live.py --sync               copy common/ into every repo/ first
 
 Reads, for each scenarios/N/ and exercises/N/:
-    pages.json    title, intro, links, moved, and per page: id, title, files, run, tasks, problem, solution, lanes, topics,
-                  trap
+    pages.json    title, intro, links, moved, and per page (one program): id, title, files, run, tasks, live
     repo/         the example project (real files in real folders; also the download)
-  and briefs.json the exam guide's own text of every scenario and exercise, shown word for word
-      tasks.json  the exam guide's 30 task statements, each with the library page that teaches it
+  and briefs.json the exam guide's own text of every scenario and exercise, shown word for word, one point per sentence
+      tasks.json  the exam guide's 30 task statements; a page names the ones it practises
       live.html   the page template
       common/     .env.example, claude_env.py and explain.py: every repo/ holds the same copies, because each
                   repo/ must work on its own once downloaded
-      ../ccaf/site/assets/app.css   the animated flow's styles, taken from there so both always match
-      ../ccaf-code/toc.json         the syllabus topics that pages link to, and the domains' weights
+      ../ccaf-code/toc.json         the domains' weights, for the exam headers
 
 Writes site/<page name>/live-example<N>.html or exercise<N>.html, and a .zip of repo/ beside it. build.py
 (repo root) copies site/ into _site/CCAF/.
 
 Every page's program is run here, offline, the way a reader runs it (python -m folder.module), and its output is
 saved in the page (shown when the browser can't run Python). The project's tests are run too. The link between
-flow, code and output is one convention, checked below:
-    - the page's files have a comment "# Step n: why" for every step n of the flow;
+code and output is one convention, checked below:
+    - the page's files have the comments "# Step 1: why", "# Step 2: why" and so on;
     - the run prints at least one line that starts with "[n]" for every step n, and above the first of them
       1-3 comment lines ("# ...") that say why the step happens (explain.py).
 AUTHORING.md has the rules for the project's folders, READMEs and exam headers, which are checked here as well.
@@ -53,7 +51,8 @@ ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 KEY = re.compile(r"sk-ant-[A-Za-z0-9_-]{8,}")
 LEFTOVER = re.compile(r'/home/user/|/root/|/tmp/claude|"(machineID|userID|sessionId)"')  # written by a test run, not by an author
 STEP = re.compile(r"^\s*(#|//|<!--)\s*Step (\d+):\s*(.*)$")
-FIELDS = ("id", "title", "files", "tasks", "problem", "solution", "lanes", "topics", "trap")
+FIELDS = ("id", "title", "files", "tasks")
+SENTENCE = re.compile(r"(?<=[.!?]) (?=[A-Z])")  # where the exam's text is broken down into points
 PACKAGES = {"anthropic": "anthropic", "claude_agent_sdk": "claude-agent-sdk", "mcp": "mcp", "jsonschema": "jsonschema"}  # import: name on PyPI
 DOMAINS = {1: "Agentic Architecture & Orchestration", 2: "Tool Design & MCP Integration", 3: "Claude Code Configuration & Workflows",
            4: "Prompt Engineering & Structured Output", 5: "Context Management & Reliability"}  # the exam guide's order
@@ -84,7 +83,7 @@ def embed(data: object) -> str:
 
 
 def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
-    """Where each flow step happens: {n: {file, from, to, text}}. A step's block is its comment and the code under
+    """Where each step happens: {n: {file, from, to, text}}. A step's block is its comment and the code under
     it, up to the first blank line."""
     steps: dict[int, dict] = {}
     problems = []
@@ -196,8 +195,8 @@ def check_project(files: dict[str, str], pages: list[dict]) -> list[str]:
     return sorted(set(problems))
 
 
-def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[str, str]) -> tuple[list[dict], list[str]]:
-    """The scenario's text cut into plain and linked parts. A link's target is a page id or a path in repo/."""
+def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[str, str]) -> tuple[list[list[dict]], list[str]]:
+    """The scenario's sentences, each cut into plain and linked parts. A link's target is a page id or a path in repo/."""
     first = {p["id"]: p["files"][0] for p in pages}
     owner = {f: p["id"] for p in reversed(pages) for f in p["files"]}
     problems, spans = [], []
@@ -213,11 +212,17 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
     problems += [f"links: {text[a[0]:a[1]]!r} and {text[b[0]:b[1]]!r} overlap" for a, b in zip(spans, spans[1:]) if b[0] < a[1]]
     reached = {owner.get(path) for _, _, path in spans}
     problems += [f"links: no words of the exam's text lead to {p['id']}" for p in pages if p["id"] not in reached]
-    parts, at = [], 0
-    for start, end, path in spans:
-        parts += [{"words": text[at:start]}, {"words": text[start:end], "to": path, "page": owner.get(path)}]
-        at = end
-    return [p for p in [*parts, {"words": text[at:]}] if p["words"]], problems
+    out, at = [], 0
+    for sentence in SENTENCE.split(text):
+        parts, stop = [], at + len(sentence)
+        for start, end, path in [s for s in spans if at <= s[0] < stop]:
+            if end > stop:
+                problems.append(f"links: {text[start:end]!r} runs over the end of a sentence")
+            parts += [{"words": text[at:start]}, {"words": text[start:end], "to": path}]
+            at = end
+        out.append([p for p in [*parts, {"words": text[at:stop]}] if p["words"]])
+        at = stop + 1
+    return out, problems
 
 
 def check_notes(out: str) -> list[str]:
@@ -240,33 +245,25 @@ def check_notes(out: str) -> list[str]:
     return problems
 
 
-def check_page(page: dict, kind: str, files: dict[str, str], out: str, topics: dict, weights: dict) -> list[str]:
+def check_page(page: dict, kind: str, files: dict[str, str], out: str, weights: dict) -> list[str]:
     pid = page["id"]
     problems = [f"{pid}: pages.json has no {f!r}" for f in FIELDS if not page.get(f)]
     if problems:
         return problems
     problems += check_header(page, files, weights)
-    lanes = page["lanes"]
-    if not 1 <= len(lanes) <= 4 or any(not 1 <= len(l["steps"]) <= 6 for l in lanes):
-        problems.append(f"{pid}: a flow has 1-4 lanes of 1-6 steps")
-    for l in lanes:
-        if len(l.get("label", "")) > 24 or (len(lanes) > 1 and not l.get("label")):
-            problems.append(f"{pid}: every lane needs a label of at most 24 characters: {l.get('label')!r}")
-        problems += [f"{pid}: flow step over 42 characters: {s!r}" for s in l["steps"] if len(s) > 42]
-    total = sum(len(l["steps"]) for l in lanes)
     found, dup = find_steps(files, page)
     problems += dup
     printed = {int(m) for m in re.findall(r"^\[(\d+)\]", out, re.M)}
-    for n in range(1, total + 1):
+    if not found:
+        problems.append(f"{pid}: no '# Step 1:' comment in {', '.join(page['files'])}")
+    for n in range(1, max(printed | set(found), default=0) + 1):
         if n not in found:
             problems.append(f"{pid}: no '# Step {n}:' comment in {', '.join(page['files'])}")
         elif not found[n]["text"]:
             problems.append(f"{pid}: 'Step {n}:' has no explanation")
         if n not in printed:
             problems.append(f"{pid}: the run prints no line starting with [{n}]")
-    problems += [f"{pid}: [{n}] or 'Step {n}:' has no step in the flow" for n in sorted((printed | set(found)) - set(range(1, total + 1)))]
     problems += [f"{pid}: {p}" for p in check_notes(out)]
-    problems += [f"{pid}: topic {t} is not in ccaf-code/toc.json" for t in page["topics"] if t not in topics]
     if kind == "exercises" and not re.search(r"^PASS\b", out, re.M):
         problems.append(f"{pid}: the run prints no PASS line")
     if re.search(r"^FAIL\b", out, re.M):
@@ -284,7 +281,7 @@ def check_page(page: dict, kind: str, files: dict[str, str], out: str, topics: d
     return problems
 
 
-def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, topics: dict, weights: dict, brief: dict, template: str) -> tuple[list[str], str]:
+def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dict, brief: dict, template: str) -> tuple[list[str], str]:
     spec, src = KINDS[kind], HERE / kind / str(n)
     repo, where = src / "repo", f"{kind}/{n}"
     if not (src / "pages.json").is_file():
@@ -324,22 +321,20 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, topics: dict
         else:
             page["module"] = page["run"][:-3].replace("/", ".")
             ok.append(page)
-        if kind == "exercises" and page.get("problem") != brief["steps"][i - 1]:
-            problems.append(f"{want}: problem is not the exercise's own text (copy it from briefs.json)")
     if data["title"] != brief["title"]:
         problems.append(f"{where}: title is not the exam's: {brief['title']}")
     problems += [f"{where}: {p}" for p in check_project(files, ok)]
     tests = pool.submit(run_tests, repo, where, spec["pages"])
     for page, (out, bad) in zip(ok, pool.map(lambda p: run_page(repo, p), ok)):
         page["output"] = out
-        problems += bad or check_page(page, kind, files, out, topics, weights)
+        problems += bad or check_page(page, kind, files, out, weights)
         problems += [f"{page['id']}: task {t} is not in tasks.json" for t in page["tasks"] if t not in tasks]
-        page["tasks"] = [{"id": t, **tasks[t]} for t in page["tasks"] if t in tasks]
-        page["topics"] = [topics[t] for t in page.get("topics", []) if t in topics]
     problems += tests.result()
-    data["brief"] = dict(brief)
-    if kind == "scenarios" and len(ok) == spec["pages"]:
-        data["brief"]["text"], bad = text_links(brief["text"], data.get("links", {}), ok, files)
+    shown = {"domains": brief["domains"]}  # the exam's text, broken down
+    if kind == "exercises":
+        shown |= {"objective": brief["objective"], "steps": [{"to": p["files"][0], "lines": SENTENCE.split(s)} for p, s in zip(ok, brief["steps"])]}
+    elif len(ok) == spec["pages"]:
+        shown["text"], bad = text_links(brief["text"], data.get("links", {}), ok, files)
         problems += [f"{where}: {p}" for p in bad]
     problems += [f"{where}: moved: {old!r} leads to {new!r}, which is not in repo/" for old, new in data.setdefault("moved", {}).items() if new not in files]
     problems += [f"{where}: moved: {old!r} still exists in repo/, so its address works as it is" for old in data["moved"] if (repo / old).exists()]
@@ -350,14 +345,14 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, topics: dict
     folder = SITE / name
     folder.mkdir(parents=True, exist_ok=True)
     label = "Scenario" if kind == "scenarios" else "Exercise"
-    ids = [p["id"] for p in pages if p.get("live", True) is not False]
-    data["liveIds"] = f"Pages that do call Claude: {', '.join(ids)}." if ids else ""
-    data |= {"kind": kind, "n": n, "label": f"{label} {n}", "root": f"ccaf-{leaf}", "files": files,
-             "domains": brief["domains"],
-             "zip": f"/CCAF/{name}/{leaf}.zip", "library": f"/CCAF/{name}/scenario{n}" if kind == "scenarios" else "/CCAF/"}
+    live = [p["run"] for p in pages if p.get("live", True) is not False]
+    zip_path, library = f"/CCAF/{name}/{leaf}.zip", f"/CCAF/{name}/scenario{n}" if kind == "scenarios" else "/CCAF/"
+    shared = {"kind": kind, "title": data["title"], "label": f"{label} {n}", "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
+              "livePrograms": f"Programs that do call Claude: {', '.join(live)}." if live else "",
+              "pages": [{k: p[k] for k in ("files", "run", "module", "steps", "output", "live") if k in p} for p in pages]}
     html = template
-    for key, value in {"__TITLE__": data["title"], "__LABEL__": data["label"], "__KIND__": label, "__STEP__": "page" if kind == "scenarios" else "step", "__INTRO__": data["intro"].replace('"', "&quot;"),
-                       "__ZIP__": data["zip"], "__LIBRARY__": data["library"], "__DATA__": embed(data)}.items():
+    for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": label, "__INTRO__": data["intro"].replace('"', "&quot;"),
+                       "__ZIP__": zip_path, "__LIBRARY__": library, "__DATA__": embed(shared)}.items():
         html = html.replace(key, value)
     (folder / f"{leaf}.html").write_text(html, encoding="utf-8")
     if kind == "exercises":  # the folder on its own leads to its page, as in the libraries
@@ -369,7 +364,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, topics: dict
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, p.read_bytes())
     lines = sum(t.count("\n") for t in files.values())
-    return [], f"{where}: {len(pages)} pages · {len(files)} files · {lines} lines -> {name}/{leaf}"
+    return [], f"{where}: {len(pages)} programs · {len(files)} files · {lines} lines -> {name}/{leaf}"
 
 
 def main() -> int:
@@ -385,22 +380,16 @@ def main() -> int:
                 if f.is_file():
                     shutil.copy2(f, HERE / k / str(n) / "repo" / f.name)
     toc = json.loads((HERE.parent / "ccaf-code" / "toc.json").read_text(encoding="utf-8"))
-    topics = {t["id"]: {"id": t["id"], "title": t["title"], "path": f"{d['path']}/{t['path']}"} for d in toc["domains"] for t in d["topics"]}
     weights = {d["title"]: d["weight"] for d in toc["domains"]}
     tasks = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
     briefs = json.loads((HERE / "briefs.json").read_text(encoding="utf-8"))
-    css = (HERE.parent / "ccaf" / "site" / "assets" / "app.css").read_text(encoding="utf-8")
-    flow = re.search(r"/\* -+ explainers \*/\n(.*?)\n/\* -+ site-wide workflows \*/", css, re.S)
-    if not flow:
-        print("error: the flow styles were not found in ccaf/site/assets/app.css")
-        return 1
-    template = (HERE / "live.html").read_text(encoding="utf-8").replace("/*__FLOW_CSS__*/", flow.group(1))
+    template = (HERE / "live.html").read_text(encoding="utf-8")
     if only is None:
         shutil.rmtree(SITE, ignore_errors=True)
     problems = []
     with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as pool:
         for k, n in todo:
-            bad, line = build(k, n, pool, tasks, topics, weights, briefs[f"{k}/{n}"], template)
+            bad, line = build(k, n, pool, tasks, weights, briefs[f"{k}/{n}"], template)
             problems += bad
             if line:
                 print(line)

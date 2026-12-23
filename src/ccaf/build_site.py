@@ -640,7 +640,7 @@ def render_nav(pages: list[dict], current: str | None) -> str:
             # Pages arrive sorted, so a group change closes the previous section.
             if last_group is not None:
                 parts.append("</ul></section>")
-                parts.append(group_after(last_group, guides_nav, exercises_nav))
+                parts.append(group_after(last_group, guides_nav, live_nav))
             parts.append(
                 f'<section class="nav-group"><h3 class="nav-group-title">'
                 f'{E(p["group"])}</h3><ul class="nav-list">'
@@ -652,10 +652,10 @@ def render_nav(pages: list[dict], current: str | None) -> str:
             f'<li><a class="nav-link{cls}" href="{href}" '
             f'data-search="{E((p["serial"] + " " + p["title"] + " " + p.get("search", "")).lower())}">'
             f'<span class="nav-serial">{E(p["serial"])}</span>'
-            f'<span class="nav-title">{E(p["title"])}</span></a>{live_nav(p["slug"])}</li>'
+            f'<span class="nav-title">{E(p["title"])}</span></a></li>'
         )
     parts.append("</ul></section>")
-    parts.append(group_after(last_group, guides_nav, exercises_nav))
+    parts.append(group_after(last_group, guides_nav, live_nav))
     return "".join(parts)
 
 
@@ -931,7 +931,7 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         if p["group"] != last_group:
             if last_group is not None:
                 cards.append("</div></section>")
-                cards.append(group_after(last_group, guides_cards, exercises_cards))
+                cards.append(group_after(last_group, guides_cards, live_cards))
             cards.append(
                 f'<section class="group"><h2 class="group-title">{E(p["group"])}'
                 f'<span class="group-count">{sum(1 for q in pages if q["group"] == p["group"])}</span>'
@@ -993,8 +993,8 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         practice += (" Before the exam, review the cheat sheets, one per domain, and the Mindmap, "
                      "which shows every domain, task and scenario on one page.")
     if LIVE_EXAMPLES:
-        practice += (f" Each scenario has a live example, and the {len(EXERCISES)} hands-on exercises are solved step by step: "
-                     "code you can run in the browser or download.")
+        practice += (f" The live examples are the code for the {len(LIVE_EXAMPLES)} scenarios and {len(EXERCISES)} hands-on exercises: "
+                     "run it in the browser or download it.")
     mm_btn = ('<a class="btn" href="pages/mindmap.html">See the whole map</a>'
               if any(p["group"] == MINDMAP_GROUP for p in pages) else "")
     main = f"""<div class="home">
@@ -1507,18 +1507,18 @@ def guides_cards() -> str:
 # ---------------------------------------------------------------- live examples and exercises
 
 # Runnable code pages built by src/ccaf-live/build_live.py (which also names their addresses, the same way):
-# one per scenario, linked under it in the menu, and one per hands-on exercise, in a group after the scenarios.
+# one per scenario and one per hands-on exercise, together in the group "Live examples" after the scenarios.
 SCENARIO_GROUP = "Scenarios"  # the group name ccaf_parse gives the scenario sheets
-EXERCISE_GROUP = "Exercises"
+LIVE_GROUP = "Live examples"
 LIVE = Path(__file__).resolve().parent.parent / "ccaf-live"
 
 
 def live_links(kind: str, label: str) -> dict[int, dict]:
-    """{number: {href, title, count}} for every src/ccaf-live/<kind>/<number>/pages.json."""
+    """{number: {href, title}} for every src/ccaf-live/<kind>/<number>/pages.json."""
     out = {}
     for f in sorted((LIVE / kind).glob("*/pages.json"), key=lambda f: int(f.parent.name)):
         d, n = json.loads(f.read_text(encoding="utf-8")), int(f.parent.name)
-        out[n] = {"href": f"/CCAF/{name_slug(d['title'])}/{label}{n}", "title": d["title"], "count": len(d["pages"])}
+        out[n] = {"href": f"/CCAF/{name_slug(d['title'])}/{label}{n}", "title": d["title"]}
     return out
 
 
@@ -1537,45 +1537,43 @@ def live_page(name: str) -> dict | None:
     return (LIVE_EXAMPLES if m[1] == "live-example" else EXERCISES).get(int(m[2])) if m else None
 
 
-def live_nav(slug: str) -> str:
-    """The "Live example" link under a scenario in the left menu."""
-    g = live_for(slug)
-    return (f'<a class="nav-link nav-sub" href="{g["href"]}" data-search="{E(("live example code run " + g["title"]).lower())}">'
-            f'<span class="nav-title">\u25b8 Live example \u00b7 {g["count"]} pages</span></a>') if g else ""
-
-
 def live_button(slug: str) -> str:
     """The way from a scenario page to its runnable code."""
     g = live_for(slug)
     return (f'<p class="live-cta"><a href="{g["href"]}">\u25b6 Live example</a>'
-            f'<span>{g["count"]} code pages for this scenario: read, run in the browser, download</span></p>') if g else ""
+            '<span>The code for this scenario: read it, run it in the browser, download it</span></p>') if g else ""
 
 
-def exercises_nav() -> str:
-    """The Exercises section of the left menu."""
+def live_items() -> list[tuple[str, dict]]:
+    """Every live example with its serial: Scenario 1-6, then Exercise 1-4."""
+    return [(f"Scenario {n}", g) for n, g in LIVE_EXAMPLES.items()] + [(f"Exercise {n}", g) for n, g in EXERCISES.items()]
+
+
+def live_nav() -> str:
+    """The Live examples section of the left menu."""
     items = "".join(
         f'<li><a class="nav-link" href="{g["href"]}" '
-        f'data-search="{E((f"exercise {n} " + g["title"] + " hands-on code run").lower())}">'
-        f'<span class="nav-serial">Exercise {n}</span><span class="nav-title">{E(g["title"])}</span></a></li>'
-        for n, g in EXERCISES.items())
-    return (f'<section class="nav-group"><h3 class="nav-group-title">{EXERCISE_GROUP}</h3>'
+        f'data-search="{E((f"live example {serial} " + g["title"] + " hands-on code run").lower())}">'
+        f'<span class="nav-serial">{serial}</span><span class="nav-title">{E(g["title"])}</span></a></li>'
+        for serial, g in live_items())
+    return (f'<section class="nav-group"><h3 class="nav-group-title">{LIVE_GROUP}</h3>'
             f'<ul class="nav-list">{items}</ul></section>') if items else ""
 
 
-def exercises_cards() -> str:
-    """The Exercises card group on the home page."""
+def live_cards() -> str:
+    """The Live examples card group on the home page."""
     cards = "".join(
-        f'<a class="card" href="{g["href"]}"><span class="card-serial">Exercise {n}</span>'
+        f'<a class="card" href="{g["href"]}"><span class="card-serial">{serial}</span>'
         f'<span class="card-title">{E(g["title"])}</span>'
-        f'<span class="card-meta">{g["count"]} steps \u00b7 runs in the browser \u00b7 download the code</span></a>'
-        for n, g in EXERCISES.items())
-    return (f'<section class="group"><h2 class="group-title">{EXERCISE_GROUP}'
-            f'<span class="group-count">{len(EXERCISES)}</span></h2><div class="card-grid">{cards}</div></section>') if cards else ""
+        '<span class="card-meta">runs in the browser \u00b7 download the code</span></a>'
+        for serial, g in live_items())
+    return (f'<section class="group"><h2 class="group-title">{LIVE_GROUP}'
+            f'<span class="group-count">{len(live_items())}</span></h2><div class="card-grid">{cards}</div></section>') if cards else ""
 
 
-def group_after(group: str, guides, exercises) -> str:
-    """The hand-made group that follows a generated one: Exercises after the scenarios, Guides after the cheat sheets."""
-    return guides() if group == CHEAT_GROUP else exercises() if group == SCENARIO_GROUP else ""
+def group_after(group: str, guides, live) -> str:
+    """The hand-made group that follows a generated one: Live examples after the scenarios, Guides after the cheat sheets."""
+    return guides() if group == CHEAT_GROUP else live() if group == SCENARIO_GROUP else ""
 
 
 # Explainer lanes that show the mistake a page teaches; the Mindmap styles them as such.
@@ -1684,7 +1682,7 @@ def cheat_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> 
     dom = CONCEPTS["domains"].get(d, {"summary": "", "lastHour": []})
     body = [
         '<section class="cs-last cs-block">' + toc.h("Last-hour review", 1)
-        + "<ol>" + "".join(f"<li>{inline_md(x)}</li>" for x in dom["lastHour"]) + "</ol></section>"
+        + "<ol>" + "".join(f"<li>{E(x)}</li>" for x in dom["lastHour"]) + "</ol></section>"
     ]
     for slug, t in CONCEPTS["tasks"].items():
         if not slug.startswith(f"task-{d}-"):
@@ -1693,7 +1691,7 @@ def cheat_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> 
         head = toc.h(f"Task {num}: {titles.get(slug, '')}", 1, cls="doc-h cs-h",
                      inner=f'<a href="{slug}.html"><span class="cs-num">{E(num)}</span>{E(titles.get(slug, ""))}</a>')
         know = "".join(
-            f'<li><span class="cs-ref">{E(c["ref"].split(".")[-1])}</span>{inline_md(c["text"])} '
+            f'<li><span class="cs-ref">{E(c["ref"].split(".")[-1])}</span>{E(c["text"])} '
             f'<a class="cs-go" href="{href_of(c["to"])}" aria-label="Open the page">↗</a></li>'
             for c in t["concepts"]
         )
@@ -1712,14 +1710,14 @@ def cheat_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> 
                          'Answers for this task are marked.</p>'
                          f'{drawn}</div>')
         anti = "".join(
-            f'<tr><td class="cs-bad">{inline_md(a["mistake"])}<small>{inline_md(a["why"])}</small></td>'
-            f'<td class="cs-fix">{inline_md(a["fix"])} <a class="cs-go" href="{href_of(a["to"])}" '
+            f'<tr><td class="cs-bad">{E(a["mistake"])}<small>{E(a["why"])}</small></td>'
+            f'<td class="cs-fix">{E(a["fix"])} <a class="cs-go" href="{href_of(a["to"])}" '
             'aria-label="Open the page">↗</a></td></tr>'
             for a in t["antipatterns"]
         )
         boxes.append('<div class="cs-box cs-anti"><h3>Anti-pattern → fix</h3><table><thead><tr>'
                      f'<th>Mistake, and why it fails</th><th>Fix</th></tr></thead><tbody>{anti}</tbody></table></div>')
-        exact = "".join(f'<li><code>{E(e["name"])}</code><span>{inline_md(e["note"])}</span></li>' for e in t["exact"])
+        exact = "".join(f'<li><code>{E(e["name"])}</code><span>{E(e["note"])}</span></li>' for e in t["exact"])
         boxes.append(f'<div class="cs-box cs-exact"><h3>Exact names</h3><ul>{exact}</ul></div>')
         body.append(f'<section class="cs-task cs-block" id="t-{slug[5:]}">{head}'
                     f'<div class="cs-grid">{"".join(boxes)}</div></section>')
@@ -1780,10 +1778,10 @@ def mindmap_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -
                          inner=f'<a href="{q["slug"]}.html"><span class="mm-num">{E(task_num(q["slug"]))}</span>'
                                f'{E(q["title"])}</a>')
             concepts = "".join(
-                f'<li><a href="{href_of(c["to"])}">{inline_md(c["text"])}</a></li>' for c in t["concepts"])
+                f'<li><a href="{href_of(c["to"])}">{E(c["text"])}</a></li>' for c in t["concepts"])
             anti = "".join(
-                f'<li><a href="{href_of(a["to"])}"><span class="mm-bad">{inline_md(a["mistake"])}</span>'
-                f'<span class="mm-fix">{inline_md(a["fix"])}</span></a></li>' for a in t["antipatterns"])
+                f'<li><a href="{href_of(a["to"])}"><span class="mm-bad">{E(a["mistake"])}</span>'
+                f'<span class="mm-fix">{E(a["fix"])}</span></a></li>' for a in t["antipatterns"])
             branches = ""
             if concepts or anti:
                 branches = (

@@ -34,17 +34,7 @@
    "title": "A project CLAUDE.md that reaches the whole team",
    "tasks": ["3.1"],
    "files": ["CLAUDE.md", "checks/team_memory.py", ".claude/settings.json", "home-example/alice/.claude/CLAUDE.md"],
-   "run": "checks/team_memory.py",
-   "problem": "Create a project-level CLAUDE.md with universal coding standards and testing conventions. Verify that instructions placed at the project level are consistently applied across all team members.",
-   "solution": "CLAUDE.md in the project's root holds the standards, so everyone who clones the project gets them. The check works out what loads for Alice, Ben and Carla, who started today and has no personal settings, and makes sure every standard reaches all three. Two needs are not left to Claude: a deny rule keeps it from reading .env, and a hook runs the typecheck before a commit.",
-   "lanes": [
-    {"label": "Write", "steps": ["put the standards in the project file"], "loop": false},
-    {"label": "Load", "steps": ["add up personal and project files"], "loop": false},
-    {"label": "Verify", "steps": ["check each standard reaches everyone", "find a line that only one person has"], "loop": false},
-    {"label": "Enforce", "steps": ["add a deny rule and a hook, not a request"], "loop": false}
-   ],
-   "topics": ["2.3", "2.5", "2.9"],
-   "trap": "Team standards in one person's ~/.claude/CLAUDE.md. They work on that machine only, and a new team member gets none of them. Move them to the project's CLAUDE.md."
+   "run": "checks/team_memory.py"
   },
   {
    "id": "E2.2",
@@ -52,16 +42,7 @@
    "title": "Rules that load only for matching files",
    "tasks": ["3.3"],
    "files": [".claude/rules/api.md", ".claude/rules/testing.md", ".claude/rules/privacy.md", "checks/rule_loading.py"],
-   "run": "checks/rule_loading.py",
-   "problem": "Create .claude/rules/ files with YAML frontmatter glob patterns for different code areas (e.g., paths: [\"src/api/**/*\"] for API conventions, paths: [\"**/*.test.*\"] for testing conventions). Test that rules load only when editing matching files.",
-   "solution": "api.md and testing.md each state their paths, and privacy.md has none, so it always loads. The check matches **, *, ? and {a,b} the way Claude Code does, follows two editing sessions, and compares which rules load, including files for which none should.",
-   "lanes": [
-    {"label": "Write", "steps": ["give each rule its paths"], "loop": false},
-    {"label": "Edit files", "steps": ["match the file against each glob", "load a new match into the session"], "loop": true},
-    {"label": "Test", "steps": ["compare with the expected rules"], "loop": false}
-   ],
-   "topics": ["2.4"],
-   "trap": "Using a CLAUDE.md in a subfolder for conventions that follow a file type. Tests sit in every folder, so one rule with **/*.test.* covers them and a folder's CLAUDE.md does not."
+   "run": "checks/rule_loading.py"
   },
   {
    "id": "E2.3",
@@ -69,16 +50,7 @@
    "title": "A skill that runs in its own context",
    "tasks": ["3.2"],
    "files": [".claude/skills/impact/SKILL.md", "checks/skill_isolation.py"],
-   "run": "checks/skill_isolation.py",
-   "problem": "Create a project-scoped skill in .claude/skills/ with context: fork and allowed-tools restrictions. Verify the skill runs in isolation without polluting the main conversation context.",
-   "solution": "/impact lists everything a change would affect. It searches and reads in a forked context and returns five lines, and the check compares that with a run without the fork. To limit a skill's tools, the exam's answer is allowed-tools; in Claude Code today that field only skips the permission question, so the skill also has disallowed-tools, which blocks.",
-   "lanes": [
-    {"label": "Define", "steps": ["pre-approve some tools, block others"], "loop": false},
-    {"label": "Run in the fork", "steps": ["start without your conversation", "return only the closing answer"], "loop": false},
-    {"label": "Verify", "steps": ["compare with a run without the fork"], "loop": false}
-   ],
-   "topics": ["2.7", "2.6"],
-   "trap": "Telling a skill that reads many files to keep its answer short, without context: fork. The answer is short, but every file it read stays in the main conversation. Only the fork keeps them out."
+   "run": "checks/skill_isolation.py"
   },
   {
    "id": "E2.4",
@@ -86,32 +58,14 @@
    "title": "A shared MCP server and a personal one, side by side",
    "tasks": ["2.4"],
    "files": [".mcp.json", "home-example/alice/.claude.json", "checks/server_scopes.py", "mcp_servers/tracker_server.py", "home-example/alice/tools/forecast_server.py"],
-   "run": "checks/server_scopes.py",
-   "problem": "Configure an MCP server in .mcp.json with environment variable expansion for credentials. Add a personal experimental MCP server in ~/.claude.json and verify both are available simultaneously.",
-   "solution": "The team's tracker server is in .mcp.json and takes its token from ${TRACKER_TOKEN}. Alice's forecast experiment is in her own ~/.claude.json. The check fills in the variables and lists what each person's session gets: Alice has both servers, Carla only the team's.",
-   "lanes": [
-    {"label": "Team server", "steps": ["commit variable names, not secrets", "fill them in on each machine"], "loop": false},
-    {"label": "Personal server", "steps": ["add your own in ~/.claude.json"], "loop": false},
-    {"label": "Session", "steps": ["combine both; settle same names"], "loop": false}
-   ],
-   "topics": ["4.7", "4.10"],
-   "trap": "Adding a personal experiment to .mcp.json. That file is committed, so the whole team gets it. Keep it in ~/.claude.json until it is ready to share."
+   "run": "checks/server_scopes.py"
   },
   {
    "id": "E2.5",
    "live": "does each task both ways in real Claude Code: nine sessions, each stopped at about $1. It uses your key.",
    "title": "Plan mode or direct execution: three tasks, both ways",
    "tasks": ["3.4"],
-   "files": ["workflow/plan_or_direct.py", "mcp_servers/tickets.json"],
-   "problem": "Test plan mode versus direct execution on tasks of varying complexity: a single-file bug fix, a multi-file library migration, and a new feature with multiple valid implementation approaches. Observe when plan mode provides value.",
-   "solution": "Two questions pick the mode: how many files, and how many valid approaches? Each task then runs both ways on a copy of the app, with edits blocked until the plan is approved, and the program compares the results. Which files scripted Claude edits is part of the script; use --live to see what real Claude does.",
-   "lanes": [
-    {"label": "Choose", "steps": ["list the three tasks", "count the files and the approaches"], "loop": false},
-    {"label": "Plan mode", "steps": ["explore; edits are blocked", "review, decide, then build"], "loop": false},
-    {"label": "Observe", "steps": ["compare with the direct run"], "loop": false}
-   ],
-   "topics": ["2.1", "1.4"],
-   "trap": "Starting directly and planning only when it gets complicated. A library migration already says it covers many files, so the time to plan is before the first edit."
+   "files": ["workflow/plan_or_direct.py", "mcp_servers/tickets.json"]
   }
  ]
 }

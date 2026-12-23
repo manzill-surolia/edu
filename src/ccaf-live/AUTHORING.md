@@ -1,11 +1,13 @@
 # Writing a live example or exercise
 
-One folder per web page: `scenarios/N/` (6 code pages) or `exercises/N/` (5 code pages, one per step).
+One folder per web page: `scenarios/N/` (6 programs) or `exercises/N/` (5 programs, one per step). A "page" below is one
+program with its key files, an entry in `pages.json`; its id (S1.3) is in the code only, never on the web page.
 **`scenarios/1/` is the pattern**: read its `pages.json` and its whole `repo/` first.
 Check your work with `python build_live.py --only scenarios/N`; it must print no `error:` line.
 
-On the web page the left pane is the project's tree, the middle pane is the open file's code, and the right pane is the
-exam's own text with the open page's animated flow below it, or the terminal: one is open, the other is a slim bar.
+On the web page the left pane is the project's tree, the middle pane is empty until a file is opened, and the right pane is
+the exam's own text, word for word, one numbered point per sentence, or the terminal: one is open, the other is a slim bar.
+Nothing else goes in the right pane: no notes, flows, traps or task statements.
 
 ## One complete project, in folders
 
@@ -50,23 +52,21 @@ A page's other Python files start with its id and what the file does: `S1.2 · T
 
 ## pages.json
 
-- `files`: the page's key files. The first opens with the page; all carry the page's tag in the tree and may hold its steps.
+- `files`: the page's key files. The first opens when a phrase or step links to the page; all start its program with Run and may hold its steps.
   Give a file to one page only. `run` is the file to run; leave it out when it is the first of `files`.
 - `links` (scenarios): words of the exam's text in `briefs.json` -> a page id or a path. Each must occur exactly once in the
   text, and every page needs at least one. Pick the words whose meaning that code carries out. Never change `briefs.json`.
 - `moved`: old address -> new file, for every file or folder an earlier version had at another path. Leave out paths that still exist.
-- `problem` and `solution` are 2-3 sentences each about this page's concrete case; for an exercise, `problem` is that step's
-  text, unchanged. `trap` is the usual wrong answer. `tasks` are the 1-2 task statements of the exam guide (`tasks.json`) that the
-  page practises, the main one first: its domain is the one in the file's exam header. `topics` are 1-3 ids from `../ccaf-code/toc.json`.
+- `tasks` are the 1-2 task statements of the exam guide (`tasks.json`) that the
+  page practises, the main one first: its domain is the one in the file's exam header.
 - `live` (optional) keeps the page's "run it on your computer" steps true. Leave it out when `--live` calls Claude with the
   reader's key. Say `false` when the page never calls Claude. Give a sentence when `--live` needs explaining; it follows the
   command, for example "runs Claude Code itself, so install that first; it uses your key."
 
-## Flow, code and output
+## Code and output
 
-- **Tied by step number.** For every step n of a page's `lanes`, the page's `files` have exactly one comment
-  `# Step n: why this happens` (`//` or `<!--` in other file types), and the run prints at least one line starting `[n]`.
-  Steps are numbered 1..N across the lanes. The highlighted block is the comment plus the code under it up to the first blank
+- **Tied by step number.** The page's `files` have the comments `# Step 1: why this happens`, `# Step 2: ...` and so on, each number
+  once (`//` or `<!--` in other file types), and the run prints at least one line starting `[n]` for each. The highlighted block is the comment plus the code under it up to the first blank
   line, so keep the code that does the step right under it. Put it on the application's code, not on demo data.
 - **The run explains itself.** Above the first `[n]` line of every step the program prints 1-3 comment lines (`# ...`, at
   most 48 characters, which fits a phone) that say what happens there and why. `main()` makes a print function with
@@ -76,8 +76,6 @@ A page's other Python files start with its id and what the file does: `S1.2 · T
   - It must be true in every run, `--live` too: say what the step does and why, never what Claude answered this time or how
     many there were ("Code counts the failures", not "The lookup failed twice").
   - No other line of the output starts with `#`.
-- **Flow:** 1-4 lanes of 1-6 steps, step text at most 42 characters, lane labels at most 24. `loop: true` draws an arrow
-  from a lane's last step to its first: put one-time steps in another lane.
 - **The offline run (no `--live`) works in a browser:** standard library plus `jsonschema` only. No `asyncio.run`, threads,
   subprocess, network, or reading outside the project. Import `anthropic`, `mcp` and `claude_agent_sdk` only inside the
   `--live` path. Same output every time: no clock, random or set order. At most 90 lines, 140 characters each (the

@@ -15,12 +15,12 @@
   build_live.py fills the placeholders from briefs.json, pages.json and repo/; build.py publishes it under /CCAF/.
 
   The look is the CCAF Code Explorer's (src/ccaf-code/viewer.html, which this page started from):
-  - left    the project's folders and files. A tag (S1.3) marks the key files of a page;
-  - middle  the open file's code, nothing else. Walk through plays its "# Step n:" comments one by one;
-  - right   the exam's own text, where a phrase opens the code that does it, with the open page's animated flow below
-            it; or the terminal. One is open, the other is only its bar, and a click on a bar swaps them. Run opens the
-            terminal and executes the page's Python in the browser (Pyodide, in a worker). A printed line that starts
-            with [n] lights step n of the flow; a flow step opens the code that does it;
+  - left    the project's folders and files;
+  - middle  nothing until a file is opened, then that file's code. Walk through plays its "# Step n:" comments one by one;
+  - right   the exam's own text, one numbered point per sentence, and nothing else; a phrase (scenario) or a step (exercise)
+            opens the code that does it. Or the terminal. One is open, the other is only its bar, and a click on a bar
+            swaps them. Run opens the terminal and executes the open file's program in the browser (Pyodide, in a worker).
+            A printed line that starts with [n] opens the code of step n;
   - if Python can't load, the terminal plays the output saved at build time and says so.
   The address keeps the open path (#/<path>). Theme: localStorage 'ccaf-theme', shared with the library.
 -->
@@ -35,11 +35,6 @@
   --serif: var(--sans);
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
   --left: 270px; --right: clamp(390px, 31vw, 520px); --top: 56px;
-  /* The names the library's flow styles use (app.css, "explainers"). */
-  --accent: var(--clay); --accent-text: var(--clay-text); --accent-soft: var(--clay-soft); --border: var(--line); --border-strong: var(--line-strong);
-  --bg-sunken: var(--sunken); --text-soft: var(--soft); --text-faint: var(--faint); --radius: 10px;
-  --problem-bg: #fff7ed; --problem-border: #fed7aa; --problem-text: #9a3412; --flow-line: #9aa3af; --flow-step: .6s;
-  --fs-small: 13px; --fs-meta: 12px; --fs-label: 11.5px; --fs-tiny: 11px;
   --ok: #4ade80; --bad: #fca5a5;
   color-scheme: light;
 }
@@ -47,7 +42,6 @@
   --bg: #12151a; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --faint: #7a838f;
   --line: #262c36; --line-strong: #333b47; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130;
   --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45);
-  --problem-bg: #241a12; --problem-border: #5c3a1c; --problem-text: #fdba74; --flow-line: #59616d;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -108,8 +102,6 @@ a { color: var(--clay-text); }
 .row .ic.folder { width: 16px; color: var(--clay); background: none; }
 .row .ic.folder svg { width: 16px; height: 16px; }
 .row .nm { overflow: hidden; text-overflow: ellipsis; }
-.row .tag { margin-left: auto; font: 600 11px/1 var(--sans); color: var(--faint); padding-left: 8px; }
-.row.has-topic .tag { color: var(--clay-text); }
 .row.active { background: var(--active); }
 .row.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--clay); }
 .row.active .nm { color: var(--clay-text); font-weight: 600; }
@@ -128,6 +120,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
 /* Middle: code */
 .code-pane { background: var(--bg); }
+.code-pane[data-empty] { background: var(--code-bg); }
+.code-pane[data-empty] :is(.filetab, .crumbs) { display: none; }
 #code-scroll { background: var(--code-bg); }
 .filetab { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); flex: none; }
 .filetab .tab { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; background: var(--code-bg); border: 1px solid var(--line); border-bottom: 0; border-top: 2px solid var(--clay); border-radius: 6px 6px 0 0; margin-bottom: -1px; font-size: .88rem; max-width: 60%; color: var(--code-fg); }
@@ -141,13 +135,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .crumbs button { padding: 1px 4px; border-radius: 4px; }
 .crumbs button:hover { background: var(--hover); color: var(--ink); }
 .crumbs i { font-style: normal; color: var(--faint); }
-.folder-card { padding: 14px; border-bottom: 1px solid var(--line); background: var(--bg); }
-.folder-card h2 { font: 650 1.02rem/1.2 var(--sans); letter-spacing: -.01em; margin: 0 0 8px; }
-.folder-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.folder-card li button { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); }
-.folder-card li button:hover { border-color: var(--clay); }
-.folder-card li .ic { font: 700 .55rem/1 var(--mono); padding: 2px 3px; border-radius: 3px; color: #fff; }
-.folder-card li .ic.folder { color: var(--clay); background: none; font-size: .8rem; padding: 0; }
 .editor { color: var(--code-fg); font: 12.6px/1.55 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; padding: 10px 0 40px; counter-reset: ln; tab-size: 4; }
 .ln { display: flex; }
 .ln:hover { background: var(--code-hover); }
@@ -168,40 +155,15 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .brief p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
 .brief b { color: var(--ink); font-weight: 600; }
 .brief > p:last-child { margin: 0; }
+.points { margin: 0 0 10px; padding: 0 0 0 22px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+.points > li { margin: 0 0 8px; padding-left: 2px; }
+.points > li::marker { color: var(--clay-text); font-weight: 650; }
 .ph { color: var(--clay-text); text-decoration-line: underline; text-decoration-color: color-mix(in srgb, var(--clay) 45%, transparent); text-underline-offset: 3px; border-radius: 3px; }
 .ph:hover, .ph.on { background: var(--clay-soft); text-decoration-color: var(--clay); }
-.tasks { list-style: none; margin: 0 -16px 8px; padding: 0; }
-.task { display: flex; gap: 10px; width: 100%; padding: 7px 16px 7px 14px; border-left: 2px solid transparent; font-size: 13.2px; line-height: 1.5; color: var(--soft); }
-.task:hover { background: var(--hover); color: var(--ink); }
-.task .tid { flex: none; min-width: 30px; font: 600 11px/1.8 var(--sans); color: var(--faint); }
-.task.active { border-left-color: var(--clay); background: var(--active); color: var(--ink); }
-.task.active .tid { color: var(--clay-text); }
-
-/* Right: the open page. Its flow comes first, right under the text, then the words */
-.lesson { padding: 12px 16px 14px; border-top: 1px solid var(--line); }
-.tasks .lesson { border-bottom: 1px solid var(--line); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-.chip { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font: 600 11.5px/1.2 var(--sans); color: var(--soft); background: var(--surface); }
-.chip:hover { border-color: var(--clay); color: var(--ink); }
-.chip.active { background: var(--clay-soft); border-color: var(--clay); color: var(--clay-text); }
-.lesson h2 { margin: 0 0 10px; font: 650 15px/1.35 var(--sans); letter-spacing: -.01em; }
-.lesson .explainer { margin: 0 0 12px; }
-.lesson .explainer .ps { grid-template-columns: 1fr; gap: 8px; margin: 12px 0 0; }
-.lesson .ps-cell p { font-size: 13.2px; line-height: 1.5; }
-.trap { margin: 0 0 12px; padding: 9px 13px; font-size: 13.2px; line-height: 1.5; border-left: 3px solid var(--problem-border); background: var(--sunken); border-radius: 0 8px 8px 0; }
-.trap b { color: var(--problem-text); }
-.task-ref { margin: 0 0 4px; font-size: 12.5px; line-height: 1.45; color: var(--soft); }
-.task-ref a { color: var(--clay); font-weight: 600; }
-.task-ref + .explainer { margin-top: 10px; }
-.used { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--faint); align-items: center; }
-.used a { display: inline-block; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--soft); text-decoration: none; }
-.used a:hover { border-color: var(--clay); color: var(--ink); }
-/*__FLOW_CSS__*/
-.flow-go { padding: 0; }
-/* While a run prints: steps wait dimmed, the current one glows, finished ones stay lit. */
-.flow.is-running .flow-step { opacity: .35; transition: opacity .2s, box-shadow .2s, border-color .2s; }
-.flow.is-running .flow-step.is-done { opacity: 1; }
-.flow.is-running .flow-step.is-now { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.step { display: block; margin: 0 -6px; padding: 0 6px; border-radius: 6px; color: inherit; text-decoration: none; }
+.step:hover { background: var(--hover); color: var(--ink); }
+.step.on { background: var(--active); color: var(--ink); }
+.step ul { margin: 4px 0 0; padding: 0 0 0 16px; }
 /* Walk-through: the explained lines are lit, the rest dimmed, the words in a bar under the code. */
 .ln.is-step { background: rgb(121 184 255 / .16); }
 .editor.wt-on .ln:not(.is-step) { opacity: .35; }
@@ -212,7 +174,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .wt-bar .wt-ctrl button { width: 28px; height: 26px; text-align: center; border: 1px solid var(--line); border-radius: 6px; color: var(--soft); }
 .wt-bar .wt-ctrl button:hover { color: var(--ink); border-color: var(--clay); }
 
-/* Right: the text with the flow, or the terminal. One is open, the other is only its bar. */
+/* Right: the text, or the terminal. One is open, the other is only its bar. */
 .right-col { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .right-col > .pane { flex: 0 0 auto; }
 .right-col[data-open="text"] > .text-pane, .right-col[data-open="term"] > .term-pane { flex: 1 1 0; }
@@ -286,8 +248,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 
 <div class="tabs" role="tablist" aria-label="Panes">
   <button role="tab" aria-selected="false" data-tab="files">Files</button>
-  <button role="tab" aria-selected="true" data-tab="code">Code</button>
-  <button role="tab" aria-selected="false" data-tab="side">__KIND__ and run</button>
+  <button role="tab" aria-selected="false" data-tab="code">Code</button>
+  <button role="tab" aria-selected="true" data-tab="side">__KIND__ and run</button>
 </div>
 
 <main class="ide" id="ide">
@@ -306,9 +268,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   </aside>
   <div class="split" data-split="left" role="separator" aria-orientation="vertical" aria-label="Resize file tree"></div>
 
-  <section class="pane code-pane shown" data-pane="code" aria-label="Code">
+  <section class="pane code-pane" data-pane="code" data-empty aria-label="Code">
     <div class="filetab">
-      <div class="tab" id="tab"><span class="ic"></span><span class="nm">README.md</span></div>
+      <div class="tab" id="tab"></div>
       <span class="sp"></span>
       <button class="tool" type="button" data-act="walk" id="walk-btn" hidden>▶ Walk through</button>
       <button class="tool" type="button" data-act="wrap" aria-pressed="true" title="Wrap long lines">Wrap</button>
@@ -316,7 +278,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     </div>
     <div class="crumbs" id="crumbs" aria-label="Path"></div>
     <div class="scroll" id="code-scroll">
-      <div id="folder"></div>
       <div class="editor wrap" id="editor"><noscript><p class="empty">This page needs JavaScript to show the files. Use “Download” to get them all.</p></noscript></div>
     </div>
     <div class="wt-bar" id="wt-bar" role="region" aria-label="Code walk-through" hidden>
@@ -326,13 +287,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   </section>
   <div class="split" data-split="right" role="separator" aria-orientation="vertical" aria-label="Resize the right pane"></div>
 
-  <div class="right-col" data-pane="side" data-open="text">
+  <div class="right-col shown" data-pane="side" data-open="text">
   <aside class="pane text-pane" aria-label="__KIND__">
-    <div class="pane-h"><button class="bar" type="button" data-bar="text" aria-controls="side" aria-expanded="true"><span>__LABEL__</span></button></div>
-    <div class="scroll" id="side"><section class="brief" id="brief"></section><section class="lesson" id="lesson" aria-label="The open page"></section></div>
+    <div class="pane-h"><button class="bar" type="button" data-bar="text" aria-controls="side" aria-expanded="true"><span>__KIND__</span></button></div>
+    <div class="scroll" id="side"><section class="brief" id="brief"></section></div>
   </aside>
   <section class="pane term-pane" aria-label="Terminal">
-    <div class="pane-h"><button class="bar" type="button" data-bar="term" aria-controls="term" aria-expanded="false"><span>Terminal <span id="term-id"></span></span></button>
+    <div class="pane-h"><button class="bar" type="button" data-bar="term" aria-controls="term" aria-expanded="false"><span>Terminal</span></button>
       <button class="run-btn stop" type="button" data-act="stop" hidden>■ Stop</button>
       <button class="run-btn" type="button" data-act="run">▶ Run</button>
     </div>
@@ -343,7 +304,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 </main>
 <footer class="status" aria-label="Status">
   <span id="st-topic"></span><span class="sp"></span>
-  <span class="hide-s"><kbd>[</kbd> <kbd>]</kbd> __STEP__ &nbsp; <kbd>/</kbd> filter</span>
+  <span class="hide-s"><kbd>/</kbd> filter</span>
   <span id="st-lang"></span><span id="st-lines"></span><span class="hide-s">UTF-8</span>
 </footer>
 
@@ -358,7 +319,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var FOLDER_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" fill="currentColor" opacity=".9"/></svg>';
   var CHEV = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  /* ---------- Model: tree, topics, and which topic a path belongs to ---------- */
+  /* ---------- Model: the tree, and which program a file belongs to ---------- */
   var root = { name: ROOT, path: "", dirs: {}, files: [] };
   Object.keys(FILES).forEach(function (p) {
     var parts = p.split("/"), node = root;
@@ -379,13 +340,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     });
   };
 
-  var PAGE_AT = {}; // the key files of each page; a file that two pages use is tagged with the first
-  PAGES.forEach(function (p, i) { p.index = i; p.files.forEach(function (f) { PAGE_AT[f] = PAGE_AT[f] || p; }); });
+  // A page is one program with its key files. The visitor sees only files: opening one picks the program that Run starts.
+  var PAGE_AT = {};
+  PAGES.forEach(function (p) { p.files.forEach(function (f) { PAGE_AT[f] = PAGE_AT[f] || p; }); });
   var ancestors = function (p) { var a = [], parts = p.split("/"); for (var i = parts.length - 1; i > 0; i--) a.push(parts.slice(0, i).join("/")); return a; };
   var isDir = function (p) { return p === "" || Object.prototype.hasOwnProperty.call(DIRS, p); };
-  var page = PAGES[0]; // the page the right pane and the terminal are on
-  // The open page when the path is one of its files, else the page the path is tagged with.
-  var pageOf = function (p) { return page.files.indexOf(p) >= 0 ? page : PAGE_AT[p] || null; };
+  var page = PAGES[0]; // the program Run starts: the project's first one until a file is opened
+  var pageOf = function (p) { return PAGES.filter(function (q) { return q.run === p; })[0] || (page.files.indexOf(p) >= 0 ? page : PAGE_AT[p] || null); };
 
   /* ---------- Left: the tree ---------- */
   var tree = $("#tree"), rows = {}, open = {};
@@ -395,9 +356,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   function build(n, depth, host) {
     dirsOf(n).forEach(function (d) {
       var wrap = document.createElement("div"); wrap.className = "node"; wrap.dataset.path = d.path;
-      var t = PAGE_AT[d.path];
-      wrap.innerHTML = '<button class="row' + (t ? " has-topic" : "") + '" type="button" role="treeitem" aria-expanded="false" style="--d:' + depth + '">' + CHEV +
-        '<span class="ic folder">' + FOLDER_SVG + '</span><span class="nm">' + esc(d.name) + "</span>" + (t ? '<span class="tag">' + t.id + "</span>" : "") + "</button>" +
+      wrap.innerHTML = '<button class="row" type="button" role="treeitem" aria-expanded="false" style="--d:' + depth + '">' + CHEV +
+        '<span class="ic folder">' + FOLDER_SVG + '</span><span class="nm">' + esc(d.name) + "</span></button>" +
         '<div class="kids" role="group" style="--d:' + depth + '"></div>';
       host.appendChild(wrap);
       rows[d.path] = wrap.firstChild;
@@ -405,10 +365,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     });
     filesOf(n).forEach(function (f) {
       var wrap = document.createElement("div"); wrap.className = "node file"; wrap.dataset.path = f.path;
-      var t = PAGE_AT[f.path];
-      wrap.innerHTML = '<button class="row' + (t ? " has-topic" : "") + '" type="button" role="treeitem" style="--d:' + depth + '">' +
-        '<svg class="chev none" viewBox="0 0 16 16" aria-hidden="true"></svg>' + icon(f.name) + '<span class="nm">' + esc(f.name) + "</span>" +
-        (t ? '<span class="tag">' + t.id + "</span>" : "") + "</button>";
+      wrap.innerHTML = '<button class="row" type="button" role="treeitem" style="--d:' + depth + '">' +
+        '<svg class="chev none" viewBox="0 0 16 16" aria-hidden="true"></svg>' + icon(f.name) + '<span class="nm">' + esc(f.name) + "</span></button>";
       host.appendChild(wrap);
       rows[f.path] = wrap.firstChild;
     });
@@ -429,7 +387,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   tree.addEventListener("click", function (e) {
     var row = e.target.closest(".row"); if (!row) return;
     var path = row.parentNode.dataset.path;
-    if (isDir(path) && current === path && open[path]) { setOpen(path, false); return; }
+    if (isDir(path)) { setOpen(path, !open[path]); return; }
     show(path, { from: "tree" });
   });
 
@@ -449,23 +407,24 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     });
   });
 
-  /* ---------- Right: the exam's text ---------- */
-  var briefEl = $("#brief"), lessonEl = $("#lesson"), side = $("#side"), exercise = DATA.kind === "exercises";
-  briefEl.innerHTML = "<h1>" + esc(DATA.title) + "</h1>" + (exercise
-    ? "<p><b>Objective:</b> " + esc(DATA.brief.objective) + "</p><p><b>Steps:</b></p>" + '<ol class="tasks">' + PAGES.map(function (p) {
-      return '<li><button class="task" type="button" data-page="' + p.id + '"><span class="tid">' + p.id + "</span><span>" + esc(p.problem) + "</span></button></li>"; }).join("") + "</ol>"
-    : "<p>" + DATA.brief.text.map(function (t) { return t.to ? '<a class="ph" ' + 'href="#/' + t.to + '" title="' + (t.page ? t.page + " · " : "") + "Open " + t.to + '">' + esc(t.words) + "</a>" : esc(t.words); }).join("") + "</p>") +
+  /* ---------- Right: the exam's text, word for word ---------- */
+  var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
+  var link = function (cls, to, html) { return '<a class="' + cls + '" ' + 'href="#/' + to + '" title="Open ' + to + '">' + html + "</a>"; };
+  var words = function (parts) { return parts.map(function (t) { return t.to ? link("ph", t.to, esc(t.words)) : esc(t.words); }).join(""); };
+  briefEl.innerHTML = "<h1>" + esc(DATA.label + ": " + DATA.title) + "</h1>" + (exercise
+    ? "<p><b>Objective:</b> " + esc(DATA.brief.objective) + "</p><p><b>Steps:</b></p>" + '<ol class="points">' + DATA.brief.steps.map(function (s) {
+      var more = s.lines.slice(1).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("");
+      return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
+    : "<p>" + words(DATA.brief.text[0]) + '</p><ol class="points">' + DATA.brief.text.slice(1).map(function (s) { return "<li>" + words(s) + "</li>"; }).join("") + "</ol>") +
     "<p><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>";
   side.addEventListener("click", function (e) {
-    var ph = e.target.closest(".ph"), b = e.target.closest("[data-page]");
-    if (ph) { e.preventDefault(); show(ph.getAttribute("href").slice(2), { from: "text" }); }
-    else if (b) openPage(PAGES.filter(function (p) { return p.id === b.dataset.page; })[0]);
+    var a = e.target.closest("a"); if (!a) return;
+    e.preventDefault(); show(a.getAttribute("href").slice(2), { from: "text" });
   });
 
   function showPane(name) {
     document.querySelectorAll(".tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
     document.querySelectorAll(".ide > [data-pane]").forEach(function (p) { p.classList.toggle("shown", p.dataset.pane === name); });
-    if (name === "side") fitFlow();
   }
   $(".tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) showPane(b.dataset.tab); });
 
@@ -560,7 +519,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var langOf = function (p) { var e = ext(p.split("/").pop()); return e === "jsonl" ? "json" : e === "yaml" ? "yml" : e; };
 
   /* ---------- Showing a path everywhere at once ---------- */
-  var current = null, curText = "", editor = $("#editor"), folderEl = $("#folder"), codeScroll = $("#code-scroll");
+  var current = null, curText = "", editor = $("#editor"), codePane = $(".code-pane"), codeScroll = $("#code-scroll");
   function readmeOf(dir) { var n = DIRS[dir]; if (!n) return null; var r = n.files.filter(function (f) { return /^readme\.md$/i.test(f.name); })[0]; return r ? r.path : null; }
 
   // An address from before the files were sorted into folders (#/01_agent_loop.py) still opens the right file.
@@ -570,68 +529,55 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     return "";
   }
 
-  function show(path, opt) {
-    opt = opt || {};
-    if (!isDir(path) && !Object.prototype.hasOwnProperty.call(FILES, path)) path = movedTo(path);
-    current = path;
-    if (!opt.keepWalk) walkStop();
-    var dir = isDir(path), file = dir ? readmeOf(path) : path;
-
-    // Left: open every folder on the way, mark the trail and the row, bring it into view.
-    if (opt.from === "tree") { ancestors(path).forEach(function (a) { setOpen(a, true); }); if (dir && path) setOpen(path, true); }
+  // Mark a path in the tree and bring it into view.
+  function mark(path, from) {
+    if (from === "tree") ancestors(path).forEach(function (a) { setOpen(a, true); });
     else focusTree(path);
     tree.querySelectorAll(".row.active, .row.trail").forEach(function (r) { r.classList.remove("active", "trail", "flash"); });
     ancestors(path).forEach(function (a) { if (rows[a]) rows[a].classList.add("trail"); });
-    var row = rows[path];
-    if (row) {
-      row.classList.add("active");
-      if (opt.from !== "tree") { void row.offsetWidth; row.classList.add("flash"); row.scrollIntoView({ block: "center", behavior: opt.from === "load" ? "auto" : "smooth" }); }
-    }
+    var row = rows[path]; if (!row) return;
+    row.classList.add("active");
+    if (from !== "tree") { void row.offsetWidth; row.classList.add("flash"); row.scrollIntoView({ block: "center", behavior: from === "load" ? "auto" : "smooth" }); }
+  }
 
-    // Right: the page this path belongs to. A shared file or a folder leaves the open page as it is.
-    var t = pageOf(path);
-    if (t) setPage(t);
+  // Open a file. A folder's address opens its README; no address leaves the middle empty, as an editor with no file open.
+  function show(path, opt) {
+    opt = opt || {};
+    if (!isDir(path) && !Object.prototype.hasOwnProperty.call(FILES, path)) path = movedTo(path);
+    if (path && isDir(path)) {
+      var readme = readmeOf(path);
+      if (!readme) { mark(path, opt.from); return; }
+      path = readme;
+    }
+    current = path;
+    if (!opt.keepWalk) walkStop();
+    mark(path, opt.from);
+    codePane.toggleAttribute("data-empty", !path);
+
+    // Right: the words or the step that lead to this file, and the program Run starts. A shared file leaves the program as it is.
+    var t = path ? pageOf(path) : null;
+    if (t && t !== page) { page = t; termReset(); }
     briefEl.querySelectorAll(".ph").forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#/" + path); });
+    briefEl.querySelectorAll(".step").forEach(function (a, i) { a.classList.toggle("on", !!t && PAGES[i] === t); });
 
-    // Middle: breadcrumb, folder contents, then the code.
-    var parts = path ? path.split("/") : [];
-    var crumbs = '<button type="button" data-path="">' + ROOT + '</button>';
-    parts.forEach(function (p, i) { crumbs += "<i>/</i>" + '<button type="button" data-path="' + esc(parts.slice(0, i + 1).join("/")) + '">' + esc(p) + "</button>"; });
-    if (dir && file) crumbs += "<i>/</i><span>README.md</span>";
-    $("#crumbs").innerHTML = crumbs;
+    // Middle: breadcrumb and code.
+    var parts = path ? path.split("/") : [], name = parts[parts.length - 1] || "";
+    $("#crumbs").innerHTML = !path ? "" : '<button type="button" data-path="README.md">' + ROOT + "</button>" + parts.map(function (p, i) {
+      return "<i>/</i>" + '<button type="button" data-path="' + esc(parts.slice(0, i + 1).join("/")) + '">' + esc(p) + "</button>"; }).join("");
     $("#walk-btn").hidden = !Object.keys(page.steps).some(function (n) { return page.steps[n].file === path; });
-    var name = dir ? (path ? parts[parts.length - 1] + "/" : ROOT + "/") : parts[parts.length - 1];
-    $("#tab").innerHTML = (dir ? '<span class="ic folder" style="color:var(--clay)">' + FOLDER_SVG + "</span>" : icon(name)) + '<span class="nm">' + esc(name) + "</span>";
-    if (dir) {
-      var n = DIRS[path], items = "";
-      dirsOf(n).forEach(function (c) { items += '<li><button type="button" data-path="' + esc(c.path) + '"><span class="ic folder">&#9656;</span>' + esc(c.name) + (PAGE_AT[c.path] ? " · " + PAGE_AT[c.path].id : "") + "</button></li>"; });
-      filesOf(n).forEach(function (c) { if (c.path !== file) items += '<li><button type="button" data-path="' + esc(c.path) + '">' + icon(c.name) + esc(c.name) + (PAGE_AT[c.path] ? " · " + PAGE_AT[c.path].id : "") + "</button></li>"; });
-      folderEl.innerHTML = '<div class="folder-card"><h2>' + esc(name) + "</h2>" + (items ? "<ul>" + items + "</ul>" : "") + "</div>";
-    } else folderEl.innerHTML = "";
-    if (file) {
-      curText = FILES[file];
-      var r = renderCode(curText, langOf(file));
-      editor.innerHTML = r.html;
-      $("#st-lang").textContent = LANG[ext(file)] || "Plain text";
-      $("#st-lines").textContent = r.count + " lines";
-    } else {
-      curText = ""; editor.innerHTML = '<p class="empty">This folder has no README.</p>';
-      $("#st-lang").textContent = ""; $("#st-lines").textContent = "";
-    }
-    $("#st-topic").textContent = page.id + " · " + DATA.label;
+    $("#tab").innerHTML = path ? icon(name) + '<span class="nm">' + esc(name) + "</span>" : "";
+    curText = path ? FILES[path] : "";
+    var r = path ? renderCode(curText, langOf(path)) : null;
+    editor.innerHTML = r ? r.html : "";
+    $("#st-lang").textContent = r ? LANG[ext(path)] || "Plain text" : "";
+    $("#st-lines").textContent = r ? r.count + " lines" : "";
     codeScroll.scrollTop = 0; codeScroll.scrollLeft = 0;
     var hash = "#/" + path;
     if (location.hash !== hash && opt.from !== "load") history.replaceState(null, "", hash);
-    if (opt.from === "tree" || opt.from === "text") showPane("code");
+    if (path && opt.from !== "step") showPane("code");
   }
 
   $("#crumbs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "crumb" }); });
-  folderEl.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "card" }); });
-
-  function step(by) { // from a shared file or a folder, the first press goes back to the open page
-    var i = page.files.indexOf(current) < 0 ? page.index : page.index + by;
-    if (i >= 0 && i < PAGES.length) openPage(PAGES[i]);
-  }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-act]"); if (!b) return;
     var act = b.dataset.act;
@@ -657,9 +603,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (walk && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { walkPlay(false); walkShow(walk.i + (e.key === "ArrowRight" ? 1 : -1)); e.preventDefault(); return; }
     if (walk && e.key === "Escape") { walkStop(); return; }
-    if (e.key === "]") { step(1); e.preventDefault(); }
-    else if (e.key === "[") { step(-1); e.preventDefault(); }
-    else if (e.key === "/") { showPane("files"); filter.focus(); e.preventDefault(); }
+    if (e.key === "/") { showPane("files"); filter.focus(); e.preventDefault(); }
   });
 
   /* ---------- Panes: resizing on wide screens, tabs on narrow ones ---------- */
@@ -687,82 +631,16 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   function openSide(name) {
     rightCol.dataset.open = name;
     rightCol.querySelectorAll(".bar").forEach(function (b) { b.setAttribute("aria-expanded", String(b.dataset.bar === name)); });
-    if (name === "text" && job) sideTo(flowEl); // back during a run: the steps light up here
   }
   rightCol.addEventListener("click", function (e) { if (e.target.closest(".bar")) openSide(rightCol.dataset.open === "text" ? "term" : "text"); });
 
-  /* ---------- Right, below the text: the open page (animated flow, problem, solution, trap) ---------- */
   var reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var flowEl = null, flowSize = null;
-  function openPage(p) {
-    setPage(p); show(p.files[0], { from: "page" });
-    if (!exercise && flowEl.getBoundingClientRect().bottom > side.getBoundingClientRect().bottom) sideTo($(".chips", lessonEl)); // the animation in view
-  }
-  function setPage(p) {
-    if (p === page && flowEl) return;
-    page = p;
-    lesson(p);
-    termReset();
-    briefEl.querySelectorAll(".task").forEach(function (b) { b.classList.toggle("active", b.dataset.page === p.id); });
-    if (exercise) { // the open step's flow sits right under that step's text
-      var task = briefEl.querySelector('.task[data-page="' + p.id + '"]');
-      task.parentNode.appendChild(lessonEl);
-      if (p.index) sideTo(task); else side.scrollTop = 0;
-    }
-  }
-  function sideTo(el) { side.scrollTo({ top: side.scrollTop + el.getBoundingClientRect().top - side.getBoundingClientRect().top - 8, behavior: reduceMotion ? "auto" : "smooth" }); }
-  function lesson(p) {
-    var n = 0, labelled = p.lanes.some(function (l) { return l.label; });
-    // The markup of render_flow() in src/ccaf/build_site.py, so the same styles draw it.
-    var lanes = p.lanes.map(function (l) {
-      var first = n + 1, last = l.steps.length - 1;
-      var items = l.steps.map(function (s, k) {
-        n++;
-        return '<li class="flow-step is-linked" data-n="' + n + '" style="--i:' + (n - 1) + '"><b class="flow-n">' + n + '</b><span class="flow-text">' + esc(s) + "</span>" +
-          '<button class="flow-go" type="button" data-step="' + n + '" title="Show step ' + n + ' in the code" aria-label="Step ' + n + ': show it in the code"></button>' +
-          (k < last ? '<span class="flow-arrow" aria-hidden="true"></span>' : "") + "</li>";
-      }).join("");
-      return '<div class="flow-lane' + (l.loop ? " is-loop" : "") + '">' + (labelled ? '<span class="flow-label">' + esc(l.label) + "</span>" : "") +
-        '<div class="flow-track" style="--n:' + l.steps.length + '"><ol class="flow-steps" start="' + first + '">' + items + "</ol>" +
-        (l.loop ? '<span class="flow-loop" style="--i:' + n + '"><span>↺ back to ' + first + "</span></span>" : "") + "</div></div>";
-    }).join("");
-    var cell = function (kind, name, words) { return '<div class="ps-cell ps-' + kind + '"><h3>' + name + "</h3><p>" + esc(words) + "</p></div>"; };
-    lessonEl.innerHTML = (exercise ? "" : '<div class="chips">' + PAGES.map(function (q) {
-      return '<button class="chip' + (q === p ? " active" : "") + '" type="button" data-page="' + q.id + '" title="' + esc(q.title).replace(/"/g, "&quot;") + '">' + q.id + "</button>"; }).join("") + "</div>") +
-      "<h2>" + esc(p.title) + "</h2>" + (p.tasks || []).map(function (t) {
-        return '<p class="task-ref"><a ' + 'href="' + t.href + '" title="Read this task in the library">Task ' + t.id + "</a> " + esc(t.title) + "</p>"; }).join("") + '<section class="explainer"><figure class="flow' + (labelled ? " has-labels" : "") +
-      '" aria-label="Flow"><figcaption class="flow-head"><span>Flow</span><span class="flow-hint">Click a step to see its code</span><button class="flow-replay" type="button">Replay ▶</button></figcaption>' +
-      '<div class="flow-lanes">' + lanes + '</div></figure><div class="ps">' + (exercise ? "" : cell("problem", "Problem", p.problem)) + cell("solution", "How it\u2019s solved", p.solution) +
-      '</div></section><p class="trap"><b>Exam trap.</b> ' + esc(p.trap) + "</p>" +
-      (p.topics.length ? '<ul class="used"><li>In the Code Explorer:</li>' + p.topics.map(function (t) { return "<li><a " + 'href="/ccaf-code/#/' + t.path + '">' + esc(t.title) + "</a></li>"; }).join("") + "</ul>" : "");
-    flowEl = $(".flow", lessonEl);
-    fitFlow();
-    if (flowSize) flowSize.disconnect();
-    if ("ResizeObserver" in window) { flowSize = new ResizeObserver(fitFlow); flowSize.observe(flowEl); }
-    if (!reduceMotion) { flowEl.classList.add("is-armed"); playFlow(); }
-  }
-  // playFlow and fitFlow are the library's (src/ccaf/site/assets/app.js): play from the top, and stack the lanes
-  // when a step box would be narrower than about 110px.
-  function playFlow() { flowEl.classList.remove("is-playing"); void flowEl.offsetWidth; flowEl.classList.add("is-playing"); }
-  function fitFlow() {
-    if (!flowEl) return;
-    var most = 0, label = 0;
-    flowEl.querySelectorAll(".flow-steps").forEach(function (ol) { most = Math.max(most, ol.children.length); });
-    flowEl.querySelectorAll(".flow-label").forEach(function (l) { label = Math.max(label, l.offsetWidth + 14); });
-    var width = $(".flow-lanes", flowEl).clientWidth;
-    if (width) flowEl.classList.toggle("is-stacked", (width - label - (most - 1) * 26) / most < 110);
-  }
-  lessonEl.addEventListener("click", function (e) {
-    var go = e.target.closest(".flow-go");
-    if (go) { goStep(+go.dataset.step); return; }
-    if (e.target.closest(".flow-replay")) { flowIdle(); playFlow(); }
-  });
 
   // Open the file that does step n and light its lines.
   function goStep(n, opt) {
     var s = page.steps[n]; if (!s) return null;
     if (current !== s.file) show(s.file, { from: "step", keepWalk: opt && opt.walk });
-    else showPane("code");
+    showPane("code");
     editor.querySelectorAll(".is-step").forEach(function (l) { l.classList.remove("is-step"); });
     var lines = editor.children, first = lines[s.from - 1];
     for (var i = s.from - 1; i < s.to; i++) if (lines[i]) lines[i].classList.add("is-step");
@@ -869,40 +747,23 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (m && !cls) {
       var b = document.createElement("span"); b.className = "st"; b.textContent = m[0]; b.dataset.step = m[1]; b.title = "Show step " + m[1] + " in the code";
       d.appendChild(b); d.appendChild(document.createTextNode(text.slice(m[0].length)));
-      flowAt(+m[1]);
     } else d.textContent = text;
     termEl.appendChild(d); termEl.scrollTop = termEl.scrollHeight;
     return d;
   }
   termEl.addEventListener("click", function (e) { var b = e.target.closest(".st"); if (b) goStep(+b.dataset.step); });
-  function flowAt(n) {
-    if (!flowEl) return;
-    flowEl.classList.remove("is-armed", "is-playing"); flowEl.classList.add("is-running");
-    flowEl.querySelectorAll(".flow-step.is-now").forEach(function (s) { s.classList.remove("is-now"); });
-    var s = flowEl.querySelector('.flow-step[data-n="' + n + '"]'); if (!s) return;
-    s.classList.add("is-now", "is-done");
-    if (rightCol.dataset.open !== "text") return;
-    var a = s.getBoundingClientRect(), b = side.getBoundingClientRect(); // keep the glowing step in view
-    if (a.top < b.top || a.bottom > b.bottom) side.scrollTo({ top: side.scrollTop + a.top - b.top - b.height / 3, behavior: reduceMotion ? "auto" : "smooth" });
-  }
-  function flowIdle() {
-    if (!flowEl) return;
-    flowEl.classList.remove("is-running");
-    flowEl.querySelectorAll(".flow-step").forEach(function (s) { s.classList.remove("is-now", "is-done"); });
-  }
   var TESTS = "<li>The project's own tests: <code>python -m unittest</code></li>";
   function termReset() {
     stop();
-    $("#term-id").textContent = "· " + page.id;
     termEl.textContent = "";
     termLine("cmd", "> python -m " + page.module);
-    var offline = page.live === false; // this page never calls Claude
+    var offline = page.live === false; // this program never calls Claude
     $("#local-t").textContent = "Run it on your computer" + (offline ? "" : ", with your own Claude key");
-    termLine("note", offline ? "Press Run. It runs here, in your browser. This page doesn't call Claude: no key, no cost."
+    termLine("note", offline ? "Press Run. It runs here, in your browser. This program doesn't call Claude: no key, no cost."
       : "Press Run. It runs here, in your browser, with scripted Claude replies: no key, no cost.");
     if (offline) {
       $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>python -m " + esc(page.module) +
-        "</code></li>" + TESTS + "<li>This page needs no key and nothing to install: it reads the files beside it and never calls Claude. " + esc(DATA.liveIds) + "</li>";
+        "</code></li>" + TESTS + "<li>This program needs no key and nothing to install: it reads the files beside it and never calls Claude. " + esc(DATA.livePrograms) + "</li>";
       return;
     }
     $("#local").innerHTML = "<li>Download the code and unzip it, then open a terminal in that folder.</li><li><code>pip install -r requirements.txt</code></li>" +
@@ -928,7 +789,6 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   function finish(note) {
     job = null;
     if (note) termLine("note", note);
-    if (flowEl) flowEl.querySelectorAll(".is-now").forEach(function (s) { s.classList.remove("is-now"); });
     $('[data-act="stop"]').hidden = true; $('[data-act="run"]').textContent = "▶ Run again"; $('[data-act="run"]').hidden = false;
   }
   function stop(note) {
@@ -937,7 +797,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       if (worker) { worker.terminate(); worker = null; }
       finish(note);
     }
-    $('[data-act="run"]').textContent = "▶ Run"; flowIdle();
+    $('[data-act="run"]').textContent = "▶ Run";
   }
   function saved(p) {
     termLine("note", "Python couldn't load in this browser, so this is the output saved when the site was built.");
@@ -945,7 +805,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   }
   function run() {
     stop(); walkStop();
-    if (page.files.indexOf(current) < 0) show(page.files[0], { from: "step" });
+    if (page.files.indexOf(current) < 0) show(page.run, { from: "step" });
     codeScroll.scrollTop = 0;
     openSide("term");
     termEl.textContent = ""; termLine("cmd", "> python -m " + page.module);
@@ -970,11 +830,12 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     worker.postMessage({ base: PYODIDE, packages: PACKAGES, files: FILES, module: page.module, boot: BOOT });
   }
 
-  /* ---------- Start: the address's path, else the project's front page, with the first page's flow playing ---------- */
+  /* ---------- Start: the file in the address, else no file ---------- */
   if (DATA.kind === "exercises") $("#lib-link").textContent = "CCAF library"; else $("#lib-link").textContent = DATA.label + " in the library";
   var fromHash = function () { return decodeURIComponent(location.hash.replace(/^#\/?/, "")); };
   window.addEventListener("hashchange", function () { show(fromHash(), { from: "hash" }); });
-  setPage(page);
+  $("#st-topic").textContent = DATA.label;
+  termReset();
   show(fromHash(), { from: "load" });
 })();
 </script>
