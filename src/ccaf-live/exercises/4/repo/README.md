@@ -2,16 +2,71 @@
 
 A coordinator sends research to two subagents (web search and document analysis) and has a third combine what they found. The topic is remote work and productivity. All sources, organisations and numbers are invented.
 
-| Folder | What it does | Exam page |
-| --- | --- | --- |
-| `coordinator/` | The whole pipeline, the agent loop, delegating with the Agent (exam: Task) tool, two subagents at once | E4.1, E4.2 |
-| `subagents/` | Web search, document analysis, synthesis: one job each, a fresh context each | E4.1 |
-| `findings/` | The shape of a finding, the check of its excerpt and date, and the link to its source | E4.3 |
-| `errors/` | The deadline, the error the coordinator receives, and the gaps in the report | E4.4 |
-| `synthesis/` | Drafts that are checked, and a report that keeps both sides of a conflict | E4.3, E4.5 |
-| `sources/` | The pretend web pages and documents, and the two tools that read them | |
-| `demo/` | Sample questions and scripted Claude replies, so everything runs without a key | |
-| `tests/` | One test file per exam page and one for the whole pipeline: `python -m unittest` | |
+## Set up on your computer
+
+1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/) (`anthropic` and `claude-agent-sdk` both need it). Check it in a terminal: `python --version` (Mac/Linux: `python3 --version`; use `python3` wherever this file says `python`).
+2. Get the code: **Download code** on the page, unzip it, and open a terminal in the `ccaf-exercise4` folder.
+3. Optional, so the packages stay inside this project: `python -m venv .venv`, then `.venv\Scripts\activate` (Windows) or `source .venv/bin/activate` (Mac/Linux).
+4. `pip install -r requirements.txt` installs `anthropic` (the Claude API, for `--live`) and `claude-agent-sdk` (the Claude Agent SDK, only for `coordinator.agent_sdk --live`; it brings its own copy of Claude Code). The scripted runs and the tests need neither: they use only Python's standard library.
+5. Run the first page, with scripted replies (no key, no cost, the same output every time): `python -m coordinator.delegate`. The other pages: `python -m coordinator.parallel`, `findings.attribution`, `errors.coverage`, `synthesis.conflicts`. Each ends with `PASS` or `FAIL` lines for what the exercise asks you to test. In a scripted run they show that the code around Claude works. They say nothing about how well Claude does. The seconds in `coordinator.parallel` are simulated. `python -m coordinator.agent_sdk` prints what the Agent SDK version of the team is given.
+6. Run all five parts together: `python -m coordinator.pipeline`. The question has four parts. Three subagents start in one response, one search hangs, and two studies disagree. The report has a place for each part: well established, contested, one source only, not covered.
+7. Run the tests: `python -m unittest` (offline, no key).
+8. With real Claude: copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`), paste your key after `ANTHROPIC_API_KEY=`, then `python -m coordinator.pipeline --live`: real Claude in every role, and the slow search is still simulated, so nothing really waits. `CLAUDE_MODEL` in `.env` picks the model. Every page's program takes `--live` and calls the Messages API with your key: `coordinator.parallel --live` runs the team twice and measures real seconds, and in `errors.coverage --live` the slow search is simulated too. `coordinator.agent_sdk --live` runs the same team in the Claude Agent SDK, which starts the Claude Code that comes with it and uses your key: you don't need to install Claude Code. Real Claude words its briefs and reports differently each time, so a check can print `FAIL`, or the pipeline `NOT READY`, in a live run. That is the check doing its job: read the lines above it to see what happened. If you use the `ant` CLI, `ant auth login` works instead of the `.env` file for the programs that call the Messages API ([quickstart](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
+
+## Project structure
+
+```text
+ccaf-exercise4/
+├── .claude/
+│   └── settings.json               Claude Code: its file tools may not read .env
+├── coordinator/                    delegates with the Agent tool (exam: Task), reads the reports
+│   ├── delegate.py           E4.1  the coordinator: one tool (Agent), its prompt, the brief check
+│   ├── agent_sdk.py          E4.1  the same team on the Claude Agent SDK
+│   ├── parallel.py           E4.2  runs one response's Agent calls at once, measures the gain
+│   ├── pipeline.py                 the whole application: the five pages in one run
+│   ├── calls.py                    carries out one Agent call; a failure becomes an error result
+│   ├── loop.py                     the one agent loop, for the coordinator and every subagent
+│   └── README.md
+├── demo/                           sample questions, scripted replies, PASS/FAIL lines (8 files)
+├── errors/                         a failed subagent says what it tried and what it found
+│   ├── coverage.py           E4.4  goes on after a failure; checks the report names every gap
+│   ├── deadline.py           E4.4  stops a subagent past 30 seconds, keeps what it already found
+│   ├── context.py            E4.4  what the coordinator gets instead of a report, retry or not
+│   └── README.md
+├── findings/                       a claim never travels without its source
+│   ├── attribution.py        E4.3  every statement must cite real findings; builds the citations
+│   ├── schema.py             E4.3  what research and synthesis must return, as JSON schemas
+│   ├── collect.py            E4.3  runs the researchers, checks each excerpt and date in its source
+│   └── README.md
+├── sources/                        the pretend library the team reads
+│   ├── web_pages.json              3 invented studies; two disagree about output on service desks
+│   ├── documents.json              2 invented internal files: a staff survey, a mentoring review
+│   ├── library.py                  loads both files: search_web() and read_document()
+│   ├── tools.py                    the same two as tools for Claude: description, strict schema
+│   └── README.md
+├── subagents/                      one job each, only its tools, a new conversation every time
+│   ├── runner.py             E4.1  runs one subagent on one brief, in a conversation of its own
+│   ├── web_search.py         E4.1  web-search: finds published studies with search_web
+│   ├── document_analysis.py  E4.1  document-analyst: reads the internal files with read_document
+│   ├── synthesis.py          E4.1  synthesis: combines the findings, and has no tools
+│   ├── team.py                     the names the coordinator uses, and the definition behind each
+│   └── README.md
+├── synthesis/                      from findings to a report that shows its doubts
+│   ├── drafts.py             E4.3  asks for a draft, checks it, asks once more with the problems
+│   ├── conflicts.py          E4.5  a status for each statement; both figures when sources disagree
+│   ├── report.py             E4.5  the report: one section per status, figures side by side
+│   └── README.md
+├── tests/                          one test file per page and one for the pipeline (6 files)
+├── .env.example                    copy to .env and paste your key (only for --live)
+├── .gitignore                      keeps .env, .venv/ and __pycache__/ out of git
+├── CLAUDE.md                       Claude Code reads it first: how to run, test and extend it
+├── claude_env.py                   the switch between scripted replies and real Claude (--live)
+├── explain.py                      prints the # lines above each step, so a run explains itself
+├── requirements.txt                anthropic and claude-agent-sdk, only for --live
+└── README.md                       this file
+```
+
+## How it works
 
 ```
 question -> coordinator/pipeline.py, only tool: Agent (delegate.py)
@@ -38,32 +93,11 @@ question -> coordinator/pipeline.py, only tool: Agent (delegate.py)
 
 **Remember:** a subagent knows only its brief, a finding travels with its source, and a failure is reported, not hidden.
 
-## Run it
-
-```bash
-python -m coordinator.pipeline
-```
-
-That uses scripted replies: no key, no cost, the same output every time. The question has four parts. Three subagents start in one response, one search hangs, and two studies disagree. The report has a place for each part: well established, contested, one source only, not covered.
-
-The exam pages: `coordinator.delegate`, `coordinator.parallel`, `findings.attribution`, `errors.coverage`, `synthesis.conflicts`. Each ends with `PASS` or `FAIL` lines for what the exercise asks you to test. In a scripted run they show that the code around Claude works. They say nothing about how well Claude does.
-
-The seconds in `coordinator.parallel` are simulated. Add `--live` to measure real time.
-
-## Run it with real Claude
-
-1. `pip install -r requirements.txt`
-2. Copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`)
-3. Open `.env` and paste your key after `ANTHROPIC_API_KEY=`
-4. `python -m coordinator.pipeline --live`
-
-`coordinator.agent_sdk --live` runs the same team in the Claude Agent SDK. The other files call the Messages API directly. If you already use the `ant` CLI, `ant auth login` works instead of steps 2 and 3 ([quickstart](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)).
-
-Real Claude words its briefs and reports differently each time, so a check can print `FAIL`, or the pipeline `NOT READY`, in a live run. That is the check doing its job: read the lines above it to see what happened.
-
 ## Open it in Claude Code
 
 | File | What Claude Code does with it |
 | --- | --- |
 | `CLAUDE.md` | Reads it at the start of every session: how to run, test and extend this project |
 | `.claude/settings.json` | Blocks Claude's file tools from reading `.env`. Claude Code enforces a permission rule; `CLAUDE.md` can only ask |
+
+Start `claude` in this folder: it reads both files.

@@ -2,19 +2,104 @@
 
 A CI pipeline that uses Claude Code to review pull requests and suggest tests. The aim is feedback that developers can act on, with few false positives. The code under review is `shop/`, a small checkout library with real bugs in it.
 
-| Folder | What it does | Exam page |
-| --- | --- | --- |
-| `.github/workflows/` | The GitHub Actions job: runs `claude -p` on every push, then the gate | S5.6 |
-| `REVIEW.md` | The rules for code reviews: what to report, what to skip, how to set the severity | S5.3 |
-| `review/` | The review itself: headless run, criteria, severity, several passes, re-runs, test ideas | S5.1 to S5.5 |
-| `ci/` | The gate that passes or fails the build, and the nightly batch | S5.6 |
-| `prompts/` | Every prompt as a file, so a change to one shows up in a diff | S5.1 to S5.5 |
-| `schemas/` | The JSON schemas for `--json-schema` | S5.1 to S5.5 |
-| `runner/` | The one place that starts the `claude` command, or reads a saved reply | S5.1 |
-| `shop/` | The code under review, after the first and the second push, and its `CLAUDE.md` | |
-| `evals/` | Past findings and snippets with the team's own labels | S5.2, S5.3 |
-| `replays/` | Saved `claude` output, so everything runs without a key | |
-| `tests/` | One test file per exam page: `python -m unittest` | |
+## Set up on your computer
+
+1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/). Check it in a terminal: `python --version` (Mac/Linux: `python3 --version`; use `python3` wherever this file says `python`).
+2. Get the code: **Download code** on the page, unzip it, and open a terminal in the `ccaf-live-example5` folder.
+3. Optional, so the packages stay inside this project: `python -m venv .venv`, then `.venv\Scripts\activate` (Windows) or `source .venv/bin/activate` (Mac/Linux).
+4. `pip install -r requirements.txt` installs `anthropic` (the Claude API), which only `ci/nightly_batch.py` uses. The pages need no package: without `--live` they read saved replies, and with it they start the `claude` command.
+5. Run the first page, with saved replies (no key, no cost, the same output every time): `python -m review.headless`. The other pages: `python -m review.criteria`, `review.severity`, `review.multi_pass`, `review.rerun` (its test ideas also run alone: `review.suggest_tests`), `ci.pipeline`. The gate that CI runs works on a saved review too: `python -m ci.gate replays/gate/one_high.json` prints the annotation GitHub would show on the diff and exits with 1, because the finding is high.
+6. Run the tests: `python -m unittest` (offline, no key; they never start `claude`).
+7. For real Claude, install **Claude Code** ([setup](https://code.claude.com/docs/en/setup)) and check it with `claude --version`. Every page's `--live` starts the `claude` command, one to five times (`review.multi_pass --live` makes five runs). On Windows use the native install, not npm: the pages stop at npm's `claude.cmd`, because cmd.exe would cut a prompt at its first line break.
+8. Copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`), paste your key after `ANTHROPIC_API_KEY=`, then `python -m review.headless --live`: one real review of `shop/first_push/change.diff`, with at most 15 turns and about $2. If `claude` already works with your login, you can skip the `.env` file. `CLAUDE_MODEL` in `.env` sets the model; your own user settings and `~/.claude/CLAUDE.md` apply to these runs too.
+9. Only `ci/nightly_batch.py` calls the Claude API directly, without Claude Code. It needs step 4 and a key, as in step 8, and sends a real, billed batch: `python -m ci.nightly_batch submit` prints the batch's id, and `python -m ci.nightly_batch collect <id>` reads the results once it has ended.
+
+## Project structure
+
+```text
+ccaf-live-example5/
+├── .github/
+│   └── workflows/
+│       └── claude-review.yml   S5.6  the GitHub Actions job: claude -p on each push, then the gate
+├── ci/                               what CI runs after the review, and the nightly job
+│   ├── pipeline.py             S5.6  a dry run here: the workflow, the gate, sync or batch
+│   ├── gate.py                 S5.6  review.json -> exit 0 pass, 1 a high finding, 2 not finished
+│   ├── nightly_batch.py        S5.6  test ideas for every file, as one Message Batches request each
+│   └── README.md
+├── evals/                            labelled by the team, to measure the prompts
+│   ├── past_findings.json      S5.2  12 old review comments, each labelled real or noise
+│   ├── severity_snippets.json  S5.3  3 new snippets with the level the team chose
+│   └── README.md
+├── prompts/                          every prompt as a file; Claude never gets its note for people
+│   ├── review_diff.md          S5.1  the review of a pull request, here and in the workflow
+│   ├── criteria.md             S5.2  the explicit prompt: what to report and what to skip
+│   ├── criteria_vague.md       S5.2  the old "be conservative" prompt, kept to compare with
+│   ├── rate_snippets.md        S5.3  the rating task alone: high, medium, low or none
+│   ├── one_file.md             S5.4  the pass per file: only what this one file shows
+│   ├── across_files.md         S5.4  the pass across files: only what needs two files to see
+│   ├── verify.md               S5.4  the independent check: try to disprove each claim
+│   ├── rerun.md                S5.5  after the next push: what is fixed, and only new problems
+│   ├── suggest_tests.md        S5.5  test ideas for one file: only what no test checks yet
+│   └── README.md
+├── replays/                          saved claude -p output, so every page runs offline (21 files)
+│   ├── criteria/                     the answers to the vague and to the explicit prompt (2 files)
+│   ├── gate/                         a review that passes, one that blocks, and an outage (3 files)
+│   ├── headless/                     one good review and four ways a run can fail (5 files)
+│   ├── multi_pass/                   a pass per file, one across files, the check (5 files)
+│   ├── rerun/                        the review after the second push, four test ideas (2 files)
+│   ├── severity/                     two runs without REVIEW.md, two with it (4 files)
+│   └── README.md
+├── review/                           what Claude is asked, and what code does with the answer
+│   ├── headless.py             S5.1  builds the claude -p command, checks that the run finished
+│   ├── criteria.py             S5.2  noise per category, and a vague prompt against an explicit one
+│   ├── severity.py             S5.3  rates the same snippets twice without REVIEW.md, twice with it
+│   ├── multi_pass.py           S5.4  a pass per file, one across files, a new session checks them
+│   ├── rerun.py                S5.5  after the next push: what is fixed, what is new, no repeats
+│   ├── suggest_tests.py        S5.5  test ideas the project lacks, checked in code first
+│   ├── sources.py                    the code under review as text, with names and line numbers
+│   └── README.md
+├── runner/                           the one place that starts the claude command
+│   ├── claude_cli.py           S5.1  starts claude -p, or reads a saved reply; loads the prompts
+│   └── README.md
+├── schemas/                          the JSON schemas for --json-schema, one per kind of answer
+│   ├── findings.json           S5.1  a finding: file, line, symbol, category, severity, issue, fix
+│   ├── reported.json           S5.2  the ids of the snippets reported, and why
+│   ├── ratings.json            S5.3  a level for each snippet: high, medium, low or none
+│   ├── verdicts.json           S5.4  confirmed or rejected, and how sure
+│   ├── earlier.json            S5.5  fixed or still_open, for each earlier finding
+│   ├── tests.json              S5.5  a test's name, what it covers, its code
+│   └── README.md
+├── shop/                             the code under review: a small checkout library with real bugs
+│   ├── first_push/                   the pull request, which adds discount codes
+│   │   ├── shop/
+│   │   │   ├── cart.py               cart totals: with a code, the total turns negative
+│   │   │   ├── discounts.py          discount codes: an unknown code raises KeyError, not 0
+│   │   │   └── payments.py           charges the card: logs its number, a timeout counts as paid
+│   │   ├── tests/
+│   │   │   ├── conftest.py           the cart_items fixture: two mugs and a kettle, 5000 cents
+│   │   │   └── test_cart.py          the shop's two tests, for pytest
+│   │   ├── change.diff               what the pull request changes: the diff that Claude reviews
+│   │   └── README.md
+│   ├── second_push/                  the same code after the author's next push
+│   │   ├── shop/
+│   │   │   ├── cart.py               the discount math fixed
+│   │   │   ├── discounts.py          an unknown code now gives 0
+│   │   │   └── payments.py           a timeout raises PaymentUnknown; a new refund() sends dollars
+│   │   └── README.md
+│   ├── CLAUDE.md                     the shop's rules and testing standards: runs in shop/ load it
+│   ├── posted_findings.json          the 3 review comments posted after the first push
+│   └── README.md                     also how to try the suggested tests with pytest
+├── tests/                            a test file per page, two for S5.5, and helpers.py (8 files)
+├── .env.example                      copy to .env and paste your key (only for --live)
+├── .gitignore                        keeps .env, .venv/ and __pycache__/ out of git
+├── REVIEW.md                   S5.3  rules for reviews: report, skip, a line of code per level
+├── claude_env.py                     reads .env; the switch between saved replies and real Claude
+├── explain.py                        prints the # lines above each step, so a run explains itself
+├── requirements.txt                  anthropic, only for ci/nightly_batch.py
+└── README.md                         this file
+```
+
+## How it works
 
 ```
 push to a pull request
@@ -31,27 +116,6 @@ every night, from a scheduler you set up
 The workflow is the smallest useful pipeline: one review and one gate. The gate shows its findings as annotations on that run, so they don't pile up from push to push. Add the other parts when you need them: `review/multi_pass.py` when pull requests get big, and `review/rerun.py` when you post the findings as pull request comments, which stay after the next push. `review/suggest_tests.py` suggests tests for one file now, `ci/nightly_batch.py` for every file overnight.
 
 **Remember:** Claude reports, code decides. And a review that did not finish is not a clean review.
-
-## Run it
-
-```bash
-python -m review.headless
-```
-
-That uses the saved replies: no key, no cost, the same output every time. The other pages: `review.criteria`, `review.severity`, `review.multi_pass`, `review.rerun`, `ci.pipeline`.
-
-## Run it with real Claude
-
-These pages start the `claude` command, so they need Claude Code as well as a key.
-
-1. Install [Claude Code](https://code.claude.com/docs/en/setup)
-2. Copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`)
-3. Open `.env` and paste your key after `ANTHROPIC_API_KEY=`
-4. `python -m review.headless --live`
-
-If you already use `claude` with a login, skip steps 2 and 3. Your own user settings and `~/.claude/CLAUDE.md` apply to these runs too.
-
-Only `ci/nightly_batch.py` calls the API directly. It needs `pip install -r requirements.txt` and a key, and sends a real, billed batch: `python -m ci.nightly_batch submit`.
 
 ## What reads which file
 
