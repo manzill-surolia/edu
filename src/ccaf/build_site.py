@@ -1104,22 +1104,19 @@ def assessment_pages(forms: list[dict], first_index: int) -> list[dict]:
 
 
 def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> str:
-    """A practice assessment: a short intro, a score bar, then straight to the
-    questions, each with a tag naming its scenario, and a results panel (app.js
-    keeps the score)."""
+    """A practice assessment: the title, the score bar, then straight to Question 1.
+    Each question has a tag naming its scenario; a results panel closes the page
+    (app.js keeps the score)."""
     f = p["form"]
     items, scenarios = f["items"], f["scenarios"]
     total = len(items)
     steps = {"count": 0, "linked": set(), "bad": []}
-    toc: list[dict] = []
     hn = 0
 
-    def heading(text: str, cls: str = "doc-h", level: int = 2) -> str:
+    def heading(text: str, cls: str = "doc-h") -> str:
         nonlocal hn
         hn += 1
-        hid = heading_id(hn)
-        toc.append({"id": hid, "text": text, "level": level})
-        return f'<h2 id="{hid}" class="{cls}">{E(text)}</h2>'
+        return f'<h2 id="{heading_id(hn)}" class="{cls}">{E(text)}</h2>'
 
     body = []
     ms = []
@@ -1138,7 +1135,7 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
         where = (f'<a href="{it["href"]}">{E(it["label"])} ↗</a>' if it["href"] else E(it["label"]))
         src = f'Domain {it["domain"]} · Task {E(it["task"])} · {where}'
         attrs = {"q": it["k"], "domain": it["domain"], "task": it["task"], "scenario": sc["id"], "kind": it["kind"]}
-        body.append(render_mcq(m, it["blocks"], steps, lambda t, c="doc-h": heading(t, c, 1),
+        body.append(render_mcq(m, it["blocks"], steps, heading,
                                stats=ASSESS_STATS, extra={"badge": badge, "tag": tag, "src": src, "attrs": attrs}))
         ASSESS_STATS[m["style"]] += 1
     bal: dict = {}
@@ -1161,34 +1158,15 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     head = "<thead><tr><th>{}</th><th>Items</th><th>Answered</th><th>Correct</th><th>Score</th></tr></thead>"
     result = (
         f'<section class="assess-result" id="assess-result">'
-        + heading("Your results", "doc-h", 1)
+        + heading("Your results")
         + '<p class="assess-summary" data-v="summary">Answer a question to start your score.</p>'
         f'<div class="table-wrap"><table class="assess-table">{head.format("Domain")}<tbody>{rows_d}</tbody></table></div>'
         f'<div class="table-wrap"><table class="assess-table">{head.format("Scenario")}<tbody>{rows_s}</tbody></table></div>'
         '<p class="assess-missed" data-v="missed"></p>'
         '<p class="assess-note">The real exam reports a scaled score from 100 to 1,000 and passes at 720. '
-        'This page shows the raw share of questions you got right on the first try.</p>'
-        '</section>'
-    )
-    blueprint = "".join(f"<li><b>{dom_n[d]}</b> {E(name)}</li>" for d, name in DOMAINS.items())
-    kinds = Counter(it["kind"] for it in items)
-    n_tasks = len({it["task"] for it in items})
-    intro = (
-        '<div class="assess-intro">'
-        f'<p>{total} mixed questions from the whole syllabus: all {n_tasks} task statements and all {len(scenarios)} '
-        'scenarios, weighted by domain like the real exam. The tag on each question names its scenario; '
-        'open it for the background.</p>'
-        f'<ul class="assess-blueprint">{blueprint}</ul>'
-        '</div>'
-        '<details class="assess-how"><summary>How it works</summary>'
-        '<p>Pick an answer to see whether it’s right, with a reason under every option. A question that says '
-        '“Pick 2 answers” needs both picks, then Check. Only your first answer to each question counts; Try again '
-        'lets you retry without changing the score. Your answers are saved in this browser.</p>'
-        '<p>The real exam has 60 items in 120 minutes and passes at a scaled 720 out of 1,000. It draws four of the '
-        'six scenarios; this assessment uses all six, so no topic is left out. Questions marked “Official sample” '
-        'are the exam guide’s own sample questions, word for word. '
+        'This page shows the raw share of questions you got right on the first try. '
         f'<a href="{EXAM_PAGE}">Official exam page ↗</a></p>'
-        '</details>'
+        '</section>'
     )
     bar = (
         f'<div class="assess-bar" id="assessBar" data-total="{total}" role="status" aria-live="polite">'
@@ -1199,17 +1177,11 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
         '<button class="assess-reset" type="button">Reset</button>'
         '</div>'
     )
-    toc_html = ('<details class="toc"><summary>On this page</summary>'
-                f"{render_toc(toc)}</details>")
-    src = f'{kinds["site"]} questions from this site · {kinds["guide"]} official samples · {kinds["new"]} written for the practice assessments'
     # Saved answers are kept by question number, so they belong to this exact list of questions.
     form_id = hashlib.sha1("|".join(it["ref"] for it in items).encode()).hexdigest()[:8]
     main = f"""<article class="doc assess" data-assess="{p["slug"]}" data-form="{form_id}">
   <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(pages)}</p>
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
-  <p class="source">Source: {src}</p>
-  {intro}
-  {toc_html}
   {bar}
   <div class="prose">{"".join(body)}</div>
   {result}

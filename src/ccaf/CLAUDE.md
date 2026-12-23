@@ -174,10 +174,10 @@ Changes to these heuristics affect the site and the PDFs at the same time, and c
     - Setup and Why blocks render through `render_block`, so code keeps its notes, walk-through and copy.
     - Scenario, Question and Your answer share one look (`--surface`, the same border); Scenario text is in `--accent-text` (tables inside it stay `--text`). Only Why is green.
 - **Practice assessments** (`assessment_pages`, `assessment_html`): one page per written form, slug `assessment-N`, group `ASSESS_GROUP`. The page has:
-  - a two-line intro and the domain blueprint, then a closed "How it works" box (`.assess-how`) with the scoring rules, the exam format and a link to the official exam page (`EXAM_PAGE`);
-  - a sticky score bar (`#assessBar`);
+  - nothing between the title and Question 1 but the score bar: no intro, source line, "On this page" or help box. Keep it that way;
+  - the score bar (`#assessBar`): answered, correct, clock, Results and Reset, sticky while scrolling;
   - the 60 questions straight away, with no scenario headings. Each card has a scenario tag (`details.mcq-scn`): its name, and the scenario's intro and case-study link when opened;
-  - a results section (`#assess-result`) with tables per domain and per scenario.
+  - a results section (`#assess-result`) with tables per domain and per scenario, then one line on the pass mark with the official exam page (`EXAM_PAGE`).
   - Every question is drawn by `render_mcq(..., stats=ASSESS_STATS, extra=…)`. `extra` adds the "Official sample · Exam Guide Q n" badge in the top bar, the scenario `tag` above the title, a `.mcq-src` line under the result ("Domain 1 · Task 1.5 · Task 1.5, Question 3 ↗", linking to the card on its page), and `data-q/domain/task/scenario/kind` on the card. `ASSESS_STATS` keeps the site's own `mcq cards` line unchanged, and `mcq_balance` runs over each form's 60 in order (official samples exempt from the giveaway and length warnings, since they are verbatim).
   - All five share the title `ASSESS_TITLE` ("Practice exam: full syllabus", so `/CCAF/full-syllabus/assessment<N>`). `ASSESS_EARLIER` lists the addresses they had when named after four scenarios; `Site(earlier=…)` writes redirects there.
   - The page JSON adds `items` (number, domain, task, scenario, source, answers). Its `blocks` hold the questions as plain text, so the assistant can read them.

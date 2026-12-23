@@ -1804,7 +1804,6 @@ body.drawer-open { overflow: hidden; }
   .mcq-step::before, .mcq-step::after { display: none; }
   .prose .mcq .mcq-title { margin: 6px 12px 0; font-size: 16.5px; }
   .mcq-top { padding: 10px 12px 0; }
-  .mcq-scn { margin-inline: 12px; }
   .mcq-panel { margin: 10px 12px 0; padding: 10px 12px; }
   .mcq-pick { gap: 8px; padding: 9px 10px; }
   .mcq-why { margin-left: 0; }
@@ -2101,22 +2100,10 @@ tbody tr:hover td { background: var(--bg-sunken); }
 }
 
 /* ---------------------------------------------------------------- practice assessments */
-/* build_site.assessment_html: a short intro, a sticky score bar, the MCQ cards
+/* build_site.assessment_html: the title, a sticky score bar, the MCQ cards
  * (each with a .mcq-scn tag naming its scenario; open it for the background), and
  * a results table that app.js fills in. */
 
-.assess-intro { margin: 0 0 22px; font-size: 14.5px; color: var(--text-soft); }
-.assess-intro p { margin: 0 0 12px; }
-.assess-blueprint { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
-.assess-blueprint li {
-  padding: 4px 10px;
-  font-size: var(--fs-small);
-  color: var(--text-soft);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-.assess-blueprint b { color: var(--accent-text); }
 .assess-bar {
   position: sticky;
   top: calc(var(--topbar-h) + 6px);
@@ -2152,25 +2139,6 @@ tbody tr:hover td { background: var(--bg-sunken); }
 }
 .assess-reset:hover { border-color: var(--accent); }
 .assess-reset:focus-visible, .assess-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.assess-how {
-  margin: 0 0 12px;
-  padding: 12px 16px;
-  font-size: var(--fs-read);
-  color: var(--text-soft);
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-.assess-how summary {
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-.assess-how p { margin: 10px 0 0; }
-.assess-how a { color: var(--accent-text); }
 .assess .prose > .mcq:first-child { margin-top: 0; }
 .mcq-scn { margin: 10px 16px 0; font-size: var(--fs-small); color: var(--text-soft); }
 .mcq-scn summary {
@@ -2184,7 +2152,7 @@ tbody tr:hover td { background: var(--bg-sunken); }
   cursor: pointer;
 }
 .mcq-scn summary:hover { text-decoration: underline; }
-.mcq-scn summary:focus-visible, .assess-how summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mcq-scn summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .prose .mcq-scn p { margin: 8px 0 2px; font-size: var(--fs-small); }
 .mcq-scn a { color: var(--accent-text); white-space: nowrap; }
 .mcq-badge {
@@ -2211,11 +2179,13 @@ tbody tr:hover td { background: var(--bg-sunken); }
 .assess-table tbody tr:hover th { background: var(--bg-sunken); }
 .assess-missed a { margin: 0 1px; }
 .assess-note { font-size: 13px; color: var(--text-faint); }
+.assess-note a { color: var(--accent-text); }
 /* Without JS there is no score: the cards show their answers. */
 html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
 @media (max-width: 600px) {
   .assess-bar { gap: 4px 12px; padding: 8px 10px; font-size: 12.5px; }
   .assess-jump { margin-left: 0; }
+  .mcq-scn { margin-inline: 12px; }
 }
 
 @media print {
@@ -2228,7 +2198,7 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
   .flow-step, .flow-loop, .choice-q, .choice-link, .choice-trap { opacity: 1 !important; animation: none !important; }
   .choice-q::after, .choice-opts::before, .choice-opt::before, .choice-opt::after { opacity: 1 !important; animation: none !important; }
   .tree-check, .tree-ans, .tree-yes, .tree-no, .tree-trap, .tree .choice-q, .cs-block, .mm-block { opacity: 1 !important; animation: none !important; transform: none !important; }
-  .tree-walk, .tree-walk-btn, .cs-print, .toc, .assess-how, .fits, .live-cta, .ai-panel { display: none !important; }
+  .tree-walk, .tree-walk-btn, .cs-print, .toc, .fits, .live-cta, .ai-panel { display: none !important; }
   .tree, .mm-task, .cs-box, .cs-last { break-inside: avoid; }
   .cheat .doc-title { font-size: 20px; }
   .cheat .journey-summary { margin: 0 0 8px; font-size: 11pt; }
