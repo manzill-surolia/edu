@@ -23,13 +23,13 @@ def wrapped(words: str, first: str = "", indent: str = "      ") -> str:
     return "\n".join(lines)
 
 
-def show(name: str, tool_input: dict, output: str, tag: str, limit: int = 6) -> None:
-    """Print one tool call and the first lines of its result."""
+def show(name: str, tool_input: dict, output: str, tag: str, limit: int = 6, say=print) -> None:
+    """Print one tool call and the first lines of its result. `say` prints the line that starts with the tag."""
     call = f"{tag} {name}({', '.join(f'{k}={v!r}' for k, v in tool_input.items())})"
     if len(call) <= WIDTH:
-        print(call)
+        say(call)
     else:  # one argument per line, with multi-line text shown as text
-        print(f"{tag} {name}")
+        say(f"{tag} {name}")
         for key, value in tool_input.items():
             print(f"      {key}: " + str(value).replace("\n", "\n" + " " * (len(key) + 8)))
     lines = output.splitlines() or [""]

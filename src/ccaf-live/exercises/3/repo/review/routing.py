@@ -89,8 +89,18 @@ def main() -> None:
     from claude_env import LIVE, get_client
     from demo.checks import check
     from demo.review_replies import replies
+    from explain import explained
     from papers.corpus import OVERSIZED, make_corpus
     from review.accuracy import read_values, table
+
+    say = explained({
+        1: "One score per field, not per paper: a person then checks one value instead of the whole record.",
+        2: "For these papers a person has noted the right answers. Without them, a score is only Claude's opinion.",
+        3: "One overall number can hide a field that is often wrong in one type of paper, so the same values are split up.",
+        4: "From this score up, labelled values were right often enough. Where no score is safe, a person checks every value.",
+        5: "New papers, not used for the thresholds. Each value goes its own way: one doubtful date doesn't hold up the rest.",
+        6: "Accepted values skip the review, so measure them: here with labels, in real use with a sample a person checks.",
+    })
 
     per_kind = 5 if LIVE else 10  # papers per document type, in each of the two sets
     papers = [p for i, p in enumerate(make_corpus(100)) if i not in OVERSIZED]
@@ -99,27 +109,27 @@ def main() -> None:
     new = [p for k in KINDS for p in by_kind[k][per_kind:2 * per_kind]]
     client = get_client(replies(labelled, often=6) + replies(new, often=5))
 
-    print(f"[1] confidence for: {', '.join(SCORED)}")
+    say(f"[1] confidence for: {', '.join(SCORED)}")
     rows = read_values(client, labelled)
-    print(f"[2] set A: {len(labelled)} labelled papers, {len(rows)} values")
-    print(f"[3] overall accuracy: {accuracy(rows):.0%}. Split up:")
+    say(f"[2] set A: {len(labelled)} labelled papers, {len(rows)} values")
+    say(f"[3] overall accuracy: {accuracy(rows):.0%}. Split up:")
     print(table({s: f"{share:.0%}" for s, share in by_segment(rows).items()}))
     limits = set_thresholds(rows)
-    print("[4] accept from this confidence up (review = always a person):")
+    say("[4] accept from this confidence up (review = always a person):")
     print(table({s: "review" if limit is None else str(limit) for s, limit in limits.items()}))
 
     fresh = read_values(client, new)
     accepted, queue = route(fresh, limits)
-    print(f"[5] set B: {len(fresh)} new values: {len(accepted)} accepted, {len(queue)} to review")
+    say(f"[5] set B: {len(fresh)} new values: {len(accepted)} accepted, {len(queue)} to review")
     for r in queue[:1] + queue[1:][-1:]:
         print(f"      review {r['paper']} {r['field']} = {r['value']} ({r['confidence']})")
 
-    print(f"[6] accepted values right: {f'{measure(accepted)[0]:.0%}' if accepted else 'none were accepted'}")
-    print(f"[6] stratified sample a person still checks: {len(audit_sample(accepted))} of {len(accepted)}")
+    say(f"[6] accepted values right: {f'{measure(accepted)[0]:.0%}' if accepted else 'none were accepted'}")
+    say(f"[6] stratified sample a person still checks: {len(audit_sample(accepted))} of {len(accepted)}")
     if simple := [r for r in fresh if r["confidence"] >= 0.80]:
         overall, (kind, field), weakest = measure(simple)
-        print(f"[6] with one 0.80 threshold: {overall:.0%}. Its weakest segment,\n"
-              f"    {field} in {kind} papers: {weakest:.0%}")
+        say(f"[6] with one 0.80 threshold: {overall:.0%}. Its weakest segment,\n"
+            f"    {field} in {kind} papers: {weakest:.0%}")
 
     print("\nReal Claude" if LIVE else "\nScripted replies with planted mistakes: the method is real,\n"
                                        "the numbers are not")

@@ -91,10 +91,19 @@ def main() -> None:
     from claude_env import get_client
     from coordinator.recovery import research
     from demo import search_outage
-    from demo.terminal import show
+    from demo.terminal import narrow
+    from explain import explained
 
+    say = narrow(explained({
+        1: "No answer is not the same as no matches. Most timeouts pass, so the subagent's search tool tries again itself.",
+        2: 'An answered search is a success, even with no matches: "we looked and found nothing" is worth reporting.',
+        3: 'Still no answer. The error says what failed and what else to try; "search unavailable" would leave Claude guessing.',
+        4: "The coordinator gets results and failures together, so one failed search doesn't cost the results of the others.",
+        5: "The coordinator read what failed and what else to try, so it can use another source, not the same search again.",
+        6: "A smooth answer could hide a gap, so code lists both: what was searched without a match and what was never answered.",
+    }))
     library.OUTAGES.update(search_outage.OUTAGE)
-    research(get_client(search_outage.SCRIPT), search_outage.REQUEST, log=show)
+    research(get_client(search_outage.SCRIPT), search_outage.REQUEST, log=say)
 
 
 if __name__ == "__main__":

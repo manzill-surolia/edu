@@ -72,27 +72,35 @@ def main() -> None:
     from demo.missing_replies import DOCS, SCRIPT
     from documents.reader import read_document
     from evals.labels import label
+    from explain import explained
+
+    say = explained({
+        1: "The closed schema wants text in every field, or a value from a short list. The true answer may not fit.",
+        2: "The truth fits now: null = not stated, \"other\" = a type we didn't list, \"unclear\" = a value that can't be settled.",
+        3: "BS-440 is an offer, valid until a date. That is not a due date, so the right answer is null. Now the schema allows it.",
+        4: "Each kind of gap has its own next step. A made-up value would look like a normal one and go straight through.",
+    })
 
     print("Does the schema accept the TRUE answer?")
     for doc_id in DOCS:
-        print(f"[1] closed, {doc_id}: refuses {', '.join(refused_fields(CLOSED_TOOL, label(doc_id))) or 'nothing'}")
-        print(f"[2] open,   {doc_id}: refuses {', '.join(refused_fields(RECORD_TOOL, label(doc_id))) or 'nothing'}")
+        say(f"[1] closed, {doc_id}: refuses {', '.join(refused_fields(CLOSED_TOOL, label(doc_id))) or 'nothing'}")
+        say(f"[2] open,   {doc_id}: refuses {', '.join(refused_fields(RECORD_TOOL, label(doc_id))) or 'nothing'}")
 
     client = get_client(SCRIPT)
     for doc_id in DOCS:
-        print(f"\n[3] {doc_id}")
+        say(f"\n[3] {doc_id}")
         # Step 3: Extract with the open schema. BS-440 is a good test: "valid until 2026-12-31" is a date, but
         # not a due date, so the right answer is null.
         try:
             record = extract(client, as_document(read_document(doc_id)))
         except NoRecord as why:
-            print(f"[4]   to a person: {why}")
+            say(f"[4]   to a person: {why}")
             continue
 
         for name in SHOWN:
             print(f"      {name:<16} {'null' if record[name] is None else record[name]}")
         for action in next_actions(record):
-            print(f"[4]   {action}")
+            say(f"[4]   {action}")
 
 
 if __name__ == "__main__":

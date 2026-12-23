@@ -144,19 +144,28 @@ def main() -> None:
     from agent.prompts import SYSTEM
     from claude_env import get_client
     from demo import mcp_calls
+    from explain import explained
     from mcp_server.errors import read_result
 
-    print(f"[1] {len(TOOLS)} tools, each with its own job:")
+    say = explained({
+        1: "Claude chooses a tool by its description, so every tool says what it is for and when another one is right.",
+        2: "A field that can be missing allows null, so Claude never has to make up a value.",
+        3: "The input is checked before the backend is touched. The message shows the right form, so Claude can correct the call.",
+        4: "The error names its kind. Only a transient one is worth the same call again.",
+        5: "Nobody found is an answer, not a failure: an empty list, and isError stays false.",
+        6: "Claude reads the category of the error and decides itself: repeat the call, correct it, or explain it.",
+    })
+    say(f"[1] {len(TOOLS)} tools, each with its own job:")
     for t in TOOLS:
         print(f"      {t['name']}: {t['description'].split('. ')[0]}.")
-    print(f"[2] escalate_to_human: customer_id is {' or '.join(SCHEMAS['escalate_to_human']['properties']['customer_id']['type'])}")
+    say(f"[2] escalate_to_human: customer_id is {' or '.join(SCHEMAS['escalate_to_human']['properties']['customer_id']['type'])}")
 
     store.reset()
     for step, outage, name, args in mcp_calls.CALLS:
         store.OUTAGES.extend(outage)
         result = call_tool(name, args)
         data = read_result(result)
-        print(f"[{step}] {name}({', '.join(str(v) for v in args.values())})")
+        say(f"[{step}] {name}({', '.join(str(v) for v in args.values())})")
         if result["isError"]:
             print(f"      isError: {data['errorCategory']}, retryable: {data['isRetryable']}\n      {data['message']}")
         else:
@@ -166,10 +175,10 @@ def main() -> None:
         # Step 6: isError and the reason go back to Claude as the tool result. The code doesn't decide what
         # happens next: Claude reads the category and repeats the call, corrects it, or explains it.
         result = call_tool(name, args)
-        print(f"[6]   {name} -> " + (f"{read_result(result)['errorCategory']} error" if result["isError"] else "ok"))
+        say(f"[6]   {name} -> " + (f"{read_result(result)['errorCategory']} error" if result["isError"] else "ok"))
         return result
 
-    print("[6] now with an agent; the first order lookup times out")
+    say("[6] now with an agent; the first order lookup times out")
     store.OUTAGES.append("lookup_order")
     run = run_agent(get_client(mcp_calls.SCRIPT), mcp_calls.REQUEST, system=SYSTEM, tools=TOOLS, call_tool=traced)
     print(f"      answer: {run.answer}")

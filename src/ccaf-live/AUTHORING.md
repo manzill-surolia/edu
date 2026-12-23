@@ -5,14 +5,14 @@ One folder per web page: `scenarios/N/` (6 code pages) or `exercises/N/` (5 code
 Check your work with `python build_live.py --only scenarios/N`; it must print no `error:` line.
 
 On the web page the left pane is the project's tree, the middle pane is the open file's code, and the right pane is the
-exam's own text with the open page's animated flow below it, then the terminal.
+exam's own text with the open page's animated flow below it, or the terminal: one is open, the other is a slim bar.
 
 ## One complete project, in folders
 
 `repo/` is one working application that a developer could clone, not a set of lesson scripts:
 
 - **Real folders for real parts** (`agent/`, `mcp_server/`, `hooks/`, `tests/` ...). Only `README.md`, `CLAUDE.md`,
-  `claude_env.py` and config files sit at the top. Files import each other with normal imports
+  `claude_env.py`, `explain.py` and config files sit at the top. Files import each other with normal imports
   (`from mcp_server.server import call_tool`); there is one agent loop, one tool server and so on, and the later pages
   build on the parts of the earlier ones. No numbers in file names.
 - **A README in every folder**, in the style of `../ccaf-code/repo`: a small table (file, page id, what it does), a diagram
@@ -68,6 +68,14 @@ A page's other Python files start with its id and what the file does: `S1.2 · T
   `# Step n: why this happens` (`//` or `<!--` in other file types), and the run prints at least one line starting `[n]`.
   Steps are numbered 1..N across the lanes. The highlighted block is the comment plus the code under it up to the first blank
   line, so keep the code that does the step right under it. Put it on the application's code, not on demo data.
+- **The run explains itself.** Above the first `[n]` line of every step the program prints 1-3 comment lines (`# ...`, at
+  most 48 characters, which fits a phone) that say what happens there and why. `main()` makes a print function with
+  `say = explained({1: "...", 2: "..."})` from `explain.py` and uses it wherever a `[n]` line is printed: `say(f"[2] ...")` or
+  `run_agent(..., log=say)`. One text per step, one or two short sentences, at most about 115 characters: `explain.py` wraps it.
+  - Shorten the idea of the step's `# Step n:` comment; don't repeat the printed line or name the step again.
+  - It must be true in every run, `--live` too: say what the step does and why, never what Claude answered this time or how
+    many there were ("Code counts the failures", not "The lookup failed twice").
+  - No other line of the output starts with `#`.
 - **Flow:** 1-4 lanes of 1-6 steps, step text at most 42 characters, lane labels at most 24. `loop: true` draws an arrow
   from a lane's last step to its first: put one-time steps in another lane.
 - **The offline run (no `--live`) works in a browser:** standard library plus `jsonschema` only. No `asyncio.run`, threads,

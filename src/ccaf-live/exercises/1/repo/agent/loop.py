@@ -111,15 +111,24 @@ def main() -> None:
     from claude_env import ScriptedClient, get_client
     from demo import loop_replies
     from demo.checks import check
+    from explain import explained
 
+    say = explained({
+        1: "The API remembers nothing between calls, so every round sends the whole conversation and the tool list again.",
+        2: "stop_reason decides, not the text: Claude can write a sentence and still ask for tools in the same reply.",
+        3: "tool_use means Claude is waiting. Run every tool it asked for, and give each result the id of its call.",
+        4: "All results go back in one message. Split over several, they teach Claude to stop asking for tools together.",
+        5: "Only end_turn means that Claude has finished, so only here does the loop return an answer.",
+        6: "Any other stop_reason is not an answer. A call that was cut off can look valid, so no tool is run.",
+    })
     messages = [{"role": "user", "content": loop_replies.REQUEST}]
-    run = run_agent(get_client(loop_replies.SCRIPT), messages, agent_tools(), log=print)
+    run = run_agent(get_client(loop_replies.SCRIPT), messages, agent_tools(), log=say)
     paid = {p["expense_id"] for p in expenses.PAYMENTS}
 
     print("\nA cut-off reply (always scripted, also with --live):")
     expenses.reset()
     cut_off = [{"role": "user", "content": loop_replies.CUT_OFF_REQUEST}]
-    cut = run_agent(ScriptedClient(loop_replies.CUT_OFF), cut_off, agent_tools(), log=print)
+    cut = run_agent(ScriptedClient(loop_replies.CUT_OFF), cut_off, agent_tools(), log=say)
 
     print()
     asked = [b.id for m in messages if m["role"] == "assistant" for b in m["content"] if b.type == "tool_use"]

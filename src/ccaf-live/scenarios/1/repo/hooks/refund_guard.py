@@ -94,10 +94,18 @@ def main() -> None:
     from agent.prompts import SYSTEM
     from claude_env import LIVE, get_client
     from demo import refund_replies
+    from explain import explained
     from mcp_server.server import TOOLS, call_tool
 
+    say = explained({
+        1: "The hook runs before the tool and stops the call: a customer number in a message proves nothing.",
+        2: "get_customer found one match by email. The hook records it from the tool's result, not from what Claude says.",
+        3: "Over the limit a person decides. The reason tells Claude the allowed route: escalate_to_human.",
+        4: "A verified customer and an amount inside the limit: the hook has no objection, so the tool runs.",
+        5: "Check the backend, not the agent's words: what was really paid, and what waits for a person?",
+    })
     store.reset()
-    guard = RefundGuard(log=print)
+    guard = RefundGuard(log=say)
     print(f"customer: {refund_replies.REQUEST}")
     if LIVE:
         from agent.sdk_agent import ask
@@ -108,8 +116,8 @@ def main() -> None:
 
     # Step 5: Look at what the backend holds, not at what the agent says it did. A denied refund left no
     # trace here, and the chair is waiting for a person.
-    print(f"[5] refunds paid: {[(r['order_id'], r['amount']) for r in store.REFUNDS]}")
-    print(f"[5] handed over:  {[(t['ticket_id'], t['reason']) for t in store.ESCALATIONS]}")
+    say(f"[5] refunds paid: {[(r['order_id'], r['amount']) for r in store.REFUNDS]}")
+    say(f"[5] handed over:  {[(t['ticket_id'], t['reason']) for t in store.ESCALATIONS]}")
     print(f"answer: {answer}")
 
 

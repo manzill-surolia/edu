@@ -99,25 +99,34 @@ def main() -> None:
     from claude_env import get_client
     from coordinator.follow_up import follow_up
     from demo import copied_number
-    from demo.terminal import show
+    from demo.terminal import narrow
+    from explain import explained
     from subagents.runner import AgentStopped
     from subagents.synthesis import check_and_draft
 
-    show(f"[1] verify_fact takes only: {', '.join(VERIFY_FACT['input_schema']['properties'])}")
+    say = narrow(explained({
+        1: "This tool checks one value in one known source. It has no search field, so it can't go looking for something new.",
+        2: "Each role has its own list of tools. Claude never sees a tool that isn't on it, and code refuses the call as well.",
+        3: "Synthesis combines the findings and checks its numbers itself. Such small checks don't need the coordinator.",
+        4: "What a quick check can't settle comes back as an open question in its own field, so synthesis doesn't have to guess.",
+        5: "This needs new research, so the coordinator gives it to web-search. Synthesis never gets the search tool itself.",
+        6: "A subagent remembers nothing of its first run. So its own draft goes into the new prompt, next to the answers.",
+    }))
+    say(f"[1] verify_fact takes only: {', '.join(VERIFY_FACT['input_schema']['properties'])}")
     for role, names in TOOLS_FOR.items():
-        show(f"[2] {role}: {', '.join(names) or 'no tools'}")
+        say(f"[2] {role}: {', '.join(names) or 'no tools'}")
     refused = call_tool("search_web", {"query": "tree cooling"}, allowed=TOOLS_FOR["synthesis"])
-    show(f"[2] if synthesis asked for search_web: {json.loads(refused['content'])['message']}")
+    say(f"[2] if synthesis asked for search_web: {json.loads(refused['content'])['message']}")
 
     client = get_client(copied_number.SCRIPT)
     try:
-        draft, checks = check_and_draft(client, copied_number.QUESTION, copied_number.FINDINGS, log=show)
-        more_checks = follow_up(client, copied_number.QUESTION, draft, log=show)[1]
+        draft, checks = check_and_draft(client, copied_number.QUESTION, copied_number.FINDINGS, log=say)
+        more_checks = follow_up(client, copied_number.QUESTION, draft, log=say)[1]
     except AgentStopped as exc:
         print(f"[stopped early: {exc}]")
         return
     trips = len(draft["open_questions"])
-    show(f"trips through the coordinator: {trips}; with every check sent that way: {trips + checks + more_checks}")
+    say(f"trips through the coordinator: {trips}; with every check sent that way: {trips + checks + more_checks}")
 
 
 if __name__ == "__main__":

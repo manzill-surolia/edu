@@ -70,29 +70,38 @@ def main() -> None:
     from claude_env import get_client
     from demo import findings_replies as demo
     from demo.checks import check
+    from explain import explained
     from findings.collect import collect, not_in_source
     from findings.schema import STATEMENTS_SCHEMA
     from synthesis.drafts import synthesise
 
+    say = explained({
+        1: "What was found and where it came from are separate fields, so rewording a claim can't touch its source.",
+        2: "A schema makes sure there is an excerpt, not that it is real. So code looks for each one in the source it names.",
+        3: "From here on agents name a finding by its id. Code keeps the address and the date, so no agent can change them.",
+        4: "The synthesis subagent starts empty and has no tools, so it gets the findings whole, with their ids.",
+        5: "Sources get lost when findings are combined. So code checks every draft, and one with problems goes back once.",
+        6: "Code writes each source from the saved address and date. Claude only chose the id, so it couldn't make a source up.",
+    })
     client = get_client(demo.SCRIPT)
-    print("[1] each finding: content {claim, evidence}\n                  metadata {source, published}")
+    say("[1] each finding: content {claim, evidence}\n                  metadata {source, published}")
     research = collect(client, demo.BRIEFS)
     findings = research.findings
     for e in research.failed:
-        print(f"[2] no findings from {e['agent']}: {e['failure_type']}")
+        say(f"[2] no findings from {e['agent']}: {e['failure_type']}")
     for bad, reason in research.rejected:
-        print(f"[2] rejected: \"{bad['content']['claim']}\"\n      {bad['metadata']['source']}: {reason}")
-    print(f"[2] {len(findings)} finding(s) match their source, {len(research.rejected)} rejected")
+        say(f"[2] rejected: \"{bad['content']['claim']}\"\n      {bad['metadata']['source']}: {reason}")
+    say(f"[2] {len(findings)} finding(s) match their source, {len(research.rejected)} rejected")
     for fid, f in findings.items():
-        print(f"[3] {fid} {f['content']['claim']}")
+        say(f"[3] {fid} {f['content']['claim']}")
 
     drafts = synthesise(client, demo.QUESTION, findings, INSTRUCTIONS, STATEMENTS_SCHEMA, citation_problems)
     for n, (statements, problems) in enumerate(drafts, 1):
-        print(f"[4] draft {n}: {len(statements)} statements from {len(findings)} findings")
-        print("[5]   " + ("\n      ".join(problems) or "all findings used, all percentages match their source"))
+        say(f"[4] draft {n}: {len(statements)} statements from {len(findings)} findings")
+        say("[5]   " + ("\n      ".join(problems) or "all findings used, all percentages match their source"))
 
     statements, problems = drafts[-1]
-    print("[6] report")
+    say("[6] report")
     for s in statements:
         print(wrap(s["text"], 6))
         for i in s["finding_ids"]:

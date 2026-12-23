@@ -129,9 +129,17 @@ def main() -> None:
     from agent.prompts import SYSTEM
     from claude_env import get_client
     from demo import loop_replies
+    from explain import explained
     from mcp_server.server import TOOLS, call_tool
 
-    run_agent(get_client(loop_replies.SCRIPT), loop_replies.REQUEST, system=SYSTEM, tools=TOOLS, call_tool=call_tool, log=print)
+    say = explained({
+        1: "The customer's message opens the conversation. The API keeps nothing, so the code sends all of it again each round.",
+        2: "Look at stop_reason, not at the text. tool_use means Claude is waiting for results, so the loop goes on.",
+        3: "Claude only asks. Your code runs the tool, and there can be several in one reply.",
+        4: "All results go back in one message. Then Claude decides what to do next.",
+        5: "end_turn means Claude is finished, so the loop stops. Any other reason is reported as unfinished.",
+    })
+    run_agent(get_client(loop_replies.SCRIPT), loop_replies.REQUEST, system=SYSTEM, tools=TOOLS, call_tool=call_tool, log=say)
 
 
 if __name__ == "__main__":

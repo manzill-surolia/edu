@@ -73,7 +73,7 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
     checks the plan there, S3.5 adds the failures. Left out, the calls simply run one by one."""
     run_calls = run_calls or (lambda calls: [delegate(client, call, log) for call in calls])
 
-    # Step 1: The coordinator has one tool, Agent. It can't search, so it has to delegate.
+    # Step 1: The coordinator has one tool, Agent. It can't search, so all evidence has to come from subagents.
     messages = [{"role": "user", "content": request}]
     log(f"[1] user: {request}")
     log(f"[1] coordinator's only tool: {tool['name']}")
@@ -104,20 +104,29 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
 def main() -> None:
     from claude_env import get_client
     from demo import budget_question
-    from demo.terminal import show
+    from demo.terminal import narrow
+    from explain import explained
 
+    say = narrow(explained({
+        1: "The coordinator has no search tool of its own. To get evidence, it has to start subagents.",
+        2: "The coordinator writes a prompt for the subagent. A fact that isn't in there, such as the budget, stays unknown to it.",
+        3: "That prompt is the one message. What the user and other subagents said isn't passed on by itself.",
+        4: "The subagent works in its own loop, with only the tools of its role. What it reads stays in its own conversation.",
+        5: "Only the last message goes back. The pages it read are dropped, which keeps the coordinator's context small.",
+        6: "The answer is written from what the subagents sent back. If none was started, code warns that nothing was researched.",
+    }))
     client = get_client(budget_question.SCRIPT)
     tool = agent_tool("web-search", "document-analysis", "synthesis")
 
     def run_calls(calls: list) -> list[dict]:
         results = []
         for call in calls:
-            results.append(delegate(client, call, show))
+            results.append(delegate(client, call, say))
             knows = "yes" if budget_question.MENTIONS_BUDGET.search(call.input["prompt"]) else "no"
-            show(f"      did its prompt name the budget? {knows}")
+            say(f"      did its prompt name the budget? {knows}")
         return results
 
-    run_coordinator(client, budget_question.REQUEST, system=SYSTEM, tool=tool, run_calls=run_calls, log=show)
+    run_coordinator(client, budget_question.REQUEST, system=SYSTEM, tool=tool, run_calls=run_calls, log=say)
 
 
 if __name__ == "__main__":

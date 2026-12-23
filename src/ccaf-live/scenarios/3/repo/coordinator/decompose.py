@@ -118,9 +118,18 @@ def research(client, log=quiet, pretend_seconds: dict | None = None) -> tuple[An
 def main() -> None:
     from claude_env import LIVE, get_client
     from demo import narrow_plan
-    from demo.terminal import show
+    from demo.terminal import narrow
+    from explain import explained
 
-    research(get_client(narrow_plan.SCRIPT), show, None if LIVE else narrow_plan.SECONDS)
+    say = narrow(explained({
+        1: "If a broad question is split too narrowly, the report misses whole areas. So the request lists every area to cover.",
+        2: "Code checks the plan before paying for it. If an area is missing, nothing starts and Claude has to plan again.",
+        3: "The plan covers every area. Each subagent has its own part and needs nothing from the others, so all can start now.",
+        4: "Side by side, the wait is as long as the slowest subagent. One after the other, all the times add up.",
+        5: "Every call gets its own result, matched by id. An area counts as covered only if its subagent finished.",
+        6: "The answer may sound complete, so code compares the finished areas with the list and names any without research.",
+    }))
+    research(get_client(narrow_plan.SCRIPT), say, None if LIVE else narrow_plan.SECONDS)
 
 
 if __name__ == "__main__":

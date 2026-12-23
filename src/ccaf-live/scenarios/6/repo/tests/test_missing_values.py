@@ -36,7 +36,8 @@ class MissingValuesTest(unittest.TestCase):
         client, out = ScriptedClient([reply("end_turn", text("A pro forma."))] * MAX_TRIES + SCRIPT[1:]), StringIO()
         with patch("claude_env.get_client", return_value=client), redirect_stdout(out):
             main()
-        self.assertIn(f"[3] {DOCS[0]}\n[4]   to a person: no tool call\n", out.getvalue())
+        # The lines with # are step 4's note (explain.py).
+        self.assertRegex(out.getvalue(), rf"\[3\] {DOCS[0]}\n(# .+\n)+\[4\]   to a person: no tool call\n")
         self.assertIn("currency: unclear, ask a person", out.getvalue())
 
 

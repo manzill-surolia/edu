@@ -127,18 +127,26 @@ def main() -> None:
     from claude_env import get_client
     from demo import delegate_replies
     from demo.checks import check
+    from explain import explained
 
-    print(f"[1] coordinator's allowed tools: {', '.join(ALLOWED_TOOLS)}")
+    say = explained({
+        1: "Agent is the tool that starts subagents. With a search tool as well, the coordinator could skip its team.",
+        2: "Claude picks the subagent and writes its brief, the text that says what to do. Code runs it, or sends it back.",
+        3: "The brief is the subagent's only message. The coordinator's conversation stays behind; only a final report returns.",
+        4: "Synthesis can't know what its brief leaves out. So code refuses to run it and tells the coordinator what is missing.",
+        5: "The answer rests on the synthesis brief. So the checks below look in that brief for every source and percentage.",
+    })
+    say(f"[1] coordinator's allowed tools: {', '.join(ALLOWED_TOOLS)}")
     for name, agent in AGENTS.items():
         print(f"      {name}: {', '.join(agent['tools']) or 'no tools'}")
 
-    answer, record = run_team(get_client(delegate_replies.SCRIPT), delegate_replies.QUESTION, log=print)
+    answer, record = run_team(get_client(delegate_replies.SCRIPT), delegate_replies.QUESTION, log=say)
 
     # Step 5: The answer rests on what was in the synthesis brief, so check that brief, not only the answer.
     ran = [e for e in record if e["ran"]]
     reports = [e["report"] for e in ran if e["agent"] in RESEARCHERS]
     briefs = [e["brief"] for e in ran if e["agent"] == "synthesis"]
-    print("[5] answer:")
+    say("[5] answer:")
     print(wrap(answer, 6))
 
     check("the coordinator's allowed tools include Agent (exam: Task)", "Agent" in ALLOWED_TOOLS)

@@ -36,6 +36,7 @@ RUN
 from __future__ import annotations
 
 import json
+import textwrap
 from pathlib import Path
 
 from coordinator.brief import AREAS, QUESTION
@@ -163,7 +164,7 @@ def publish(client, manifest: Manifest, points: list, gaps: list, log=quiet) -> 
         lines += ["\n## No answer (a follow-up may have covered it)", *no_answer]
     text = "\n".join(lines) + "\n"
     (manifest.folder / "report.md").write_text(text, encoding="utf-8")
-    log(text)
+    log(textwrap.indent(text, "  "))  # on the screen, a line that starts with # is a note from explain.py
     log(f"[6] {citations}")
     return text
 
@@ -178,12 +179,21 @@ def run(client, folder: Path, log=quiet) -> str:
 
 def main() -> None:
     from claude_env import LIVE, get_client
+    from explain import explained
 
+    say = explained({
+        1: "The plan goes into a file, the manifest, before any work starts. After a crash, the next run reads it and goes on.",
+        2: "First save the findings, then mark the task done. So a crash can't leave a task marked done with nothing behind it.",
+        3: "Synthesis draws conclusions from the saved findings and says which parts of the question they can't answer.",
+        4: "Each gap becomes a new, narrow task. Finished tasks aren't repeated, and the number of rounds is limited.",
+        5: "The writer gives every sentence the ids of its findings. It never types a url: code adds the sources.",
+        6: "While numbering the sources, code checks every id. A wrong id or a missing source is marked, so it can't pass as fact.",
+    })
     if LIVE:
         import anthropic
 
         try:
-            run(get_client([]), PROJECT / "research-run", log=print)
+            run(get_client([]), PROJECT / "research-run", log=say)
         except (AgentStopped, anthropic.APIError, KeyboardInterrupt) as exc:
             print(f"[stopped early: {str(exc) or 'Ctrl+C'}] Finished tasks are saved; run it again to go on.")
         return
@@ -198,7 +208,7 @@ def main() -> None:
         print(f"--- run {number} ---")
         client = get_client(script)
         try:
-            run(client, folder, log=print)
+            run(client, folder, log=say)
         except ConnectionError as exc:
             print(f"    {exc}: the process ends here")
         print(f"    requests to Claude in run {number}: {len(client.requests)}")

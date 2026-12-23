@@ -58,14 +58,22 @@ def main() -> None:
     from demo.few_shot_replies import SCRIPT
     from documents.reader import read_document
     from evals.field_scores import TEST_SET, compare
+    from explain import explained
+
+    say = explained({
+        1: "Each example shows something that is hard to put in a rule, and gives the reason, so Claude can judge the same way.",
+        2: "Tags keep the examples apart from the document. A test document can't be an example: Claude would see its answer.",
+        3: "Both runs get the same documents, tool and instructions. Only the examples differ, so those are what we compare.",
+        4: "Each field is compared with what a person wrote. A wrong field and its format show what the next example needs.",
+    })
 
     for e in EXAMPLES:
-        print(f"[1] {e['format']:<8} {e['shows']}")
+        say(f"[1] {e['format']:<8} {e['shows']}")
     missing = set(TEST_SET.values()) - {e["format"] for e in EXAMPLES}
     leaked = {read_document(d) for d in TEST_SET} & {e["document"] for e in EXAMPLES}
-    print(f"[2] {len(EXAMPLES)} examples; formats not covered: {len(missing)}; test documents used: {len(leaked)}")
+    say(f"[2] {len(EXAMPLES)} examples; formats not covered: {len(missing)}; test documents used: {len(leaked)}")
 
-    compare(get_client(SCRIPT), {"without examples": as_document, "with examples": with_examples}, log=print)
+    compare(get_client(SCRIPT), {"without examples": as_document, "with examples": with_examples}, log=say)
     if not LIVE:
         print("\nThese replies are scripted: they show how the scoring\nworks, not how much examples help. "
               "--live compares real\nreplies, but three documents are too few to prove it.")

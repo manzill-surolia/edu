@@ -1531,6 +1531,12 @@ def live_for(slug: str) -> dict | None:
     return LIVE_EXAMPLES.get(int(slug[9:])) if re.fullmatch(r"scenario-\d+", slug) else None
 
 
+def live_page(name: str) -> dict | None:
+    """The live project a content link names: live-example5 or exercise2."""
+    m = re.fullmatch(r"(live-example|exercise)(\d+)", name)
+    return (LIVE_EXAMPLES if m[1] == "live-example" else EXERCISES).get(int(m[2])) if m else None
+
+
 def live_nav(slug: str) -> str:
     """The "Live example" link under a scenario in the left menu."""
     g = live_for(slug)
@@ -1582,8 +1588,11 @@ def task_num(slug: str) -> str:
 
 
 def href_of(to: str) -> str:
-    """A content link ("task-1-1" or "task-1-1#step-3") as a URL beside it."""
+    """A content link as a URL: "task-1-1" or "task-1-1#step-3" beside this page, or a file of a live project,
+    "live-example5#/REVIEW.md"."""
     page, _, frag = to.partition("#")
+    if g := live_page(page):
+        return f'{g["href"]}#{frag}'
     return f"{page}.html" + (f"#{frag}" if frag else "")
 
 
@@ -1843,7 +1852,8 @@ def main() -> int:
     journey_warn = journey_warnings(JOURNEYS, CHOICES, content_slugs)
     pages += journey_pages(len(pages) + 1, pages)
     # Cheat sheets (one per domain) and the Mindmap: last.
-    concept_warn, concept_stats = concept_warnings(CONCEPTS, content_slugs)
+    concept_warn, concept_stats = concept_warnings(
+        CONCEPTS, content_slugs | {f"live-example{n}" for n in LIVE_EXAMPLES} | {f"exercise{n}" for n in EXERCISES})
     scen = json.loads((HERE / "content" / "assessments" / "scenarios.json").read_text(encoding="utf-8"))["scenarios"]
     for p in pages:
         for it in p.get("items", []):
@@ -2011,6 +2021,8 @@ def main() -> int:
         for slug, t in CONCEPTS["tasks"].items():
             for x in t["concepts"] + t["antipatterns"]:
                 page, _, frag = x["to"].partition("#")
+                if live_page(page):
+                    continue  # a file of a live project: build.py checks that it is there
                 if frag and (not frag.startswith("step-") or int(frag[5:]) not in LINKED_STEPS.get(page, set())):
                     concept_warn.append(f"{slug}: link {x['to']!r} lands on no marked step")
         print(

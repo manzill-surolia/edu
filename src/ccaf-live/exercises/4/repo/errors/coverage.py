@@ -109,21 +109,30 @@ def main() -> None:
     from claude_env import get_client
     from demo import timeout_replies as demo
     from demo.checks import check
+    from explain import explained
 
+    say = explained({
+        1: "Each result is saved as it arrives. If the subagent is stopped, its conversation is gone and only this copy is left.",
+        2: 'The deadline has passed, so the subagent is stopped. An empty list would say "nothing exists", and nobody knows that.',
+        3: "Each field helps the coordinator decide: is a retry worth it, what is missing, what can still be used?",
+        4: "One failure costs only one subagent's work. The other reports go back to the coordinator as usual.",
+        5: "The coordinator goes on with what it has. Gaps get a field of their own, so they can't get lost in the text.",
+        6: "Don't rely on Claude to admit a gap. Code recorded which subagents failed and compares them with the report.",
+    })
     client = get_client(demo.SCRIPT)
-    report, errors, came_through, failed = report_with_gaps(client, demo.QUESTION, demo.SlowSearch(), log=print)
+    report, errors, came_through, failed = report_with_gaps(client, demo.QUESTION, demo.SlowSearch(), log=say)
     for e in errors:
-        print(f"[3] {e['agent']} -> coordinator, is_error: true")
+        say(f"[3] {e['agent']} -> coordinator, is_error: true")
         print(f"      failure_type: {e['failure_type']}\n      attempted_query: {e['attempted_query']}")
         print("      partial_results: " + (", ".join(p["source"] for p in e["partial_results"]) or "none"))
-    print(f"[4] reports that came through: {', '.join(came_through) or 'none'}")
+    say(f"[4] reports that came through: {', '.join(came_through) or 'none'}")
 
-    print("[5] report")
+    say("[5] report")
     for s in report["statements"]:
         print("\n      ".join([wrap(s["text"], 4), *s["sources"]]))
     print(render_gaps(report["coverage_gaps"]))
     unnamed = unnamed_gaps(failed, report["coverage_gaps"])
-    print(f"[6] still failed: {', '.join(sorted(failed)) or 'none'}")
+    say(f"[6] still failed: {', '.join(sorted(failed)) or 'none'}")
     print(f"      not named in the gaps: {', '.join(unnamed) or 'none'}")
 
     used = {s for statement in report["statements"] for s in statement["sources"]}

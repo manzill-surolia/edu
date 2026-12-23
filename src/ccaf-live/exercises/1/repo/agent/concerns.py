@@ -136,15 +136,23 @@ def main() -> None:
     from claude_env import LIVE, get_client
     from demo import many_concerns
     from demo.checks import check
+    from explain import explained
 
+    say = explained({
+        1: "A message can hold several requests. A first call only lists them, so code can check the reply against the list.",
+        2: "One agent works through the whole list. It sees everything at once, so it can look things up in parallel.",
+        3: "The record comes from the tool calls, not from Claude's words, so it shows what really happened.",
+        4: "Finished doesn't mean complete. Code looks for each claim id in the draft and asks again if one is missing.",
+        5: "The employee gets one reply to everything. If it still leaves out a payment, a ticket or a claim, code adds it.",
+    })
     if own := " ".join(a for a in sys.argv[1:] if a != "--live"):  # your own message instead of the sample
         if not LIVE:
             sys.exit("Your own message needs --live: the scripted replies only fit the sample.")
-        print(handle(get_client([]), own, log=print)[2])
+        print(handle(get_client([]), own, log=say)[2])
         return
 
-    concerns, calls, answer = handle(get_client(many_concerns.SCRIPT), many_concerns.REQUEST, log=print)
-    print(textwrap.fill(f"[5] {answer}", width=52, subsequent_indent="    "))
+    concerns, calls, answer = handle(get_client(many_concerns.SCRIPT), many_concerns.REQUEST, log=say)
+    say(textwrap.fill(f"[5] {answer}", width=52, subsequent_indent="    "))
 
     ids = {"EX-204", "EX-211", "EX-215"}
     total = sum(c["amount"] for c in expenses.CLAIMS.values()

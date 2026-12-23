@@ -40,6 +40,7 @@ import sys
 from pathlib import Path
 
 from claude_env import LIVE, MODEL
+from explain import explained
 from review.sources import FIRST_PUSH
 from runner.claude_cli import REVIEW_RULES, ROOT, SOURCE, load_prompt, load_schema, note, run
 
@@ -101,29 +102,37 @@ def ask(prompt: str, schema: dict, replay: str, stdin: str = "", cwd: Path = ROO
 
 
 def main() -> None:
+    say = explained({
+        1: "Without a schema, each run words its review differently, and a script can't post it as comments.",
+        2: "-p runs once and exits, so the job never waits for a person. The two --max limits stop a run that goes in circles.",
+        3: "The diff is piped in and one JSON object comes back. It is an envelope: facts about the run, with the review inside.",
+        4: "Check that the run finished before you read the review. Otherwise a failed run can look like \"no findings\".",
+        5: "The findings are data in structured_output, so a script can use them. The result field is text for people.",
+    })
+
     fields = load_schema("findings")["properties"]["findings"]["items"]["required"]
-    print("[1] each finding has:")
+    say("[1] each finding has:")
     note(", ".join(fields))
 
     cmd = review_command()
-    print("[2] claude -p <prompt> --output-format json\n      --json-schema <schema text>")
+    say("[2] claude -p <prompt> --output-format json\n      --json-schema <schema text>")
     print("      " + " ".join(cmd[7:11]) + "\n      " + " ".join(cmd[11:15]) + "\n      " + " ".join(cmd[15:18]))
     print(f"      {cmd[18]} {REVIEW_RULES.name}")
 
     envelope = review_diff()
-    print(f"[3] {SOURCE}: envelope with subtype, is_error,\n      session_id, result, structured_output ...")
+    say(f"[3] {SOURCE}: envelope with subtype, is_error,\n      session_id, result, structured_output ...")
 
     runs = {"this review": envelope}
     if not LIVE:  # four ways a run can fail, saved so you can see each one being caught
         runs |= {name: run(cmd, f"headless/{name}") for name in ("max_turns", "max_budget", "api_error", "no_data")}
     for name, result in runs.items():
-        print(f"[4] {name}: " + (f"NOT USABLE ({why})" if (why := why_unfinished(result)) else "finished, usable"))
+        say(f"[4] {name}: " + (f"NOT USABLE ({why})" if (why := why_unfinished(result)) else "finished, usable"))
     if why_unfinished(envelope):
         raise SystemExit("The review did not finish, so the build should fail, not pass.")
 
     # Step 5: The findings are in structured_output. The result field is text for people, so don't parse it.
     findings = envelope["structured_output"]["findings"]
-    print(f"[5] {len(findings)} findings, ready to post:")
+    say(f"[5] {len(findings)} findings, ready to post:")
     for f in findings:
         note(f"{f['severity']} {f['file']}:{f['line']} {f['issue']}")
 

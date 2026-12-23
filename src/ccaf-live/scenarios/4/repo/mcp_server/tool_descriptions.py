@@ -66,20 +66,30 @@ def first_choice(client, description: str, question: str) -> str:
 def main() -> None:
     from claude_env import get_client
     from demo.description_replies import FUNCTION, QUESTIONS, SCRIPT
+    from explain import explained
+
+    say = explained({
+        1: "Grep matches text. A file that calls the function under another name doesn't contain the word, so it is missing.",
+        2: "The team's own tool reads the code's structure, not its text. It follows every new name the function gets.",
+        3: "Claude chooses by the description. Grep searches code too, so this one gives no reason to try an unknown tool.",
+        4: "This one says what the tool finds, what goes in and comes back, when to use it, and when Grep is right.",
+        5: "Same questions, same tools, same system prompt: only the description changes. What counts is the first tool called.",
+        6: "Count both kinds of question. A description that wins the first and loses the second only moves the mistake.",
+    })
 
     ws = CodingTools()
     grep, calls = by_text(ws, FUNCTION), find_callers(FUNCTION, ws.root)
-    print(f"[1] Grep '{FUNCTION}', without the file that defines it:\n      {', '.join(grep)}")
-    print(f"[2] find_callers('{FUNCTION}'):")
+    say(f"[1] Grep '{FUNCTION}', without the file that defines it:\n      {', '.join(grep)}")
+    say(f"[2] find_callers('{FUNCTION}'):")
     for call in calls:
         print(f"      {call['file']}:{call['line']}  as {call['called_as']}")
     print(f"      files Grep did not show: {len({call['file'] for call in calls} - set(grep))}")
-    print(wrapped(VAGUE, f"[3] vague, {len(VAGUE.split())} words: "))
-    print(wrapped(FIND_CALLERS, f"[4] clear, {len(FIND_CALLERS.split())} words: "))
+    say(wrapped(VAGUE, f"[3] vague, {len(VAGUE.split())} words: "))
+    say(wrapped(FIND_CALLERS, f"[4] clear, {len(FIND_CALLERS.split())} words: "))
 
     client, who, right = get_client(SCRIPT), "Claude" if LIVE else "scripted", {}
     for label, description in (("vague", VAGUE), ("clear", FIND_CALLERS)):
-        print(f"[5] with the {label} description:")
+        say(f"[5] with the {label} description:")
         right[label] = 0
         for question, wanted in QUESTIONS:
             picked = first_choice(client, description, question)
@@ -89,7 +99,7 @@ def main() -> None:
     # Step 6: Count both kinds of question. A description that wins the first and loses the second has
     # only moved the mistake. Before you ship a change like this, use more questions and several runs.
     total = len(QUESTIONS)
-    print(f"[6] right tool ({who}): vague {right['vague']} of {total}, clear {right['clear']} of {total}")
+    say(f"[6] right tool ({who}): vague {right['vague']} of {total}, clear {right['clear']} of {total}")
 
 
 if __name__ == "__main__":

@@ -38,6 +38,7 @@ import json
 from pathlib import PurePosixPath
 
 from claude_env import LIVE
+from explain import explained
 from review.headless import ask
 from review.sources import FIRST_PUSH, as_text, labelled, python_files
 from runner.claude_cli import SOURCE, load_prompt, load_schema, note
@@ -47,7 +48,8 @@ class Review:
     """The findings so far, and the session each run had. Every pass works from the same rules: it runs in the
     shop's folder, which loads shop/CLAUDE.md, and gets REVIEW.md."""
 
-    def __init__(self) -> None:
+    def __init__(self, say=print) -> None:
+        self.say = say
         self.findings: list[dict] = []
         self.sessions: list[str] = []
 
@@ -66,14 +68,14 @@ class Review:
         for file in files:
             # Step 1: One run per changed file, and it sees only that file. Every file gets full attention, and
             # the prompt keeps this pass away from guesses about files it can't see.
-            print(f"[1] {file} alone ({SOURCE})")
+            self.say(f"[1] {file} alone ({SOURCE})")
             code = labelled(FIRST_PUSH, file, numbers=True)
             self.one_pass(load_prompt("one_file"), PurePosixPath(file).stem, code)
 
     def pass_across_files(self, files: list[str]) -> None:
         # Step 2: Then one run about the joins: units, return values and errors that cross from file to file.
         # It gets the local findings so it doesn't repeat them.
-        print("[2] all files together, only how they connect")
+        self.say("[2] all files together, only how they connect")
         prompt = f"{load_prompt('across_files')} {self.claims('file', 'line', 'issue')}"
         self.one_pass(prompt, "across", as_text(FIRST_PUSH, files, numbers=True))
 
@@ -84,7 +86,7 @@ class Review:
         code = as_text(FIRST_PUSH, files, numbers=True)
         checked = ask(prompt, load_schema("verdicts"), "multi_pass/verify", stdin=code, cwd=FIRST_PUSH)
         self.sessions.append(checked["session_id"])
-        print(f"[3] independent check: {len(self.sessions)} runs, {len(set(self.sessions))} different sessions")
+        self.say(f"[3] independent check: {len(self.sessions)} runs, {len(set(self.sessions))} different sessions")
         return {v["id"]: v for v in checked["structured_output"]["verdicts"]}
 
 
@@ -100,13 +102,20 @@ def route(verdict: dict) -> str:
 
 
 def main() -> None:
-    files, review = python_files(FIRST_PUSH), Review()
+    say = explained({
+        1: "Each file gets its own run and full attention. With many files in one prompt, some bugs can slip through.",
+        2: "Some bugs sit between files: each one looks fine, but they don't fit together. This run looks only for those.",
+        3: "A reviewer is a poor judge of its own work. A new session, without the earlier reasoning, checks every finding.",
+        4: "Only a sure verdict is acted on: confirmed is posted, rejected is dropped. Anything doubtful goes to a person.",
+    })
+
+    files, review = python_files(FIRST_PUSH), Review(say)
     review.pass_per_file(files)
     review.pass_across_files(files)
     verdicts = review.verify(files)
     for finding in review.findings:
         v = verdicts.get(finding["id"], NO_VERDICT)
-        print(f"[4] {finding['id']} {v['verdict']}, {v['confidence']} -> {route(v)}")
+        say(f"[4] {finding['id']} {v['verdict']}, {v['confidence']} -> {route(v)}")
         note(v["why"])
     if not LIVE:
         print("\nThe replies were written for this page, but the bugs\n"

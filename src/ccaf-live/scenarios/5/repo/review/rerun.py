@@ -76,14 +76,20 @@ def is_repeat(finding: dict, posted: list[dict], status: dict[str, str]) -> bool
 
 
 def main() -> None:
+    from explain import explained
     from review.suggest_tests import show_suggestions
 
+    say = explained({  # steps 4 and 5 are in review/suggest_tests.py, with their notes
+        1: "A new run remembers nothing about the last one. Without this list, every push would get the same comments again.",
+        2: "The list goes along with the new code. Claude answers two questions: is each old finding fixed, and what is new?",
+        3: "A prompt can't rule out repeats, so code compares file, function and kind of problem. Line numbers move with a push.",
+    })
     posted = posted_findings()
-    print(f"[1] posted after push 1: {', '.join(f['id'] for f in posted)}")
+    say(f"[1] posted after push 1: {', '.join(f['id'] for f in posted)}")
     status, found = review_again(posted)
-    print(f"[2] {SOURCE}: " + ", ".join(f"{f['id']} {status.get(f['id'], 'no answer')}" for f in posted))
+    say(f"[2] {SOURCE}: " + ", ".join(f"{f['id']} {status.get(f['id'], 'no answer')}" for f in posted))
     for f in found:
-        print(f"[3] {f['file']}:{f['line']} {f['symbol']}, {f['category']}")
+        say(f"[3] {f['file']}:{f['line']} {f['symbol']}, {f['category']}")
         note(f["issue"])
         note("-> repeat, not posted" if is_repeat(f, posted, status) else "-> NEW, post it")
     show_suggestions()

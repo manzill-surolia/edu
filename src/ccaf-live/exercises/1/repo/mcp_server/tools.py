@@ -100,19 +100,26 @@ def main() -> None:
     from claude_env import LIVE, get_client
     from demo import tool_choice
     from demo.checks import check
+    from explain import explained
 
-    print("[1] vague pair:")
+    say = explained({
+        1: "Claude picks a tool by its description. These two say nearly the same, so the choice is unreliable.",
+        2: "Now each one says what it is for, gives an example question, and names the other tool for what it doesn't cover.",
+        3: "These two change something, so they state their limits. That helps Claude plan, but only code can enforce a limit.",
+        4: "Now the test: Claude gets each message with all four tools. Only a --live run shows how well the descriptions work.",
+    })
+    say("[1] vague pair:")
     for name, words in VAGUE.items():
         print(f"      {name}: {words}")
-    print("[2] clear pair:")
+    say("[2] clear pair:")
     for t in SIMILAR:
         print(f"      {t['name']}: {t['description'][:62]}...")
-    print("[3] action tools: " + ", ".join(t["name"] for t in ACTIONS))
+    say("[3] action tools: " + ", ".join(t["name"] for t in ACTIONS))
 
     vague = [{**t, "description": VAGUE.get(t["name"], t["description"])} for t in TOOLS]
     client, right = get_client(tool_choice.SCRIPT), []
     for message, expected in tool_choice.TESTS:
-        print(f"[4] {message}")
+        say(f"[4] {message}")
         if LIVE:  # a scripted pick can't show what the vague version does
             print(f"      vague pair: Claude picked {pick_tool(client, message, vague)}")
         name = pick_tool(client, message, TOOLS)

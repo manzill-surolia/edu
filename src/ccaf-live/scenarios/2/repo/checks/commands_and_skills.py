@@ -95,28 +95,36 @@ def may_use(skill: dict, call: str) -> str:
 
 def main() -> None:
     from demo.config_session import MAP_LEGACY_ANSWER, PRIYA, TYPED
+    from explain import explained
 
+    say = explained({
+        1: "You can start all of these. Claude can too, when one fits your request, unless its file says that only you may.",
+        2: "A personal skill beats a project skill with the same name. It hides the team's version, but only from its owner.",
+        3: "What you type after the name replaces $ARGUMENTS in the file, so one command works for any path and focus.",
+        4: "Exam answer: allowed-tools limits the tools. Today it only skips the permission prompt; disallowed-tools blocks.",
+        5: "context: fork runs the skill in a subagent. What it reads stays there, and only its answer comes back to you.",
+    })
     commands = find_commands(PRIYA)
     for c in commands:
-        print(f"[1] /{c['name']:<11}{c['scope']:<9}{c['kind']:<8}started by {who_starts(c)}")
+        say(f"[1] /{c['name']:<11}{c['scope']:<9}{c['kind']:<8}started by {who_starts(c)}")
     for name in hidden_by_personal(commands):
-        print(f"\n[2] /{name} exists twice: Priya gets her personal one\n"
-              f"      fix: rename hers (folder and name), e.g.\n      /{name}-long")
+        say(f"\n[2] /{name} exists twice: Priya gets her personal one\n"
+            f"      fix: rename hers (folder and name), e.g.\n      /{name}-long")
 
     team = {c["name"]: c for c in commands if c["scope"] == "project"}
-    print(f"\n[3] /pr-check {TYPED}   becomes")
+    say(f"\n[3] /pr-check {TYPED}   becomes")
     print("\n".join("      | " + line for line in prompt_for(team["pr-check"], TYPED).splitlines()[:4]))
     print("      Claude Code runs the ! line and puts its output\n      there. Claude sees the output, not the command.")
 
     skill = team["map-legacy"]
-    print("\n[4] while /map-legacy runs:")
+    say("\n[4] while /map-legacy runs:")
     for call in ("Bash(git log legacy/feed.js)", "Edit(legacy/feed.js)", "Bash(pnpm test)"):
         print(f"      {call:<30}{may_use(skill, call)}")
 
     # In a terminal the subagent runs in the background while you go on; background: false makes Claude wait for it.
     sources = [p.read_text(encoding="utf-8") for p in sorted((PROJECT / "legacy").glob("*.js"))]
     inline = config_reader.tokens(skill["body"] + "".join(sources) + MAP_LEGACY_ANSWER)
-    print(f"\n[5] /map-legacy legacy/   (context: {skill['fields']['context']})")
+    say(f"\n[5] /map-legacy legacy/   (context: {skill['fields']['context']})")
     print(f"      the subagent reads {len(sources)} files, then answers\n"
           f"      added to your conversation: about {config_reader.tokens(MAP_LEGACY_ANSWER)} tokens\n"
           f"      the same skill without fork: about {inline}")

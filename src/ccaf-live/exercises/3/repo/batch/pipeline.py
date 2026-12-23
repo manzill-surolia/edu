@@ -111,19 +111,27 @@ def main() -> None:
     from claude_env import LIVE, get_client
     from demo.batch_replies import ScriptedBatches
     from demo.checks import check
+    from explain import explained
     from papers.corpus import OVERSIZED, make_corpus
 
+    say = explained({
+        1: "Each request has its paper's id as custom_id. Test one first: a batch reports a bad request only after it has ended.",
+        2: "The results come in any order, so each one is stored under its custom_id, never by its position in the list.",
+        3: "The same request again helps after a server error. A long paper must be split. An unfinished answer needs more room.",
+        4: "Only the failures go again: papers that worked are not paid for twice. Each part of a split paper gets its own id.",
+        5: "A second batch can take 24 hours too. If less time is left, the failures go through the Messages API at full price.",
+    })
     papers = make_corpus(100 if not LIVE or "--all" in sys.argv else 10)
     client = get_client([])
     if not LIVE:
         client.messages.batches = ScriptedBatches(papers)
-    done = process(client, papers, log=print)
+    done = process(client, papers, log=say)
 
-    print(f"[5] this run: {done.hours:.1f} h of {SLA_HOURS} h, with {COLLECT_HOURS} h of waiting"
-          f"{'' if LIVE else ' (simulated clock)'}")
-    print(f"[5] submit at least every {SLA_HOURS} - {BATCH_LIMIT} = {MAX_WINDOW} h. Here it is every {COLLECT_HOURS} h")
-    print(f"[5] worst case: {COLLECT_HOURS} + {BATCH_LIMIT} = {WORST_CASE} h, so {SLA_HOURS - WORST_CASE} h stay for "
-          f"retries -> {retry_route(SLA_HOURS - WORST_CASE)}")
+    say(f"[5] this run: {done.hours:.1f} h of {SLA_HOURS} h, with {COLLECT_HOURS} h of waiting"
+        f"{'' if LIVE else ' (simulated clock)'}")
+    say(f"[5] submit at least every {SLA_HOURS} - {BATCH_LIMIT} = {MAX_WINDOW} h. Here it is every {COLLECT_HOURS} h")
+    say(f"[5] worst case: {COLLECT_HOURS} + {BATCH_LIMIT} = {WORST_CASE} h, so {SLA_HOURS - WORST_CASE} h stay for "
+        f"retries -> {retry_route(SLA_HOURS - WORST_CASE)}")
 
     print()
     first, ids = done.sent[0], [p["id"] for p in papers]

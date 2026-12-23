@@ -61,16 +61,16 @@ def correct_fields(client, system: str, log=lambda line: None) -> int:
     return correct
 
 
-def compare(client) -> tuple[int, int]:
+def compare(client, say=print) -> tuple[int, int]:
     """Correct fields without and with the examples."""
     # Step 3: The baseline: same papers, same tool, no examples. Without it you can't say the examples helped.
-    print("[3] without examples")
-    before = correct_fields(client, SYSTEM, log=lambda line: print(f"[3]   {line}"))
+    say("[3] without examples")
+    before = correct_fields(client, SYSTEM, log=lambda line: say(f"[3]   {line}"))
 
     # Step 4: Only the system prompt changes. The test papers are new to Claude, so a better score means that the
     # rule carried over to other papers.
-    print("[4] with examples")
-    after = correct_fields(client, with_examples(), log=lambda line: print(f"[4]   {line}"))
+    say("[4] with examples")
+    after = correct_fields(client, with_examples(), log=lambda line: say(f"[4]   {line}"))
     return before, after
 
 
@@ -78,13 +78,20 @@ def main() -> None:
     from claude_env import LIVE, get_client
     from demo import few_shot_replies
     from demo.checks import check
+    from explain import explained
 
+    say = explained({
+        1: "Two examples cover all four formats. Each one gives the reason for the choice that is easy to get wrong.",
+        2: "Each field is compared with a record a person made. A wrong field and its format show what the next example needs.",
+        3: "First the baseline: new papers, no examples. Without it you couldn't say whether the examples helped.",
+        4: "Only the prompt changes. The test papers are not among the examples, so copying an answer can't raise the score.",
+    })
     for e in EXAMPLES:
-        print(f"[1] {e['id']}: {' + '.join(e['format'])}")
-    print(f"[2] scored on: {', '.join(SCORED)}")
+        say(f"[1] {e['id']}: {' + '.join(e['format'])}")
+    say(f"[2] scored on: {', '.join(SCORED)}")
     total = len(FORMAT_TESTS) * len(SCORED)
-    before, after = compare(get_client(few_shot_replies.SCRIPT))
-    print(f"[4] correct fields: {before} of {total} before, {after} of {total} after")
+    before, after = compare(get_client(few_shot_replies.SCRIPT), say)
+    say(f"[4] correct fields: {before} of {total} before, {after} of {total} after")
     if not LIVE:
         print("    These counts come from planted mistakes: they show how to\n"
               "    measure, not how much examples help. Use --live for that.")

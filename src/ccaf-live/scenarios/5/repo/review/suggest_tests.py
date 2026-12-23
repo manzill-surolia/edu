@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 
 from claude_env import LIVE
+from explain import explained
 from review.headless import ask
 from review.sources import FIRST_PUSH, as_text, python_files
 from runner.claude_cli import SOURCE, load_prompt, load_schema, note
@@ -46,11 +47,15 @@ def why_reject(test: dict, names: set[str]) -> str | None:
 
 
 def show_suggestions() -> None:
+    say = explained({
+        4: "Now test ideas. Claude gets the existing tests, to avoid repeats, and the team's standards on what's worth testing.",
+        5: "Code checks each test before a person reads it. One that asserts nothing always passes, so it would prove nothing.",
+    })
     names, tests = existing_names(), suggest_tests("shop/cart.py")
     old = [name for name in names if name.startswith("test_")]
-    print(f"[4] {len(old)} existing tests sent, {len(tests)} suggested ({SOURCE})")
+    say(f"[4] {len(old)} existing tests sent, {len(tests)} suggested ({SOURCE})")
     for t in tests:
-        print(f"[5] {t['name']}")
+        say(f"[5] {t['name']}")
         note(t["covers"])
         note(f"-> {why_reject(t, names) or 'keep'}")
     if not LIVE:

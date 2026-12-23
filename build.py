@@ -66,6 +66,7 @@ OLD_ADDRESS = re.compile(
 
 HREF = re.compile(r"""\s(?:href|src)=["']([^"']*)["']""")
 DATA_HREF = re.compile(r'"href":\s*"(/CCAF/[^"]+)"')  # the exam tasks a live page links to, in its JSON
+PROJECT = re.compile(r'<script[^>]*id="explorer-data"[^>]*>(.*?)</script>', re.S)  # a code page's files, opened with #/<path>
 ID = re.compile(r"""\sid=["']([^"']+)["']""")
 
 
@@ -212,6 +213,14 @@ def target_file(base: Path, path: str) -> Path | None:
 def check_links() -> list[str]:
     problems: list[str] = []
     ids: dict[Path, set[str]] = {}
+    projects: dict[Path, tuple[str, ...]] = {}
+
+    def has_file(f: Path, name: str) -> bool:
+        """Does this code page (a live project or the Code Explorer) hold a file or folder of this name?"""
+        if f not in projects:
+            data = PROJECT.search(f.read_text(encoding="utf-8"))
+            projects[f] = tuple(json.loads(data[1])["files"]) if data else ()
+        return any(x == name or x.startswith(name.rstrip("/") + "/") for x in projects[f])
 
     def ids_of(f: Path) -> set[str]:
         if f not in ids:
@@ -243,6 +252,9 @@ def check_links() -> list[str]:
                 problems.append(f"{rel}: broken link {url}")
             elif target != f and not redirect_page and target.name != "index.html" and is_redirect(target):
                 problems.append(f"{rel}: links to a redirect page {url}")
+            elif frag.startswith("/"):
+                if not has_file(target, frag[1:]):
+                    problems.append(f"{rel}: no such file in that project {url}")
             elif frag and frag not in ids_of(target):
                 problems.append(f"{rel}: missing anchor {url}")
     print(f"links: {len(pages)} pages checked, {len(problems)} problems")

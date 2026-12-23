@@ -35,6 +35,7 @@ from __future__ import annotations
 import json
 
 from claude_env import LIVE
+from explain import explained
 from review.headless import ask
 from runner.claude_cli import REVIEW_RULES, ROOT, SOURCE, load_prompt, load_schema
 
@@ -70,18 +71,25 @@ def compare(runs: list[dict[str, str]], cases: list[dict]) -> tuple[int, int]:
 
 
 def main() -> None:
+    say = explained({
+        1: 'A severity like "high" is only a feeling. A line of real code per level gives Claude something to compare with.',
+        2: "The examples show the unclear cases. Each gives the reason for its level, which Claude can apply to new code.",
+        3: "New code is rated without REVIEW.md, then with it. Twice each time, because one run can't show if a level is stable.",
+        4: "Two checks: do both runs agree, and is it the team's level? A prompt can be stable and still wrong every time.",
+    })
+
     cases, rules = snippets(), REVIEW_RULES.read_text(encoding="utf-8")
-    print("[1] REVIEW.md: 3 levels, one line of code each")
-    print(f"[2] {rules.count('<example>')} examples: medium, high, and one 'none'")
+    say("[1] REVIEW.md: 3 levels, one line of code each")
+    say(f"[2] {rules.count('<example>')} examples: medium, high, and one 'none'")
 
     for label, name, with_rules in (("task only", "task_only", False), ("with REVIEW.md", "examples", True)):
         runs = rate_twice(with_rules, name, cases)
-        print(f"[3] {label}, 2 runs ({SOURCE}):")
+        say(f"[3] {label}, 2 runs ({SOURCE}):")
         for c in cases:
             print(f"      {c['id']}: " + " / ".join(run.get(c["id"], "missing") for run in runs))
         stable, right = compare(runs, cases)
         total = len(cases)
-        print(f"[4]   same level twice: {stable} of {total}, team's level twice: {right} of {total}")
+        say(f"[4]   same level twice: {stable} of {total}, team's level twice: {right} of {total}")
     if not LIVE:
         print("\nThese replies were written for this page. Use --live\nto measure your own rules, with more than two runs.")
 

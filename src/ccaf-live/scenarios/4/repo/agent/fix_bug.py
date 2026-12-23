@@ -78,11 +78,21 @@ def step_of(name: str, output: str) -> int:
 def main() -> None:
     from claude_env import get_client
     from demo.fix_bug_replies import SCRIPT, TASK
+    from explain import explained
+
+    say = explained({
+        1: "You know a word in the code, but not where it is. Grep is the tool for that: it searches inside files.",
+        2: "A question about names, such as 'is there a test file?', is for Glob. It never looks inside a file.",
+        3: "An edit needs the exact text and the lines around it. A list of matches can't show those, so Read the file.",
+        4: "Edit needs a text that occurs exactly once. If not, it changes nothing: it won't guess which place you meant.",
+        5: "Lines around the change make the text unique. If nothing does, Read the whole file and Write it back changed.",
+        6: "Running the tests is Bash's job. No other tool here can show whether the fix works.",
+    })
 
     ws = CodingTools()
     print(wrapped(TASK, "task: ") + "\n")
     answer = fix_bug(get_client(SCRIPT), ws, TASK,
-                     on_call=lambda n, name, args, out: show(name, args, out, f"[{step_of(name, out)}]", limit=17))
+                     on_call=lambda n, name, args, out: show(name, args, out, f"[{step_of(name, out)}]", limit=17, say=say))
     print("\n" + wrapped(answer, "answer: "))
     print("\nlines changed:")
     print("\n".join(f"  {line}" for line in lines_changed(ws)) or "  none")

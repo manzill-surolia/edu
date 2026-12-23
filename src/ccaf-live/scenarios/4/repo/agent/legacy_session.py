@@ -95,27 +95,37 @@ def fork(client, history: list, pad: Scratchpad, idea: str) -> str:
 def main() -> None:
     from claude_env import get_client
     from demo.session_replies import COLLEAGUE_EDIT, IDEAS, SCRIPT, TASK
+    from explain import explained
+
+    say = explained({
+        1: "The job is a test plan for old code. Map it first: the more modules depend on one, the more a bug in it costs.",
+        2: "This is a best guess from the map alone. It may be wrong: it only has to say where to start.",
+        3: "When a finding doesn't fit the plan, Claude writes a new one. A fixed list of steps would keep the old order.",
+        4: "The notes go to disk after every change, not at the end, so they survive a crash or a shortened conversation.",
+        5: "Resume when most files are unchanged, and name the changed ones: the conversation still holds their old contents.",
+        6: "A fork is a copy of the conversation. Both ideas start from the same knowledge, and neither sees the other.",
+    })
 
     client, ws = get_client(SCRIPT), CodingTools()
-    pad = Scratchpad(ws, log=print)
+    pad = Scratchpad(ws, log=say)
 
     print("SESSION 1")
     overview = code_map(ws)
-    print(wrapped(overview, "[1] map:\n      "))
+    say(wrapped(overview, "[1] map:\n      "))
     history = [{"role": "user", "content": f"{TASK}\n\n{overview}"}]
     answer = run_agent(client, history, SYSTEM, TOOLS, pad.functions())
     print(wrapped(answer, "    Claude: "))
     if answer.startswith("[stop"):  # a turn that was cut off can't be continued as it is
         return
     saved = f"plan {pad.version}, {len(pad.findings)} finding(s), {len(pad.seen)} files read"
-    print(f"[4] {NOTES}: {saved if NOTES in ws.files() else 'not written'}")
+    say(f"[4] {NOTES}: {saved if NOTES in ws.files() else 'not written'}")
 
     print("\nSESSION 2, after a colleague fixed return_fee")
     ws.Edit(**COLLEAGUE_EDIT)
     # A new process has no pad object: the plan, the findings and the fingerprints come from NOTES.md, and the
     # messages from the resumed session.
-    pad = Scratchpad(ws, log=print).load()
-    history, options = pick_up(history, pad, log=print)
+    pad = Scratchpad(ws, log=say).load()
+    history, options = pick_up(history, pad, log=say)
     print(f"      SDK options: {', '.join(f'{k}={v!r}' for k, v in options.items()) or 'none, a new session'}")
     answer = run_agent(client, history, SYSTEM, TOOLS, pad.functions())
     print(wrapped(answer, "    Claude: "))
@@ -125,7 +135,7 @@ def main() -> None:
     print("\nTWO APPROACHES")
     before = len(history)
     for idea in IDEAS:
-        print(wrapped(idea, "[6] fork: "))
+        say(wrapped(idea, "[6] fork: "))
         print(wrapped(fork(client, history, pad, idea), "      Claude: "))
     print("      SDK options: resume='<session_id>', fork_session=True")
     print(f"      original history unchanged: {len(history) == before}")
