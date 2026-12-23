@@ -12,9 +12,10 @@ WHAT THE EXAM TESTS
     you check for it.
 
 KEY IDEAS
-  - Claude only names a finding by its id. Code gives out the ids and
-    writes the citation from the stored metadata, so no model retypes an
-    address or a date.
+  - After the research step, Claude only names a finding by its id.
+    The researchers' address and date are checked against the source
+    once (Step 2); then code gives out the ids and writes the citation
+    from the stored metadata, so no later model retypes them.
   - Distractor: "ask the synthesis subagent to add the sources at the
     end". Wrong: if it was given prose without sources, it has to guess,
     and can invent one.

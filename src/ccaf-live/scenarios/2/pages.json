@@ -1,10 +1,33 @@
 {
  "title": "Code Generation with Claude Code",
  "intro": "A team uses Claude Code to write, refactor, debug and document code. These pages cover the shared configuration (CLAUDE.md, path rules, commands, skills) and the working habits: plan or edit directly, iterate, and keep long sessions reliable.",
+ "about": {
+  "project": "Parcelo is a made-up parcel tracking shop. Its developers use Claude Code to write, refactor, debug and document the app. This repository is their shared setup: the instructions, path rules, commands and skills that every clone gets, and small Python programs that show what Claude Code does with those files and how the team works with it.",
+  "backend": "None of the pages starts the app: five only read files, and `workflow/iterate.py` asks Claude (scripted unless --live) and runs just the function it writes. `src/` is the TypeScript app: 3 routes in `src/api/app.ts` (orders, quotes, the returns webhook), with Postgres behind `src/shared/db.ts`. `legacy/` is the old carrier feed, 4 JavaScript files on MySQL. `demo/tickets.json` holds 4 tickets, and `home-example/priya/` stands in for one developer's home folder.",
+  "flow": [
+   "Priya starts claude in the project. Her `home-example/priya/.claude/CLAUDE.md` loads first, then `CLAUDE.md` with the files it imports from `docs/`, `.claude/rules/security.md` and `CLAUDE.local.md`. `checks/what_loads.py` lists them.",
+   "She takes PAR-101 from `demo/tickets.json`, \"Reject a delivery date in the past\". `workflow/plan_or_direct.py` finds it in 2 files with nothing to decide, so Claude edits directly.",
+   "Claude opens `src/api/orders.ts`, one of PAR-101's two files. It matches the paths of `.claude/rules/api.md`, so that rule joins the conversation, as `checks/path_rules.py` shows.",
+   "Claude writes a failing test first, as `docs/pull-requests.md` asks. A .test.ts file brings in `.claude/rules/testing.md` too.",
+   "After every edit the hook in `.claude/settings.json` runs the type check, and a type error goes back to Claude to fix.",
+   "Before the pull request she types /pr-check src/api security. `.claude/commands/pr-check.md` becomes the prompt, with the changed files in it; `checks/commands_and_skills.py` shows what it becomes."
+  ],
+  "structure": {
+   ".claude/": "The team's Claude Code files: path rules, the commands /pr-check, /fix-issue, /api:endpoint and /changelog, the skills /map-legacy and /release, and the settings.",
+   "checks/": "Programs that work out what Claude Code loads from those files, and what each command becomes.",
+   "demo/": "Sample tickets, what someone types, and scripted Claude replies, so every program runs without a key.",
+   "docs/": "The coding, log and pull request standards that CLAUDE.md imports, directly or through coding-standards.md.",
+   "home-example/": "A pretend home folder for Priya: her own CLAUDE.md, an old copy of a team skill, and her /standup command.",
+   "legacy/": "The old carrier feed, still live, with its own CLAUDE.md for that folder.",
+   "src/": "The Parcelo app in TypeScript: orders, quotes, refunds and the parcel card. The pages read it; none of them runs it.",
+   "tests/": "One test file per page; python -m unittest runs them all offline.",
+   "workflow/": "Plan or edit directly, iterate with tests, and keep a long session on one bug reliable, with its notes."
+  }
+ },
  "links": {
   "software development": "src",
   "code generation": "S2.5",
-  "refactoring": "demo/tickets.json",
+  "refactoring": "S2.4",
   "debugging": "S2.6",
   "documentation": "src/api/openapi.yaml",
   "custom slash commands": "S2.3",
@@ -65,7 +88,7 @@
    "id": "S2.3",
    "title": "Slash commands and forked skills",
    "tasks": ["3.2"],
-   "files": [".claude/commands/pr-check.md", ".claude/skills/map-legacy/SKILL.md", ".claude/skills/release/SKILL.md", "home-example/priya/.claude/skills/map-legacy/SKILL.md", "checks/commands_and_skills.py"],
+   "files": [".claude/commands/pr-check.md", ".claude/commands/fix-issue.md", ".claude/commands/api/endpoint.md", ".claude/commands/changelog.md", ".claude/skills/map-legacy/SKILL.md", ".claude/skills/release/SKILL.md", "home-example/priya/.claude/skills/map-legacy/SKILL.md", "home-example/priya/.claude/commands/standup.md", "checks/commands_and_skills.py"],
    "run": "checks/commands_and_skills.py",
    "live": false
   },

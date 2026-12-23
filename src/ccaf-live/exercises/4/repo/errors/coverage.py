@@ -4,8 +4,9 @@ Domain 5 · Context Management & Reliability (15%)
 
 WHAT THE EXAM TESTS
   - A failed subagent sends back an error result (is_error) that says
-    what kind of failure it was, what it was trying, what it had found
-    so far, and what could be tried instead.
+    what kind of failure it was, whether a retry is worth it, what it
+    was trying, what it had found so far, and what could be tried
+    instead.
   - It first tries to recover on its own. Here a wrong file name goes
     back to the subagent, not to the coordinator (subagents/runner.py).
     It passes on only what it can't solve.
@@ -48,8 +49,9 @@ from sources.library import BY_SOURCE
 from subagents.team import RESEARCHERS
 
 TEAM = ROLE + (" Make Agent calls that don't depend on each other in the same response. If a subagent fails, use its "
-               "partial_results and retry at most once with a narrower brief. List every topic you could not cover in "
-               "coverage_gaps. Never write that there is no evidence for a topic whose search did not finish.")
+               "partial_results and follow its alternatives: retry at most once, and only if is_retryable is true. List "
+               "every topic you could not cover in coverage_gaps. Never write that there is no evidence for a topic "
+               "whose search did not finish.")
 PROMPT = TEAM + " Write the report yourself, from the subagents' reports."
 GAPS = listing(obj(
     topic=STRING,
@@ -123,7 +125,8 @@ def main() -> None:
     report, errors, came_through, failed = report_with_gaps(client, demo.QUESTION, demo.SlowSearch(), log=say)
     for e in errors:
         say(f"[3] {e['agent']} -> coordinator, is_error: true")
-        print(f"      failure_type: {e['failure_type']}\n      attempted_query: {e['attempted_query']}")
+        print(f"      failure_type: {e['failure_type']}\n      is_retryable: {json.dumps(e['is_retryable'])}")
+        print(f"      attempted_query: {e['attempted_query']}")
         print("      partial_results: " + (", ".join(p["source"] for p in e["partial_results"]) or "none"))
     say(f"[4] reports that came through: {', '.join(came_through) or 'none'}")
 

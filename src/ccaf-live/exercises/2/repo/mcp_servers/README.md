@@ -13,6 +13,16 @@
 
 Same name in two places: local wins over project, and project over user.
 
+What each part of `.mcp.json` does (JSON can't hold comments):
+
+| Part | What it does |
+| --- | --- |
+| `"type": "stdio"` | Claude Code starts a program on your machine and talks to it over stdin and stdout |
+| `"command": "${PYTHON:-python}"` | Your `PYTHON` variable if it is set, or else `python` |
+| `"args"`: `${CLAUDE_PROJECT_DIR:-.}/mcp_servers/tracker_server.py` | Claude Code sets `CLAUDE_PROJECT_DIR` only inside the server's own environment, not when it reads this file, so the default `.` is used. The path is relative: start `claude` in the project folder |
+| `TRACKER_URL` | Has a default, the team's tracker |
+| `TRACKER_TOKEN` | No default: each person sets it in their own environment, so no token is committed |
+
 The team wrote this server because the tracker is its own. For a standard tool such as Jira or GitHub, use the server that already exists.
 
 **Remember:** `.mcp.json` holds the name of the variable, each person's environment holds the token.

@@ -24,8 +24,9 @@ KEY IDEAS
     SDK load MCP tools on demand by default. At first Claude sees only
     the tool's name and the server's `instructions`, and gets the
     description after searching for the tool. So say when to use the
-    server in `instructions` too. (This page sends both full
-    descriptions with every request.)
+    server in `instructions` too. (This page calls the API directly:
+    each request holds the tool's full description, vague or clear,
+    and there is no tool search.)
 
 RUN
   python -m mcp_server.tool_descriptions          scripted, no key
@@ -70,7 +71,7 @@ def main() -> None:
 
     say = explained({
         1: "Grep matches text. A file that calls the function under another name doesn't contain the word, so it is missing.",
-        2: "The team's own tool reads the code's structure, not its text. It follows every new name the function gets.",
+        2: "The team's tool reads the code's structure, not its text: it follows aliases and one-line wrappers of the function.",
         3: "Claude chooses by the description. Grep searches code too, so this one gives no reason to try an unknown tool.",
         4: "This one says what the tool finds, what goes in and comes back, when to use it, and when Grep is right.",
         5: "Same questions, same tools, same system prompt: only the description changes. What counts is the first tool called.",

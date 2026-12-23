@@ -1,6 +1,29 @@
 {
  "title": "Configure Claude Code for a Team Development Workflow",
  "intro": "Practice configuring CLAUDE.md hierarchies, custom slash commands, path-specific rules and MCP server integration for a multi-developer project. The project is Pinewood, a small campsite booking app; each step adds one part of its Claude Code setup and checks that it works.",
+ "about": {
+  "project": "Pinewood is a small campsite booking app made by three developers: Alice, Ben and Carla, who started today. This repository is what they share: the app, and the Claude Code setup everyone gets by cloning it. Four programs each check one part of that setup: that Claude gets the same standards, commands, rules, skill and servers for everyone, not just one person. A fifth tries plan mode against direct execution.",
+  "backend": "There is no database. The app is `src/`: 4 TypeScript files that check a booking, count its nights and charge 2400 cents a night, and 2 test files. The issue tracker is pretend: `mcp_servers/tickets.json` holds 3 tickets, PW-31 to PW-33, served by `mcp_servers/tracker_server.py`. `home-example/` stands in for the home folders of Alice and Ben; Carla has none.",
+  "flow": [
+   "Carla types `/impact moment`. `checks/skill_isolation.py` reads `.claude/skills/impact/SKILL.md` and puts `moment` where its text says `$ARGUMENTS`.",
+   "Because of `context: fork`, the work starts fresh: the project's CLAUDE.md, as `checks/team_memory.py` works it out, and the skill's text. The 2 earlier messages stay out.",
+   "Scripted Claude from `demo/impact_replies.py` searches for moment, reads the three files that import it, then tries an edit.",
+   "Each call goes through `permission()` in `checks/skill_isolation.py`: reading and searching run, and the edit is blocked by the skill's `disallowed-tools`.",
+   "`checks/stand_in.py` runs the search and the reads on a copy of `src/` and `package.json` in memory, so no file changes.",
+   "`checks/skill_isolation.py` adds only the command and the five-line answer to the main conversation, then runs the same skill without the fork and prints both sizes.",
+   "With `--live`, `checks/claude_code.py` runs `/impact moment` in real Claude Code, on a copy of the project in your temporary folder."
+  ],
+  "structure": {
+   ".claude/": "The team's Claude Code setup: settings that guard .env and typecheck before a commit, rules per folder or file type and one for all files, the /impact skill, two commands.",
+   "checks/": "Programs that check the team's memory, rules, the /impact skill and the MCP servers offline, a small stand-in for Claude Code, and the --live helpers that start the real one.",
+   "demo/": "Scripted Claude replies and each person's pretend environment, so every program runs without a key.",
+   "home-example/": "Stand-ins for Alice's and Ben's home folders: their own CLAUDE.md, Alice's own command and her experimental MCP server. Carla has none.",
+   "mcp_servers/": "The team's tracker server, started from .mcp.json, and the three tickets it serves.",
+   "src/": "The booking app in TypeScript: the API handler, the night and price code, the booking form and their tests.",
+   "tests/": "One test file per page; python -m unittest runs them all offline.",
+   "workflow/": "Plan mode or direct execution, tried on three tickets both ways."
+  }
+ },
  "moved": {
   "step1_project_memory.py": "checks/team_memory.py",
   "step2_path_rules.py": "checks/rule_loading.py",
@@ -32,8 +55,8 @@
    "id": "E2.1",
    "live": "starts real Claude Code (it comes with the SDK) once per person, on a copy of the project. It uses your key.",
    "title": "A project CLAUDE.md that reaches the whole team",
-   "tasks": ["3.1"],
-   "files": ["CLAUDE.md", "checks/team_memory.py", ".claude/settings.json", "home-example/alice/.claude/CLAUDE.md"],
+   "tasks": ["3.1", "3.2"],
+   "files": ["CLAUDE.md", "checks/team_memory.py", ".claude/settings.json", ".claude/commands/ticket.md", ".claude/commands/test-first.md", "home-example/alice/.claude/CLAUDE.md", "home-example/alice/.claude/commands/diff-first.md"],
    "run": "checks/team_memory.py"
   },
   {

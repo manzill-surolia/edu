@@ -2,8 +2,11 @@
 
 from claude_env import reply, text, tool_use
 
-OUTAGE = {"death", "mortality"}  # the pretend service with death statistics is down, also with --live
-REQUEST = "How well do cities protect older residents in a heatwave?"
+# A search with one of these words gets no answer: the pretend service with death statistics is down, also with
+# --live. Not "died" or "dying": they are inside "studied" and "studying".
+OUTAGE = {"death", "mortality", "fatal"}
+# The request asks about deaths, so with --live Claude's own searches are likely to hit the outage too.
+REQUEST = "How well do cities protect older residents in a heatwave, and how many of them die?"
 SCRIPT = [
     reply("tool_use", tool_use("a1", "Agent", {
         "subagent_type": "web-search", "description": "Protecting older residents",

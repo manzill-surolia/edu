@@ -1,9 +1,12 @@
 """
 S5.1 · Starts `claude -p`, the non-interactive Claude Code that a CI job uses
 
-  load_prompt(name)    a prompt from prompts/
+  load_prompt(name)    a prompt from prompts/, without its notes for people
+  load_rules()         REVIEW.md the same way: what every review here gets
   load_schema(name)    a JSON schema from schemas/
   run(cmd, replay)     run one command and return the JSON envelope it prints
+
+  python -m runner.claude_cli prompts/review_diff.md    print files as Claude gets them (the workflow does this)
 
 Without --live nothing is started: run() reads a saved envelope from replays/ instead. Those files were
 written by hand in the shape `--output-format json` prints, so their cost and time fields are 0.
@@ -26,10 +29,20 @@ SOURCE = "claude -p" if LIVE else "saved reply"
 REVIEW_RULES = ROOT / "REVIEW.md"
 
 
+def for_claude(*paths: str) -> str:
+    """Project files as Claude gets them: without their <!-- notes for people -->, which Claude doesn't need."""
+    texts = [(ROOT / path).read_text(encoding="utf-8") for path in paths]
+    return "\n\n".join(re.sub(r"<!--.*?-->\n?", "", text, flags=re.S).strip() for text in texts)
+
+
 def load_prompt(name: str) -> str:
-    """A prompt without its <!-- notes for people -->, which Claude doesn't need."""
-    text = (ROOT / "prompts" / f"{name}.md").read_text(encoding="utf-8")
-    return re.sub(r"<!--.*?-->\n?", "", text, flags=re.S).strip()
+    """A prompt. The note at its top says who sends it and what the code adds; Claude gets only the prompt."""
+    return for_claude(f"prompts/{name}.md")
+
+
+def load_rules() -> str:
+    """REVIEW.md, the same text in every run here and in the workflow, so what is tested is what reviews get."""
+    return for_claude(REVIEW_RULES.name)
 
 
 def load_schema(name: str) -> dict:
@@ -61,3 +74,7 @@ def run(cmd: list[str], replay: str, stdin: str = "", cwd: Path = ROOT) -> dict:
 def note(text: str) -> None:
     """Print indented text, wrapped to fit a narrow terminal."""
     print(textwrap.fill(text, 56, initial_indent=" " * 6, subsequent_indent=" " * 8, break_on_hyphens=False))
+
+
+if __name__ == "__main__":  # the workflow gets the same text as your computer
+    print(for_claude(*sys.argv[1:]))

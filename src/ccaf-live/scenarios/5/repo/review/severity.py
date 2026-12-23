@@ -37,7 +37,7 @@ import json
 from claude_env import LIVE
 from explain import explained
 from review.headless import ask
-from runner.claude_cli import REVIEW_RULES, ROOT, SOURCE, load_prompt, load_schema
+from runner.claude_cli import ROOT, SOURCE, load_prompt, load_rules, load_schema
 
 
 def snippets() -> list[dict]:
@@ -78,7 +78,7 @@ def main() -> None:
         4: "Two checks: do both runs agree, and is it the team's level? A prompt can be stable and still wrong every time.",
     })
 
-    cases, rules = snippets(), REVIEW_RULES.read_text(encoding="utf-8")
+    cases, rules = snippets(), load_rules()
     say("[1] REVIEW.md: 3 levels, one line of code each")
     say(f"[2] {rules.count('<example>')} examples: medium, high, and one 'none'")
 

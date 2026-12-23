@@ -16,6 +16,9 @@ KEY IDEAS
   - Here every key is listed in "required", so a gap is a visible null
     and not a missing key. The type is what lets the value be null:
     ["string", "null"].
+  - What to use now: a strict schema can also hold a date to YYYY-MM-DD
+    with "format": "date". The rule in the prompt still helps, and code
+    still checks what a format can't (validation/rules.py).
   - Distractor: "make every field a required string, so nothing gets
     missed". Wrong: that is what makes a model invent a due date.
   - Distractor: "keep the schema and write 'never invent values' in the
@@ -62,8 +65,8 @@ def next_actions(record: dict) -> list[str]:
         actions.append(f"po_number: null, {todo}")
     if record["doc_type"] == "other":
         actions.append(f"doc_type: other ({record['doc_type_detail']}), don't pay it")
-    if record["currency"] == "unclear":
-        actions.append("currency: unclear, ask a person")
+    if record["currency"] in ("unclear", "other"):
+        actions.append(f"currency: {record['currency']}, ask a person")
     return actions
 
 

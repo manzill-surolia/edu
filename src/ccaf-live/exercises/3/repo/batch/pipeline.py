@@ -11,8 +11,9 @@ WHAT THE EXAM TESTS
     document that was too long.
   - The SLA sets how often you submit: 30 hours - 24 for the batch = at
     most 6 hours apart. Every 4 hours leaves 2 for retries.
-  - A batch request can't run a tool and send its result back to Claude.
-    That is fine here: the tool call is the answer.
+  - Nobody can run YOUR tools in the middle of a batch request, so a
+    tool loop needs a later request. (Anthropic's server tools do run
+    inside one.) That is fine here: the tool call is the answer.
 
 KEY IDEAS
   - Get the prompt right on a few papers first, as E3.3 does. A paper

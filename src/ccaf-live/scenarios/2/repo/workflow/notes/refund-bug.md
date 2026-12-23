@@ -1,3 +1,11 @@
+<!--
+S2.6 · Long sessions: Explore, /compact, resume and fork
+Claude's scratchpad for the double refund. Claude writes each exact fact here as soon as it finds it.
+A new session reads it first: when most files changed, workflow/long_sessions.py prints a command that starts
+one with "Read workflow/notes/refund-bug.md, then check it against the code."
+The /compact line that program prints points here too.
+It keeps what a /compact summary loses: the order id, the cents, the times, the column to leave alone, what's next.
+-->
 # Refund bug: what we know (Claude updates this file as it works)
 
 <!-- Step 2: Exact facts go in a file as soon as Claude finds them. No summary and no new session can lose it. -->

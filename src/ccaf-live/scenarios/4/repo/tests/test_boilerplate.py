@@ -1,8 +1,9 @@
 """S4.6: an existing file is never written, and a new one is checked."""
 
 import unittest
+from string import Template
 
-from agent.boilerplate import guarded, request, write_module
+from agent.boilerplate import TEMPLATE, guarded, request, write_module
 from agent.coding_tools import CodingTools
 from agent.loop import use_tool
 from claude_env import ScriptedClient
@@ -55,6 +56,24 @@ class BoilerplateTest(unittest.TestCase):
     def test_a_blank_without_a_value_stops_the_request(self):
         with self.assertRaises(KeyError):
             request(module=NEW)
+
+    def test_request_cuts_off_the_template_comment(self):
+        self.assertTrue(TEMPLATE.read_text(encoding="utf-8").startswith("<!-- S4.6 · "))
+        client = ScriptedClient(SCRIPT)
+        write_module(client, self.ws, request(**BLANKS), self.hooks)
+        sent = client.requests[0]["messages"][0]["content"]
+        self.assertTrue(sent.startswith(f"Add {NEW} with "), sent)
+        self.assertNotIn("<!--", sent)
+
+    def test_new_module_puts_in_only_the_two_request_lines(self):
+        # In Claude Code, /new-module runs tail on the template, so its last two lines must be the whole request.
+        skill = (TEMPLATE.parents[1] / ".claude" / "skills" / "new-module" / "SKILL.md").read_text(encoding="utf-8")
+        command = 'tail -n 2 "${CLAUDE_PROJECT_DIR}/templates/new_module.md"'
+        self.assertIn(f"\n!`{command}`\n", skill)
+        self.assertIn(f"\nallowed-tools: Bash({command})\n", skill)
+        last_two = "\n".join(TEMPLATE.read_text(encoding="utf-8").splitlines()[-2:])
+        self.assertNotIn("-->", last_two)
+        self.assertEqual(Template(last_two).substitute(BLANKS), request(**BLANKS))
 
 
 if __name__ == "__main__":

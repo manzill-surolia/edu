@@ -1,13 +1,38 @@
 {
  "title": "Customer Support Resolution Agent",
  "intro": "An Agent SDK support agent for returns, billing disputes and account issues. It works through four MCP tools and aims for 80% or more first-contact resolution while knowing when to escalate.",
+ "about": {
+  "project": "An online shop's support agent. Customers write in about returns, billing disputes and account problems; the agent looks them up, answers questions, refunds what the rules allow, explains a refusal, and hands a case to a person with a note when the escalation rules call for it. The aim is to solve 80% or more of cases on the first contact.",
+  "backend": "`backend/store.py` stands in for the shop's real systems: 3 customers (two share a name), 4 orders, a list of refunds paid and a list of hand-overs, all in memory. It refuses a refund for someone else's order, one not delivered, one delivered over 30 days ago, or more than the total. Put `lookup_order` in `OUTAGES` and the next order look-up times out, to try the error path.",
+  "flow": [
+   "A customer writes: \"asha@example.com. The chair A-1002 wobbles. I want a full refund.\" `agent/support_agent.py` starts a fresh case for her.",
+   "`agent/loop.py` sends the message, the system prompt and the four tool definitions to Claude, and keeps going while `stop_reason` is `tool_use`.",
+   "Each tool call goes through `hooks/refund_guard.py` first: no order look-up or refund before the customer is verified by email, and no refund over $500.",
+   "`mcp_server/server.py` checks the input, calls `backend/store.py`, and returns the result or a structured error.",
+   "`agent/case_facts.py` cuts the chair's order to five fields before Claude reads it, and copies the exact ids and amounts into the case facts.",
+   "The $780 refund is over $500: if Claude tries it, the hook blocks it and names the route. Claude calls `escalate_to_human`; `agent/handoff.py` adds the exact values to its note, and the ticket is H-001.",
+   "On `end_turn` the answer goes back to the customer. `evals/score.py` runs this ticket with nine others and judges each by the backend: a right hand-over like this one stays in the total but doesn't count as resolved."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings for this project: the two look-ups run without asking, a refund or a hand-over asks first, and Claude's file tools can't read .env.",
+   "agent/": "The loop, the same agent on the Agent SDK, the system prompt, the case facts, the hand-over note and the complete agent.",
+   "backend/": "The shop's pretend systems in memory: customers, orders, refunds and hand-overs, and the refund checks that need the order's data (owner, delivery, 30 days, total).",
+   "demo/": "Sample messages and scripted Claude replies, so every program runs without a key.",
+   "evals/": "Ten labelled tickets and the first-contact resolution score.",
+   "hooks/": "The refund guard: verify first and no refund over $500, checked in code before the tool runs.",
+   "mcp_server/": "The four MCP tools: their descriptions, input schemas and structured errors.",
+   "policies/": "The refund policy in words, when a case goes to a person, and the counter for a step that keeps failing.",
+   "tests/": "One test file per page; python -m unittest runs them all offline."
+  }
+ },
  "links": {
   "customer support resolution agent": "S1.1",
   "Claude Agent SDK": "agent/sdk_agent.py",
   "high-ambiguity requests": "S1.4",
-  "returns, billing disputes, and account issues": "S1.5",
+  "returns, billing disputes, and account issues": "evals/tickets.json",
   "your backend systems": "backend/store.py",
   "custom Model Context Protocol (MCP) tools": "S1.2",
+  "lookup_order": "S1.5",
   "process_refund": "S1.3",
   "80%+ first-contact resolution": "evals/score.py",
   "knowing when to escalate": "S1.4"

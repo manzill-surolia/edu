@@ -6,12 +6,17 @@ A support agent that handles returns, billing disputes and account issues throug
 | --- | --- | --- |
 | `agent/` | The loop, the prompt, the memory of a case, the hand-over note | S1.1, S1.5, S1.6 |
 | `mcp_server/` | The four tools: descriptions, schemas, structured errors | S1.2 |
-| `hooks/` | The rules that hold every time: verify first, no refund over $500 | S1.3 |
+| `hooks/` | Rules checked in code before a tool runs: verify first, no refund over $500 | S1.3 |
 | `policies/` | The refund policy in words, and when to escalate | S1.4 |
 | `evals/` | Ten labelled tickets and the score against 80% | S1.6 |
-| `backend/` | The support systems behind the tools (pretend data) | |
+| `backend/` | The support systems behind the tools (pretend data), and the refund checks on an order's data | |
 | `demo/` | Sample messages and scripted Claude replies, so everything runs without a key | |
 | `tests/` | One test file per exam page: `python -m unittest` | |
+
+| File at the top | What it does |
+| --- | --- |
+| `claude_env.py` | The switch between scripted replies and real Claude (`--live`): reads the key from `.env` and sets the model |
+| `explain.py` | Prints the `# ...` lines above each step of a run, so the output explains itself |
 
 ```
 customer -> agent/loop.py -> Claude: stop_reason = tool_use

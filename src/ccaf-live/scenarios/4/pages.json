@@ -1,6 +1,29 @@
 {
  "title": "Developer Productivity with Claude",
  "intro": "An Agent SDK agent that helps engineers explore an unfamiliar codebase, understand a legacy system, generate boilerplate and automate repetitive work, using Claude's built-in tools and MCP servers. Every page works on the same small legacy program.",
+ "about": {
+  "project": "Depot is a parcel shipping desk written in 2011, full of old names and wrappers, with a bug in it. This program is for the engineers who now have to change it: its agent fixes the bug, finds who calls a function, plans tests over two sessions and writes a new module, with Claude's built-in tools and Depot's own MCP server.",
+  "backend": "Depot itself is the pretend system, in `legacy/depot/`: `legacy/depot/run.py` with 3 commands (invoice, label, nightly), 6 modules in `legacy/depot/shop/`, and 4 tests in `legacy/depot/tests.py`, one of which fails because of the bug. Agents with file tools work on a throwaway copy made by `agent/workspace.py`. `mcp_server/server.py` only reads Depot, to answer who calls what over MCP. So Depot never changes.",
+  "flow": [
+   "An engineer asks: \"We want to change shipping_fee in shop/pricing.py. Which files call it, directly or under another name?\" `agent/explore.py` first has `agent/workspace.py` copy `legacy/depot/` to a temporary folder, so the tools look at the copy and Depot stays as it is.",
+   "`agent/explore.py` gives Claude only Grep, Glob and Read, which work on that copy.",
+   "`agent/loop.py` sends the question, the rules for exploring and the three tools to Claude, and keeps going while `stop_reason` is `tool_use`.",
+   "`agent/coding_tools.py` runs each Grep, Glob and Read on the copy. One Grep for shipping_fee is not enough: `legacy/depot/shop/compat.py` gives it two more names, calc and get_rate, and three modules reach it only through those.",
+   "When Claude ends its turn, `agent/explore.py` checks the answer against `mcp_server/code_index.py`, which reads the syntax tree and finds the 5 files that call shipping_fee.",
+   "`agent/explore.py` prints how many of those 5 the answer named, the ones it missed, any extra file named, and how many files were opened with Read."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings: `.claude/settings.json` lets find_callers run, and blocks reading .env and editing legacy/. `.claude/skills/new-module/SKILL.md` is the /new-module skill.",
+   "agent/": "The four jobs (fix a bug, explore, plan tests over two sessions, write boilerplate), the coding tools, the shared loop, the copy of Depot, and the Agent SDK version.",
+   "demo/": "Sample tasks and scripted Claude replies, so every page runs without a key.",
+   "home-example/": "Asha's personal ~/.claude.json, as `home-example/.claude.json`, to show how her own MCP servers combine with the team's `.mcp.json`.",
+   "hooks/": "The two hooks around every write of the boilerplate agent, and the team's rules for a new module.",
+   "legacy/": "Depot, the 2011 shipping code every page works on: `legacy/depot/run.py`, its modules in `legacy/depot/shop/` and its own tests. Agents change only a copy.",
+   "mcp_server/": "Depot's own MCP server, code-index: the find_callers tool and its two descriptions, the depot://modules resource, and which servers each developer gets.",
+   "templates/": "`templates/new_module.md`, the team's request for one more module, with blanks that the boilerplate agent and /new-module fill in.",
+   "tests/": "One test file per page; python -m unittest runs them all offline."
+  }
+ },
  "links": {
   "developer productivity tools": "S4.4",
   "Claude Agent SDK": "agent/sdk_agent.py",
@@ -70,7 +93,7 @@
   {
    "id": "S4.6",
    "title": "A boilerplate agent that hooks keep in bounds",
-   "tasks": ["1.5", "3.1"],
+   "tasks": ["1.5", "3.2"],
    "files": ["agent/boilerplate.py", "hooks/write_guard.py", "hooks/house_rules.py", "templates/new_module.md", ".claude/settings.json", ".claude/skills/new-module/SKILL.md"],
    "live": "runs a real Agent SDK agent with the same two hooks, on a temporary copy of legacy/depot/, with your key."
   }

@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | `what_loads.py` | S2.1 | Lists the memory files at launch and later, for Priya and for Tom, and what the settings enforce |
 | `path_rules.py` | S2.2 | Matches the files Claude opens with the rules in `.claude/rules/` |
-| `commands_and_skills.py` | S2.3 | Shows who can start each command, and what `context: fork` keeps out |
-| `config_reader.py` | | Reads the frontmatter of rule, command and skill files |
+| `commands_and_skills.py` | S2.3 | Shows who can start each command, what the words you type become, and what `context: fork` keeps out |
+| `config_reader.py` | | Reads the frontmatter of rule, command and skill files, and the part of a memory file that reaches Claude |
 
 | You want | Put it in | Loads |
 | --- | --- | --- |

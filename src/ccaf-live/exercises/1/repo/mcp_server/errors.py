@@ -56,8 +56,9 @@ NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
     # that finds the right id.
     "validation": "correct the input, for example find the right id with search_expenses.",
 
-    # Step 6: Permission. The employee hears that they have no access, and nothing about the claim itself.
-    "permission": "say that they have no access. Give away nothing about the claim.",
+    # Step 6: Permission. The employee hears that they have no access, and no details of the claim (amount,
+    # category, status).
+    "permission": "say that they have no access. Give away no details of the claim, such as its amount.",
 
     # Step 7: Business rule. Nothing is broken, the answer is just no, so the employee needs the reason and
     # the way forward.
@@ -143,7 +144,7 @@ def main() -> None:
         3: "An outage may pass, so a retry can help. But after three failed tries, the code no longer calls the tool.",
         4: "Now the agent. The first lookup is set to time out. Nothing is wrong with the call, so trying it again can work.",
         5: "The id in this request doesn't exist, so asking again is useless. The error names the tool that finds the right one.",
-        6: "This claim belongs to somebody else. The employee should hear that they have no access, and nothing about the claim.",
+        6: "This claim belongs to somebody else. The employee should hear that they have no access, and no details of it.",
         7: "Here a rule says no: there is no receipt. A retry can't change that, so the agent should say why and what to do next.",
     })
     say("[1] " + ", ".join(dict.fromkeys(category for category, _ in KINDS.values())))
@@ -187,8 +188,9 @@ def main() -> None:
     check("lasting outage: 3 tries, then the tool is not run", outage == [True, True, False] and capped)
     check("validation: the bad call was not repeated",
           not repeated(validation.calls) and "EX-204" in validation.answer)
-    check("permission: answered, no retry, amount not revealed",
-          bool(permission.answer) and not repeated(permission.calls) and "320" not in permission.answer)
+    check("permission: answered, no retry, no details revealed",
+          bool(permission.answer) and not repeated(permission.calls)
+          and not any(fact in permission.answer.lower() for fact in ("320", "hotel")))
     check("business: not paid, and the answer says why",
           unpaid and not repeated(business.calls) and "receipt" in business.answer.lower())
 

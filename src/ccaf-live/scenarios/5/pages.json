@@ -1,6 +1,31 @@
 {
  "title": "Claude Code for Continuous Integration",
  "intro": "A CI pipeline that uses Claude Code for automated code review, test generation and pull request feedback. The feedback has to be something developers can act on, with few false positives.",
+ "about": {
+  "project": "A small online shop's developers want Claude Code to review every pull request in CI and to suggest tests, without the noise that makes people ignore it. This program is that pipeline: `claude -p` reviews each push, a script reads its JSON, a gate in code passes or blocks the merge, and test ideas come one file at a time or in a nightly batch.",
+  "backend": "There are no live systems. `shop/` is the code under review: a checkout library of three files with real bugs, after the first push (`shop/first_push/`, with 2 tests and `change.diff`) and after the second (`shop/second_push/`), plus the 3 comments posted in between (`shop/posted_findings.json`). `evals/` holds 12 past findings and 3 snippets labelled by the team, and `replays/` 21 saved `claude -p` replies.",
+  "flow": [
+   "A developer pushes a pull request that adds discount codes: `shop/first_push/change.diff`. In CI, `.github/workflows/claude-review.yml` starts the job; on your computer, `ci/pipeline.py` calls the same review and gate.",
+   "`runner/claude_cli.py` loads the prompt `prompts/review_diff.md` and the rules in `REVIEW.md`, without their notes for people.",
+   "`review/headless.py` builds the `claude -p` command: the schema `schemas/findings.json` as text, read-only tools, at most 15 turns and $2, and `REVIEW.md` added to the system prompt.",
+   "It pipes the diff in and starts in `shop/first_push/`, so Claude Code also loads `shop/CLAUDE.md` (the workflow's --bare run gets it passed in). Without --live, `runner/claude_cli.py` reads a saved reply from `replays/`.",
+   "`ci/gate.py` first checks that the run finished, with `why_unfinished()` from `review/headless.py`. A review that did not finish exits 2: it never passes.",
+   "Then each finding becomes a note on the diff. A high one, such as the gateway timeout that `shop/first_push/shop/payments.py` reports as paid, exits 1: the check fails, and once it is required the merge is blocked.",
+   "After the author's next push, `review/rerun.py` sends the comments already posted (`shop/posted_findings.json`) with the code in `shop/second_push/`. Claude says which are fixed, and code holds back a new finding that repeats an open one."
+  ],
+  "structure": {
+   ".github/": "The GitHub Actions workflow: on every push to a pull request it prepares the prompt, runs `claude -p` on the diff, then the gate.",
+   "ci/": "The gate that turns a review into pass or fail, a dry run of the pipeline, and the nightly Message Batches job.",
+   "evals/": "Past findings and snippets labelled by the team, to measure false positives and severity levels.",
+   "prompts/": "Every prompt as a Markdown file. The code removes the notes for people and adds the data: findings so far, or a file name.",
+   "replays/": "Saved `claude -p` output, so every program runs offline and without a key.",
+   "review/": "The review itself: the headless run, explicit criteria, severity levels, several passes, re-runs and test ideas.",
+   "runner/": "The one place that starts the `claude` command or reads a saved reply, and loads prompts, schemas and `REVIEW.md`.",
+   "schemas/": "The JSON schemas for `--json-schema`, one for each kind of answer.",
+   "shop/": "The code under review after the first and the second push, the shop's rules in `shop/CLAUDE.md`, and the comments posted on the pull request.",
+   "tests/": "A test file per page, two for the page on re-runs and test ideas; python -m unittest runs them all offline, without a key."
+  }
+ },
  "links": {
   "integrating Claude Code": "S5.1",
   "Continuous Integration/Continuous Deployment (CI/CD) pipeline": "S5.6",

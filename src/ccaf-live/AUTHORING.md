@@ -5,9 +5,10 @@ program with its key files, an entry in `pages.json`; its id (S1.3) is in the co
 **`scenarios/1/` is the pattern**: read its `pages.json` and its whole `repo/` first.
 Check your work with `python build_live.py --only scenarios/N`; it must print no `error:` line.
 
-On the web page the left pane is the project's tree, the middle pane is empty until a file is opened, and the right pane is
-the exam's own text, word for word, one numbered point per sentence, or the terminal: one is open, the other is a slim bar.
-Nothing else goes in the right pane: no notes, flows, traps or task statements.
+On the web page the left pane is the project's tree (the top-level folders start open, one level deep), the middle pane
+shows the project's README until a file is opened, and the right pane is the exam's own text, word for word, one numbered
+point per sentence, then "How this project works" (`about` in `pages.json`, below); or the terminal: one is open, the
+other is a slim bar. Nothing else goes in the right pane: no notes, traps or task statements.
 
 ## One complete project, in folders
 
@@ -50,6 +51,15 @@ Domains: 1 Agentic Architecture & Orchestration (27%), 2 Tool Design & MCP Integ
 Workflows (20%), 4 Prompt Engineering & Structured Output (20%), 5 Context Management & Reliability (15%).
 A page's other Python files start with its id and what the file does: `S1.2 · The four tool definitions Claude sees`.
 
+**Every other key file says what it is for, too.** A page's files that are not Python (a command, skill, rule, `CLAUDE.md`,
+prompt, template, workflow) start with a comment of 3 lines or more that begins with the page's id and title and says what
+the file is for, who loads it and when or how to call it (`/pr-check src/api security`), and what its parts do. The
+comment shouldn't reach Claude, so in Markdown it is `#` lines inside the YAML frontmatter (commands, skills, rules) or an
+`<!-- ... -->` block at the top: Claude Code strips those from `CLAUDE.md` files (the memory docs say so; they don't say it
+for `CLAUDE.local.md`, imported files or rules, so a model of what loads must not claim it there), and our own code strips
+it from a prompt file before sending. Never a `#` heading. YAML and shell files use `#` lines, TypeScript `//`. JSON can't
+hold a comment: its folder README and the page's program explain it. The build checks the comment's place, length and id.
+
 ## pages.json
 
 - `files`: the page's key files. The first opens when a phrase or step links to the page; all start its program with Run and may hold its steps.
@@ -59,6 +69,13 @@ A page's other Python files start with its id and what the file does: `S1.2 · T
 - `moved`: old address -> new file, for every file or folder an earlier version had at another path. Leave out paths that still exist.
 - `tasks` are the 1-2 task statements of the exam guide (`tasks.json`) that the
   page practises, the main one first: its domain is the one in the file's exam header.
+- `about`: "How this project works", shown under the exam's text, in plain words for someone who has not opened a file yet.
+  `project`: what the made-up business is, who uses this program and what it solves (one paragraph). `backend`: what the
+  pretend systems and data are and where they are (`backend/store.py`: 3 customers, 4 orders ...). `flow`: one real request
+  from start to end, 3-8 steps, each naming the file that does it. `structure`: every top-level folder, written `name/`,
+  and what it holds. A path in backticks becomes a link, so it must exist; other code in backticks shows as code. The
+  folder texts also show when the pointer rests on a folder in the tree. The README keeps its own structure: don't copy
+  this into it.
 - `live` (optional) keeps the page's "run it on your computer" steps true. Leave it out when `--live` calls Claude with the
   reader's key. Say `false` when the page never calls Claude. Give a sentence when `--live` needs explaining; it follows the
   command, for example "runs Claude Code itself, so install that first; it uses your key."

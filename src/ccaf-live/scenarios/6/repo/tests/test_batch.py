@@ -9,7 +9,7 @@ from demo import batch_results as demo
 from documents.reader import read_document
 from downstream.ledger import Ledger
 from evals.labels import LABELS, label
-from extraction.extract import request_params
+from extraction.extract import FIRMER, request_params
 from review.calibration import calibrate, load_log
 from review.routing import Router
 
@@ -37,6 +37,16 @@ class BatchTest(unittest.TestCase):
         self.assertEqual(failure(demo.succeeded(stop_reason="max_tokens")), "max_tokens")
         again = fixed_requests("TW-1128", "max_tokens", request_params("x", max_tokens=100), "x")
         self.assertEqual(again["TW-1128"]["max_tokens"], 200)
+
+    def test_a_text_reply_is_sent_again_with_the_firmer_instruction(self):  # as in S6.1
+        self.assertEqual(failure(demo.succeeded(stop_reason="end_turn")), "no tool call")
+        again = fixed_requests("KB-2041", "no tool call", request_params("x"), "x")
+        self.assertEqual(again["KB-2041"]["messages"][0]["content"], f"x\n{FIRMER}")
+
+    def test_a_document_longer_than_the_context_window_is_split(self):
+        why = failure(demo.errored("invalid_request_error", "prompt is too long"))
+        again = fixed_requests("MS-900", why, request_params("x"), DOCUMENTS["MS-900"])
+        self.assertEqual(list(again), ["MS-900-p1", "MS-900-p2"])
 
     def test_a_refusal_is_not_sent_again(self):
         self.assertEqual(fixed_requests("KB-2041", failure(demo.succeeded(stop_reason="refusal")), {}, ""), {})

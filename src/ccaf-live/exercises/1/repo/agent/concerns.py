@@ -12,7 +12,8 @@ WHAT THE EXAM TESTS
 
 KEY IDEAS
   - Code keeps the list of concerns, so it can compare the reply with
-    it. A forgotten concern is found before the employee finds it.
+    it: a claim the reply leaves out is found before the employee
+    finds it. A concern without a claim id needs another check.
   - Distractor: "end_turn means that everything was answered". Wrong: it
     says that Claude has finished writing, not that nothing was left
     out.

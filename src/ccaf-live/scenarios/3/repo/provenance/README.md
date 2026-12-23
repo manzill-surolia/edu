@@ -7,8 +7,8 @@
 
 | Two findings on the same measure | What it is | In the report |
 | --- | --- | --- |
-| Different sources, same or unknown year | A conflict | Both values, with source and method |
-| Different years | A change over time | One sentence with both years |
-| Same source | Two different things it measured | Two separate points |
+| Different sources (any year) | A conflict | Both values, with source and method |
+| Same source, different years | A change over time | One sentence with both years |
+| Same source, same or unknown year | Two different things it measured | Two separate points |
 
 **Remember:** never average, never pick a winner. Say who measured what, when and how.

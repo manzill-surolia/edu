@@ -17,7 +17,12 @@ MAX_ROUNDS = 12  # safety net only
 
 
 class AgentStopped(RuntimeError):
-    """The agent ended without an answer: a refusal, max_tokens, or the round limit."""
+    """The agent ended without an answer. `kind` names the failure for code: the stop_reason ("refusal",
+    "max_tokens" ...), "round_limit", "bad_output" or "no_research". The message says it in words."""
+
+    def __init__(self, message: str, kind: str):
+        super().__init__(message)
+        self.kind = kind
 
 
 def quiet(line: str) -> None:
@@ -49,7 +54,7 @@ def read_json(output: str) -> dict:
     try:
         return json.loads(output)
     except ValueError:
-        raise AgentStopped(f"the reply is not JSON: {output[:60]!r}") from None
+        raise AgentStopped(f"the reply is not JSON: {output[:60]!r}", "bad_output") from None
 
 
 def talk(client, system: str, tools: list[dict], prompt: str, run_calls, **extra) -> str:
@@ -67,5 +72,5 @@ def talk(client, system: str, tools: list[dict], prompt: str, run_calls, **extra
         elif response.stop_reason == "end_turn":
             return last_text(response)
         elif response.stop_reason != "schema_enforcement_failed":  # that one: discard the reply and ask again
-            raise AgentStopped(f"stopped early: {response.stop_reason}")
-    raise AgentStopped("round limit reached")
+            raise AgentStopped(f"stopped early: {response.stop_reason}", response.stop_reason)
+    raise AgentStopped("round limit reached", "round_limit")

@@ -28,6 +28,11 @@ class ServerTest(unittest.TestCase):
         self.check_error("business", False, "process_refund", customer_id="C-502", order_id="A-1003", amount=62.0)
         self.assertEqual(store.REFUNDS, [])
 
+    def test_a_refund_after_30_days_is_refused(self):
+        store.ORDERS["A-1001"]["delivered"] = "2026-11-01"  # 44 days before the demo's date
+        self.check_error("business", False, "process_refund", customer_id="C-501", order_id="A-1001", amount=47.5)
+        self.assertEqual(store.REFUNDS, [])
+
     def test_nobody_found_is_a_normal_result(self):
         result = call_tool("get_customer", {"email": "nobody@example.com", "name": None})
         self.assertFalse(result["isError"])

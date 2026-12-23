@@ -5,7 +5,7 @@ import unittest
 
 from review import severity
 from review.severity import compare, snippets
-from runner.claude_cli import REVIEW_RULES
+from runner.claude_cli import REVIEW_RULES, ROOT
 from tests.helpers import sent_by
 
 
@@ -28,8 +28,11 @@ class SeverityTest(unittest.TestCase):
         self.assertIn("<severity>none</severity>", examples[-1])  # the "say nothing" case
 
     def test_the_rules_under_test_are_the_ones_the_reviews_get(self):
-        with_rules = [str(REVIEW_RULES) in cmd for cmd, _ in sent_by(severity.main)]
-        self.assertEqual(with_rules, [False, False, True, True])
+        calls = sent_by(severity.main)
+        self.assertEqual(["--append-system-prompt" in cmd for cmd, _, _ in calls], [False, False, True, True])
+        # Every run starts where there is no CLAUDE.md, so REVIEW.md is the only difference between the pairs.
+        self.assertEqual({cwd for _, _, cwd in calls}, {ROOT})
+        self.assertFalse((ROOT / "CLAUDE.md").exists())
 
     def test_the_snippets_are_not_the_examples(self):
         for case in snippets():

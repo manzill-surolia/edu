@@ -1,6 +1,29 @@
 {
  "title": "Build a Structured Data Extraction Pipeline",
  "intro": "Practice designing JSON schemas, using tool_use for structured output, implementing validation-retry loops and designing batch processing strategies. The project turns short research papers into study records; each step adds to the one before.",
+ "about": {
+  "project": "A made-up team keeps a database of research studies. Each new paper must become a study record (title, study type, month, sample size, funder, DOI, cited works) within 30 hours. Its developers run this pipeline: Claude fills the record through one tool, code checks each value against the paper, 100 papers go out as a half-price batch, and labelled papers decide which values a person checks.",
+  "backend": "No database or server: the papers are the data, all invented. `papers/gaps/`, `papers/few_shot/` and `papers/layouts/` hold 9 papers as text files (3, 2 and 4), each folder with a labels.json of the records a person made. `papers/corpus.py` makes 100 more from templates, 25 of each of four types. `demo/batch_replies.py` stands in for the batch endpoint, with a simulated clock. Records stay in memory.",
+  "flow": [
+   "`papers/corpus.py` makes paper-001, \"Morning light and mood\": a randomised trial that signed up 89 adults. 12 of them left, so the analysis covers 77.",
+   "`batch/submit.py` builds its request with `paper-001` as custom_id: the paper, the `record_study` tool from `schemas/study_record.py` (`tool_choice` auto, strict) and the two worked examples of `extraction/few_shot.py`.",
+   "`batch/pipeline.py` sends it in one batch with the other papers: 99, or 9 in a --live run without --all. `batch/submit.py` waits for the batch to end and stores each result under its custom_id, whatever the order.",
+   "`batch/failures.py` decides what the result needs: done if it holds a record, the same request again after a server error or expiry, more room after `max_tokens`, a person after a refusal.",
+   "`extraction/extract.py` reads the record from the tool call, only when `stop_reason` is `tool_use`. The examples show that `sample_size` means the people analysed, so the right answer is 77, not 89.",
+   "Had paper-001's request failed, only it and the other failures would go again. `batch/deadline.py` picks another batch or the Messages API from the hours left of the 30-hour deadline.",
+   "When the rounds are over, `validation/rules.py` checks each record: its values must be found in the paper, the month must be YYYY-MM, and a trial needs a sample size. A record that breaks a rule goes to a person."
+  ],
+  "structure": {
+   "batch/": "The batch pipeline: one request per paper with its custom_id, the fix for each kind of failure, splitting and merging a long paper, and the 30-hour deadline.",
+   "demo/": "Scripted Claude replies and a stand-in for the batch endpoint, so every program runs without a key, and the PASS and FAIL lines.",
+   "extraction/": "One paper to one record: the request and how to read the reply, the check against the text, the few-shot examples and field-by-field scoring.",
+   "papers/": "The invented papers: nine text files with the records a person made, and the generator for 100 more.",
+   "review/": "Accuracy by document type and field on labelled papers, the thresholds set from it, and which values a person checks.",
+   "schemas/": "The record_study tool, whose schema is the record, and the same tool with a confidence score per field.",
+   "tests/": "One test file per page; python -m unittest runs them all offline.",
+   "validation/": "The rules a record must pass, and the retry that sends the document, the last answer and the exact error."
+  }
+ },
  "moved": {
   "step1_extract.py": "extraction/extract.py",
   "step2_validate_retry.py": "validation/retry.py",

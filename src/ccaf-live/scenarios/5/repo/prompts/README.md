@@ -10,6 +10,6 @@
 | `rerun.md` | S5.5 | The review after the next push |
 | `suggest_tests.md` | S5.5 | Test ideas, for one file now or for every file in the nightly batch |
 
-The code adds the data at the end: the findings so far, or the name of a file. `runner/claude_cli.py` removes `<!-- notes for people -->` before it sends a prompt. `REVIEW.md` is sent as it is: its two notes do no harm.
+Each file starts with a `<!-- note for people -->`: who sends it, and what the code adds at the end (the findings so far, or the name of a file). `runner/claude_cli.py` removes the notes before a prompt goes to Claude, on your computer and in the workflow, and does the same for `REVIEW.md`. Claude Code's own `/code-review` reads `REVIEW.md` by itself, and its docs don't say that it drops the notes, so they stay short.
 
 **Remember:** what holds for every review is in `REVIEW.md`, and what holds for every task in `shop/CLAUDE.md`. Not here.

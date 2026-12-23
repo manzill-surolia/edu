@@ -149,7 +149,7 @@ def main() -> None:
     if LIVE:
         batches = client.messages.batches  # these documents are short, so expect no "too long" here
     else:
-        print("(MS-900 is short here; the script plays a scan of\nhundreds of pages that is over the size limit)\n")
+        print("(MS-900 is short here; the script plays a scan of\nhundreds of pages, longer than Claude's context window)\n")
         batches = ScriptedBatches(SCRIPT)
     documents, router = {doc_id: read_document(doc_id) for doc_id in NIGHT}, Router(calibrate(load_log()), Ledger())
     night = run_night(batches, documents, log=say)

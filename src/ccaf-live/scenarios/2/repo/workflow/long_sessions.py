@@ -86,11 +86,14 @@ def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str
     return name, f"claude --resume {name}"
 
 
-def fork_commands(session: str, fixes: list[str]) -> list[str]:
+def fork_commands(session: str, fixes: dict[str, str]) -> list[str]:
+    """One fork per fix, {branch: fix}: first its worktree, then the fork, started inside it."""
     # Step 6: Two fixes are possible and both need the same analysis. A fork copies the conversation under a new
     # id and leaves the original alone. It doesn't copy your files: run each fork in its own git
-    # worktree (a second folder with its own branch), or they overwrite each other's fix.
-    return [f'claude --resume {session} --fork-session "Try {fix}."' for fix in fixes]
+    # worktree (a second folder with its own branch), or they overwrite each other's fix. A fork starts in the
+    # folder you launch it from, so cd there first. A worktree is a fresh checkout: run pnpm install in it.
+    return [f"git worktree add ../{branch} -b {branch}\n"
+            f'cd ../{branch} && claude --resume {session} --fork-session "Try {fix}."' for branch, fix in fixes.items()]
 
 
 def main() -> None:
@@ -108,7 +111,7 @@ def main() -> None:
     saved = json.loads(read(FINGERPRINTS))
     say(f"Monday\n[1] {explore_command(NAME)}")
     print(f"      Explore reads {len(saved)} files, about {tokens(''.join(read(s) for s in saved))} tokens\n"
-          f"      its report adds about {tokens(EXPLORE_REPORT)} to the main session")
+          f"      a sample report (written for this page)\n      adds about {tokens(EXPLORE_REPORT)} tokens to the main session")
     say(f"\n[2] {NOTES}\n      holds {sum(e in read(NOTES) for e in EXACT)} of {len(EXACT)} exact details")
     lost = [e for e in EXACT if e not in COMPACT_SUMMARY]
     say(f"[3] a sample summary (written for this page) keeps {len(EXACT) - len(lost)}. Lost:\n      {', '.join(lost)}\n"
@@ -120,7 +123,7 @@ def main() -> None:
     say(f"[5] {command}")
     say("\n[6] compare two fixes, each in its own git worktree:")
     for fork in fork_commands(session, FIXES):
-        print(f"      {fork}")
+        print("\n".join(f"      {line}" for line in fork.splitlines()))
 
 
 if __name__ == "__main__":

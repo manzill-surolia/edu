@@ -20,7 +20,7 @@ CASES = {
     # EX-301 belongs to EMP-31.
     "permission": (6, "How much is my colleague's claim EX-301?", [
         reply("tool_use", tool_use("c1", "get_expense", {"expense_id": "EX-301"})),
-        reply("end_turn", text("I can't show EX-301: it belongs to another employee. Please ask them directly."))]),
+        reply("end_turn", text("I can't show EX-301: you can only see your own claims. Please ask your colleague directly."))]),
 
     # The taxi claim has no receipt.
     "business": (7, "Please pay back my taxi, EX-211, $64.", [

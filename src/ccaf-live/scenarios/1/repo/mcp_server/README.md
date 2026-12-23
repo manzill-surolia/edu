@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | transient | true | The order system timed out | Send the same call once more |
 | validation | false | Order id `1001` | Correct the call, or ask the customer |
-| business | false | Refund above the order total, or before delivery | Explain the rule |
+| business | false | Refund above the order total, before delivery, or more than 30 days after it | Explain the rule |
 | permission | false | Someone else's order | Stop, share nothing |
 
 **Remember:** an empty search result is an answer, not an error.

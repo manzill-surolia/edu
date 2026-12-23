@@ -6,6 +6,7 @@ Pinewood is a small campsite booking app with three developers: Alice, Ben, and 
 | --- | --- | --- |
 | `CLAUDE.md` | Coding standards and test conventions, for everyone | E2.1 |
 | `.claude/settings.json` | Enforced for everyone: Claude's file tools can't read `.env`, and its commits wait for the typecheck | E2.1 |
+| `.claude/commands/` | Team commands: `/ticket PW-31` reads a ticket, `/test-first` fixes a bug test first | E2.1 |
 | `.claude/rules/` | Rules for one area or file type: `api.md`, `testing.md`; `privacy.md` always loads | E2.2 |
 | `.claude/skills/` | `impact/SKILL.md` becomes the command `/impact`, which works in its own context | E2.3 |
 | `.mcp.json` | The team's MCP server, with its token taken from `${TRACKER_TOKEN}` | E2.4 |
@@ -21,9 +22,10 @@ Pinewood is a small campsite booking app with three developers: Alice, Ben, and 
  shared: git clone gives it to everyone          personal: stays on one machine (home-example/)
  ------------------------------------------      ----------------------------------------------
  CLAUDE.md             every session             ~/.claude/CLAUDE.md    every project of yours
- .claude/settings.json enforced every time       ~/.claude.json         your own MCP servers
- .claude/rules/        when the path matches
+ .claude/settings.json enforced every time       ~/.claude/commands/    your own commands
+ .claude/rules/        when the path matches     ~/.claude.json         your own MCP servers
  .claude/skills/       when you type /impact
+ .claude/commands/     when you type /ticket
  .mcp.json             the team's MCP servers
                         \                         /
                          one Claude Code session: both sides are added together
@@ -57,8 +59,20 @@ This starts real Claude Code through the Agent SDK, on a copy of the project in 
 | `CLAUDE.md` | Reads it at the start of every session, together with your own `~/.claude/CLAUDE.md` |
 | `.claude/rules/` | Loads `privacy.md` at the start, `api.md` and `testing.md` when it works on a matching file |
 | `.claude/skills/impact/` | Offers the command `/impact`. The folder's name is the command's name |
+| `.claude/commands/` | Offers `/ticket` and `/test-first`. A file's name is the command's name. Your own `~/.claude/commands/` adds yours, and wins on the same name |
 | `.claude/settings.json` | Blocks its file tools from reading `.env`, where your key is. Runs the typecheck before Claude commits, and an error stops the commit (run `npm install` first) |
 | `.mcp.json` | Offers the `tracker` server. You approve it once, because it starts a program on your machine |
+
+`.claude/settings.json` can't hold comments, so here is what its parts do:
+
+| Part | What it does |
+| --- | --- |
+| `permissions.deny`: `Read(./.env)` | Claude's file tools refuse to read `.env`, and so do shell commands Claude Code recognizes, such as `cat .env`. `grep -r` or a script can still open it. For an operating-system limit on shell commands, turn on the sandbox and turn off its unsandboxed retry |
+| `hooks.PreToolUse`, `matcher` | Runs the handlers before each call of the Bash or the PowerShell tool. On Windows without Git Bash, Claude commits with PowerShell |
+| `if` | Narrows a handler to `git commit`, written as a permission rule: `Bash(git commit *)` |
+| `>&2`, `[Console]::Error.Write` | Send the typecheck's errors to stderr: that is the text Claude sees when the hook blocks |
+| `exit 2` | Stops the commit. Another exit code is the hook's own failure: on Mac, Linux or with Git Bash the commit goes through; on Windows without Git Bash it can be blocked instead |
+| `shell` | Each handler is written for one shell. The PowerShell one says `powershell`. Without `shell`, a hook runs in bash (`sh` on Mac and Linux), or in PowerShell on Windows without Git Bash |
 
 Set `TRACKER_TOKEN` to any text, run `pip install mcp`, start `claude` in this folder and accept the `tracker` server. On Mac or Linux, also set `PYTHON=python3` if `python` isn't found. Then type:
 
@@ -67,6 +81,7 @@ Set `TRACKER_TOKEN` to any text, run `pip install mcp`, start `claude` in this f
 | `/context all` | Which CLAUDE.md files and rules loaded. The exam guide names `/memory`, which lists and opens them |
 | `/mcp` | Which servers are connected |
 | `/impact moment` | The skill: five lines come back, the search stays in the fork |
+| `/ticket PW-31` | A team command: reads the ticket with the tracker's tool, then says plan or direct |
 
 Let Claude change files in a copy of this folder: the checks expect the app with its three tickets still open.
 

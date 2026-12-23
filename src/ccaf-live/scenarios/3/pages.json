@@ -1,6 +1,30 @@
 {
  "title": "Multi-Agent Research System",
  "intro": "A coordinator delegates to subagents for web search, document analysis, synthesis and report writing, and produces a cited report. The question it researches here: how do cities cut heat in summer?",
+ "about": {
+  "project": "A research team for city staff, with invented cities and studies. Staff ask a broad question, here how cities cut heat in summer. A coordinator splits it into tasks, subagents search web pages and read city documents, and the result is a short report in which every sentence leads to a source. Conflicts between sources and questions that got no answer stay visible.",
+  "backend": "`sources/library.py` stands in for the web and the cities' files: 5 invented web pages and 2 city PDF documents, in memory, with a small keyword search over the pages. Put a word in `OUTAGES` and every search with it times out. `coordinator/brief.py` holds the question and the 5 areas an answer must cover. `state/manifest.py` saves a pipeline run's tasks and findings as JSON files in a folder.",
+  "flow": [
+   "`coordinator/pipeline.py` takes the question from `coordinator/brief.py`, \"How do cities cut heat in summer, and what works best?\", and has a planner split it into tasks: here 3, on trees, roofs and cooling centres.",
+   "`state/manifest.py` saves the 3 tasks in manifest.json before any work starts. In the scripted run the connection is lost after task T1; run 2 reads the manifest and goes on with T2.",
+   "For each open task `subagents/runner.py` starts a web-search subagent with one message. Its only tool, search_web (`tools/search_web.py`), searches `sources/library.py`, and `tools/errors.py` keeps \"nothing matched\" apart from \"no answer\".",
+   "`provenance/claims.py` checks each finding against its source: the excerpt must be in the source and the date must match. Then `state/manifest.py` saves the findings and marks the task done.",
+   "The synthesis subagent (`subagents/synthesis.py`) draws conclusions from all saved findings. `provenance/conflicts.py` marks the two tree studies as a conflict, so both values stay in one point. Synthesis names one gap: what the measures cost.",
+   "The gap becomes task T4: document-analysis reads eastvale-budget.pdf through `tools/read_document.py`. Synthesis runs again and finds no gap.",
+   "`subagents/report_writer.py` writes sentences with finding ids, never urls. Its `with_sources()` numbers the 5 sources, and the pipeline saves the report as report.md."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's files: the four subagents as agent files, and settings that let the three tools run without asking and block reading .env.",
+   "coordinator/": "The coordinator: the Agent tool, a plan that covers every area, recovery from failures, the Agent SDK version and the whole pipeline.",
+   "demo/": "Sample questions and scripted Claude replies, so every program runs without a key.",
+   "provenance/": "Findings as records with a source, the check against that source, and conflicts that stay visible.",
+   "sources/": "The invented library behind the tools: five web pages, two city documents and a keyword search.",
+   "state/": "The manifest: which task is done and its saved findings, so a restarted run goes on.",
+   "subagents/": "The four subagents, and the loop that runs each one in a conversation of its own.",
+   "tests/": "At least one test per page, and one that compares .claude/agents with subagents/. python -m unittest runs them offline.",
+   "tools/": "The three tools, which role may use which, the MCP server for Claude Code, and a timeout that never looks like \"nothing found\"."
+  }
+ },
  "links": {
   "Claude Agent SDK": "coordinator/sdk_team.py",
   "coordinator agent delegates": "S3.1",

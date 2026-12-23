@@ -1,4 +1,10 @@
-<!-- Maintainers: keep this file under 200 lines. Claude Code removes these comments before Claude sees the file. -->
+<!--
+S2.1 · CLAUDE.md levels and imports: what loads, in which order
+The project level. It is in git, so everyone who clones the repository has it. Claude Code reads it at the start
+of every session, together with the two files it imports from docs/. Its parts: the team's standards (Step 2),
+the imports (Step 3), and a path in backticks, which is only mentioned. Maintainers: keep it under 200 lines.
+Claude Code strips block comments like this one from CLAUDE.md files, so they cost no context.
+-->
 # Parcelo: parcel tracking web shop
 
 <!-- Step 2: The project level is in git, so everyone who clones the repository has it. Team standards go here. -->

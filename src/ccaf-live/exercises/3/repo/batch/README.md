@@ -18,6 +18,8 @@
 | `errored`: another bad request | Gives it to a person: it would fail the same way again |
 | `succeeded` with a refusal, or `canceled` | Gives it to a person |
 
+Only the scripted run splits papers: its stand-in in `demo/batch_replies.py` rejects the two long papers as if they were over the context window. Real Claude reads them whole.
+
 ```
 how often:  30 h SLA - 24 h batch = submit at least every 6 h. Here: every 4 h
 worst case: 4 h waiting for the next batch + 24 h batch = 28 h of a 30 h SLA

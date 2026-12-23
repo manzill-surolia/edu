@@ -4,7 +4,9 @@ S1.2 · Tool results Claude can act on: ok(), and fail() with a category, isRetr
   errorCategory   example                              what the agent should do
   transient       the order system timed out           send the same call once more
   validation      order_id "1001"                      correct the call, or ask the customer
+  validation      order A-9999 doesn't exist           ask the customer for the number
   business        the refund is above the order total  explain the rule to the customer
+                  or more than 30 days after delivery
   permission      the order is someone else's          stop, and don't share its details
 """
 

@@ -68,7 +68,10 @@ class RefundGuard:
             return {}
 
         # Step 3: Above the limit a person decides. Earlier refunds of the order count too, so two refunds
-        # of $400 don't slip through. The reason names the allowed route: escalate_to_human.
+        # of $400 don't slip through. The amount checked is the one process_refund pays, so the number in the
+        # call is the right one here. The block is certain; the hand-over is left to Claude, so that it can write
+        # the root cause for the note, and evals/score.py counts a missed one. To make the hand-over certain
+        # too, open the ticket here in code. The reason names the allowed route: escalate_to_human.
         if store.refunded(args["order_id"]) + args["amount"] > REFUND_LIMIT:
             self.denied.append({"order_id": args["order_id"], "amount": args["amount"], "rule": f"over ${REFUND_LIMIT:.0f}"})
             self.log(f"[3] {name} {args['order_id']} ${args['amount']:.2f}: DENIED, over ${REFUND_LIMIT:.0f}")

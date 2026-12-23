@@ -1,6 +1,29 @@
 {
  "title": "Build a Multi-Tool Agent with Escalation Logic",
  "intro": "Practice designing an agentic loop with tool integration, structured error handling and escalation patterns. The project is an expense assistant; each step adds to the one before.",
+ "about": {
+  "project": "A small company's expense assistant, used by its employees. They ask about their claims (\"What is the status of EX-204?\", \"What did I claim in November 2026?\") or ask to be paid back. The agent looks the claims up, pays back what the rules allow up to $500 and explains a refusal. Large or unusual claims, and employees who ask for a person, reach a manager as a ticket.",
+  "backend": "`backend/expenses.py` stands in for the company's expense system: 5 claims, 4 of them from the signed-in employee EMP-12 and 1 from a colleague, plus a list of payments and a list of manager tickets, all in memory. Claims over $25 need a receipt, and EX-211 has none. Put a tool's name in `OUTAGES` and its next calls time out, to try the error path.",
+  "flow": [
+   "An employee writes four things in one message (`demo/many_concerns.py`): pay back EX-204 and EX-215, why EX-211 isn't paid, and the November 2026 total. `agent/concerns.py` first has Claude list them as separate concerns.",
+   "`agent/loop.py` sends the message, the list and the four tools of `mcp_server/tools.py` to Claude, and runs the tools Claude asks for while `stop_reason` is `tool_use`.",
+   "Each call goes through `agent/wiring.py`: first the payment hook in `hooks/payment_limit.py`, then the capped retries of `mcp_server/errors.py`, then `mcp_server/server.py`, which calls `backend/expenses.py`.",
+   "A payment for EX-204 ($84.50) goes through as P-001. If Claude tries to pay EX-215, the hook stops it: $1,240 on record is over $500, so `escalation/workflow.py` opens ticket M-001. Real Claude may call `escalate_to_manager` directly instead.",
+   "A blocked payment comes back to Claude as a \"business\" error from `mcp_server/errors.py`: not retryable, with the ticket number to tell the employee.",
+   "When `stop_reason` is `end_turn`, `agent/concerns.py` looks for each claim id in the draft. The scripted draft forgets EX-211, so the code names it and asks Claude once for a complete reply.",
+   "The employee gets one reply: EX-204 paid, EX-215 with the manager as ticket M-001, EX-211 waiting for a receipt, and $1,388.50 claimed in November 2026. A payment, ticket or claim id still missing is added by code."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings for this project: the two look-ups run without asking, a payment or a ticket asks first, and Claude's file tools can't read .env.",
+   "agent/": "The agentic loop, the system prompt, the wiring that puts the hook in front of the tools, and the complete agent for a message with several concerns.",
+   "backend/": "The company's pretend expense system: claims, payments and manager tickets, in memory.",
+   "demo/": "Sample messages and scripted Claude replies, so every program runs without a key, and the code that prints the PASS and FAIL lines.",
+   "escalation/": "The way to a manager: a ticket that carries the claim, the amount, the reason and a recommended action.",
+   "hooks/": "The payment limit: code that blocks a payment for a claim over $500 before the tool runs, and opens a ticket.",
+   "mcp_server/": "The four MCP tools: their descriptions and input schemas, the server that runs them, and the structured errors with capped retries.",
+   "tests/": "One test file per page; `python -m unittest` runs them all offline."
+  }
+ },
  "moved": {
   "step1_tools.py": "mcp_server/tools.py",
   "step2_loop.py": "agent/loop.py",

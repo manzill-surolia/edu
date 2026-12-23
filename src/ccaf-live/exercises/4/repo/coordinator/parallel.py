@@ -52,11 +52,11 @@ class Timing:
     seconds: float
     batches: list[int]  # how many Agent calls each response had
     complete: bool  # every call got its own result, in the order of the calls
-    overlap: float  # seconds they ran side by side: the subagents' times added up, minus the time that passed
+    overlap: float  # the subagents' times added up, minus the time that passed (by the made-up clock in a scripted run)
 
 
 def run_together(calls: list, run_one) -> list[dict]:
-    """Run every call of one response at the same time. Results come back in the order of the calls."""
+    """With --live, run every call of one response at the same time. Results come back in the order of the calls."""
     # Step 3: Asking for two calls at once is Claude's part; running them at once is yours. Threads fit because
     # each call only waits for the network. The scripted run has no network, so it goes one by one.
     if LIVE and len(calls) > 1:
@@ -124,7 +124,11 @@ def main() -> None:
     say("[2] parallel run: several calls per response allowed")
     fast = measure(get_client(demo.AT_ONCE), demo.QUESTION, seconds, log=say)
 
-    say(f"[3] subagents ran side by side for {fast.overlap:.0f}{unit}")
+    if LIVE:
+        say(f"[3] subagents ran side by side for {fast.overlap:.0f} s")
+    else:  # the made-up clock counts the calls of one response as side by side; this run makes them one by one
+        say(f"[3] simulated clock: calls of one response count as side by side, {fast.overlap:.0f} simulated s of overlap")
+        print("      this scripted run calls them one by one; --live runs them in threads")
 
     # Step 5: Compare. The saving has two parts: the research takes as long as the slowest subagent, and the
     # coordinator needs one turn less. One live run of each is a sample, not a benchmark: Claude's own speed varies.
@@ -140,8 +144,9 @@ def main() -> None:
     check("parallel: several Agent calls in a single response", max(fast.batches, default=0) >= 2)
     check("every call got its own result, in one message",
           bool(slow.batches and fast.batches) and slow.complete and fast.complete)
-    check("the subagents of the parallel run overlapped", fast.overlap > 0.5 > slow.overlap)
-    check("the parallel run took less time", fast.seconds < slow.seconds)
+    clock = "" if LIVE else " (simulated clock)"
+    check("the subagents of the parallel run overlapped" + clock, fast.overlap > 0.5 > slow.overlap)
+    check("the parallel run took less time" + clock, fast.seconds < slow.seconds)
 
 
 if __name__ == "__main__":

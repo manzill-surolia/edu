@@ -15,7 +15,7 @@
 | --- | --- | --- | --- |
 | transient | true | The expense system timed out or is down | The same call again, at most 3 tries |
 | validation | false | There is no claim EX-240, or a month isn't YYYY-MM | Correct the input |
-| permission | false | A colleague's claim | Say so, reveal nothing |
+| permission | false | A colleague's claim | Say so, reveal no details of it |
 | business | false | No receipt, or over $500 | Explain the rule |
 
 **Remember:** write each description so that it also says when the other tool is the right one.

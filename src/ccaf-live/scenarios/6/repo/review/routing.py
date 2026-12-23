@@ -40,7 +40,7 @@ SAMPLE_EVERY = 10  # check 1 in 10 accepted records of each type
 
 
 def reasons_to_review(record: dict, limits: dict) -> list[str]:
-    """Where Claude is less sure than this segment's threshold, and what is null or unclear."""
+    """Where Claude is less sure than this segment's threshold, and what is null, unclear or other."""
     reasons = []
     for field in GATED:
         limit, sure = limits.get((record["doc_type"], field)), record["confidence"][field]
@@ -48,8 +48,8 @@ def reasons_to_review(record: dict, limits: dict) -> list[str]:
             reasons.append(f"{field} is null")
         elif limit is None or not limit <= sure <= 1:
             reasons.append(f"{field} {sure} (needs {limit or 'a person'})")
-    if record["currency"] == "unclear":
-        reasons.append("currency is unclear")
+    if record["currency"] in ("unclear", "other"):
+        reasons.append(f"currency is {record['currency']}")
     return reasons
 
 
@@ -110,7 +110,7 @@ def main() -> None:
         3: "New documents are extracted and checked. Claude says per field how sure it is, so a person knows where to look.",
         4: "A person decides when a check still fails, however sure Claude is, or when Claude is not sure enough of a value.",
         5: "Good enough to post without a person. Some of each type are still checked: high confidence can be wrong too.",
-        6: "Each record is posted under its vendor and number, so an invoice that is emailed twice can't be paid twice.",
+        6: "Each record is posted under its vendor and number. A second copy with the same two is skipped, not paid again.",
     })
     client = get_client(SCRIPT)
     router = Router(calibrate(load_log(), log=say), Ledger(), log=say)

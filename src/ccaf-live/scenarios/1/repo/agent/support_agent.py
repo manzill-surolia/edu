@@ -25,7 +25,7 @@ class Conversation:
 
     def __init__(self, client, log=quiet):
         # Step 1: Everything is new for each customer, so no verification or fact leaks from one to the next.
-        # Hard rules sit in the guard, judgement calls in the prompt, exact values in the facts.
+        # The guard holds this case's hard rules, the prompt the judgement calls, the facts the exact values.
         self.client, self.guard, self.facts = client, RefundGuard(), CaseFacts(log)
         self.tools = StuckCheck(self.call)
         self.recap: list[str] = []  # the earlier talk, one short line per message

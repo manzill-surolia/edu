@@ -17,7 +17,8 @@
           {
             "type": "command",
             "if": "PowerShell(git commit *)",
-            "command": "npm run --silent typecheck >&2 || exit 2"
+            "shell": "powershell",
+            "command": "$out = npm run --silent typecheck 2>&1 | Out-String; if ($LASTEXITCODE -ne 0) { [Console]::Error.Write($out); exit 2 }"
           }
         ]
       }

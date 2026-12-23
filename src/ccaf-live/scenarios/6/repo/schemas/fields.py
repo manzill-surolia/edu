@@ -28,8 +28,11 @@ FIELDS = {
     "issue_date": TEXT_OR_NULL,
     "due_date": TEXT_OR_NULL | {"description": "Date payment is due. null if the document gives none."},
     "po_number": TEXT_OR_NULL | {"description": "Purchase order number. null if none is printed."},
-    "currency": {"type": "string", "enum": ["GBP", "EUR", "USD", "unclear"],
-                 "description": "unclear when the document doesn't settle it, such as a bare $ sign."},
+    # A currency nobody listed is "other" too. It needs no detail field: a person takes that record (review/)
+    # and reads the currency from the document.
+    "currency": {"type": "string", "enum": ["GBP", "EUR", "USD", "other", "unclear"],
+                 "description": "other for a currency not listed here. unclear when the document doesn't settle "
+                                "it, such as a bare $ sign."},
     "lines": {"type": "array", "items": obj(description=TEXT, quantity=NUMBER_OR_NULL, unit_price=NUMBER_OR_NULL,
                                             amount=NUMBER_OR_NULL)},
     "tax": NUMBER_OR_NULL,

@@ -8,9 +8,23 @@ where the report would have been.
 from __future__ import annotations
 
 
-def error_context(agent: str, failure: str, query: str, partial: list[dict]) -> dict:
-    # Step 3: The failure as data. Type: is a retry worth it? Query: what exactly is missing? Partial results:
-    # what can still be used? Alternatives: what now? "Search failed" would answer none of these.
-    return {"status": "error", "failure_type": failure, "agent": agent, "attempted_query": query,
+# Whether a retry is worth it, and what to do instead, by failure type. The same brief would most likely be refused
+# again, so a refusal is not retried. Time, tokens or rounds that ran out, or a reply that is not JSON, may work
+# with a narrower brief: that is the default.
+NEXT = {
+    "refusal": (False, "Don't send the same brief again: it would most likely be refused again. Use partial_results "
+                       "and report the gap."),
+    "no_research": (True, "Run the research subagents first, then call synthesis again."),
+}
+RETRY = (True, "Use partial_results. Retry once with a narrower brief, or go on and report the gap.")
+
+
+def error_context(agent: str, failure_type: str, query: str, partial: list[dict], detail: str = "") -> dict:
+    """`failure_type` is a short name ("timeout", "refusal", "max_tokens" ...); `detail` says it in words."""
+    # Step 3: The failure as data. Type and is_retryable: is a retry worth it? Query: what exactly is missing?
+    # Partial results: what can still be used? Alternatives: what now? "Search failed" would answer none of these.
+    retryable, alternatives = NEXT.get(failure_type, RETRY)
+    return {"status": "error", "failure_type": failure_type, "is_retryable": retryable, "detail": detail,
+            "agent": agent, "attempted_query": query,
             "partial_results": [{k: p[k] for k in ("source", "published", "text")} for p in partial],
-            "alternatives": "Use partial_results. Retry once with a narrower brief, or go on and report the gap."}
+            "alternatives": alternatives}

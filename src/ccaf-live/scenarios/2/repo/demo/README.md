@@ -2,7 +2,7 @@
 
 | File | Used by |
 | --- | --- |
-| `config_session.py` | The three programs in `checks/`: who starts Claude Code, which files get opened |
+| `config_session.py` | The three programs in `checks/`: who starts Claude Code, which files get opened, what is typed after each command |
 | `draft-rules/jobs.md` | `checks/path_rules.py`: a rule with a field that Claude Code ignores |
 | `tickets.json` | `workflow/plan_or_direct.py`: four tickets |
 | `weight_replies.py` | `workflow/iterate.py`: the task, our answers, and Claude's scripted replies |
