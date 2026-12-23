@@ -13,7 +13,7 @@ WHAT THE EXAM TESTS
     in .claude/commands/, personal ones in ~/.claude/commands/, subfolders namespace them.
   - Frontmatter: description (shown in the / menu), argument-hint, allowed-tools (run
     without asking while the command runs), model.
-  - Placeholders: $ARGUMENTS (everything typed after the name), $1 $2 ... (positional).
+  - Placeholders: $ARGUMENTS (everything typed after the name), $0 $1 ... (positional, from 0).
   - !`command` runs a shell command BEFORE the prompt is sent and inlines its output;
     @path attaches a file's contents.
   - Distribution: commit to the repo for a team, plugins + marketplaces for an organisation.
@@ -30,15 +30,15 @@ KEY IDEAS
 RUN
   Copy .claude/commands/review.md into a repository, start claude, type:
     /review src/payments/refunds.py security
-  ($1 = src/payments/refunds.py, $2 = security, $ARGUMENTS = both)
+  ($0 = src/payments/refunds.py, $1 = security, $ARGUMENTS = both)
 -->
 
 Review the code below. Report problems only; do not edit any file.
 
 ## What to review
 
-- Target: `$1` (if empty, review the uncommitted diff shown below)
-- Focus: $2 (if empty, cover everything in the checklist)
+- Target: `$0` (if empty, review the uncommitted diff shown below)
+- Focus: $1 (if empty, cover everything in the checklist)
 
 ## Current diff
 
