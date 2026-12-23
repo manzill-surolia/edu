@@ -31,13 +31,16 @@ class ErrorsTest(unittest.TestCase):
         self.assertEqual((web["is_error"], documents["is_error"]), (True, False))  # one failure costs one report
         sent = json.loads(web["content"])
         self.assertEqual((sent["failure_type"], sent["attempted_query"]), ("timeout", "fully remote tickets per hour"))
+        self.assertTrue(sent["is_retryable"])
         self.assertEqual(len(sent["partial_results"]), 1)
         self.assertIn("narrower brief", sent["alternatives"])
 
     def test_a_refusal_is_reported_like_a_timeout(self):
         script = [*demo.SCRIPT[:3], reply("refusal"), demo.SCRIPT[-1]]  # the document-analyst refuses
         report, errors, came_through, failed = report_with_gaps(ScriptedClient(script), demo.QUESTION, demo.SlowSearch())
-        self.assertEqual([e["failure_type"] for e in errors], ["timeout", "stopped early: refusal"])
+        self.assertEqual([e["failure_type"] for e in errors], ["timeout", "refusal"])
+        self.assertEqual([e["is_retryable"] for e in errors], [True, False])  # a refusal is not worth a retry
+        self.assertNotIn("narrower brief", errors[1]["alternatives"])
         self.assertEqual(came_through, [])
         self.assertEqual(failed, {"web-search", "document-analyst"})
         self.assertEqual(unnamed_gaps(failed, report["coverage_gaps"]), ["document-analyst"])  # the script leaves it out

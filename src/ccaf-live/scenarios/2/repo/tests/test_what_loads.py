@@ -58,8 +58,13 @@ class WhatLoadsTest(unittest.TestCase):
 
     def test_a_prohibition_is_a_deny_rule_and_a_must_run_step_is_a_hook(self):
         rules = enforced(json.loads((PROJECT / ".claude" / "settings.json").read_text(encoding="utf-8")))
-        self.assertIn("never: Read(./.env)", rules)
+        self.assertIn("never with Claude's file tools: Read(./.env)", rules)
         self.assertTrue(any(r.startswith("after every Edit|Write: pnpm tsc --noEmit") for r in rules))
+
+    def test_only_a_claude_md_loses_its_comments(self):
+        self.assertNotIn("<!--", visible_text(PROJECT / "CLAUDE.md"))  # the memory docs promise this
+        self.assertIn("<!--", visible_text(PROJECT / "docs" / "log-format.md"))  # and only for CLAUDE.md files
+        self.assertNotIn("S2.2", visible_text(PROJECT / ".claude" / "rules" / "security.md"))  # a rule loses its frontmatter
 
     def test_every_file_the_instructions_name_exists(self):
         files = [PROJECT / "CLAUDE.md", PROJECT / "legacy" / "CLAUDE.md", *(PROJECT / "docs").glob("*.md"),

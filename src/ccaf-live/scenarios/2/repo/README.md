@@ -6,7 +6,7 @@ Parcelo is a made-up parcel tracking shop. Its team uses Claude Code for new cod
 | --- | --- | --- |
 | `CLAUDE.md`, `docs/` | The team's standards, and the files they import | S2.1 |
 | `.claude/rules/` | Standards that load only for matching files | S2.2 |
-| `.claude/commands/`, `.claude/skills/` | `/pr-check`, `/map-legacy` and `/release` | S2.3 |
+| `.claude/commands/`, `.claude/skills/` | `/pr-check`, `/fix-issue`, `/api:endpoint`, `/changelog`, `/map-legacy` and `/release` | S2.3 |
 | `.claude/settings.json` | A deny rule and a hook, which Claude Code enforces | S2.1 |
 | `checks/` | Programs that show what Claude Code loads from those files | S2.1, S2.2, S2.3 |
 | `workflow/` | Plan or edit directly, iterate with tests, keep long sessions reliable | S2.4, S2.5, S2.6 |
@@ -22,6 +22,7 @@ open a file           legacy/feed.js      -> legacy/CLAUDE.md
                       src/api/orders.ts   -> .claude/rules/api.md
                       ParcelCard.test.tsx -> .claude/rules/react.md + testing.md
 type a command        /pr-check           -> .claude/commands/pr-check.md becomes the prompt
+                      /fix-issue 412 high -> $0 is 412, $1 is high: positions count from 0
                       /map-legacy legacy/ -> a subagent reads, only its answer comes back
 ```
 
@@ -54,10 +55,11 @@ It shows you the code Claude wrote and asks before it runs it. If you already us
 | `CLAUDE.local.md` | Reads it too. It is one person's file, so `.gitignore` keeps it out of git |
 | `legacy/CLAUDE.md` | Reads it when Claude works on a file in `legacy/` |
 | `.claude/rules/` | `security.md` at the start; the others when Claude opens a file that matches their `paths` |
-| `.claude/commands/`, `.claude/skills/` | Offers `/pr-check`, `/map-legacy` and `/release` in the `/` menu |
+| `.claude/commands/` | Offers `/pr-check`, `/fix-issue`, `/changelog`, and `/api:endpoint` from the file in `commands/api/`, in the `/` menu. `/changelog` runs only when you type it, on Haiku. How names and arguments work: [skills docs](https://code.claude.com/docs/en/skills) |
+| `.claude/skills/` | Offers `/map-legacy`, which runs in a subagent, and `/release`, which only you can start |
 | `.claude/settings.json` | Runs the test and typecheck commands without asking, stops Claude's file tools from reading `.env`, and typechecks after every edit. Run `pnpm install` first, or that hook reports errors |
 
-`/pr-check` and `/map-legacy` use git, and the download isn't a git repository. Make one first:
+`/pr-check`, `/fix-issue`, `/changelog` and `/map-legacy` use git, and the download isn't a git repository. Make one first:
 
 ```bash
 git init -b main

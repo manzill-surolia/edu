@@ -34,6 +34,8 @@ RUN
 
 from __future__ import annotations
 
+import json
+
 HAND_OVER = [
     # Step 4: The customer asked for a person. That is their choice, so the hand-over is the first tool call:
     # no lookup, no "let me try first".
@@ -72,16 +74,19 @@ def criteria() -> str:
 
 
 class StuckCheck:
-    """Counts failures per tool in code, so the third trigger doesn't depend on Claude keeping count."""
+    """Counts failures per call (the tool and its input) in code, so the third trigger doesn't depend on Claude
+    keeping count. Two different wrong order numbers are two questions for the customer, not one step failing twice."""
 
     def __init__(self, call_tool):
         self.call_tool, self.failures = call_tool, {}
 
     def __call__(self, name: str, args: dict) -> dict:
         result = self.call_tool(name, args)
-        self.failures[name] = self.failures.get(name, 0) + 1 if result["isError"] else 0
-        if self.failures[name] >= 2:
-            note = f"{name} has now failed {self.failures[name]} times. Stop retrying and call escalate_to_human."
+        key = name + json.dumps(args, sort_keys=True)
+        self.failures[key] = self.failures.get(key, 0) + 1 if result["isError"] else 0
+        if self.failures[key] >= 2:
+            note = (f"{name} has now failed {self.failures[key]} times with the same input. "
+                    "Stop retrying and call escalate_to_human.")
             result["content"].append({"type": "text", "text": note})
         return result
 

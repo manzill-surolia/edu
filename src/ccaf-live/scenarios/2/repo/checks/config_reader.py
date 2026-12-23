@@ -46,8 +46,15 @@ def read(path: Path) -> tuple[dict, str]:
 
 
 def visible_text(path: Path) -> str:
-    """A CLAUDE.md as Claude gets it: block HTML comments are for people and are removed."""
-    return re.sub(r"^<!--.*?-->\n?", "", path.read_text(encoding="utf-8"), flags=re.S | re.M)
+    """A memory file as Claude gets it. The memory docs say Claude Code strips block HTML comments from CLAUDE.md
+    files and removes a rule's frontmatter. They don't say it strips comments anywhere else (CLAUDE.local.md, an
+    imported file, a rule's text), so there a comment counts as context."""
+    if ".claude" in path.parts and "rules" in path.parts:
+        return read(path)[1]
+    text = path.read_text(encoding="utf-8")
+    if path.name != "CLAUDE.md":
+        return text
+    return re.sub(r"^<!--.*?-->\n?", "", text, flags=re.S | re.M)
 
 
 def tokens(text: str) -> int:

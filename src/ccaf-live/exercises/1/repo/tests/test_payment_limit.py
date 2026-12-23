@@ -22,9 +22,16 @@ class PaymentLimitTest(unittest.TestCase):
 
     def test_over_the_limit_is_blocked_whatever_amount_is_sent(self):
         for amount in (1240.0, 499.0):
-            self.assertTrue(self.pay("EX-215", amount)["isError"])
+            result = self.pay("EX-215", amount)
+            self.assertTrue(result["isError"])
+            # The hook's reason, not the tool's: the tool alone also refuses $499, as bad input.
+            error = read_result(result)
+            self.assertEqual(error["errorCategory"], "business")
+            self.assertIn("need a manager", error["description"])
         self.assertEqual(expenses.PAYMENTS, [])
         self.assertEqual([t["expense_id"] for t in expenses.TICKETS], ["EX-215"])  # two tries, one ticket
+        decision = limit_hook("approve_reimbursement", {"expense_id": "EX-215", "amount": 499.0})  # the hook alone
+        self.assertEqual(decision["hookSpecificOutput"]["permissionDecision"], "deny")
 
     def test_exactly_500_is_paid(self):
         self.assertFalse(self.pay("EX-220", 500.0)["isError"])

@@ -82,8 +82,8 @@ def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
 
 def compare(answer: str, ws: CodingTools, function: str) -> tuple[list[str], list[str], list[str]]:
     # Step 6: Check the answer against the code itself. mcp_server/code_index.py reads the syntax tree and
-    # follows every alias, so it knows the full list. (S4.4 gives Claude that tool.) A file too many is a
-    # mistake as well.
+    # follows aliases and one-line wrappers, which are all the routes shipping_fee takes in Depot, so here it
+    # gives the full list (S4.4 says what it can't see). A file too many is a mistake as well.
     callers = sorted({call["file"] for call in find_callers(function, ws.root)})
     missed = [name for name in callers if name not in answer]
     others = [name for name in ws.files() if name in answer and name not in (*callers, "shop/pricing.py")]
@@ -101,7 +101,7 @@ def main() -> None:
         3: "Now search for the function itself. If the three commands in run.py are missing, something else passes it on.",
         4: "This file passes it on under other names. Collect every name: stop at the first, and you miss callers.",
         5: "Search for every one of those names. Read the hits with care: tax.calc only shares a name, it is another function.",
-        6: "Check the answer against the code itself, which gives the full list of callers. An extra file is a mistake too.",
+        6: "Check the answer against the list the syntax tree gives. An extra file is a mistake too.",
     })
 
     ws, opened = CodingTools(), set()
@@ -120,7 +120,8 @@ def main() -> None:
     if task != TASK:  # the check below knows only who calls FUNCTION
         return
     callers, missed, others = compare(answer, ws, FUNCTION)
-    say(f"[6] {len(callers) - len(missed)} of {len(callers)} calling files named")
+    who = "Claude" if LIVE else "scripted answer"
+    say(f"[6] {who}: {len(callers) - len(missed)} of {len(callers)} calling files named")
     print(f"    missed: {', '.join(missed) or 'none'}")
     print(f"    other files named: {', '.join(others) or 'none'}")
     print(f"    files opened with Read: {len(opened)} of {len(ws.files())}")

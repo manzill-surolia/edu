@@ -55,6 +55,8 @@ def build_options():
         tools=["Agent"],  # the only built-in tool in this session: no Bash, no files
         # allowed_tools pre-approves calls, it doesn't restrict them. The exam's version of this line has "Task".
         allowed_tools=["Agent", *(full_name(name) for name in TOOLBOX)],
+        # A "fork" would copy the whole conversation and get every research tool, so this team never starts one.
+        disallowed_tools=["Agent(fork)"],
         permission_mode="dontAsk",  # anything not pre-approved is refused; nobody is there to ask
         mcp_servers={SERVER: create_sdk_mcp_server(SERVER, tools=[sdk_tool(name) for name in TOOLBOX])},
         # Here is the restriction: each subagent gets only the tools in its own list.
@@ -67,7 +69,9 @@ def build_options():
                                           on_failure="block")]},
         setting_sources=[],  # don't load this computer's settings, or this project's CLAUDE.md and .claude/
         env={"CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",  # subagents don't start subagents of their own
-             "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"},  # the coordinator waits for their reports
+             "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",  # the coordinator waits for their reports
+             # No general-purpose, Explore or Plan: they'd get every research tool. Agent calls must name a team agent.
+             "CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS": "1"},
         max_turns=20,
         max_budget_usd=3.0,
     )
@@ -92,8 +96,13 @@ def main() -> None:
     if LIVE:
         import asyncio
 
+        from claude_agent_sdk import ClaudeSDKError
+
         require_key()
-        asyncio.run(ask(QUESTION))
+        try:
+            asyncio.run(ask(QUESTION))
+        except ClaudeSDKError as exc:  # e.g. max_turns or the budget reached: the SDK raises after the error result
+            print(f"[stopped early: {exc}]")
         return
     print("coordinator: Agent")
     for who in TEAM.values():

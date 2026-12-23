@@ -14,8 +14,8 @@ OPENED = ["README.md", "src/web/ParcelCard.tsx", "src/web/ParcelCard.test.tsx",
           "src/api/orders.ts", "src/api/orders.test.ts", "src/shared/log.test.ts"]
 DRAFT_RULE = PROJECT / "demo" / "draft-rules" / "jobs.md"
 
-# S2.3: what someone types after /pr-check, and a sample answer of /map-legacy (written for this page)
-TYPED = "src/api security"
+# S2.3: what someone types after each command's name, and a sample answer of /map-legacy (written for this page)
+TYPED = {"pr-check": "src/api security", "fix-issue": "412 high", "api:endpoint": "GET /orders/{parcelId}"}
 MAP_LEGACY_ANSWER = """\
 Entry points: `runFeed` in feed.js (cron). `latestEvent` in store.js is exported, but nothing here calls it.
 Flow: feed.js splits the work per line, parse.js builds the event, store.js upserts it.

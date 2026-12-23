@@ -1,6 +1,30 @@
 {
  "title": "Design and Debug a Multi-Agent Research Pipeline",
  "intro": "Practice orchestrating subagents, managing context passing, implementing error propagation, and handling synthesis with provenance tracking. The project researches remote work and productivity. Each step is one part of it, and coordinator/pipeline.py runs all parts together.",
+ "about": {
+  "project": "A made-up research team, run by Claude, for people who need an answer about working from home that they can check, such as a manager weighing home-working rules. A coordinator splits each question into parts, subagents search web pages and read internal documents, and a synthesis subagent writes the report. It avoids the usual faults: claims without a source, a silent choice between studies that disagree, and gaps nobody mentions.",
+  "backend": "`sources/web_pages.json` holds 3 invented studies, two of which disagree about output on service desks, and `sources/documents.json` 2 invented internal documents: a staff survey and a mentoring review. `sources/library.py` loads them; `search_web` returns the pages that share at least two words with the query, `read_document` one file by name. With --live too, the subagents read only these. The seconds a search takes are made up, in `demo/`.",
+  "flow": [
+   "The question \"What does working from home change: resignations, sick days, output on service desks, and the mentoring of new starters?\" goes to the coordinator in `coordinator/pipeline.py`. Its only tool is Agent, from `coordinator/delegate.py`.",
+   "In one response the coordinator asks for three subagents: web-search twice and document-analyst once. `coordinator/parallel.py` runs them, side by side with --live, each in a new conversation of its own (`subagents/runner.py`).",
+   "The sick-days search needs 60 made-up seconds, past the 30-second deadline in `errors/deadline.py`. `errors/context.py` tells the coordinator: timeout, worth a retry, the query, and the hybrid-trial page that subagent had already read.",
+   "The other two subagents return findings. `findings/collect.py` checks each excerpt and date against its source, and the five findings, the kept page included, get the ids F1 to F5.",
+   "The coordinator calls synthesis. Code adds every finding and the conflict the web search marked to its brief, and `synthesis/conflicts.py` checks the draft: every finding used, every percentage in its source, both output studies in one contested statement.",
+   "The coordinator's last reply lists sick days in coverage_gaps. `errors/coverage.py` has the check that every failed subagent is named there.",
+   "`coordinator/pipeline.py` prints the report, laid out by `synthesis/report.py`: well established (28% and 25% fewer resignations), contested (9% more against 6% fewer tickets per hour) and one source only (20% less written feedback). `errors/coverage.py` adds not covered (sick days). The run ends with READY."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings for this project: its file tools may not read .env.",
+   "coordinator/": "The whole pipeline, the one agent loop, the coordinator and its one tool, Agent, the same team on the Agent SDK, and running calls side by side.",
+   "demo/": "Sample questions and scripted Claude replies, with made-up seconds, so every program runs without a key, and the printer of the PASS and FAIL lines.",
+   "errors/": "The deadline for a subagent, the error the coordinator gets instead of a report, and the check that every failure is named as a gap.",
+   "findings/": "The shape of a finding, the check of each excerpt and date against its source, and the citation built from it.",
+   "sources/": "The pretend library: 3 invented web pages, 2 internal documents, and the two tools that read them.",
+   "subagents/": "Web search, document analysis and synthesis: one job each, only the tools for it, and a fresh conversation every time.",
+   "synthesis/": "Drafts that are checked and sent back once, a status for each statement, and the report with one section per status.",
+   "tests/": "One test file per exam page and one for the whole pipeline; python -m unittest runs them offline."
+  }
+ },
  "moved": {
   "step1_coordinator.py": "coordinator/delegate.py",
   "step1_agent_sdk.py": "coordinator/agent_sdk.py",

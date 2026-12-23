@@ -38,9 +38,14 @@ class RoutingTest(unittest.TestCase):
         self.assertEqual(self.router.ledger.entries, {})
 
     def test_the_same_invoice_is_posted_once(self):
-        for doc_id in ("KB-2041", "KB-2041-resent"):
-            self.router.route(doc_id, Checked(sure("KB-2041"), "passed the checks"), "")
+        for doc_id, vendor in (("KB-2041", "Kestrel Bearings Ltd"), ("KB-2041-resent", "KESTREL BEARINGS LTD.")):
+            self.router.route(doc_id, Checked(sure("KB-2041") | {"vendor": vendor}, "passed the checks"), "")
         self.assertEqual(len(self.router.ledger.entries), 1)
+
+    def test_an_unclear_or_other_currency_goes_to_a_person(self):
+        for currency in ("unclear", "other"):
+            record = sure("KB-2041") | {"currency": currency}
+            self.assertEqual(reasons_to_review(record, self.limits), [f"currency is {currency}"])
 
     def test_the_first_accepted_record_of_each_type_is_kept_for_a_check(self):
         for doc_id in ("KB-2041", "MC-2198", "FP-118"):

@@ -12,9 +12,11 @@ WHAT THE EXAM TESTS
     default, and both work only with -p.
   - --append-system-prompt adds to Claude Code's own system prompt.
     --system-prompt replaces all of it.
-  - CLAUDE.md gives every run the project's context, in CI too: testing
-    standards, fixtures, review criteria. REVIEW.md is for code reviews
-    only: what to flag, what to skip.
+  - Claude Code loads CLAUDE.md in CI too, so it carries the project's
+    context: testing standards, fixtures, review criteria. A --bare
+    run (as in the workflow) skips it: pass it with
+    --append-system-prompt. REVIEW.md holds rules for reviews only:
+    /code-review reads it by itself; with your own -p prompt, pass it.
 
 KEY IDEAS
   - The output is an envelope around your data. Check subtype and
@@ -42,7 +44,7 @@ from pathlib import Path
 from claude_env import LIVE, MODEL
 from explain import explained
 from review.sources import FIRST_PUSH
-from runner.claude_cli import REVIEW_RULES, ROOT, SOURCE, load_prompt, load_schema, note, run
+from runner.claude_cli import REVIEW_RULES, ROOT, SOURCE, load_prompt, load_rules, load_schema, note, run
 
 
 def build_command(prompt: str, schema: dict, tools: str = "", max_turns: int = 5, max_usd: float = 1,
@@ -52,14 +54,14 @@ def build_command(prompt: str, schema: dict, tools: str = "", max_turns: int = 5
     # dontAsk refuses whatever would need a person's approval.
     # --max-turns and --max-budget-usd stop a run that goes in circles. Spend is an estimate, checked after
     # each reply, so a run can end a little above its budget.
-    # --append-system-prompt-file adds REVIEW.md to Claude Code's own instructions; --system-prompt would
-    # replace them. (--append-system-prompt does the same with the text itself instead of a file.)
+    # --append-system-prompt adds REVIEW.md to Claude Code's own instructions; --system-prompt would replace
+    # them. It takes the text, which load_rules() gives without REVIEW.md's notes for people.
     return ["claude", "-p", prompt,
             "--output-format", "json", "--json-schema", json.dumps(schema),
             "--tools", tools, "--permission-mode", "dontAsk",
             "--max-turns", str(max_turns), "--max-budget-usd", str(max_usd),
             "--model", MODEL, "--strict-mcp-config",
-            *(["--append-system-prompt-file", str(REVIEW_RULES)] if review_rules else [])]
+            *(["--append-system-prompt", load_rules()] if review_rules else [])]
 
 
 def review_command() -> list[str]:
@@ -117,7 +119,7 @@ def main() -> None:
     cmd = review_command()
     say("[2] claude -p <prompt> --output-format json\n      --json-schema <schema text>")
     print("      " + " ".join(cmd[7:11]) + "\n      " + " ".join(cmd[11:15]) + "\n      " + " ".join(cmd[15:18]))
-    print(f"      {cmd[18]} {REVIEW_RULES.name}")
+    print(f"      {cmd[18]} <{REVIEW_RULES.name} text>")
 
     envelope = review_diff()
     say(f"[3] {SOURCE}: envelope with subtype, is_error,\n      session_id, result, structured_output ...")

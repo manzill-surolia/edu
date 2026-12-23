@@ -1,6 +1,31 @@
 {
  "title": "Structured Data Extraction",
  "intro": "Turn supplier invoices and purchase receipts into records a ledger can use. Extract with a JSON schema, validate the result, retry what a retry can fix, and send the doubtful ones to a person.",
+ "about": {
+  "project": "An invented accounts payable team gets supplier invoices and purchase receipts by email and from the scanner. This program turns each one into a checked record for the ledger: Claude extracts it with a strict schema, code checks the sums and dates, a retry fixes what was misread, and a person gets what neither can settle.",
+  "backend": "`documents/inbox/` holds 11 invented documents as text files: invoices, receipts, a pro forma, an invoice written as an email and one of two pages. `evals/labels.json` has the right record for 10 of them (the 11th is a resent copy). `review/review_log.csv` has 90 values people checked, 15 per document type and field. `downstream/ledger.py` is the ledger, in memory.",
+  "flow": [
+   "Invoice FP-118 from Fenland Packaging prints a goods total of 90.00 and an invoice total of 108.00. `review/routing.py` reads it with `documents/reader.py` and starts `process()`, the path every document takes.",
+   "`extraction/few_shot.py` puts three worked examples before the document, and `extraction/extract.py` sends it with the strict tool from `schemas/tools.py`, which also asks how sure Claude is of the vendor, number and total.",
+   "Claude answers by calling the tool, and `extraction/extract.py` checks that a call was made; `to_record()` in `schemas/tools.py` turns its input into the record. In this scripted run it takes the goods total, 90.00.",
+   "`validation/rules.py` adds up the lines and the tax: 108.00, not 90.00. `validation/retry.py` sends the document, the failed record and that error back, and here the second record says 108.00.",
+   "`review/routing.py` compares each confidence with the thresholds that `review/calibration.py` works out from `review/review_log.csv`. Here all three are high enough and the checks pass, so no person is needed.",
+   "`downstream/ledger.py` posts 108.00 GBP under Fenland Packaging and FP-118. A second copy with the same vendor and number would be skipped."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings for this project: the tests run without asking, .env can't be read and the source documents can't be changed.",
+   "batch/": "The night run: one request per document matched by custom_id, a new batch for the failures only, and long documents split by page.",
+   "demo/": "Scripted Claude replies and batch results, and which documents each program reads, so everything runs without a key.",
+   "documents/": "The 11 invented source documents, as text files in inbox/, and the reader that opens one by its id.",
+   "downstream/": "The ledger the records go to, held in memory: each vendor and document number is posted once.",
+   "evals/": "The right records, written by a person, and the field-by-field score of two prompts.",
+   "extraction/": "The call to Claude and the check that a tool was called, the gaps (null, other, unclear), and the few-shot examples.",
+   "review/": "The one path every document takes, the thresholds per type and field, the review queue and the log of checked values.",
+   "schemas/": "The record's fields, each described once, and the strict tools built from them.",
+   "tests/": "One test file per page; python -m unittest runs them all offline.",
+   "validation/": "The checks a schema can't do (sums, amounts, dates, missing values), and the retry that sends the errors back."
+  }
+ },
  "links": {
   "structured data extraction system": "S6.5",
   "extracts information": "S6.1",

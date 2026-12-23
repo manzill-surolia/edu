@@ -28,7 +28,10 @@ KEY IDEAS
     "findings above".
   - Distractor: "defining the subagents is enough". Wrong: the
     coordinator also needs the tool that starts them, so the exam wants
-    Task in its allowedTools.
+    Task in its allowedTools. (Today Agent is a default tool and
+    starting a subagent asks no permission. It is missing only when
+    tools= or a deny rule leaves it out; agent_sdk.py lists it in
+    tools=.)
   - Distractor: "a subagent that is called again still knows its first
     task". Wrong: every new call starts with an empty conversation.
 

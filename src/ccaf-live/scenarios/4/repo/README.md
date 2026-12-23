@@ -53,6 +53,6 @@ That uses scripted replies: no key, no cost, the same output every time. The too
 | `CLAUDE.md` | Reads it at the start of every session: how to run, test and extend this project |
 | `.mcp.json` | Offers the team's two servers, `code-index` and `github` |
 | `.claude/settings.json` | Lets `find_callers` run without asking, blocks reading `.env` and changing the sample code |
-| `.claude/skills/new-module/SKILL.md` | `/new-module` and a few words: Claude fills in `templates/new_module.md` and answers with the new module. `argument-hint` shows you which words |
+| `.claude/skills/new-module/SKILL.md` | `/new-module` and a few words: Claude Code puts in the last two lines of `templates/new_module.md`, and Claude fills in their blanks and answers with the new module. `argument-hint` shows you which words |
 
 Start `claude` in this folder and accept `code-index` when it asks. It needs `pip install mcp`; if your Python is called `python3`, set `DEPOT_PYTHON=python3` first. `github` needs a token in `GITHUB_PAT`: leave it out, and Claude Code warns that the variable is missing, as S4.3 shows.

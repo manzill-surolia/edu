@@ -7,7 +7,11 @@ from types import SimpleNamespace as Obj
 from ci.gate import gate
 from ci.nightly_batch import build_requests, collect
 from ci.pipeline import JOBS, WORKFLOW, choose
-from runner.claude_cli import ROOT, run
+from review.headless import review_command
+from runner.claude_cli import ROOT, for_claude, run
+
+# A line of the workflow's prepare step: the files it reads, and the file it writes for the claude command.
+PREPARED = r"python3 -m runner\.claude_cli ([\w./ ]+) > ([\w.]+)"
 
 
 class GateTest(unittest.TestCase):
@@ -26,11 +30,30 @@ class GateTest(unittest.TestCase):
 
     def test_the_workflow_uses_files_that_exist(self):
         text = WORKFLOW.read_text(encoding="utf-8")
-        paths = " ".join(re.findall(r"\$\(cat ([\w./ ]+)\)", text)).split()
+        given = [path for paths, _ in re.findall(PREPARED, text) for path in paths.split()]
+        paths = given + re.findall(r"\$\(cat (schemas/[\w.]+)\)", text)
         self.assertEqual(paths, ["prompts/review_diff.md", "shop/CLAUDE.md", "REVIEW.md", "schemas/findings.json"])
         for path in paths:
             self.assertTrue((ROOT / path).is_file(), path)
         self.assertIn("python3 -m ci.gate review.json", text)
+
+    def test_the_workflow_sends_the_same_text_as_your_computer_without_notes(self):
+        text = WORKFLOW.read_text(encoding="utf-8")
+        # One step writes the prompt and the rules without their notes for people. The claude command must read
+        # those two files: with the originals, the S5.x notes would reach Claude in CI.
+        prepared = re.findall(PREPARED, text)
+        self.assertEqual(prepared, [("prompts/review_diff.md", "prompt.md"),
+                                    ("shop/CLAUDE.md REVIEW.md", "rules.md")])
+        self.assertIn('-p "$(cat prompt.md)"', text)
+        self.assertIn('--append-system-prompt "$(cat rules.md)"', text)
+        for original in ("$(cat prompts/", "$(cat REVIEW.md", "$(cat shop/"):
+            self.assertNotIn(original, text)
+        # The same prompt and REVIEW.md as review/headless.py sends. --bare skips CLAUDE.md, so it goes first.
+        (prompt, _), (rules, _) = prepared
+        local = review_command()
+        self.assertEqual(for_claude(prompt), local[local.index("-p") + 1])
+        self.assertTrue(for_claude(*rules.split()).endswith(local[local.index("--append-system-prompt") + 1]))
+        self.assertNotIn("<!--", for_claude(*rules.split()))
 
     def test_the_workflow_reviews_this_pull_request_only_and_has_limits(self):
         # base.sha can be older than the base branch the checkout was merged into. A diff from there also

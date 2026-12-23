@@ -15,10 +15,12 @@
   build_live.py fills the placeholders from briefs.json, pages.json and repo/; build.py publishes it under /CCAF/.
 
   The look is the CCAF Code Explorer's (src/ccaf-code/viewer.html, which this page started from):
-  - left    the project's folders and files;
-  - middle  nothing until a file is opened, then that file's code. Walk through plays its "# Step n:" comments one by one;
-  - right   the exam's own text, one numbered point per sentence, and nothing else; a phrase (scenario) or a step (exercise)
-            opens the code that does it. Or the terminal. One is open, the other is only its bar, and a click on a bar
+  - left    the project's folders and files, as a tree: the top-level folders start open, one level deep;
+  - middle  the project's README until a file is opened, then that file's code. Walk through plays its "# Step n:" comments
+            one by one;
+  - right   the exam's own text, one numbered point per sentence; a phrase (scenario) or a step (exercise) opens the code
+            that does it. Under it, "How this project works" (pages.json "about"): the project, its backend, one request
+            step by step, and what each folder holds; a `path` there opens that file or folder. Or the terminal. One is open, the other is only its bar, and a click on a bar
             swaps them. Run opens the terminal and executes the open file's program in the browser (Pyodide, in a worker).
             A printed line that starts with [n] opens the code of step n;
   - if Python can't load, the terminal plays the output saved at build time and says so.
@@ -34,14 +36,15 @@
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --serif: var(--sans);
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
-  --left: 270px; --right: clamp(390px, 31vw, 520px); --top: 56px;
+  --left: 270px; --right: clamp(390px, 31vw, 520px); --top: 56px; --step: 18px;
+  --guide: #848c98; /* tree lines: 3:1 or more on --bg and --hover (WCAG 1.4.11) */
   --ok: #4ade80; --bad: #fca5a5;
   color-scheme: light;
 }
 [data-theme="dark"] {
   --bg: #12151a; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --faint: #7a838f;
   --line: #262c36; --line-strong: #333b47; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130;
-  --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45);
+  --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45); --guide: #67717f;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -92,28 +95,39 @@ a { color: var(--clay-text); }
 .filter input { width: 100%; font: inherit; font-size: .88rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
 .filter input:focus { outline: 2px solid var(--ring); border-color: var(--clay); }
 .tree { padding: 6px 0 24px; font-size: 13.2px; }
-.row { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 8px 0 calc(8px + var(--d) * 14px); white-space: nowrap; position: relative; color: var(--ink); }
+/* A tree that reads as one: each level 18px in, a line down from its folder and a short elbow to every row (├─ └─);
+   the last row's line stops at that row. The folder of the open file has its line in the accent colour. */
+.node { position: relative; }
+.row { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 8px 0 calc(8px + var(--d) * var(--step)); white-space: nowrap; position: relative; color: var(--ink); }
 .row:hover { background: var(--hover); }
-.row .chev { width: 14px; height: 14px; flex: none; color: var(--faint); transition: transform .12s; }
+.kids > .node::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(15px + (var(--d) - 1) * var(--step)); border-left: 1px solid var(--guide); pointer-events: none; }
+.kids > .node:last-child::before { bottom: auto; height: 13px; }
+.kids > .node > .row::after { content: ""; position: absolute; top: 13px; left: calc(15px + (var(--d) - 1) * var(--step)); width: 9px; border-top: 1px solid var(--guide); pointer-events: none; }
+.kids.cur > .node::before, .kids.cur > .node > .row::after { border-color: var(--clay); }
+.row .chev { width: 14px; height: 14px; flex: none; color: var(--soft); transition: transform .12s; }
 .row .chev.none { visibility: hidden; }
 .node.open > .row .chev { transform: rotate(90deg); }
 .row .ic, .filetab .ic { flex: none; font: 700 .58rem/1 var(--mono); width: 22px; height: 16px; display: inline-grid; place-items: center; border-radius: 3px; color: #fff; }
 .filetab .ic.folder { width: 16px; background: none; } .filetab .ic.folder svg { width: 16px; height: 16px; }
 .row .ic.folder { width: 16px; color: var(--clay); background: none; }
 .row .ic.folder svg { width: 16px; height: 16px; }
+.row .ic.folder .shut { display: none; }
+.node:not(.open) > .row .ic.folder .shut { display: inline; }
+.node:not(.open) > .row .ic.folder .wide { display: none; }
 .row .nm { overflow: hidden; text-overflow: ellipsis; }
+.node:not(.file) > .row .nm { font-weight: 600; }
+.row .ct { flex: none; margin-left: 2px; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .row.active { background: var(--active); }
 .row.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--clay); }
 .row.active .nm { color: var(--clay-text); font-weight: 600; }
-.row.trail .nm { font-weight: 600; }
+.row.trail .nm { color: var(--clay-text); }
 .row.flash { animation: flash 1.1s ease-out; }
 @keyframes flash { 0% { background: var(--clay); color: #fff; } 100% { background: var(--active); } }
-.kids { position: relative; }
-.kids::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(15px + var(--d) * 14px); border-left: 1px solid var(--line); }
 .node:not(.open) > .kids { display: none; }
 .filtering .node > .kids { display: block; }
 .filtering .node.miss { display: none; }
 .filtering .node > .row .chev { transform: rotate(90deg); }
+.filtering .row .ct { display: none; }
 mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .ic-py { background: #3b6fd4; } .ic-md { background: #5b6470; } .ic-json { background: #b7791f; } .ic-jsonl { background: #b7791f; }
 .ic-sh { background: #15803d; } .ic-yml { background: #7c3aed; } .ic-txt { background: #8b95a1; }
@@ -164,6 +178,20 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .step:hover { background: var(--hover); color: var(--ink); }
 .step.on { background: var(--active); color: var(--ink); }
 .step ul { margin: 4px 0 0; padding: 0 0 0 16px; }
+/* Under the exam's text: how the project works, in four short parts. */
+.about { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.about h2 { margin: 0 0 10px; font: 650 1rem/1.3 var(--sans); letter-spacing: -.01em; }
+.about h3 { margin: 12px 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.about p { margin: 0 0 6px; }
+.about code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
+.about a.ph { font: 12px/1.4 var(--mono); }
+.about .flow { margin: 0 0 6px; padding: 0 0 0 22px; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+.about .flow > li { margin: 0 0 6px; padding-left: 2px; }
+.about .flow > li::marker { color: var(--clay-text); font-weight: 650; }
+.about .struct { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; margin: 2px 0 4px; font-size: 13px; line-height: 1.5; color: var(--soft); }
+.about .struct dt { margin: 0; white-space: nowrap; }
+.about .struct dd { margin: 0; }
+@media (max-width: 420px) { .about .struct { grid-template-columns: minmax(0, 1fr); gap: 0 0; } .about .struct dd { margin: 0 0 8px; } }
 /* Walk-through: the explained lines are lit, the rest dimmed, the words in a bar under the code. */
 .ln.is-step { background: rgb(121 184 255 / .16); }
 .editor.wt-on .ln:not(.is-step) { opacity: .35; }
@@ -316,7 +344,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var FILES = DATA.files, PAGES = DATA.pages, ROOT = DATA.root;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
-  var FOLDER_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" fill="currentColor" opacity=".9"/></svg>';
+  // A closed folder, and an open one (shown while the folder is open).
+  var FOLDER_SVG = '<svg class="shut" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" fill="currentColor" opacity=".9"/></svg>' +
+    '<svg class="wide" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h5.5a1 1 0 0 1 1 1V7H4.6a1 1 0 0 0-.95.68L1.5 13.5z" fill="currentColor" opacity=".55"/><path d="M3.7 7.7A1 1 0 0 1 4.65 7h10.2a.6.6 0 0 1 .57.79l-1.75 5.03a1 1 0 0 1-.95.68H1.5z" fill="currentColor" opacity=".95"/></svg>';
   var CHEV = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   /* ---------- Model: the tree, and which program a file belongs to ---------- */
@@ -353,19 +383,23 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var ext = function (name) { var m = /\.([a-z0-9]+)$/i.exec(name); return m ? m[1].toLowerCase() : "txt"; };
   var LABEL = { py: "PY", md: "MD", json: "{}", jsonl: "{}", sh: "$_", yml: "YML", yaml: "YML", txt: "TXT", toml: "TML" };
   var icon = function (name) { var e = ext(name); if (e === "yaml") e = "yml"; return '<span class="ic ic-' + (LABEL[e] ? e : "txt") + '">' + (LABEL[e] || "TXT") + "</span>"; };
+  // What each top-level folder does (pages.json "about"), shown when the pointer rests on it.
+  var FOLDER_NOTE = {};
+  Object.keys((DATA.about || {}).structure || {}).forEach(function (k) { FOLDER_NOTE[k.replace(/\/$/, "")] = DATA.about.structure[k]; });
   function build(n, depth, host) {
     dirsOf(n).forEach(function (d) {
-      var wrap = document.createElement("div"); wrap.className = "node"; wrap.dataset.path = d.path;
-      wrap.innerHTML = '<button class="row" type="button" role="treeitem" aria-expanded="false" style="--d:' + depth + '">' + CHEV +
-        '<span class="ic folder">' + FOLDER_SVG + '</span><span class="nm">' + esc(d.name) + "</span></button>" +
-        '<div class="kids" role="group" style="--d:' + depth + '"></div>';
+      var wrap = document.createElement("div"); wrap.className = "node"; wrap.dataset.path = d.path; wrap.style.setProperty("--d", depth);
+      var count = Object.keys(d.dirs).length + d.files.length, note = FOLDER_NOTE[d.path];
+      wrap.innerHTML = '<button class="row" type="button" role="treeitem" aria-expanded="false"' + (note ? ' title="' + esc(note).replace(/"/g, "&quot;") + '"' : "") + ">" + CHEV +
+        '<span class="ic folder">' + FOLDER_SVG + '</span><span class="nm">' + esc(d.name) + '</span><span class="ct" aria-label="' + count + ' items">' + count + "</span></button>" +
+        '<div class="kids" role="group"></div>';
       host.appendChild(wrap);
       rows[d.path] = wrap.firstChild;
       build(d, depth + 1, wrap.lastChild);
     });
     filesOf(n).forEach(function (f) {
-      var wrap = document.createElement("div"); wrap.className = "node file"; wrap.dataset.path = f.path;
-      wrap.innerHTML = '<button class="row" type="button" role="treeitem" style="--d:' + depth + '">' +
+      var wrap = document.createElement("div"); wrap.className = "node file"; wrap.dataset.path = f.path; wrap.style.setProperty("--d", depth);
+      wrap.innerHTML = '<button class="row" type="button" role="treeitem">' +
         '<svg class="chev none" viewBox="0 0 16 16" aria-hidden="true"></svg>' + icon(f.name) + '<span class="nm">' + esc(f.name) + "</span></button>";
       host.appendChild(wrap);
       rows[f.path] = wrap.firstChild;
@@ -373,9 +407,11 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   }
   build(root, 0, tree);
 
-  // A move from anywhere but the tree shows only what matters: the folders down to the target.
-  function focusTree(path) {
+  // A move from anywhere but the tree shows only what matters: the folders down to the target. When the page opens,
+  // every top-level folder is open as well, so the project's layout shows one level deep.
+  function focusTree(path, top) {
     var keep = {};
+    if (top) dirsOf(root).forEach(function (d) { keep[d.path] = 1; });
     ancestors(path).forEach(function (a) { keep[a] = 1; });
     if (isDir(path)) keep[path] = 1;
     Object.keys(rows).forEach(function (p) { if (isDir(p)) setOpen(p, !!keep[p]); });
@@ -407,7 +443,24 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     });
   });
 
-  /* ---------- Right: the exam's text, word for word ---------- */
+  /* ---------- Right: the exam's text, word for word, then how the project works ---------- */
+  // `a path` becomes a link that opens that file or folder; any other `text` is shown as code.
+  var inline = function (s) {
+    return s.split(/(`[^`]+`)/).map(function (part) {
+      if (!/^`.+`$/.test(part)) return esc(part);
+      var t = part.slice(1, -1), p = t.replace(/\/$/, "");
+      return Object.prototype.hasOwnProperty.call(FILES, p) || (p && isDir(p)) ? link("ph", p, esc(t)) : "<code>" + esc(t) + "</code>";
+    }).join("");
+  };
+  function about(a) {
+    if (!a) return "";
+    var folders = Object.keys(a.structure).sort(function (x, y) { return x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" }); });
+    return '<section class="about" aria-label="How this project works"><h2>How this project works</h2>' +
+      "<h3>The project</h3><p>" + inline(a.project) + "</p>" +
+      "<h3>The backend</h3><p>" + inline(a.backend) + "</p>" +
+      '<h3>The logic, step by step</h3><ol class="flow">' + a.flow.map(function (s) { return "<li>" + inline(s) + "</li>"; }).join("") + "</ol>" +
+      '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`") + "</dt><dd>" + inline(a.structure[f]) + "</dd>"; }).join("") + "</dl></section>";
+  }
   var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
   var link = function (cls, to, html) { return '<a class="' + cls + '" ' + 'href="#/' + to + '" title="Open ' + to + '">' + html + "</a>"; };
   var words = function (parts) { return parts.map(function (t) { return t.to ? link("ph", t.to, esc(t.words)) : esc(t.words); }).join(""); };
@@ -416,7 +469,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       var more = s.lines.slice(1).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("");
       return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
     : "<p>" + words(DATA.brief.text[0]) + '</p><ol class="points">' + DATA.brief.text.slice(1).map(function (s) { return "<li>" + words(s) + "</li>"; }).join("") + "</ol>") +
-    "<p><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>";
+    "<p><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>" + about(DATA.about);
   side.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return;
     e.preventDefault(); show(a.getAttribute("href").slice(2), { from: "text" });
@@ -532,15 +585,18 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   // Mark a path in the tree and bring it into view.
   function mark(path, from) {
     if (from === "tree") ancestors(path).forEach(function (a) { setOpen(a, true); });
-    else focusTree(path);
+    else focusTree(path, from === "load" || from === "start");
     tree.querySelectorAll(".row.active, .row.trail").forEach(function (r) { r.classList.remove("active", "trail", "flash"); });
+    tree.querySelectorAll(".kids.cur").forEach(function (k) { k.classList.remove("cur"); });
     ancestors(path).forEach(function (a) { if (rows[a]) rows[a].classList.add("trail"); });
     var row = rows[path]; if (!row) return;
     row.classList.add("active");
-    if (from !== "tree") { void row.offsetWidth; row.classList.add("flash"); row.scrollIntoView({ block: "center", behavior: from === "load" ? "auto" : "smooth" }); }
+    if (row.parentNode.parentNode.classList.contains("kids")) row.parentNode.parentNode.classList.add("cur"); // its folder's line
+    if (from !== "tree" && from !== "start") { void row.offsetWidth; row.classList.add("flash"); row.scrollIntoView({ block: "center", behavior: from === "load" ? "auto" : "smooth" }); }
   }
 
-  // Open a file. A folder's address opens its README; no address leaves the middle empty, as an editor with no file open.
+  // Open a file. A folder's address opens its README. With no address the page starts on the project's README
+  // (from "start"), as a repository's front page, and the address stays as it is.
   function show(path, opt) {
     opt = opt || {};
     if (!isDir(path) && !Object.prototype.hasOwnProperty.call(FILES, path)) path = movedTo(path);
@@ -573,8 +629,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     $("#st-lines").textContent = r ? r.count + " lines" : "";
     codeScroll.scrollTop = 0; codeScroll.scrollLeft = 0;
     var hash = "#/" + path;
-    if (location.hash !== hash && opt.from !== "load") history.replaceState(null, "", hash);
-    if (path && opt.from !== "step") showPane("code");
+    if (location.hash !== hash && opt.from !== "load" && opt.from !== "start") history.replaceState(null, "", hash);
+    if (path && opt.from !== "step" && opt.from !== "start") showPane("code");
   }
 
   $("#crumbs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "crumb" }); });
@@ -833,10 +889,11 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   /* ---------- Start: the file in the address, else no file ---------- */
   if (DATA.kind === "exercises") $("#lib-link").textContent = "CCAF library"; else $("#lib-link").textContent = DATA.label + " in the library";
   var fromHash = function () { return decodeURIComponent(location.hash.replace(/^#\/?/, "")); };
-  window.addEventListener("hashchange", function () { show(fromHash(), { from: "hash" }); });
+  var start = function (how) { var at = fromHash(); show(at || "README.md", { from: at ? how : "start" }); };
+  window.addEventListener("hashchange", function () { start("hash"); });
   $("#st-topic").textContent = DATA.label;
   termReset();
-  show(fromHash(), { from: "load" });
+  start("load");
 })();
 </script>
 </body>

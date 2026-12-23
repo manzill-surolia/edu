@@ -13,6 +13,11 @@ WHAT THE EXAM TESTS
   - Three places for a rule: CLAUDE.md for a preference, a permission
     rule in the settings for a prohibition, a hook for something that
     must run every time.
+  - A skill in .claude/skills/<name>/SKILL.md is also a slash command:
+    /new-module and the words for the blanks. $ARGUMENTS holds those
+    words; argument-hint shows which ones to type. In Claude Code these
+    hooks don't run: the deny rule Edit(./legacy/**) keeps Edit and
+    Write out of Depot.
 
 KEY IDEAS
   - A refusal that names the allowed route keeps the agent useful: here
@@ -37,6 +42,7 @@ RUN
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from string import Template
 
@@ -54,7 +60,10 @@ TOOLS = ["Read", "Grep", "Glob", "Write", "Edit"]
 
 def request(**blanks: str) -> str:
     """The task for one new module: the team's template, filled in. A blank without a value is an error."""
-    return Template(TEMPLATE.read_text(encoding="utf-8")).substitute(blanks).strip()
+    # The <!-- --> note at the top of the template is for people. Cut it off first, so it never reaches Claude
+    # and a $word in it is not taken for a blank.
+    text = re.sub(r"\A\s*<!--.*?-->", "", TEMPLATE.read_text(encoding="utf-8"), count=1, flags=re.S)
+    return Template(text).substitute(blanks).strip()
 
 
 def guarded(ws: CodingTools, log=quiet) -> Hooks:

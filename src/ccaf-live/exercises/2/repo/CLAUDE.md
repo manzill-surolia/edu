@@ -1,3 +1,10 @@
+<!--
+E2.1 · A project CLAUDE.md that reaches the whole team
+The team's shared memory. It is committed, so everyone who clones Pinewood has it, and Claude Code reads it
+at the start of every session, after each person's own ~/.claude/CLAUDE.md. Neither replaces the other.
+Commands: how to test and typecheck. Coding standards and Testing: the rules every change follows.
+Claude Code strips HTML comments like this one from CLAUDE.md files before Claude sees them.
+-->
 # Pinewood: campsite bookings
 
 TypeScript service and web form for booking campsite pitches. `src/api` handles requests, `src/lib` holds the

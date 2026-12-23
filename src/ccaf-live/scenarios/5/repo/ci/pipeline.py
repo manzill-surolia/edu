@@ -22,7 +22,8 @@ KEY IDEAS
     a developer is waiting for the merge button.
   - Distractor: "the report is read next morning, less than 24 hours
     away, so it can't be a batch". Wrong: if it comes late, nobody is
-    blocked. The question is who waits, not how many hours there are.
+    blocked. Ask first who waits. Hours count only with a firm
+    deadline: then submit at least 24 hours before it.
   - Distractor: "avoid batches, their results can't be matched to the
     requests". Wrong: that is what custom_id is for.
   - Distractor: "let the job pass when the review fails, so it blocks
@@ -52,9 +53,9 @@ JOBS = [("review before merge", True, True),
 
 
 def choose(somebody_waits: bool, needs_tools: bool) -> str:
-    # Step 4: Choose by who is waiting, not by the hours. A batch promises a result within 24 hours and no
-    # sooner. That can't hold up a merge, but an overnight report that comes late blocks nobody. Work that
-    # needs a tool loop stays with claude -p as well.
+    # Step 4: Choose first by who is waiting. A batch promises a result within 24 hours and no sooner. That
+    # can't hold up a merge, but an overnight report that comes late blocks nobody. A result with a firm
+    # deadline must go in at least 24 hours before it. Work that needs a tool loop stays with claude -p as well.
     if somebody_waits:
         return "claude -p, now: a batch may take 24 h"
     if needs_tools:
@@ -71,6 +72,11 @@ def show_workflow(say=print) -> None:
     say("[2] " + lines[start].rstrip(" \\"))
     for line in lines[start + 1:start + 6]:
         note(line.rstrip(" \\"))
+    prepare = "python3 -m runner.claude_cli "  # the step before: the prompt and the rules, without notes for people
+    for line in lines:
+        if line.startswith(prepare):
+            files, _, saved = line.removeprefix(prepare).partition(" > ")
+            note(f"{saved}: {files} without notes")
 
 
 def main() -> None:

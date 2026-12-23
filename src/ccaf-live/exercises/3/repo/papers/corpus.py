@@ -1,8 +1,9 @@
 """
 100 short papers for E3.4 and E3.5, made from templates, each with its correct record ("gold").
 
-They come in four kinds, 25 of each: abstract, narrative, table and bibliography. Two are far too long, because of a
-raw-data appendix with the funder on the last line. Names, numbers and DOIs are all invented.
+They come in four kinds, 25 of each: abstract, narrative, table and bibliography. Two have a long raw-data appendix
+with the funder on the last line. The scripted batch treats them as too long for the context window, so they are
+split; real Claude reads them whole. Names, numbers and DOIs are all invented.
 """
 
 from __future__ import annotations

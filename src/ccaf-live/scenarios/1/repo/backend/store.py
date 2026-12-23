@@ -8,6 +8,7 @@ A real project would call its order system and its ticket system here.
 from __future__ import annotations
 
 import copy
+from datetime import date, timedelta
 
 CUSTOMERS = {
     "C-501": {"customer_id": "C-501", "name": "Asha Verma", "email": "asha@example.com", "tier": "gold"},
@@ -33,7 +34,9 @@ _WAREHOUSE = {
 ORDERS = copy.deepcopy(_ORDERS)
 REFUNDS: list[dict] = []
 ESCALATIONS: list[dict] = []
-OUTAGES: list[str] = []  # put a function's name here and its next call times out, to try out the error path
+OUTAGES: list[str] = []  # put "get_customer" or "lookup_order" here and its next call times out, to try out the error path
+TODAY = "2026-12-15"  # the demo's fixed date, so every run is the same; a real system uses the current date
+REFUND_DAYS = 30  # policies/refund_policy.md says the same in words
 
 
 def reset() -> None:
@@ -74,12 +77,15 @@ def refunded(order_id: str) -> float:
 
 def process_refund(customer_id: str, order_id: str, amount: float) -> dict:
     """All refunds of an order together can't exceed its total. That also makes a repeated full refund
-    harmless, for example after a timeout. The policy's 30 days are not checked here: see README.md."""
+    harmless, for example after a timeout. The policy's 30 days are checked here too, in code, because this
+    rule moves money and a prompt would only make it likely."""
     order, paid = lookup_order(order_id), refunded(order_id)
     if order["customer_id"] != customer_id:
         raise PermissionError(f"order {order_id} does not belong to {customer_id}")
     if order["status"] != "delivered":
         raise ValueError(f"order {order_id} is not delivered yet")
+    if date.fromisoformat(TODAY) - date.fromisoformat(order["delivered"]) > timedelta(days=REFUND_DAYS):
+        raise ValueError(f"order {order_id} was delivered on {order['delivered']}, more than {REFUND_DAYS} days ago")
     if paid and paid + amount > order["total"]:
         raise ValueError(f"${paid:.2f} of order {order_id} is already refunded")
     if amount > order["total"]:

@@ -2,7 +2,7 @@
 
 NAME = "refund-bug"
 EXACT = ["PX-7731", "14999 cents", "09:12:36", "30 seconds", "amount_cents"]  # details the fix depends on
-FIXES = ["a lock per order", "an idempotency key"]
+FIXES = {"refund-lock": "a lock per order", "refund-idempotency": "an idempotency key"}  # branch: fix
 
 # What the Explore subagent hands back (written for this page).
 EXPLORE_REPORT = """\

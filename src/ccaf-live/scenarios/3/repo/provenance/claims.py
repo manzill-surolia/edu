@@ -10,8 +10,10 @@ WHAT THE EXAM TESTS
     their sources and says how each was measured.
   - Dates matter: two different numbers from 2022 and 2024 may be a
     change over time, not a contradiction.
-  - The report keeps each kind of content in its own shape: costs in a
-    table, news as prose, technical findings as a list.
+  - A synthesis report should give each kind of content its own shape
+    (costs in a table, news as prose, technical findings as a list),
+    not one format for all. The reports here are only sentences with
+    their sources.
 
 KEY IDEAS
   - Provenance has to be in every hand-off. What the first step drops,
@@ -38,7 +40,7 @@ from tools.schema import TEXT, json_format, obj
 from tools.scoped import TOOLBOX
 
 # Step 1: The record every research subagent must return. The source travels with each single claim, not as a
-# list at the end. data_year and method are what later tells a real conflict from a different measurement.
+# list at the end. data_year and method are what later explains why two values differ.
 FINDINGS = json_format(findings={"type": "array", "items": obj(
     claim=TEXT,
     excerpt={"type": "string", "description": "Copied word for word from the source, no changes"},
@@ -52,7 +54,8 @@ FINDINGS = json_format(findings={"type": "array", "items": obj(
 
 def problem_with(finding: dict) -> str | None:
     # Step 2: Check each record against its source in code. An excerpt that isn't in the source, or a date
-    # that doesn't match, means the claim can't be trusted, however good it sounds.
+    # that doesn't match, means the claim can't be trusted, however good it sounds. Code can't tell whether
+    # the claim says what the excerpt says.
     source = library.source_at(finding["url"])
     if source is None:
         return "unknown url"
@@ -97,8 +100,8 @@ def main() -> None:
 
     say = explained({
         1: "The source travels with every single claim. A list of sources at the end wouldn't show which claim came from where.",
-        2: "Code looks up each excerpt and date in its source. A claim that doesn't match is dropped, however good it sounds.",
-        3: "Two values for the same thing? Data from different years shows a change over time. Otherwise the sources disagree.",
+        2: "Code finds each excerpt and date in its source and drops a record that doesn't match, however good its claim sounds.",
+        3: "Two values for one measure: from one source in two years, a change over time; from two sources, a conflict.",
         4: "Synthesis gets every finding in full, conflicts marked. It has to keep settled and contested points apart.",
         5: "Code checks each draft: does it show both sides of every conflict and use every finding? If not, it asks again.",
         6: "Code adds source and date to every line. Claude never retypes a url, so no citation is mistyped or lost on the way.",

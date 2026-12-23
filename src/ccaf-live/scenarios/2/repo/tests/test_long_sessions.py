@@ -27,8 +27,11 @@ class LongSessionsTest(unittest.TestCase):
         self.assertIn(NOTES, most)
         self.assertEqual(name, "bug-2")
 
-    def test_each_fix_gets_its_own_fork(self):
-        self.assertTrue(all("--fork-session" in c for c in fork_commands("bug", ["one", "two"])))
+    def test_each_fix_gets_its_own_fork_in_its_own_worktree(self):
+        one, two = fork_commands("bug", {"fix-a": "one", "fix-b": "two"})
+        self.assertTrue(all("--fork-session" in c for c in (one, two)))
+        self.assertIn("git worktree add ../fix-a -b fix-a\ncd ../fix-a && claude --resume bug", one)
+        self.assertIn("cd ../fix-b && ", two)
 
 
 if __name__ == "__main__":

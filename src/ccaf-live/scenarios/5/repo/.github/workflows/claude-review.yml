@@ -1,8 +1,10 @@
-# S5.6 · The review job: `claude -p` on every push to a pull request, then the gate decides.
+# S5.6 · The pipeline: GitHub Actions workflow, gate, sync or batch
+# The review job. GitHub runs it on every push to a pull request: it checks out the code, installs Claude Code,
+# prepares the diff and the prompt, runs `claude -p` on them into review.json, and then ci/gate.py decides.
 #
 # It is written for this project's folders. To use it in your own repository:
-#   1. Copy this file, REVIEW.md, ci/, review/, runner/, prompts/, schemas/ and claude_env.py. Put your own
-#      review rules in REVIEW.md, and your project's CLAUDE.md in place of shop/CLAUDE.md below.
+#   1. Copy this file, REVIEW.md, ci/, review/, runner/, prompts/, schemas/, claude_env.py and explain.py.
+#      Put your own review rules in REVIEW.md, and your project's CLAUDE.md in place of shop/CLAUDE.md below.
 #   2. Add an ANTHROPIC_API_KEY secret (repository Settings, Secrets and variables, Actions). If you use
 #      Dependabot, add it under Dependabot there too: its pull requests can't read the Actions secrets, so
 #      the check would always fail.
@@ -37,18 +39,25 @@ jobs:
           persist-credentials: false
       - run: npm install -g @anthropic-ai/claude-code
 
+      # HEAD is this pull request merged into the base branch and HEAD^1 is that branch without it, so the diff
+      # holds nobody else's changes. runner/claude_cli.py prints the prompt and the rules without their
+      # <!-- notes for people -->: the same text as on your computer. This step has no key.
+      - name: Prepare the diff and the prompt
+        run: |
+          git diff HEAD^1 HEAD > pr.diff
+          python3 -m runner.claude_cli prompts/review_diff.md > prompt.md
+          python3 -m runner.claude_cli shop/CLAUDE.md REVIEW.md > rules.md
+
       # Step 2: --bare starts without the hooks and MCP servers in the checkout. --setting-sources user ignores
       # its .claude/settings.json too, whose env block could send the API key to another server. --bare also skips
-      # CLAUDE.md, and REVIEW.md is loaded only by Claude Code's own /code-review, so both are passed in.
-      # HEAD is this pull request merged into the base branch and HEAD^1 is that branch without it, so the diff
-      # holds nobody else's changes. "|| true" leaves a failed run to the gate below.
+      # CLAUDE.md, and only /code-review and the managed Code Review read REVIEW.md by themselves, so both are passed in.
+      # "|| true" leaves a failed run to the gate below.
       - name: Review the diff
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          git diff HEAD^1 HEAD > pr.diff
-          claude --bare -p "$(cat prompts/review_diff.md)" \
-            --append-system-prompt "$(cat shop/CLAUDE.md REVIEW.md)" \
+          claude --bare -p "$(cat prompt.md)" \
+            --append-system-prompt "$(cat rules.md)" \
             --tools "Read" --permission-mode dontAsk --setting-sources user \
             --max-turns 15 --max-budget-usd 2 --model claude-opus-5-6 \
             --output-format json --json-schema "$(cat schemas/findings.json)" \

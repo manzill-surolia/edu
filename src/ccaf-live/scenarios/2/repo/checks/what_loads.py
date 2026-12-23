@@ -116,8 +116,10 @@ def never_reach(teammate: list[Path], me: list[Path]) -> list[str]:
 def enforced(settings: dict) -> list[str]:
     # Step 7: All of the files above are text that Claude usually follows. Settings are carried out by Claude Code,
     # whatever Claude decides. So "never" is a deny rule and "every time" is a hook. When the types don't fit, this
-    # hook exits with 2, and that shows Claude the errors.
-    never = [f"never: {rule}" for rule in settings["permissions"]["deny"]]
+    # hook exits with 2, and that shows Claude the errors. A Read deny rule blocks Claude's file tools and the file
+    # commands Claude Code recognises (cat, head ...), not a script that opens the file itself; for a limit from the
+    # operating system, turn on the sandbox.
+    never = [f"never with Claude's file tools: {rule}" for rule in settings["permissions"]["deny"]]
     always = [f"after every {group['matcher']}: {hook['command']}"
               for group in settings["hooks"]["PostToolUse"] for hook in group["hooks"]]
     return never + always

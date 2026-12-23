@@ -9,7 +9,7 @@ Turns supplier invoices and purchase receipts into records an accounts payable l
 | `validation/` | Checks in code, and a retry that sends the errors back | S6.4 |
 | `batch/` | The night run: `custom_id`, and a new batch for failures only | S6.5 |
 | `review/` | The whole path of a document; thresholds, and who looks at what | S6.6 |
-| `downstream/` | The ledger, which never posts the same invoice twice | S6.6 |
+| `downstream/` | The ledger, which posts each vendor and number once | S6.6 |
 | `evals/` | The right answers a person wrote, and the score per field | S6.3 |
 | `documents/` | The unstructured source documents, as text files (invented) | |
 | `demo/` | Scripted Claude replies, so everything runs without a key | |

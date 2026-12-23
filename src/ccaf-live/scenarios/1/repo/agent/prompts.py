@@ -2,17 +2,18 @@
 The agent's system prompt, put together from its three sources: the agent's job, the refund policy the support team
 owns (policies/refund_policy.md), and the escalation criteria (policies/escalation.py).
 
-The prompt carries the judgement calls. The rules that must hold every time are in hooks/refund_guard.py.
+The prompt carries the judgement calls. The rules that must hold every time are in code: hooks/refund_guard.py
+(verified customer, $500) and backend/store.py (own order, delivered, 30 days, total).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from backend.store import TODAY  # the backend's date, so Claude and the 30-day check count from the same day
 from policies.escalation import criteria
 
 POLICY = (Path(__file__).resolve().parents[1] / "policies" / "refund_policy.md").read_text(encoding="utf-8").strip()
-TODAY = "2026-12-15"  # the demo's date; a real agent passes the current one
 
 SYSTEM = f"""You are a customer support agent. Today is {TODAY}. Be brief and friendly.
 

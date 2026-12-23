@@ -26,7 +26,7 @@ class ExtractTest(unittest.TestCase):
         self.assertIn(FIRMER, client.requests[1]["messages"][0]["content"])
 
     def test_a_cut_off_or_refused_reply_is_not_sent_again(self):
-        for stop in ("max_tokens", "refusal"):
+        for stop in ("max_tokens", "refusal", "model_context_window_exceeded"):
             client = ScriptedClient([reply(stop), CALL])
             with self.assertRaises(NoRecord):
                 extract(client, "a receipt", BY_TYPE)

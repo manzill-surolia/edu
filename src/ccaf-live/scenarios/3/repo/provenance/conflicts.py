@@ -22,17 +22,18 @@ CONCLUSIONS = json_format(
 
 def compare(findings: dict[str, dict]) -> tuple[list, list]:
     """Pairs of finding ids that contradict each other, and pairs that show a change over time."""
-    # Step 3: Compare findings that measure the same thing. Two known, different years: a change over time, not a
-    # contradiction. Otherwise, different values from two sources are a conflict to keep. Two values from one
-    # source describe different things in it (pale pavement and shade sails, say), so they are no conflict.
+    # Step 3: Compare findings that measure the same thing. Different values from two sources are a conflict to
+    # keep, whatever their years: they may differ in method too, and synthesis says why. Within one source, two
+    # known, different years are a change over time; otherwise the two values describe different things in it
+    # (pale pavement and shade sails, say), so they are no conflict.
     conflicts, changes = [], []
     for (a, fa), (b, fb) in combinations(findings.items(), 2):
         same_measure = fa["measure"] == fb["measure"] != "other"
         if same_measure and None not in (fa["value"], fb["value"]) and fa["value"] != fb["value"]:
-            if None not in (fa["data_year"], fb["data_year"]) and fa["data_year"] != fb["data_year"]:
-                changes.append([a, b])
-            elif fa["url"] != fb["url"]:
+            if fa["url"] != fb["url"]:
                 conflicts.append([a, b])
+            elif None not in (fa["data_year"], fb["data_year"]) and fa["data_year"] != fb["data_year"]:
+                changes.append([a, b])
     return conflicts, changes
 
 

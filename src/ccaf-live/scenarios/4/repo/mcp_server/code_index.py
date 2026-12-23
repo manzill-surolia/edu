@@ -46,7 +46,7 @@ def full_name(node: ast.AST, module: str, names: dict[str, str]) -> str:
 
 
 def find_callers(function: str, root: Path = ROOT) -> list[dict]:
-    """Every call of the function, under any name: file, line, and the name used there."""
+    """Every call of the function, also through aliases and one-line wrappers: file, line, and the name used there."""
     trees = parse(root)
     same = {f"{m}.{function}" for m, tree in trees.items()
             for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function}

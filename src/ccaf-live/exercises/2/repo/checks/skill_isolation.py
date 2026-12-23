@@ -3,9 +3,8 @@ E2.3 · A skill that runs in its own context
 Domain 3 · Claude Code Configuration & Workflows (20%)
 
 WHAT THE EXAM TESTS
-  - A team command is a file in the project: .claude/commands/<name>.md,
-    or a skill in .claude/skills/<name>/SKILL.md. Both give you /<name>.
-    In ~/.claude/ they are personal.
+  - A skill is .claude/skills/<name>/SKILL.md and gives you /<name>,
+    like a command file; committed, the whole team has it.
   - `context: fork` runs it in a subagent: the search output stays there
     and only the answer comes back.
   - The subagent doesn't see your conversation, so SKILL.md has to state
@@ -15,8 +14,8 @@ WHAT THE EXAM TESTS
 
 KEY IDEAS
   - In Claude Code today, `allowed-tools` PRE-APPROVES: those tools run
-    without asking, others still follow your permissions.
-    `disallowed-tools` blocks.
+    without asking, others still follow your permissions (reading and
+    searching never ask in the project). `disallowed-tools` blocks.
   - Distractor: "tell the skill to keep its answer short". Wrong: the
     files it read still fill the main conversation. Only the fork keeps
     them out.
@@ -35,6 +34,7 @@ RUN
 
 from __future__ import annotations
 
+import json
 import re
 import textwrap
 from fnmatch import fnmatch
@@ -44,22 +44,26 @@ from checks.team import PROJECT, check, read_frontmatter
 from checks.team_memory import enforced, memory_at_launch
 
 SKILL = PROJECT / ".claude" / "skills" / "impact" / "SKILL.md"
-RULE = re.compile(r"(\w+)(?:\((?:\./)?([^)]*)\))?")  # the tool, and the calls it covers: Read, Bash(grep *), Read(./.env)
+RULE = re.compile(r"(\w+)(?:\((?:\./)?([^)]*)\))?")  # the tool, and the calls it covers: Read, Bash(npm test *), Read(./.env)
+READ_ONLY = {"Read", "Grep", "Glob"}  # never ask for a path in the project folder
+READ_ONLY_COMMANDS = {"ls", "cat", "head", "tail", "grep", "find", "wc"}  # some of Claude Code's built-in read-only set
 
 
 def permission(tool: str, call: str, skill: dict) -> str:
-    """What happens when the skill's subagent asks for a tool. `call` is the command or path, for rules like Bash(grep *).
-    What blocks is checked first and wins: the skill's own list, and the deny rules in .claude/settings.json, which no
-    skill can switch off. A tool on no list isn't blocked: your permission settings decide.
-    The skill allows both Grep and Bash(grep *) because Claude Code searches with one on Windows and the other on
-    macOS and Linux."""
+    """What happens when the skill's subagent asks for a tool, on a path in the project folder. `call` is the command
+    or path, for rules like Bash(npm test *). What blocks is checked first and wins: the skill's own list, and the deny
+    rules in .claude/settings.json, which no skill can switch off. Reading and searching then run without asking,
+    listed or not. Only after that does `allowed-tools` matter: it saves a question. Anything else asks you first
+    (in the default permission mode)."""
     def on(rules: str | list[str]) -> bool:
         return any(name == tool and (not pattern or fnmatch(call, pattern)) for name, pattern in RULE.findall(str(rules)))
 
     denied, _ = enforced()
     if on(skill.get("disallowed-tools", "")) or on(denied):
         return "blocked"
-    return "runs without asking" if on(skill.get("allowed-tools", "")) else "asks you first"
+    if tool in READ_ONLY or (tool == "Bash" and call.partition(" ")[0] in READ_ONLY_COMMANDS):
+        return "runs without asking (read-only)"
+    return "runs without asking (allowed-tools)" if on(skill.get("allowed-tools", "")) else "asks you first"
 
 
 def run_skill(argument: str, conversation: list, script: list, files: dict[str, str], fork: bool = True) -> tuple[list, list[str]]:
@@ -78,7 +82,7 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
     def use_tool(name: str, args: dict) -> tuple[str, bool]:
         verdict = permission(name, args.get("file_path", ""), skill)
         decisions.append(f"{name}: {verdict}")
-        if verdict != "runs without asking":
+        if not verdict.startswith("runs without asking"):
             return f"{name} did not run: {verdict}.", True
         return run_tool(name, args, files)
 
@@ -91,7 +95,15 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
 
 
 def size(messages: list) -> int:
-    return sum(len(str(m["content"])) for m in messages)
+    """Characters a model would read: the text, each tool call's name and input, and each tool result."""
+    def part(block) -> int:
+        if isinstance(block, str):
+            return len(block)
+        if isinstance(block, dict):  # a tool result that went back to Claude
+            return len(str(block["content"]))
+        return len(block.name) + len(json.dumps(block.input)) if block.type == "tool_use" else len(block.text)
+
+    return sum(part(m["content"]) if isinstance(m["content"], str) else sum(map(part, m["content"])) for m in messages)
 
 
 def main() -> None:
@@ -105,21 +117,24 @@ def main() -> None:
         4: "Run the same skill without the fork to compare: now everything it reads lands in the main conversation.",
     })
     skill, _ = read_frontmatter(SKILL)
-    calls = [("Read", "src/lib/nights.ts"), ("Read", ".env"), ("Bash", "grep -rn moment src"), ("Bash", "npm install"), ("Edit", "")]
+    calls = [("Read", "src/lib/nights.ts"), ("Read", ".env"), ("Bash", "grep -rn moment src"),
+             ("Bash", "npx vitest run src/lib/nights.test.ts"), ("Bash", "npm install"), ("Edit", "")]
     for tool, call in calls:
-        say(f"[1] {tool} {call}".rstrip() + f": {permission(tool, call, skill)}")
+        line, verdict = f"[1] {tool} {call}".rstrip() + ":", permission(tool, call, skill)
+        say(f"{line} {verdict}" if len(line + verdict) < 60 else f"{line}\n      {verdict}")  # the terminal is about 60 wide
 
     main_chat, inline_chat, files = list(EARLIER), list(EARLIER), project_files()
     work, decisions = run_skill(ARGUMENT, main_chat, SCRIPT, files)
     say(f"[2] fork starts with project memory and SKILL.md\n      {len(EARLIER)} earlier messages stay out")
     say("[2] " + "\n[2] ".join(dict.fromkeys(decisions)))
-    say(f"[3] comes back: {len(ANSWER.splitlines())} lines, {len(ANSWER)} characters")
+    say(f"[3] comes back in this scripted run:\n      {len(ANSWER.splitlines())} lines, {len(ANSWER)} characters")
 
-    # Step 4: The same skill and the same scripted replies without `context: fork`. The difference in size is
-    # real file content from the project; only the choice of which files to open is scripted.
+    # Step 4: The same skill and the same scripted replies without `context: fork`. The difference in size is the
+    # skill's text, the search output and the contents of the files read, all from the project; only the choice
+    # of which files to open, and the answer, are scripted.
     run_skill(ARGUMENT, inline_chat, SCRIPT, files, fork=False)
     forked, inline = size(main_chat) - size(EARLIER), size(inline_chat) - size(EARLIER)
-    say(f"[4] added to the main conversation:\n      with fork {forked} characters, without {inline}")
+    say(f"[4] added to the main conversation in this scripted run:\n      with fork {forked} characters, without {inline}")
 
     check("the skill is in the project, so the team shares it", SKILL.is_file() and skill["context"] == "fork")
     check("the fork never saw the earlier conversation", "Ben is on holiday" not in str(work))

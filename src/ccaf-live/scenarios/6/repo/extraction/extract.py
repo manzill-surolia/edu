@@ -72,7 +72,8 @@ def read_call(response) -> tuple:
     if response.stop_reason == "end_turn":
         return None, "no tool call"
     if response.stop_reason != "tool_use":
-        return None, response.stop_reason  # max_tokens, refusal, schema_enforcement_failed
+        # max_tokens, refusal, model_context_window_exceeded, schema_enforcement_failed
+        return None, response.stop_reason
     return next(block for block in response.content if block.type == "tool_use"), ""
 
 
@@ -83,11 +84,13 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
         response = client.messages.create(**request_params(content, tools))
 
         # Step 3: Check that a call was made before reading one. With "auto" the reply can be plain text, and a
-        # reply cut off by max_tokens, refused, or marked schema_enforcement_failed holds nothing to save.
+        # reply cut off (max_tokens, model_context_window_exceeded), refused, or marked schema_enforcement_failed
+        # holds nothing to save. A reply cut off by max_tokens goes to a person here: twice the room would need
+        # streaming, and the night batch (S6.5) gives it. More room can't help model_context_window_exceeded.
         call, why = read_call(response)
         if why:
             log(f"[3]   try {attempt}: {why}, so no record")
-            if why in ("refusal", "max_tokens"):
+            if why in ("refusal", "max_tokens", "model_context_window_exceeded"):
                 break  # the same request would most likely stop the same way
             content = f"{content}\n{FIRMER}"
             continue

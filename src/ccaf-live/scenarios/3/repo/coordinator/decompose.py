@@ -22,7 +22,11 @@ KEY IDEAS
   - Distractor: "tell synthesis to look for gaps instead". Wrong as the
     fix: it can name a gap, but the cause is still the narrow plan.
   - Distractor: "start one subagent per turn, to keep control". Wrong
-    for independent work: the waiting times add up.
+    for independent work: the waiting times add up. (That is the exam
+    answer. In today's Agent SDK and Claude Code a subagent starts in
+    the background by default, so calls from separate turns can
+    overlap; sdk_team.py sets CLAUDE_CODE_DISABLE_BACKGROUND_TASKS so
+    the coordinator waits for each report.)
 
 RUN
   python -m coordinator.decompose          scripted, simulated times

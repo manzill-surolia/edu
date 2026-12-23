@@ -15,6 +15,8 @@
 | The prompt the coordinator wrote | What the other subagents found |
 | Its own tools | What it found itself in an earlier call |
 
+Claude Code can also resume a finished subagent (`SendMessage`) or give it persistent memory (the `memory` field). The code here does neither, and these four have no `memory` field.
+
 The same four are in `.claude/agents/` for Claude Code: `name`, `description` and `tools` at the top, the prompt below.
 
 **Remember:** isolation works both ways. The subagent sees less, and the coordinator's context stays small.

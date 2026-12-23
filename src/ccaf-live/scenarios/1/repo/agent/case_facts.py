@@ -7,7 +7,7 @@ WHAT THE EXAM TESTS
     one to the few fields the case needs, before Claude reads it.
   - The same hook brings different formats into one: a Unix time becomes
     an ISO date and a status number becomes a word.
-  - Summaries turn "$47.50 on 2 December" into "a recent refund". Keep
+  - Summaries turn "$47.50 on 15 December" into "a recent refund". Keep
     amounts, dates, ids and statuses in a separate block of case facts.
     Send it with every request, at the start: the middle of a long input
     is where details get lost.

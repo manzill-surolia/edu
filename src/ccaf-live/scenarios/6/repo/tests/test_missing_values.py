@@ -27,6 +27,7 @@ class MissingValuesTest(unittest.TestCase):
     def test_other_and_unclear_lead_to_their_own_action(self):
         self.assertIn("doc_type: other (pro forma invoice), don't pay it", next_actions(label("BS-440")))
         self.assertIn("currency: unclear, ask a person", next_actions(label("HH-005518")))
+        self.assertIn("currency: other, ask a person", next_actions(label("KB-2041", currency="other")))
 
     def test_only_an_invoice_needs_a_po_number(self):
         self.assertEqual(next_actions(label("GS-77")), ["po_number: null, a person adds it"])

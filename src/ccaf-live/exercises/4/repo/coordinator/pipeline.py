@@ -48,7 +48,7 @@ def run_pipeline(client, question: str, took, log=quiet) -> tuple[str, list[str]
         """The synthesis call. The coordinator's brief says what to do; code adds the findings, so none is forgotten."""
         nonlocal statements
         if not research.findings:
-            raise AgentStopped("no findings yet, do the research first")
+            raise AgentStopped("no findings yet, do the research first", "no_research")
         statements, problems = combine(client, f"{question}\n{brief}", research)[-1]
         return {"statements": statements, "problems": problems}
 

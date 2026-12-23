@@ -31,9 +31,10 @@ class SuggestTestsTest(unittest.TestCase):
         self.kept = [t for t in self.tests if not why_reject(t, existing_names())]
 
     def test_the_existing_tests_and_fixtures_are_sent(self):
-        [(_, stdin)] = sent_by(lambda: suggest_tests("shop/cart.py"))
+        [(_, stdin, cwd)] = sent_by(lambda: suggest_tests("shop/cart.py"))
         self.assertIn("def test_total_without_code", stdin)
         self.assertIn("def cart_items", stdin)
+        self.assertEqual(cwd, FIRST_PUSH)  # in the shop, so its testing standards in shop/CLAUDE.md load
 
     def test_a_copy_and_an_empty_test_are_rejected(self):
         reasons = {t["name"]: why_reject(t, existing_names()) for t in self.tests}

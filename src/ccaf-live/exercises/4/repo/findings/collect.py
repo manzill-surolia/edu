@@ -67,5 +67,5 @@ def collect(client, briefs: list[tuple[str, str]]) -> Research:
         try:
             research.add(ask_for_findings(client, name, brief))
         except AgentStopped as exc:  # costs this subagent's work, not the whole run
-            research.failed.append(error_context(name, str(exc), brief, []))
+            research.failed.append(error_context(name, exc.kind, brief, [], str(exc)))
     return research

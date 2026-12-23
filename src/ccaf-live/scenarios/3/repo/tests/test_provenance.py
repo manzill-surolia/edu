@@ -19,6 +19,10 @@ class ProvenanceTest(unittest.TestCase):
     def test_a_conflict_is_not_a_change_over_time(self):
         self.assertEqual(compare(FINDINGS), ([["F1", "F2"]], [["F3", "F4"]]))
 
+    def test_two_sources_stay_a_conflict_whatever_their_years(self):
+        pair = with_ids([WEB[0], {**WEB[1], "data_year": 2023}])  # single streets at 14:00 vs a whole-city day
+        self.assertEqual(compare(pair), ([["F1", "F2"]], []))
+
     def test_an_unknown_year_still_counts_as_a_conflict(self):
         pair = with_ids([WEB[0], {**WEB[1], "data_year": None}])
         self.assertEqual(compare(pair), ([["F1", "F2"]], []))

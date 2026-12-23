@@ -4,7 +4,7 @@ These folders stand in for `~`, the home folder on each person's own machine. In
 
 | Folder | What is in it | Exam page |
 | --- | --- | --- |
-| `alice/` | Her own CLAUDE.md, and her `.claude.json` with an MCP server she is trying out | E2.1, E2.4 |
+| `alice/` | Her own CLAUDE.md and `/diff-first` command, and her `.claude.json` with an MCP server she is trying out | E2.1, E2.4 |
 | `ben/` | His own CLAUDE.md | E2.1 |
 | no folder | Carla started today. She has only what the project gives her | E2.1 |
 

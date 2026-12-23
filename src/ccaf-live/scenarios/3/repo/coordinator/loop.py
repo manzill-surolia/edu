@@ -18,13 +18,17 @@ WHAT THE EXAM TESTS
 
 KEY IDEAS
   - One exception today: a subagent of type "fork" does copy the
-    conversation. The others start empty; in the Agent SDK they can also
-    load the project's CLAUDE.md.
+    conversation, and gets the coordinator's tools; sdk_team.py denies
+    it with Agent(fork). The others start empty; in the Agent SDK they
+    can also load the project's CLAUDE.md.
   - Distractor: "synthesis can see what the other subagents found".
     Wrong: if the findings aren't passed on, it has nothing to work with
     and may fill the hole from memory.
   - Distractor: "subagents share one memory between calls". Wrong: every
-    call starts a new conversation, also for the same subagent.
+    call starts a new conversation, also for the same subagent. (Exam
+    answer. Today Claude Code can resume a finished subagent with
+    SendMessage, history included, or give it a lasting folder with the
+    memory field. The code here uses neither.)
   - Distractor: "let subagents message each other to save a step". Wrong
     here: then no one sees the whole run or handles its errors in one
     place.

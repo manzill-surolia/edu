@@ -19,6 +19,7 @@ def run_call(client, call, partial: list | None = None, run=run_subagent, **extr
     try:
         return tool_result(call, run(client, name, brief, **extra))
     except SubagentTimeout as exc:
-        return tool_result(call, error_context(name, "timeout", str(exc), partial or []), failed=True)
-    except AgentStopped as exc:  # a refusal, max_tokens or the round limit
-        return tool_result(call, error_context(name, str(exc), brief, partial or []), failed=True)
+        return tool_result(call, error_context(name, "timeout", str(exc), partial or [], "no answer before the deadline"),
+                           failed=True)
+    except AgentStopped as exc:  # a refusal, max_tokens, the round limit or a reply that is not JSON
+        return tool_result(call, error_context(name, exc.kind, brief, partial or [], str(exc)), failed=True)

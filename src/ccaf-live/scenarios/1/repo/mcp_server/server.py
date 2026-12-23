@@ -9,8 +9,8 @@ WHAT THE EXAM TESTS
   - A failed call returns isError: true plus errorCategory (transient,
     validation, business, permission), isRetryable, and a message that
     says what to do next.
-  - "Nothing found" is a successful result. Reporting it as an error
-    starts pointless retries.
+  - A search that worked and matched nobody (get_customer) is a
+    successful result: an empty list. As an error it starts retries.
 
 KEY IDEAS
   - The category decides the next move: retry a transient error, correct
@@ -96,6 +96,7 @@ def call_tool(name: str, args: dict) -> dict:
     except PermissionError as exc:
         return fail("permission", False, f"Not allowed: {exc}. Do not share details of that order.")
     except LookupError as exc:
+        # An order id that doesn't exist isn't an empty search: the input is wrong, and no retry fixes it.
         return fail("validation", False, f"Not found: {exc}. Check the number with the customer.")
     except ValueError as exc:
         return fail("business", False, f"Refund rule: {exc}. Explain this to the customer.")

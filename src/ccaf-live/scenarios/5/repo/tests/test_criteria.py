@@ -2,8 +2,10 @@
 
 import unittest
 
+from review import criteria
 from review.criteria import noise_by_category, past_findings, reported_ids, switch_off
-from runner.claude_cli import load_prompt
+from runner.claude_cli import ROOT, load_prompt
+from tests.helpers import sent_by
 
 
 class CriteriaTest(unittest.TestCase):
@@ -20,6 +22,16 @@ class CriteriaTest(unittest.TestCase):
 
     def test_notes_for_people_do_not_reach_claude(self):
         self.assertNotIn("<!--", load_prompt("criteria"))
+
+    def test_both_prompts_run_without_other_criteria(self):
+        # At the root there is no CLAUDE.md, and neither run gets REVIEW.md: only the prompt differs.
+        calls = sent_by(criteria.main)
+        snippets = "\n\n".join(f"[{f['id']}]\n{f['code']}" for f in past_findings())  # no labels
+        self.assertEqual([stdin for _, stdin, _ in calls], [snippets, snippets])
+        for cmd, _, cwd in calls:
+            self.assertEqual(cwd, ROOT)
+            self.assertNotIn("--append-system-prompt", cmd)
+        self.assertFalse((ROOT / "CLAUDE.md").exists())
 
     def test_ids_that_were_not_sent_are_ignored(self):
         some = past_findings()[:2]

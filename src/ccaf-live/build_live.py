@@ -5,7 +5,8 @@
     python build_live.py --sync               copy common/ into every repo/ first
 
 Reads, for each scenarios/N/ and exercises/N/:
-    pages.json    title, intro, links, moved, and per page (one program): id, title, files, run, tasks, live
+    pages.json    title, intro, links, moved, about (how the project works, shown under the exam's text), and per page
+                  (one program): id, title, files, run, tasks, live
     repo/         the example project (real files in real folders; also the download)
   and briefs.json the exam guide's own text of every scenario and exercise, shown word for word, one point per sentence
       tasks.json  the exam guide's 30 task statements; a page names the ones it practises
@@ -195,6 +196,85 @@ def check_project(files: dict[str, str], pages: list[dict]) -> list[str]:
     return sorted(set(problems))
 
 
+def check_about(about: object, files: dict[str, str]) -> list[str]:
+    """"How this project works", under the exam's text: what the project is, its backend, one request step by step, and
+    what each top-level folder holds. A `path` in backticks becomes a link, so it must exist."""
+    if not isinstance(about, dict) or set(about) != {"project", "backend", "flow", "structure"}:
+        return ['pages.json needs "about" with exactly "project", "backend", "flow" and "structure" (see AUTHORING.md)']
+    problems = []
+    folders = {"/".join(f.split("/")[:i]) for f in files for i in range(1, f.count("/") + 1)}
+    words = lambda t: len(t.split())
+    for key, most in (("project", 70), ("backend", 70)):
+        if not isinstance(about[key], str) or not 8 <= words(about[key]) <= most:
+            problems.append(f'about.{key}: one paragraph of 8 to {most} words')
+    flow = about["flow"]
+    if not isinstance(flow, list) or not 3 <= len(flow) <= 8 or not all(isinstance(x, str) and 4 <= words(x) <= 45 for x in flow):
+        problems.append("about.flow: 3 to 8 steps of one request, each 4 to 45 words")
+        flow = []
+    structure = about["structure"] if isinstance(about["structure"], dict) else {}
+    top = {f.split("/")[0] + "/" for f in files if "/" in f}
+    if set(structure) != top:
+        problems.append(f"about.structure: one entry per top-level folder, written 'name/': missing {sorted(top - set(structure))}, "
+                        f"not folders {sorted(set(structure) - top)}")
+    problems += [f"about.structure[{k!r}]: 3 to 30 words" for k, v in structure.items() if not isinstance(v, str) or not 3 <= words(v) <= 30]
+    texts = [about["project"], about["backend"], *flow, *structure.values()] if not problems else []
+    for t in texts:
+        for code in re.findall(r"`([^`]+)`", t):
+            path = code.rstrip("/")
+            looks = "/" in code or re.search(r"\.(py|md|json|jsonl|ya?ml|txt|toml|sh|ts|tsx|js)$", code)
+            if looks and " " not in code and path not in files and path not in folders:
+                problems.append(f"about: `{code}` looks like a path but is not in repo/ (a link to it would lead nowhere)")
+    return problems
+
+
+COMMENTABLE = {".md": "md", ".yml": "#", ".yaml": "#", ".toml": "#", ".sh": "#", ".ts": "//", ".tsx": "//", ".js": "//"}
+
+
+def purpose_header(rel: str, text: str, pid: str) -> str:
+    """Every key file that can hold a comment starts with one, of three lines or more, that begins with the page id and
+    says what the file is for, who loads it or how to call it, and what its parts do. In Markdown the comment is a
+    `# ...` block in the YAML frontmatter or an <!-- ... --> block, never a heading, which would reach Claude.
+    Returns a problem, or ''."""
+    kind = COMMENTABLE.get(Path(rel).suffix)
+    if not kind:
+        return ""  # JSON can't hold a comment: its folder README and the page's program explain it
+    lines = text.splitlines()
+    want = f"{pid} · "
+    def block(start: int, mark: str) -> int:  # how many comment lines run on from lines[start]
+        n = 0
+        while start + n < len(lines) and lines[start + n].strip().startswith(mark):
+            n += 1
+        return n
+    found = 0
+    if kind == "md":
+        if lines and lines[0] == "---":
+            end = next((i for i in range(1, len(lines)) if lines[i] == "---"), 0)
+            at = next((i for i in range(1, end) if lines[i].lstrip("# ").startswith(want) and lines[i].lstrip().startswith("#")), 0)
+            found = block(at, "#") if at else 0
+            rest = end + 1
+        else:
+            rest = 0
+        if not found:
+            while rest < len(lines) and not lines[rest].strip():
+                rest += 1
+            if rest < len(lines) and lines[rest].strip().startswith("<!--"):
+                close = next((i for i in range(rest, len(lines)) if "-->" in lines[i]), rest)
+                body = [x.replace("<!--", "").strip() for x in lines[rest:close + 1]]
+                if any(x.startswith(want) for x in body):
+                    found = close - rest + 1
+    else:
+        at = next((i for i, x in enumerate(lines[:30]) if x.lstrip().startswith(kind) and x.lstrip()[len(kind):].strip().startswith(want)), -1)
+        if at < 0 and kind == "//":  # or a /* ... */ block
+            at = next((i for i, x in enumerate(lines[:30]) if x.lstrip().startswith(("/*", "*")) and x.lstrip("/* ").startswith(want)), -1)
+            found = block(at, "*") + 1 if at >= 0 else 0
+        else:
+            found = block(at, kind) if at >= 0 else 0
+    if found >= 3:
+        return ""
+    how = "a '# ...' block in the frontmatter or an <!-- ... --> block at the top" if kind == "md" else f"'{kind} ...' lines at the top"
+    return f"{rel}: start it with a comment of 3 lines or more ({how}) that begins '{want}' and says what the file is for, how it is used, and what its parts do"
+
+
 def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[str, str]) -> tuple[list[list[dict]], list[str]]:
     """The scenario's sentences, each cut into plain and linked parts. A link's target is a page id or a path in repo/."""
     first = {p["id"]: p["files"][0] for p in pages}
@@ -251,6 +331,7 @@ def check_page(page: dict, kind: str, files: dict[str, str], out: str, weights: 
     if problems:
         return problems
     problems += check_header(page, files, weights)
+    problems += [f"{pid}: {p}" for p in (purpose_header(f, files[f], pid) for f in page["files"] if not f.endswith(".py")) if p]
     found, dup = find_steps(files, page)
     problems += dup
     printed = {int(m) for m in re.findall(r"^\[(\d+)\]", out, re.M)}
@@ -324,6 +405,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
     if data["title"] != brief["title"]:
         problems.append(f"{where}: title is not the exam's: {brief['title']}")
     problems += [f"{where}: {p}" for p in check_project(files, ok)]
+    problems += [f"{where}: {p}" for p in check_about(data.get("about"), files)]
     tests = pool.submit(run_tests, repo, where, spec["pages"])
     for page, (out, bad) in zip(ok, pool.map(lambda p: run_page(repo, p), ok)):
         page["output"] = out
@@ -348,6 +430,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
     live = [p["run"] for p in pages if p.get("live", True) is not False]
     zip_path, library = f"/CCAF/{name}/{leaf}.zip", f"/CCAF/{name}/scenario{n}" if kind == "scenarios" else "/CCAF/"
     shared = {"kind": kind, "title": data["title"], "label": f"{label} {n}", "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
+              "about": data["about"],
               "livePrograms": f"Programs that do call Claude: {', '.join(live)}." if live else "",
               "pages": [{k: p[k] for k in ("files", "run", "module", "steps", "output", "live") if k in p} for p in pages]}
     html = template
