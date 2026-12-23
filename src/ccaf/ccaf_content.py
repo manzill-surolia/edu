@@ -1156,10 +1156,13 @@ def mcq_balance(slug: str, mcqs: list[dict], stats: dict, exempt: set[int] | Non
 
 # ------------------------------------------------------------ practice assessments
 #
-# content/assessments/ holds five practice exams of 60 questions each, built
-# like the real one (exam guide sections 3-5): four of the six scenarios, 15
-# questions under each, at the blueprint's domain weights. Every question is one
-# of three kinds, and none is used twice across the five:
+# content/assessments/ holds five practice exams of 60 questions each, at the
+# blueprint's domain weights (exam guide sections 3-5). Each one covers the whole
+# syllabus: all 30 task statements and all six scenarios, mixed, in the order
+# listed ({"title", "items": [...]}). The real exam draws four of the six
+# scenarios; covering all six leaves no topic out. Every item has its `scenario`
+# (1-6), which the reader sees as a tag. Every question is one of three kinds,
+# and none is used twice across the five:
 #
 # - {"ref": "task-1-5#2", "domain", "task", "check"}: card 2 of that site page,
 #   as find_mcqs() reads it now. `check` is the card's title (or the first 60
@@ -1179,8 +1182,17 @@ def mcq_balance(slug: str, mcqs: list[dict], stats: dict, exempt: set[int] | Non
 
 ASSESS_DIR = CONTENT / "assessments"
 ASSESS_QUOTA = {1: 16, 2: 11, 3: 12, 4: 12, 5: 9}  # items per domain in one assessment (27/18/20/20/15%)
-ASSESS_PER_SCENARIO = 15
+ASSESS_SCENARIOS = range(1, 7)  # every assessment uses all six
+ASSESS_PER_SCENARIO = (8, 13)  # fewest and most items per scenario in one assessment
+ASSESS_PER_TASK = 3  # at most this many items on one task statement; every task has at least one
 ASSESS_DROP = re.compile(r"^\s*Difficulty:\s.*\bDomain:", re.I)  # setup lines left out of an assessment card
+# Words that point at another card on the site page; in an assessment "Question 2" is a different question.
+ASSESS_REWORD = [
+    (re.compile(r" \(see Question \d+\)"), ""),
+    (re.compile(r"the isolation (?:that )?Question \d+ (?:requires|sets up)"), "the isolation between the two passes"),
+    (re.compile(r", as in case study \d+"), ""),
+]
+ASSESS_POINTER = re.compile(r"\b(?:Question|MCQ|case study) \d", re.I)  # any left over is a warning
 DOMAINS = {
     1: "Agentic Architecture & Orchestration",
     2: "Tool Design & MCP Integration",
@@ -1249,7 +1261,29 @@ def _site_card(ref: str, pages: dict, mcqs: dict) -> tuple[dict, list[dict]] | N
     if empty:
         m["setup"] = [i for i in m["setup"] if i not in empty]
         m["context"] = [i for i in m["context"] if i not in empty]
+    for i in m["setup"] + m["context"]:
+        b = pages[slug]["blocks"][i]
+        lines = m["setup_lines"].get(i, b["lines"])
+        if b["kind"] == "prose" and (new := [_reword(ln) for ln in lines]) != lines:
+            m["setup_lines"] = {**m["setup_lines"], i: new}
+    m["stem"] = [_reword(ln) for ln in m["stem"]]
+    m["options"] = [{**o, "text": _reword(o["text"]), "why": [_reword(w) for w in o["why"]]} for o in m["options"]]
+    m["why"] = [(kind, _reword(v) if kind == "text" else v) for kind, v in m["why"]]
     return m, pages[slug]["blocks"]
+
+
+def _reword(line: str) -> str:
+    for pattern, new in ASSESS_REWORD:
+        line = pattern.sub(new, line)
+    return line
+
+
+def _pointers(m: dict, blocks: list[dict]) -> list[str]:
+    """Lines of an assessment card that still point at another question by number."""
+    lines = [ln for i in m["setup"] + m["context"] for ln in m["setup_lines"].get(i, blocks[i]["lines"])]
+    lines += m["stem"] + [w for o in m["options"] for w in [o["text"], *o["why"]]]
+    lines += [v for kind, v in m["why"] if kind == "text"]
+    return [ln for ln in lines if ASSESS_POINTER.search(ln)]
 
 
 def _card_check(m: dict) -> str:
@@ -1257,14 +1291,15 @@ def _card_check(m: dict) -> str:
 
 
 def load_assessments(pages: list[dict], mcqs: dict[str, list[dict]]) -> tuple[list[dict], list[str], dict]:
-    """The practice assessments, each a list of scenarios of resolved items.
+    """The practice assessments, each a list of resolved items in exam order.
 
     `pages` are the content pages (collect()), `mcqs` their find_mcqs() cards
     by slug. Returns (forms, warnings, stats). A form is {"slug", "n", "title",
-    "scenarios": [{"id", "title", "intro", "page", "items"}], "pending"}; an
-    item is {"kind" (site / guide / new), "domain", "task", "scenario", "ref",
-    "m", "blocks", "label", "href"}. Forms with "todo" slots left are returned
-    with pending > 0 and no items rendered.
+    "items", "scenarios", "pending"}; an item is {"kind" (site / guide / new),
+    "domain", "task", "scenario", "ref", "m", "blocks", "label", "href"};
+    `scenarios` is {number: {"id", "title", "intro", "page"}} for the scenarios
+    its items use. Forms with "todo" slots left are returned with pending > 0
+    and no items rendered.
     """
     warnings: list[str] = []
     stats: dict = {"site": 0, "guide": 0, "new": 0, "pending": 0, "repeats": 0}
@@ -1279,63 +1314,65 @@ def load_assessments(pages: list[dict], mcqs: dict[str, list[dict]]) -> tuple[li
         spec = json.loads(path.read_text(encoding="utf-8"))
         n = int(re.sub(r"\D", "", path.stem))
         form = {"slug": path.stem, "n": n, "title": spec.get("title", f"Practice Assessment {n}"),
-                "scenarios": [], "pending": 0}
-        for sc in spec["scenarios"]:
-            sid = str(sc["id"])
-            s_items = []
-            if len(sc["items"]) != ASSESS_PER_SCENARIO:
-                warnings.append(f"{path.stem} scenario {sid}: {len(sc['items'])} items, not {ASSESS_PER_SCENARIO}")
-            for raw in sc["items"]:
-                key = raw.get("ref") or (f"guide{raw['guide']}" if "guide" in raw else raw.get("id", "?"))
-                if key in seen:
-                    stats["repeats"] += 1
-                    warnings.append(f"{path.stem}: {key} is also in {seen[key]}")
-                seen[key] = path.stem
-                if raw.get("todo"):
-                    form["pending"] += 1
+                "items": [], "scenarios": {}, "pending": 0}
+        for raw in spec["items"]:
+            key = raw.get("ref") or (f"guide{raw['guide']}" if "guide" in raw else raw.get("id", "?"))
+            if key in seen:
+                stats["repeats"] += 1
+                warnings.append(f"{path.stem}: {key} is also in {seen[key]}")
+            seen[key] = path.stem
+            if raw.get("todo"):
+                form["pending"] += 1
+                continue
+            sid = raw.get("scenario")
+            if str(sid) not in scen:
+                warnings.append(f"{path.stem}: {key} has no scenario ({sid!r})")
+                continue
+            item = {"scenario": sid, "ref": key, "href": None}
+            if "ref" in raw:
+                got = _site_card(raw["ref"], by_slug, mcqs)
+                if got is None:
+                    warnings.append(f"{path.stem}: {raw['ref']} names no card")
                     continue
-                item = {"scenario": int(sid), "ref": key, "href": None}
-                if "ref" in raw:
-                    got = _site_card(raw["ref"], by_slug, mcqs)
-                    if got is None:
-                        warnings.append(f"{path.stem}: {raw['ref']} names no card")
-                        continue
-                    item["m"], item["blocks"] = got
-                    if raw.get("check") and _card_check(mcqs[raw["ref"].split("#")[0]][int(raw["ref"].split("#")[1]) - 1]) != raw["check"]:
-                        warnings.append(f"{path.stem}: {raw['ref']} is now {_card_check(item['m'])[:50]!r}, "
-                                        f"not {raw['check'][:50]!r} (cards renumbered?)")
-                    slug, _, k = raw["ref"].partition("#")
-                    p = by_slug[slug]
-                    item.update(kind="site", domain=raw["domain"], task=raw["task"],
-                                label=f'{p["serial"]}, Question {k}', href=f"{slug}.html#mcq-{k}-question")
-                    if slug.startswith("task-") and slug[5:].replace("-", ".") != raw["task"]:
-                        warnings.append(f"{path.stem}: {raw['ref']} tagged task {raw['task']}")
-                    stats["site"] += 1
-                elif "guide" in raw:
-                    q = guide.get(raw["guide"])
-                    if q is None:
-                        warnings.append(f"{path.stem}: no official sample {raw['guide']}")
-                        continue
-                    item["m"], item["blocks"] = _synthetic(q)
-                    item.update(kind="guide", domain=q["domain"], task=q["task"], guide=q["n"],
-                                label=f'Official sample question {q["n"]} (Exam Guide, section 9)')
-                    if q["scenario"] != int(sid):
-                        warnings.append(f"{path.stem}: official sample {q['n']} is scenario {q['scenario']}, filed under {sid}")
-                    stats["guide"] += 1
-                else:
-                    item["m"], item["blocks"] = _synthetic(raw)
-                    item.update(kind="new", domain=raw["domain"], task=raw["task"],
-                                label="Written for this assessment")
-                    warnings.extend(_new_warnings(path.stem, raw, item["m"]))
-                    stats["new"] += 1
-                s_items.append(item)
-            info = scen.get(sid, {})
-            form["scenarios"].append({"id": int(sid), "title": info.get("title", f"Scenario {sid}"),
-                                      "intro": info.get("intro", ""), "page": info.get("page"),
-                                      "items": s_items})
+                item["m"], item["blocks"] = got
+                slug, _, k = raw["ref"].partition("#")
+                now = _card_check(mcqs[slug][int(k) - 1])
+                if raw.get("check") and now != raw["check"]:
+                    warnings.append(f"{path.stem}: {raw['ref']} is now {now[:50]!r}, "
+                                    f"not {raw['check'][:50]!r} (cards renumbered?)")
+                p = by_slug[slug]
+                item.update(kind="site", domain=raw["domain"], task=raw["task"],
+                            label=f'{p["serial"]}, Question {k}', href=f"{slug}.html#mcq-{k}-question")
+                if slug.startswith("task-") and slug[5:].replace("-", ".") != raw["task"]:
+                    warnings.append(f"{path.stem}: {raw['ref']} tagged task {raw['task']}")
+                stats["site"] += 1
+            elif "guide" in raw:
+                q = guide.get(raw["guide"])
+                if q is None:
+                    warnings.append(f"{path.stem}: no official sample {raw['guide']}")
+                    continue
+                item["m"], item["blocks"] = _synthetic(q)
+                item.update(kind="guide", domain=q["domain"], task=q["task"], guide=q["n"],
+                            label=f'Official sample question {q["n"]} (Exam Guide, section 9)')
+                if q["scenario"] != sid:
+                    warnings.append(f"{path.stem}: official sample {q['n']} is scenario {q['scenario']}, filed under {sid}")
+                stats["guide"] += 1
+            else:
+                item["m"], item["blocks"] = _synthetic(raw)
+                item.update(kind="new", domain=raw["domain"], task=raw["task"],
+                            label="Written for the practice assessments")
+                warnings.extend(_new_warnings(path.stem, raw, item["m"]))
+                stats["new"] += 1
+            warnings.extend(f"{path.stem}: {key} points at another question: {ln[:80]!r}"
+                            for ln in _pointers(item["m"], item["blocks"]))
+            form["items"].append(item)
+        for sid in sorted({it["scenario"] for it in form["items"]}):
+            info = scen[str(sid)]
+            form["scenarios"][sid] = {"id": sid, "title": info["title"], "intro": info["intro"], "page": info.get("page")}
         stats["pending"] += form["pending"]
         if not form["pending"]:
-            warnings.extend(_form_warnings(form))
+            tasks = {s[5:].replace("-", ".") for s in by_slug if re.fullmatch(r"task-\d+-\d+", s)}
+            warnings.extend(_form_warnings(form, tasks))
         forms.append(form)
     # Every site card and official sample belongs in exactly one assessment, once all five are written.
     if forms and not stats["pending"]:
@@ -1370,13 +1407,25 @@ def _new_warnings(form: str, raw: dict, m: dict) -> list[str]:
     return out
 
 
-def _form_warnings(form: dict) -> list[str]:
-    """Blueprint checks for a finished assessment."""
+def _form_warnings(form: dict, tasks: set[str]) -> list[str]:
+    """Blueprint checks for a finished assessment: the domain weights, and the
+    whole syllabus (every task statement in `tasks`, every scenario), mixed."""
     out = []
-    dom = Counter(it["domain"] for s in form["scenarios"] for it in s["items"])
+    items = form["items"]
+    dom = Counter(it["domain"] for it in items)
     for d, want in ASSESS_QUOTA.items():
         if dom[d] != want:
             out.append(f"{form['slug']}: domain {d} has {dom[d]} items, the blueprint wants {want}")
-    if len(form["scenarios"]) != 4:
-        out.append(f"{form['slug']}: {len(form['scenarios'])} scenarios, not 4")
+    per = Counter(it["task"] for it in items)
+    for t in sorted(tasks | set(per)):
+        if not 1 <= per[t] <= ASSESS_PER_TASK or t not in tasks:
+            out.append(f"{form['slug']}: task {t} has {per[t]} items, want 1 to {ASSESS_PER_TASK}")
+    scn = Counter(it["scenario"] for it in items)
+    lo, hi = ASSESS_PER_SCENARIO
+    for n in ASSESS_SCENARIOS:
+        if not lo <= scn[n] <= hi:
+            out.append(f"{form['slug']}: scenario {n} has {scn[n]} items, want {lo} to {hi}")
+    for k, (a, b) in enumerate(zip(items, items[1:]), 1):
+        if a["scenario"] == b["scenario"] or a["task"] == b["task"]:
+            out.append(f"{form['slug']}: questions {k} and {k + 1} share a scenario or task; mix them")
     return out

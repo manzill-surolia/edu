@@ -487,8 +487,8 @@ def block_flowables(b: dict, lines: list[str] | None = None) -> list:
 
 
 def build_assessments() -> tuple[Path | None, int, int]:
-    """Write the practice assessments PDF: per form, its scenarios and questions
-    (no answers marked), then its answer key with every option's reasons and
+    """Write the practice assessments PDF: per form, its questions in exam order,
+    each naming its scenario (no answers marked), then its answer key with every option's reasons and
     the Why panel. Same data as the site (build_site.collect, load_assessments);
     forms still being written are left out. Returns (path, forms, questions)."""
     import build_site  # imported here: it parses both workbooks again
@@ -508,24 +508,24 @@ def build_assessments() -> tuple[Path | None, int, int]:
     for fi, f in enumerate(forms):
         if fi:
             story.append(PageBreak())
-        items = [(sc, it) for sc in f["scenarios"] for it in sc["items"]]
+        items = f["items"]
         story.append(Paragraph(prose_markup(f'Practice Assessment {f["n"]}'), S_SHEET))
         story.append(Paragraph(prose_markup(
-            f"{len(items)} questions · 120 minutes · {len(f['scenarios'])} scenarios × "
-            f"{len(f['scenarios'][0]['items'])} · domains {blueprint}. Questions that ask for "
+            f"{len(items)} questions · 120 minutes · all {len({it['task'] for it in items})} task statements and "
+            f"{len(f['scenarios'])} scenarios · domains {blueprint}. Questions that ask for "
             "several answers say how many to select. The answer key follows the last question."), S_PROSE))
-        for n, (_, it) in enumerate(items, 1):
+        for n, it in enumerate(items, 1):
             it["k"] = n  # numbered 1..60 within the form, as on the site
         total += len(items)
-        for sc in f["scenarios"]:
-            story.append(Paragraph(prose_markup(f'Scenario {sc["id"]}: {sc["title"]}'), S_SECTION))
-            if sc["intro"]:
-                story.append(Paragraph(prose_markup(sc["intro"]), S_PROSE))
-            for it in sc["items"]:
-                story.extend(question_flowables(it))
+        story.append(Paragraph(prose_markup("The scenarios"), S_SECTION))
+        for sc in f["scenarios"].values():
+            story.append(Paragraph(prose_markup(f'Scenario {sc["id"]}: {sc["title"]}. {sc["intro"]}'), S_PROSE))
+        story.append(Paragraph(prose_markup("Questions"), S_SECTION))
+        for it in items:
+            story.extend(question_flowables(it))
         story.append(PageBreak())
         story.append(Paragraph(prose_markup(f'Answer key: Practice Assessment {f["n"]}'), S_SECTION))
-        for sc, it in items:
+        for it in items:
             story.extend(answer_flowables(it))
 
     out = HERE / ASSESS_PDF
@@ -540,7 +540,7 @@ def build_assessments() -> tuple[Path | None, int, int]:
 
 def _source_line(it: dict) -> str:
     where = f'Official sample · Exam Guide Q {it["guide"]}' if it["kind"] == "guide" else it["label"]
-    return f'Domain {it["domain"]} · Task {it["task"]} · {where}'
+    return f'Scenario {it["scenario"]} · Domain {it["domain"]} · Task {it["task"]} · {where}'
 
 
 def question_flowables(it: dict) -> list:

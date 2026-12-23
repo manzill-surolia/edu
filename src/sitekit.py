@@ -157,11 +157,13 @@ class Site:
     """One library's output folder (site/) and the URL rules for its pages."""
 
     def __init__(self, root: Path, titles: dict[str, str], item: str, case: str, legacy_task_dir: str,
-                 domains: dict[int, str] | None = None):
+                 domains: dict[int, str] | None = None, earlier: dict[str, list[str]] | None = None):
         """titles: every page's internal slug -> its title. item / case: what the
         exam calls its domain items and case studies (URLS.md). legacy_task_dir:
         the folder this library's domain items had earlier (task, skill or domain).
-        domains: domain number -> name; by default taken from the cheat sheet titles."""
+        domains: domain number -> name; by default taken from the cheat sheet titles.
+        earlier: slug -> addresses the page had under a title it no longer has,
+        which aliases() can't work out; they get redirect pages too."""
         if domains is None:
             domains = {int(s.split("-")[1]): DOMAIN_PREFIX.sub("", t) for s, t in titles.items()
                        if re.fullmatch(r"cheatsheet-[1-9]\d*", s)}
@@ -172,7 +174,9 @@ class Site:
         self.paths = {s: published(s, t, item, case, domains) for s, t in titles.items()}
         if len(set(self.paths.values())) != len(self.paths):
             raise SystemExit("sitekit: two pages publish to the same address")
-        self.old = {s: [a for a in dict.fromkeys(aliases(s, t, legacy_task_dir, item)) if a != self.paths[s]]
+        earlier = earlier or {}
+        self.old = {s: [a for a in dict.fromkeys(aliases(s, t, legacy_task_dir, item) + earlier.get(s, []))
+                        if a != self.paths[s]]
                     for s, t in titles.items()}
         taken = set(self.paths.values())
         for s, old in self.old.items():

@@ -681,13 +681,21 @@
   // (its number), data-domain and data-scenario. The first answer to a card is
   // the one scored, and Reveal without a pick counts as wrong; Try again lets the
   // reader retry without changing the score. Answers are kept per assessment in
-  // localStorage['ccaf-assess:<slug>'] as {start, end, a: {q: {p: "B", ok: 1}}}
-  // and replayed on load with the animations off (.is-instant).
+  // localStorage['ccaf-assess:<slug>:<form>'] as {start, end, a: {q: {p: "B", ok: 1}}}
+  // and replayed on load with the animations off (.is-instant). They are kept by
+  // question number, so data-form (a hash of the question list) is part of the
+  // key: when the list changes, answers to the old one are dropped.
   var assess = document.querySelector(".assess[data-assess]");
   var aBar = document.getElementById("assessBar");
   var aRes = document.getElementById("assess-result");
   if (assess && aBar && aRes && mcqs.length) {
-    var aKey = "ccaf-assess:" + assess.getAttribute("data-assess");
+    var aName = "ccaf-assess:" + assess.getAttribute("data-assess");
+    var aKey = aName + ":" + assess.getAttribute("data-form");
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k !== aKey && (k === aName || k.indexOf(aName + ":") === 0)) localStorage.removeItem(k);
+      });
+    } catch (e) { /* storage blocked: nothing saved */ }
     var aState = null;
     try { aState = JSON.parse(localStorage.getItem(aKey)); } catch (e) { aState = null; }
     if (!aState || typeof aState.a !== "object" || !aState.a) aState = { start: 0, end: 0, a: {} };

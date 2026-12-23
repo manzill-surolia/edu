@@ -392,8 +392,9 @@ def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
     helper, so the card title gets the page's next anchor and TOC entry.
 
     `stats` is the counter dict to add to (MCQ_STATS by default). `extra`, used
-    by the practice assessments, adds a `badge` (HTML) to the top bar, a `src`
-    line (HTML) to the result line and `attrs` ({name: value}) to the card.
+    by the practice assessments, adds a `badge` (HTML) to the top bar, a `tag`
+    (HTML, the scenario the question belongs to) above the title, a `src` line
+    (HTML) to the result line and `attrs` ({name: value}) to the card.
     """
     stats = MCQ_STATS if stats is None else stats
     extra = extra or {}
@@ -490,6 +491,7 @@ def render_mcq(m: dict, blocks: list[dict], steps: dict, heading, *,
         f'<span class="mcq-hint">{f"Pick {len(answers)} answers" if multi else "Pick an answer"}</span>'
         '<button class="mcq-reveal" type="button">Reveal answer</button>'
         '<button class="mcq-again" type="button">Try again ↺</button></div>'
+        + extra.get("tag", "") +
         f'{head}<ol class="mcq-track" aria-label="Steps">{track}</ol>'
         + (panel("scenario", "Scenario", "".join(scenario)) if scenario else "")
         + panel("question", "Question", f'<p class="mcq-q">{stem}</p>')
@@ -944,7 +946,8 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         n_table = sum(1 for b in blocks if b["kind"] == "table")
         bits = []
         if p["group"] == ASSESS_GROUP:
-            bits.append(f'{len(p["items"])} questions \u00b7 {len(p["form"]["scenarios"])} scenarios')
+            n_tasks = len({it["task"] for it in p["items"]})
+            bits.append(f'{len(p["items"])} questions \u00b7 {n_tasks} tasks \u00b7 {len(p["form"]["scenarios"])} scenarios')
         elif p["group"] == JOURNEY_GROUP:
             j = p["journey"]
             if j["step_count"]:
@@ -1041,15 +1044,24 @@ def is_content(p: dict) -> bool:
     workflow, a cheat sheet or the Mindmap)."""
     return p["group"] not in (ASSESS_GROUP, JOURNEY_GROUP, CHEAT_GROUP, MINDMAP_GROUP, COURSE_GROUP)
 
-SCENARIO_SHORT = {1: "Customer Support", 2: "Code Generation", 3: "Multi-Agent Research",
-                  4: "Developer Productivity", 5: "CI/CD", 6: "Data Extraction"}
+ASSESS_TITLE = "Practice exam: full syllabus"  # also the address: /CCAF/full-syllabus/assessment<N>
+# Before 23 Dec 2026 each assessment covered four scenarios and was named after them.
+ASSESS_EARLIER = {
+    "assessment-1": ["customer-support-code-generation-multi-agent-research-data-extraction/assessment1"],
+    "assessment-2": ["customer-support-developer-productivity-ci-cd-data-extraction/assessment2"],
+    "assessment-3": ["code-generation-multi-agent-research-developer-productivity-ci-cd/assessment3"],
+    "assessment-4": ["customer-support-multi-agent-research-ci-cd-data-extraction/assessment4"],
+    "assessment-5": ["code-generation-multi-agent-research-developer-productivity-data-extraction/assessment5"],
+}
 EXAM_PAGE = "https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification"
 
 
-def _item_blocks(it: dict) -> list[dict]:
-    """One assessment question as plain blocks, for the page JSON and the AI context."""
+def _item_blocks(it: dict, sc: dict) -> list[dict]:
+    """One assessment question as plain blocks, for the page JSON and the AI
+    context. `sc` is its scenario."""
     m, blocks = it["m"], it["blocks"]
-    out = [{"kind": "heading", "lines": [f'Question {it["k"]}: {m["title"]}' if m["title"] else f'Question {it["k"]}'], "rows": []}]
+    out = [{"kind": "heading", "lines": [f'Question {it["k"]}: {m["title"]}' if m["title"] else f'Question {it["k"]}'], "rows": []},
+           {"kind": "prose", "lines": [f'Scenario {sc["id"]}: {sc["title"]}'], "rows": []}]
     for ci in m["setup"] + m["context"]:
         b = blocks[ci]
         lines = m["setup_lines"].get(ci, b["lines"])
@@ -1069,27 +1081,21 @@ def assessment_pages(forms: list[dict], first_index: int) -> list[dict]:
     for f in forms:
         if f["pending"]:
             continue
-        k = 0
         blocks: list[dict] = []
         items: list[dict] = []
-        for sc in f["scenarios"]:
-            blocks.append({"kind": "heading", "lines": [f'Scenario {sc["id"]}: {sc["title"]}'], "rows": []})
-            blocks.append({"kind": "prose", "lines": [sc["intro"]], "rows": []})
-            for it in sc["items"]:
-                k += 1
-                it["k"] = k
-                m = it["m"]
-                blocks.extend(_item_blocks(it))
-                items.append({
-                    "n": k, "scenario": sc["id"], "domain": it["domain"], "task": it["task"],
-                    "kind": it["kind"], "ref": it["ref"], "source": it["label"], "title": m["title"],
-                    "stem": m["stem"], "select": len(m["answers"]) if len(m["answers"]) > 1 else 1,
-                    "options": [{"letter": o["letter"], "text": o["text"], "why": o["why"]} for o in m["options"]],
-                    "answers": m["answers"],
-                })
+        for k, it in enumerate(f["items"], 1):
+            it["k"] = k
+            m = it["m"]
+            blocks.extend(_item_blocks(it, f["scenarios"][it["scenario"]]))
+            items.append({
+                "n": k, "scenario": it["scenario"], "domain": it["domain"], "task": it["task"],
+                "kind": it["kind"], "ref": it["ref"], "source": it["label"], "title": m["title"],
+                "stem": m["stem"], "select": len(m["answers"]) if len(m["answers"]) > 1 else 1,
+                "options": [{"letter": o["letter"], "text": o["text"], "why": o["why"]} for o in m["options"]],
+                "answers": m["answers"],
+            })
         out.append({
-            "index": first_index + len(out), "serial": f'Assessment {f["n"]}',
-            "title": " · ".join(SCENARIO_SHORT.get(sc["id"], str(sc["id"])) for sc in f["scenarios"]),
+            "index": first_index + len(out), "serial": f'Assessment {f["n"]}', "title": ASSESS_TITLE,
             "group": ASSESS_GROUP, "slug": f["slug"],
             "source": {"book": "content/assessments", "sheet": f'{f["slug"]}.json'},
             "blocks": blocks, "workflows": [], "items": items, "form": f, "sort": (9, f["n"]),
@@ -1098,10 +1104,12 @@ def assessment_pages(forms: list[dict], first_index: int) -> list[dict]:
 
 
 def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> str:
-    """A practice assessment: the exam format, a score bar, the four scenarios
-    with their 15 question cards, and a results panel (app.js keeps the score)."""
+    """A practice assessment: a short intro, a score bar, then straight to the
+    questions, each with a tag naming its scenario, and a results panel (app.js
+    keeps the score)."""
     f = p["form"]
-    total = sum(len(sc["items"]) for sc in f["scenarios"])
+    items, scenarios = f["items"], f["scenarios"]
+    total = len(items)
     steps = {"count": 0, "linked": set(), "bad": []}
     toc: list[dict] = []
     hn = 0
@@ -1116,39 +1124,39 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     body = []
     ms = []
     exempt = set()
-    for sc in f["scenarios"]:
-        link = (f' <a class="assess-scn-link" href="{sc["page"]}.html">Case study page ↗</a>'
-                if sc["page"] else "")
-        body.append(heading(f'Scenario {sc["id"]}: {sc["title"]}', "doc-h assess-scn", 1))
-        body.append(f'<p class="assess-scn-intro">{E(sc["intro"])}{link}</p>')
-        for it in sc["items"]:
-            m = {**it["m"], "k": it["k"], "total": total}
-            ms.append(m)
-            badge = ""
-            if it["kind"] == "guide":
-                exempt.add(it["k"])
-                badge = f'<span class="mcq-badge" title="{A(it["label"])}">Official sample · Exam Guide Q{it["guide"]}</span>'
-            where = (f'<a href="{it["href"]}">{E(it["label"])} ↗</a>' if it["href"] else E(it["label"]))
-            src = f'Domain {it["domain"]} · Task {E(it["task"])} · {where}'
-            attrs = {"q": it["k"], "domain": it["domain"], "task": it["task"], "scenario": sc["id"], "kind": it["kind"]}
-            body.append(render_mcq(m, it["blocks"], steps, lambda t, c="doc-h": heading(t, c, 2),
-                                   stats=ASSESS_STATS, extra={"badge": badge, "src": src, "attrs": attrs}))
-            ASSESS_STATS[m["style"]] += 1
+    for it in items:
+        sc = scenarios[it["scenario"]]
+        m = {**it["m"], "k": it["k"], "total": total}
+        ms.append(m)
+        badge = ""
+        if it["kind"] == "guide":
+            exempt.add(it["k"])
+            badge = f'<span class="mcq-badge" title="{A(it["label"])}">Official sample · Exam Guide Q{it["guide"]}</span>'
+        link = f' <a href="{sc["page"]}.html">Case study page ↗</a>' if sc["page"] else ""
+        tag = (f'<details class="mcq-scn"><summary>Scenario {sc["id"]} · {E(sc["title"])}</summary>'
+               f'<p>{E(sc["intro"])}{link}</p></details>')
+        where = (f'<a href="{it["href"]}">{E(it["label"])} ↗</a>' if it["href"] else E(it["label"]))
+        src = f'Domain {it["domain"]} · Task {E(it["task"])} · {where}'
+        attrs = {"q": it["k"], "domain": it["domain"], "task": it["task"], "scenario": sc["id"], "kind": it["kind"]}
+        body.append(render_mcq(m, it["blocks"], steps, lambda t, c="doc-h": heading(t, c, 1),
+                               stats=ASSESS_STATS, extra={"badge": badge, "tag": tag, "src": src, "attrs": attrs}))
+        ASSESS_STATS[m["style"]] += 1
     bal: dict = {}
     ASSESS_STATS["warnings"].extend(mcq_balance(p["slug"], ms, bal, exempt))
     p["balance"] = bal
 
     # Results: filled in by app.js as questions are answered (rows keyed by data-row).
-    dom_n = Counter(it["domain"] for sc in f["scenarios"] for it in sc["items"])
+    dom_n = Counter(it["domain"] for it in items)
+    scn_n = Counter(it["scenario"] for it in items)
     rows_d = "".join(
         f'<tr data-row="d{d}"><th scope="row">{d}. {E(name)}</th><td>{dom_n[d]}</td>'
         f'<td data-v="answered">0</td><td data-v="correct">0</td><td data-v="pct">–</td></tr>'
         for d, name in DOMAINS.items()
     )
     rows_s = "".join(
-        f'<tr data-row="s{sc["id"]}"><th scope="row">{sc["id"]}. {E(sc["title"])}</th><td>{len(sc["items"])}</td>'
+        f'<tr data-row="s{sc["id"]}"><th scope="row">{sc["id"]}. {E(sc["title"])}</th><td>{scn_n[sc["id"]]}</td>'
         f'<td data-v="answered">0</td><td data-v="correct">0</td><td data-v="pct">–</td></tr>'
-        for sc in f["scenarios"]
+        for sc in scenarios.values()
     )
     head = "<thead><tr><th>{}</th><th>Items</th><th>Answered</th><th>Correct</th><th>Score</th></tr></thead>"
     result = (
@@ -1163,18 +1171,24 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
         '</section>'
     )
     blueprint = "".join(f"<li><b>{dom_n[d]}</b> {E(name)}</li>" for d, name in DOMAINS.items())
-    kinds = Counter(it["kind"] for sc in f["scenarios"] for it in sc["items"])
+    kinds = Counter(it["kind"] for it in items)
+    n_tasks = len({it["task"] for it in items})
     intro = (
         '<div class="assess-intro">'
-        f'<p>{total} questions on four of the exam’s six scenarios, {total // max(1, len(f["scenarios"]))} under each, '
-        'weighted by domain like the real exam. Pick an answer to see whether it’s right, with a reason under every '
-        'option. A question that says “Pick 2 answers” needs both picks, then Check. Only your first answer to '
-        'each question counts; Try again lets you retry without changing the score. Your answers are saved in this browser.</p>'
+        f'<p>{total} mixed questions from the whole syllabus: all {n_tasks} task statements and all {len(scenarios)} '
+        'scenarios, weighted by domain like the real exam. The tag on each question names its scenario; '
+        'open it for the background.</p>'
         f'<ul class="assess-blueprint">{blueprint}</ul>'
-        '<p>The real exam has 60 items in 120 minutes and passes at a scaled 720 out of 1,000. Questions marked '
-        '“Official sample” are the exam guide’s own sample questions, word for word. '
-        f'<a href="{EXAM_PAGE}">Official exam page ↗</a></p>'
         '</div>'
+        '<details class="assess-how"><summary>How it works</summary>'
+        '<p>Pick an answer to see whether it’s right, with a reason under every option. A question that says '
+        '“Pick 2 answers” needs both picks, then Check. Only your first answer to each question counts; Try again '
+        'lets you retry without changing the score. Your answers are saved in this browser.</p>'
+        '<p>The real exam has 60 items in 120 minutes and passes at a scaled 720 out of 1,000. It draws four of the '
+        'six scenarios; this assessment uses all six, so no topic is left out. Questions marked “Official sample” '
+        'are the exam guide’s own sample questions, word for word. '
+        f'<a href="{EXAM_PAGE}">Official exam page ↗</a></p>'
+        '</details>'
     )
     bar = (
         f'<div class="assess-bar" id="assessBar" data-total="{total}" role="status" aria-live="polite">'
@@ -1187,8 +1201,10 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
     )
     toc_html = ('<details class="toc"><summary>On this page</summary>'
                 f"{render_toc(toc)}</details>")
-    src = f'{kinds["site"]} questions from this site · {kinds["guide"]} official samples · {kinds["new"]} written for this assessment'
-    main = f"""<article class="doc assess" data-assess="{p["slug"]}">
+    src = f'{kinds["site"]} questions from this site · {kinds["guide"]} official samples · {kinds["new"]} written for the practice assessments'
+    # Saved answers are kept by question number, so they belong to this exact list of questions.
+    form_id = hashlib.sha1("|".join(it["ref"] for it in items).encode()).hexdigest()[:8]
+    main = f"""<article class="doc assess" data-assess="{p["slug"]}" data-form="{form_id}">
   <p class="eyebrow">{E(p["group"])} <span class="sep">/</span> {p["index"]} of {len(pages)}</p>
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
   <p class="source">Source: {src}</p>
@@ -1201,7 +1217,7 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
 </article>"""
     return SHELL.format(
         title=E(f'{p["serial"]}: Practice exam — CCAF'),
-        desc=E(f'CCAF practice assessment {f["n"]}: {total} questions on {p["title"]}'),
+        desc=E(f'CCAF practice assessment {f["n"]}: {total} questions on the full syllabus'),
         root="", ver=ver, count=len(pages), ai_toggle=AI_TOGGLE, nav=nav, main=main,
         aside=AI_PANEL, data=page_data(p, config),
     )
@@ -1864,7 +1880,8 @@ def main() -> int:
 
     # Generated folders are rebuilt from scratch so a renamed or removed sheet
     # never leaves a stale page behind. site/assets is never touched.
-    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, item="task", case="scenario", legacy_task_dir="task")
+    site = Site(SITE, {p["slug"]: p["title"] for p in pages}, item="task", case="scenario", legacy_task_dir="task",
+                earlier=ASSESS_EARLIER)
     site.reset()
     rewrite = site.rewrite
 
@@ -1975,13 +1992,13 @@ def main() -> int:
                 print(f"  {f['slug']}: pending, {f['pending']} questions to write")
                 continue
             ap = next(p for p in pages if p["slug"] == f["slug"])
-            its = [it for sc in f["scenarios"] for it in sc["items"]]
-            dom = Counter(it["domain"] for it in its)
+            its = f["items"]
+            dom, scn = Counter(it["domain"] for it in its), Counter(it["scenario"] for it in its)
             b = ap["balance"]
             r = b.get("ratios", [])
             print(
-                f"  {f['slug']}: {len(its)} items; scenarios "
-                + "/".join(f"{sc['id']}x{len(sc['items'])}" for sc in f["scenarios"])
+                f"  {f['slug']}: {len(its)} items; {len({it['task'] for it in its})} tasks; scenarios "
+                + "/".join(f"{n}x{scn[n]}" for n in f["scenarios"])
                 + "; " + " ".join(f"D{d} {dom[d]}" for d in ASSESS_QUOTA)
                 + f"; {b.get('multi', {}).get('cards', 0)} multiple response; answers "
                 + " / ".join(f"{k} {v}" for k, v in sorted(b.get("letters", {}).items()))
