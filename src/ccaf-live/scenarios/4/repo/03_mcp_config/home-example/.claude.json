@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    }
+  },
+  "projects": {
+    "/home/asha/depot": {
+      "mcpServers": {
+        "code-index": {
+          "command": "python",
+          "args": ["/home/asha/code-index-v2/server.py"]
+        }
+      }
+    }
+  }
+}

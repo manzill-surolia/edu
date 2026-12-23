@@ -580,15 +580,15 @@ def mine_meta(lines: list[str]) -> dict | None:
 
     Returns {group, serial, sort, title}, or None when the sheet names neither a
     Scenario nor a Task/Domain number (the site then leaves it out). The sort key
-    puts Case Studies (0, n) before Task Statements (1, major, minor).
+    puts Scenarios (0, n) before Task Statements (1, major, minor).
     """
-    # "Scenario N: Title You are \u2026" -> a Case Study.
+    # "Scenario N: Title You are \u2026" -> a Scenario.
     for raw in lines[:8]:
         m = SCENARIO_RE.match(raw)
         if m:
             title = _clean(DESC_SPLIT.split(m.group(2))[0])
             return {
-                "group": "Case Studies",
+                "group": "Scenarios",
                 "serial": f"Scenario {m.group(1)}",
                 "sort": (0, int(m.group(1)), 0),
                 "title": title,

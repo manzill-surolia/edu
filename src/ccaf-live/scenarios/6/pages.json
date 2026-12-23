@@ -1,0 +1,94 @@
+{
+ "title": "Structured Data Extraction",
+ "intro": "Turn supplier invoices and purchase receipts into records a ledger can use. Extract with a JSON schema, validate the result, retry what a retry can fix, and send the doubtful ones to a person.",
+ "domains": ["Prompt Engineering & Structured Output", "Context Management & Reliability"],
+ "pages": [
+  {
+   "id": "S6.1",
+   "title": "Tool use with a JSON schema: the record is the tool's input",
+   "path": "01_tool_with_schema.py",
+   "run": "01_tool_with_schema.py",
+   "problem": "Purchase documents arrive by email and nobody says which are invoices and which are receipts. Asked for JSON in plain text, a model may answer with a sentence such as \"This looks like a till receipt\", and the import job has nothing to read.",
+   "solution": "Each document type gets a strict tool whose input is the record. Claude picks the tool that fits, and the code checks that a call was made before it reads one. If the reply is text, it asks again with a firmer instruction.",
+   "lanes": [
+    {"label": "Set up", "steps": ["one strict tool per document type", "tool_choice auto, plus an instruction"], "loop": false},
+    {"label": "Each document", "steps": ["was a tool called? if not, ask again", "read the tool's input as the record"], "loop": false}
+   ],
+   "topics": ["3.10", "3.9", "4.2"],
+   "trap": "Leaving tool_choice on auto and assuming a record always comes back. The exam answer for an unknown document type is any. Current models reject any with a 400, so use auto with strict tools and check for the call."
+  },
+  {
+   "id": "S6.2",
+   "title": "Null, other and unclear: room for an honest answer",
+   "path": "02_missing_values.py",
+   "run": "02_missing_values.py",
+   "problem": "A pro forma has no due date, only \"offer valid until 2026-12-31\". A till receipt prints a bare $ and no country. If the schema wants a date and a currency from a fixed list, Claude has to fill in something that looks right and isn't.",
+   "solution": "The schema allows null for what the document doesn't say, other plus a detail for a type nobody listed, and unclear for a value that can't be settled. The page checks the true answers against both schemas: the closed one refuses them.",
+   "lanes": [
+    {"label": "Schema", "steps": ["closed schema: refuses the true answer", "open schema: null, other, unclear"], "loop": false},
+    {"label": "Each document", "steps": ["extract with the open schema", "act on each kind of gap"], "loop": false}
+   ],
+   "topics": ["4.2", "3.10"],
+   "trap": "Making every field a required string so that nothing gets missed. That pushes the model to invent values. In strict mode list every key as required and allow null in its type."
+  },
+  {
+   "id": "S6.3",
+   "title": "Few-shot examples for varied document formats",
+   "path": "03_few_shot.py",
+   "run": "03_few_shot.py",
+   "problem": "The same instructions meet a neat invoice table, a till receipt and an email that says \"three office cleans at 85 euros each\". The table is easy. In the email, the items can end up as one line, and on the receipt \"2 x ... @ 2.50\" can be read as one item at 5.00.",
+   "solution": "The prompt gets one worked example per format, each with the reason behind its answer. The page runs the same three documents with and without the examples and scores every field against labels a person wrote.",
+   "lanes": [
+    {"label": "Examples", "steps": ["one example per format, with the reason", "keep examples apart from the document"], "loop": false},
+    {"label": "Compare", "steps": ["same documents, without and with", "score each field against the labels"], "loop": false}
+   ],
+   "topics": ["3.4", "3.11", "3.10"],
+   "trap": "Adding more examples of the format that already works. Examples help when each one shows a different layout or a hard decision, and when none of them is a document you test on."
+  },
+  {
+   "id": "S6.4",
+   "title": "Validate and retry, and when a retry can't help",
+   "path": "04_validate_retry.py",
+   "run": "04_validate_retry.py",
+   "problem": "Three records fit the schema and still can't be posted. One took the goods total instead of the invoice total. One has no PO number, because the order was made by phone. One invoice adds up wrong on paper.",
+   "solution": "Code checks the sums and dates, and that each amount is really in the document. For an error a second look could fix, it sends the document, the failed record and the exact errors. A value the document never mentions goes straight to a person, and so does a record that comes back with the same errors.",
+   "lanes": [
+    {"label": "Extract", "steps": ["first record: fits the schema"], "loop": false},
+    {"label": "Check and retry", "steps": ["check sums, amounts and dates in code", "missing from the document? don't retry", "resend document, record and errors"], "loop": true},
+    {"label": "Finish", "steps": ["fixed, or handed to a person"], "loop": false}
+   ],
+   "topics": ["3.10", "1.12"],
+   "trap": "Retrying when the information is not in the source. A retry fixes misread values and wrong formats. For a missing value it costs money and invites a made-up answer."
+  },
+  {
+   "id": "S6.5",
+   "title": "Batch API: match by custom_id, resubmit only failures",
+   "path": "05_batch.py",
+   "run": "05_batch.py",
+   "problem": "Six documents go out overnight in one batch. One is too long, one reply is cut off, one request expires, and the results come back in a different order. Sending all six again would pay twice for the three that worked.",
+   "solution": "Every request carries its document's id as custom_id, so order doesn't matter. The code sorts the failures by cause, splits the long document, raises max_tokens for the cut-off reply, and puts only those in the next batch.",
+   "lanes": [
+    {"label": "Prepare", "steps": ["one request per document, own custom_id"], "loop": false},
+    {"label": "Each batch", "steps": ["send, then wait for ended", "read results by custom_id", "pick a fix for each failure", "next batch: only the failures"], "loop": true},
+    {"label": "Finish", "steps": ["join split documents, check the sum"], "loop": false}
+   ],
+   "topics": ["5.7", "1.12"],
+   "trap": "Resubmitting the whole batch, or matching results to documents by position. Also watch for a succeeded result whose stop_reason is max_tokens: the request ran, but the record is not complete."
+  },
+  {
+   "id": "S6.6",
+   "title": "Confidence routing, human review and the ledger",
+   "path": "06_review_routing.py",
+   "run": "06_review_routing.py",
+   "problem": "The team wants most records posted without anyone looking. In the invented review log on this page, 92% of values are right, but receipt totals only 73%. A single cut-off for everything would let wrong receipt totals through.",
+   "solution": "Each segment (document type and field) gets its own threshold, worked out from the values people have checked. Doubtful or contradictory records go to a person, a stratified sample of the accepted ones is checked, and the ledger refuses to post the same invoice twice.",
+   "lanes": [
+    {"label": "Calibrate", "steps": ["accuracy per type and field", "a threshold for each segment"], "loop": false},
+    {"label": "Route", "steps": ["extract with a confidence per field", "doubtful or contradictory: to a person", "accepted: sample some of each type"], "loop": false},
+    {"label": "Hand off", "steps": ["post to the ledger once"], "loop": false}
+   ],
+   "topics": ["1.14", "3.11", "4.3"],
+   "trap": "Trusting the average, or the model's raw confidence number. Compare confidence with checked data per document type and field. A weak segment needs a higher threshold, so that more of it is reviewed."
+  }
+ ]
+}

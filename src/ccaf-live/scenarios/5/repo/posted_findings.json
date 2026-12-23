@@ -1,0 +1,8 @@
+[
+  {"id": "R3", "file": "shop/payments.py", "line": 16, "symbol": "charge", "category": "bug",
+   "issue": "a gateway timeout is reported as paid"},
+  {"id": "R4", "file": "shop/payments.py", "line": 12, "symbol": "charge", "category": "security",
+   "issue": "the full card number is written to the log"},
+  {"id": "R5", "file": "shop/cart.py", "line": 14, "symbol": "total", "category": "contract",
+   "issue": "discount_percent gives 10 for 10%, total uses it as a fraction"}
+]

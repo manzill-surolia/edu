@@ -1,0 +1,87 @@
+{
+ "title": "Configure Claude Code for a Team Development Workflow",
+ "intro": "Practice configuring CLAUDE.md hierarchies, custom slash commands, path-specific rules and MCP server integration for a multi-developer project. The project is Pinewood, a small campsite booking app; each step adds one part of its Claude Code setup.",
+ "domains": ["Claude Code Configuration & Workflows", "Tool Design & MCP Integration"],
+ "pages": [
+  {
+   "id": "E2.1",
+   "live": "starts real Claude Code (it comes with the SDK) once per person, on a copy of the project. It uses your key.",
+   "title": "A project CLAUDE.md that reaches the whole team",
+   "path": "step1_project_memory.py",
+   "run": "step1_project_memory.py",
+   "problem": "Create a project-level CLAUDE.md with universal coding standards and testing conventions. Verify that instructions placed at the project level are consistently applied across all team members.",
+   "solution": "team-project/CLAUDE.md holds the standards, so everyone who clones the project gets them. The script works out what loads for Alice, Ben and Carla, who started today and has no personal settings, and checks that every standard reaches all three.",
+   "lanes": [
+    {"label": "Write", "steps": ["put the standards in the project file"], "loop": false},
+    {"label": "Load", "steps": ["add up personal and project files"], "loop": false},
+    {"label": "Verify", "steps": ["check each standard reaches everyone", "find a line that only one person has"], "loop": false}
+   ],
+   "topics": ["2.3", "2.5"],
+   "trap": "Team standards in one person's ~/.claude/CLAUDE.md. They work on that machine only, and a new team member gets none of them. Move them to the project's CLAUDE.md."
+  },
+  {
+   "id": "E2.2",
+   "live": "has real Claude Code read three files and records which rules it loads. It uses your key.",
+   "title": "Rules that load only for matching files",
+   "path": "step2_path_rules.py",
+   "run": "step2_path_rules.py",
+   "problem": "Create .claude/rules/ files with YAML frontmatter glob patterns for different code areas (e.g., paths: [\"src/api/**/*\"] for API conventions, paths: [\"**/*.test.*\"] for testing conventions). Test that rules load only when editing matching files.",
+   "solution": "api.md and testing.md each state their paths, and privacy.md has none, so it always loads. The script matches **, *, ? and {a,b} the way Claude Code does, follows two editing sessions, and checks which rules load, including files for which none should.",
+   "lanes": [
+    {"label": "Write", "steps": ["give each rule its paths"], "loop": false},
+    {"label": "Edit files", "steps": ["match the file against each glob", "load a new match into the session"], "loop": true},
+    {"label": "Test", "steps": ["compare with the expected rules"], "loop": false}
+   ],
+   "topics": ["2.4"],
+   "trap": "Using a CLAUDE.md in a subfolder for conventions that follow a file type. Tests sit in every folder, so one rule with **/*.test.* covers them and a folder's CLAUDE.md does not."
+  },
+  {
+   "id": "E2.3",
+   "live": "runs /impact in real Claude Code on a copy of the project. It uses your key.",
+   "title": "A skill that runs in its own context",
+   "path": "step3_forked_skill.py",
+   "run": "step3_forked_skill.py",
+   "problem": "Create a project-scoped skill in .claude/skills/ with context: fork and allowed-tools restrictions. Verify the skill runs in isolation without polluting the main conversation context.",
+   "solution": "/impact lists everything a change would affect. It searches and reads in a forked context and returns five lines. The script runs it with and without the fork and compares what each adds to the main conversation.",
+   "lanes": [
+    {"label": "Define", "steps": ["pre-approve some tools, block others"], "loop": false},
+    {"label": "Run in the fork", "steps": ["start with the skill's text only", "return only the closing answer"], "loop": false},
+    {"label": "Verify", "steps": ["compare with a run without the fork"], "loop": false}
+   ],
+   "topics": ["2.7", "2.6"],
+   "trap": "Relying on allowed-tools to keep a skill read-only. The exam describes it as a restriction, but in Claude Code today it only skips the permission question. Use disallowed-tools to block a tool."
+  },
+  {
+   "id": "E2.4",
+   "live": "has real Claude Code start both MCP servers and call a tool on each. It uses your key.",
+   "title": "A shared MCP server and a personal one, side by side",
+   "path": "step4_mcp_servers.py",
+   "run": "step4_mcp_servers.py",
+   "problem": "Configure an MCP server in .mcp.json with environment variable expansion for credentials. Add a personal experimental MCP server in ~/.claude.json and verify both are available simultaneously.",
+   "solution": "The team's tracker server is in .mcp.json and takes its token from ${TRACKER_TOKEN}. Alice's forecast experiment is in her own ~/.claude.json. The script fills in the variables and lists what each person's session gets: Alice has both servers, Carla only the team's.",
+   "lanes": [
+    {"label": "Team server", "steps": ["commit variable names, not secrets", "fill them in on each machine"], "loop": false},
+    {"label": "Personal server", "steps": ["add your own in ~/.claude.json"], "loop": false},
+    {"label": "Session", "steps": ["combine both; settle same names"], "loop": false}
+   ],
+   "topics": ["4.7", "4.10"],
+   "trap": "Adding a personal experiment to .mcp.json. That file is committed, so the whole team gets it. Keep it in ~/.claude.json until it is ready to share."
+  },
+  {
+   "id": "E2.5",
+   "live": "does each task both ways in real Claude Code: nine sessions, each stopped at about $1. It uses your key.",
+   "title": "Plan mode or direct execution: three tasks, both ways",
+   "path": "step5_plan_or_direct.py",
+   "run": "step5_plan_or_direct.py",
+   "problem": "Test plan mode versus direct execution on tasks of varying complexity: a single-file bug fix, a multi-file library migration, and a new feature with multiple valid implementation approaches. Observe when plan mode provides value.",
+   "solution": "Two questions pick the mode: how many files, and how many valid approaches? Each task then runs both ways on a copy of the project, with edits blocked until the plan is approved, and the script compares the results. Which files scripted Claude edits is part of the script; use --live to see what real Claude does.",
+   "lanes": [
+    {"label": "Choose", "steps": ["list the three tasks", "count the files and the approaches"], "loop": false},
+    {"label": "Plan mode", "steps": ["explore; edits are blocked", "review, decide, then build"], "loop": false},
+    {"label": "Observe", "steps": ["compare with the direct run"], "loop": false}
+   ],
+   "topics": ["2.1", "1.4"],
+   "trap": "Starting directly and planning only when it gets complicated. A library migration already says it covers many files, so the time to plan is before the first edit."
+  }
+ ]
+}

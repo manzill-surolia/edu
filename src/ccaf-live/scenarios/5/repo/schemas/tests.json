@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "description": "test_<function>_<behaviour>"},
+          "covers": {"type": "string", "description": "The behaviour that no existing test checks"},
+          "code": {"type": "string", "description": "The complete test function, no imports"}
+        },
+        "required": ["name", "covers", "code"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["tests"],
+  "additionalProperties": false
+}

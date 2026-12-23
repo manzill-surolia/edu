@@ -30,7 +30,7 @@ from ccaf_content import (
 from ccaf_parse import BOX_DRAWING, Block, comment_spans, lead_lines, mine_meta, parse_sheet
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # src/, for the shared URL rules
-from sitekit import Site  # noqa: E402
+from sitekit import Site, name_slug  # noqa: E402
 import course_merge  # noqa: E402  (the course guide, merged into the task pages)
 
 # Paths are resolved from this file, so the script works from any directory.
@@ -129,7 +129,7 @@ def collect() -> list[dict]:
                 "blocks": block_dicts,
                 "workflows": workflows_for(slug, WORKFLOWS),
             })
-    # Case Studies first (sort key starts with 0), then Tasks by major.minor.
+    # Scenarios first (sort key starts with 0), then Tasks by major.minor.
     pages.sort(key=lambda p: p["sort"])
     for i, p in enumerate(pages, 1):
         p["index"] = i  # 1-based position, used by the pager and "N of M"
@@ -628,7 +628,7 @@ def render_toc(toc: list[dict]) -> str:
 
 
 def render_nav(pages: list[dict], current: str | None) -> str:
-    """The left-rail index of all pages, grouped (Case Studies, one section per domain, …).
+    """The left-rail index of all pages, grouped (Scenarios, one section per domain, …).
 
     `current` is the slug of the page being rendered (highlighted), or None for
     the index page, whose links point into pages/ instead of beside it.
@@ -640,8 +640,7 @@ def render_nav(pages: list[dict], current: str | None) -> str:
             # Pages arrive sorted, so a group change closes the previous section.
             if last_group is not None:
                 parts.append("</ul></section>")
-                if last_group == CHEAT_GROUP:
-                    parts.append(guides_nav())
+                parts.append(group_after(last_group, guides_nav, exercises_nav))
             parts.append(
                 f'<section class="nav-group"><h3 class="nav-group-title">'
                 f'{E(p["group"])}</h3><ul class="nav-list">'
@@ -653,11 +652,10 @@ def render_nav(pages: list[dict], current: str | None) -> str:
             f'<li><a class="nav-link{cls}" href="{href}" '
             f'data-search="{E((p["serial"] + " " + p["title"] + " " + p.get("search", "")).lower())}">'
             f'<span class="nav-serial">{E(p["serial"])}</span>'
-            f'<span class="nav-title">{E(p["title"])}</span></a></li>'
+            f'<span class="nav-title">{E(p["title"])}</span></a>{live_nav(p["slug"])}</li>'
         )
     parts.append("</ul></section>")
-    if last_group == CHEAT_GROUP:
-        parts.append(guides_nav())
+    parts.append(group_after(last_group, guides_nav, exercises_nav))
     return "".join(parts)
 
 
@@ -902,6 +900,7 @@ def page_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> s
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
   <p class="source">Source: {E(p["source"]["book"])} <span class="sep">/</span> {E(p["source"]["sheet"])}</p>
   {render_fits(p["slug"])}
+  {live_button(p["slug"])}
   {toc_html}
   {flows}
   <div class="prose">{body}</div>
@@ -932,8 +931,7 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         if p["group"] != last_group:
             if last_group is not None:
                 cards.append("</div></section>")
-                if last_group == CHEAT_GROUP:
-                    cards.append(guides_cards())
+                cards.append(group_after(last_group, guides_cards, exercises_cards))
             cards.append(
                 f'<section class="group"><h2 class="group-title">{E(p["group"])}'
                 f'<span class="group-count">{sum(1 for q in pages if q["group"] == p["group"])}</span>'
@@ -993,13 +991,16 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
                      "and which approach to pick when.")
     if any(p["group"] == CHEAT_GROUP for p in pages):
         practice += (" Before the exam, review the cheat sheets, one per domain, and the Mindmap, "
-                     "which shows every domain, task and case study on one page.")
+                     "which shows every domain, task and scenario on one page.")
+    if LIVE_EXAMPLES:
+        practice += (f" Each scenario has a live example, and the {len(EXERCISES)} hands-on exercises are solved step by step: "
+                     "code you can run in the browser or download.")
     mm_btn = ('<a class="btn" href="pages/mindmap.html">See the whole map</a>'
               if any(p["group"] == MINDMAP_GROUP for p in pages) else "")
     main = f"""<div class="home">
   <header class="hero">
     <p class="eyebrow">Claude Certified Architect \u2014 Foundations</p>
-    <h1>Case studies, task statements &amp; the course</h1>
+    <h1>Scenarios, task statements &amp; the course</h1>
     <p class="lede">All {n_content} scenarios and task statements, in serial order,
     with every code sample and comparison table preserved from the source workbooks.
     Each task page also carries the course lectures on its topic, with their flows and sample code.{practice}</p>
@@ -1501,6 +1502,76 @@ def guides_cards() -> str:
         for g in GUIDE_LINKS)
     return (f'<section class="group"><h2 class="group-title">{GUIDE_GROUP}'
             f'<span class="group-count">{len(GUIDE_LINKS)}</span></h2><div class="card-grid">{cards}</div></section>')
+
+
+# ---------------------------------------------------------------- live examples and exercises
+
+# Runnable code pages built by src/ccaf-live/build_live.py (which also names their addresses, the same way):
+# one per scenario, linked under it in the menu, and one per hands-on exercise, in a group after the scenarios.
+SCENARIO_GROUP = "Scenarios"  # the group name ccaf_parse gives the scenario sheets
+EXERCISE_GROUP = "Exercises"
+LIVE = Path(__file__).resolve().parent.parent / "ccaf-live"
+
+
+def live_links(kind: str, label: str) -> dict[int, dict]:
+    """{number: {href, title, count}} for every src/ccaf-live/<kind>/<number>/pages.json."""
+    out = {}
+    for f in sorted((LIVE / kind).glob("*/pages.json"), key=lambda f: int(f.parent.name)):
+        d, n = json.loads(f.read_text(encoding="utf-8")), int(f.parent.name)
+        out[n] = {"href": f"/CCAF/{name_slug(d['title'])}/{label}{n}", "title": d["title"], "count": len(d["pages"])}
+    return out
+
+
+LIVE_EXAMPLES = live_links("scenarios", "live-example")
+EXERCISES = live_links("exercises", "exercise")
+
+
+def live_for(slug: str) -> dict | None:
+    """The live example of a scenario page (slug scenario-N)."""
+    return LIVE_EXAMPLES.get(int(slug[9:])) if re.fullmatch(r"scenario-\d+", slug) else None
+
+
+def live_nav(slug: str) -> str:
+    """The "Live example" link under a scenario in the left menu."""
+    g = live_for(slug)
+    return (f'<a class="nav-link nav-sub" href="{g["href"]}" data-search="{E(("live example code run " + g["title"]).lower())}">'
+            f'<span class="nav-title">\u25b8 Live example \u00b7 {g["count"]} pages</span></a>') if g else ""
+
+
+def live_button(slug: str) -> str:
+    """The way from a scenario page to its runnable code."""
+    g = live_for(slug)
+    return (f'<p class="live-cta"><a href="{g["href"]}">\u25b6 Live example</a>'
+            f'<span>{g["count"]} code pages for this scenario: read, run in the browser, download</span></p>') if g else ""
+
+
+def exercises_nav() -> str:
+    """The Exercises section of the left menu."""
+    items = "".join(
+        f'<li><a class="nav-link" href="{g["href"]}" '
+        f'data-search="{E((f"exercise {n} " + g["title"] + " hands-on code run").lower())}">'
+        f'<span class="nav-serial">Exercise {n}</span><span class="nav-title">{E(g["title"])}</span></a></li>'
+        for n, g in EXERCISES.items())
+    return (f'<section class="nav-group"><h3 class="nav-group-title">{EXERCISE_GROUP}</h3>'
+            f'<ul class="nav-list">{items}</ul></section>') if items else ""
+
+
+def exercises_cards() -> str:
+    """The Exercises card group on the home page."""
+    cards = "".join(
+        f'<a class="card" href="{g["href"]}"><span class="card-serial">Exercise {n}</span>'
+        f'<span class="card-title">{E(g["title"])}</span>'
+        f'<span class="card-meta">{g["count"]} steps \u00b7 runs in the browser \u00b7 download the code</span></a>'
+        for n, g in EXERCISES.items())
+    return (f'<section class="group"><h2 class="group-title">{EXERCISE_GROUP}'
+            f'<span class="group-count">{len(EXERCISES)}</span></h2><div class="card-grid">{cards}</div></section>') if cards else ""
+
+
+def group_after(group: str, guides, exercises) -> str:
+    """The hand-made group that follows a generated one: Exercises after the scenarios, Guides after the cheat sheets."""
+    return guides() if group == CHEAT_GROUP else exercises() if group == SCENARIO_GROUP else ""
+
+
 # Explainer lanes that show the mistake a page teaches; the Mindmap styles them as such.
 ANTI_LANE = re.compile(r"^(Before|Single pass|Prose loop|Import trap)$")
 

@@ -1,0 +1,45 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 0,
+  "duration_api_ms": 0,
+  "num_turns": 2,
+  "result": "Done. The tests are in the structured output.",
+  "stop_reason": "end_turn",
+  "session_id": "00000000-0000-4000-8000-000000000017",
+  "total_cost_usd": 0,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 0
+  },
+  "modelUsage": {},
+  "permission_denials": [],
+  "structured_output": {
+    "tests": [
+      {
+        "name": "test_total_applies_percent_code",
+        "covers": "a known code takes its percentage off",
+        "code": "def test_total_applies_percent_code(cart_items):\n    assert total(cart_items, \"WELCOME10\") == 4500"
+      },
+      {
+        "name": "test_total_ignores_unknown_code",
+        "covers": "an unknown code changes nothing",
+        "code": "def test_total_ignores_unknown_code(cart_items):\n    assert total(cart_items, \"NOPE\") == 5000"
+      },
+      {
+        "name": "test_total_without_code",
+        "covers": "no code means full price",
+        "code": "def test_total_without_code(cart_items):\n    assert total(cart_items) == 5000"
+      },
+      {
+        "name": "test_total_accepts_vip_code",
+        "covers": "the VIP code is accepted",
+        "code": "def test_total_accepts_vip_code(cart_items):\n    total(cart_items, \"VIP25\")"
+      }
+    ]
+  },
+  "uuid": "00000000-0000-4000-9000-000000000017"
+}
