@@ -1,0 +1,116 @@
+{
+ "title": "Agentic Architecture & Orchestration",
+ "intro": "Domain 1 as one project: the claims desk of a made-up insurer. Each task statement has its own program, from the agent loop to subagents, hooks and sessions, and you can run every one in the browser.",
+ "about": {
+  "project": "Brightwater Insurance is a made-up small insurer for homes and shops. Customers send in claims with a repair invoice. The agent at its claims desk reads each claim, checks what the policy pays, and sends the claim to payment or to a person. It should finish the clear claims alone, pay each one once, and stop at the ones it can't decide.",
+  "backend": "`backend/store.py` holds 7 customers, 6 policies, 13 claims and 2 funds in memory, and what the desks pay, hand over and file. It carries out every order, so a claim worked twice is paid twice. Also: `backend/risk_files.py` (buildings, shops, incidents), `backend/accounts.py` (earlier payments), `backend/raw_systems.py` (three systems, three date formats), `backend/audit_files.py` (a claim's documents, two months of payouts), `backend/claim_folder.py` (documents that get replaced). The agents reach them only through `tools/`.",
+  "flow": [
+   "The desk writes \"New claim CL-303. Decide where it goes.\" `loop/agent_loop.py` starts a history with that message and sends it to Claude with the prompt from `loop/prompts.py`.",
+   "Claude asks for `read_claim`. `tools/claim_tools.py` runs it: storm damage to a shop's roof, $6,400.00, policy P-22, all from `backend/store.py`. `loop/agent_loop.py` adds the reply and the result to the history and goes round again, because `stop_reason` was `tool_use`.",
+   "`check_policy` says that the storm fund pays. `check_fund` and `get_approver` follow: the fund is on hold, Dana Cole may approve. `route_for_payment` records one payment with her name. Then Claude ends its turn, and `loop/agent_loop.py` stops at `end_turn`.",
+   "Two teams of subagents help the people at the desk. `coordinator/risk_desk.py` rates the claim's risk and starts only who it needs. `subagents/approval_note.py` writes the note that Dana Cole checks before she approves, with a source for every point.",
+   "Later a customer writes that a claim was paid short. `workflow/email_desk.py` answers: `workflow/gate.py` lets no payment through before the sender is verified and every concern is looked into, and above $500 a person gets a complete note.",
+   "Customers who paid the shop themselves get their money from `hooks/payout_desk.py`. After each look-up a hook puts the dates of three systems into one format. Before each payout another hook checks the $2,500 cap; above it a person decides.",
+   "Big jobs go to `decomposition/audit_desk.py`. `decomposition/file_review.py` reads the seven documents of CL-306 one by one, then compares what they say. `decomposition/open_question.py` finds out why payouts rose, with a plan that each finding can change.",
+   "CL-313 takes days, and its documents change. `sessions/long_claim.py` saves the conversation. Each morning `sessions/way_on.py` checks what was replaced: resume the session, or start fresh from a summary. At the end two forks work out two settlements, and Dana Cole chooses."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings for this project: the tests and the scripted programs run without asking, and Claude's file tools can't read .env.",
+   "backend/": "The insurer's pretend systems in memory: customers, policies, claims, funds, payments and hand-overs.",
+   "coordinator/": "Task 1.2: a coordinator that judges a claim, then starts the subagents it needs for a risk report, and the desk as it was before.",
+   "decomposition/": "Task 1.6: the audit desk. Known steps become a chain of calls, an open question gets a plan that its findings change; and the desk as it was before.",
+   "demo/": "A scripted Claude that decides from the tool results it is sent, so every program runs without a key.",
+   "hooks/": "Task 1.5: the payout desk. Hooks put the dates of three systems into one format and stop payouts over the cap, in our loop and the Agent SDK.",
+   "loop/": "Task 1.1: the agent loop that every claim runs through, the system prompt, and four earlier loops with one mistake each.",
+   "sessions/": "Task 1.7: one claim over several days. The conversation is saved, then resumed, started fresh or forked, by what has changed; and the desk as it was before.",
+   "subagents/": "Task 1.3: the definitions of four subagents, the Agent calls that start them, and findings passed on with source and date, in our own loop and in the Agent SDK.",
+   "tests/": "One test file per task; python -m unittest runs them all offline.",
+   "tools/": "The tools Claude can call, one file per desk: descriptions that say when each tool fits, and the code behind them.",
+   "workflow/": "Task 1.4: the email desk. A gate opens each step when the one before it is done, and a complete note goes to a person."
+  }
+ },
+ "moved": {},
+ "pages": [
+  {
+   "id": "D1.1",
+   "title": "The claims loop: stop_reason ends it, not a word or a count",
+   "tasks": ["1.1"],
+   "files": ["loop/agent_loop.py", "loop/old_loops.py", "tools/claim_tools.py"],
+   "covers": [
+    {"name": "Loop Termination Logic", "step": 2},
+    {"name": "Tool Result Integration in Conversation History", "step": 4},
+    {"name": "Model-Driven vs. Pre-Configured Decision-Making", "step": 6},
+    {"name": "Arbitrary Iteration Caps", "step": 7}
+   ]
+  },
+  {
+   "id": "D1.2",
+   "title": "The risk coordinator: judge the claim, then choose the subagents",
+   "tasks": ["1.2"],
+   "files": ["coordinator/risk_desk.py", "coordinator/team.py", "coordinator/brief.py", "coordinator/old_desk.py", "tools/risk_tools.py"],
+   "covers": [
+    {"name": "Coordinator Decomposition Strategy", "step": 2},
+    {"name": "Context Passing & Isolation Anti-Pattern", "step": 3},
+    {"name": "Coordinator Error Handling in Multi-Subagent Flow", "step": 6}
+   ]
+  },
+  {
+   "id": "D1.3",
+   "title": "The approval note: subagents know only what their prompt says",
+   "tasks": ["1.3"],
+   "files": ["subagents/approval_note.py", "subagents/definitions.py", "subagents/findings.py", "subagents/old_team.py", "subagents/sdk_team.py", "tools/note_tools.py"],
+   "covers": [
+    {"name": "allowedTools Configuration for Task Invocation", "step": 2},
+    {"name": "Parallel Subagent Execution & Response Structure", "step": 3},
+    {"name": "Subagent Context Isolation & Explicit Passing", "step": 4},
+    {"name": "Structured Metadata Preservation in Context Passing", "step": 5}
+   ]
+  },
+  {
+   "id": "D1.4",
+   "title": "The email desk: no payment until every check is done",
+   "tasks": ["1.4"],
+   "files": ["workflow/email_desk.py", "workflow/gate.py", "workflow/concerns.py", "workflow/handover.py", "workflow/old_desk.py", "tools/email_tools.py"],
+   "covers": [
+    {"name": "Enforcement vs. Prompt-Based Guidance", "step": 2},
+    {"name": "Decomposing Multi-Concern Requests", "step": 5},
+    {"name": "Structured Handoff Protocols", "step": 7}
+   ]
+  },
+  {
+   "id": "D1.5",
+   "title": "The payout desk: hooks fix what comes back and stop what goes out",
+   "tasks": ["1.5"],
+   "files": ["hooks/payout_desk.py", "hooks/run_hooks.py", "hooks/desk_format.py", "hooks/payout_rules.py", "hooks/old_hooks.py", "hooks/sdk_desk.py", "tools/payout_tools.py"],
+   "covers": [
+    {"name": "Hook Implementation Trade-offs", "step": 1},
+    {"name": "Two Failures, Two Hooks", "step": 1},
+    {"name": "Data Normalization with PostToolUse Hooks", "step": 3},
+    {"name": "Tool Call Interception for Policy Enforcement", "step": 5},
+    {"name": "Distinguishing Hook Patterns", "step": 7}
+   ]
+  },
+  {
+   "id": "D1.6",
+   "title": "The audit desk: a chain when the steps are known, a plan when not",
+   "tasks": ["1.6"],
+   "files": ["decomposition/audit_desk.py", "decomposition/file_review.py", "decomposition/open_question.py", "decomposition/old_desk.py", "tools/audit_tools.py"],
+   "covers": [
+    {"name": "Recognizing the Boundary", "step": 1},
+    {"name": "Large Code Review with Contradictory Findings", "step": 2},
+    {"name": "When Adaptive Decomposition Wins", "step": 6}
+   ]
+  },
+  {
+   "id": "D1.7",
+   "title": "The long claim: resume it, start fresh, or fork it",
+   "tasks": ["1.7"],
+   "files": ["sessions/long_claim.py", "sessions/way_on.py", "sessions/saved_sessions.py", "sessions/summary.py", "sessions/old_desk.py", "sessions/sdk_sessions.py", "tools/folder_tools.py"],
+   "covers": [
+    {"name": "When to Resume vs. Start Fresh", "step": 2},
+    {"name": "Session Resumption with File Changes", "step": 4},
+    {"name": "fork_session for Divergent Exploration", "step": 6}
+   ]
+  }
+ ]
+}

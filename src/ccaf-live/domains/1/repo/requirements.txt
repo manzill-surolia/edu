@@ -1,0 +1,3 @@
+# The scripted runs need plain Python only. These are for --live, which calls real Claude with the key in .env.
+anthropic         # claude_env.py: the Messages API
+claude-agent-sdk  # subagents/sdk_team.py, hooks/sdk_desk.py, sessions/sdk_sessions.py: the Claude Agent SDK

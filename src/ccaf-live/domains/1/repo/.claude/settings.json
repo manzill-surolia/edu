@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m loop.agent_loop)",
+      "Bash(python -m coordinator.risk_desk)",
+      "Bash(python -m subagents.approval_note)",
+      "Bash(python -m subagents.sdk_team)",
+      "Bash(python -m workflow.email_desk)",
+      "Bash(python -m hooks.payout_desk)",
+      "Bash(python -m hooks.sdk_desk)",
+      "Bash(python -m decomposition.audit_desk)",
+      "Bash(python -m sessions.long_claim)",
+      "Bash(python -m sessions.sdk_sessions)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

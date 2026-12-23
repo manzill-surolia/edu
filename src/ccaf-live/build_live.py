@@ -489,6 +489,8 @@ def check_covers(page: dict, task: str) -> list[str]:
     for c in covers:
         if NUMBER_ONLY.fullmatch(workbook.clean(str(c["name"]))) or len(str(c["name"])) < 10 or not workbook.quoted(str(c["name"]), heads):
             problems.append(f"{pid}: covers: {c['name']!r} is not the title of a case study, question or step on Task {task}'s page")
+        if str(c["name"]).rstrip().endswith("?"):  # no question of the library is repeated on a code page
+            problems.append(f"{pid}: covers: {c['name']!r} is a question; name the case study, title or step instead")
         if str(c["step"]) not in page.get("steps", {}):
             problems.append(f"{pid}: covers: {c['name']!r} points at step {c['step']}, which the program doesn't have")
     return problems

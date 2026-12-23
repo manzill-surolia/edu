@@ -157,7 +157,7 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
 - Each program is built from that task's library page (its sheet in `../ccaf/CCAF Tasks.xlsx`): the case studies and
   code there, made to run. `covers` on its page lists 2 or more of that sheet's headings with the step that shows
   each: `[{"name": "Loop Termination Logic", "step": 2}]`. The name must be on the sheet, word for word (part of a
-  heading is enough); print the headings with
+  heading is enough) and may not be one of its questions (nothing that ends in "?"); print the headings with
   `python -c "import workbook; [print(h) for h in workbook.task_headings('1.1')]"`.
 - `pages.json` is as for a scenario (`title` is the domain's name, `intro`, `about`, `pages`, `moved`), without
   `links`. The README's title is `# Domain N: <name>`.

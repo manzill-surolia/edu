@@ -1,0 +1,89 @@
+"""
+D1.2 · The three subagents: what each one is for, what it can use, and the run that keeps it apart
+
+The coordinator reads `description` to decide whether a claim needs the subagent. The subagent itself reads `prompt`
+and its brief, and nothing else. Each has the tools of its own job only.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+
+from loop.agent_loop import run_agent
+from tools.claim_tools import ok, read_result
+from tools.risk_tools import SUBAGENT_TOOLS, failure
+
+
+@dataclass(frozen=True)
+class Subagent:
+    name: str
+    description: str  # for the coordinator: when to use it, and when not
+    prompt: str  # its own system prompt
+    tools: tuple[str, ...]
+    if_it_fails: str  # for the coordinator: what is still possible without it
+
+
+RULES = " Work on the claim in your message and on nothing else. Your last message is all that is read, so put the findings in it."
+
+TEAM = {who.name: who for who in [
+    Subagent("incident-search",
+             "finds incidents like this one in the same area. For an unusual claim. Skip it for a routine one: the search is "
+             "slow and tells nothing new about a burst pipe.",
+             "You search the incident archive for an insurer's risk desk. Report each incident that says something about the "
+             "claim, with its number, source and date. If a search fails, say so; never write that nothing was found." + RULES,
+             ("search_incidents",),
+             "A report from the policy alone is possible. It will say that the incidents are missing."),
+    Subagent("policy-analysis",
+             "reads what the policy covers and which clause could limit it. For every claim.",
+             "You read policies for an insurer's risk desk. Say whether the damage is covered, up to which amount, and which "
+             "clause decides it. Quote the clause's number. If the question needs a fact about the building, look it up." + RULES,
+             ("read_policy", "read_building"),
+             "Without the policy there is nothing to rate. Give the claim to a person."),
+    Subagent("synthesis",
+             "rates the risk from the findings and files the report. Start it last, for every claim. It searches nothing. If "
+             "its report names a gap, ask the right subagent that one question, then start synthesis once more.",
+             "You write the risk report of one insurance claim from the findings you are given: low, medium or high. Use only "
+             "those findings. A part that is marked as not started or failed is unknown, which is not the same as nothing "
+             "found. If a clause depends on a fact that no finding gives, name it as a gap. File the report with "
+             "write_report, then say in one sentence what you rated and why." + RULES,
+             ("write_report",),
+             "Start it once more. If it fails again, give the claim to a person."),
+]}
+
+
+def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = SUBAGENT_TOOLS) -> tuple[dict, list[str]]:
+    """Run one subagent on its brief. Returns the tool result for the coordinator, and the tools the subagent used.
+    `toolbox` holds the tool definitions that who.tools names."""
+    worked: list[dict] = []
+    failed: dict[str, dict] = {}  # call -> its last error, until the same call works
+
+    def watched(name: str, args: dict) -> dict:
+        result = call_tool(name, args)
+        data, call = read_result(result["content"]), name + json.dumps(args, sort_keys=True)
+        if result["isError"]:
+            failed[call] = data | {"attempts": failed.get(call, {}).get("attempts", 0) + 1}
+        else:
+            failed.pop(call, None)
+            worked.append(data)
+        return result
+
+    # Step 4: A subagent is the loop of Task 1.1 with its own prompt, its own tools and no `history`. The
+    # brief is its first message. What it reads stays in its own run; only its last message goes back.
+    run = run_agent(client, brief, system=who.prompt, tools=[toolbox[t] for t in who.tools], call_tool=watched)
+
+    # Step 6: A source that never answered goes back as an error with everything the next decision needs.
+    # Code writes it from the tool's own result, so it doesn't depend on the subagent mentioning it.
+    for error in failed.values():
+        if error.get("errorCategory") == "transient":
+            details = {k: v for k, v in error.items() if k not in ("errorCategory", "description", "isRetryable")}
+            return failure("transient", error["description"], retryable=error["isRetryable"], subagent=who.name, **details,
+                           partial_results=worked, recovery_suggestion=who.if_it_fails), run.calls
+
+    # A run that was cut off has no answer, and one that ends without a word has none either. Passed on as a
+    # finding, an empty message would look like "nothing found".
+    if not run.finished or not run.answer.strip():
+        how = "ended without an answer" if run.finished else f"stopped early: {run.stopped_by}"
+        return failure("unfinished", f"{who.name} {how}", retryable=True, subagent=who.name,
+                       partial_results=worked, recovery_suggestion=who.if_it_fails), run.calls
+    return ok({"subagent": who.name, "findings": run.answer}), run.calls

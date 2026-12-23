@@ -1,0 +1,103 @@
+"""
+D1.4 · One email, several concerns: the list, the shared record of what was found, and one plan for all of them
+
+An EmailCase is made new for every email. Code fills it from the results of tools, never from what Claude says about them.
+The findings are Claude's; the amounts, the check for work that stands there twice, and the limit are code.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+
+from claude_env import MODEL
+from loop.agent_loop import words
+
+DESK_LIMIT = 500.00  # dollars this desk pays for one email without a person
+LOOK_UPS = {"damage": "read_damage", "payment": "read_payments", "account": "read_account"}  # a concern's kind -> its tool
+
+SPLIT = """List every separate concern in this email to an insurer, in the email's order. Do not answer them. The kinds:
+damage: new or remaining damage. payment: a claim was paid wrongly or not in full. account: a booking on the customer's \
+account, such as a premium. other: anything else."""
+CONCERNS = {"type": "object", "required": ["concerns"], "additionalProperties": False, "properties": {
+    "concerns": {"type": "array", "items": {
+        "type": "object", "required": ["request", "kind"], "additionalProperties": False, "properties": {
+            # The short field comes last: a list can end after its first entry when each entry ends in free text
+            "request": {"type": "string", "description": "What the customer says, in a few words"},
+            "kind": {"type": "string", "enum": [*LOOK_UPS, "other"]}}}}}}
+
+
+@dataclass
+class EmailCase:
+    """What the desk knows about one email. All of its concerns share this one record."""
+    email: dict  # from, text
+    claim_id: str
+    concerns: list[dict] = field(default_factory=list)  # kind and request; the first one is number 1
+    checked: bool = False  # verify_customer has answered, one way or the other
+    customer: dict | None = None  # who it is, once the answer was verified_status true
+    not_verified: str = ""  # else the reason
+    looked_up: dict[str, dict] = field(default_factory=dict)  # look-up -> its result
+    plan: dict | None = None  # one plan for the whole email
+    settled: str = ""  # how the email ended: paid, or with a person
+    calls: list[str] = field(default_factory=list)  # every call of the agent, in order, the blocked ones marked
+    answer: str = ""
+
+    def still_to_read(self) -> list[str]:
+        """The look-ups that a concern on the list needs and that haven't answered yet."""
+        needed = {LOOK_UPS[c["kind"]] for c in self.concerns if c["kind"] in LOOK_UPS}
+        return sorted(needed - set(self.looked_up))
+
+    def to_pay(self, number: int) -> dict[str, float]:
+        """The open work that the look-up of one concern has found, with its amount."""
+        found = self.looked_up.get(LOOK_UPS.get(self.concerns[number - 1]["kind"], ""), {})
+        return {line["work"]: line["amount"] for line in found.get("to_pay", [])}
+
+
+def split(client, email_text: str) -> list[dict]:
+    """The concerns of an email. If the call fails, the whole email is one concern of the kind other, for a person."""
+    # Step 1: A call of its own that only lists the concerns, in a fixed shape (structured outputs). Code
+    # now holds the list, so a concern that nobody looked into can be found by its number.
+    response = client.messages.create(
+        model=MODEL, max_tokens=16000, system=SPLIT, messages=[{"role": "user", "content": email_text}],
+        output_config={"format": {"type": "json_schema", "schema": CONCERNS}})
+    try:
+        concerns = json.loads(words(response))["concerns"] if response.stop_reason == "end_turn" else []
+    except (KeyError, TypeError, ValueError):
+        concerns = []
+    return concerns or [{"kind": "other", "request": "the whole email, because it could not be split"}]
+
+
+def combine(case: EmailCase, findings: list[dict]) -> dict:
+    """One plan from the findings on all concerns. Raises ValueError with what has to be put right."""
+    numbers = range(1, len(case.concerns) + 1)
+    if sorted(f["concern"] for f in findings) != list(numbers):
+        raise ValueError(f"Give exactly one finding for each concern: {', '.join(map(str, numbers))}.")
+    if silent := [str(f["concern"]) for f in findings if not isinstance(f["finding"], str) or not f["finding"].strip()]:
+        raise ValueError(f"The finding for concern {', '.join(silent)} says nothing. A person may have to decide from it.")
+    # Step 5: Each finding is right on its own, but two of them can ask for the same work. So code puts all
+    # of them side by side before anything is paid. The amounts come from the look-ups, not from Claude.
+    under: dict[str, list[int]] = {}
+    for f in findings:
+        for work in f["pay"]:
+            under.setdefault(work, []).append(f["concern"])
+    for work, where in under.items():
+        if len(where) > 1:
+            raise ValueError(f"{work} stands under concerns {' and '.join(map(str, where))}. It is the same work: list it once.")
+        if work not in case.to_pay(where[0]):
+            raise ValueError(f"The look-up for concern {where[0]} has no open work called {work}.")
+
+    lines = {work: case.to_pay(where[0])[work] for work, where in under.items()}
+    total = round(sum(lines.values()), 2)
+    return {"total": total, "lines": lines, "why_a_person": why_a_person(case, total),
+            "findings": [f["finding"] for f in sorted(findings, key=lambda f: f["concern"])]}
+
+
+def why_a_person(case: EmailCase, total: float) -> str:
+    """The reason why this desk can't decide alone, or '' when it can."""
+    # Step 6: The limit is for the whole email, so it is checked on the sum of the plan. Checked payment
+    # by payment, $250 and $370 would both pass. The reason names the limit and by how much it is passed.
+    if total > DESK_LIMIT:
+        return f"${total:,.2f} is ${total - DESK_LIMIT:,.2f} over the ${DESK_LIMIT:,.2f} that this desk pays alone"
+    if other := [c["request"] for c in case.concerns if c["kind"] not in LOOK_UPS]:
+        return f"no tool of this desk fits: {'; '.join(other)}"
+    return ""
