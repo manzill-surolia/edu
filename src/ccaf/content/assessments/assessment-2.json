@@ -1,1578 +1,1621 @@
 {
   "title": "Practice Assessment 2",
-  "scenarios": [
+  "items": [
     {
-      "id": 1,
-      "items": [
+      "id": "a5-s6-04",
+      "scenario": 6,
+      "domain": 2,
+      "task": "2.2",
+      "title": "A Blocked Vendor Treated as an Outage",
+      "setup": [
+        "post_invoice rejects invoices from vendors that compliance has blocked, returning {\"isError\": true, \"content\": \"Request failed\"}. The agent retries three times, then escalates the invoice as a system outage, and the on-call engineer investigates a failure that is really a business rule. Blocked-vendor invoices should go to the compliance queue."
+      ],
+      "stem": [
+        "What should post_invoice return in this case?"
+      ],
+      "options": [
         {
-          "ref": "task-2-4#3",
-          "domain": 2,
-          "task": "2.4",
-          "check": "Resources vs. Tools"
-        },
-        {
-          "guide": 2
-        },
-        {
-          "ref": "task-1-5#5",
-          "domain": 1,
-          "task": "1.5",
-          "check": "Two Failures, Two Hooks"
-        },
-        {
-          "ref": "task-2-2#3",
-          "domain": 2,
-          "task": "2.2",
-          "check": "Permission vs Business Error Distinction"
-        },
-        {
-          "ref": "scenario-1#3",
-          "domain": 5,
-          "task": "5.1",
-          "check": "How should the agent keep these transaction facts accurate a"
-        },
-        {
-          "id": "a2-s1-03",
-          "domain": 5,
-          "task": "5.3",
-          "title": "Failures Between Subagents",
-          "setup": [
-            "Your support system's coordinator hands billing questions to a billing subagent and delivery questions to a shipping subagent. Two failures stand out in the logs. When the carrier API times out, the shipping subagent returns \"no tracking events found\", and the coordinator tells customers their parcel hasn't shipped. When the billing subagent hits a permission error on one of a customer's three accounts, it returns only \"billing lookup failed\", dropping the two accounts it did check."
-          ],
-          "stem": [
-            "Which two changes would most effectively fix these failures? (Select 2.)"
-          ],
-          "select": 2,
-          "options": [
-            {
-              "letter": "A",
-              "text": "Have the coordinator retry each failed delegation up to three times before it replies to the customer.",
-              "why": [
-                "Why A fails: Retrying doesn't help when a failure is reported as an empty success, and it repeats a permission error that will fail every time."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Have both subagents return a generic \"unavailable\" status, and escalate each such conversation to a human.",
-              "why": [
-                "Why B fails: A generic status hides the context the coordinator needs, and escalating every failure ends conversations the agent could still resolve with partial results."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Have the shipping subagent report a timeout as an error with its type and what it tried, not as an empty result.",
-              "why": [
-                "Why C is correct: A timeout is an access failure, not a valid empty result. Reported as such, the coordinator can retry or say tracking is unavailable instead of claiming the parcel hasn't shipped."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Have each subagent return what it gathered as a success, so the coordinator doesn't stall on an error.",
-              "why": [
-                "Why D fails: Suppressing errors as successes is what causes the false \"not shipped\" replies. The coordinator can't recover from failures it doesn't see."
-              ]
-            },
-            {
-              "letter": "E",
-              "text": "Have the billing subagent return the two accounts it checked, together with which account failed and why.",
-              "why": [
-                "Why E is correct: Structured error context with partial results lets the coordinator use what was found and decide how to handle the one failed account."
-              ]
-            }
-          ],
-          "answers": [
-            "C",
-            "E"
-          ],
+          "letter": "A",
+          "text": "A transient errorCategory with isRetryable true, so the agent keeps trying until the block is lifted.",
           "why": [
-            "Key principle: Subagents should distinguish access failures from empty results and return structured error context (failure type, what was attempted, partial results) so the coordinator can recover."
+            "Why A fails: The block won't clear on retry; labelling it transient makes the agent keep failing on purpose."
           ]
         },
         {
-          "id": "a2-s1-01",
-          "domain": 5,
-          "task": "5.2",
-          "title": "Stuck Without Escalating",
-          "setup": [
-            "In 6% of conversations the agent goes round in circles for ten or more turns. In most of them, lookup_order returns \"record locked by billing reconciliation\", and the agent tries other tools, rephrases its questions and asks the customer to confirm details again. These customers rate the conversation 1 star 70% of the time."
-          ],
-          "stem": [
-            "What change would most effectively handle these conversations?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Add an escalation criterion with examples for cases where no progress is possible, such as a locked record.",
-              "why": [
-                "Why A is correct: Being unable to make meaningful progress is an escalation trigger. A clear criterion with examples, such as a locked record the agent can't access, lets it hand off after the first blocked lookup."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Escalate when the customer's messages turn negative, since these conversations tend to end in frustration.",
-              "why": [
-                "Why B fails: Sentiment arrives late, after the turns are wasted, and it also escalates frustrated customers whose issue the agent can solve."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "End any conversation at turn 8 by escalating it, so that no customer waits more than eight turns.",
-              "why": [
-                "Why C fails: An arbitrary turn cap escalates long cases that are progressing, and it still wastes eight turns on a case that was blocked from the first lookup."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Have the agent rate its chance of resolving the case each turn and escalate when it drops below 50%.",
-              "why": [
-                "Why D fails: Self-reported confidence is poorly calibrated. The agent already believes each new attempt might work, which is why it keeps trying."
-              ]
-            }
-          ],
-          "answers": [
-            "A"
-          ],
+          "letter": "B",
+          "text": "A success response with a warning field, so the agent continues and compliance reviews it later.",
           "why": [
-            "Key principle: Escalate on explicit requests, policy gaps and inability to make progress, defined with explicit criteria and examples, not on sentiment, confidence or turn counts."
+            "Why B fails: Reporting success for a rejected post hides that the invoice was never posted."
           ]
         },
         {
-          "ref": "task-5-1#2",
-          "domain": 5,
-          "task": "5.1",
-          "check": "You are designing a multi-issue customer support system wher"
-        },
-        {
-          "id": "a2-s1-02",
-          "domain": 5,
-          "task": "5.1",
-          "title": "Twelve Orders in One Request",
-          "setup": [
-            "Business customers often ask about many orders at once. The agent looks up each order, and the results are combined into one block in the order they were fetched. For requests covering 10 or more orders, the reply handles the first and last few orders accurately but leaves out or misstates problems with orders in the middle, such as a delayed shipment in order 6 of 12."
-          ],
-          "stem": [
-            "What change would most effectively make the agent's replies cover every order?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Fetch the orders in order of their value, so that the most important orders are looked up and listed first.",
-              "why": [
-                "Why A fails: Reordering changes which orders land in the middle; it doesn't stop middle orders from being missed, and a delayed low-value order still matters."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Open the combined block with a summary of each order's key facts and issues, and give each order a header.",
-              "why": [
-                "Why B is correct: Models attend most reliably to the start and end of long inputs. A summary at the top and an explicit header per order keep the middle orders from being lost."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Move to a model with a larger context window, so all the order results fit with plenty of room to spare.",
-              "why": [
-                "Why C fails: The results already fit. The problem is attention to the middle of a long input, which a larger window doesn't fix."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Summarize the orders progressively, condensing each finished order into one line before the next lookup.",
-              "why": [
-                "Why D fails: Progressive condensing tends to blur exact dates, amounts and statuses, the very details the customer is asking about."
-              ]
-            }
-          ],
-          "answers": [
-            "B"
-          ],
+          "letter": "C",
+          "text": "The same \"Request failed\" message, plus the HTTP status code returned by the ERP system.",
           "why": [
-            "Key principle: Mitigate the \"lost in the middle\" effect by putting key findings first and organizing detailed results under explicit headers."
+            "Why C fails: A status code alone doesn't tell the agent this is a compliance block or where to route it."
           ]
         },
         {
-          "ref": "task-1-4#1",
-          "domain": 1,
-          "task": "1.4",
-          "check": "Enforcement vs. Prompt-Based Guidance"
-        },
-        {
-          "ref": "task-1-5#1",
-          "domain": 1,
-          "task": "1.5",
-          "check": "Data Normalization with PostToolUse Hooks"
-        },
-        {
-          "ref": "task-5-1#1",
-          "domain": 5,
-          "task": "5.1",
-          "check": "Your customer support agent has been running for 20 turns on"
-        },
-        {
-          "id": "a2-s1-04",
-          "domain": 1,
-          "task": "1.1",
-          "title": "Raising the Iteration Cap",
-          "setup": [
-            "Your agent loop stops after 6 iterations and sends whatever text the last response contains. Cases involving several orders often need 8 to 12 tool calls, and 9% of them end mid-investigation with replies like \"Let me check your second order.\" A teammate proposes raising the cap to 20."
-          ],
-          "stem": [
-            "What change would most effectively fix these cut-off conversations?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Raise the cap to 20 iterations, so that even the longest multi-order cases have enough room to finish.",
-              "why": [
-                "Why A fails: Any fixed cap is a guess. A case that needs 21 calls is cut off again, and the cap remains the primary stopping mechanism."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Continue while stop_reason is \"tool_use\" and stop on \"end_turn\", keeping a high cap only as a safety limit.",
-              "why": [
-                "Why B is correct: The loop should end when Claude has finished, which stop_reason reports. A high cap still guards against a runaway loop, but it no longer decides when a conversation ends."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Set the cap for each conversation from the number of orders that the customer mentions in their first message.",
-              "why": [
-                "Why C fails: The count is still a guess about how many steps a case needs. Customers mention more orders later, and one order can need many calls."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Stop when the response text no longer mentions checking or looking something up, whatever the cap.",
-              "why": [
-                "Why D fails: Parsing the wording to decide completion is unreliable. Phrasing varies, and the API already reports whether Claude wants to call a tool."
-              ]
-            }
-          ],
-          "answers": [
-            "B"
-          ],
+          "letter": "D",
+          "text": "A business errorCategory, isRetryable false, and a message that the vendor is blocked by compliance.",
           "why": [
-            "Key principle: Use stop_reason as the loop's stopping signal. An iteration cap is a safety net, not the primary mechanism."
-          ]
-        },
-        {
-          "id": "a2-s1-05",
-          "domain": 1,
-          "task": "1.4",
-          "title": "A Gate That Checks the Wrong Thing",
-          "setup": [
-            "Your agent has a programmatic gate: process_refund is blocked until get_customer has been called in the conversation. An audit still finds 11 refunds last month to accounts other than the caller's. In each, get_customer was called, but either it returned verified: false or the agent looked up a different account from the one it then refunded."
-          ],
-          "stem": [
-            "What change would most effectively stop these refunds?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Add a system-prompt rule that the agent may refund only accounts that get_customer has verified for this caller.",
-              "why": [
-                "Why A fails: The gate exists because prompt rules have a non-zero failure rate. This adds another instruction for the same model to follow."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Force get_customer with tool_choice as the first call of each conversation, before any other tool runs.",
-              "why": [
-                "Why B fails: Forcing the call guarantees it happens, which the current gate already does. It still doesn't check the result or the account."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Block process_refund until get_customer has returned verified: true for the same customer ID the refund names.",
-              "why": [
-                "Why C is correct: A prerequisite has to check the outcome, not only that a call happened. Requiring a verified result for the same customer ID closes both gaps deterministically."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Add a PostToolUse hook on process_refund that flags refunds to unverified accounts for the fraud team.",
-              "why": [
-                "Why D fails: Flagging after the refund lets the money go out first. The check has to block the call, not report it."
-              ]
-            }
-          ],
-          "answers": [
-            "C"
-          ],
-          "why": [
-            "Key principle: A programmatic prerequisite should block the downstream call until the earlier step has produced the required result: here, a verified ID for the same customer."
-          ]
-        },
-        {
-          "id": "a2-s1-06",
-          "domain": 1,
-          "task": "1.1",
-          "title": "The Loop Forgets Earlier Results",
-          "setup": [
-            "To save tokens, your loop sends Claude only the system prompt, the customer's latest message and the most recent tool result on each iteration. In multi-step cases the agent calls get_customer again after every lookup, and it sometimes asks the customer for an order number they gave three messages earlier."
-          ],
-          "stem": [
-            "What change would most effectively fix this behaviour?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Add a system-prompt rule that the agent must not call get_customer more than once in the same conversation.",
-              "why": [
-                "Why A fails: The rule blocks one symptom. The agent still can't see the order number or any earlier result, so other repeats continue."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Append each response and its tool results to the messages, and send the whole conversation each time.",
-              "why": [
-                "Why B is correct: Claude decides each next step from the conversation it is sent. With the earlier calls, results and messages in context, it builds on them instead of repeating work."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Cache each tool's result in the loop, and return the cached copy when the agent repeats a call.",
-              "why": [
-                "Why C fails: Caching makes the repeats cheaper but leaves the agent blind to what it already learned, so it still asks the customer again."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Send a one-line summary of the earlier turns with the latest message and the latest tool result.",
-              "why": [
-                "Why D fails: A one-line summary drops the details the agent needs, such as the order number, and still hides the earlier tool results."
-              ]
-            }
-          ],
-          "answers": [
-            "B"
-          ],
-          "why": [
-            "Key principle: Append tool results to the conversation history between iterations, so the model reasons about its next action with everything it has learned."
+            "Why D is correct: A non-retryable business error with a clear reason stops the pointless retries and lets the agent route the invoice to compliance."
           ]
         }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Return structured error metadata with retriable: false and a clear explanation for business-rule violations."
       ]
     },
     {
-      "id": 4,
-      "items": [
+      "id": "a1-s1-10",
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.4",
+      "title": "Which Rule Needs a Gate?",
+      "setup": [
+        "Four ordering rules live in your support agent's system prompt. Logs show each one is followed in about 97% of conversations."
+      ],
+      "stem": [
+        "Which rule should become a programmatic prerequisite that blocks the later tool call until the earlier step has completed?"
+      ],
+      "options": [
         {
-          "id": "a2-s4-06",
-          "domain": 2,
-          "task": "2.5",
-          "title": "Finding Every Migration File",
-          "setup": [
-            "An engineer asks the assistant to list every database migration in a large repository. Migrations are named like 20240311_add_index.migration.sql and are spread across 14 service folders. The assistant ran Grep for the word \"migration\" across all files and got 2,300 matches, mostly comments, docs and log messages."
-          ],
-          "stem": [
-            "Which approach would most efficiently find the migration files?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Run Grep again with a stricter pattern, such as \"CREATE TABLE\", to match only files that change the schema.",
-              "why": [
-                "Why A fails: Grep searches file contents. A content pattern misses migrations without that statement and still matches other SQL files."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Read each service folder's files in turn, and keep a list of the ones that turn out to be migrations.",
-              "why": [
-                "Why B fails: Reading files to find their names is slow and fills the context; the names already identify them."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Ask the database MCP server for its applied-migrations table and match the names back to files.",
-              "why": [
-                "Why C fails: The table lists applied migrations, not the files in the repository, so any file not yet applied is missed."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Use Glob with the pattern **/*.migration.sql to match the migration files by name in every folder.",
-              "why": [
-                "Why D is correct: The task is to find files by a name pattern, which is what Glob does. It returns exactly the matching paths, wherever they are."
-              ]
-            }
-          ],
-          "answers": [
-            "D"
-          ],
+          "letter": "A",
+          "text": "Call lookup_order before suggesting help articles, so the articles match the product the customer bought.",
           "why": [
-            "Key principle: Use Glob to find files by name or extension pattern, and Grep to search their contents."
+            "Why A fails: A miss costs a less relevant suggestion, which the customer can correct. Prompt guidance is proportionate here, and a gate would add rigidity for little benefit."
           ]
         },
         {
-          "ref": "scenario-4#2",
-          "domain": 3,
-          "task": "3.3",
-          "check": "Root cause: A monolithic CLAUDE.md lists all conventions. Cl"
-        },
-        {
-          "id": "a2-s4-05",
-          "domain": 2,
-          "task": "2.4",
-          "title": "Two MCP Servers in One Task",
-          "setup": [
-            "Engineers want the assistant to link Jira issues to the pull requests that fix them, which needs the Jira and GitHub MCP servers in the same task. Both servers work on their own. A developer proposes a wrapper script that restarts Claude Code with one .mcp.json for Jira work and another for GitHub work. The setup must be shared with the whole team."
-          ],
-          "stem": [
-            "What is the most effective approach?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Adopt the wrapper script and commit it, so each engineer switches configuration for the task at hand.",
-              "why": [
-                "Why A fails: Switching configurations is unnecessary, and it prevents the one thing the task needs: both servers' tools in the same session."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Build a custom MCP server that proxies both Jira and GitHub, so the assistant sees one combined server.",
-              "why": [
-                "Why B fails: A custom proxy duplicates what the existing servers already do. Both can be configured side by side."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Configure GitHub in the project's .mcp.json, and have each engineer add Jira to their own ~/.claude.json file.",
-              "why": [
-                "Why C fails: User-scoped configuration isn't shared through the repository, so every engineer has to set up Jira separately, which the requirement rules out."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Configure both servers in the project's .mcp.json; tools from all configured servers are available together.",
-              "why": [
-                "Why D is correct: Tools from all configured MCP servers are discovered at connection time and available at the same time, so one shared project configuration covers the task."
-              ]
-            }
-          ],
-          "answers": [
-            "D"
-          ],
+          "letter": "B",
+          "text": "Call check_known_issues before troubleshooting, so a current outage is mentioned before other steps.",
           "why": [
-            "Key principle: Configure shared servers in the project's .mcp.json. Tools from all configured servers are available to the agent at the same time."
+            "Why B fails: Missing an outage notice wastes a few turns at worst. A prompt instruction is the proportionate tool when an occasional miss is acceptable."
           ]
         },
         {
-          "id": "a2-s4-01",
-          "domain": 3,
-          "task": "3.1",
-          "title": "Conventions That Load Some Days",
-          "setup": [
-            "A developer reports that Claude Code follows the team's API conventions in some sessions and not in others. The conventions are in a CLAUDE.md file somewhere in the repository, and the developer starts Claude Code from different folders on different days. Nobody is sure which memory files each session loads."
-          ],
-          "stem": [
-            "What is the most effective first step?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Rewrite the API conventions with stronger wording, such as IMPORTANT and MUST, so they are followed more often.",
-              "why": [
-                "Why A fails: If the file isn't loaded in those sessions, stronger wording changes nothing. Find out what is loaded first."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Copy the API conventions into the developer's ~/.claude/CLAUDE.md, so they load wherever a session starts.",
-              "why": [
-                "Why B fails: This may mask the symptom for one developer, but it is personal scope, isn't shared with the team, and leaves the cause undiagnosed."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Run /memory in a session that doesn't follow the conventions to see which memory files it has loaded.",
-              "why": [
-                "Why C is correct: /memory shows which memory files a session has loaded. That turns a guess about the hierarchy into a diagnosis before anything is moved."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Add a copy of the API conventions to a CLAUDE.md file in every subdirectory of the repository.",
-              "why": [
-                "Why D fails: Copies drift apart and clutter context, and this is a fix chosen before the cause is known."
-              ]
-            }
-          ],
-          "answers": [
-            "C"
-          ],
+          "letter": "C",
+          "text": "Call get_customer and confirm the account matches before update_payment_method changes the card on file.",
           "why": [
-            "Key principle: When behaviour differs between sessions, use /memory to see which memory files are loaded, then fix the hierarchy."
+            "Why C is correct: Changing payment details on an unverified account is a security and financial risk, where a 3% miss rate is unacceptable. A prerequisite that blocks update_payment_method until get_customer has verified the account makes the order deterministic."
           ]
         },
         {
-          "ref": "task-3-3#4",
-          "domain": 3,
-          "task": "3.3",
-          "check": "Glob Pattern Correctness"
-        },
-        {
-          "id": "a2-s4-04",
-          "domain": 3,
-          "task": "3.5",
-          "title": "Three Unrelated Bugs at Once",
-          "setup": [
-            "A developer pastes three bug reports into one message: a misspelled CLI flag, a timezone error in the CSV export, and a slow query on the audit page. The bugs are in different modules and don't affect each other. The combined fix touches nine files, two of the fixes break tests, and it is hard to tell which change caused which failure."
-          ],
-          "stem": [
-            "What is the most effective way to handle these bugs?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Rewrite the message to explain how the three bugs relate, so Claude can plan one combined fix.",
-              "why": [
-                "Why A fails: A single detailed message suits issues that interact. These don't, so combining them only mixes unrelated changes."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Switch to plan mode for all three bugs, so Claude designs one approach before it changes files.",
-              "why": [
-                "Why B fails: Plan mode suits large or architectural changes. Three small, well-scoped fixes need direct execution, one at a time."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Use the interview pattern, so Claude asks about each module's design before making changes.",
-              "why": [
-                "Why C fails: The interview pattern helps in unfamiliar domains. These bugs are clear and well understood, so questions add delay without changing the fixes."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Fix them one at a time, confirming each fix with its tests before moving on to the next bug.",
-              "why": [
-                "Why D is correct: Independent problems are best fixed in sequence: each change stays small, and a failure points to one fix."
-              ]
-            }
-          ],
-          "answers": [
-            "D"
-          ],
+          "letter": "D",
+          "text": "Call get_loyalty_status before replying, so any offer reflects the customer's current tier and points.",
           "why": [
-            "Key principle: Address interacting issues together in one detailed message; fix independent issues one after another."
+            "Why D fails: An offer that misses the tier is a quality issue, not a compliance one. The 97% that prompt guidance gives is acceptable for it."
           ]
-        },
-        {
-          "ref": "task-1-6#3",
-          "domain": 1,
-          "task": "1.6",
-          "check": "Why is adaptive decomposition (dynamic, discovery-driven) th"
-        },
-        {
-          "id": "a2-s4-03",
-          "domain": 3,
-          "task": "3.5",
-          "title": "A Transformation Claude Keeps Misreading",
-          "setup": [
-            "A developer asks the assistant to write a function that turns legacy log lines into structured JSON events. They describe the rules in two paragraphs of prose. Each attempt gets some rules wrong in a different way: severity mapped inconsistently, multi-line stack traces split into separate events, timezone offsets dropped. The developer knows exactly what output each kind of line should produce."
-          ],
-          "stem": [
-            "Which two techniques would most effectively get the function right? (Select 2.)"
-          ],
-          "select": 2,
-          "options": [
-            {
-              "letter": "A",
-              "text": "Give 2–3 concrete examples of input log lines with the exact JSON that each one should produce.",
-              "why": [
-                "Why A is correct: Concrete input/output examples communicate a transformation more precisely than prose, which is being read differently on each attempt."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Have Claude interview the developer about log formats and edge cases before it writes the function.",
-              "why": [
-                "Why B fails: The interview pattern surfaces considerations the developer hasn't thought of. Here the developer already knows the expected output; the problem is communicating it."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Rewrite the two paragraphs at greater length, with each rule in capitals so that none is missed.",
-              "why": [
-                "Why C fails: More prose of the same kind is read inconsistently too. Examples and tests remove the ambiguity instead of adding emphasis."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Write tests for the expected behaviour and edge cases first, then share each run's failures with Claude.",
-              "why": [
-                "Why D is correct: A test suite pins down the expected output, and sharing the failures gives Claude specific, verifiable targets on each iteration."
-              ]
-            },
-            {
-              "letter": "E",
-              "text": "Ask for five versions of the function in one go, and keep whichever version looks most complete.",
-              "why": [
-                "Why E fails: Picking among unverified versions by eye is guesswork. Without examples or tests there is no reliable way to tell which one is right."
-              ]
-            }
-          ],
-          "answers": [
-            "A",
-            "D"
-          ],
-          "why": [
-            "Key principle: When prose is interpreted inconsistently, show concrete input/output examples, and drive iteration with tests and their failures."
-          ]
-        },
-        {
-          "id": "a2-s4-02",
-          "domain": 3,
-          "task": "3.1",
-          "title": "Standards for Six Packages",
-          "setup": [
-            "Your monorepo has six packages written in Python, Go and Terraform. The root CLAUDE.md is 1,800 lines and holds every standard for every language, so each session loads all of it. The maintainers of each package know which standards apply to their code, and the standards already exist as separate files in docs/standards/."
-          ],
-          "stem": [
-            "What is the most maintainable way to give each package only the standards that apply to it?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Copy the relevant sections of each standard into each package's CLAUDE.md, and delete them from the root file.",
-              "why": [
-                "Why A fails: Copies drift as the standards change. @import gives each package the same selection with a single source of truth."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Move every standard into .claude/rules/ as its own file, with no paths frontmatter in any of the files.",
-              "why": [
-                "Why B fails: Rule files without paths frontmatter load in every session, so each package still gets every standard. The split alone doesn't select."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Keep the root file and add a table of contents, so Claude can find the section for each package.",
-              "why": [
-                "Why C fails: All 1,800 lines still load in every session. A table of contents helps navigation, not context size or relevance."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "In each package's CLAUDE.md, @import the standards files that its maintainers choose from docs/standards/.",
-              "why": [
-                "Why D is correct: @import keeps one copy of each standard while each package pulls in only the files its maintainers know are relevant, so context stays focused and updates happen in one place."
-              ]
-            }
-          ],
-          "answers": [
-            "D"
-          ],
-          "why": [
-            "Key principle: Use @import to keep CLAUDE.md modular, including in each package only the standards files that apply to it."
-          ]
-        },
-        {
-          "ref": "task-2-4#4",
-          "domain": 2,
-          "task": "2.4",
-          "check": "Build vs. Buy Decision"
-        },
-        {
-          "ref": "task-2-5#4",
-          "domain": 2,
-          "task": "2.5",
-          "check": "What is the most efficient way to trace the refund flow for "
-        },
-        {
-          "ref": "task-2-5#1",
-          "domain": 2,
-          "task": "2.5",
-          "check": "Which approach finds every caller and re-export of calculate"
-        },
-        {
-          "id": "a2-s4-08",
-          "domain": 1,
-          "task": "1.7",
-          "title": "Two Files Changed Overnight",
-          "setup": [
-            "Yesterday an engineer used a named session to analyze the 40 files of the billing module. Overnight a teammate merged a change to 2 of those files, invoice_calc.py and tax_rules.py. The rest of the analysis is still accurate, and the engineer wants to continue it this morning."
-          ],
-          "stem": [
-            "What is the most effective way to continue?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Resume the named session and tell it that invoice_calc.py and tax_rules.py changed, so it re-reads both.",
-              "why": [
-                "Why A is correct: Most of the earlier context is valid, so resuming keeps it. Naming the changed files lets the session re-analyze just those instead of relying on stale results."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Start a new session and have it explore all 40 files again, so every finding reflects the merged change.",
-              "why": [
-                "Why B fails: Re-exploring 40 files to account for 2 changes throws away valid analysis; full re-exploration isn't needed."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Resume the named session without comment and continue, since 38 of the 40 analyzed files are unchanged.",
-              "why": [
-                "Why C fails: The session would still reason from its old reading of the two changed files and give stale answers about them."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Start a new session with a structured summary of yesterday's findings, and continue from there.",
-              "why": [
-                "Why D fails: A fresh start with a summary suits a session whose results are mostly stale. Here most are valid, and resuming keeps more detail."
-              ]
-            }
-          ],
-          "answers": [
-            "A"
-          ],
-          "why": [
-            "Key principle: Resume when the earlier context is mostly valid, and tell the session which files changed so it re-analyzes them."
-          ]
-        },
-        {
-          "id": "a2-s4-07",
-          "domain": 2,
-          "task": "2.5",
-          "title": "Where Does This Error Come From?",
-          "setup": [
-            "A customer reports the error \"Quota exceeded for tenant 4410\". An engineer asks the assistant where this error is raised and why. The repository has 3,000 files, and no file or folder has \"quota\" in its name."
-          ],
-          "stem": [
-            "Which approach is most efficient?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Use Glob with **/*quota* to find the files that handle quotas, then Read each of the files it returns.",
-              "why": [
-                "Why A fails: No file has quota in its name, so the name search finds nothing. The message is in the file contents."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Grep for the fixed part of the message, \"Quota exceeded for tenant\", then Read the files that raise it.",
-              "why": [
-                "Why B is correct: The message text is file content, so Grep finds where it is raised. Reading those files then shows the conditions around it, without opening anything else first."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Read the entry point of each service and follow its imports until the code that raises the error turns up.",
-              "why": [
-                "Why C fails: Reading files upfront is slow and fills the context. A content search finds the raising code directly."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Grep the code for the tenant ID 4410, since the error message names that tenant explicitly.",
-              "why": [
-                "Why D fails: The ID is runtime data from one request. It isn't in the source code, so the search finds nothing useful."
-              ]
-            }
-          ],
-          "answers": [
-            "B"
-          ],
-          "why": [
-            "Key principle: Use Grep to find entry points by content, such as error messages or function names, then Read to follow the flow."
-          ]
-        },
-        {
-          "ref": "task-2-4#1",
-          "domain": 2,
-          "task": "2.4",
-          "check": "Server Scoping Decision"
         }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Prompt instructions have a non-zero failure rate. Use programmatic prerequisites where compliance must be deterministic, such as identity checks before financial or account changes."
       ]
     },
     {
-      "id": 5,
-      "items": [
+      "ref": "task-3-2#2",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.2",
+      "check": "Your /codebase-scan skill produces verbose discovery output "
+    },
+    {
+      "id": "a5-s6-05",
+      "scenario": 6,
+      "domain": 2,
+      "task": "2.1",
+      "title": "Receipts Sent to the Invoice Tool",
+      "setup": [
+        "The agent has extract_invoice, described as \"Extracts invoice data\", and extract_receipt, described as \"Extracts receipt data\". Invoices list a buyer, payment terms and a due date; receipts show a payment already made. The agent sends 25% of receipts to extract_invoice, which leaves the due-date field empty and fails validation."
+      ],
+      "stem": [
+        "What is the most effective first fix?"
+      ],
+      "options": [
         {
-          "ref": "task-4-6#3",
-          "domain": 4,
-          "task": "4.6",
-          "check": "Pass Configuration and Tool Allocation"
-        },
-        {
-          "id": "a2-s5-04",
-          "domain": 3,
-          "task": "3.6",
-          "title": "Generated Tests That Ignore the Fixtures",
-          "setup": [
-            "Your CI job runs claude -p to generate tests for each pull request. Reviewers reject 45% of the generated tests: they build ad-hoc mocks instead of the team's shared fixtures in tests/fixtures/, and many test trivial getters the team doesn't consider worth testing. None of this is written down anywhere Claude Code reads."
-          ],
-          "stem": [
-            "What change would most effectively improve the generated tests?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Add a second claude -p step that deletes generated tests which test getters or build their own mocks.",
-              "why": [
-                "Why A fails: A clean-up pass throws work away instead of steering it, and it adds a step to every run. Tell the generator the standards instead."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Document the testing standards, what makes a test worth writing, and the shared fixtures in CLAUDE.md.",
-              "why": [
-                "Why B is correct: CLAUDE.md is how CI-invoked Claude Code gets project context. Stating the standards, the value criteria and the fixtures addresses both causes of the rejections."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Generate twice as many tests per pull request, so enough useful ones remain after reviewers reject the rest.",
-              "why": [
-                "Why C fails: More low-value tests add review load. The problem is quality, not quantity."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Pass the path tests/fixtures/ in each run's prompt, so Claude knows where the shared fixtures live.",
-              "why": [
-                "Why D fails: This says where the fixtures are but not when to use them or which tests are worth writing, and it lives in one job's prompt instead of the shared project context."
-              ]
-            }
-          ],
-          "answers": [
-            "B"
-          ],
+          "letter": "A",
+          "text": "Merge the two tools into one extract_document tool that works out the document type internally.",
           "why": [
-            "Key principle: Use CLAUDE.md to give CI-invoked Claude Code its project context: testing standards, what makes a test valuable, and the available fixtures."
+            "Why A fails: Merging is a larger redesign that moves the same decision inside one tool; better descriptions are the cheaper first step."
           ]
         },
         {
-          "id": "a2-s5-06",
-          "domain": 1,
-          "task": "1.6",
-          "title": "One Prompt, Four Concerns",
-          "setup": [
-            "Your CI review asks Claude, in one prompt, to check each PR for security problems, performance regressions, missing tests and API-contract changes. On larger PRs the findings are uneven: security gets detailed comments, while performance and API-contract issues are often missed. Every PR needs the same four checks."
-          ],
-          "stem": [
-            "Which decomposition would most effectively give each concern a thorough review?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Let an agent plan a new set of review steps for each PR, based on what it discovers in the diff.",
-              "why": [
-                "Why A fails: Adaptive decomposition suits open-ended investigation. A fixed, known set of checks gains nothing from replanning and becomes less predictable."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Chain the review into fixed steps, one prompt per concern, and combine the findings at the end.",
-              "why": [
-                "Why B is correct: The four checks are predictable and the same for every PR, which suits prompt chaining: each step focuses on one concern instead of spreading attention across four."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Keep the single prompt, and list the four concerns in order of priority with security last.",
-              "why": [
-                "Why C fails: Reordering shifts which concern gets the attention; one prompt still dilutes attention across four tasks."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Run the single combined prompt three times and keep the findings that appear in at least two runs.",
-              "why": [
-                "Why D fails: Majority voting suppresses real findings that appear in only one run, and it adds no depth to any concern."
-              ]
-            }
-          ],
-          "answers": [
-            "B"
-          ],
+          "letter": "B",
+          "text": "Add a classifier step that labels each document as invoice or receipt before the agent chooses a tool.",
           "why": [
-            "Key principle: Use prompt chaining for predictable, multi-aspect work; keep adaptive decomposition for open-ended investigation."
+            "Why B fails: A classifier adds infrastructure before the low-effort fix of clear tool descriptions has been tried."
           ]
         },
         {
-          "ref": "task-4-5#3",
-          "domain": 4,
-          "task": "4.5",
-          "check": "How should you structure submission frequency to guarantee 1"
-        },
-        {
-          "id": "a2-s5-03",
-          "domain": 3,
-          "task": "3.1",
-          "title": "Security Criteria in the Wrong File",
-          "setup": [
-            "Your security review criteria apply to every pull request. They were added to services/auth/CLAUDE.md because the auth team wrote them. The CI review applies them only to PRs that touch services/auth/, and developers who run reviews locally elsewhere in the repository don't get them either."
-          ],
-          "stem": [
-            "Where should the criteria go so that they apply to every review, in CI and locally?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "A .claude/rules/ file with paths: [\"services/auth/**\"] in its frontmatter, committed with the code.",
-              "why": [
-                "Why A fails: Path-scoped rules load only when matching files are involved, which repeats the current problem in a new file."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "The ~/.claude/CLAUDE.md file in the CI runner's image, which every pipeline job starts from.",
-              "why": [
-                "Why B fails: This covers CI only. User-level files aren't shared with developers, so local reviews still miss the criteria."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "A second CLAUDE.md in each services/ subdirectory, each holding its own copy of the security criteria.",
-              "why": [
-                "Why C fails: Directory-level files apply only inside their directories, and copies drift. Files outside services/ are still missed."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "The project-level CLAUDE.md, at the repository root or in .claude/, committed with the rest of the code.",
-              "why": [
-                "Why D is correct: Project-level CLAUDE.md applies across the repository and is shared through version control, so CI and every developer get the criteria."
-              ]
-            }
-          ],
-          "answers": [
-            "D"
-          ],
+          "letter": "C",
+          "text": "Expand both descriptions with what each document looks like, its fields, and when to use which tool.",
           "why": [
-            "Key principle: Put standards that apply to the whole repository in project-level CLAUDE.md. Directory-level files and path-scoped rules cover only part of it."
+            "Why C is correct: Descriptions are how the model chooses tools. Saying how to tell an invoice from a receipt removes the ambiguity behind the misroutes."
           ]
         },
         {
-          "id": "a2-s5-02",
-          "domain": 3,
-          "task": "3.6",
-          "title": "The Same Comments on Every Push",
-          "setup": [
-            "Your pipeline runs a Claude Code review each time new commits are pushed to a pull request. On a PR with five pushes, the bot posted the same 9 comments five times, including comments on issues the author had already fixed. Developers have started muting the bot."
-          ],
-          "stem": [
-            "What change would most effectively stop the duplicate comments?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Run the review only once, when the PR is opened, so the bot posts one set of comments per pull request.",
-              "why": [
-                "Why A fails: Later commits would never be reviewed, so problems introduced after the first push go unreported."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Lower the review's sensitivity in CLAUDE.md, so that fewer findings are reported on each push.",
-              "why": [
-                "Why B fails: Fewer findings per run still repeat across runs, and real issues are lost along with the duplicates."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Include the earlier review's findings, and ask Claude to report only new or still-unaddressed issues.",
-              "why": [
-                "Why C is correct: With the earlier findings in context, Claude can tell which issues are new, which remain and which were fixed, and comment only on the first two."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Post the review as one summary comment per push instead of separate inline comments on lines.",
-              "why": [
-                "Why D fails: The same findings would still repeat in every summary, now harder to act on because they lose their line positions."
-              ]
-            }
-          ],
-          "answers": [
-            "C"
-          ],
+          "letter": "D",
+          "text": "Make the due-date field optional, so receipts sent to extract_invoice pass validation anyway.",
           "why": [
-            "Key principle: When re-running a review after new commits, include the earlier findings and report only new or still-unaddressed issues."
+            "Why D fails: This hides the misroute; receipts would be recorded as invoices with no due date."
           ]
-        },
-        {
-          "id": "a2-s5-08",
-          "domain": 1,
-          "task": "1.4",
-          "title": "Approvals Without Passing Tests",
-          "setup": [
-            "Your CI review agent, built on the Agent SDK, can call run_tests and approve_pr. Policy says a PR may be approved only after run_tests has passed on its latest commit. The system prompt states the rule, yet 2% of approvals last quarter came before the tests ran or after they failed."
-          ],
-          "stem": [
-            "What change would most effectively enforce the policy?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Block approve_pr in code until run_tests has returned a pass for the pull request's most recent commit.",
-              "why": [
-                "Why A is correct: When compliance must be guaranteed, a programmatic prerequisite enforces the order. Prompt instructions have a non-zero failure rate, as the 2% shows."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Restate the rule at the top and the end of the system prompt, with three examples of correct approvals.",
-              "why": [
-                "Why B fails: Better wording and examples lower the failure rate but can't guarantee it, and this policy needs a guarantee."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Force run_tests with tool_choice on the first turn of each review, before the agent can call any other tool.",
-              "why": [
-                "Why C fails: Forcing the call makes the tests run, but it doesn't stop an approval after a failure or after a newer commit."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Audit approvals each week, and revert any PR that was approved without a passing test run first.",
-              "why": [
-                "Why D fails: A weekly audit finds violations after untested code may already be merged. The approval has to be blocked before it happens."
-              ]
-            }
-          ],
-          "answers": [
-            "A"
-          ],
-          "why": [
-            "Key principle: Use a programmatic prerequisite when a workflow step must not run until an earlier step has succeeded."
-          ]
-        },
-        {
-          "id": "a2-s5-05",
-          "domain": 3,
-          "task": "3.6",
-          "title": "Parsing Review Output with Regex",
-          "setup": [
-            "Your pipeline runs claude -p \"Review this PR\" and parses the free-text output with regular expressions to post inline comments. In 8% of runs the parse fails because the wording or layout of a finding changed, and those findings are never posted."
-          ],
-          "stem": [
-            "What change would most effectively make the findings machine-readable?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Run Claude Code with --output-format json and a --json-schema defining each finding's file, line and message.",
-              "why": [
-                "Why A is correct: JSON output with a schema gives the pipeline structured findings it can parse on every run, instead of depending on the wording of free text."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Add a strict output template to the prompt, with an example finding, and ask Claude to follow it to the letter.",
-              "why": [
-                "Why B fails: A template in the prompt makes the layout more consistent but doesn't enforce it, so some runs still break the parser."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Make the regular expressions more tolerant, so they accept the variations in wording seen so far.",
-              "why": [
-                "Why C fails: The parser chases the variations already seen. The next new layout fails again."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Retry the review each time parsing fails, up to three times, before giving up on that run's findings.",
-              "why": [
-                "Why D fails: Each retry costs a full review and some runs still fail. The output format is the problem, not bad luck."
-              ]
-            }
-          ],
-          "answers": [
-            "A"
-          ],
-          "why": [
-            "Key principle: In CI, use --output-format json with --json-schema to get structured findings that can be posted automatically."
-          ]
-        },
-        {
-          "id": "a2-s5-09",
-          "domain": 4,
-          "task": "4.2",
-          "title": "Two Problems with Review Findings",
-          "setup": [
-            "Your CI review posts its findings as PR comments. Two problems persist after several rounds of rewording the prompt. Findings come in inconsistent shapes: some lack a line number, others a severity or a suggested fix, so developers can't act on them quickly. And the review keeps flagging empty catch blocks in shutdown handlers, a pattern the team uses on purpose."
-          ],
-          "stem": [
-            "Which two changes would most effectively fix these problems? (Select 2.)"
-          ],
-          "select": 2,
-          "options": [
-            {
-              "letter": "A",
-              "text": "Add a few example findings that show the exact format: location, issue, severity and suggested fix.",
-              "why": [
-                "Why A is correct: Few-shot examples of the desired output are the most effective way to get consistent, actionable formatting when instructions alone haven't worked."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Add 30 examples of real bugs found in past reviews, so the review learns what a valid finding looks like.",
-              "why": [
-                "Why B fails: Many examples of real bugs show neither what to leave alone nor what format to use. Targeted examples address both problems."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Add \"only report findings you are highly confident about\" to the review prompt.",
-              "why": [
-                "Why C fails: A general confidence instruction doesn't fix the format, and it doesn't tell the model the catch-block pattern is deliberate."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Have the review give each finding a confidence score, and post only the findings scoring above 0.8.",
-              "why": [
-                "Why D fails: Self-reported confidence is poorly calibrated. The false flags may score high, and the format problem remains."
-              ]
-            },
-            {
-              "letter": "E",
-              "text": "Add examples that contrast the acceptable catch-block pattern with genuinely missing error handling.",
-              "why": [
-                "Why E is correct: Examples that separate acceptable code from real issues reduce false positives and let the model generalize to similar patterns."
-              ]
-            }
-          ],
-          "answers": [
-            "A",
-            "E"
-          ],
-          "why": [
-            "Key principle: Use few-shot examples to show the desired output format and to distinguish acceptable patterns from genuine issues."
-          ]
-        },
-        {
-          "ref": "task-4-6#1",
-          "domain": 4,
-          "task": "4.6",
-          "check": "Architecture Selection"
-        },
-        {
-          "guide": 10
-        },
-        {
-          "id": "a2-s5-07",
-          "domain": 1,
-          "task": "1.6",
-          "title": "Hunting Flaky Tests",
-          "setup": [
-            "A nightly CI job asks Claude Code to find why 23 tests fail intermittently. The job follows a fixed chain: list the flaky tests, read each test file, then propose a fix per test. The proposed fixes rarely work, because the causes turn out to be shared: one is a race in a test helper, another a clock dependency in a fixture used by 11 of the tests."
-          ],
-          "stem": [
-            "Which approach would most effectively find the real causes?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Keep the fixed chain, and add a step that reads each test's imports before a fix is proposed.",
-              "why": [
-                "Why A fails: A longer fixed chain still treats each test on its own and can't decide to follow a shared cause once it appears."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Split the 23 tests among parallel subagents, with each one proposing fixes for its own tests independently.",
-              "why": [
-                "Why B fails: Independent work per test hides the causes the tests share; no subagent sees the pattern across them."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Investigate adaptively from the failure patterns, planning each next step from what the last one found.",
-              "why": [
-                "Why C is correct: Finding the causes of flaky tests is open-ended. Adaptive decomposition follows leads such as a shared helper as they are discovered, which a fixed per-test chain can't."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Rerun each flaky test 50 times first, then propose fixes for the tests that failed most often.",
-              "why": [
-                "Why D fails: Measuring failure rates ranks the tests but doesn't find why they fail, and the shared causes stay hidden."
-              ]
-            }
-          ],
-          "answers": [
-            "C"
-          ],
-          "why": [
-            "Key principle: Open-ended investigation needs dynamic decomposition that creates subtasks from what each step discovers."
-          ]
-        },
-        {
-          "ref": "task-4-6#2",
-          "domain": 4,
-          "task": "4.6",
-          "check": "Multi-Pass Architecture Design"
-        },
-        {
-          "id": "a2-s5-01",
-          "domain": 3,
-          "task": "3.1",
-          "title": "A 2,000-Line CLAUDE.md",
-          "setup": [
-            "Your CI review job and your developers all rely on the project's CLAUDE.md. It has grown to 2,000 lines covering testing, API conventions, deployment, security review criteria and more. Edits from different teams conflict in nearly every pull request, and last month two sections gave contradicting rules for error handling without anyone noticing."
-          ],
-          "stem": [
-            "What is the most maintainable way to reorganize it?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Move each team's sections into the ~/.claude/CLAUDE.md on its members' machines and on the CI runner.",
-              "why": [
-                "Why A fails: User-level files aren't shared through version control, so developers and CI drift apart and nobody sees the whole set."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Keep one file, and add a review step in which a single maintainer approves every edit to CLAUDE.md.",
-              "why": [
-                "Why B fails: A gatekeeper slows changes and still leaves one huge file where contradictions are easy to miss; the structure is the problem."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Put a copy of the full file in each top-level directory, so each team edits the copy that is nearest its code.",
-              "why": [
-                "Why C fails: Copies diverge, which multiplies the contradictions, and every session loads at least as much as before."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Split it into topic files in .claude/rules/, such as testing.md and api-conventions.md, each with an owner.",
-              "why": [
-                "Why D is correct: Topic-specific rule files keep each subject in one focused place, so teams edit separate files and contradictions are easier to spot."
-              ]
-            }
-          ],
-          "answers": [
-            "D"
-          ],
-          "why": [
-            "Key principle: Split a large CLAUDE.md into focused topic files in .claude/rules/ instead of maintaining one monolithic file."
-          ]
-        },
-        {
-          "guide": 12
         }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Tool descriptions are the primary mechanism for tool selection; make each one say what it handles and how it differs from similar tools."
       ]
     },
     {
-      "id": 6,
-      "items": [
+      "id": "a3-s5-02",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.2",
+      "title": "Vague Test-Gap Findings",
+      "setup": [
+        "A CI job reviews each PR for missing tests. Two problems persist after rewording its instructions. It reports gaps only at the file level (\"add tests for billing.py\"), missing untested branches inside functions that already have tests, such as an error path. And its suggestions are vague, so developers don't know which case to write."
+      ],
+      "stem": [
+        "Which two changes would most effectively fix these problems? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
         {
-          "ref": "task-4-5#2",
-          "domain": 4,
-          "task": "4.5",
-          "check": "You discover that 47 of 1,000 invoices failed extraction. Yo"
-        },
-        {
-          "ref": "task-4-3#2",
-          "domain": 4,
-          "task": "4.3",
-          "check": "Semantic Error Detection"
-        },
-        {
-          "id": "a2-s6-02",
-          "domain": 5,
-          "task": "5.5",
-          "title": "Errors Nobody Sampled",
-          "setup": [
-            "After checking accuracy by document type and field, your team automated high-confidence extractions; only low-confidence ones go to reviewers. Three weeks later, finance discovers that a large vendor's new invoice template had been putting the tax amount into the subtotal field, with high confidence, on every invoice since the switch."
-          ],
-          "stem": [
-            "What change would most effectively catch problems like this sooner?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Lower the confidence threshold, so that a larger share of extractions goes to the reviewers each day.",
-              "why": [
-                "Why A fails: More low-confidence routing still never samples the high-confidence errors that caused this, and it costs reviewer time."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Have the model flag any invoice whose layout looks unfamiliar to it, and send those invoices to review.",
-              "why": [
-                "Why B fails: Self-assessment is unreliable. The model extracted these invoices with high confidence, so it didn't see them as unusual."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Repeat the accuracy check by document type and field once a year, and adjust the routing then.",
-              "why": [
-                "Why C fails: A yearly check would have let this error run for months. New patterns need continuous measurement."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Keep sending a stratified random sample of high-confidence extractions to human review on an ongoing basis.",
-              "why": [
-                "Why D is correct: Ongoing stratified sampling of automated extractions measures their real error rate and surfaces new error patterns, such as a changed template, that confidence scores miss."
-              ]
-            }
-          ],
-          "answers": [
-            "D"
-          ],
+          "letter": "A",
+          "text": "Raise the coverage threshold that CI enforces, so that file-level gaps fail the build.",
           "why": [
-            "Key principle: Keep stratified random sampling of high-confidence extractions running, to measure error rates and detect new error patterns."
+            "Why A fails: A higher threshold measures lines, not the branch reasoning the review is missing, and the findings stay vague."
           ]
         },
         {
-          "ref": "scenario-6#1",
-          "domain": 4,
-          "task": "4.3",
-          "check": "Schema Design for Multi-Source Documents"
-        },
-        {
-          "id": "a2-s6-05",
-          "domain": 1,
-          "task": "1.5",
-          "title": "Links the Agent Shouldn't Follow",
-          "setup": [
-            "Your extraction agent can call fetch_url to open links found in documents, such as a vendor's portal page with the full remittance details. Security requires that the agent send no requests to domains outside an approved vendor list, because documents from unknown senders can contain malicious links. The agent still needs fetch_url for approved vendors."
-          ],
-          "stem": [
-            "What change would most effectively meet the security requirement?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Add a system-prompt rule listing the approved domains, with examples of links the agent must not open.",
-              "why": [
-                "Why A fails: A prompt rule is probabilistic, and a crafted document can try to talk the agent out of it. The request has to be blocked in code."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Add a PostToolUse hook on fetch_url that drops any page fetched from a domain outside the approved list.",
-              "why": [
-                "Why B fails: By the time the result is dropped, the request has already reached the unapproved domain, which is what security forbids."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Remove fetch_url from the agent, and have vendors send their remittance details as attachments instead.",
-              "why": [
-                "Why C fails: This meets the requirement by removing a capability the agent still needs, and it shifts work onto every vendor."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Add a PreToolUse hook on fetch_url that blocks any URL whose domain isn't on the approved vendor list.",
-              "why": [
-                "Why D is correct: Intercepting the call before it runs guarantees no request reaches an unapproved domain, while approved vendor links still work."
-              ]
-            }
-          ],
-          "answers": [
-            "D"
-          ],
+          "letter": "B",
+          "text": "Add the instruction \"Be thorough and specific when you report missing tests\" to the prompt.",
           "why": [
-            "Key principle: Use PreToolUse interception to block disallowed actions deterministically while keeping the tool available for allowed uses."
+            "Why B fails: Rewording has already failed; a general request for thoroughness doesn't show what a branch-level finding looks like."
           ]
         },
         {
-          "ref": "task-5-5#2",
-          "domain": 5,
-          "task": "5.5",
-          "check": "After implementing stratified sampling on 500 invoices, you "
-        },
-        {
-          "ref": "task-1-1#1",
-          "domain": 1,
-          "task": "1.1",
-          "check": "Loop Termination Logic"
-        },
-        {
-          "id": "a2-s6-01",
-          "domain": 5,
-          "task": "5.6",
-          "title": "Invoice and Purchase Order Disagree",
-          "setup": [
-            "Your extraction pipeline reads each invoice alongside its purchase order and passes the results to a reconciliation step. When the two disagree on a quantity, the extraction agent writes the PO's value into the invoice record, so reconciliation never sees a difference. Finance found 31 overbilled invoices last quarter that the pipeline had marked as matching."
-          ],
-          "stem": [
-            "What change would most effectively let these discrepancies be caught?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Prefer the invoice's value over the PO's, since the invoice is the document that is being paid.",
-              "why": [
-                "Why A fails: This picks a different winner but still resolves the conflict silently, so reconciliation still can't see it."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Average the two quantities when they differ, and record the averaged value in the invoice record.",
-              "why": [
-                "Why B fails: An average matches neither document and hides the discrepancy that finance needs to see."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Record each document's own value with its source, flag the conflict, and let the reconciliation step decide.",
-              "why": [
-                "Why C is correct: Extraction should report what each source says and mark the conflict. Resolving it belongs to the reconciliation step, which can't act on a difference it never sees."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Leave the quantity empty when the two documents disagree, so no wrong value enters the record.",
-              "why": [
-                "Why D fails: An empty field loses both values. Reconciliation learns that something is missing, but not what conflicted."
-              ]
-            }
-          ],
-          "answers": [
-            "C"
-          ],
+          "letter": "C",
+          "text": "Add 2–3 examples that find an untested branch in a tested function and explain why its tests miss it.",
           "why": [
-            "Key principle: Complete the extraction with conflicting values included and annotated with their sources, and let the downstream step decide how to reconcile them."
+            "Why C is correct: Targeted examples with reasoning show the model how to spot branch-level gaps, and it generalizes that judgement to other functions."
           ]
         },
         {
-          "ref": "scenario-6#4",
-          "domain": 4,
-          "task": "4.5",
-          "check": "Batch API vs Synchronous API"
-        },
-        {
-          "id": "a2-s6-03",
-          "domain": 1,
-          "task": "1.5",
-          "title": "Records with Missing Payment Fields",
-          "setup": [
-            "Your extraction agent writes each record to the payments system with write_record. Policy: a record missing bank_account, amount or due_date must go to the review queue through send_to_review, not to payments. The system prompt says so, and the fields are nullable so the model doesn't invent values. Last month 14 incomplete records reached payments anyway."
-          ],
-          "stem": [
-            "What change would most effectively enforce the policy?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Make bank_account, amount and due_date required in the schema, so that no record can be extracted without them.",
-              "why": [
-                "Why A fails: Required fields push the model to invent values when the source lacks them, turning an incomplete record into a wrong one."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Add a PreToolUse hook on write_record that blocks incomplete records and tells the agent to use send_to_review.",
-              "why": [
-                "Why B is correct: Intercepting the outgoing call enforces the rule on every record and redirects the agent to the review workflow, which a prompt instruction can't guarantee."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Add a PostToolUse hook on write_record that deletes incomplete records from payments after they arrive.",
-              "why": [
-                "Why C fails: Deleting after the write lets incomplete records into payments first. The call has to be blocked before it runs."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Repeat the rule in the system prompt, with examples of incomplete records being sent to review.",
-              "why": [
-                "Why D fails: Examples make compliance more likely, not certain; the 14 records came through despite the existing instruction."
-              ]
-            }
-          ],
-          "answers": [
-            "B"
-          ],
+          "letter": "D",
+          "text": "Add examples of findings that name the branch, its location and the specific test case to add.",
           "why": [
-            "Key principle: When compliance must be guaranteed, use a hook that intercepts the tool call to block the violation and redirect to the alternative workflow."
+            "Why D is correct: Examples of the desired output format give developers concrete, actionable findings that instructions alone haven't produced."
           ]
         },
         {
-          "ref": "task-4-4#3",
-          "domain": 4,
-          "task": "4.4",
-          "check": "Distinguishing Retryable vs Non-Retryable Information Gaps"
-        },
-        {
-          "id": "a2-s6-04",
-          "domain": 1,
-          "task": "1.4",
-          "title": "Handoffs Reviewers Can't Use",
-          "setup": [
-            "When an extraction fails validation, the pipeline sends the document to a human reviewer with the message \"Extraction needs review: doc 88213\". Reviewers can't see the agent's run, so they extract the whole document again themselves, about 12 minutes each, even when only one field was in doubt."
-          ],
-          "stem": [
-            "What change would most effectively cut the reviewers' time?"
-          ],
-          "options": [
-            {
-              "letter": "A",
-              "text": "Attach the agent's full run transcript to each review item, so reviewers can read everything the agent did.",
-              "why": [
-                "Why A fails: A full transcript makes reviewers dig for the one detail that matters. A structured summary puts it first."
-              ]
-            },
-            {
-              "letter": "B",
-              "text": "Send a structured handoff: fields extracted, the failed check and field, conflicting values, and a next step.",
-              "why": [
-                "Why B is correct: Reviewers lack the run's context, so the handoff has to carry it. With the failed field and its evidence in front of them, they check one value instead of redoing the document."
-              ]
-            },
-            {
-              "letter": "C",
-              "text": "Send fewer documents to review by retrying each failed extraction three times before handing it off.",
-              "why": [
-                "Why C fails: Retries help with format errors, not missing or conflicting source data, and the documents that still fail arrive with the same unhelpful message."
-              ]
-            },
-            {
-              "letter": "D",
-              "text": "Give reviewers access to the extraction tools, so they can re-run the agent on the document themselves.",
-              "why": [
-                "Why D fails: Re-running repeats the same failure and still doesn't tell reviewers which field to check."
-              ]
-            }
-          ],
-          "answers": [
-            "B"
-          ],
+          "letter": "E",
+          "text": "Add 20 examples of well-tested files from the repository, so the review learns what good coverage is.",
           "why": [
-            "Key principle: When handing off to people who lack the transcript, compile a structured summary of what was found, what failed and what is recommended."
+            "Why E fails: Examples with no gaps don't show how to find a gap or how to report one."
           ]
-        },
-        {
-          "ref": "task-2-1#3",
-          "domain": 2,
-          "task": "2.1",
-          "check": "Misrouting jumps to 34%. What is the most likely cause?"
-        },
-        {
-          "ref": "task-1-1#3",
-          "domain": 1,
-          "task": "1.1",
-          "check": "Model-Driven vs. Pre-Configured Decision-Making"
-        },
-        {
-          "ref": "scenario-6#2",
-          "domain": 4,
-          "task": "4.4",
-          "check": "Validation-Retry Strategy"
         }
+      ],
+      "answers": [
+        "C",
+        "D"
+      ],
+      "why": [
+        "Key principle: Use targeted few-shot examples, with reasoning, for the judgement the model is missing, and examples of the exact output format you need."
+      ]
+    },
+    {
+      "ref": "scenario-2#5",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.4",
+      "check": "Given the migration requirements above, which approach is mo"
+    },
+    {
+      "ref": "task-5-3#4",
+      "scenario": 4,
+      "domain": 5,
+      "task": "5.3",
+      "check": "Where should error responses from MCP tools be structured an"
+    },
+    {
+      "ref": "task-4-6#4",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.6",
+      "check": "Accuracy Segmentation Problem"
+    },
+    {
+      "ref": "task-5-6#2",
+      "scenario": 3,
+      "domain": 5,
+      "task": "5.6",
+      "check": "Your report synthesis discovers conflicting statistics: Sour"
+    },
+    {
+      "guide": 6,
+      "scenario": 2
+    },
+    {
+      "id": "a3-s4-01",
+      "scenario": 4,
+      "domain": 2,
+      "task": "2.4",
+      "title": "Discovering the Schema One Call at a Time",
+      "setup": [
+        "Your assistant uses a database MCP server to answer engineers' questions about data. Before each answer, it calls list_tables, then describe_table on table after table, about 15 exploratory calls per question, to work out which tables and columns exist. The schema changes only a few times a month."
+      ],
+      "stem": [
+        "What change would most effectively cut these exploratory calls?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Expose the schema catalog as an MCP resource, so the agent can see up front which tables and columns exist.",
+          "why": [
+            "Why A is correct: MCP resources expose content catalogs such as database schemas, giving the agent visibility into the available data without exploratory tool calls."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add a system-prompt rule limiting the agent to five describe_table calls for each question.",
+          "why": [
+            "Why B fails: A cap stops exploration before the agent knows enough, so answers get worse; it doesn't give the agent the catalog."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Cache describe_table results in the server, so repeated calls for the same table return faster.",
+          "why": [
+            "Why C fails: Caching makes each call cheaper but keeps all 15 calls; the agent still explores to learn what exists."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Paste the full schema into the system prompt and update the pasted copy by hand whenever it changes.",
+          "why": [
+            "Why D fails: This loads the whole schema into every request and relies on someone remembering to update it; a resource exposes it from the source."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Expose content catalogs, such as database schemas or documentation hierarchies, as MCP resources to reduce exploratory tool calls."
+      ]
+    },
+    {
+      "id": "a4-s5-02",
+      "scenario": 5,
+      "domain": 3,
+      "task": "3.1",
+      "title": "Security Standards Copied and Out of Date",
+      "setup": [
+        "The security team maintains docs/security-standards.md in the repository. Six months ago its content was pasted into the project's CLAUDE.md for the CI review. Since then the security team has updated their file four times, and the CI review still checks against the old rules."
+      ],
+      "stem": [
+        "What is the most maintainable way to keep the CI review current?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add a CI step that copies docs/security-standards.md into CLAUDE.md before every review runs.",
+          "why": [
+            "Why A fails: A copy script works but adds a moving part that rewrites CLAUDE.md on each run; an import does it natively."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Ask the security team to update CLAUDE.md as well whenever they change their own standards file.",
+          "why": [
+            "Why B fails: Two copies kept in step by people drift again, which is how the review fell behind."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Move the standards into a /security-review skill that the CI job invokes for every PR it reviews.",
+          "why": [
+            "Why C fails: The file would still be a copy of the security team's document, so it drifts the same way."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Replace the pasted text with an @import of docs/security-standards.md in the project's CLAUDE.md.",
+          "why": [
+            "Why D is correct: An import loads the security team's file directly, so the review always uses the version they maintain."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Use @import in CLAUDE.md to include maintained files instead of copying their content."
+      ]
+    },
+    {
+      "ref": "task-1-2#1",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.2",
+      "check": "Your coordinator receives a customer claim: \"Commercial prop"
+    },
+    {
+      "ref": "task-2-3#2",
+      "scenario": 1,
+      "domain": 2,
+      "task": "2.3",
+      "check": "Production audit reveals that 12% of refund requests process"
+    },
+    {
+      "ref": "task-5-4#5",
+      "scenario": 2,
+      "domain": 5,
+      "task": "5.4",
+      "check": "During exploration of a 200-file Go codebase, your session c"
+    },
+    {
+      "ref": "task-2-5#2",
+      "scenario": 4,
+      "domain": 2,
+      "task": "2.5",
+      "check": "The Edit tool fails with \"text match is not unique.\" What sh"
+    },
+    {
+      "id": "a2-s1-04",
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.1",
+      "title": "Raising the Iteration Cap",
+      "setup": [
+        "Your agent loop stops after 6 iterations and sends whatever text the last response contains. Cases involving several orders often need 8 to 12 tool calls, and 9% of them end mid-investigation with replies like \"Let me check your second order.\" A teammate proposes raising the cap to 20."
+      ],
+      "stem": [
+        "What change would most effectively fix these cut-off conversations?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Raise the cap to 20 iterations, so that even the longest multi-order cases have enough room to finish.",
+          "why": [
+            "Why A fails: Any fixed cap is a guess. A case that needs 21 calls is cut off again, and the cap remains the primary stopping mechanism."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Continue while stop_reason is \"tool_use\" and stop on \"end_turn\", keeping a high cap only as a safety limit.",
+          "why": [
+            "Why B is correct: The loop should end when Claude has finished, which stop_reason reports. A high cap still guards against a runaway loop, but it no longer decides when a conversation ends."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Set the cap for each conversation from the number of orders that the customer mentions in their first message.",
+          "why": [
+            "Why C fails: The count is still a guess about how many steps a case needs. Customers mention more orders later, and one order can need many calls."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Stop when the response text no longer mentions checking or looking something up, whatever the cap.",
+          "why": [
+            "Why D fails: Parsing the wording to decide completion is unreliable. Phrasing varies, and the API already reports whether Claude wants to call a tool."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Use stop_reason as the loop's stopping signal. An iteration cap is a safety net, not the primary mechanism."
+      ]
+    },
+    {
+      "ref": "task-4-3#1",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.3",
+      "check": "Tool Choice Configuration"
+    },
+    {
+      "id": "a4-s3-11",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.7",
+      "title": "Two Framings of the Same Evidence",
+      "setup": [
+        "The coordinator has spent 40 minutes gathering and assessing 60 sources on remote-work productivity. The client now wants two versions of the report to compare: one framed for HR leaders and one for finance leaders. Both should build on the same assessed sources without one framing influencing the other."
+      ],
+      "stem": [
+        "What is the most effective way to produce the two versions?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Write the HR version in the session, then ask the same session to rewrite it for finance leaders.",
+          "why": [
+            "Why A fails: The finance version would start from the HR framing, which is the influence the client wants to avoid."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Start two new sessions, each given a summary of the source assessment, and write one version in each.",
+          "why": [
+            "Why B fails: A summary loses detail from the assessment, and the baseline is still current, so forking keeps all of it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Use fork_session to branch the session after the source assessment, one branch per framing.",
+          "why": [
+            "Why C is correct: Forking keeps the shared 40-minute baseline in both branches while each framing develops independently."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask the session to write both versions together in one response, keeping the two framings apart.",
+          "why": [
+            "Why D fails: Writing both in one context mixes them, which defeats the comparison the client asked for."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Use fork_session to create independent branches from a shared analysis baseline for divergent approaches."
+      ]
+    },
+    {
+      "ref": "task-4-1#1",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.1",
+      "check": "Production telemetry shows the agent flags trivial issues (v"
+    },
+    {
+      "ref": "task-2-2#1",
+      "scenario": 1,
+      "domain": 2,
+      "task": "2.2",
+      "check": "Uniform Error Response Impact"
+    },
+    {
+      "ref": "scenario-3#3",
+      "scenario": 3,
+      "domain": 5,
+      "task": "5.3",
+      "check": "The document analysis subagent times out fetching regulatory"
+    },
+    {
+      "ref": "task-3-6#3",
+      "scenario": 5,
+      "domain": 3,
+      "task": "3.6",
+      "check": "Session Context Contamination"
+    },
+    {
+      "ref": "task-1-5#5",
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.5",
+      "check": "Two Failures, Two Hooks"
+    },
+    {
+      "id": "a2-s4-01",
+      "scenario": 4,
+      "domain": 3,
+      "task": "3.1",
+      "title": "Conventions That Load Some Days",
+      "setup": [
+        "A developer reports that Claude Code follows the team's API conventions in some sessions and not in others. The conventions are in a CLAUDE.md file somewhere in the repository, and the developer starts Claude Code from different folders on different days. Nobody is sure which memory files each session loads."
+      ],
+      "stem": [
+        "What is the most effective first step?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Rewrite the API conventions with stronger wording, such as IMPORTANT and MUST, so they are followed more often.",
+          "why": [
+            "Why A fails: If the file isn't loaded in those sessions, stronger wording changes nothing. Find out what is loaded first."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Copy the API conventions into the developer's ~/.claude/CLAUDE.md, so they load wherever a session starts.",
+          "why": [
+            "Why B fails: This may mask the symptom for one developer, but it is personal scope, isn't shared with the team, and leaves the cause undiagnosed."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Run /memory in a session that doesn't follow the conventions to see which memory files it has loaded.",
+          "why": [
+            "Why C is correct: /memory shows which memory files a session has loaded. That turns a guess about the hierarchy into a diagnosis before anything is moved."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add a copy of the API conventions to a CLAUDE.md file in every subdirectory of the repository.",
+          "why": [
+            "Why D fails: Copies drift apart and clutter context, and this is a fix chosen before the cause is known."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: When behaviour differs between sessions, use /memory to see which memory files are loaded, then fix the hierarchy."
+      ]
+    },
+    {
+      "id": "a1-s6-03",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.3",
+      "title": "A Required Field the Source Doesn't Have",
+      "setup": [
+        "Your contract schema marks termination_notice_days as a required integer. About a quarter of contracts have no termination clause at all. For those, the model returns 30, 60 or 90 with no support in the text, and renewal reminders downstream go out on the wrong dates."
+      ],
+      "stem": [
+        "What schema change would most effectively stop these invented values?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Keep the field required and add a prompt rule to return 0 when the contract has no termination clause.",
+          "why": [
+            "Why A fails: 0 is a real-looking value that downstream systems would read as \"no notice needed\". Absence should be represented as absence."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Make termination_notice_days nullable, so the model can return null when a contract has no termination clause.",
+          "why": [
+            "Why B is correct: A required field forces the model to produce a value even when the source has none. Allowing null removes the pressure to fabricate."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add a confidence field beside termination_notice_days and drop values the model rates below 0.8.",
+          "why": [
+            "Why C fails: Self-reported confidence doesn't reliably expose fabricated values, and the field is still required, so the pressure to invent one remains."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Check each value against the contract text, and retry with the error appended until a supported value appears.",
+          "why": [
+            "Why D fails: Retries can't produce information that isn't in the document. With no termination clause, no retry will find a supported value."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Make schema fields optional (nullable) when the source may not contain the information, so the model isn't forced to fabricate."
+      ]
+    },
+    {
+      "id": "a3-s3-10",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.4",
+      "title": "Reports That Skip the Citation Check",
+      "setup": [
+        "The last 500 research runs show two problems. In 4% of them, the report subagent published before verify_citations had run, although its prompt says verification must come first. And when a draft is escalated to a human editor over a contested claim, the editor receives only the draft, then spends about 25 minutes working out which claims are disputed and which sources were checked."
+      ],
+      "stem": [
+        "Which two changes would most effectively fix these problems? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "Rewrite the report prompt to say verification is mandatory, with an example of a run that verifies first.",
+          "why": [
+            "Why A fails: Stronger wording lowers the rate but can't guarantee the order. When a step must always come first, enforce it in code."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Block publish_report in code until verify_citations has returned a result for the current draft.",
+          "why": [
+            "Why B is correct: A programmatic prerequisite holds on every run. The prompt instruction already fails in 4% of runs, and publishing unverified claims is the costly outcome."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Send editors the full transcript of the run along with the draft, so that they can see every step taken.",
+          "why": [
+            "Why C fails: A full transcript is hours of tool calls; the editor still has to dig out which claims are contested."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add a final pass that rereads each published report and retracts it if a citation is still unverified.",
+          "why": [
+            "Why D fails: Retracting after publishing lets unverified claims reach readers first; the check has to come before publish."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "Escalate with a structured summary: the contested claims, the sources checked, and what is unresolved.",
+          "why": [
+            "Why E is correct: Editors don't see the agent's history. A structured handoff gives them the disputed claims and the evidence directly, so they don't rebuild them from the draft."
+          ]
+        }
+      ],
+      "answers": [
+        "B",
+        "E"
+      ],
+      "why": [
+        "Key principle: Use programmatic prerequisites when a step must always come first, and give human reviewers a structured handoff summary rather than raw history."
+      ]
+    },
+    {
+      "id": "a5-s4-01",
+      "scenario": 4,
+      "domain": 3,
+      "task": "3.5",
+      "title": "A Caching Layer Built on Assumptions",
+      "setup": [
+        "An engineer asks Claude Code to \"add caching to the pricing service\". Claude writes a cache with a one-hour expiry. In review, the team points out that prices change during flash sales, that two regions price differently, and that one upstream API forbids caching. Claude asked no questions before writing."
+      ],
+      "stem": [
+        "Which approach would most likely have prevented this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask Claude to write the cache with a shorter expiry, such as five minutes, to keep prices fresher.",
+          "why": [
+            "Why A fails: A shorter expiry is still a guess; it doesn't address regional prices or the API that forbids caching."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Ask Claude to interview the engineer about requirements and constraints before it designs the cache.",
+          "why": [
+            "Why B is correct: In an unfamiliar domain, having Claude ask questions first surfaces considerations, such as invalidation and caching limits, the engineer may not have stated."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Ask Claude to write three different caching designs, and let the team pick one of them during the review.",
+          "why": [
+            "Why C fails: Three designs built without the constraints share the same blind spots; the missing information is the problem."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask Claude to add thorough tests for the cache, so problems show up before the review.",
+          "why": [
+            "Why D fails: Tests check the design Claude chose; they don't reveal requirements nobody told it about."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Use the interview pattern, having Claude ask questions first, to surface considerations before implementing in unfamiliar territory."
+      ]
+    },
+    {
+      "id": "a4-s6-03",
+      "scenario": 6,
+      "domain": 2,
+      "task": "2.3",
+      "title": "Extraction Writes to the ERP",
+      "setup": [
+        "The extraction agent has 11 tools, including post_to_erp, which a separate validation step is supposed to call after checking each record. In 3% of runs the extraction agent calls post_to_erp itself, sending records that were never validated. The extraction work needs only the reading and extraction tools."
+      ],
+      "stem": [
+        "What change would most effectively stop unvalidated records reaching the ERP?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add a system-prompt rule telling the extraction agent not to call post_to_erp itself.",
+          "why": [
+            "Why A fails: A rule lowers the rate, but the tool is still available and the 3% won't reach zero."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Remove post_to_erp from the extraction agent's tools, leaving it only with the validation step.",
+          "why": [
+            "Why B is correct: An agent can't call a tool it doesn't have. Scoping tools to each role stops the extraction agent from skipping validation."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Set tool_choice to extract_invoice_fields for every call, so the agent can't choose other tools.",
+          "why": [
+            "Why C fails: Forcing one tool on every call breaks the other extraction tools it legitimately needs."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Have post_to_erp return a warning when it receives a record that hasn't been validated yet.",
+          "why": [
+            "Why D fails: A warning after the call means the record has already reached the ERP."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Give each agent only the tools its role needs; excess tools lead to misuse."
+      ]
+    },
+    {
+      "ref": "task-4-6#1",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.6",
+      "check": "Architecture Selection"
+    },
+    {
+      "ref": "task-1-3#3",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.3",
+      "check": "What must you explicitly include in the coordinator agent's "
+    },
+    {
+      "id": "a1-s6-04",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.2",
+      "title": "Payment Terms in Endless Wordings",
+      "setup": [
+        "Your invoice schema has payment_terms_days, an integer. Invoices state terms in many ways: \"Net 30\", \"due within thirty days of receipt\", \"30 days end of month\", \"2/10 net 30\". The prompt lists 12 phrasings with the value for each. On phrasings outside the list, the model returns null or the wrong number for 17% of invoices, and new vendors keep adding phrasings."
+      ],
+      "stem": [
+        "What change would most effectively handle phrasings that aren't in the list?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add each new phrasing to the list as it shows up in production, with the value it should map to.",
+          "why": [
+            "Why A fails: The list only covers phrasings already seen. With new vendors adding wordings, the next unseen one fails the same way."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Make payment_terms_days required, so the model has to return a number for every invoice it reads.",
+          "why": [
+            "Why B fails: Requiring a value turns the nulls into guesses. It pressures the model to fabricate rather than helping it read the terms."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add 3–4 examples with varied phrasings, each showing how the wording was read and turned into a day count.",
+          "why": [
+            "Why C is correct: Examples that show the reasoning let the model generalize to wordings it hasn't seen, which a list of pre-specified cases can't do."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Parse the raw terms text with pattern-matching code after extraction, rather than ask the model for days.",
+          "why": [
+            "Why D fails: Patterns are pre-specified cases too. The code breaks on wordings nobody wrote a pattern for, which is the problem being solved."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Few-shot examples help the model generalize its judgement to new patterns, rather than matching only the cases listed in advance."
+      ]
+    },
+    {
+      "ref": "task-3-4#4",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.4",
+      "check": "You're tasked with \"add comprehensive test coverage to a 10,"
+    },
+    {
+      "ref": "task-1-6#1",
+      "scenario": 5,
+      "domain": 1,
+      "task": "1.6",
+      "check": "What is the most likely root cause of the contradictory and "
+    },
+    {
+      "id": "a1-s1-05",
+      "scenario": 1,
+      "domain": 5,
+      "task": "5.2",
+      "title": "Two Findings from an Escalation Audit",
+      "setup": [
+        "You audit 300 support conversations. In 41, the customer asked for a human outright, and the agent kept investigating for three or four more turns before it escalated. In 17, get_customer returned several accounts for the customer's name and the agent chose the most recently active one; 5 of those choices were the wrong account."
+      ],
+      "stem": [
+        "Which two changes would most effectively fix these findings? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "When a customer asks for a human, escalate at once with a handoff summary instead of investigating first.",
+          "why": [
+            "Why A is correct: An explicit request for a human is an escalation trigger in itself. Honouring it immediately, with a summary for the human, fixes the 41 delayed handoffs."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Escalate once the customer's messages read as negative for two turns in a row, whatever they are asking for.",
+          "why": [
+            "Why B fails: Sentiment is an unreliable proxy. It would still delay customers who ask politely for a human, and it would escalate frustrated customers whose issue the agent can solve."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "When get_customer returns several matches, ask the customer for another identifier, such as an order number.",
+          "why": [
+            "Why C is correct: Several matches call for clarification, not a heuristic. Asking for another identifier stops the wrong-account choices."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Have the agent rate its confidence from 1 to 10 and escalate each conversation it rates below 8.",
+          "why": [
+            "Why D fails: Self-reported confidence doesn't track case complexity, and it addresses neither the explicit requests nor the multiple matches."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "Finish the investigation before escalating, so the human receives a full diagnosis of the case.",
+          "why": [
+            "Why E fails: This is the behaviour that delayed the 41 handoffs. A customer who asks for a human should get one without waiting for the investigation."
+          ]
+        }
+      ],
+      "answers": [
+        "A",
+        "C"
+      ],
+      "why": [
+        "Key principle: Escalate at once when a customer asks for a human. When a lookup returns several matches, ask for another identifier instead of guessing."
+      ]
+    },
+    {
+      "ref": "task-2-5#1",
+      "scenario": 4,
+      "domain": 2,
+      "task": "2.5",
+      "check": "Which approach finds every caller and re-export of calculate"
+    },
+    {
+      "id": "a5-s3-04",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.7",
+      "title": "A Research Session Three Weeks Old",
+      "setup": [
+        "A researcher wants to continue a named research session from three weeks ago on drug-pricing policy. Since then, two of its key sources were retracted, a new regulation was published, and about 40% of the statistics it gathered have been revised. They plan to resume the session and ask for an updated report."
+      ],
+      "stem": [
+        "What is the most effective way to continue?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Start a new session with a structured summary of the earlier conclusions, and gather sources again.",
+          "why": [
+            "Why A is correct: When much of a session's tool results are stale, a fresh session with a summary is more reliable than resuming with outdated results in context."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Resume the named session, and list the two retracted sources so it removes their findings first.",
+          "why": [
+            "Why B fails: Naming two retractions misses the revised statistics and the new regulation; most of the context is still out of date."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Resume the named session as it is, and ask it to double-check every figure before writing the report.",
+          "why": [
+            "Why C fails: The old figures stay in context and anchor the check, so revised numbers are easily overlooked."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Fork the named session, and gather the new sources in the fork while the original is kept as a backup.",
+          "why": [
+            "Why D fails: A fork inherits the same stale context; forking suits divergent approaches from a valid baseline."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Start a new session with an injected summary when prior tool results are largely stale, rather than resuming."
+      ]
+    },
+    {
+      "ref": "task-5-5#5",
+      "scenario": 6,
+      "domain": 5,
+      "task": "5.5",
+      "check": "Your review capacity is 50 documents/day but 200 need human "
+    },
+    {
+      "id": "a3-s5-03",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.4",
+      "title": "Generated Tests That Don't Compile",
+      "setup": [
+        "A CI job generates tests for each PR. In 12% of runs the generated test file doesn't compile: a wrong import path, a fixture that doesn't exist, or a mistyped argument. When that happens, the pipeline reruns the same prompt, which fixes it about half the time."
+      ],
+      "stem": [
+        "What change would most effectively raise the success rate on retry?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Rerun the same prompt up to five times, and keep the first test file that compiles.",
+          "why": [
+            "Why A fails: Blind retries rely on chance; without the errors the model has no reason to avoid the same mistakes."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Retry with the generated test file and the compiler's exact errors added to the prompt.",
+          "why": [
+            "Why B is correct: Retry with error feedback gives the model the failed output and the specific errors, which are usually enough to correct imports, fixture names and arguments."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Drop any generated test file that doesn't compile, and report the PR as having no new tests.",
+          "why": [
+            "Why C fails: Dropping the file throws away work that a single informed retry could fix, and it leaves PRs without tests."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Switch test generation to a larger model for every run, so fewer files fail to compile.",
+          "why": [
+            "Why D fails: A larger model may make fewer errors, but it costs more on every run and still has no feedback loop for the ones it makes."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: On retry, include the original input, the failed output and the specific validation errors so the model can correct itself."
+      ]
+    },
+    {
+      "ref": "task-5-1#1",
+      "scenario": 1,
+      "domain": 5,
+      "task": "5.1",
+      "check": "Your customer support agent has been running for 20 turns on"
+    },
+    {
+      "id": "a3-s3-07",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.3",
+      "title": "Vague Subagent Definitions",
+      "setup": [
+        "The coordinator chooses which subagent to spawn from their AgentDefinition descriptions. Three of the four say only \"Research helper agent\". In 25% of runs the coordinator sends document analysis work to the web search subagent or synthesis work to the document analysis subagent, and those subagents lack the tools to do it."
+      ],
+      "stem": [
+        "What change would most effectively fix the misassigned work?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Give every subagent all of the tools, so whichever subagent gets the work is able to complete it.",
+          "why": [
+            "Why A fails: This hides the routing problem by removing tool restrictions, which brings back cross-role misuse."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add a numbered list of steps to the coordinator's prompt saying which subagent handles each stage.",
+          "why": [
+            "Why B fails: A fixed procedure in the prompt is followed probabilistically and stops the coordinator from adapting; the subagent descriptions are still unclear."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Spawn all four subagents for every task, and have the coordinator keep whichever result is the best one.",
+          "why": [
+            "Why C fails: Running every subagent on every task multiplies cost, and work still lands on subagents that can't do it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Rewrite each AgentDefinition's description to say what the subagent does and when to use it.",
+          "why": [
+            "Why D is correct: The coordinator decides from the AgentDefinition descriptions. Clear, distinct descriptions let it match each piece of work to the subagent built for it."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Configure each subagent's AgentDefinition with a clear description, its own system prompt and its own tool restrictions."
+      ]
+    },
+    {
+      "id": "a5-s6-07",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.1",
+      "title": "Flagging \"Unusual\" Line Items",
+      "setup": [
+        "The extraction prompt says to \"flag any unusual line items\" for the accounts team. About 30% of invoices get flags, mostly for ordinary things such as rounding differences or new product codes. The accounts team now ignores the flags, including the rare duplicated line or a unit price ten times the contract rate."
+      ],
+      "stem": [
+        "What change would most effectively make the flags useful?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Change the instruction to flag only line items that are \"very unusual\" or \"clearly suspicious\".",
+          "why": [
+            "Why A fails: Stronger adjectives are still undefined, so the model's judgement of what counts doesn't change."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Define what to flag, such as duplicate lines or prices 20% over contract, and what not to flag.",
+          "why": [
+            "Why B is correct: Explicit criteria replace the model's own sense of \"unusual\", which is what floods the team with ordinary cases."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Flag only items where the model's confidence that they are unusual is above 90%.",
+          "why": [
+            "Why C fails: The model can be confident about a rounding difference; confidence doesn't define what matters."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Send all flags to a separate daily digest instead of attaching them to each invoice.",
+          "why": [
+            "Why D fails: Moving the flags changes when the team sees them, not how many of them are noise."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Replace vague instructions with explicit categories and thresholds for what to report and what to skip."
+      ]
+    },
+    {
+      "ref": "task-2-2#2",
+      "scenario": 1,
+      "domain": 2,
+      "task": "2.2",
+      "check": "Escalation Routing via Error Metadata"
+    },
+    {
+      "id": "a5-s3-05",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.4",
+      "title": "Three Questions in One Request",
+      "setup": [
+        "A client asks: \"How big is the European heat-pump market, which subsidies apply in Germany and France, and who are the three largest installers?\" The coordinator treats it as one topic, delegates a single broad search, and the report covers market size in depth but says little about subsidies and names no installers."
+      ],
+      "stem": [
+        "How should the coordinator handle requests like this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Delegate the same broad search three times, and merge whatever the three subagents return.",
+          "why": [
+            "Why A fails: Three copies of one broad search repeat the same emphasis and still neglect the smaller questions."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Research the questions one after another, passing each finished section to the next search as its context.",
+          "why": [
+            "Why B fails: The three questions are independent, so running them in sequence only adds time without improving coverage."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Split the request into its three questions, research them in parallel, then combine them into one report.",
+          "why": [
+            "Why C is correct: Decomposing a multi-part request into distinct items ensures each gets its own research before the results are combined into one answer."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask the client to send the three questions as separate requests, so each gets its own report.",
+          "why": [
+            "Why D fails: Pushing the split back to the client adds work for them and loses the single combined report they asked for."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Decompose multi-concern requests into distinct items, investigate them in parallel, then synthesize one unified result."
+      ]
+    },
+    {
+      "ref": "task-5-4#1",
+      "scenario": 4,
+      "domain": 5,
+      "task": "5.4",
+      "check": "Context degradation is occurring. What is the most effective"
+    },
+    {
+      "ref": "scenario-2#7",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.5",
+      "check": "What's the most effective way to iteratively improve Claude'"
+    },
+    {
+      "id": "a1-s3-08",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.6",
+      "title": "A Fixed Plan for an Open Question",
+      "setup": [
+        "The coordinator runs the same plan for every request: five searches, analysis of the ten best documents, then synthesis. Asked why battery-recycling start-ups failed between 2019 and 2024, it finds early hints that a 2021 change in export rules mattered, but the plan has no step to follow that lead, and the report never mentions it. Open-ended questions like this are now 40% of requests."
+      ],
+      "stem": [
+        "Which change would most effectively improve reports on open-ended questions?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Raise the plan to ten searches and twenty documents, so each run covers more of the topic up front.",
+          "why": [
+            "Why A fails: More of the same fixed plan still can't follow a lead it didn't anticipate, and it raises the cost of every run."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add a fixed regulatory-research step to the plan, since the lead that was missed in this report was regulatory.",
+          "why": [
+            "Why B fails: This fixes the lead from one report. The next open question will turn up a different kind of lead that the fixed plan again can't follow."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Run the fixed plan twice with different search phrasing, and merge the two sets of findings.",
+          "why": [
+            "Why C fails: Two passes of the same fixed plan widen the search but still never act on what the first pass discovered."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Decompose open-ended questions adaptively, planning each round of subtasks from what the last round found.",
+          "why": [
+            "Why D is correct: Open-ended investigations can't be planned in full up front. Adaptive decomposition creates follow-up subtasks, such as the export-rule lead, as discoveries are made."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Use prompt chaining for predictable, repeatable work, and adaptive decomposition for open-ended investigations whose next steps depend on what is found."
+      ]
+    },
+    {
+      "id": "a1-s6-06",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.4",
+      "title": "Why Are Flags Being Dismissed?",
+      "setup": [
+        "Each extracted invoice carries validation_flags such as \"possible duplicate\", \"total mismatch\" and \"unusual tax rate\". Reviewers dismiss 35% of flags as false alarms. You want to find which checks and which document features cause the false alarms, but each flag is only a free-text message."
+      ],
+      "stem": [
+        "What change would most effectively let you analyze the dismissals?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add a detected_pattern field naming the check and document feature behind each flag, and log dismissals.",
+          "why": [
+            "Why A is correct: A structured pattern field lets you group dismissals by cause and see which checks produce false alarms, so the fix can target them."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Have the model give each flag a confidence score, and suppress flags scoring under 0.7 before review.",
+          "why": [
+            "Why B fails: This cuts flags without explaining them, and self-reported confidence is poorly calibrated. You still wouldn't know which checks cause the false alarms."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Each week, read a sample of 20 dismissed flags and note which checks they appear to come from.",
+          "why": [
+            "Why C fails: Reading samples of free text is slow and unsystematic. A structured field lets every dismissal be counted by cause."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Remove the flag category that reviewers dismiss most often, until the check behind it has been redesigned.",
+          "why": [
+            "Why D fails: Pausing a noisy category can be right, but this doesn't tell you which checks or document features cause the false alarms. Record the pattern behind each flag first."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Add detected_pattern fields to findings so dismissals can be analyzed systematically by cause."
+      ]
+    },
+    {
+      "ref": "scenario-2#3",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.2",
+      "check": "You create a /review slash command by saving review.md in ~/"
+    },
+    {
+      "guide": 7,
+      "scenario": 3
+    },
+    {
+      "ref": "scenario-5#4",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.5",
+      "check": "Your test generation batch processes 200 pull requests using"
+    },
+    {
+      "ref": "task-1-1#1",
+      "scenario": 6,
+      "domain": 1,
+      "task": "1.1",
+      "check": "Loop Termination Logic"
+    },
+    {
+      "id": "a1-s1-06",
+      "scenario": 1,
+      "domain": 5,
+      "task": "5.1",
+      "title": "Order Lookups Crowding the Context",
+      "setup": [
+        "Each lookup_order call returns 46 fields, including warehouse codes, carrier scan events and tax lines. A return case needs 5 of them: order date, items, amount paid, delivery date and return status. In conversations about three or more orders, the agent starts quoting the wrong delivery dates after about a dozen turns."
+      ],
+      "stem": [
+        "What change would most effectively keep these conversations accurate?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Summarize the conversation every 10 turns, so the older lookup results take up less of the context.",
+          "why": [
+            "Why A fails: Summaries tend to blur the exact dates and amounts this case depends on, and every new lookup still adds all 46 fields."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Move to a model with a larger context window, so all 46 fields of each order fit with room to spare.",
+          "why": [
+            "Why B fails: The problem isn't space but noise. In a larger window the relevant fields are still buried among irrelevant ones."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Tell the agent in its system prompt to use only the order date, items, amount, delivery date and return status.",
+          "why": [
+            "Why C fails: The instruction asks the agent to look past the noise but leaves all 46 fields in context, so accuracy still drops as orders pile up."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Trim each lookup_order result to the return-relevant fields before it is added to the conversation.",
+          "why": [
+            "Why D is correct: Tool results pile up in context out of proportion to their relevance. Keeping only the fields the case needs stops 41 irrelevant fields per order from crowding out the facts the agent must track."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Trim verbose tool outputs to the fields that matter before they accumulate in context."
+      ]
+    },
+    {
+      "ref": "scenario-2#9",
+      "scenario": 5,
+      "domain": 3,
+      "task": "3.6",
+      "check": "You want Claude Code to output structured JSON findings in y"
+    },
+    {
+      "id": "a1-s3-02",
+      "scenario": 3,
+      "domain": 2,
+      "task": "2.1",
+      "title": "One Tool for Three Jobs",
+      "setup": [
+        "The document analysis subagent has one tool, analyze_document(document_id, instructions). It uses the tool to pull figures from reports, to summarize papers, and to check whether a source supports a claim. The coordinator's code expects a different result shape for each job, and 18% of results arrive in a shape it can't parse, most often figures returned inside a prose summary."
+      ],
+      "stem": [
+        "What is the root cause, and the most effective fix?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The instructions the agent passes vary from call to call; give it a fixed template for the instructions argument.",
+          "why": [
+            "Why A fails: A template makes the requests more uniform, but one generic tool still has no defined output for each job, so the shape remains up to chance."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The tool's description is too short; expand it with input formats, example requests and edge cases.",
+          "why": [
+            "Why B fails: Descriptions help the model choose between tools and call them correctly. With one tool, choice isn't the problem; the missing output contract is."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Results reach the coordinator unchecked; add a subagent that rewrites each result into the shape it expects.",
+          "why": [
+            "Why C fails: A reformatting agent is a heavier fix that treats the symptom. A figure buried in prose can be lost in the rewrite, and the tool still has no contract."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "One generic tool covers three jobs; split it into purpose-specific tools with defined input and output contracts.",
+          "why": [
+            "Why D is correct: A generic tool driven by free-text instructions has no fixed output. Splitting it into tools such as extract_data_points, summarize_content and verify_claim_against_source gives each job a contract the coordinator can rely on."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Split generic tools into purpose-specific tools with defined input and output contracts."
+      ]
+    },
+    {
+      "id": "a2-s6-05",
+      "scenario": 6,
+      "domain": 1,
+      "task": "1.5",
+      "title": "Links the Agent Shouldn't Follow",
+      "setup": [
+        "Your extraction agent can call fetch_url to open links found in documents, such as a vendor's portal page with the full remittance details. Security requires that the agent send no requests to domains outside an approved vendor list, because documents from unknown senders can contain malicious links. The agent still needs fetch_url for approved vendors."
+      ],
+      "stem": [
+        "What change would most effectively meet the security requirement?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add a system-prompt rule listing the approved domains, with examples of links the agent must not open.",
+          "why": [
+            "Why A fails: A prompt rule is probabilistic, and a crafted document can try to talk the agent out of it. The request has to be blocked in code."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add a PostToolUse hook on fetch_url that drops any page fetched from a domain outside the approved list.",
+          "why": [
+            "Why B fails: By the time the result is dropped, the request has already reached the unapproved domain, which is what security forbids."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Remove fetch_url from the agent, and have vendors send their remittance details as attachments instead.",
+          "why": [
+            "Why C fails: This meets the requirement by removing a capability the agent still needs, and it shifts work onto every vendor."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add a PreToolUse hook on fetch_url that blocks any URL whose domain isn't on the approved vendor list.",
+          "why": [
+            "Why D is correct: Intercepting the call before it runs guarantees no request reaches an unapproved domain, while approved vendor links still work."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Use PreToolUse interception to block disallowed actions deterministically while keeping the tool available for allowed uses."
+      ]
+    },
+    {
+      "id": "a3-s4-04",
+      "scenario": 4,
+      "domain": 2,
+      "task": "2.4",
+      "title": "An MCP Server Still on Trial",
+      "setup": [
+        "A developer wants to try a community MCP server that profiles slow Postgres queries. They haven't decided whether it is useful enough to propose to the team, and it connects with their own local database credentials. The team's shared servers are configured in the project's .mcp.json, which is committed."
+      ],
+      "stem": [
+        "Where should the developer configure the profiling server?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "In the project's .mcp.json on a feature branch, merging it to main only if the trial goes well.",
+          "why": [
+            "Why A fails: Anyone who checks out the branch loads the server, and the trial still runs through the shared file. User scope keeps it personal."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "In their user-level ~/.claude.json, so the server is available in their own sessions only.",
+          "why": [
+            "Why B is correct: User-level configuration suits personal and experimental servers: the developer can try it without changing what teammates load."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "In the project's .mcp.json, with ${PG_PROFILER_URL} for the credentials so each person sets their own.",
+          "why": [
+            "Why C fails: Expansion keeps the credentials out of the file, but every teammate would load a server the team hasn't chosen."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "In the project's CLAUDE.md, describing the server's tools so that Claude knows when to use them.",
+          "why": [
+            "Why D fails: CLAUDE.md holds instructions, not server configuration; describing a server there doesn't connect it."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Configure personal or experimental MCP servers at user level in ~/.claude.json, and shared team servers in the project's .mcp.json."
+      ]
+    },
+    {
+      "ref": "task-1-6#5",
+      "scenario": 2,
+      "domain": 1,
+      "task": "1.6",
+      "check": "Which decomposition approach fits Task A best?"
+    },
+    {
+      "id": "a4-s5-04",
+      "scenario": 5,
+      "domain": 3,
+      "task": "3.2",
+      "title": "A Lint-Fix Skill With Too Much Reach",
+      "setup": [
+        "A CI job runs a /fix-lint skill on each PR to apply the linter's suggested fixes. Last week the skill ran a Bash command that reinstalled the project's dependencies and changed the lockfile, which reviewers didn't notice. The skill only ever needs to read files and make edits."
+      ],
+      "stem": [
+        "What change would most effectively limit what the skill can do?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Set allowed-tools in the skill's SKILL.md frontmatter, so it can use only the Read and Edit tools.",
+          "why": [
+            "Why A is correct: allowed-tools restricts the skill to the tools it needs, so it can't run Bash or rewrite files while it is active."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add a line to the skill's instructions saying that it must not run Bash or install anything.",
+          "why": [
+            "Why B fails: An instruction is followed most of the time, but a CI job that changes dependencies needs a hard limit."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Set context: fork in the skill's frontmatter, so its actions run in a separate sub-agent context.",
+          "why": [
+            "Why C fails: Forking isolates the skill's output from the main conversation; it doesn't limit which tools it can use."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Have reviewers check the lockfile on every PR that the lint-fix job has touched before merging.",
+          "why": [
+            "Why D fails: A manual check catches some cases after the fact; restricting the tools prevents them."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Use allowed-tools in skill frontmatter to restrict a skill to the tools its task needs."
+      ]
+    },
+    {
+      "id": "a5-s6-09",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.5",
+      "title": "A 30-Hour Window and a 24-Hour Batch",
+      "setup": [
+        "Suppliers' invoices must be extracted within 30 hours of arrival. The team wants to use the Message Batches API for the cost savings. Batches can take up to 24 hours to finish. Invoices arrive steadily through the day, and today the team plans one batch submitted at midnight."
+      ],
+      "stem": [
+        "What submission schedule would most reliably meet the 30-hour window?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Keep one midnight batch, since 24 hours of processing fits within the 30-hour window.",
+          "why": [
+            "Why A fails: An invoice arriving just after midnight waits almost 24 hours to be submitted, then up to 24 more."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Submit each invoice in its own batch as soon as it arrives, so that none of them waits at all.",
+          "why": [
+            "Why B fails: This meets the window, but a batch per invoice adds overhead without improving on a regular schedule."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Submit a batch every 6 hours, so no invoice waits more than 6 hours plus up to 24 in the batch.",
+          "why": [
+            "Why C is correct: Submission frequency has to leave room for the batch's processing time. Every 6 hours keeps the worst case at 30 hours."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Use synchronous calls for all invoices, since the Message Batches API can't guarantee the window.",
+          "why": [
+            "Why D fails: A regular submission schedule meets the window while keeping the batch discount."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Choose batch submission frequency from the SLA, allowing for the batch's maximum processing time."
       ]
     }
   ]

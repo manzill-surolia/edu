@@ -36,7 +36,7 @@
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --serif: var(--sans);
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
-  --faint: #8b95a1; --rail-bg: #fbfcfd; --hover: #f1f3f6;
+  --faint: #8b95a1; --nav-label: #4b5563; --rail-bg: #fbfcfd; --hover: #f1f3f6;
   --cc-top: 56px; --cc-rail: clamp(280px, calc(100vw - 1100px), 356px);
   --beat: .3s;
   color-scheme: light;
@@ -45,7 +45,7 @@
   --bg: #0f1115; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --line: #262c36; --line-strong: #333b47;
   --wire: #59616d; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130; --on-clay: #0f1115; --ring: rgb(129 140 248 / .4);
   --ok: #4ade80; --ok-soft: #10241a; --warn: #fca5a5; --warn-soft: #2a1614; --info: #79b8ff;
-  --faint: #7a838f; --rail-bg: #12151a; --hover: #1b1f27;
+  --faint: #7a838f; --nav-label: #b6c0cc; --rail-bg: #12151a; --hover: #1b1f27;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -90,12 +90,12 @@ code { font: .9em/1.4 var(--mono); overflow-wrap: anywhere; }
 .cc-rail { position: sticky; top: var(--cc-top); height: calc(100dvh - var(--cc-top)); overflow-y: auto; overscroll-behavior: contain; background: var(--rail-bg); border-right: 1px solid var(--line); scrollbar-width: thin; }
 .cc-rail-inner { padding: 20px 16px 48px; }
 .cc-rail .nav-group + .nav-group { margin-top: 22px; }
-.cc-rail .nav-group-title { margin: 0 0 8px; padding: 0 8px; font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.cc-rail .nav-group-title { margin: 0 0 8px; padding: 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--nav-label); }
 .cc-rail .nav-list { list-style: none; margin: 0; padding: 0; }
 .cc-rail .nav-link { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 7px; border-left: 2px solid transparent; text-decoration: none; transition: background .12s, border-color .12s; }
 .cc-rail .nav-link:hover { background: var(--sunken); }
-.cc-rail .nav-serial { font-size: 11px; font-weight: 600; color: var(--faint); letter-spacing: .02em; }
-.cc-rail .nav-title { font-size: 13.2px; line-height: 1.4; color: var(--soft); }
+.cc-rail .nav-serial { font-size: 12px; font-weight: 600; color: var(--nav-label); letter-spacing: .02em; }
+.cc-rail .nav-title { font-size: 14px; font-weight: 450; line-height: 1.4; color: var(--ink); }
 .cc-rail .nav-link.is-current { background: var(--clay-soft); border-left-color: var(--clay); }
 .cc-rail .nav-link.is-current .nav-serial { color: var(--clay-text); }
 .cc-rail .nav-link.is-current .nav-title { color: var(--clay-text); font-weight: 600; }

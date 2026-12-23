@@ -52,7 +52,7 @@ Rules of thumb:
 | Workflow N | `<page-name>/workflow<N>` | `/AZ-700/build-a-hub-spoke-network/workflow1` |
 | Cheat sheet for domain N | `<domain name>/cheat-sheet<N>`, where the name is the title without "Domain N: " | `/AZ-700/core-networking-infrastructure/cheat-sheet1` |
 | Cheat sheet for foundations | `foundations/cheat-sheetf0` | `/AZ-305/foundations/cheat-sheetf0` |
-| Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
+| Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`; CCAF's five all cover everything → `full-syllabus/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
 | Live example for scenario N (CCAF) | `<scenario's page-name>/live-example<N>`, beside `scenario<N>` | `/CCAF/structured-data-extraction/live-example6` |
 | Hands-on exercise N (CCAF) | `<page-name>/exercise<N>` | `/CCAF/build-a-structured-data-extraction-pipeline/exercise3` |
 | Mindmap | `mindmap` | `/AZ-700/mindmap` |
@@ -104,6 +104,9 @@ When an address changes, keep the old one working:
   - section folders: `skill/3c`, `foundation/5`, `case-study/1`, `assessment/1`, `workflow/1`, `cheat-sheet/1`;
   - `<page-name>/d3/3c`, `<page-name>/foundations/f5` and `practice-exam/assessment4`;
   - pages without their family folder: `<page-name>/skill3c`, `<page-name>/foundation5`; and `foundations/cheat-sheetf`.
+- When a page gets a new title, its old address can't be worked out from the title any more. List it in the builder's
+  `Site(..., earlier={slug: [addresses]})`. The CCAF assessments do this: until 23 Dec 2026 each was named after the four
+  scenarios it covered (`customer-support-code-generation-multi-agent-research-data-extraction/assessment1`).
 - A folder on its own leads somewhere useful. `/AZ-700/azure-front-door/` opens its page; a folder shared by two pages, or an old folder like `/AZ-700/case-study/`, opens the library home.
 - `/404.html` (written by `build.py`) catches everything else:
   - the old github.io form `/CCAF/pages/task-3-2.html`;

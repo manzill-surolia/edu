@@ -27,6 +27,7 @@
   --text: #16191d;
   --text-soft: #5b6470;
   --text-faint: #8b95a1;
+  --nav-label: #4b5563;  /* left menu: group headings and "Task 1.1" lines */
   --accent: #4f46e5;
   --accent-soft: #eef0fe;
   --accent-text: #4338ca;
@@ -59,7 +60,7 @@
   --doc-max: 1100px;
   --rail-right: 316px;
   /* Type scale for the middle pane (screen only; print uses pt). Reading text
-     is --fs-read/--fs-small, so it stays in step with the 13.2px left menu at
+     is --fs-read/--fs-small, so it stays in step with the 14px left menu at
      any browser zoom; nothing on screen goes below --fs-tiny. */
   --fs-read: 14px;
   --fs-small: 13px;
@@ -81,6 +82,7 @@
   --text: #e8eaed;
   --text-soft: #a3adba;
   --text-faint: #7a838f;
+  --nav-label: #b6c0cc;
   --accent: #818cf8;
   --accent-soft: #1e2130;
   --accent-text: #a5b4fc;
@@ -260,17 +262,19 @@ body.drawer-open { overflow: hidden; }
 
 /* ---------------------------------------------------------------- nav */
 /* The left index: grouped page links; .is-current marks this page and
-   .is-hidden is set by the filter in app.js. */
+   .is-hidden is set by the filter in app.js. Titles use --text and labels
+   --nav-label, not the soft greys: the menu has to read at a glance. The
+   project guide copies these rules (../project-workflow/index.html, .cc-rail). */
 
 .nav-group + .nav-group { margin-top: 22px; }
 .nav-group-title {
   margin: 0 0 8px;
   padding: 0 8px;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: .07em;
   text-transform: uppercase;
-  color: var(--text-faint);
+  color: var(--nav-label);
 }
 .nav-list { list-style: none; margin: 0; padding: 0; }
 
@@ -284,8 +288,8 @@ body.drawer-open { overflow: hidden; }
   transition: background .12s, border-color .12s;
 }
 .nav-link:hover { background: var(--bg-sunken); }
-.nav-serial { font-size: 11px; font-weight: 600; color: var(--text-faint); letter-spacing: .02em; }
-.nav-title { font-size: 13.2px; line-height: 1.4; color: var(--text-soft); }
+.nav-serial { font-size: 12px; font-weight: 600; color: var(--nav-label); letter-spacing: .02em; }
+.nav-title { font-size: 14px; font-weight: 450; line-height: 1.4; color: var(--text); }
 
 .nav-link.is-current { background: var(--accent-soft); border-left-color: var(--accent); }
 .nav-link.is-current .nav-serial { color: var(--accent-text); }
@@ -1800,6 +1804,7 @@ body.drawer-open { overflow: hidden; }
   .mcq-step::before, .mcq-step::after { display: none; }
   .prose .mcq .mcq-title { margin: 6px 12px 0; font-size: 16.5px; }
   .mcq-top { padding: 10px 12px 0; }
+  .mcq-scn { margin-inline: 12px; }
   .mcq-panel { margin: 10px 12px 0; padding: 10px 12px; }
   .mcq-pick { gap: 8px; padding: 9px 10px; }
   .mcq-why { margin-left: 0; }
@@ -2096,8 +2101,9 @@ tbody tr:hover td { background: var(--bg-sunken); }
 }
 
 /* ---------------------------------------------------------------- practice assessments */
-/* build_site.assessment_html: the format, a sticky score bar, four scenarios of
- * MCQ cards, and a results table that app.js fills in. */
+/* build_site.assessment_html: a short intro, a sticky score bar, the MCQ cards
+ * (each with a .mcq-scn tag naming its scenario; open it for the background), and
+ * a results table that app.js fills in. */
 
 .assess-intro { margin: 0 0 22px; font-size: 14.5px; color: var(--text-soft); }
 .assess-intro p { margin: 0 0 12px; }
@@ -2146,10 +2152,41 @@ tbody tr:hover td { background: var(--bg-sunken); }
 }
 .assess-reset:hover { border-color: var(--accent); }
 .assess-reset:focus-visible, .assess-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.prose .assess-scn { margin-top: 44px; padding-top: 14px; border-top: 2px solid var(--accent); color: var(--accent-text); }
-.prose .assess-scn:first-child { margin-top: 0; }
-.assess-scn-intro { color: var(--accent-text); }
-.assess-scn-link { white-space: nowrap; font-size: 13px; }
+.assess-how {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  font-size: var(--fs-read);
+  color: var(--text-soft);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.assess-how summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.assess-how p { margin: 10px 0 0; }
+.assess-how a { color: var(--accent-text); }
+.assess .prose > .mcq:first-child { margin-top: 0; }
+.mcq-scn { margin: 10px 16px 0; font-size: var(--fs-small); color: var(--text-soft); }
+.mcq-scn summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 11px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mcq-scn summary:hover { text-decoration: underline; }
+.mcq-scn summary:focus-visible, .assess-how summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prose .mcq-scn p { margin: 8px 0 2px; font-size: var(--fs-small); }
+.mcq-scn a { color: var(--accent-text); white-space: nowrap; }
 .mcq-badge {
   padding: 2px 8px;
   font-size: var(--fs-label);
@@ -2191,7 +2228,7 @@ html:not(.js) .assess-bar, html:not(.js) .assess-result { display: none; }
   .flow-step, .flow-loop, .choice-q, .choice-link, .choice-trap { opacity: 1 !important; animation: none !important; }
   .choice-q::after, .choice-opts::before, .choice-opt::before, .choice-opt::after { opacity: 1 !important; animation: none !important; }
   .tree-check, .tree-ans, .tree-yes, .tree-no, .tree-trap, .tree .choice-q, .cs-block, .mm-block { opacity: 1 !important; animation: none !important; transform: none !important; }
-  .tree-walk, .tree-walk-btn, .cs-print, .toc, .fits, .live-cta, .ai-panel { display: none !important; }
+  .tree-walk, .tree-walk-btn, .cs-print, .toc, .assess-how, .fits, .live-cta, .ai-panel { display: none !important; }
   .tree, .mm-task, .cs-box, .cs-last { break-inside: avoid; }
   .cheat .doc-title { font-size: 20px; }
   .cheat .journey-summary { margin: 0 0 8px; font-size: 11pt; }
