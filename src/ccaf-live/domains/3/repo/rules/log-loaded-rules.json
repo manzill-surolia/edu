@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "InstructionsLoaded": [
+      {
+        "matcher": "path_glob_match",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat >> \"$CLAUDE_PROJECT_DIR/rules/loaded.jsonl\"; echo >> \"$CLAUDE_PROJECT_DIR/rules/loaded.jsonl\""
+          }
+        ]
+      }
+    ]
+  }
+}

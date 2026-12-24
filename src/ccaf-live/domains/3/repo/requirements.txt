@@ -1,0 +1,3 @@
+# Five of the six programs need plain Python only. ci/pipeline.py and the tests need jsonschema.
+jsonschema  # claude_code/print_mode.py: checks Claude's data against the schema, as --json-schema does
+anthropic  # claude_env.py: the Messages API, for --live with the key in .env

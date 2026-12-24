@@ -1,0 +1,116 @@
+{
+ "title": "Claude Code Configuration & Workflows",
+ "intro": "Domain 3 as one project: the repository of a made-up online bookshop and the files that set Claude Code up for its team. Each task statement has its own program, and each one works on real configuration files that you can copy.",
+ "about": {
+  "project": "Quillgate Books is a made-up online bookshop with web pages in React, an API in Python and a database. Six developers work on it with Claude Code. This is their repository: a small part of the shop, and the files that tell Claude Code how the team works. Each developer's Claude should know the same standards, on the first day too, and so should the one that reviews on GitHub.",
+  "backend": "`backend/store.py` holds the six developers, the 20 standards they agreed on, four tickets, three bugs, and a log of what their sessions loaded. `backend/github.py` is a pretend pull request with its comments. `claude_code/` is a small model of Claude Code that follows its docs. `home-example/` has two pretend home folders. Claude opens the code in `src/`, and changes a copy in memory.",
+  "flow": [
+   "Sam starts today. He clones the repository and types `claude`. `memory/who_gets_what.py` does the same with a session of `claude_code/session.py`. It loads `CLAUDE.md`, `.claude/CLAUDE.md` and the two pages of `docs/` that this one imports.",
+   "Claude opens `src/components/BuyButton.test.tsx`. The path matches `.claude/rules/react-testing.md`, and the standards for tests join. For `src/database/orders.py`, the folder's own `src/database/CLAUDE.md` loads and brings `docs/migrations.md` with it.",
+   "`memory/who_gets_what.py` compares the lines in context with the standards in `backend/store.py`, for all six developers and five files. Then it checks that `docs/onboarding.md` names what Sam's session loads, and nothing else.",
+   "How did the rules get there? Their texts were parts of one long CLAUDE.md. `rules/move_to_rules.py` moves one part at a time and opens every file after it. A pattern that reaches too few or too many files changes nothing.",
+   "Kofi types `/codebase-scan src/api`. `commands/run_a_command.py` shows that a subagent reads the files and only its answer comes back. His next command edits import lines, and `disallowed-tools` in `.claude/skills/refactor-imports/SKILL.md` denies the attempt to delete a file.",
+   "Tomas has four tickets. `planning/start_a_ticket.py` looks at the code first. One ticket is edited at once. The other three get a plan, and in plan mode no edit runs before his yes.",
+   "Ines and Kofi need four pieces of code. `refine/next_message.py` runs each version of Claude's code on the cases in `refine/cases.py`. Examples, tests, bugs grouped by the fields they share, and questions get every case right. More words didn't.",
+   "Kofi opens pull request QB-271, and nobody sits beside Claude. `ci/request.py` writes down all that the run has to know, `claude -p` answers and ends, and `ci/result.py` puts each finding on its line. A second push brings only what is new."
+  ],
+  "structure": {
+   ".claude/": "The team's set-up for Claude Code, in git: the standards for every file, five rules with paths, four commands, two skills, and the settings.",
+   ".github/": "Two workflows that run claude -p on GitHub: the review of a pull request, and new tests that another job reviews.",
+   "backend/": "The team's pretend systems: six developers, their standards, four tickets, three bugs, what Kofi knows about the stock, a log of what loaded, and a pull request on GitHub.",
+   "ci/": "Task 3.6: Claude Code in a pipeline. What a run gets, the command, what comes out, and the same jobs as they were before.",
+   "claude_code/": "A small model of Claude Code that follows its docs: which instructions load, who has which command, which tool calls may run, and what claude -p gives back.",
+   "commands/": "Task 3.2: what happens when somebody types a slash command, and what its place and its frontmatter change.",
+   "demo/": "Sample input for the programs: a first day with five files, the patterns Tomas tries, what people type, a pull request, and a scripted Claude that answers.",
+   "docs/": "The team's pages. Three are imported by a CLAUDE.md, and one is the checklist for a new developer.",
+   "home-example/": "Two pretend home folders. In real life these files are on one laptop each, outside the project and outside git.",
+   "infra/": "The machines the shop runs on, in Terraform: the database, and what differs between staging and production.",
+   "memory/": "Task 3.1: where a standard has to be written so that every developer's Claude gets it, and the set-up as it was before.",
+   "planning/": "Task 3.4: four tickets, a look at the code before the first edit, and a conversation in plan mode.",
+   "refine/": "Task 3.5: what to send when the first version of the code isn't right, with the team's cases and a check that runs them.",
+   "rules/": "Task 3.3: one long CLAUDE.md becomes rules that load for one kind of file, with a check after every move.",
+   "src/": "The bookshop itself: React pages, a Python API and the database code, with a CLAUDE.md for the database folder.",
+   "tests/": "One test file per task; python -m unittest runs them all offline."
+  }
+ },
+ "moved": {},
+ "pages": [
+  {
+   "id": "D3.1",
+   "title": "Team standards go in git, so a new developer's Claude gets them",
+   "tasks": ["3.1"],
+   "files": ["memory/who_gets_what.py", "claude_code/session.py", "memory/old_setup.py", ".claude/CLAUDE.md", ".claude/rules/react-testing.md", ".claude/rules/api-handlers.md", ".claude/rules/database-queries.md", "src/database/CLAUDE.md", "docs/error-contract.md", "docs/commits.md", "docs/migrations.md", "docs/onboarding.md", "home-example/nadia/.claude/CLAUDE.md", "home-example/ines/.claude/CLAUDE.md"],
+   "live": false,
+   "covers": [
+    {"name": "Where Team Conventions Belong", "step": 2},
+    {"name": "Create Project-Level .claude/CLAUDE.md (Universal Baseline)", "step": 5},
+    {"name": "Create Domain-Specific Rules with Glob Patterns", "step": 6},
+    {"name": "Onboarding Checklist Update", "step": 9}
+   ]
+  },
+  {
+   "id": "D3.2",
+   "title": "Slash commands and skills: where they live, where they work",
+   "tasks": ["3.2"],
+   "files": ["commands/run_a_command.py", "claude_code/skills.py", "claude_code/tools.py", "commands/old_setup.py", ".claude/commands/summarize-pr.md", ".claude/commands/new-migration.md", ".claude/skills/codebase-scan/SKILL.md", ".claude/skills/refactor-imports/SKILL.md", "home-example/nadia/.claude/commands/my-analysis.md", "home-example/ines/.claude/skills/scan-and-draw/SKILL.md"],
+   "covers": [
+    {"name": "Shipping vs. Personal Commands", "step": 1},
+    {"name": "Create project-scoped command for standardized workflow", "step": 1},
+    {"name": "Skills vs. CLAUDE.md", "step": 2},
+    {"name": "Context Isolation with context: fork", "step": 6},
+    {"name": "Tool Restrictions & Safety", "step": 7}
+   ]
+  },
+  {
+   "id": "D3.3",
+   "title": "Path rules: a file brings its own standards, and no others",
+   "tasks": ["3.3"],
+   "files": ["rules/move_to_rules.py", "claude_code/globs.py", "rules/old_setup.py", ".claude/rules/react-components.md", ".claude/rules/terraform.md", "rules/log-loaded-rules.json"],
+   "live": false,
+   "covers": [
+    {"name": "Multi-Framework Project with Scattered Test Files", "step": 1},
+    {"name": "Migration Strategy", "step": 3},
+    {"name": "Glob Pattern Correctness", "step": 4},
+    {"name": "Handling Overlapping Paths & Priority", "step": 6},
+    {"name": "Solution Architecture", "step": 7}
+   ]
+  },
+  {
+   "id": "D3.4",
+   "title": "Plan first or edit now: what a ticket touches decides",
+   "tasks": ["3.4"],
+   "files": ["planning/start_a_ticket.py", "planning/plan_mode.py", "planning/look.py", "planning/moment-to-date-fns.md"],
+   "covers": [
+    {"name": "QUICK-REFERENCE SUMMARY TABLE", "step": 2},
+    {"name": "SCENARIO B: Single-File Bug Fix", "step": 3},
+    {"name": "SCENARIO A: Legacy Form Validation Refactor", "step": 4},
+    {"name": "SCENARIO C: Library Migration (45+ Files)", "step": 6},
+    {"name": "SCENARIO D: Explore Subagent for Large Discovery", "step": 7}
+   ]
+  },
+  {
+   "id": "D3.5",
+   "title": "Refine with examples, tests and questions, not with more words",
+   "tasks": ["3.5"],
+   "files": ["refine/next_message.py", "refine/cases.py", "refine/check.py", "refine/interview.py", "refine/billing-examples.md"],
+   "covers": [
+    {"name": "Input/Output Example Strategy", "step": 2},
+    {"name": "Test-Driven Iteration Strategy", "step": 4},
+    {"name": "Interacting vs Independent Issues", "step": 5},
+    {"name": "Interview Pattern for Unfamiliar Domains", "step": 7}
+   ]
+  },
+  {
+   "id": "D3.6",
+   "title": "A run in CI: it ends, returns data, and knows only what you send",
+   "tasks": ["3.6"],
+   "files": ["ci/pipeline.py", "ci/claude_cli.py", "ci/request.py", "ci/result.py", "ci/old_jobs.py", ".github/workflows/claude-review.yml", ".github/workflows/claude-tests.yml", ".claude/commands/review-pr.md", ".claude/commands/missing-tests.md", "ci/findings-schema.json", "ci/tests-schema.json", "claude_code/print_mode.py"],
+   "live": "makes 8 runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
+   "covers": [
+    {"name": "Non-Interactive PR Review Pipeline", "step": 1},
+    {"name": "Test Generation with Deduplication", "step": 5},
+    {"name": "Session Isolation & Independent Review", "step": 6}
+   ]
+  }
+ ]
+}
