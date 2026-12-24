@@ -138,12 +138,16 @@ def compare(got: object, want: dict) -> list[str]:
 
 
 def run_cases(function, cases: list[dict]) -> list[Result]:
-    # Step 4: Run every case for every version, also those that passed.
-    #   Why: a repair in one place can break another; old cases show it.
-    #   - "Looks right" is not a result: the exact values are.
+    # Step 4: Test against examples: run every case for every version, also the ones that passed.
+    #
+    #   A repair in one place can break another, as "please fix it" did to the addresses, so the cases that passed with version 1 run again with version 2.
+    #
+    #   "Looks right" is no result, the exact values are: run_cases(function, cases) returns a Result for every case.
     results = []
+    # call(function, form) runs the version on a copy of the case's input, and gives back the exception if it stops.
     for number, case in enumerate(cases, 1):
         got = call(function, case["input"])
+        # compare(got, want) lists every key whose value differs from the expected one, or is missing, or should not be there.
         results.append(Result(number, case, got, compare(got, case["output"])))
     return results
 

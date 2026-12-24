@@ -4,6 +4,11 @@ The three subagents: what each is for, what it can use, and its run.
 The coordinator reads `description` to decide if a claim needs one.
   - The subagent reads only its `prompt` and its brief.
   - Each has the tools of its own job only.
+Partitioning research scope across subagents to minimize duplication:
+each one owns its own source types, so no two read the same thing.
+  - incident-search: the incident archive.
+  - policy-analysis: the policy and the building file.
+  - synthesis: no source, only the findings it is given.
 """
 
 from __future__ import annotations
@@ -72,19 +77,25 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
             worked.append(data)
         return result
 
-    # Step 4: Run each subagent as a loop of its own, with no shared history.
-    #   Why: what it reads stays in its run; only its last message goes back.
-    #   - It is run_agent() of loop/agent_loop.py, own prompt and own tools.
-    #   - The brief is its first message.
+    # Step 4: Run each subagent with isolated context: a loop of its own, with no shared history.
+    #
+    #   A subagent is a fresh conversation. It does not inherit the coordinator's conversation history automatically: all that policy-analysis knows about CL-303 is the brief it was sent. It works the other way too: the policy text it reads stays in its own run, and only its last message goes back, so the coordinator's history stays short.
+    #
+    #   So each subagent is run_agent() of loop/agent_loop.py again, with the brief as its first message, its own prompt and only its own tools: run_subagent(client, who, brief, call_tool, toolbox) runs it.
+    # run_agent(client, brief, system, tools, call_tool) starts a new history from the brief; watched(name, args) notes each call's result.
     run = run_agent(client, brief, system=who.prompt, tools=[toolbox[t] for t in who.tools], call_tool=watched)
 
-    # Step 6: Return a source that never answered as an error, written by code.
-    #   Why: it can't depend on the subagent mentioning it.
-    #   - Code writes it from the tool's own result.
-    #   - It holds everything the next decision needs.
+    # Step 6: Give the coordinator consistent error handling: a source that never answered comes back as an error.
+    #
+    #   When the incident archive doesn't answer, a subagent might say so, or might write "no incidents found", which reads like a clean result. If every subagent told failures in its own words, the coordinator couldn't tell a failed search from an empty one. Routing all subagent communication through the coordinator only helps if what arrives there always has the same shape.
+    #
+    #   So code, not the subagent, writes the error from the tool's own failed result: its kind, the query tried, the tries, what was found anyway and what is still possible. run_subagent(client, who, brief, call_tool) returns it.
+    # failed holds each call whose last result was an error, and watched(name, args) has counted its attempts.
     for error in failed.values():
+        # A transient error, such as an archive that never answered, keeps its own details: attempted_query and attempts.
         if error.get("errorCategory") == "transient":
             details = {k: v for k, v in error.items() if k not in ("errorCategory", "description", "isRetryable")}
+            # failure(category, description, retryable, ...) adds the results that did work, and who.if_it_fails: what is still possible.
             return failure("transient", error["description"], retryable=error["isRetryable"], subagent=who.name, **details,
                            partial_results=worked, recovery_suggestion=who.if_it_fails), run.calls
 

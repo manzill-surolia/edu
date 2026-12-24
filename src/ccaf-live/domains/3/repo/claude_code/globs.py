@@ -16,12 +16,14 @@ import posixpath
 import re
 from functools import lru_cache
 
-# Step 4: Match * inside one folder, and ** through any number of them.
-#   Why: that is how the Claude Code docs read a pattern in `paths`.
-#   - So src/api/*.py finds nothing in src/api/handlers/.
-#   - A list such as src/{components,checkout}/ misses the next folder.
-#   - For a kind of file in many folders, write **/*.test.tsx.
+# Step 4: Use glob patterns in path-specific rules that match files by type, regardless of directory location.
+#
+#   A glob pattern is a path with wildcards in it. In a pattern, * stays inside one folder and ** goes through any number of them. So src/api/*.py finds nothing in src/api/handlers/, and a list of today's folders such as src/{checkout,components,orders,shared,signin}/ misses src/gift-cards/, which somebody adds next month. A kind of file in many folders needs **/*.test.tsx, which finds every test wherever it sits.
+#
+#   So this model reads a pattern the way the Claude Code docs do, and the check in Step 3 catches a pattern that is too narrow or too wide: regex_of(pattern) turns it into a regular expression, with PART and MEANS.
+# PART splits a pattern at its wildcards: **/ first, then **, * and ?.
 PART = re.compile(r"(\*\*/|\*\*|\*|\?)")
+# MEANS says what each one stands for: **/ any folders or none, ** anything, * a name inside one folder, ? one character.
 MEANS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
 
 

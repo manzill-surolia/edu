@@ -4,6 +4,9 @@ The audit desk: a chain when the steps are known, a plan when not.
 Each job gets the shape that fits it, before any call to Claude.
   - A chain: one call per document, then one across them.
   - A plan: map, plan, look, and plan again after a finding.
+JOBS shows task decomposition patterns appropriate to the workflow:
+prompt chaining for predictable multi-aspect reviews (a claim file),
+dynamic decomposition for open-ended investigation tasks (Q-1).
 
 Run:
   python -m decomposition.audit_desk          scripted replies, no key
@@ -33,14 +36,18 @@ class Job:
 
 def shape_of(job: Job) -> tuple[str, str]:
     """The shape of the work, and why."""
-    # Step 1: Pick the job's shape with two questions, before any call.
-    #   Why: the split has to fit the job: fixed steps, or steps a finding moves.
-    #   - Can a finding change the next step? Then the plan must change too.
-    #   - Else, more than one kind of check? Each kind gets a pass of its own.
+    # Step 1: Choose fixed sequential pipelines or dynamic adaptive decomposition, with two questions, before any call.
+    #
+    #   Checking a claim file is predictable: every document is read the same way, then they are compared, whatever turns up. Known steps like those make a fixed sequential pipeline. "Why did payouts rise?" is not: what is worth a look second depends on what the first look-up finds, so it needs dynamic adaptive decomposition based on intermediate findings.
+    #
+    #   So each Job says whether its steps are known and which kinds of check it needs, and code picks the shape from that before Claude is asked anything: shape_of(job) returns the shape and why.
+    # Steps that a finding can change need a plan that changes too: an adaptive plan, as for Q-1.
     if not job.steps_known:
         return "adaptive plan", "each finding can change the next step"
+    # Known steps with two kinds of check, inside and between documents, become a chain: a pass for each kind.
     if len(job.checks) > 1:
         return "chain", f"known steps, {len(job.checks)} kinds of check"
+    # Known steps with one kind of check need one pass only, as for the one document of CL-304.
     return "single pass", "known steps, one kind of check"
 
 

@@ -13,12 +13,14 @@ The worked examples for questions: which tool first, and why not the others.
 In the examples the answer is the name of the tool to call first. Call that tool, don't write its name.
 
 <examples>
-<!-- Step 7: Say why the tool fits, and why the likely other one doesn't.
-     Why: the question sounds like a check, so the wrong choice is easy.
-     - Forcing a tool call wouldn't help: a tool is already called,
-       only not the right one.
+<!-- Step 7: Create 2-4 targeted few-shot examples for ambiguous scenarios, saying why one tool was chosen over the others.
+
+"Did we pay KC-88?" sounds like a check of two sources, so compare_sources is an easy wrong choice, although only the ledger knows what was paid. This is tool selection for ambiguous requests: forcing a tool call wouldn't help, because a tool is already called, only not the right one.
+
+So three examples each give a question, the tool to call first, and in <why> the reasoning for why one action was chosen over plausible alternatives: first_tool(client, question, system) asks with and without them.
 -->
 <example shows="it sounds like a check, but one source knows">
+<!-- The <answer> is only the tool's name: the line above the examples tells Claude to call that tool, not to write its name. -->
 <question>Did we pay Kettle & Cup's KC-88 in March?</question>
 <why>The ledger alone knows what was paid. compare_sources is for two sources that already disagree, and nobody says so here. A
 mail only shows what somebody wrote about it.</why>

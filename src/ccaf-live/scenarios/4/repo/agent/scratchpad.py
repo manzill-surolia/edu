@@ -35,13 +35,21 @@ class Scratchpad:
         self.plan = [" ".join(step.split()) for step in steps]
         self.save()
 
-        # Step 2: Save the first plan, a best guess from the map alone.
-        #   Why: it only has to say where to start; it may be wrong.
+        # Step 2: Save the first plan before reading any code, creating a prioritized plan from the map alone.
+        #
+        #   Claude has seen only the map, so its first plan is a best guess: pricing, then invoices, then labels. It may be wrong, but it only has to say where to start.
+        #
+        #   So SYSTEM asks Claude to call write_plan before it reads anything, and the plan is saved as version 1: write_plan(steps).
+        # self.version is 1 only for the first call of write_plan, which the program prints as the first plan.
         if self.version == 1:
             self.log("[2] first plan:")
 
-        # Step 3: Replace the plan when a finding doesn't fit it.
-        #   Why: a fixed list of steps would carry on in the old order.
+        # Step 3: Rewrite the plan when a finding doesn't fit, so it adapts as dependencies are discovered.
+        #
+        #   After reading tax.py, Claude searches for RATE and finds that the nightly job changes tax.RATE and never puts it back. The map showed only that nightly imports tax, not that it changes it. A fixed list of steps would carry on in the old order.
+        #
+        #   So Claude calls note with the finding, then write_plan again, and the new version replaces the old one: write_plan(steps).
+        # A version above 1 means the plan has changed; the new order is printed under it.
         if self.version > 1:
             self.log(f"[3] plan changed (version {self.version}):")
 
@@ -50,10 +58,12 @@ class Scratchpad:
         return f"plan version {self.version} saved"
 
     def save(self) -> None:
-        # Step 4: Write the notes to disk after every change, not at the end.
-        #   Why: they survive a crash or a compacted session.
-        #   - The file keeps the plan, the findings and each file's version.
-        #   - Here it goes with the throwaway copy; keep yours in the project.
+        # Step 4: Write the notes to disk after every change: a structured summary that outlives the conversation.
+        #
+        #   A crash, or a conversation shortened to make room, would lose the plan and what was found. A file on disk keeps them, so a later session can pick up from there.
+        #
+        #   So write_plan, note and every Read call save() at once, not at the end, and load() reads the file back: save().
+        # self.ws.Write(NOTES, ...) writes NOTES.md: the plan, the findings, and each file read with its fingerprint; here it goes with the throwaway copy.
         self.ws.Write(NOTES, "\n".join(
             [f"# Plan, version {self.version}", *(f"{n}. {s}" for n, s in enumerate(self.plan, 1)),
              "# Findings", *(f"- {f}" for f in self.findings),

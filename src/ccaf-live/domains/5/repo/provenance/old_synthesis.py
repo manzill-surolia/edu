@@ -29,13 +29,17 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
         if closed:
             continue
         answer = ask_in_shape(client, OLD_READ, f"{json.dumps(questions)}\n\n{text}", shape(findings=list_of(shape(claim=TEXT, **FIGURE))))
-        # Step 1: Show the old way: all findings go on one pile.
-        #   Why: the synthesis then gets numbers without a source.
-        #   - Here it is still known which paper said this.
-        #   - No prompt can make it name what it never got.
+        # Step 1: The old way: source attribution is lost during summarization steps, as all findings go on one pile.
+        #
+        #   Each reader hands over only a claim and a number. On one pile, 3.1% and 2.4% no longer say which paper measured them, or when: the report writes an average of 2.9% that nobody measured, and 31% and 58% look like a conflict though they are five years apart. That is what happens to findings compressed without preserving claim-source mappings.
+        #
+        #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. old_report(client, papers, questions, log) puts every reader's findings into one list, then asks for the report.
+        # Here it is still known which paper said this, but only claim, value and question go on the pile.
         everything += answer["findings"] if answer else []
+    # The log shows each question's figures as the synthesis gets them: numbers, with no source and no date.
     for question in questions:
         figures = [f"{f['value']:g}%" for f in everything if f["question"] == question]
         log(f"[1] {question}: {', '.join(figures) or 'nothing'}")
+    # ask_in_shape(client, OLD_SYNTHESIS, json.dumps(everything), report) can't name a source that it never got.
     report = shape(text=TEXT, figures=list_of(shape(**FIGURE)))
     return ask_in_shape(client, OLD_SYNTHESIS, json.dumps(everything), report) or {"text": "", "figures": []}

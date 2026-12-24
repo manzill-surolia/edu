@@ -21,12 +21,16 @@ def size_of(request: dict, shop: dict[str, str]) -> int:
 
 def choose(request: dict, files: int) -> tuple[str, list[str]]:
     """(plan or direct, the reasons)"""
-    # Step 2: Choose plan mode when one sign of a costly start is there.
-    #   Why: an open decision or many files make a wrong start expensive.
-    #   - A sign: a choice a person has to make, or many files to redo.
-    #   - No sign: the way is known, so edit at once and run the tests.
+    # Step 2: Choose plan mode for large-scale changes or multiple valid approaches, and direct execution for the rest.
+    #
+    #   With 47 files and an open choice between wrapping Express and replacing it, a wrong start throws away work; a one-file fix with a clear cause, such as SHOP-141, is just edited again if it is wrong.
+    #
+    #   So the mode follows from those two signs, and either one is enough: choose(request, files) returns plan or direct, with its reasons.
+    # A large-scale change is MANY files or more that change together; MANY is this team's number, 5, not a rule of Claude Code.
     reasons = [f"{files} files change together"] if files >= MANY else []
+    # Every question in the request's undecided list is a choice between valid approaches that a person still has to make.
     reasons += [f"undecided: {question}" for question in request["undecided"]]
+    # With no sign the way is known, so direct execution: edit at once and run the tests.
     return ("plan", reasons) if reasons else ("direct", ["few files, nothing to decide"])
 
 

@@ -37,10 +37,12 @@ def send_everything(client, pr: str, documents: list[str]) -> Everything:
 
 
 def by_position(names: list[str], came: list) -> dict[str, object]:
-    # Step 1: Don't match results to documents by their position.
-    #   Why: results come back in any order.
-    #   - A document gets another one's record.
-    #   - Nothing about that record looks wrong.
+    # Step 1: Don't match batch request/response pairs by their position: results come back in any order.
+    #
+    #   A batch answers each request when it is done, so the third result can belong to the seventh document. Matched by position, HP-4417's mail gets Blum Flowers' record, and nothing about that record looks wrong.
+    #
+    #   So the old desk shows the mistake: its requests are named request-1, request-2 and so on, a custom_id nobody reads, and names and results are paired in the order they came: by_position(names, came).
+    # zip(names, came) pairs the first name with the first result that came, whoever that result belongs to.
     return {name: entry for name, entry in zip(names, came)}
 
 

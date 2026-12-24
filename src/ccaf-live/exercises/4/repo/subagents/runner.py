@@ -25,8 +25,11 @@ def run_subagent(client, name: str, brief: str, run_tool=tools.run_tool, **extra
                 results.append(tool_result(call, str(exc), failed=True))
         return results
 
-    # Step 3: Start the subagent in a new conversation with one message.
-    #   Why: the brief is all it gets; the coordinator's history stays behind.
-    #   - What the subagent reads stays in here.
-    #   - Only its final text goes back.
+    # Step 3: Start each subagent in a new conversation, rather than relying on automatic context inheritance.
+    #
+    #   A subagent does not see the coordinator's conversation. When web-search starts, it knows nothing of the question, the other subagents or what they found, except what its brief says, so the brief must carry everything it needs.
+    #
+    #   So every subagent runs in a conversation of its own, with its own system prompt and tools and the brief as its one message; run_subagent(client, name, brief, run_tool) starts it.
+    # talk(client, system, tools, prompt, run_calls) starts a new list of messages that holds the brief alone, with only the tools named in the subagent's definition.
+    # What the subagent reads stays in here: talk() returns only its final text, and that is the report the coordinator gets.
     return talk(client, agent["prompt"], [tools.TOOLS[t] for t in agent["tools"]], brief, run_calls, **extra)

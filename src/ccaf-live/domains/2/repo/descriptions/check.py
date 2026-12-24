@@ -33,27 +33,34 @@ def promised_fields(returns: str) -> set[str]:
 
 
 def check_tool(tool: dict, names: set[str], call_tool) -> list[str]:
-    # Step 4: Check that every description is true, by running its example.
-    #   Why: so the text and the code can't drift apart unseen.
-    #   - Every part is there, and NOT FOR sends to tools that exist.
-    #   - The example must work and return exactly the fields RETURNS promises.
+    # Step 4: Check the defined input/output contracts: run every description's example and compare.
+    #
+    #   A description is a promise, and the code under it can change: someone adds a field to what a tool returns, or renames a tool that another tool's NOT FOR still points at, and nobody notices that the text is now wrong. Claude would go on trusting a text that is no longer true, as the old name load_document in one NOT FOR shows in the run.
+    #
+    #   So the check reads the six parts of each description and calls the tool with its own EXAMPLE input, to see that what comes back is what RETURNS promises: check_tool(tool, names, call_tool) does it for one tool.
+    # parts_of(tool["description"]) reads the labelled lines; a description without one of the six PARTS fails at once.
     parts = parts_of(tool["description"])
     if missing := [part for part in PARTS if part not in parts]:
         return [f"no {', '.join(missing)}"]
+    # Every input field must be named in INPUT, so that Claude reads what form it takes.
     findings = [f"INPUT doesn't name {f}" for f in tool["input_schema"]["properties"] if not re.search(rf"\b{f}\b", parts["INPUT"])]
+    # NOT FOR must send Claude on with "use <name>", and that name must be another tool of this set.
     sent_to = set(re.findall(r"\buse (\w+)", parts["NOT FOR"]))
     if not sent_to:
         findings.append("NOT FOR names no other tool")
     findings += [f"NOT FOR sends to {name}, which is not another tool here" for name in sorted(sent_to) if name not in names - {tool["name"]}]
+    # The JSON after "->" in EXAMPLE goes to call_tool(name, args), the same code that Claude's own calls reach.
     try:
         result = call_tool(tool["name"], json.loads(parts["EXAMPLE"].rpartition("->")[2]))
         fields = json.loads(result["content"][0]["text"])
     except ValueError:
         return findings + ["EXAMPLE has no JSON input after ->"]
+    # The example must work, and bring back exactly the fields that promised_fields(returns) reads from RETURNS.
     if result["isError"]:
         findings.append(f"EXAMPLE fails: {fields['error']}")
     elif set(fields) != promised_fields(parts["RETURNS"]):
         findings.append(f"RETURNS is not what comes back: {', '.join(sorted(set(fields) ^ promised_fields(parts['RETURNS'])))}")
+    # A text longer than LONGEST (4096 characters) is a finding too: Claude Code cuts it.
     if len(tool["description"]) > LONGEST:
         findings.append(f"{len(tool['description'])} characters, more than {LONGEST}")
     return findings
@@ -71,11 +78,15 @@ def same_word(word: str, verb: str) -> bool:
 
 
 def pulls(system: str, tools: list[dict]) -> list[tuple[str, str]]:
-    # Step 7: Look for the first word of every tool name in the prompt.
-    #   Why: that word says what to do, so it reads like an order to use the tool.
-    #   - A tool's full name doesn't count: whoever writes it means the tool.
+    # Step 7: Automate reviewing system prompts for keyword-sensitive instructions.
+    #
+    #   A person who reads the prompt easily misses that one ordinary verb is also the start of a tool's name, and that one such word can override well-written tool descriptions. "Analyze", "analyzing" and "analysis" all point at analyze_document, as Step 6 showed.
+    #
+    #   So code does the review on every change: pulls(system, tools) looks in the prompt for the first word of every tool's name, or a word that shares all but its last two letters with it.
+    # A tool's full name is taken out first: whoever writes analyze_document means that tool.
     for tool in tools:
         system = re.sub(rf"\b{tool['name']}\b", "", system)
+    # same_word(word, verb) compares every word of the prompt with the part of each tool's name before the first "_".
     return [(word, tool["name"]) for word in re.findall(r"[a-z]+", system.lower()) for tool in tools
             if same_word(word, tool["name"].split("_")[0])]
 

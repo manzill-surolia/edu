@@ -73,7 +73,7 @@ about 30 calls. If it breaks off, start it again: it goes on from the notes in `
 | `findings.md` in front of every request | A line `@exploration-state/findings.md` in the project's `CLAUDE.md` loads it when a session starts. Explore skips `CLAUDE.md`, so name the file in its task |
 | Finding out what has changed | `git diff --name-only <commit>`, with the last commit of the earlier session |
 | A new conversation from the notes | A new session. `claude --resume` is right when nearly all that was read still holds, and then name the changed files |
-| No counterpart here | `/compact keep the file and function of every finding` makes room once. Write the notes first: a summary can drop a name |
+| No counterpart here | `/compact keep the file and function of every finding` makes room once, to reduce context usage when it fills with verbose discovery output. Write the notes first: a summary can drop a name |
 
 With the Claude API, the [memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool) also keeps notes in files. There
 Claude decides what it writes. Here a finding is checked before it gets in.

@@ -42,8 +42,10 @@ def extract(client, text: str, system: str) -> dict:
 
 
 def extract_again(client, claims: list[Labelled], texts: dict[str, str], system: str) -> list[Labelled]:
-    # Step 7: Extract all labelled claims again, not only the wrong ones.
-    #   Why: an example can also break a claim that was right.
-    #   - The truth stays as it is, so old and new records are measured
-    #     in the same way.
+    # Step 7: Test the few-shot examples for reducing hallucination in extraction tasks: extract every labelled claim again.
+    #
+    #   Mending the wrong claims is only half the test, because an example can also break a claim that was right: so all 50 labelled vehicle claims go through the new prompt, and the person's reading stays as it was, to measure both the same way.
+    #
+    #   So each claim keeps its truth and gets a new record from the same call: extract_again(client, claims, texts, system) runs extract(client, text, system) once per claim.
+    # replace(claim, record=...) keeps the claim's id, type and truth and swaps only the record, so score(claims) can measure it again.
     return [replace(claim, record=extract(client, texts[claim.claim_id], system)) for claim in claims]

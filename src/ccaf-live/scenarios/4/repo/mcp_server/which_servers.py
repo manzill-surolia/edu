@@ -29,26 +29,33 @@ def load(path: Path) -> dict:
 
 
 def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
-    # Step 1: Load the team's servers from .mcp.json at the project root.
-    #   Why: it is committed, so everyone who clones the project gets them.
-    #   - An interactive session asks you first.
-    #   - `claude -p` and the Agent SDK do not ask.
+    # Step 1: Load project-level (.mcp.json) for shared team tooling: the servers everyone who clones the project gets.
+    #
+    #   The agent integrates with Model Context Protocol (MCP) servers, small programs that give Claude extra tools, and the team wants all of its developers to get the same two: code-index and github. A file committed to git at the project's root reaches everyone who clones it.
+    #
+    #   So the team's servers are read from .mcp.json, which Claude Code asks you to approve once in an interactive session: servers_by_scope(home, project_path).
+    # load(ROOT / ".mcp.json") reads the committed file, and its "mcpServers" key holds one entry per server name.
     project = load(ROOT / ".mcp.json")["mcpServers"]
 
-    # Step 2: Load personal servers from the file in the home folder.
-    #   Why: no teammate sees that file, so it holds your own servers.
-    #   - At the top level they load in every project ("user" scope).
-    #   - Under a project's path, only there ("local" scope).
+    # Step 2: Load user-level (~/.claude.json) for personal/experimental servers, from the developer's home folder.
+    #
+    #   Asha uses a memory server of her own and is trying a new version of code-index. No teammate should get those, so they live in a file in her home folder that git never sees.
+    #
+    #   So her servers are read from home, the contents of her ~/.claude.json (here home-example/.claude.json): servers_by_scope(home, project_path).
+    # Servers at the top level of the file load in every project: the "user" scope.
     user = home.get("mcpServers", {})
+    # Servers under one project's path load only in that project: the "local" scope.
     local = home.get("projects", {}).get(project_path, {}).get("mcpServers", {})
     return {"local": local, "project": project, "user": user}
 
 
 def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
-    # Step 3: Keep one server per name: local beats project beats user.
-    #   Why: Asha can try a new code-index without touching the team's.
-    #   - The winner's whole entry is used.
-    #   - Nothing is mixed in from the others.
+    # Step 3: Apply MCP server scoping: keep one server per name, and local beats project, project beats user.
+    #
+    #   Asha's new code-index and the team's code-index have the same name, so only one can load. She wants to test hers in this project without changing the file her teammates share.
+    #
+    #   So for each name the narrowest scope wins, and its whole entry is used, with nothing mixed in from the others: merge(scopes).
+    # The scopes are laid on top of each other from widest to narrowest, so a later one replaces a server of the same name.
     merged = {}
     for scope in ("user", "project", "local"):
         merged |= {name: (scope, entry) for name, entry in scopes[scope].items()}
@@ -56,14 +63,17 @@ def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
 
 
 def expand(value, env: dict[str, str], missing: set[str]):
-    # Step 4: Fill in ${VAR} and ${VAR:-default} from the environment.
-    #   Why: secrets stay out of the committed file.
-    #   - A missing variable with no default is left as written, with a warning.
-    #   - Claude Code does the same: the server loads, but sign-in fails.
+    # Step 4: Use environment variable expansion in .mcp.json, for credential management without committing secrets.
+    #
+    #   The github server needs a token, but .mcp.json is committed, so anyone could read a token written there. The file holds ${GITHUB_PAT} instead, and each developer's own environment fills it in.
+    #
+    #   So every ${VAR} and ${VAR:-default} in an entry is filled in from the environment when the servers load: expand(value, env, missing).
+    # fill(match) does one ${...}: the variable's value when it is set.
     def fill(match: re.Match) -> str:
         name, default = match.group(1), match.group(2)
         if name in env:
             return env[name]
+        # With no value and no default, it stays as written and is noted in missing: the server loads, but its sign-in fails.
         if default is None:
             missing.add(name)
             return match.group(0)
@@ -77,13 +87,14 @@ def expand(value, env: dict[str, str], missing: set[str]):
 
 
 def agent_options(entry: dict) -> dict:
-    # Step 6: Give an Agent SDK agent the same server, and nothing more.
-    #   Why: an agent should run with the tools it needs and no others.
-    #   - Its tools are called mcp__<server>__<tool>, beside all others.
-    #   - allowed_tools approves find_callers and the two resource tools;
-    #     dontAsk refuses the rest.
-    #   - strict_mcp_config keeps every other server out of the run.
+    # Step 6: Give the agent one server, as tools from all configured MCP servers are discovered at connection time.
+    #
+    #   Every server an agent connects to adds its tools, and they are all available simultaneously to the agent, named mcp__<server>__<tool>. An agent that only answers who calls what needs code-index and nothing else.
+    #
+    #   So the Agent SDK options name that one server and approve its tools by name: agent_options(entry).
+    # strict_mcp_config keeps every other configured server out of the run, and "dontAsk" refuses any tool not approved here.
     return {"mcp_servers": {"code-index": entry}, "strict_mcp_config": True, "permission_mode": "dontAsk",
+            # tools lists the two built-in tools that list and read MCP resources; allowed_tools approves them and CALLERS, find_callers.
             "tools": ["ListMcpResourcesTool", "ReadMcpResourceTool"],
             "allowed_tools": [CALLERS, "ListMcpResourcesTool", "ReadMcpResourceTool"]}
 

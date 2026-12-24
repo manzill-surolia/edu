@@ -48,10 +48,15 @@ def judge(result, tokens: Callable[[], int | None], window: int) -> Try:
     if error.type != "invalid_request_error":
         return Try(cause=error.type, detail=error.message)
 
-    # Step 3: Count the tokens to tell a too-long input from a bad request.
-    #   Why: both are an invalid_request_error; "too long" has no own type.
-    #   - The words of a message can change, so don't search them.
+    # Step 3: Categorize failures: count the tokens to tell an input that is too long from a bad request.
+    #
+    #   The case study counts context_length_exceeded failures, but the API has no such error type: a file too long for the window and a request with a mistake in it both come back as invalid_request_error. The window is the most tokens (pieces of words) one request may hold. In the pretend run 15 of the 20 failures have that type, 12 too long and 3 with an empty text block, and each needs another fix. The words of the message can change, so they are not searched.
+    #
+    #   So the input tokens of the request are counted, and an input over the window is "too long", any other invalid request a mistake, in judge(result, tokens, window).
+    # tokens() counts the request's input with count_tokens; None means the API won't even count it (400 or 413), so a person has to look.
     count = tokens()
+    # count_tokens is an estimate, so an input over NEARLY (95%) of the window counts as too long already.
     if count is not None and count > window * NEARLY:
         return Try(cause=TOO_LONG, detail=f"{count:,} tokens, the window holds {window:,}")
+    # Short enough, and still invalid: something in the request is wrong, and the message says what.
     return Try(cause=INVALID, detail=error.message)

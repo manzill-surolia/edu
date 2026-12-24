@@ -24,16 +24,19 @@ def without(*names: str) -> dict[str, dict]:
     return {name: schema for name, schema in FIELDS.items() if name not in names}
 
 
-# Step 1: Define one strict tool per document type, with its own fields.
-#   Why: Claude chooses a tool by its description, so the choice is the type.
-#   - record_other keeps a pro forma out of the first two.
-#   - It is short: a person takes that document, and Claude 5.5 and
-#     earlier allow 16 nullable fields per request; the first two use all.
+# Step 1: Define extraction tools with JSON schemas as input parameters, one strict tool per document type.
+#
+#   Claude doesn't write the record as free text here: it "calls" a tool, and what it passes in is the record, so the JavaScript Object Notation (JSON) schemas of these tools are the shape of every record. Claude picks a tool by its description, so the pick tells us the type as well: Kestrel Bearings' bill goes to record_invoice, a hardware shop's till slip to record_receipt.
+#
+#   So we write three strict tools (the API holds Claude's input to the schema), one for invoices, one for receipts and a short record_other for anything else, such as a pro forma: strict_tool(name, description, **fields) builds each one.
 BY_TYPE = [
+    # An invoice asks to be paid: it gets every field but doc_type and doc_type_detail, because the tool's name already gives the type.
     strict_tool("record_invoice", "Record a supplier invoice: a request for payment.",
                 **without("doc_type", "doc_type_detail")),
+    # A receipt is proof that it was already paid, so without(...) also leaves out due_date and po_number.
     strict_tool("record_receipt", "Record a till or card receipt: proof that a purchase was already paid.",
                 **without("doc_type", "doc_type_detail", "due_date", "po_number")),
+    # record_other keeps a pro forma out of the first two. It is short: a person takes that document, and Claude 5.5 and earlier allow 16 nullable fields per request, which the first two use.
     strict_tool("record_other", "Record a document that is neither an invoice nor a receipt, such as a pro forma.",
                 doc_type_detail=TEXT, vendor=TEXT, currency=FIELDS["currency"]),
 ]

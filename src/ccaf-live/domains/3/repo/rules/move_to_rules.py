@@ -66,12 +66,16 @@ def move(repo: dict[str, str], part: str, rule: str, paths: list[str]) -> dict[s
 
 
 def move_and_check(repo: dict[str, str], part: str, rule: str, paths: list[str], files: list[str]) -> tuple[dict, Check]:
-    # Step 3: Move one part at a time, then open every file.
-    #   Why: a wrong pattern must show up before anybody lacks a standard.
-    #   - The part leaves CLAUDE.md in the same moment it becomes a rule.
-    #   - Too little or too much for a file: keep the old set-up.
+    # Step 3: Create .claude/rules/ files with YAML frontmatter path scoping, so rules load only when editing matching files.
+    #
+    #   Tomas moves the long CLAUDE.md into rules, one part at a time. A wrong pattern is easy to write: src/api/*.py misses the files in src/api/handlers/ and every other folder below src/api/. If he moved all parts at once, nobody would see which pattern left which file without its standards, until somebody's Claude lacked one.
+    #
+    #   So each part leaves CLAUDE.md in the same moment it becomes a rule with paths, and then every file of the project is opened in a new session: move_and_check(repo, part, rule, paths, files) keeps the move only when that check is clean.
+    # move(repo, part, rule, paths) takes the part out of .claude/CLAUDE.md and writes it as a new rule, with a paths: list in its frontmatter.
     moved = move(repo, part, rule, paths)
+    # check(moved, rule, files) opens every file in a new session: which ones bring the rule in, which lack it, which get it for nothing.
     result = check(moved, rule, files)
+    # Clean means it loads somewhere, nobody lacks it and nobody gets it without needing it; otherwise the old set-up stays.
     return (moved if result.clean else repo), result
 
 
@@ -88,13 +92,17 @@ def load_together(repo: dict[str, str], files: list[str]) -> dict[tuple[str, ...
 
 
 def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
-    # Step 7: Count the standards in context for a file, and those meant for it.
-    #   Why: the gap shows what a session carries that this file doesn't need.
-    #   - A session starts with what every file needs.
-    #   - The file Claude opens brings the rest.
+    # Step 7: Path-scoped rules load only when editing matching files: count what a file brings, and what is meant for it.
+    #
+    #   With one long CLAUDE.md, a session that opens infra/database/main.tf carries 18 of the team's standards, though only 6 of them are for that file. Now a session starts with what every file needs, and the file Claude opens brings its own rules on top, reducing irrelevant context and token usage. A test in the new folder src/gift-cards/ gets its standards on the day it is written.
+    #
+    #   So the run counts, for each file, the agreed standards that are in context and how many of them are meant for that file: carries(repo, path) returns the two numbers.
+    # A new Session(repo) starts with what every file needs; open_file(path) adds what this one file brings.
     session = Session(repo)
     session.open_file(path)
+    # store.STANDARDS are the team's standards; the ones in session.lines() are in context now.
     have = {s["text"] for s in store.STANDARDS} & session.lines()
+    # store.standards_for(path) are the ones meant for this file; the gap between the two numbers is what the file doesn't need.
     return len(have), len(have.intersection(store.standards_for(path)))
 
 

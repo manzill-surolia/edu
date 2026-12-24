@@ -4,6 +4,8 @@ The desk as it was: three versions, each with one mistake.
 All three keep everything in one conversation.
 Kept to compare with sessions/long_claim.py on the same claim.
   - The tests hold what each one does wrong. No real claim runs through.
+just_resume and leave_it_to_claude show the importance of informing
+the agent about changes to previously analyzed files when resuming.
 """
 
 from __future__ import annotations

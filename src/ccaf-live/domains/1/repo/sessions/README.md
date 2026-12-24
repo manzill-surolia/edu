@@ -71,6 +71,7 @@ start passes that check. A new rule for a resumed session therefore goes into th
 | Start fresh | `claude -n cl-313-fresh`, and the summary as the first message | Nothing, and the summary as the prompt |
 | Fork | `claude --resume cl-313 --fork-session`, or `/branch <name>` inside the session | `resume=session_id, fork_session=True` |
 
+- Named session resumption: use `claude --resume cl-313` to continue a specific prior conversation by the name that `claude -n cl-313` gave it.
 - Claude Code keeps each session in a file, `~/.claude/projects/<project>/<session-id>.jsonl`, for 30 days unless you change `cleanupPeriodDays`. `claude --continue` opens the latest one of this folder, without a name.
 - Don't count on a resumed session to notice that a file has changed since then. Find out yourself, and name it: in a git repository, `git diff --name-only <last commit of the session>` lists what has changed.
 - **A fork copies the conversation, not your files.** Two forks that edit code in one folder overwrite each other's work. Give each its own git worktree. Here nothing is edited: a fork only files a settlement.

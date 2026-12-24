@@ -45,9 +45,14 @@ class Manifest:
         self.save()
 
     def finish(self, task: dict, findings: list[dict]) -> None:
-        # Step 2: Save the findings first, then mark the task done.
-        #   Why: a crash in between must not leave a done task with nothing saved.
+        # Step 2: Save the findings first, then mark the task done: each agent exports state to a known location.
+        #
+        #   If the process died after T1 was marked done but before its findings were written, run 2 would skip T1 as done, and its two findings about trees would never be written.
+        #
+        #   So a task's findings go to its own file in the run's folder, T1.json, before manifest.json says done: finish(task, findings) writes them in that order.
+        # write(path, data) writes the findings to a temporary file and then renames it, so a crash leaves no half file.
         write(self.folder / f"{task['id']}.json", findings)
+        # Only now is the task done, and self.save() writes manifest.json the same way.
         task["status"] = "done"
         self.save()
 

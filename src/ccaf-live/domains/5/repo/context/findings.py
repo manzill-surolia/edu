@@ -49,22 +49,29 @@ def problems(answer: dict | None, issue: str) -> list[str]:
 def investigate(client, issue: str, log=quiet) -> list[dict]:
     """The findings for one issue. [] when two answers in a row can't be used."""
     message = f"Issue: {issue}\n\n{case_files.as_text(issue)}"
-    # Step 6: Ask each investigator for short fields, and check them.
-    #   Why: a long report hides its findings; short fields can be checked.
-    #   - An answer with a problem goes back once, with the reason.
-    #   - Then the issue is handed over as "not explained", never left out.
+    # Step 6: Have upstream agents return structured data instead of verbose content, and check it.
+    #
+    #   Complaint K-118 has five issues, each with its own investigator, and one planner reads what all five found. Five full reports can run to 20,000 characters, and downstream agents have limited context budgets: the causes get lost in them. Short fields of key facts (cause, evidence, action, the log entry as source, severity) are quick to read and easy to check.
+    #
+    #   So each investigator must answer in the FINDINGS shape, code checks what the shape can't, and an answer with a problem goes back once with the reason: investigate(client, issue, log) returns the findings, or [] for an issue nobody explained.
+    # Two answers at most: the first, and one more after the investigator was told what was wrong.
     for attempt in range(2):
+        # ask_in_shape(client, INVESTIGATE, message, FINDINGS) makes Claude fill in the fixed fields, not write a report.
         answer = ask_in_shape(client, INVESTIGATE, message, FINDINGS)
+        # problems(answer, issue) checks 1 to 3 findings, texts of at most 160 characters, and a source that is an entry of this log.
         wrong = problems(answer, issue)
         if not wrong:
             return [{"issue": issue, **finding} for finding in answer["findings"]]
         log(f"[6] {issue}, answer {attempt + 1} not accepted: {'; '.join(wrong)}")
+        # The reasons go into the next request, so the investigator can correct its answer.
         message += f"\n\nYour last answer was not accepted: {'; '.join(wrong)}."
+    # Still not usable: [] makes overview() list the issue as NOT EXPLAINED for a person, so it is never left out.
     return []
 
 
 def overview(found: dict[str, list[dict]]) -> str:
-    """One short text for the planner: how much there is, then every finding, the most urgent one first."""
+    """One short text for the planner. Key findings summaries stand at the beginning of aggregated inputs, where Claude
+    reads best: the counts, then every finding, most urgent first, with explicit section headers (## severity: issue)."""
     findings = sorted((f for of_issue in found.values() for f in of_issue), key=lambda f: ORDER.index(f["severity"]))
     gaps = [issue for issue, of_issue in found.items() if not of_issue]
     parts = [f"COMPLAINT {case_files.COMPLAINT}: {len(found)} issues, {len(findings)} findings, most urgent first"]

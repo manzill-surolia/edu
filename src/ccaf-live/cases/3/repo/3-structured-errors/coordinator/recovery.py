@@ -64,16 +64,21 @@ def read_decision(args: object, sections: dict[str, Section]) -> tuple[Section, 
 def no_use(section: Section, source: str, years: list[int]) -> str:
     """Why this new search can't help. "" means: go ahead."""
     before = [s for s in section.searches if s.source == source]
-    # Step 6: Hold the limits in code, whatever Claude decides.
-    #   Why: Claude decides, but code makes sure no search is wasted.
-    #   - None where the source said no, none as wide as one that failed.
-    #   - None for years that are there, and no endless tries.
+    # Step 6: Do not retry as-is: hold the limits in code, whatever Claude decides.
+    #
+    #   After the register refused the expired key, the coordinator asked it again; that search could only fail the same way, like one for the same years after a timeout, one for years that are there, or a fifth for one section.
+    #
+    #   The fix refuses such a search and tells Claude why, so that it chooses again: no_use(section, source, years) returns the reason, or "" to go ahead.
+    # A source whose error says is_retryable false, such as access_denied, gets no second search for this section.
     if refused := next((s.error for s in before if s.error and not s.error["is_retryable"]), None):
         return f"is_retryable is false for the {source}: {refused['error_type']}"
+    # A search that failed is not repeated for the same years or more: only for fewer years, or at another source.
     if any(s.error and set(years) >= set(s.years) for s in before):
         return f"the {source} failed on these years already. Ask for fewer, or ask another source"
+    # A new search must ask for at least one year that section.missing still lists.
     if not set(years) & set(section.missing):
         return f"these years are there. Missing: {spans(section.missing)}"
+    # MAX_SEARCHES, 4 for one section, ends the tries: then only proceed_with_partial or escalate is left.
     if len(section.searches) >= MAX_SEARCHES:
         return f"{MAX_SEARCHES} searches were made. Choose proceed_with_partial or escalate"
     return ""

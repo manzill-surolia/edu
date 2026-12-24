@@ -1,4 +1,8 @@
-"""The document-analysis subagent: exact numbers from the cities' own PDF files."""
+"""
+The document-analysis subagent: exact numbers from the cities' own PDFs.
+
+  - The subagent that analyzes documents, opened with read_document.
+"""
 
 from __future__ import annotations
 

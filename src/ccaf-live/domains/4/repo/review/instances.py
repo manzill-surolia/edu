@@ -5,6 +5,8 @@ The API keeps nothing between two requests: an instance is what you send.
   - Without the earlier messages, it can't know who wrote the code
     or what another pass has found.
   - Every function here builds one such request, with one question.
+  - So each pass is a second independent Claude instance: it reviews
+    generated code without the generator's reasoning context.
   - No request has tools: a reviewer reads. The tests of paydesk
     need a bank and a database, and a review has neither.
 """
@@ -54,21 +56,25 @@ def alone(request: dict, message: str) -> dict:
 
 
 def file_request(pr: str, file: str) -> dict:
-    # Step 3: Review each file in a request of its own, with the same rules.
-    #   Why: every file gets the same attention, wherever it is in the list.
-    #   - The request holds nothing but this file.
-    #   - The same line gets the same verdict wherever it stands.
+    # Step 3: Split large reviews into per-file local analysis passes, each file in a request of its own with the same rules.
+    #
+    #   In one big review a file at the end of the list gets less attention than the first one, and the same line can get two verdicts: attention dilution and contradictory findings. Focused per-file passes for local issues give every file a whole review to itself.
+    #
+    #   So each file of the change gets its own request, with the rules of criteria/rules.md and nothing but that file: file_request(pr, file) builds it.
+    # for_claude() gives the same rules to every file, and findings_schema() the same categories.
     rules = for_claude()
     request = review_request(pr, rules, findings_schema(list(parts(rules)[REPORT])))
+    # alone(request, message) makes ONE_FILE, with only this file, the one message: nothing from another pass comes along.
     return alone(request, ONE_FILE.format(change=numbered(pr, only=file)))
 
 
 def across_request(pr: str) -> dict:
-    # Step 4: Add one request with all files and one question: do they fit?
-    #   Why: some problems only show between two files.
-    #   - It gets neither the author's notes nor the per-file findings:
-    #     a reader of those looks where others looked, and trusts the rest.
-    #   - The same problem found twice costs nothing: code joins it later.
+    # Step 4: Add separate integration passes for cross-file data flow analysis: one request, all files, one question.
+    #
+    #   Some problems only show between two files: refund.py hands approval.needs_second() a $9,000 refund as 9000, which approval.py now reads as cents ($90), so no second person is asked. Independent review instances, without prior reasoning context, catch them best: no author notes, no per-file findings to look where others looked.
+    #
+    #   So one more request gets every file and only the rules for two files; a line that a file pass named too is joined later by join(findings): across_request(pr) builds it.
+    # across_rules() is review/across.md plus the levels of criteria/rules.md; two_places(categories) gives each finding a second file and line.
     rules = across_rules()
     return alone(review_request(pr, rules, two_places(list(parts(rules)[REPORT]))), ALL_FILES.format(change=numbered(pr)))
 

@@ -22,15 +22,19 @@ def complete(claim: Labelled) -> bool:
 
 
 def threshold(claims: list[Labelled]) -> float | None:
-    # Step 5: Find the lowest confidence at which 98% of claims were right.
-    #   Why: the threshold must come from labelled claims, not from a guess.
-    #   - None: no threshold helps (too few claims, or sure ones wrong too).
-    #   - Then a person checks them all.
+    # Step 5: Calibrate review thresholds using labeled validation sets: the lowest confidence where 98% were right.
+    #
+    #   With the old prompt, vehicle claims stated at 0.96 or more were right only 12 times in 16, less often than those at 0.90 to 0.92, 12 in 15: a higher confidence didn't mean right more often, so no threshold could let only right vehicle claims through.
+    #
+    #   So the threshold is worked out from the labelled claims, never typed in, and None means a person checks them all: threshold(claims) returns it for one claim type.
+    # rows pairs each weakest(record, fields) confidence with right or wrong; complete(claim) leaves out claims with a null, which a person sees anyway.
     rows = [(weakest(claim.record, claim.truth)[0], not wrong_fields(claim)) for claim in claims if complete(claim)]
     for limit in sorted({sure for sure, _ in rows}):
+        # From the lowest confidence up: the first limit with at least MIN_CLAIMS (20) claims at or above it, and TARGET (98%) of them right.
         above = [right for sure, right in rows if sure >= limit]
         if len(above) >= MIN_CLAIMS and sum(above) / len(above) >= TARGET:
             return limit
+    # No limit works, with too few claims or sure ones wrong too, so no claim of this type goes on alone.
     return None
 
 

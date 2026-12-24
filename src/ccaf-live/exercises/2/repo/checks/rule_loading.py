@@ -30,16 +30,20 @@ def matches(pattern: str, file: str) -> bool:
     if brace:  # {ts,tsx} stands for one pattern per option
         return any(matches(pattern[:brace.start()] + option + pattern[brace.end():], file) for option in brace[1].split(","))
 
-    # Step 2: Turn the glob into a regular expression.
-    #   Why: a rule can then follow a file type wherever it is.
-    #   - `**/` is any number of folders, none too; `*` stays in one.
-    #   - No slash (*.md): it matches at any depth.
-    #   - A pattern that matches a folder covers everything in it.
+    # Step 2: Match glob patterns in path-specific rules to files by type, regardless of directory location.
+    #
+    #   A glob is a file pattern with wildcards: in **/*.test.* the `**/` stands for any number of folders, none too, and `*` for any name inside one folder. So that one pattern matches src/lib/nights.test.ts and src/api/bookings.test.ts alike, while src/lib/*.ts stops at src/lib/ and misses src/lib/old/nights.ts.
+    #
+    #   So we turn the glob into a regular expression, part by part, and ask whether the whole file path fits it: matches(pattern, file).
+    # A pattern with no slash, such as *.md, matches at any depth, so it gets **/ in front.
     if "/" not in pattern:
         pattern = "**/" + pattern
     regex = ""
+    # re.split() cuts the glob at each wildcard: **/ becomes any folders or none, ** anything, * any characters inside one folder name, ? one character.
     for part in re.split(r"(\*\*/|\*\*|\*|\?)", pattern.lstrip("/")):
+        # Everything between the wildcards is matched as written, with re.escape(part).
         regex += {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}.get(part, re.escape(part))
+    # re.fullmatch() needs the whole path to fit; the (?:/.*)? at the end lets a pattern that matches a folder cover everything in it.
     return re.fullmatch(regex + "(?:/.*)?", file) is not None
 
 
@@ -52,24 +56,33 @@ def run_session(actions: list[tuple[str, str]], rules: dict = RULES, log=print) 
     context = [name for name, paths in rules.items() if not paths]
     log(f"[3] launch: {len(memory_at_launch('carla'))} CLAUDE.md + {', '.join(context) or 'no rule'}")
     for tool, file in actions:
-        # Step 3: Load a rule once, when Claude reads or edits a matching file.
-        #   Why: a scoped rule costs context only once its files are in play.
-        #   - Viewing one file with `cat` or `head` in Bash does too
-        #     (left out here).
-        #   - A shell change such as sed -i doesn't: a rule that must
-        #     cover it needs no `paths`, so it loads at launch.
+        # Step 3: Load path-scoped rules only when editing matching files, reducing irrelevant context and token usage.
+        #
+        #   In the first session Claude edits src/lib/nights.ts, then changes src/api/bookings.ts with sed -i in Bash: no scoped rule loads, since nights.ts matches no paths and a shell command is not a read or an edit by Claude. In the second, editing bookings.ts loads api.md, and bookings.test.ts adds testing.md.
+        #
+        #   So the session starts with the rules that have no paths, and each Read, Edit or Write adds the matching rules not loaded yet: run_session(actions, rules, log).
+        # rules_for(file, rules) lists the rules whose paths match the file; only Read, Edit and Write count, so a shell change loads nothing.
         new = [n for n in rules_for(file, rules) if n not in context] if tool in ("Read", "Edit", "Write") else []
+        # A rule joins the context once and stays there for the rest of the session.
         context += new
+        # The printed line names the call and the rules it brought in, or "nothing new".
         log(f"[3] {tool} {file}\n      -> {'loads ' + ', '.join(new) if new else 'nothing new'}")
     return context
 
 
-# Step 4: List each file to try, with the rules that must load for it.
-#   Why: the last two prove the most: no rule may load for them.
+# Step 4: Test that rules load only when editing matching files: list each file with the rules it must load.
+#
+#   The test is written down before anything runs: bookings.ts must get api.md, nights.test.ts testing.md, bookings.test.ts both, and nights.ts and BookingForm.tsx none. The last two prove the most, because a glob that was too wide would load a rule for them.
+#
+#   So EXPECTED holds each file with its rules, and main() compares it with what rules_for(file) works out for each one.
 EXPECTED = {
+    # A handler in src/api/ gets the API conventions, api.md, and nothing else.
     "src/api/bookings.ts": ["api.md"],
+    # A test file outside src/api/ gets testing.md only, through its **/*.test.* glob.
     "src/lib/nights.test.ts": ["testing.md"],
+    # A test file in src/api/ matches both globs, so it gets both rules.
     "src/api/bookings.test.ts": ["api.md", "testing.md"],
+    # The last two must get no scoped rule: a glob that matched them would be too wide.
     "src/lib/nights.ts": [],
     "src/ui/BookingForm.tsx": [],
 }

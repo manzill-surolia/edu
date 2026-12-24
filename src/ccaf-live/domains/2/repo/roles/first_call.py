@@ -44,16 +44,19 @@ def worked(run: Run, name: str) -> bool:
 
 
 def run_first(client, request: str, first: str, *, log, first_choice: dict | None = None, **agent) -> Run:
-    # Step 3: Get the first call without forcing it.
-    #   Why: some models refuse a forced tool_choice with a 400 error.
-    #   - Where allowed: tool_choice {"type": "tool", "name": ...}, then auto.
-    #   - Here: send auto, name the tool in the request, check it ran and worked.
-    #   - If not, ask again in the same conversation.
+    # Step 3: Ensure a specific tool is called first: forced tool selection where allowed, else auto and a check.
+    #
+    #   There are three tool_choice configuration options: "auto" lets Claude call a tool or answer in text, "any" makes it call some tool, and forced tool selection, {"type": "tool", "name": "record_event"}, makes it call that one. The researcher has to begin with record_event, but many current models, such as Claude Opus 5.5, answer "any" and a named tool with a 400 error: the API refuses the whole request.
+    #
+    #   So a caller whose model may be forced passes first_choice; otherwise code sends auto, names the tool in the request, checks that it ran, and asks once more, and the rest runs in follow-up turns: run_first(client, request, first, log=log, first_choice=first_choice, **agent).
+    # run_agent(..., first_choice=...) sends the choice with the first request only; the follow-up turns go without it, which means auto.
     run = run_agent(client, f"{request}\n\nBegin with the tool {first}.", first_choice=first_choice or {"type": "auto"}, **agent)
+    # worked(run, first) looks for a call of that tool that came back without an error; a cut-off or refused reply ends the asking.
     for _ in range(TRIES - 1):
         if worked(run, first) or run.stopped_by != "end_turn":  # a cut-off or refused reply would most likely end so again
             break
         log(f"[3] the reply ended without {first}, so code asks again")
+        # One reminder, with history=run.messages, so that Claude goes on in the same conversation.
         more = run_agent(client, f"{first} has not been called yet. Call it now, then go on with the request.",
                          history=run.messages, **agent)
         more.calls = run.calls + more.calls
@@ -67,13 +70,16 @@ def must_call_a_tool(client, request: str, *, system: str, tools: list[dict], mo
     Returns the model that got it, and the reply; or, when that model
     refuses "any" with a 400 error, the API's reason as text.
     """
-    # Step 7: Send tool_choice "any", with thinking off.
-    #   Why: with auto, a reply may be text alone; "any" must be a call.
-    #   - Claude picks the tool, and writes no text before it.
-    #   - Thinking "enabled" (a budget) can't go with "any": turn it off.
-    #   - A model that refuses "any" or "disabled" gets Haiku 5.5 instead.
+    # Step 7: Set tool_choice "any" to guarantee the model calls a tool rather than returning conversational text.
+    #
+    #   With auto, Claude may answer with text alone: in the scripted run the researcher's first reply to the claim form is text, not a call of record_event. With "any" the reply has to be a tool_use block: Claude still picks which tool, and it writes no text before it.
+    #
+    #   The API doesn't take "any" together with extended thinking (thinking "enabled", with a budget of tokens to think in), so thinking is set to "disabled", and a model that refuses "any" or "disabled" is swapped for FORCING_MODEL, Haiku 5.5: must_call_a_tool(client, request, system=system, tools=tools, model=model) sends it.
+    # taken: the model takes thinking "disabled" and isn't in NO_FORCING, the models that answer "any" with a 400 error.
     taken = model.startswith(THINKING_OFF) and not model.startswith(NO_FORCING)  # claude-opus-5-6 starts like claude-opus-5
+    # Any other model is swapped for FORCING_MODEL, which takes both.
     model = model if taken else FORCING_MODEL
+    # client.messages.create(...) with tool_choice {"type": "any"} and thinking {"type": "disabled"}; a 400 refusal comes back as text.
     try:
         return model, client.messages.create(
             model=model, max_tokens=1024, system=system, tools=tools, tool_choice={"type": "any"},

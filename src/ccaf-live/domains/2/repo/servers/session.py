@@ -39,17 +39,21 @@ class Server:
 
 class Session:
     def __init__(self, entries: dict[str, Entry], start: Callable[[dict], Server]):
-        # Step 5: Connect to every server at the start and ask each for its tools.
-        #   Why: one server that doesn't answer must not stop the others.
-        #   - It is kept with its reason; the others work without it.
-        #   - The server's name goes in front of each of its tools.
+        # Step 5: Connect to every configured server: their tools are discovered at connection time, all on one list.
+        #
+        #   A session starts every server on its list and asks each for its tools, so the tools of all configured servers are available simultaneously to the agent: Priya's session has 9 tools of 3 servers. One server that doesn't answer, such as github without a token, must not take the others down with it.
+        #
+        #   So a server that fails is kept with its reason, the others work without it, and each tool gets its server's name in front, as in mcp__claims__extract_coverage_terms: Session(entries, start) does it.
+        # servers: the ones that answered; failed: each one that didn't, with its reason.
         self.servers: dict[str, Server] = {}
         self.failed: dict[str, str] = {}
+        # start(entry.settings) starts one server and returns what it offers; a ConnectionError leaves the others running.
         for name, entry in entries.items():
             try:
                 self.servers[name] = start(entry.settings)
             except ConnectionError as problem:
                 self.failed[name] = str(problem)
+        # The full name mcp__<server>__<tool> keeps apart two servers' tools of the same name, and says whose each one is.
         self.owner = {f"mcp__{re.sub(r'[^A-Za-z0-9_-]', '_', name)}__{tool['name']}": (name, tool)
                       for name, server in self.servers.items() for tool in server.tools}
 

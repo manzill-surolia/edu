@@ -23,12 +23,14 @@ MAX_RETRIES = 2
 
 
 def retry_prompt(document: str, failed: dict, errors: dict) -> str:
-    # Step 2: Send a full new request: document, last answer, exact error.
-    #   Why: each part keeps the retry from guessing.
-    #   - Without the document Claude can't look again.
-    #   - Without its last answer it may change good fields.
-    #   - Without the exact error it can only guess what was wrong.
+    # Step 2: Send a follow-up request including the document, the failed extraction, and the specific validation error.
+    #
+    #   A retry is a whole new request, and Claude remembers nothing of the first one. Without the document it can't look again, without its failed extraction it may change fields that were right, and without the specific error ("'March 2024' does not match" the YYYY-MM pattern) it can only guess what was wrong.
+    #
+    #   So the retry prompt holds all three, each in its own tags, and asks Claude to fix only the listed fields and to return null rather than guess: retry_prompt(document, failed, errors) writes it.
+    # Each error becomes one line, "- published: 'March 2024' does not match ...", with the message exactly as problems() wrote it.
     listed = "\n".join(f"- {field}: {message}" for field, (_, message) in errors.items())
+    # ask(document) puts the paper first; then come the failed extraction as JSON, the errors, and what to do about them.
     return (f"{ask(document)}\n\nAn earlier extraction of this document failed validation.\n"
             f"<failed_extraction>\n{json.dumps(failed, indent=1)}\n</failed_extraction>\n"
             f"<validation_errors>\n{listed}\n</validation_errors>\n"
@@ -57,20 +59,27 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
         given_up = {field for field, _ in result["absent"]}
         later = {f: e for f, e in problems(again, document).items() if f not in given_up}
 
-        # Step 3: Sort each error by what the retry did to it.
-        #   Why: a field still null when asked for by name is not in the source.
-        #   - That field leaves the loop; everything else may go round again.
+        # Step 3: Track which errors are resolvable via retry (format mismatches) versus which are not (information absent from source).
+        #
+        #   Not every error can be fixed by asking again. "March 2024" is a format mismatch: the right value is in the paper, and Claude only has to write it as 2024-03. But light-trial never states its sample size, so the rule "a randomized trial needs a sample size" can't be met by asking again: asked for the number by name, Claude still returns null, because it is not in the text.
+        #
+        #   So after each retry every error is sorted: fixed, absent from the source (it leaves the loop), or still open and sent round again; this runs inside extract_checked(client, paper, draft, log).
         for field, (kind, message) in errors.items():
-            lost = kind == "format" and again.get(field) is None  # the value was there, and is now gone
+            # A format error whose value came back null was not fixed: the value was there, and is now gone.
+            lost = kind == "format" and again.get(field) is None
+            # An error the retry no longer breaks is fixed, unless it was "fixed" by dropping the value.
             if field not in later and not lost:
                 result["fixed"].append((field, kind))
                 log(f"[3]   {field}: fixed -> {again.get(field)}")
+            # A missing value still null after being asked for by name is not in the source: it is absent and leaves the loop.
             elif kind == "missing" and again.get(field) is None:
                 result["absent"].append((field, kind))
                 later.pop(field)
                 log(f"[3]   {field}: still null, so not in the source. Stop.")
+            # A lost value goes round again, with an error that shows the value it had.
             elif lost:
                 later[field] = ("format", f"the last answer dropped this value: {found[field]!r}")
+        # The retry's answer and the errors left are what the next round works on, up to MAX_RETRIES retries.
         found, errors = again, later
 
     result["record"] = found
@@ -79,17 +88,22 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
 
 
 def destination(result: dict) -> str:
-    # Step 4: Pass on only a clean record; send the rest to a person.
-    #   Why: a person can look for the full paper, which no retry can do.
-    #   - A record with an absent or open field goes to review.
+    # Step 4: Accept only a clean record, and send it to a person when retries will be ineffective.
+    #
+    #   light-trial is a summary that ends "The full paper gives the numbers". Its sample size is information that exists only in an external document not provided, so another retry would cost money and return null again. A person, though, can find the full paper and fill the number in.
+    #
+    #   So a record with no broken rule left is accepted, and one with an absent or still open field goes to human review: destination(result) decides.
+    # result["absent"] and result["open"] are the lists extract_checked() filled; if either holds a field, a person looks.
     return "human review" if result["absent"] or result["open"] else "accepted"
 
 
 def tally(results: list[dict]) -> Counter:
-    # Step 5: Count the outcomes by kind of error.
-    #   Why: the counts say what to fix next.
-    #   - Many fixed format errors: improve the schema or the prompt.
-    #   - Many absent values: the sources are thin; retries only cost money.
+    # Step 5: Count which errors are resolvable via retry and which are not, to see what to fix next.
+    #
+    #   One paper says little, but the counts over many papers show where the trouble is. Many format mismatches fixed by a retry mean the schema or the prompt should state the format better, so the first answer is right; many values absent from the source mean the papers are thin, and retries there only cost money.
+    #
+    #   So every outcome is counted by its kind of error and what happened to it (in the scripted run, 2 format errors fixed and 1 missing value not in the document): tally(results) counts them.
+    # One count per (kind, outcome) pair, such as ("format", "fixed"), over every result's fixed, absent and open lists.
     return Counter((kind, outcome) for r in results for outcome in ("fixed", "absent", "open")
                    for _, kind in r[outcome])
 

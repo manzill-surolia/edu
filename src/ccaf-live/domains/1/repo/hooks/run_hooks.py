@@ -36,25 +36,33 @@ class HookedTools:
         event = {"tool_name": name, "tool_input": args}
         for hook in self.matching("PreToolUse", name):
             said = self.ask(hook, event)
-            # Step 6: Skip the tool and send the hook's reason back as an error.
-            #   Why: the reason is all that Claude learns about the rule.
-            #   - So it has to name the allowed way.
+            # Step 6: Block policy-violating actions and redirect to alternative workflows: send the deny reason to Claude.
+            #
+            #   A denied call must not just vanish. If CL-311's pay_out simply failed, Claude might try again with a smaller amount, or tell the customer that it was paid. The hook's reason is all Claude learns about the rule, so it says that nothing was paid and names the allowed way: human escalation, with hand_to_person.
+            #
+            #   So when a PreToolUse hook says deny, the tool is skipped and the reason goes back as the call's result, marked as an error: call_tool(name, args) of HookedTools returns fail(reason).
+            # A permissionDecision of "deny" from ask(hook, event) means that the tool must not run.
             if said.get("permissionDecision") == "deny":
                 self.log(f"[6] Claude gets: {said['permissionDecisionReason']}")
+                # fail(message) sends the hook's permissionDecisionReason back as an error; run_tool(name, args) is never called.
                 return fail(said["permissionDecisionReason"])
 
         result = self.run_tool(name, args)
         if result["isError"]:
             return result  # as in the SDK, where a failed call has an event of its own, PostToolUseFailure
         hooks, sent = self.matching("PostToolUse", name), result["content"]
-        # Step 2: Pass each result through the PostToolUse hooks first.
-        #   Why: Claude hasn't seen the result yet, so a hook can still replace it.
-        #   - What a hook returns as updatedToolOutput takes the result's place.
-        #   - What the tool did can't be undone any more.
+        # Step 2: Intercept tool results for transformation before the model processes them: PostToolUse hooks first.
+        #
+        #   After a tool has run, its result goes to Claude, and Claude takes it as it stands. The payout register writes 12/04/2026, month first; read day first, that is 12 April, and the claim looks safe to pay, though the last payout came on 4 December, after the damage. A hook that gets the result while Claude hasn't seen it can still put it right. What the tool did can't be undone any more.
+        #
+        #   So every result that worked passes through the PostToolUse hooks of its tool, and what a hook returns as updatedToolOutput takes the result's place: call_tool(name, args) of HookedTools does it.
+        # The log notes that our code has the result before Claude does.
         if hooks:
             self.log(f"[2] {name} {next(iter(args.values()), '')} ran, and our code has the result first")
+        # ask(hook, event) gives each hook the tool's own result; its updatedToolOutput, if it returns one, replaces what is sent.
         for hook in hooks:
             sent = self.ask(hook, event | {"tool_response": result["content"]}).get("updatedToolOutput", sent)
+        # Claude gets what the hooks made of the result, never the raw one they replaced.
         return {"content": sent, "isError": False}
 
     def matching(self, event: str, tool: str) -> list[Hook]:

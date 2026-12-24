@@ -13,6 +13,9 @@ The SDK writes every message to a file under ~/.claude/projects/.
 Pass the same tools and system prompt every time:
   - the tools are not taken from the saved session;
   - its messages were written for this prompt.
+sdk_options() shows fork_session for creating independent branches
+from a shared analysis baseline to explore divergent approaches:
+resume=session_id with fork_session=True.
 """
 
 from __future__ import annotations

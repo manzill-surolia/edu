@@ -36,17 +36,22 @@ def send_now(client, requests: dict[str, dict], clock, log) -> dict:
     """The Messages API: full price, an answer in seconds."""
     results = {}
     for custom_id, params in requests.items():
-        # Step 3: Send a claim that a person waits for now, by itself.
-        #   Why: a batch may take up to 24 hours.
-        #   - The SDK raises where a batch returns an "errored" result.
-        #   - Here it becomes that result, so one failure stops no other.
+        # Step 3: Send now what is not suitable for a batch: blocking workflows that humans wait for, one claim at a time.
+        #
+        #   A reviewer starts on a same-day claim as soon as its extraction is ready, so it goes through the Messages API and is back in seconds, at the full price; when one call fails the SDK raises an error, and that must not stop the other claims.
+        #
+        #   So each request is sent by itself, and a failure becomes the same "errored" result a batch would give: send_now(client, requests, clock, log) returns {custom_id: result}.
         try:
+            # client.messages.create(**params) sends the very body a batch request would hold; its reply becomes a "succeeded" result.
             result = SimpleNamespace(type="succeeded", message=client.messages.create(**params))
         except Exception as exc:
-            if not hasattr(exc, "request"):  # every API error of the SDK has it. Anything else is a mistake in our code
+            # Every API error of the SDK has exc.request; anything else is a mistake in our own code, so it is raised.
+            if not hasattr(exc, "request"):
                 raise
+            # The error's type and message go into an "errored" result shaped like a batch's, so one failure stops no other claim.
             error = SimpleNamespace(type=getattr(exc, "type", None) or "api_error", message=getattr(exc, "api_message", None) or str(exc))
             result = SimpleNamespace(type="errored", error=SimpleNamespace(error=error))
+        # The result is kept under its custom_id, and the log shows when it came back.
         results[custom_id] = result
         log(f"[3] {clock.now():%H:%M:%S}  {custom_id}  {result.type}")
     return results
@@ -55,20 +60,27 @@ def send_now(client, requests: dict[str, dict], clock, log) -> dict:
 def send_batch(client, requests: dict[str, dict], clock, log) -> dict:
     """The Message Batches API: half the price, an answer within 24 hours. If the API refuses create(), no request runs and
     nothing is paid. The error stops the program."""
-    # Step 4: Send one request per claim, then poll until the batch ended.
-    #   Why: each custom_id leads back to its claim, whatever the order.
-    #   - Ask once a minute: more often doesn't make a batch faster.
-    #   - "ended" says every request is finished, not that each worked.
+    # Step 4: Submit batch with custom_id for each claim, then poll until the batch has ended.
+    #
+    #   The six backlog claims go out together, and their results can come back in any order, so each request carries its claim id as custom_id; "ended" means every request is finished, not that each one worked.
+    #
+    #   So the batch is created once and asked about once a minute, since asking more often doesn't make it faster: send_batch(client, requests, clock, log) waits with clock.sleep(60).
+    # client.messages.batches.create(requests=...) takes one custom_id and params per claim: the same body the Messages API gets.
     batch = client.messages.batches.create(requests=[{"custom_id": i, "params": p} for i, p in requests.items()])
     log(f"[4] {clock.now():%H:%M}  sent {batch.id}, {len(requests)} requests")
+    # client.messages.batches.retrieve(batch.id) is asked again until its processing_status is "ended".
     while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
         clock.sleep(60)
     log(f"[4] {clock.now():%H:%M}  {batch.processing_status}")
 
-    # Step 5: Match every result to its claim by custom_id.
-    #   Why: results come back in any order; a place in the list says nothing.
-    #   - "succeeded" means Claude answered, not that there is a record.
+    # Step 5: On completion, separate succeeded/failed results, each matched to its claim by custom_id.
+    #
+    #   Results come back in any order, in the scripted run even the reverse of the order sent, so a place in the list says nothing; and "succeeded" only means Claude answered: CLM-4106 succeeded with no tool call in its reply.
+    #
+    #   So every result is filed under its custom_id, and read_result(result) later says whether it holds a record: send_batch(client, requests, clock, log) returns {custom_id: result}.
+    # client.messages.batches.results(batch.id) yields each entry with its custom_id; the dict files the results by custom_id, not by place.
     results = {entry.custom_id: entry.result for entry in client.messages.batches.results(batch.id)}
+    # result.type separates succeeded from errored, canceled or expired; the log shows each one beside its custom_id.
     for custom_id, result in results.items():
         log(f"[5]   {custom_id:<15} {result.type}")
     return results

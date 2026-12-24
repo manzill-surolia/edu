@@ -45,16 +45,21 @@ def coverage(topic_map: TopicMap, results: dict[str, Result], report: str) -> di
 
 
 def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
-    # Step 6: Write the coverage part of the report in code.
-    #   Why: the reader sees it, whether or not Claude mentions it.
-    #   - It comes from the map and the results.
-    #   - What is covered, what is not, and what was left out on purpose.
+    # Step 6: Coordinate synthesis with coverage annotations for gaps: code writes them under the report.
+    #
+    #   A report on payments, records, drugs, rules and decision support sounds complete, and Claude may not mention that nothing was found on telemedicine and genomic data; the reader must still learn it.
+    #
+    #   The fix writes the coverage note in code, from the map and the results, so it is there whatever Claude wrote: note(topic_map, results, report) builds it.
+    # Without an accepted map nobody knows what the whole topic is, so the note says that coverage is unknown.
     if not topic_map.domains:
         return "Coverage: unknown. The topic was never mapped."
+    # coverage(topic_map, results, report) puts each domain in one state: in the report, not used, nothing found, stopped early, not researched.
     states = coverage(topic_map, results, report)
     lines = [f"Coverage: {len(states.get(IN_REPORT, []))} of {len(topic_map.domains)} domains"]
     lines += [f"{name}: {'; '.join(states[name])}" for name in ORDER if name in states]
+    # The angles left out on purpose are named with Claude's reason, from topic_map.left_out.
     lines += [f"Left out, {angle}: {reason}" for angle, reason in topic_map.left_out.items()]
+    # A source that the report cites but no subagent brought back is named too: it didn't come from the team.
     found = {source for result in results.values() for source in result.sources}
     if unknown := [source for source in cited_in(report) if source not in found]:
         lines.append(f"Cited, but no subagent found it: {', '.join(unknown)}")
@@ -62,9 +67,12 @@ def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
 
 
 def by_label(report: str) -> dict[str, int]:
-    # Step 7: Measure the report with the library's labels.
-    #   Why: they are in no prompt and no tool result, so they measure fairly.
-    #   - This works only because this library is labelled.
-    #   - The real web has no such list: that is why the map comes first.
+    # Step 7: Check that comprehensive decomposition = complete coverage: measure the report with the library's labels.
+    #
+    #   Each of the library's 12 sources has a hidden label for one of 5 domains, and Claude sees none of them, so counting them shows fairly what a report used: in the scripted run, 2 of 5 before the fix and 5 of 5 after.
+    #
+    #   The fix counts the cited sources by label, which works only because this library is labelled; the real web has no such list, which is why the map comes first: by_label(report).
+    # cited_in(report) finds each S-number once, and SOURCES[source]["label"] gives its hidden label.
     labels = [SOURCES[source]["label"] for source in cited_in(report) if source in SOURCES]
+    # Every label in LABELS gets a count, so a domain that the report never used shows as 0.
     return {label: labels.count(label) for label in LABELS}

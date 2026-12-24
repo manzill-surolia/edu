@@ -39,21 +39,27 @@ def decision_for(pr: str, finding: dict) -> dict | None:
 
 
 def score(reviews: dict[str, list[dict]]) -> Score:
-    # Step 1: Measure the reviews before you change the prompt.
-    #   Why: "fewer comments" alone could also mean that more was missed.
-    #   - Every finding is held against what the team decided.
-    #   - The problems that nobody reported count too.
+    # Step 1: Measure the reviews first, so you can see if a new prompt will improve precision and reduce false positives.
+    #
+    #   A false positive is a comment about something that is no problem, like "dueInvoices should be due_invoices" on a line the team is happy with. Fewer comments alone prove nothing: the review could simply have missed more real problems, such as a database that is never closed.
+    #
+    #   So every review is held against what the team itself decided about each line, before any prompt is changed: score(reviews) counts the comments, the false positives and the problems missed.
     total = Score()
     for pr, findings in reviews.items():
         for finding in findings:
+            # decision_for(pr, finding) looks up what the team decided about this file and line in backend/decisions.py.
             decision = decision_for(pr, finding)
             total.posted += 1
             if decision is None:
+                # No decision of the team fits this line and category, so a person has to look: it counts neither way.
                 total.undecided.append(finding)
             elif decision["problem"]:
+                # A real problem, found: it is kept once, with the team's decision and its level.
                 total.found.setdefault(decision["problem"], (finding, decision))
             else:
+                # A false positive: the team said it is no problem, and why.
                 total.no_problem.append((finding, decision["why"]))
+        # The problems the team knows of that no finding named count as missed, so a quiet review can't look good.
         total.missed += [d["problem"] for d in DECISIONS.get(pr, []) if d["problem"] and d["problem"] not in total.found]
     return total
 

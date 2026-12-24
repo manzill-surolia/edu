@@ -45,11 +45,12 @@ class Conversation:
         block = self.facts.block()
         if not self.send_facts or block == self.sent_block:
             return []
-        # Step 3: Add the changed facts block at the end of the request.
-        #   Why: every request then holds the facts as they are now.
-        #   - After the tool results, or at the start of the next message.
-        #   - The system prompt stays the same: newer models can refuse
-        #     a request whose earlier part was changed (see the README).
+        # Step 3: Include the facts block in every prompt, in the newest turn, outside summarized history.
+        #
+        #   The recap may forget that John was overcharged $47.50, but Claude still has to see it on every request. That is why the facts travel as their own <case_facts> block, written by code, never by the recap. Only a changed block is added again, so the newest copy in the messages is always the facts as they are now.
+        #
+        #   So the block goes into the newest user turn, after the tool results or before the customer's next message, while the system prompt stays the same: Conversation.new_facts().
+        # Remember what was sent, so the same block isn't added twice; send() empties it after a recap, so the block goes again.
         self.sent_block = block
         self.log(f"[3] facts sent with the request: {len(block.splitlines()) - 2} line(s), {len(block)} characters")
         return [text_block(block)]

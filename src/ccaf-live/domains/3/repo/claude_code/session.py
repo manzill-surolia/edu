@@ -31,20 +31,28 @@ class Session:
 
     def start(self) -> None:
         """What is in context before the first message, broadest level first. The files add up: none replaces another."""
-        # Step 1: Load the user level first: ~/.claude/CLAUDE.md of whoever started.
-        #   Why: it holds for all their projects, on that one laptop only.
-        #   - Git never sees it, so nobody else has it.
+        # Step 1: Load the CLAUDE.md configuration hierarchy from the top: user-level (~/.claude/CLAUDE.md) first.
+        #
+        #   Nadia keeps her own habits in ~/.claude/CLAUDE.md, for example "Explain a change in two sentences at most". That file is in her home folder, outside the repository, so it is meant to apply only to that user: git never sees it, so it is not shared with teammates via version control, and Sam's new laptop has no such file at all.
+        #
+        #   So a session starts with the user level of whoever typed claude, and each level below adds to it (none replaces another): Session.start() calls self.load("~/.claude/CLAUDE.md", "User", "session_start").
+        # load(name, level, reason) puts a file in context only if this laptop has it, so another person's home folder never comes in.
         self.load("~/.claude/CLAUDE.md", "User", "session_start")
+        # load_rules("~/.claude/rules/", "User") adds the person's own rules that have no paths: they load at launch too.
         self.load_rules("~/.claude/rules/", "User")
 
-        # Step 2: Load the project level next, from both of its places.
-        #   Why: these files are in git, so every clone has them from day one.
-        #   - CLAUDE.md and .claude/CLAUDE.md both load.
-        #   - No set-up is needed.
+        # Step 2: Load the project-level (.claude/CLAUDE.md or root CLAUDE.md) next: it comes with the clone.
+        #
+        #   The project level is a file inside the repository, so it is in git. Sam clones the shop on his first day and already has the same CLAUDE.md and .claude/CLAUDE.md as everybody else, with nothing to set up. A project needs only one of the two places; when both are there, both load.
+        #
+        #   So after the user level the session loads both project files, then the project's rules that have no paths: Session.start() calls self.load(name, "Project", "session_start") for each.
+        # Both places load, the root CLAUDE.md first; one doesn't replace the other.
         for name in ("CLAUDE.md", ".claude/CLAUDE.md"):
             self.load(name, "Project", "session_start")
+        # load_rules(".claude/rules/", "Project") loads the team's rules without paths now; a rule with paths waits for a matching file.
         self.load_rules(".claude/rules/", "Project")
-        self.load("CLAUDE.local.md", "Local", "session_start")  # your own notes on this project; .gitignore names it
+        # CLAUDE.local.md holds your own notes on this project; .gitignore names it, so it stays on your laptop.
+        self.load("CLAUDE.local.md", "Local", "session_start")
 
     def open_file(self, path: str) -> list[dict]:
         """Claude reads, writes or edits a file of the project. Returns what this brings into context."""
@@ -52,11 +60,17 @@ class Session:
         if outside(path):
             return []  # neither the folder files nor the rules of this project are about it
 
-        # Step 3: Load a folder's CLAUDE.md only when Claude works with a file in it.
-        #   Why: it is about that folder and below it, and nothing else.
+        # Step 3: Load the directory-level (subdirectory CLAUDE.md files) only when Claude works with a file in that folder.
+        #
+        #   A folder's CLAUDE.md is about that folder and the ones below it, and nothing else. In the old set-up, src/api/handlers/CLAUDE.md comes into context when Claude opens create_order.py in that folder, and src/api/webhooks/stock.py, one folder over, gets nothing from it.
+        #
+        #   So opening a file walks the folders on the way to it, from the top down, and loads the CLAUDE.md of each one: Session.open_file(path) does it, with folders_above(path).
+        # folders_above(path) gives every folder from the top down to the file: src, then src/api, then src/api/handlers.
         for folder in folders_above(path):
+            # Each folder can have a shared CLAUDE.md (Project) and a CLAUDE.local.md of your own (Local).
             for leaf, level in (("CLAUDE.md", "Project"), ("CLAUDE.local.md", "Local")):
-                if f"{folder}/{leaf}" != path:  # it loads when Claude works with another file of the folder
+                # It loads, with the reason "nested_traversal", when Claude works with any other file in that folder or below it.
+                if f"{folder}/{leaf}" != path:
                     self.load(f"{folder}/{leaf}", level, "nested_traversal", trigger_file_path=path)
 
         for name in sorted(filter(is_rule, self.disk)):

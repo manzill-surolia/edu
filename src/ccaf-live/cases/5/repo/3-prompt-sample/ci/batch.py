@@ -30,21 +30,29 @@ GENERATED = Path(__file__).resolve().parents[1] / "generated"
 
 
 def batch_requests(pulls: list[Pull], text: str) -> list[dict]:
-    # Step 7: Build one request per pull request, with the text that passed.
-    #   Why: a batch returns results in any order; custom_id leads back.
-    #   - Each custom_id must be different.
+    # Step 7: Build one request per pull request, with custom_id fields for correlating batch request/response pairs.
+    #
+    #   A batch returns its 200 results in any order, so a result must say which pull request it belongs to: "pr-1053" leads back to pull request 1053. Each request carries the refined CLAUDE.md testing standards exactly as they passed on the sample, and nothing changes them between the sample and the batch.
+    #
+    #   So each pull request gets a request from request_for(pull, standards), the text that passed, and a custom_id of its own, in batch_requests(pulls, text).
+    # Each custom_id is different because each pull request has its own number; collect() finds the pull request by it.
     return [{"custom_id": f"pr-{pull.number}", "params": request_for(pull, text)} for pull in pulls]
 
 
 def cost(rounds: list[dict[int, list[Problem]]], everything: int) -> str:
-    # Step 8: Compare the cost with and without the sample.
-    #   Why: a sample costs direct requests, so show what it saves.
-    #   - A batch request costs 1, a direct one 2: a batch is half price.
-    #   - Without a sample, what fails goes into the next batch.
+    # Step 8: Show how the sample helps maximize first-pass success rates and reduce iterative resubmission costs.
+    #
+    #   The rounds on the sample are direct requests, which cost twice as much as batch requests, so the sample is not free. But a gap in the prompt is in every request: without the sample, each round would be a batch, first of all 200 and then of every pull request that failed, and each batch can take up to 24 hours.
+    #
+    #   So code compares both ways for the same rounds: each round on five at the direct price and then one batch, or each round on all, in cost(rounds, everything).
+    # The rounds on the sample cost 2 per request; without a sample, the first batch would hold every pull request.
     direct, batches, left = sum(len(found) * 2 for found in rounds), [], everything
     for found in rounds:
+        # Without a sample, this round would be a batch of everything that is left.
         batches += [left] if left else []
+        # The share that failed on the sample is the share that would go into the next batch.
         left = left * (len(found) - good(found)) // len(found)
+    # The text compares both sums, at 1 per batch request.
     return (f"a batch request costs 1, a direct request 2\n"
             f"    {len(rounds)} x {len(rounds[0])} direct, then the batch: {direct} + {everything} = {direct + everything}\n"
             f"    the same rounds on all {everything}: {' + '.join(map(str, batches))} = {sum(batches)}\n"

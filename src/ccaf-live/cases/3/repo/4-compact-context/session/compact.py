@@ -70,11 +70,13 @@ def compact(work: Work, location: str, chosen: object = (), guidance: object = "
                              for finding in key[:MAX_KEY_FINDINGS]],
         "external_reference": {"storage_location": location},
         "coordinator_guidance": textwrap.shorten(advice, 240, placeholder=" ...")}
-    # Step 3: Hold the summary's size in code, whatever the subagent wrote.
-    #   Why: the coordinator must get a summary, never the whole work.
-    #   - Findings leave the summary from the end until it fits.
-    #   - Nothing is lost: the file has them all.
-    #   - total_findings says how many there are.
+    # Step 3: Define Compact Output Schema, and hold each summary to its budget in code, whatever the subagent wrote.
+    #
+    #   The coordinator needs to know what web-search-1 covered, what it didn't, and where the rest is, not its 24 findings; a summary that grows with the work would fill the context again.
+    #
+    #   The fix is the format of .claude/schemas/subagent_output_compact.json, filled in by code and kept within BUDGET, 500 tokens: compact(work, location, chosen, guidance).
+    # Key findings leave findings_compact from the end (key_findings lists the most important first) until tokens(output) fits BUDGET; the file at storage_location keeps them all.
     while tokens(output) > BUDGET and output["findings_compact"]:
         output["findings_compact"].pop()
+    # total_findings still counts all of them, so the coordinator knows how many the file holds.
     return output

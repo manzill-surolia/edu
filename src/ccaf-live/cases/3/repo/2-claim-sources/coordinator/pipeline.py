@@ -69,12 +69,17 @@ def after(client, brief: Brief, log=quiet) -> Outcome:
     finding, out, found = contract.finding_format(brief.domains), Outcome(), []
     log(f"[1] one format for all: {len(finding['properties'])} fields, {len(finding['required'])} of them required")
 
-    # Step 2: Write each subagent's prompt out in full.
-    #   Why: a subagent starts empty and sees nothing the coordinator knows.
-    #   - Not the topic, not the domains, not the format: all go in here.
+    # Step 2: Create Coordinator Task Template: write each subagent's prompt out in full, with topic, domains and fields.
+    #
+    #   Subagent context must be explicitly provided in the prompt: a subagent starts with an empty conversation, so unless its prompt names the topic, blockchain in clinical trials, and the fields of a finding, it can't hand over the right ones.
+    #
+    #   The fix is one template per subagent in prompts/coordinator_subagent_context.md, filled in with what the coordinator knows: after(client, brief, log) builds the prompts.
+    # files.sections("coordinator_subagent_context.md") cuts the template at its ## headings, one part per subagent.
     parts = files.sections("coordinator_subagent_context.md")
+    # known holds the topic, the domains, the documents and the required fields of finding_format(domains).
     known = {"topic": brief.topic, "domains": ", ".join(brief.domains), "documents": ", ".join(brief.documents),
              "fields": ", ".join(finding["required"])}
+    # files.fill(text, values) puts them into each part, so every member of TEAM gets a prompt that stands on its own.
     prompts = {name: files.fill(parts[name], known) for name in TEAM}
     log(f"[2] {len(prompts)} prompts, each with the topic, {len(brief.domains)} domains and the fields")
 
@@ -110,11 +115,16 @@ def merge(client, brief: Brief, found: list[dict], out: Outcome, log) -> Outcome
     if not found:
         out.notes.append("No report: there is no finding to write it from")
         return out
-    # Step 5: Give synthesis every finding whole, each with an id.
-    #   Why: it answers with ids, so it has no source to copy or to lose.
-    #   - Findings on one domain stand side by side, whoever found them.
+    # Step 5: Merge by claim, not by rewriting: give synthesis every finding whole, each with an id.
+    #
+    #   Given three summaries, synthesis rewrote them into "blockchain reduces trial enrollment time" with no source at all; a writer who has to retype a url or a date can drop it, or make one up.
+    #
+    #   The fix hands synthesis the findings themselves, each under an id such as F1, so it answers with ids and never copies a source: merge(client, brief, found, out, log).
+    # Sorted by brief.domains, the findings on one domain stand side by side, whichever subagent found them.
     in_order = sorted(found, key=lambda f: brief.domains.index(f["domain"]))
+    # Each finding gets an id, F1, F2 and so on: the only thing that synthesis has to name.
     findings = {f"F{n}": finding for n, finding in enumerate(in_order, 1)}
+    # json.dumps(findings) keeps every field; out.passed_on is the findings part of synthesis's prompt, and Outcome.count() counts the sources named in it.
     out.passed_on = json.dumps(findings, ensure_ascii=False, indent=1)
     log(f"[5] synthesis gets {many(len(findings), 'finding')}, with all fields")
 

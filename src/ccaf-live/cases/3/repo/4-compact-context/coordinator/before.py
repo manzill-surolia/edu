@@ -26,15 +26,19 @@ class Before(Coordinator):
         self.report, self.read_again = log, 0
 
     def hand_over(self, done: HandOver) -> dict:
-        # Step 1: Show the problem: the whole conversation becomes the result.
-        #   Why: the coordinator then carries all of it in each later request.
-        #   - Pages with menus and cookie notices, thoughts, every finding.
-        #   - This is the old hand-over, kept to compare with the fix.
+        # Step 1: Show the problem: the coordinator's context fills with intermediate reasoning chains from all subagents.
+        #
+        #   In the scripted run web-search-1 hands over its whole conversation, some 4,345 tokens of pages with menus and cookie notices, thoughts and findings; it all stays in the coordinator's context, which reaches 96%, and its instructions go wrong.
+        #
+        #   This is the team before the fix, kept to compare with it; the fix hands over a summary instead: Before.hand_over(done) is the old hand-over.
+        # done.conversation.messages is every request and reply of the subagent, whole pages and thoughts included, made into plain JSON.
         everything = {"output": json.loads(json.dumps(done.conversation.messages, default=vars))}
+        # tokens(everything) estimates its size; library.read_again() counts pages read a second time, as when a search is repeated.
         self.report(f"[1] {done.who} hands over {tokens(everything):,} tokens")
         if library.read_again() > self.read_again:
             self.report(f"[1]   {library.read_again() - self.read_again} of its pages were read before")
             self.read_again = library.read_again()
+        # All of it becomes the tool result, so the coordinator carries it in each later request.
         return everything
 
     def repeats(self, kind: str, domains: list[str]) -> str:

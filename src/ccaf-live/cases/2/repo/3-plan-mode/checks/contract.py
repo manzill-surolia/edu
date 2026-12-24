@@ -66,16 +66,20 @@ def read_routes(shop: dict[str, str]) -> dict[str, Route]:
         code, framework = code_of(shop[file]), used_by_app(app, file)
         everywhere = "".join(re.findall(r"addHook\([^;]*;", code))  # a guard for all routes of the file
         starts = sorted([*SHORT.finditer(code), *LONG.finditer(code)], key=lambda m: m.start())
-        # Step 6: Write down what must stay the same before the first edit.
-        #   Why: a phase can only be checked against promises made before it.
-        #   - Read them from the code, not from the plan or from memory.
-        #   - Each route, who may call it, and who answers its errors.
+        # Step 6: Before the implementation guide's first phase, write down from the code what each route must keep.
+        #
+        #   Say phase 1 moves POST /login and GET /users/:id to Fastify; afterwards they must still be for the same callers and answer errors through the shared handler, or callers notice.
+        #
+        #   A phase can only be checked against promises made before it, so they are read from the code, not from the plan: read_routes(shop) returns a Route for each.
+        # Each route's block runs from where it starts to where the next one starts.
         for start, end in zip(starts, [m.start() for m in starts[1:]] + [len(code)]):
             block = code[start.end():end]
             own_code = HANDLER.search(block)
             guards = everywhere + block[:own_code.start() if own_code else len(block)]
+            # The guards before the route's own code say who may call it: authenticate for signed-in customers, requireAdmin as well for staff.
             who = "anyone" if "authenticate" not in guards else "staff" if "requireAdmin" in guards else "signed-in customers"
             itself = ANSWERS_ITSELF.search(block) or ANSWERS_ITSELF.search(code[:starts[0].start()])  # or a helper above
+            # A route that writes an error answer itself has its own; otherwise the shared handler answers if app.js hands errors to it, else the framework does.
             errors = "own" if itself else "shared" if shared.get(framework) else "default"
             name = f"{start[1].upper()} {start[2]}"
             routes[name] = Route(name, file, framework, who, errors)
@@ -112,12 +116,16 @@ def packages_missing(shop: dict[str, str]) -> list[str]:
 def check_phase(old: dict[str, str], new: dict[str, str], phase: dict, moves: bool = True) -> list[str]:
     """What is wrong after one phase. An empty list is the only way on to the next phase. With a wrapper, `moves` is
     False: the routes stay on Express."""
-    # Step 8: Accept a phase only when the check passes.
-    #   Why: "done" is what the code shows, not what Claude says.
-    #   - Only the phase's own files changed, and its routes are on Fastify.
-    #   - All 12 routes keep their promises, the waiting ones too.
+    # Step 8: Validate at each step: accept a phase only when the check passes, then continue to Phase 2.
+    #
+    #   Claude may say phase 1 is done, but done is what the code shows: only the phase's own files changed, its routes run on Fastify, and all 12 routes keep their promises, the waiting ones too.
+    #
+    #   So the next phase starts only on an empty list of findings: check_phase(old, new, phase, moves) compares the shop before and after.
+    # A file that changed but is not in the phase is a finding of its own.
     changed = sorted(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))
     found = [f"{name}: changed, but it isn't in this phase" for name in changed if name not in phase["files"]]
+    # With a replacement, every route of the phase's files must be on Fastify now.
     routes = read_routes(new)
     found += [f"{r.name}: still on Express" for r in routes.values() if moves and r.file in phase["files"] and r.framework == "express"]
+    # broken_promises(read_routes(old), routes) compares each route with its promise from before; packages_missing(new) finds a package the code needs that package.json lacks.
     return found + broken_promises(read_routes(old), routes) + packages_missing(new)

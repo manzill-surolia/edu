@@ -47,12 +47,14 @@ class PlanSession(Conversation):
         given = block.input if isinstance(block.input, dict) else {}
         if block.name not in [t["name"] for t in tools]:
             return super().use(block, command, tools)  # a subagent has no ExitPlanMode and starts no other subagent
-        # Step 4: Refuse every Edit and Write while in plan mode.
-        #   Why: Claude can't start by accident, and you can't forget to stop it.
-        #   - This holds whatever settings.json allows. Reading and searching work.
-        #   - A shell command is not stopped here: it goes by the usual rules,
-        #     and one that settings.json allows can still change a file.
+        # Step 4: Use plan mode for safe codebase exploration before committing to changes: refuse every Edit and Write.
+        #
+        #   In plan mode Claude reads and searches the code and shows a plan, but changes nothing until somebody approves it. In the scripted run Claude tries to edit card.ts for QB-252 before that, and the edit is refused. Reading and searching still work, so the plan is built on the real code, preventing costly rework.
+        #
+        #   So the program, not Claude or the prompt, refuses every Edit and Write while plan mode is on, whatever settings.json allows: PlanSession.use(block, command, tools) answers the call with an error instead of running it.
+        # self.planning is True until the plan is approved. Only Edit and Write stop here; a shell command goes by the usual rules.
         if self.planning and block.name in ("Edit", "Write"):
+            # The refused call is noted, and Claude gets an error as the tool result, so it can go on planning.
             self.calls.append((block.name, str(given.get("file_path")), "denied"))
             self.log(f"      refused: {block.name} {given.get('file_path')}")
             return f"Cannot write to {given.get('file_path')} while in plan mode.", True
@@ -74,13 +76,17 @@ class PlanSession(Conversation):
         return answer, not approved
 
     def explore(self, prompt: str, kind: str) -> tuple[str, bool]:
-        # Step 7: Hand a big search to the Explore subagent.
-        #   Why: plan mode decides when files change, not what fills the context.
-        #   - The subagent reads into a message list of its own.
-        #   - The conversation gets only its answer.
-        #   - A big search needs both: plan mode, and a subagent that reads.
+        # Step 7: Use the Explore subagent for verbose discovery phases, so its reading stays out of the main conversation.
+        #
+        #   QB-254 asks what the old sign-in in src/signin/ does before any test is written: eight files to read. Plan mode decides when files change, not what fills the context, so all that reading would stay in the conversation and travel with every later message, on the way to context window exhaustion in a task of several phases.
+        #
+        #   So a big search uses both, plan mode and a subagent that reads, isolating verbose discovery output to preserve main conversation context: PlanSession.explore(prompt, kind) runs Explore in messages of its own and returns only its answer.
+        # Only the Explore subagent is here; for any other kind Claude gets an error and can ask again.
         if kind != "Explore":
             return f"There is no subagent {kind!r} here. Use Explore.", True
+        # The subagent's messages start with its prompt and nothing else: it doesn't see this conversation.
         self.forks.append([user(prompt)])
+        # work(client, talk, messages, None, AGENT_TOOLS["Explore"]) runs it with Explore's tools, which have no Edit and no Write.
         answer = work(self.client, self, self.forks[-1], None, AGENT_TOOLS["Explore"])
+        # Only the answer goes back as the result of the Agent call; one that stopped early is marked as an error.
         return answer, answer.startswith("[stopped")

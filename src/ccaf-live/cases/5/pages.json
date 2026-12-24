@@ -38,6 +38,7 @@
      "review/findings.py",
      ".github/workflows/code-review.yml"
     ],
+    "say": {"false positives from 30-day review history": 1, "explicit category definitions + code examples": 2, "categorized criteria from team standards": 3, "Team has documented this pattern in CONVENTIONS.md": 3, "JSON schema to force structured output": 4, "Explicit criteria, categorized review directives": 5, "Review this pull request for bugs, errors, and potential issues": 5, "--max-turns and --max-budget-usd": 5, "machine-parseable structured findings": 6, "No issues found": 6, "false positive rate": 7, "False Positive Prevention": 8},
     "live": "makes 12 runs of the real claude command. It needs Claude Code installed and your key in .env."
    }
   },
@@ -86,6 +87,7 @@
      "evals/score.py",
      "CLAUDE.md"
     ],
+    "say": {"attention degradation in single-pass reviews": 1, "lost in the middle": 1, "Contradictory findings": 2, "flagged as problematic": 2, "Phase 1 (local)": 3, "each changed file for local issues only": 3, "structured_output": 4, "Phase 2 (integration)": 5, "1 prompt analyzing cross-file impacts": 5, "Merge both passes' outputs, tag by phase": 6, "Missed integration bugs": 7},
     "live": "makes 16 runs of the real claude command. It needs Claude Code installed and your key in .env."
    }
   },
@@ -135,6 +137,7 @@
      ".github/workflows/test-generation-refinement.yml",
      ".github/workflows/test-generation-batch.yml"
     ],
+    "say": {"refinement workflow for sample testing (5 PRs)": 1, "refinement on sample PRs": 2, "test generation failures": 3, "Miss edge cases specific to your domain": 3, "based on sample results": 4, "fixture conventions": 4, "Duplicate scenarios already covered by existing tests": 4, "Concrete input/output examples": 5, "prose descriptions are interpreted inconsistently": 5, "batch processing after 90%+ success on samples": 6, "custom_id fields for correlating batch request/response pairs": 7, "refined CLAUDE.md testing standards": 7, "reduce iterative resubmission costs": 8},
     "live": "sends 5 to 25 requests and runs the tests that Claude writes. It builds the batch of 200, but doesn't send it."
    }
   },
@@ -174,6 +177,7 @@
      ".github/workflows/test-generation-batch-recovery.yml",
      "CLAUDE.md"
     ],
+    "say": {"custom_id fields for correlating batch request/response pairs": 1, "Analyze Results": 2, "Categorize failures": 3, "context_length_exceeded": 3, "with appropriate modifications": 4, "manual review needed": 4, "Chunk Large Files for Retry": 5, "Submit Retry Batch": 6, "Submit ONLY the failed requests": 6, "Merge Original + Retry Results": 7, "If original failed + retry succeeded, use retry": 7, "Final Success Rate": 8},
     "live": "plays the first batch, because that one has to fail, and sends its retry batch of a few requests to real Claude. Most batches end within an hour."
    }
   }

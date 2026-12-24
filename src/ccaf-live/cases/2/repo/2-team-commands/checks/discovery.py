@@ -45,13 +45,15 @@ class Command:
 
 def names_of(file: Path, base: Path, fields: dict) -> tuple[str, str]:
     """(name, second name) of a command or skill file."""
-    # Step 2: Name each command after its path; register nothing.
-    #   Why: Claude Code finds a command by where its file is.
-    #   - commands/review.md is /review.
-    #   - A folder in between is a prefix: test/missing.md is /test:missing.
-    #   - Only a skill can set `name`.
+    # Step 2: Verify command is discoverable: its name comes from where its file is, and nothing is registered.
+    #
+    #   After a git pull Ben can type /review only because .claude/commands/review.md is there: the file's path is the command's name, and test/missing.md becomes /test:missing.
+    #
+    #   So the check works out every name from the path alone, as Claude Code does: names_of(file, base, fields) returns the name and a skill's second name.
+    # A skill is named after its folder, and the name field of its SKILL.md works as a second name.
     if file.name == "SKILL.md":
         return file.parent.name, str(fields.get("name") or file.parent.name)
+    # A command's path below commands/ is its name, with a colon for each sub-folder in between.
     name = ":".join(file.relative_to(base / "commands").with_suffix("").parts)
     return name, name
 
@@ -69,14 +71,20 @@ def commands_on(laptop: Laptop) -> list[Command]:
                 kind = "skill" if file.name == "SKILL.md" else "command"
                 found.append(Command(name, also, level, kind, shown + place, fields, text))
 
-    # Step 1: Read the personal level, ~/.claude/ on this person's laptop.
-    #   Why: it is outside every repository, so git can't send it to anybody.
-    #   - These commands work in all projects this person opens.
+    # Step 1: Read user-scoped commands in ~/.claude/commands/ (personal, machine-only), on this person's laptop.
+    #
+    #   Dana saved review.md in ~/.claude/commands/, then committed and pushed; but that folder is in her home, outside the repository, so Ben, Ivy and Omar pulled no review.md, and their /review runs Claude Code's own /code-review instead.
+    #
+    #   So the check reads each person's own home first, as Claude Code does, and calls those files personal: commands_on(laptop) starts with laptop.home.
+    # add(level, base, shown, has) reads every SKILL.md and command file under ~/.claude/; has lets them all through, as .gitignore has no say there.
     add("personal", laptop.home / ".claude", "~/", lambda place: True)
 
-    # Step 3: Read the project level, .claude/ in this person's clone.
-    #   Why: after a git pull everybody has the same files here.
-    #   - Except what .gitignore leaves out.
+    # Step 3: Read project-scoped commands in .claude/commands/ (shared, version-controlled), in this person's clone.
+    #
+    #   Once review.md sits in the repository's .claude/commands/, every git pull brings it, so Ben, Ivy and Omar get the same /review as Dana, read by the same code as before.
+    #
+    #   The check reads the project level after the personal one, from the person's copy of the repository: commands_on(laptop) goes on with laptop.project.
+    # config_files.hidden_by(laptop.left_out, place) leaves out what .gitignore keeps out of a clone, so a git-ignored command reaches nobody.
     add("project", laptop.project / ".claude", "", lambda place: not config_files.hidden_by(laptop.left_out, place))
     return found
 
@@ -84,15 +92,19 @@ def commands_on(laptop: Laptop) -> list[Command]:
 def menu(laptop: Laptop) -> dict[str, Command]:
     """{name: the file that runs}. One name can be in two places; only one of them runs."""
     found = commands_on(laptop)
-    # Step 4: Pick what runs: skill over command, personal over project.
-    #   Why: one name can be in two places, and only one of them runs.
-    #   - So an old copy in ~/.claude/ hides the team's file,
-    #     on that laptop only: move a file, don't copy it.
+    # Step 4: Give personal variants different names: when one name is in two places, only one file runs.
+    #
+    #   If Dana copies review.md into the repository and keeps her old one at home, her laptop still runs her own copy and never the team's; Ivy's /plain-words has a name of its own, so it hides nothing.
+    #
+    #   So the check orders the files the way Claude Code chooses between them, and keeps one per name: menu(laptop) returns the file that runs.
+    # The sort puts skills before commands and, within each kind, personal files before the project's.
     found.sort(key=lambda one: (one.kind != "skill", one.level != "personal"))
     first: dict[str, Command] = {}
+    # setdefault(one.name, one) keeps the first file for each name, so a later file with the same name never runs.
     for one in found:
         first.setdefault(one.name, one)
-    for one in found:  # a skill's `name` works too, unless something else has that name already
+    # A skill's second name works too, unless something else has that name already.
+    for one in found:
         first.setdefault(one.also, one)
     return first
 

@@ -30,11 +30,15 @@ def load(path) -> dict:
 
 def literal_secrets(servers: dict) -> list[str]:
     """Settings whose name says "secret" and that hold plain text, also as the default in ${VAR:-default}."""
-    # Step 1: Find any secret pasted into the team's .mcp.json.
-    #   Why: the file is in git, so it must name variables, not tokens.
-    #   - Only settings that aren't secret may have a default.
+    # Step 1: Configure an MCP server in .mcp.json with environment variable expansion for credentials, never a pasted token.
+    #
+    #   .mcp.json is committed, so whatever it holds reaches everyone who can read the repository. The tracker's token is written as ${TRACKER_TOKEN}, a variable each person's own environment fills in; only a setting that isn't secret, such as TRACKER_URL, may carry a default after :-.
+    #
+    #   So we look at every setting whose name says token, key, secret, password or authorization, and flag it if it holds plain text or a default: literal_secrets(servers).
+    # Each server's env and headers settings are read, since a token can be passed either way.
     return [f"{name}.{key}" for name, server in servers.items()
             for key, value in {**server.get("env", {}), **server.get("headers", {})}.items()
+            # A setting named like a credential (SECRET_NAME) is flagged if REFERENCE finds no ${VAR} in it, or finds one with a :-default.
             if SECRET_NAME.search(key) and (not REFERENCE.search(value) or any(m[2] for m in REFERENCE.finditer(value)))]
 
 
@@ -46,17 +50,21 @@ def expand(value, env: dict, missing: list[str]):
         return [expand(v, env, missing) for v in value]
 
     def fill(m: re.Match) -> str:
-        # Step 2: Fill in the person's variable, else the default.
-        #   Why: each person's environment holds their own values.
-        #   - With neither, Claude Code warns and passes ${TRACKER_TOKEN}
-        #     on as it is: the server starts and fails later.
-        #   - So look for the warning first.
+        # Step 2: Fill in each variable for credential management without committing secrets: the person's value, else the default.
+        #
+        #   When Alice starts Claude Code, ${TRACKER_TOKEN} becomes the token from her own environment, and TRACKER_URL, which she hasn't set, takes its default address. Carla has no token yet: Claude Code warns and passes ${TRACKER_TOKEN} on as it is, so the server starts and fails later.
+        #
+        #   So each ${VAR} or ${VAR:-default} is replaced by the person's value, then the default, and a name with neither is noted, to warn about first: fill(m) inside expand(value, env, missing).
+        # m.groups() gives the variable's name, and the default after :- or None when there is none.
         name, default = m.groups()
+        # The person's own environment comes first: Alice's TRACKER_TOKEN is used as it is.
         if name in env:
             return env[name]
+        # With no value and no default, the name goes on the missing list, and ${NAME} stays as it was, as Claude Code leaves it.
         if default is None:
             missing.append(name)
             return m.group(0)
+        # Otherwise the default fills in, as it does for TRACKER_URL.
         return default
 
     return REFERENCE.sub(fill, value)
@@ -64,20 +72,26 @@ def expand(value, env: dict, missing: list[str]):
 
 def servers_for(env: dict, project_file: dict, personal_file: dict) -> tuple[dict, list[str]]:
     """Every server one person's session gets: {name: (scope, settings)}, and the variables nobody set."""
-    # Step 3: Read the two personal scopes in ~/.claude.json.
-    #   Why: a server there reaches nobody else, so you can try one out.
-    #   - "user", at the top level: loads in every project.
-    #   - "local", under one project's path: loads only there.
-    #   - `claude mcp add` writes "local" unless you say otherwise.
+    # Step 3: Add a personal experimental MCP server in ~/.claude.json: read its user and local scopes.
+    #
+    #   Alice wants to try her forecast server without changing the team's setup. ~/.claude.json is in her home folder, not in git, so a server there reaches nobody else: at its top level ("user") it loads in all her projects, under one project's path ("local") only in that one.
+    #
+    #   So we read both personal scopes from her file and list them with the project's .mcp.json, in the order user, project, local: servers_for(env, project_file, personal_file).
+    # The local scope sits under "projects", keyed by this project's folder; `claude mcp add` writes there unless told otherwise.
     local = personal_file.get("projects", {}).get(str(PROJECT), {}).get("mcpServers", {})
+    # The order matters for the merge below: a later scope wins a name it shares with an earlier one.
     scopes = [("user", personal_file.get("mcpServers", {})), ("project", project_file["mcpServers"]), ("local", local)]
 
-    # Step 4: Add the servers of all scopes together.
-    #   Why: a person gets the team's servers and their own at once.
-    #   - Same name: local wins, then project, then user.
-    #   - The winner's whole entry is used; settings are never mixed.
+    # Step 4: Add the servers of all scopes together: tools from all configured MCP servers are available simultaneously.
+    #
+    #   Alice's session gets the team's tracker from .mcp.json and her own forecast from ~/.claude.json at once; nothing is chosen between them. Only when two scopes use one name, as when she tries her own tracker in local scope, does one win: local, then project, then user, and its whole entry is used.
+    #
+    #   So we merge the scopes by server name, a later one replacing an earlier one, and fill in each server's variables: expand(server, env, missing).
+    # A dict keyed by server name: two different names both stay, and a shared name keeps the later scope's whole entry, never a mix.
     merged = {name: (scope, server) for scope, servers in scopes for name, server in servers.items()}
+    # missing collects every variable nobody set, so it can be reported by name.
     missing: list[str] = []
+    # expand(server, env, missing) fills in each kept server's ${VAR} settings for this person.
     return {name: (scope, expand(server, env, missing)) for name, (scope, server) in merged.items()}, missing
 
 

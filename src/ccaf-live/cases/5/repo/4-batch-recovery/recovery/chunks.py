@@ -39,16 +39,22 @@ def chunks(source: str, of: int) -> list[Chunk]:
     top, public = take_apart(source)
     if not 1 <= of <= len(public):
         raise ValueError(f"{len(public)} functions can't make {of} chunks")
-    # Step 5: Cut the file between functions, never after so many lines.
-    #   Why: a cut in the middle of a function leaves no chunk with it whole.
-    #   - The top of the file goes into every chunk: all functions need it.
+    # Step 5: Chunk Large Files for Retry: cut each file between two functions, never after so many lines.
+    #
+    #   In the pretend run, prices/france_freight.py of pr-1064 has 4,496 tokens, and the window holds 4,000. Cutting it after a number of lines, as split -l does, can cut a function in two, and then no chunk holds it whole and no test can call it. Cut between functions, it becomes three chunks of about 1,700 tokens, area_01 to area_32 and so on, and each still has the imports and constants at the top.
+    #
+    #   So take_apart(source) splits the file into its top and its public functions, and chunks(source, of) puts the functions into "of" chunks of about the same size.
+    # groups holds the chunks being filled; total and done measure the functions' text, so the chunks come out about equal.
     groups, total, done = [[]], sum(len(text) for _, text in public), 0
     for i, piece in enumerate(public):
-        waiting = of - len(groups)  # chunks that are still empty: each one needs a function
+        # The chunks that are still empty: each one needs a function.
+        waiting = of - len(groups)
+        # A new chunk starts when this one has its share of the text, or when the functions left are just enough for the empty ones.
         if groups[-1] and waiting and (done >= total * len(groups) / of or len(public) - i <= waiting):
             groups.append([])
         groups[-1].append(piece)
         done += len(piece[1])
+    # Every chunk gets the top of the file first, because all the functions need its imports and constants.
     return [Chunk(tuple(name for name, _ in group), top + "".join(text for _, text in group)) for group in groups]
 
 

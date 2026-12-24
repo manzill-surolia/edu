@@ -46,23 +46,29 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
             log(f"[3]   {cid}: {step}")
             failed[-1].add(paper_of(cid))
 
-            # Step 4: Build the next round from the failures only.
-            #   Why: papers that worked must not be paid for twice.
-            #   - A part's custom_id is made from the paper's id,
-            #     so its result can find its way back.
+            # Step 4: Resubmit failed documents with modifications (e.g., chunking oversized documents), and only those.
+            #
+            #   Sending all 100 papers again because 5 failed would pay twice for the 95 that worked. And a failure sent back unchanged can fail again: paper-007 is longer than MAX_CHARS, so it is cut into parts that each fit, and each part gets an id made from the paper's (paper-007_part1), so its result finds its way back to be merged.
+            #
+            #   So the next round is built from the failures only, each changed the way next_step() said, and its route is chosen from the hours left: this runs inside process(client, papers, log).
+            # split(document) cuts a long paper into parts; each gets its own custom_id, and parts_of remembers them for merge(parts).
             if step == "split":
                 pieces = {f"{cid}_part{n}": piece for n, piece in enumerate(split(text[cid]), 1)}
                 text |= pieces
                 parts_of[cid] = list(pieces)
                 again += [build(i, piece) for i, piece in pieces.items()]
             elif step == "review":
+                # A paper that next_step() gives to a person gets no new request.
                 review.append(cid)
             else:
+                # build(custom_id, document, max_tokens) again: twice the max_tokens after "more room", otherwise unchanged.
                 room = request["params"]["max_tokens"] * (2 if step == "more room" else 1)
                 again.append(build(cid, text[cid], room))
+        # Only these failures make the next round; when there are none, the job is done.
         todo = again
         if not todo:
             break
+        # retry_route(hours_left) from batch/deadline.py picks another batch or the Messages API for that round.
         route = retry_route(SLA_HOURS - used)
         log(f"[4] resubmit {len(todo)} requests, not {len(papers)}")
         log(f"[5] {SLA_HOURS - used:.1f} h left before the deadline -> {route}")

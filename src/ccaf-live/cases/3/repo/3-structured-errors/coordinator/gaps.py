@@ -62,17 +62,22 @@ class Section:
 
 def notes(section: Section, text: str) -> list[str]:
     """The lines under the text of one section. Code writes them, not Claude."""
-    # Step 7: Write under each section what was read, and name every gap.
-    #   Why: a reader sees which gap it is, and what a person could do.
-    #   - Each gap comes with its reason.
-    #   - "Nothing published" and "not reached" are two different lines.
+    # Step 7: Annotate report gaps when failures occur: under each section, write what was read and every gap.
+    #
+    #   Before the fix the report said "there are no rules for blockchain in clinical trials"; now under guidance it says that 2022 is a gap, a timeout of the register, and that a person could read it by hand.
+    #
+    #   The fix writes the notes in code from the section's searches, so no sentence of synthesis can hide a gap: notes(section, text) writes them.
+    # read lists the years that some source answered, and names the ids of section.documents.
     read = [year for year in YEARS if year not in section.missing]
     names = [d["id"] for d in section.documents]
+    # section.answered_by(read) names only the sources that answered, so "nothing published" is said only of them.
     lines = ["Answered: no year"]
     if read:
         lines = [f"Answered by the {section.answered_by(read)}: {spans(read)} ({', '.join(names) or 'nothing published'})"]
+    # A document that was read but is not in synthesis's text is named, so it isn't lost without a word.
     if unused := [name for name in names if name not in text]:
         lines.append(f"Read, but not in the text: {', '.join(unused)}")
+    # gaps(section) groups the missing years by the searches that failed; each GAP line gives reason(search), the decision and to_do(failures).
     for years, failures in gaps(section):
         lines.append(f"GAP {spans(years)}: {'; '.join(reason(s) for s in failures) or 'nobody searched'}")
         lines.append(f"  decision: {section.decision or 'none'}. To do: {to_do(failures)}")
@@ -102,12 +107,15 @@ def to_do(failures: list[Search]) -> str:
 
 def why(section: Section, year: int) -> str:
     """Somebody finds a document later: why is this year not in the report?"""
-    # Step 8: Answer from the records what happened to each year.
-    #   Why: the records know, so the answer is never a guess.
-    #   - Read; searched, and nothing was published; or not reached.
-    #   - Not reached names the failure and the search that failed.
+    # Step 8: Tell a developer who later finds new regulations why the system missed them, from the records.
+    #
+    #   Somebody later finds G-22, guidance of 2022; before the fix all anyone could say was "success, 0 documents", but the records of the searches know that the register timed out after 30 seconds.
+    #
+    #   The fix answers for any year from the section's searches: read, searched with nothing published, or not reached and why: why(section, year) answers.
+    # A missing year gives the failure_description of each search in section.failures(year) that should have brought it.
     if year in section.missing:
         reasons = [s.error["failure_description"] for s in section.failures(year)]
         return f"not reached: {'; '.join(reasons) or 'nobody searched'}"
+    # A year that was answered lists its documents, or says nothing was published, naming the sources that answered.
     names = [d["id"] for d in section.documents if d["published"] == year]
     return f"read: {', '.join(names)}" if names else f"nothing published, says the {section.answered_by([year])}"

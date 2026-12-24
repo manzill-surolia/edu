@@ -6,13 +6,17 @@
 #   - Claude Code removes this frontmatter, comments included,
 #     before the rule reaches Claude.
 
-# Step 3: List in `paths` the files this rule is for.
-#   Why: the rule then loads only for the tests of this area.
-#   - Each pattern: a folder of this area and a test file's ending.
-#   - ** is any number of folders: a new sub-folder is covered too.
+# Step 3: Use path-specific rules with glob patterns: list in paths the files this rule is for.
+#
+#   The frontend tests don't sit in one folder: they are in src/components, src/pages and src/hooks. A CLAUDE.md in a folder would have to be copied into each of them, but one rule with a glob pattern per folder covers them all. A glob pattern is a path with wildcards: * stands for any part of a name inside one folder, and ** for any number of folders, so a sub-folder added later is covered too.
+#
+#   Claude Code reads paths from this frontmatter, the block between the two --- lines, and loads the text below it only for a file that matches; checks/rule_loader.py reads it the same way, with read_rule(name, source).
 paths:
+  # Components: Button.test.tsx, and a test in any sub-folder of src/components.
   - "src/components/**/*.test.tsx"
+  # Pages: ** also covers a folder that doesn't exist yet, such as src/pages/settings.
   - "src/pages/**/*.test.tsx"
+  # Hooks: {ts,tsx} takes both endings, as a hook test can be .ts, like useUser.test.ts, or .tsx.
   - "src/hooks/**/*.test.{ts,tsx}"
 ---
 

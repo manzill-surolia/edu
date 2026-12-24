@@ -56,18 +56,24 @@ def not_certain(count: int, message: str) -> dict:
 
 
 def identify(case: Case, name: str, detail: str, log=quiet) -> dict:
-    # Step 2: Ask for one more detail until exactly one customer fits.
-    #   Why: several customers can have one name.
-    #   - Claude gets only how many fit, so it has no record to pick.
-    #   - Certain means: the name and one more detail lead to one.
+    # Step 2: When multiple customer matches come back, ask for additional identifiers, never heuristic selection.
+    #
+    #   Two customers are called Elena Marsh, C-1187 and C-2041. A rule such as "take the older one" or "the first in the list" is heuristic selection, and at the old desk it changed a stranger's phone number. Multiple customer matches require clarification: only the customer can say which one they are.
+    #
+    #   So when tool results return multiple matches, Claude gets only their count and is told to ask for additional identifiers, rather than selecting based on heuristics: identify(case, name, detail, log) makes a customer certain only when the name and one more detail lead to one.
+    # After MOST_DETAILS (3) details that did not fit, no more are checked, so nobody can try one email address after the other.
     if case.failed.get("find_customer", 0) >= MOST_DETAILS:
         return fail(f"{MOST_DETAILS} details did not fit, so no more are checked. Use hand_to_person: no progress.")
+    # customers.search(name, detail) finds every customer with this name and, when one is given, this detail.
     fit = customers.search(name, detail)
+    # Certain means that exactly one fits and a detail was given: a name alone opens no record.
     certain = len(fit) == 1 and bool(detail.strip())
     log(f"[2] {name}{' and ' + detail.strip() if detail.strip() else ''}: {len(fit)} customer{'' if len(fit) == 1 else 's'}"
         + (f", {fit[0]['customer_id']}" if certain else ""))
+    # A conversation stays with the customer it was certain of; somebody else needs a conversation of their own.
     if case.customer and (not certain or fit[0]["customer_id"] != case.customer["customer_id"]):
         return fail(f"This conversation belongs to {case.facts.customer}, and that can't change. Somebody else needs their own.")
+    # Only now does code fill in case.customer, and Claude gets that one customer's number, name and accounts.
     if certain:
         case.customer, case.unclear, case.asked = fit[0], False, 0
         case.facts.customer = f"{fit[0]['name']}, {fit[0]['customer_id']}"

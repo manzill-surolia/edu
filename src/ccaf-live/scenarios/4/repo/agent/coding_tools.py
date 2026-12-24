@@ -21,14 +21,17 @@ class CodingTools(Workspace):
 
     def Grep(self, pattern: str, path: str = ".", output_mode: str = "files_with_matches") -> str:
         """Which file CONTENTS match a regular expression?"""
-        # Step 1: Search file contents with Grep when you know a word, not a file.
-        #   Why: Grep looks inside files; Glob only matches their names.
-        #   - By default it returns only file names,
-        #     which keeps a broad search cheap.
+        # Step 1: Use Grep for content search when you know a word of the code but not the file it is in.
+        #
+        #   The bug report is about returns, so the agent can guess a word in the code, return_fee, but not which of Depot's files holds it. Of the built-in tools (Read, Write, Bash, Grep, Glob), Grep is the one made to look inside every file for a word like that.
+        #
+        #   So the agent's first call is a search of the contents, and it gets back only the names of the files that match, which keeps a broad search cheap: Grep(pattern, path, output_mode).
         try:
+            # re.compile(pattern) turns the search into a regular expression; a broken one goes back to Claude as a ToolError.
             wanted = re.compile(pattern)
         except re.error as exc:
             raise ToolError(f"bad pattern: {exc}") from None
+        # self.path(path) keeps the search inside the copy, and self.files() lists every file in it.
         start, lines, names = self.path(path), [], []
         for name in self.files():
             full = self.root / name
@@ -38,22 +41,29 @@ class CodingTools(Workspace):
                     if wanted.search(line)]
             lines += hits
             names += [name] if hits else []
+        # With the default output_mode "files_with_matches" only the names come back; "content" gives file:line: text.
         return "\n".join(lines if output_mode == "content" else names) or "No matches found"
 
     def Glob(self, pattern: str) -> str:
         """Which file NAMES match?"""
-        # Step 2: Match file names with Glob.
-        #   Why: "Is there a test file?" is a question about names.
-        #   - Glob never opens a file.
+        # Step 2: Use Glob for file path pattern matching, to find files by their name, not by what is in them.
+        #
+        #   Before changing anything, the developer wants to know if Depot has tests at all. "Is there a test file?" is a question about names, like **/*test*.py, and the answer is in the folder list, not inside any file.
+        #
+        #   So the agent asks for a name pattern, and the tool matches paths without ever opening a file: Glob(pattern).
+        # self.root.glob(pattern) matches the paths of the copy; only files count, and __pycache__ folders are left out.
         hits = sorted(p.relative_to(self.root).as_posix() for p in self.root.glob(pattern)
                       if p.is_file() and "__pycache__" not in p.parts)
         return "\n".join(hits) or "No files found"
 
     def Read(self, file_path: str) -> str:
         """One whole file, with line numbers."""
-        # Step 3: Read the one file that matters, not all ten.
-        #   Why: an edit needs the exact text and the lines around it.
-        #   - A list of matching lines doesn't show those.
+        # Step 3: Use Read to load full file contents of the one file that matters, not every file of the project.
+        #
+        #   Grep said return_fee is in shop/pricing.py, but an edit needs the exact text and the lines around it. A list of file names can't show those, and reading all of Depot would only fill the context.
+        #
+        #   So the agent opens just that one file and sees every line of it, numbered: Read(file_path).
+        # self.text(file_path) reads the file from the copy, and each line gets its number and a tab in front, as Claude Code's Read shows it.
         return "\n".join(f"{n}\t{line}" for n, line in enumerate(self.text(file_path).splitlines(), 1))
 
     def Edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> str:
@@ -63,18 +73,22 @@ class CodingTools(Workspace):
         if count == 0:
             raise ToolError("old_string was not found in the file")
 
-        # Step 4: Refuse an edit whose text matches more than once.
-        #   Why: Edit won't guess which match you meant, so it changes nothing.
-        #   - "fee += 9" is in two functions: too short to be unique.
-        #   - Of the two ways out it names, only the first is right here.
-        #   - Read + Write is another way out: it needs no unique text.
+        # Step 4: When Edit fails due to non-unique text matches, change nothing and say how to make the text unique.
+        #
+        #   The agent asks to change "fee += 9" to "fee += 4", but that text is in two functions, shipping_fee and return_fee. Edit won't guess which one was meant, because only the return price is wrong.
+        #
+        #   So the edit is refused with the reason and the two ways out: add surrounding lines, or set replace_all. Edit(file_path, old_string, new_string, replace_all) does it.
+        # If body.count(old_string) found more than one match and replace_all is false, a ToolError goes back to Claude as an error result, and the file stays as it was.
         if count > 1 and not replace_all:
             raise ToolError(f"{count} matches of old_string, and replace_all is false.\n"
                             "Add surrounding lines so it matches once,\nor set replace_all to change every match.")
 
-        # Step 5: Retry the edit with the lines above it, so it matches once.
-        #   Why: only return_fee should change, not the normal shipping price.
-        #   - "/ 2" occurs only in return_fee.
+        # Step 5: Use Edit for targeted modifications using unique text matching: retry with the lines above the change.
+        #
+        #   Only return_fee should change, not the normal shipping price. Its line "fee = ZONES[zone] / 2" is found nowhere else, so with that line in front, the text matches exactly once.
+        #
+        #   So the agent retries with a longer old_string; if no unique text existed, it would use Read to load full file contents followed by Write, the fallback: Edit(file_path, old_string, new_string).
+        # Here count is 1, so body.replace(old_string, new_string) changes just that place (with replace_all, every match) and writes the file back to the copy.
         self.path(file_path).write_text(body.replace(old_string, new_string), encoding="utf-8")
         return f"{file_path} updated, places changed: {count}"
 
@@ -87,10 +101,15 @@ class CodingTools(Workspace):
 
     def Bash(self, command: str) -> str:
         """Run one allowed command. A real agent needs Bash to run things; this one needs only the tests."""
-        # Step 6: Run the tests with Bash.
-        #   Why: no other tool here can tell you that the fix works.
+        # Step 6: Select and apply built-in tools: Bash runs Depot's tests, to show that the fix works.
+        #
+        #   The edit went through, but that only proves the file changed. Grep, Glob, Read, Edit and Write can't run code, so only Bash can show that heavy returns now cost 4 extra and nothing else broke.
+        #
+        #   So the agent finishes with one command, python tests.py, on the copy: Bash(command).
+        # This small Bash allows only TEST_COMMAND; any other command is refused with a ToolError.
         if command.strip() != TEST_COMMAND:
             raise ToolError(f"only `{TEST_COMMAND}` is allowed here")
+        # self.run_tests() runs Depot's tests.py on the copy; a failing test turns into an error result for Claude.
         code, output = self.run_tests()
         if code:
             raise ToolError(f"exit code {code}\n{output}")

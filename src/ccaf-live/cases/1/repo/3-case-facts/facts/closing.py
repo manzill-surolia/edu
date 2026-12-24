@@ -32,20 +32,26 @@ def missing(text: str, facts: CaseFacts) -> list[str]:
 
 
 def closing_reply(draft: str, facts: CaseFacts, log=quiet) -> str:
-    # Step 7: Check the last reply against the facts before it is sent.
-    #   Why: the customer keeps this reply, so its values must be exact.
-    #   - Nothing that matters may be missing.
-    #   - No amount, id or date may be in it that the facts don't have.
-    #   - An open failure always counts as left out:
-    #     code can't tell whether the reply admits it.
+    # Step 7: Check the final summary: never lose precision on amounts, dates, or statuses, and add none of its own.
+    #
+    #   John keeps this last reply in writing, so "We've looked into both issues" is not enough: it must name the overcharge $47.50, the status "in transit" and the references R-001 and H-001. And it must not hold an amount, id or date that the facts don't have, like a made-up refund number.
+    #
+    #   So before the reply goes out, code compares its values with the facts both ways: closing_reply(draft, facts, log).
+    # missing(text, facts) lists what must_say() wants and the draft lacks; an open failure always counts, since code can't tell if the reply admits it.
     gone = missing(draft, facts) + [f"{tool} failed" for tool, _ in facts.failed]
+    # values(text) finds every amount, id and date; any in the draft but not in the facts block is unknown.
     unknown = sorted(values(draft) - values(facts.block()))
     log(f"[7] the reply leaves out: {', '.join(gone) or 'nothing'}; not in the facts: {', '.join(unknown) or 'nothing'}")
+    # Nothing missing and nothing made up: the reply goes out as Claude wrote it.
     if not gone and not unknown:
         return draft
 
-    # Step 8: Send a summary written from the facts instead of a failed reply.
-    #   Why: it is less friendly, but every value in it is exact.
+    # Step 8: Output final summary with preserved facts, not summarized conversation, when the reply fails the check.
+    #
+    #   A reply that fails the check is not sent, and the customer still needs an answer. A summary that code writes from the facts is less friendly than Claude's words, but every amount, status and reference in it is exact, because each one is copied from a tool result.
+    #
+    #   So the failed draft is dropped and the customer gets the case in full, order by order, then who did what, then what is not done: summary(facts).
+    # The run says the draft was not sent, then returns summary(facts) in its place.
     log("[8] not sent; the customer gets the summary from the facts:")
     return summary(facts)
 

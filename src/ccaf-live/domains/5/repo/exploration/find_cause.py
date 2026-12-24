@@ -60,7 +60,12 @@ class Exploration:
         return f"no finding about {', '.join(unknown)}" if unknown else "" if named else "it names no file"
 
     def ask(self, question: str) -> str:
-        """One question of ours, in a new conversation that starts with the notes."""
+        """One question of ours, in a new conversation that starts with the notes.
+
+        The structured agent state exports are manifest.json and, as text, findings.md. manifest.json is what the
+        coordinator loads on resume (Manifest(folder, code) in __init__ reads it), and it injects into agent prompts what
+        it holds: its own request starts with manifest.text(), and explore() puts the same notes in front of each
+        explorer's question."""
         manifest, self.sent = self.manifest, 0
         if manifest.path.is_file():
             answered = sum(bool(q["answer"]) for q in manifest.questions)
@@ -75,17 +80,21 @@ class Exploration:
             self.longest = max(self.longest, len(as_text(run.messages[:-1] if run.finished else run.messages)))
             if not run.finished:
                 return run.answer
-            # Step 6: Check the answer against the notes.
-            #   Why: a general answer can't be traced back to the code.
-            #   - It must name files, and each one needs a finding.
-            #   - A general answer goes back once; if still no better,
-            #     the reader is told.
+            # Step 6: Counteract context degradation: accept an answer only when every file it names has a finding.
+            #
+            #   Context degradation is the slide from "this code does X" to "such systems usually do X". Even with notes, a coordinator can answer that way, and a general answer can't be traced back to the code: "a lock around the check would help" names no file, and no line proves it.
+            #
+            #   So code checks the answer against the notes; one that fails goes back once with the reason, and if it still fails, the reader is told: Exploration.problem(answer) says what is wrong.
+            # problem(answer) wants at least one file named, and a finding in the notes for every file that the answer names.
             wrong = self.problem(run.answer)
             self.log(f"[6] answer {'NOT accepted: ' + wrong if wrong else 'accepted: every file it names has a finding'}")
+            # An accepted answer ends the question: manifest.finish() drops what is still open, since it was not needed.
             if not wrong:
                 manifest.finish()
                 return run.answer
+            # A rejected answer goes back in the same conversation with the reason: use only the findings, or send another explorer.
             message, history = f"Your answer was not accepted: {wrong}. Use only the findings, or send another explorer.", run.messages
+        # Not accepted twice: the answer comes back marked [not proved], so the reader knows.
         return f"[not proved: {wrong}] {run.answer}"
 
 

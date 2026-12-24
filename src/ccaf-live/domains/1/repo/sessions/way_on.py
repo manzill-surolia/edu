@@ -29,15 +29,20 @@ def replaced_since(session: Session) -> list[str]:
 
 def way_on(session: Session, compare: bool = False) -> Way:
     """`compare`: the next question has several answers that should not influence each other."""
-    # Step 2: Choose the way on by how much of the session was replaced.
-    #   Why: what the session knows is only worth keeping while it holds.
-    #   - Nothing: resume. A part: resume and name it. Half or more: fresh.
-    #   - Then, if several ways should be compared: fork.
+    # Step 2: Choose between session resumption and starting fresh with injected summaries, by how much was replaced.
+    #
+    #   Resuming keeps all that the session read and worked out, which is right while the prior context is mostly valid. On Wednesday the report, the quote and the offer were replaced, and 4 of 6 findings rest on them: when prior tool results are stale, the conversation holds two versions of nearly everything. Claude can't see the change itself.
+    #
+    #   So code compares the versions before the day's first message: nothing replaced, resume; a part, resume and name it; half of the findings or more, start fresh; ways to compare, fork. way_on(session, compare) decides.
+    # replaced_since(session) lists the documents whose version in the folder is newer than the one this session read.
     replaced = replaced_since(session)
+    # shaky holds the subjects of the findings that rest on a replaced document.
     shaky = [about for about, f in session.findings.items() if set(f["documents"]) & set(replaced)]
     if replaced:
-        most = 2 * len(shaky) >= len(session.findings)  # half is this desk's own rule, not a number from the docs
+        # Half of the findings or more means start fresh, fewer means resume and name it; half is this desk's own rule.
+        most = 2 * len(shaky) >= len(session.findings)
         return Way(FRESH if most else NAME_CHANGES, replaced, shaky)
+    # Nothing replaced: resume, or fork when the next question has answers that should not influence each other.
     return Way(FORK if compare else RESUME, [], [])
 
 

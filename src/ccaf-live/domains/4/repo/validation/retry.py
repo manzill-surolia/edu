@@ -62,13 +62,16 @@ class Conversation:
         raise NoRecord(why)
 
     def send_back(self, call, found: list[Found]) -> None:
-        # Step 4: Send the exact error back as the failed call's result, is_error set.
-        #   Why: Claude then has the document, its own record, and what's wrong.
-        #   - The failed call stays in the conversation.
-        #   - Claude hears it may not change a value just to end the error.
-        #   - A prompt can't make sure of that, so check() runs again.
+        # Step 4: Send follow-up requests that include the original document, the failed extraction, and specific validation errors.
+        #
+        #   "Something is wrong" leaves Claude to guess again. Specific validation errors guide the model toward correction: "invoice_date and due_date can't both be right: written 2026-04-03, due 2026-03-18" says which field to read again.
+        #
+        #   So the conversation goes on: the document and Claude's failed record stay in it, and the exact errors are appended as the result of that call: Conversation.send_back(call, found) adds them.
+        # Each Found's says sentence names the field and what is wrong with it, and becomes one line of the list.
         errors = "\n".join(f"- {f.says}" for f in found)
+        # NOT_FILED asks for the whole record again, never a value changed only to end an error; KEEP_BOTH is added when the tool has conflict_detected.
         words = NOT_FILED.format(errors=errors) + (KEEP_BOTH if "conflict_detected" in call.input else "")
+        # The error goes back as an is_error tool_result for call.id, at the end of the messages, and check() runs on the next record again.
         self.add("user", [{"type": "tool_result", "tool_use_id": call.id, "is_error": True, "content": words}])
 
 

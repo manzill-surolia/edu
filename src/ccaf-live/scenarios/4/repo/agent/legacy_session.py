@@ -26,15 +26,19 @@ SYSTEM = """You plan tests for legacy code. Do not write the tests yet.
 
 
 def code_map(ws: CodingTools) -> str:
-    # Step 1: Map the code before planning: count who depends on each module.
-    #   Why: the more modules depend on one, the more a bug in it costs.
-    #   - Indirect dependents count too.
-    #   - Code counts this exactly, and the map is far shorter than the files.
+    # Step 1: Understand legacy systems by first mapping structure, identifying high-impact areas: who depends on what.
+    #
+    #   The job is "plan tests for this legacy code", and nobody knows where to start. A module that many others depend on, like shop.pricing, costs the most when it breaks, so it is a high-impact area.
+    #
+    #   So before Claude plans anything, code counts the modules that depend on each one, directly or not, in a map far shorter than the files: code_map(ws).
+    # modules(root) gives every module of the copy and the project modules it imports.
     listing = {m["module"]: m["uses"] for m in modules(ws.root)}
     used_by = {name: {name} for name in listing if name.startswith("shop.")}
-    for _ in listing:  # enough passes for the longest chain of imports
+    # One pass per module is enough for the longest chain of imports, so modules that depend on it only indirectly count too; tests don't count.
+    for _ in listing:
         for group in used_by.values():
             group |= {m for m, uses in listing.items() if group & set(uses) and m != "tests"}
+    # The map lists the modules with the most dependents first, and says which ones the old tests already cover.
     ranked = sorted(used_by, key=lambda name: (-len(used_by[name]), name))
     return "\n".join(f"{name:<13} {len(used_by[name]) - 1} depend on it"
                      + (", has tests" if name in listing["tests"] else "") for name in ranked)
@@ -46,28 +50,35 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
         log("[5] session 1 left no notes: new session with its question")
         return history[:1], {}
 
-    # Step 5: Compare the files with their fingerprints, then resume or restart.
-    #   Why: an old history of changed files does more harm than good.
-    #   - Mostly unchanged: resume, and name the changed files to read again.
-    #   - Mostly changed: start a new conversation from the notes.
-    #   - Half is this project's rule of thumb.
+    # Step 5: Choose between session resumption and starting fresh with injected summaries, by how much code changed.
+    #
+    #   Between the two sessions a colleague fixed return_fee in shop/pricing.py. The old conversation still holds that file as it was, and a stale tool result like that does more harm than good.
+    #
+    #   So each file read is compared with its fingerprint, a short hash of its contents saved in the notes: at most half changed, resume and name the changed ones; more, start anew from the notes: pick_up(history, pad, log).
+    # pad.changed() lists the files whose fingerprint no longer matches, or that are gone, since Claude read them.
     changed = pad.changed()
+    # Informing a resumed session about specific file changes lets Claude read just those again, not the whole project.
     news = f"These files changed since you read them: {', '.join(changed)}. Read them again. " if changed else ""
     ask = {"role": "user", "content": news + "Does the plan still hold? Answer in two sentences."}
+    # Half the files read is this project's rule of thumb: at most half changed, resume the same session.
     if 2 * len(changed) <= len(pad.seen):
         log(f"[5] {len(changed)} of {len(pad.seen)} files changed ({', '.join(changed) or 'none'}): resume")
         return [*history, ask], {"resume": "<session_id>"}
+    # More changed: a new conversation that starts from the text of NOTES.md, the plan and findings, and the same question.
     log(f"[5] {len(changed)} of {len(pad.seen)} files changed: new session from {NOTES}")
     return [{"role": "user", "content": pad.ws.text(NOTES) + "\n\n" + ask["content"]}], {}
 
 
 def fork(client, history: list, pad: Scratchpad, idea: str) -> str:
-    # Step 6: Fork the history to weigh each idea on its own.
-    #   Why: both start from all that was learned, and neither sees the other.
-    #   - The original can still be resumed.
-    #   - A fork may look at the code, but not rewrite the shared plan.
+    # Step 6: Use fork_session for creating independent branches from a shared analysis baseline, one per idea.
+    #
+    #   The team can't decide: first write tests that record what the code does today, or first fix the tax rate? Each idea should be weighed with all that was learned, without one answer colouring the other.
+    #
+    #   So each idea gets its own copy of the history, and the original stays as it was, so it can still be resumed: fork(client, history, pad, idea).
+    # The question goes into [*history, ...], a new list, so only this branch gets it and history stays as it was.
     question = f"Consider this approach only: {idea}. Its main risk, in one sentence?"
     branch = [*history, {"role": "user", "content": question}]
+    # A fork gets only Read and Grep from pad.functions(), so it may look at the code but not change the shared plan.
     looking = {name: pad.functions()[name] for name in ("Read", "Grep")}
     return run_agent(client, branch, SYSTEM, READ_ONLY, looking)
 

@@ -73,11 +73,14 @@ def research(client, manifest: Manifest, kind: str, prompt: str, domains: list[s
         return {"isError": True, "error": f"Use save_findings, or search with one of these domains: {', '.join(domains)}"}
 
     def save(new: object) -> dict:
-        # Step 2: Save the findings to a file while the subagent works.
-        #   Why: they never have to pass through the coordinator.
-        #   - Date and kind come only from a page that code has seen.
-        #   - A finding from a page code has not seen is refused.
+        # Step 2: Keep findings preserved externally for synthesis to access: save them to a file while the subagent works.
+        #
+        #   web-search-1 read pages with 24 findings in them; if all 24 went to the coordinator they would ride along in each of its requests, and only synthesis ever needs them all.
+        #
+        #   The fix is the tool save_findings, which writes each finding to the subagent's own file: save(new) inside research(client, manifest, kind, prompt, domains, log).
+        # ids lists the findings this call saved; refused says why the others were not, so Claude can correct them.
         ids, refused = [], []
+        # Each item needs a claim of at most MAX_CLAIM characters and the url of a page that this subagent's search returned.
         for item in new if isinstance(new, list) else [None]:
             claim, url = (item.get("claim"), item.get("source_url")) if isinstance(item, dict) else (None, None)
             if not isinstance(claim, str) or not 0 < len(claim.strip()) <= MAX_CLAIM:
@@ -85,10 +88,13 @@ def research(client, manifest: Manifest, kind: str, prompt: str, domains: list[s
             elif not isinstance(url, str) or url not in pages:
                 refused.append(f"you have not read {url}")
             elif not any((f["claim"], f["source_url"]) == (claim.strip(), url) for f in work.findings):
+                # A new finding gets the next id, and COPIED takes its title, source_type and publication_date from the page, not from Claude.
                 ids.append(len(work.findings) + 1)
                 work.findings.append({"id": ids[-1], "claim": claim.strip(), "source_url": url, "domain": pages[url]["domain"],
                                       **{name: pages[url][name] for name in COPIED}})
+        # manifest.save_findings(who, findings) writes the whole file again each time, so a crash keeps all that was saved so far.
         manifest.save_findings(who, work.findings)
+        # isError is true only when findings were refused and none of this call's was saved.
         return {"isError": bool(refused) and not ids, "saved_ids": ids, "not_saved": refused}
 
     def unfinished() -> str:

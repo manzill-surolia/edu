@@ -59,16 +59,22 @@ def read_result(result) -> Outcome:
 def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) -> tuple[str, dict[str, dict]]:
     """(what happens now, the requests to send instead by custom_id). No requests: a person takes the claim."""
     why, whole = outcome.why, custom_id == claim.claim_id  # a part is not cut again
-    # Step 6: Pick the next request from the cause of the failure.
-    #   Why: the same request again helps only when nothing was wrong.
-    #   - A cause not in this list goes to a person:
-    #     sent again as it is, it would fail again.
+    # Step 6: For failures: identify error type, and pick the request to send instead from that cause.
+    #
+    #   CLM-4105 expired and only needs the same request again, CLM-4106 answered without a tool call and needs a firmer one, CLM-4103 was too long and needs cutting, and CLM-4104 is a TIFF scan the API refuses: sent again as it is, it would fail again.
+    #
+    #   So each cause gets its own fix, and a cause not on the list goes to a person: next_requests(custom_id, params, outcome, claim) returns what happens now and the requests to send instead.
+    # SAME_AGAIN: expired, a server error, a rate limit or no result. Nothing was wrong with the request, so the same one is sent.
     if why in SAME_AGAIN:
         return "same request", {custom_id: params}
+    # An answer without a tool call gets the request again with firmer(params): a clearer demand at the end.
     if why == "no tool call":
         return "firmer request", {custom_id: firmer(params)}
+    # A reply cut off at max_tokens gets more room, up to MOST_TOKENS.
     if why == "max_tokens" and params["max_tokens"] < MOST_TOKENS:
         return "more room", {custom_id: params | {"max_tokens": MOST_TOKENS}}
+    # An invalid request may be a prompt too long: a whole document that split(claim.text) can cut gets one request per part, each with its own custom_id.
     if why in MAYBE_TOO_LONG and whole and len(parts := split(claim.text)) > 1:
         return f"{len(parts)} parts", {f"{custom_id}{PART}{n}": for_text(part) for n, part in enumerate(parts, 1)}
+    # Anything else, such as the TIFF scan the API refuses, goes to a person: no request is sent.
     return "a person", {}

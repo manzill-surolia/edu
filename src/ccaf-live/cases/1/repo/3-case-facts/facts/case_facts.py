@@ -67,9 +67,12 @@ class CaseFacts:
         """The hook. {} means it changes nothing about the call: it only reads the result."""
         tool, args = event["tool_name"].split("__")[-1], event["tool_input"]
         call = (tool, args.get("order_id", ""))
-        # Step 4: Write down a failed call instead of a value.
-        #   Why: "could not check billing" must not look like "no overcharge".
-        #   - A failed call gives no value, so no value is saved.
+        # Step 4: Record a failed call as NOT DONE: if facts incomplete, Claude sees it and can call missing tools to fill gaps.
+        #
+        #   The first check_billing call gets no answer: the billing system is down. If we simply saved nothing, the facts would show no overcharge, and "we could not check the charge" would look just like "the charge was right". A failed call gives no value, but it is a fact too.
+        #
+        #   So a PostToolUseFailure event saves the error, keyed by tool and order, and the block shows it as a NOT DONE line until the same call works, so Claude knows to make it again: CaseFacts.after_tool(event).
+        # A failure saves no value at all, only why the call failed, under (tool, order_id).
         if event["hook_event_name"] == "PostToolUseFailure":
             self.failed[call] = event["error"]
             self.log(f"[4] {tool} FAILED: {event['error']}")
@@ -85,18 +88,25 @@ class CaseFacts:
 
     def _save(self, tool: str, data: dict) -> None:
         about, new = data.get("order_id") or data["customer_id"], []
-        # Step 2: Copy the exact values out of the tool's result.
-        #   Why: Claude's words and a recap can change a value; a result can't.
-        #   - Right after the call, with the tool's name beside each value.
+        # Step 2: Extract and update case facts from result: copy amounts, dates and statuses out of each tool result.
+        #
+        #   check_billing's result says, in its own JSON, charged 347.0 and overcharge 47.5: the card took $47.50 too much. That number is exact; Claude's later words about it, or a recap of them, may not be. So the value is copied the moment the result comes back, before anyone rewords it.
+        #
+        #   So right after each call the hook copies the fields KEEP lists for that tool, with the tool's name beside each value: CaseFacts._save(tool, data).
+        # Each field becomes text in one form: money(amount) writes 47.5 as "$47.50", and a missing value is "none".
         for field, name in KEEP[tool].items():
             value = "none" if data[field] is None else money(data[field]) if field in MONEY else str(data[field])
             old = self.facts.get((about, name))
+            # A value seen for the first time is saved as a new Fact(value, source).
             if old is None:
                 self.facts[about, name] = Fact(value, tool)
                 new.append(f"{name} {value}")
-            # Step 6: Replace a value that changed, and keep the old one as "was".
-            #   Why: a person may have worked on the order meanwhile.
-            #   - The facts then say both how it is now and how it was.
+            # Step 6: When order status changed during resolution, save the new value and keep the old one as "was".
+            #
+            #   Between John's first and second message a person at the shipping desk adds a tracking number, so order O-12345 goes from "shipped" to "in transit". The old value isn't wrong, it is history: the customer should hear both how the order is now and how it was.
+            #
+            #   So when a later result gives the same field a different value, a new Fact holds it, with every earlier value in was: CaseFacts._save(tool, data).
+            # Fact is frozen, so the changed value is a new Fact(value, tool, was=...) with the old values joined by commas.
             elif old.value != value:
                 self.facts[about, name] = Fact(value, tool, was=", ".join(filter(None, [old.was, old.value])))
                 self.log(f"[6] {name}: {old.value} -> {value}")
@@ -105,13 +115,16 @@ class CaseFacts:
             self.log(f"[2] {tool}: {', '.join(new)}")
 
     def _act(self, tool: str, data: dict) -> None:
-        # Step 5: Write down each action with its reference and who does it.
-        #   Why: the customer must know what is done and what is still open.
-        #   - A refund is done by the agent (automated).
-        #   - A ticket only passes the work on: a person still has to do it.
+        # Step 5: Keep an audit trail of what actions happened: which actions were automated vs escalated, with references.
+        #
+        #   John has to know what is already done and what is still open. The refund R-001 of $47.50 is done by the agent itself; the ticket H-001 for the late parcel only passes the work on, and a person still has to do it. "We'll help you" tells him neither.
+        #
+        #   So each refund or ticket becomes an Action with its reference, what it was and who does the work: CaseFacts._act(tool, data).
+        # A refund is done by the agent itself, so it is "automated".
         if tool == "process_refund":
             done = Action(data["refund_id"], f"refund of {money(data['amount'])} for {data['order_id']}, {data['status']}", "automated", tool)
         else:
+            # A ticket from escalate_to_human only passes the work to a team, so it is "escalated".
             done = Action(data["ticket_id"], f"{data['issue'].replace('_', ' ')} of {data['order_id']}, for {data['team']}", "escalated", tool)
         self.actions.append(done)
         self.log(f"[5] {done.by}: {done.ref}, {done.what}")

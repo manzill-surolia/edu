@@ -63,39 +63,45 @@
    "id": "S4.1",
    "title": "The right tool for each job, and what to do when Edit refuses",
    "tasks": ["2.5"],
-   "files": ["agent/fix_bug.py", "agent/coding_tools.py"]
+   "files": ["agent/fix_bug.py", "agent/coding_tools.py"],
+   "say": {"Grep for content search": 1, "built-in tools (Read, Write, Bash, Grep, Glob)": 1, "Glob for file path pattern matching": 2, "Read to load full file contents": 3, "When Edit fails due to non-unique text matches": 4, "Edit for targeted modifications using unique text matching": 5, "Select and apply built-in tools": 6}
   },
   {
    "id": "S4.2",
    "title": "Exploring a codebase: entry point first, then follow the names",
    "tasks": ["2.5", "5.4"],
-   "files": ["agent/explore.py"]
+   "files": ["agent/explore.py"],
+   "say": {"explore unfamiliar codebases": 1, "starting with Grep to find entry points": 1, "Read to follow imports and trace flows, rather than reading all files upfront": 2, "Grep for searching code content across a codebase": 3, "function usage across wrapper modules": 4, "identifying all exported names": 4, "searching for each name across the codebase": 5, "finding all callers of a function": 6}
   },
   {
    "id": "S4.3",
    "title": "Sharing MCP servers: .mcp.json, personal servers, secrets, resources",
    "tasks": ["2.4"],
    "files": ["mcp_server/which_servers.py", "mcp_server/server.py", ".mcp.json", "home-example/.claude.json"],
-   "live": "starts mcp_server/server.py as an MCP server and runs a real Agent SDK agent that uses it, with your key."
+   "live": "starts mcp_server/server.py as an MCP server and runs a real Agent SDK agent that uses it, with your key.",
+   "say": {"project-level (.mcp.json) for shared team tooling": 1, "integrates with Model Context Protocol (MCP) servers": 1, "user-level (~/.claude.json) for personal/experimental servers": 2, "MCP server scoping": 3, "environment variable expansion in .mcp.json": 4, "credential management without committing secrets": 4, "MCP resources as a mechanism for exposing content catalogs": 5, "tools from all configured MCP servers are discovered at connection time": 6, "available simultaneously to the agent": 6}
   },
   {
    "id": "S4.4",
    "title": "Tool descriptions: why Claude picks Grep over your better tool",
    "tasks": ["2.1", "2.4"],
-   "files": ["mcp_server/tool_descriptions.py", "mcp_server/descriptions.py", "mcp_server/code_index.py"]
+   "files": ["mcp_server/tool_descriptions.py", "mcp_server/descriptions.py", "mcp_server/code_index.py"],
+   "say": {"preferring built-in tools (like Grep)": 1, "more capable MCP tools": 2, "developer productivity tools": 2, "minimal descriptions lead to unreliable selection among similar tools": 3, "MCP tool descriptions to explain capabilities and outputs in detail": 4, "input formats, example queries, edge cases, and boundary explanations": 4, "Tool descriptions as the primary mechanism LLMs use for tool selection": 5, "clearly differentiate each tool's purpose": 6}
   },
   {
    "id": "S4.5",
    "title": "Legacy code: a plan that changes, notes on disk, picking up later",
    "tasks": ["1.6", "1.7"],
-   "files": ["agent/legacy_session.py", "agent/scratchpad.py"]
+   "files": ["agent/legacy_session.py", "agent/scratchpad.py"],
+   "say": {"understand legacy systems": 1, "first mapping structure, identifying high-impact areas": 1, "creating a prioritized plan": 2, "adapts as dependencies are discovered": 3, "structured summary": 4, "session resumption": 5, "starting fresh with injected summaries": 5, "Informing a resumed session about specific file changes": 5, "fork_session for creating independent branches from a shared analysis baseline": 6}
   },
   {
    "id": "S4.6",
    "title": "A boilerplate agent that hooks keep in bounds",
    "tasks": ["1.5", "3.2"],
    "files": ["agent/boilerplate.py", "hooks/write_guard.py", "hooks/house_rules.py", "templates/new_module.md", ".claude/settings.json", ".claude/skills/new-module/SKILL.md"],
-   "live": "runs a real Agent SDK agent with the same two hooks, on a temporary copy of legacy/depot/, with your key."
+   "live": "runs a real Agent SDK agent with the same two hooks, on a temporary copy of legacy/depot/, with your key.",
+   "say": {"generate boilerplate code": 1, "tool call interception": 1, "intercept outgoing tool calls to enforce compliance rules": 2, "block policy-violating actions": 3, "redirect to alternative workflows": 3, "hooks for deterministic guarantees": 4, "intercept tool results for transformation before the model processes them": 5, "guaranteed compliance": 6}
   }
  ]
 }

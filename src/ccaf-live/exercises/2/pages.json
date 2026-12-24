@@ -57,7 +57,8 @@
    "title": "A project CLAUDE.md that reaches the whole team",
    "tasks": ["3.1", "3.2"],
    "files": ["CLAUDE.md", "checks/team_memory.py", ".claude/settings.json", ".claude/commands/ticket.md", ".claude/commands/test-first.md", "home-example/alice/.claude/CLAUDE.md", "home-example/alice/.claude/commands/diff-first.md"],
-   "run": "checks/team_memory.py"
+   "run": "checks/team_memory.py",
+   "say": {"project-level CLAUDE.md with universal coding standards and testing conventions": 1, "CLAUDE.md configuration hierarchy": 2, "consistently applied across all team members": 3, "configuration hierarchy issues": 4, "not shared with teammates via version control": 4, "a new team member not receiving instructions": 4, "enforced configuration": 5, "an action that must run every time": 5, "Project-scoped commands in .claude/commands/ (shared via version control)": 6}
   },
   {
    "id": "E2.2",
@@ -65,7 +66,8 @@
    "title": "Rules that load only for matching files",
    "tasks": ["3.3"],
    "files": [".claude/rules/api.md", ".claude/rules/testing.md", ".claude/rules/privacy.md", "checks/rule_loading.py"],
-   "run": "checks/rule_loading.py"
+   "run": "checks/rule_loading.py",
+   "say": {".claude/rules/ files with YAML frontmatter glob patterns for different code areas": 1, "paths: [\"src/api/**/*\"] for API conventions": 1, "glob patterns in path-specific rules": 2, "regardless of directory location": 2, "path-scoped rules": 3, "reducing irrelevant context and token usage": 3, "Test that rules load only when editing matching files": 4}
   },
   {
    "id": "E2.3",
@@ -73,7 +75,8 @@
    "title": "A skill that runs in its own context",
    "tasks": ["3.2"],
    "files": [".claude/skills/impact/SKILL.md", "checks/skill_isolation.py"],
-   "run": "checks/skill_isolation.py"
+   "run": "checks/skill_isolation.py",
+   "say": {"project-scoped skill in .claude/skills/": 1, "allowed-tools restrictions": 1, "running skills in an isolated sub-agent context": 2, "runs in isolation without polluting the main conversation context": 3, "Verify the skill runs in isolation": 4}
   },
   {
    "id": "E2.4",
@@ -81,14 +84,16 @@
    "title": "A shared MCP server and a personal one, side by side",
    "tasks": ["2.4"],
    "files": [".mcp.json", "home-example/alice/.claude.json", "checks/server_scopes.py", "mcp_servers/tracker_server.py", "home-example/alice/tools/forecast_server.py"],
-   "run": "checks/server_scopes.py"
+   "run": "checks/server_scopes.py",
+   "say": {"MCP server in .mcp.json with environment variable expansion for credentials": 1, "credential management without committing secrets": 2, "personal experimental MCP server in ~/.claude.json": 3, "tools from all configured MCP servers": 4, "available simultaneously": 4}
   },
   {
    "id": "E2.5",
    "live": "does each task both ways in real Claude Code: nine sessions, each stopped at about $1. It uses your key.",
    "title": "Plan mode or direct execution: three tasks, both ways",
    "tasks": ["3.4"],
-   "files": ["workflow/plan_or_direct.py", "mcp_servers/tickets.json"]
+   "files": ["workflow/plan_or_direct.py", "mcp_servers/tickets.json"],
+   "say": {"tasks of varying complexity": 1, "a single-file bug fix, a multi-file library migration, and a new feature": 1, "simple, well-scoped changes": 2, "multiple valid approaches": 2, "multi-file modifications": 2, "safe codebase exploration and design before committing to changes": 3, "plan mode for investigation with direct execution for implementation": 4, "Observe when plan mode provides value": 5}
   }
  ]
 }

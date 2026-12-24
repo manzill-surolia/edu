@@ -20,10 +20,12 @@ SCHEMA = {"type": "object", "properties": {"code": {"type": "string"}}, "require
 
 
 def request_for(pull: Pull, standards: str) -> dict:
-    # Step 2: Build the request for the sample and the batch in one place.
-    #   Why: the sample must test exactly what the batch will send.
-    #   - Nothing is loaded by itself here: no CLAUDE.md.
-    #   - No tool that could open a file.
+    # Step 2: Run refinement on sample PRs with the very request that the batch will send.
+    #
+    #   Five good answers only say something about the batch if the batch sends the same thing: the same model, the same standards, the same schema. A batch request loads nothing by itself, no CLAUDE.md and no tool that could open a file, so everything Claude needs has to be inside the request.
+    #
+    #   So one function builds the request for the sample and for the batch alike, with the standards in the system prompt and the diff in the message: request_for(pull, standards).
+    # The system prompt is TASK and then the standards; output_config makes the answer one JSON object with the test file in "code".
     return {"model": MODEL, "max_tokens": 16000, "system": f"{TASK}\n\n{standards}",
             "output_config": {"format": {"type": "json_schema", "schema": SCHEMA}},
             "messages": [{"role": "user", "content": f"Pull request {pull.number}, {pull.title}\n\n```diff\n{pull.diff}\n```"}]}

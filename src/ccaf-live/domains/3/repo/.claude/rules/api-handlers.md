@@ -4,8 +4,9 @@
 #     below src/api/: a handler, a webhook, a client or a test.
 #   - Before, each of these folders had a part in its own CLAUDE.md.
 #   - Parts: how a handler is built, what it returns, how it is tested.
-#   - The last two lines help whoever writes a test: Claude in the
-#     pipeline can't ask which tests are worth it, or what is there.
+#   - The last three lines are testing standards, valuable test
+#     criteria and available fixtures, for whoever writes a test:
+#     Claude in the pipeline can't ask which tests are worth it.
 # Claude never sees these comment lines.
 paths:
   - "src/api/**/*.py"

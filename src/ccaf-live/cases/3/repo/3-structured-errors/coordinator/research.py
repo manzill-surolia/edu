@@ -95,14 +95,18 @@ class Research:
             self.log(f"[6] {args.get('subagent_id')}: {args.get('recovery_action')}, NOT DONE")
             self.log(f"[6]   {problem}")
             return {"isError": True, "failure_description": f"Not done: {problem}"}
-        # Step 5: Carry out the coordinator's decision about the error.
-        #   Why: a section with a gap is finished only when there is a decision.
-        #   - A changed search gets a new subagent.
-        #   - Or a note says that the gap stays.
+        # Step 5: Let coordinator decide retry strategy, then carry out its decision about the error.
+        #
+        #   For guidance the coordinator asked the register again for 2023-2024 only, and for inspections, whose key had expired, it asked the portal; when nothing more can help, it chooses proceed_with_partial or escalate.
+        #
+        #   The fix is the tool handle_subagent_error: a new search gets a new subagent, any other decision stays on the section for the report: Research.recover(args) carries it out.
+        # read_decision(args, sections) has already refused a decision that can't be carried out; what names the new search, or the years still missing.
         what = f"{source} {spans(years)}" if source else f"without {spans(section.missing)}"
         self.log(f"[5] {section.name}: {action}, {what}")
+        # A changed search, fewer years or another source, runs in a new subagent: Research.work(section, task).
         if source:
             return self.work(section, f"Section {section.name}: {SECTIONS[section.name]}. Search the {source}, {spans(years)}.")
+        # proceed_with_partial or escalate is kept as section.decision, so the section is no longer open and its notes name it.
         section.decision = action
         return {"isError": False, "still_missing": section.missing, "note": "The report will name these years."}
 

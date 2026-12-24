@@ -26,6 +26,7 @@
     "id": "C2.1",
     "title": "Team standards that reach all eight machines, not only the lead's",
     "tasks": ["3.1", "3.3"],
+    "say": {"Audit current configuration location": 1, "configuration hierarchy issues": 2, "@import syntax for referencing external files": 3, "Move standards to project-level (version-controlled)": 4, "Verify team members receive the config": [5, 7], "glob patterns in path-specific rules": 6},
     "files": ["audit/who_gets_it.py", ".claude/CLAUDE.md", ".claude/rules/testing.md", ".claude/rules/api-conventions.md", "src/reports/CLAUDE.md", "machines/lead-before/.claude/CLAUDE.md", "audit/memory_loader.py", "audit/standards.py"],
     "live": false
    }
@@ -53,6 +54,7 @@
     "id": "C2.2",
     "title": "A /review for the whole team, and a skill that runs in a fork",
     "tasks": ["3.2", "5.4"],
+    "say": {"~/.claude/commands/ (personal, machine-only)": 1, "Verify command is discoverable": 2, ".claude/commands/ (shared, version-controlled)": 3, "personal variants": 4, "manually formatting review prompts": 5, "verbose discovery output": 6, "context: fork frontmatter option": 7, "only the skill's summary returns to the main conversation": 8},
     "files": ["checks/team_commands.py", ".claude/commands/review.md", ".claude/commands/commit-message.md", ".claude/commands/test/missing.md", ".claude/skills/analyze-codebase/SKILL.md", "checks/discovery.py", "checks/typed_text.py", "checks/forked_skill.py", "laptops/dana/.claude/commands/review.md", "CLAUDE.md"]
    }
   },
@@ -82,6 +84,7 @@
     "id": "C2.3",
     "title": "Plan mode or direct execution: a migration of 47 files",
     "tasks": ["3.4", "1.6"],
+    "say": {"the migration affects 47 files, 12 API routes": 1, "Large-scale changes": 2, "Multiple valid approaches": 2, "Plan mode explores the codebase safely": 3, "Design proposal emerges": 4, "Developer reviews plan, provides feedback": 5, "implementation guide": 6, "Switch to direct execution for implementation": 7, "Validate at each step": 8},
     "files": ["session/migrate.py", "choose/survey.py", "choose/mode.py", "session/loop.py", "checks/plan_check.py", "checks/contract.py", "plans/express-to-fastify.md", "session/claude_code.py", "CLAUDE.md"]
    }
   },
@@ -110,6 +113,7 @@
     "id": "C2.4",
     "title": "Examples and the failing case, not \"please fix it\"",
     "tasks": ["3.5", "4.2"],
+    "say": {"it now strips whitespace but breaks the email validation": 1, "Define expected behavior with concrete examples": 2, "function based on examples": 3, "Test against examples": 4, "share failures": 5, "Test-driven iteration": 6, "for future regression testing": 7},
     "files": ["refine/loop.py", "refine/messages.py", "examples/cases.json", "checks/run_code.py", "checks/requirements.py", "signup/import_forms.py", "CLAUDE.md"]
    }
   },
@@ -137,6 +141,7 @@
     "id": "C2.5",
     "title": "From one block of prose to a comment on the right line",
     "tasks": ["3.6", "4.3"],
+    "say": {"Define JSON schema for review findings": 1, "Update CLAUDE.md with CI/CD-specific instructions": 2, "with the -p flag to prevent interactive input hangs": 3, "in the structured_output field": 4, "post inline comments at specific line numbers": 5, "Workflow posts inline comments at specific lines": 6, "avoid duplicate comments": 7, "re-running reviews after new commits": 7},
     "files": ["ci/review_pr.py", ".claude/schemas/pr-review-schema.json", ".claude/CLAUDE.md", ".github/workflows/pr-review.yml", "ci/claude_cli.py", "ci/read_result.py", "ci/diff_lines.py", "ci/post_comments.py", "ci/github_api.py"],
     "live": "runs the real claude command and posts nothing. It needs Claude Code installed, and uses your key or your Claude Code login."
    }

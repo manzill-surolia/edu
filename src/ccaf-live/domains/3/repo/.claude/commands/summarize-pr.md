@@ -1,6 +1,7 @@
 ---
 # /summarize-pr: what a pull request changes, its risk, the missing test.
-#   - A team command in git: everybody who clones can type /summarize-pr.
+#   - A project-scoped slash command in .claude/commands/: team-wide
+#     availability via version control. Whoever clones can type it.
 #   - Type it on your branch before you open the pull request.
 #     A new file counts after `git add`.
 #   - Words after the name go to the end:

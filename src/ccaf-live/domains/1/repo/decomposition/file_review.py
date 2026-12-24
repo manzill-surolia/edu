@@ -116,42 +116,58 @@ class FileReview:
         self.calls = 0
 
     def one_document(self, name: str) -> None:
-        # Step 2: Review each document in a call of its own, same instructions.
-        #   Why: the last invoice then gets as much attention as the first.
-        #   - Nothing else is in the request.
+        # Step 2: Run per-file local analysis passes: review each document in a call of its own, with the same instructions.
+        #
+        #   CL-306's file holds seven documents. Sent all at once, the old way, attention spreads thin: labour without the number of hours was asked about on INV-1 and passed on INV-4 and INV-5. One call per document, with the same instructions each time, gives the last invoice as much attention as the first, to avoid attention dilution.
+        #
+        #   So each document gets a call with only the subjects and its own text, and its points and facts are kept for the next steps: one_document(name) makes that call.
+        # The request holds the subjects to look for and this one document, from audit_files.as_text(name, document); nothing else.
         message = f"Subjects: {', '.join(self.subjects)}\n\n{audit_files.as_text(name, self.documents[name])}"
+        # ask(client, ONE_DOCUMENT, message, document_format(subjects)) uses the same instructions for every document.
         answer = ask(self.client, ONE_DOCUMENT, message, document_format(self.subjects))
         self.calls += 1
+        # A document whose answer didn't come back gets a point from not_read(names, why), so it waits instead of passing.
         if answer is None:
             points, facts = not_read([name], "not read yet"), []
+        # Its points and facts are tagged with the document's name, so the next steps know where each one came from.
         else:
             points = [{"document": name, "against": None, "what": p["what"], "line": p["line"]} for p in answer["points"]]
             facts = [{"document": name, **fact} for fact in answer["facts"]]
+        # Every document's points and facts go into one list for the whole file.
         self.points += points
         self.facts += facts
         asked = "; ".join(("" if p["line"] == WHOLE else f"line {p['line']}: ") + p["what"] for p in points)
         self.log(f"[2] {name}: {len(facts)} fact{'s' * (len(facts) != 1)}, {asked or 'no points'}")
 
     def links(self) -> dict[str, list[dict]]:
-        # Step 3: Map the subjects that two or more documents speak about.
-        #   Why: the next call must know which documents have to fit, and where.
-        #   - Code lays the facts of all documents side by side.
+        # Step 3: Join the prompt chaining steps in code: map the subjects that two or more documents speak about.
+        #
+        #   To check whether the documents fit together, the next call needs to know where they meet: the ovens are in the statement, the report and INV-3, the dates in six documents. Laid side by side, the facts show which subjects more than one document speaks about, and only those can disagree between documents.
+        #
+        #   So code, not Claude, lays the facts of all documents side by side and keeps each subject that two or more documents speak about: links() returns that map for across(linked).
         linked = {}
+        # For each subject: the facts of all documents about it, and the documents they come from, each named once.
         for subject in self.subjects:
             facts = [fact for fact in self.facts if fact["about"] == subject]
             names = list(dict.fromkeys(fact["document"] for fact in facts))
+            # Only a subject that two or more documents speak about goes on the map; each document alone was checked in Step 2.
             if len(names) > 1:
                 linked[subject] = facts
                 self.log(f"[3] {subject}: {', '.join(names)}")
         return linked
 
     def across(self, linked: dict[str, list[dict]]) -> None:
-        # Step 4: Ask one more call only what stands between the documents.
-        #   Why: with earlier points in view, it would look where others looked.
-        #   - It gets the linked facts, not the points found so far.
+        # Step 4: Run a cross-file integration pass: one more call that looks only at what stands between the documents.
+        #
+        #   Prompt chaining patterns break reviews into sequential steps: first each document alone, then the documents together. This second call must look for itself: shown the points found so far, it would look where the others had looked. Given only the linked facts, it finds that INV-2's work was done before the water came in, and that INV-3 bills 3 ovens where the report has 2.
+        #
+        #   So the last call gets the map of linked facts and none of the points so far, and asks what doesn't fit between the documents: across(linked) makes it.
+        # ask(client, ACROSS, json.dumps(linked), points_format(documents)) sends only the linked facts; with no links, no call is made.
         answer = ask(self.client, ACROSS, json.dumps(linked), points_format(self.documents)) if linked else None
+        # The call is counted only when it was made.
         self.calls += bool(linked)
         self.log(f"[4] one call with {sum(map(len, linked.values()))} facts, and none of the {len(self.points)} points so far")
+        # found holds its points, each naming the two documents that don't fit, such as INV-3 against REPORT.
         found = answer["points"] if answer else []
         for p in found:
             self.log(f"[4]   {p['document']} against {p['against']}: {p['what']}")

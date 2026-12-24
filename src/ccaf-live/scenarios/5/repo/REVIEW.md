@@ -24,20 +24,27 @@ For code reviews only. What every task needs to know about the shop, such as the
 
 ## Severity
 
-<!-- Step 1: Give one real line of code per severity level.
-     Why: then "high" is something to compare with, not a feeling.
+<!-- Step 1: Define explicit severity criteria with concrete code examples for each severity level.
+
+Told only "rate it high, medium or low", Claude has to guess what high means in this shop, so the same crash on an empty list can be high in one run and medium in the next. One real line of code per level gives it something to hold a new line against: refunding order.total * 100 when the total is already in cents is plainly wrong money, so high.
+
+So each level gets a short rule and one line of shop code. load_rules() reads this file, and ask(prompt, schema, replay, stdin, review_rules=True) adds it to the system prompt, as review/severity.py does for its second pair of runs.
 -->
+<!-- high is about harm: money, data or security, as in a refund that multiplies cents by 100 once more. -->
 - high: wrong money, lost data or a security hole. `refund(order.total * 100)  # total is already in cents`
+<!-- medium is an edge case or a loud failure: dividing by len(times) crashes only when the list is empty. -->
 - medium: wrong in an edge case, or fails loudly. `average = sum(times) / len(times)  # times can be empty`
+<!-- low works today but misleads: a constant named for retries that is used as seconds. -->
 - low: works today, will mislead the next developer. `MAX_RETRIES = 3  # used as the timeout in seconds`
 
-<!-- Step 2: Add examples for the cases that are hard to call.
-     Why: the reason for each level carries over to code Claude hasn't seen.
-     - Each says why it is not the neighbouring level.
-     - They show the format: location, issue, severity, suggested fix.
-     - The last one is a "say nothing".
+<!-- Step 2: Create 2-4 targeted few-shot examples for ambiguous scenarios, in the format location, issue, severity, suggested fix.
+
+Rules alone leave the hard cases open: is a receipt that silently never goes out high or medium? A worked example settles it and says why it is not the level next to it ("Not high: the payment itself is correct"), and Claude can carry that reason over to code it has never seen. The first two also show the parts we want in every comment, a location, the issue, a severity and a fix, so each comment is actionable feedback a developer can act on.
+
+So the rules end with three examples, a medium, a high and one where a reviewer should say nothing, and load_rules() reads them with the rest of REVIEW.md, so every run that gets the rules gets the examples too.
 -->
 <examples>
+<!-- A medium: an error swallowed in silence, and why it is not high. -->
 <example>
 <code>try: send_receipt(order)
 except Exception: pass</code>
@@ -47,6 +54,7 @@ except Exception: pass</code>
 <why>Not high: the payment itself is correct.</why>
 <fix>Log the error and send the receipt again later.</fix>
 </example>
+<!-- A high: the normal path charges every order three times, and why it is not medium. -->
 <example>
 <code>for attempt in range(3): gateway.charge(card, amount)</code>
 <location>shop/orders.py:44</location>
@@ -55,6 +63,7 @@ except Exception: pass</code>
 <why>Not medium: this is the normal path, not an edge case.</why>
 <fix>Leave the loop after the first charge that succeeds.</fix>
 </example>
+<!-- An acceptable code pattern, not a genuine issue: a deliberate fallback that names who decided it gets severity none. -->
 <example>
 <code>rate = RATES.get(country, DEFAULT_RATE)  # finance: unknown countries use the default rate</code>
 <severity>none</severity>

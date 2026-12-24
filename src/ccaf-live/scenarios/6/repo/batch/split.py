@@ -27,11 +27,14 @@ def merge(parts: list[dict]) -> dict:
 
 def join(doc_id: str, page_ids: list[str], records: dict[str, dict], log=quiet) -> dict | None:
     """Takes the pages out of `records`. Returns the whole document's record, or None if a page is missing."""
-    # Step 6: Join the pages' records into one, in order.
-    #   Why: only the whole record can be checked.
-    #   - The total is on the last page; the lines are on all of them.
-    #   - If a page is missing, a person takes the document.
+    # Step 6: Join the pages again in order, after chunking documents that exceeded context limits.
+    #
+    #   MS-900's pages came back as records of their own: the lines are on every page, but the total is only on the last one. Only the whole record can be checked, so the pages must become one record again, and if a page is missing, a person takes the document.
+    #
+    #   So the pages' records are taken out and merged into one record for the document: join(doc_id, page_ids, records, log) does it, with merge(parts).
+    # records.pop(i) takes each page's record out, in page order, so a page never goes on as a record of its own.
     found = [records.pop(i) for i in page_ids if i in records]
+    # merge(parts) keeps all the lines and, for each field, the first page that states it; with a page missing there is no record.
     record = merge(found) if len(found) == len(page_ids) else None
     log(f"\n[6] {doc_id}: {len(found)} of {len(page_ids)} pages, "
         + (f"{len(record['lines'])} lines in one record" if record else "so a person takes it"))

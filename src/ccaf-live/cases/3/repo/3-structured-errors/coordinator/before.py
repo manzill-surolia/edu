@@ -23,18 +23,22 @@ SYNTHESIS = "You get the results of a research team. Combine them into one coher
 def old_search(section: str, log=quiet) -> dict:
     """What every subagent got from its search, whatever happened."""
     documents, seconds = [], 0
-    # Step 1: Show the problem: a failed search looks like "nothing published".
-    #   Why: the coordinator can't tell it from a section with no documents.
-    #   - It is caught; a vague line goes to a log the coordinator never reads.
-    #   - The documents that did arrive are thrown away.
+    # Step 1: Show the problem: the subagent logs "Search unavailable" and returns empty results marked as successful.
+    #
+    #   The register's guidance of 2022 takes 45 seconds, more than the 30 a search may take, so the search fails; the old subagent writes a vague line to a log nobody reads and hands over an empty success, which reads as "no regulations exist".
+    #
+    #   This is the team before the fix, kept to compare with it; the fix starts from the same register and the same failures: old_search(section, log) is the old way.
+    # sources.read("register", section, years) gives each year's seconds and documents; past LIMIT the search raises TimeoutError.
     try:
         for year, took, found in sources.read("register", section, list(sources.YEARS)):
             seconds, documents = seconds + took, documents + found
             if seconds > LIMIT:
                 raise TimeoutError(year)
+    # Any OSError, a timeout or an expired key, is caught: LOG_FILE gets "Search unavailable", and the documents that did arrive are dropped.
     except OSError:
         LOG_FILE.append(f"{section}: Search unavailable")
         documents = []
+    # Whatever happened, the coordinator gets "success" and a list that may be empty: that is silently suppressing errors.
     result = {"status": "success", "documents": documents}
     log(f"[1] {section}: {result['status']}, {len(documents)} documents (the register has {sources.published(section)})")
     return result

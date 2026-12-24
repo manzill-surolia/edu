@@ -12,6 +12,8 @@ from backend import customers, rules
 from escalation.identify import Case
 from tools.desk_tools import REASONS, percent
 
+# Few-shot examples of both sides: escalating immediately when a customer explicitly demands it,
+# versus offering to resolve when the issue is straightforward, however upset the customer sounds.
 EXAMPLES = [
     ('"Hi, Tom Baker here, please send me a new PIN." Two customers are called Tom Baker.',
      "Ask for one more detail. Don't take the older customer, and don't hand it over."),
@@ -24,7 +26,8 @@ EXAMPLES = [
 
 
 def criteria() -> str:
-    """The part of the system prompt about handing over."""
+    """The part of the system prompt about handing over: explicit escalation criteria with few-shot examples, which show
+    when to escalate versus resolve autonomously."""
     reasons = "\n".join(f"- {name}: {when}" for name, when in REASONS.items())
     examples = "\n".join(f"{case}\n  {action}" for case, action in EXAMPLES)
     return (f"<when_to_hand_over>\nCall hand_to_person for one of these reasons, and for no other:\n{reasons}\n"
@@ -34,13 +37,18 @@ def criteria() -> str:
 
 def proof(case: Case, reason: str, words: str) -> str:
     """What code can show for this reason. '' when there is nothing."""
-    # Step 4: Demand a proof that code can check for each reason.
-    #   Why: a mood or a feeling can't be checked, so it sends no case.
-    #   - The customer's own words, the rules that were read, or a count.
+    # Step 4: Accept only appropriate escalation triggers, each with a proof that code can check.
+    #
+    #   There are three good reasons to hand a case to a person: customer requests for a human, policy exceptions/gaps (a request the rules don't decide, not just complex cases), and inability to make meaningful progress. Honoring explicit customer requests for human agents immediately means handing over without first attempting investigation: when Elena Marsh writes "Could one of your colleagues call me, please?", her words are enough.
+    #
+    #   A mood or a feeling can't be checked, so each reason needs its proof: the customer's own words, the rules read in this conversation, or a count. proof(case, reason, words) returns it, or '' so the hand-over is refused.
+    # Asked for a person: the proof is the customer's own words, which call_tool() has already found in their messages.
     if reason == "asked for a person":
-        return f'"{words}"'  # the desk has already checked that the customer wrote this
+        return f'"{words}"'
+    # Not decided by the rules: the proof is the rules read in this conversation, so a gap is claimed only after a look.
     if reason == "not decided by the rules":
         return f"{', '.join(case.rules_read)} read" if case.rules_read else ""
+    # No progress: Claude has asked who is writing and it is still not certain, or the same tool has failed twice.
     if case.unclear and case.asked:
         return f"asked {case.asked} time{'' if case.asked == 1 else 's'} who is writing, {len(case.same_name)} customers have this name"
     return next((f"{tool} did not work {times} times" for tool, times in case.failed.items() if times >= 2), "")
@@ -54,13 +62,18 @@ FIRST = {  # what is missing when there is no proof
 
 def rule_against(name: str, args: dict, customer_id: str) -> str:
     """Why no rule allows this action. '' when one does."""
-    # Step 6: Allow an action only when a rule fits, tested on bank data.
-    #   Why: where the rules have a gap, neither yes nor no is Claude's.
-    #   - A rule that is only close doesn't count.
+    # Step 6: Hand over when policy is ambiguous or silent: allow an action only when a rule fits the bank's data.
+    #
+    #   Samuel Ortiz asks the bank to match the 3.4% of Hillcrest Bank. Rule R-4 only corrects a rate that the bank booked wrongly, so the rules are silent on competitor price matching. A gap in the rules is neither a yes nor a no, and neither is Claude's to give.
+    #
+    #   So code tests each action against its rule on the bank's own data, and the desk then tells Claude to hand over as "not decided by the rules": rule_against(name, args, customer_id) returns why no rule allows it, or ''.
+    # read_records only reads, so it needs no rule.
     if name == "read_records":
         return ""
+    # An action that rules.ALLOWS doesn't list has no rule at all.
     if name not in rules.ALLOWS:
         return f"No rule allows {name}."
+    # R-4 fits change_rate only when the booked rate differs from the price list, and only for the listed rate; a rule that is close doesn't count.
     if name == "change_rate" and customer_id in customers.SAVINGS:
         booked, listed = customers.SAVINGS[customer_id]["rate"], customers.PRICE_LIST["savings"]
         if booked == listed:

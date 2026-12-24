@@ -34,7 +34,8 @@
     "id": "C6.1",
     "title": "One schema for three sources: nullable fields, raw date, ISO date",
     "tasks": ["4.3", "4.2"],
-    "files": ["extraction/extract.py", "schemas/claim_tool.py", "prompts/flexible.md", "validation/dates.py", "validation/routing.py", ".claude/rules/extraction.md", "CLAUDE.md"]
+    "files": ["extraction/extract.py", "schemas/claim_tool.py", "prompts/flexible.md", "validation/dates.py", "validation/routing.py", ".claude/rules/extraction.md", "CLAUDE.md"],
+    "say": {"Rigid required fields": 1, "Make fields nullable rather than required when source variance is expected": 2, "Include explicit normalization rules in the prompt when handling multi-format input": 3, "structured data from the tool_use response": 4, "Never hallucinate when information is ambiguous": 5, "route to human review": 6, "proceed with annotation": 6, "False rejections": 7}
    }
   },
   {
@@ -75,6 +76,7 @@
     "title": "Send the exact error back, and don't retry what isn't there",
     "tasks": ["4.4", "4.3"],
     "files": ["extraction/pipeline.py", "validation/figures.py", "validation/decide.py", "extraction/prompts.py", "schemas/financial_tool.py", "CLAUDE.md"],
+    "say": {"strict JSON schemas via tool use eliminate syntax errors": 1, "Call Claude with tool_use for structured output": 2, "Validate that extracted financial figures are internally consistent": 3, "semantic validation": 3, "the original document, the failed extraction, and specific validation errors": 4, "escalate to human review": 5, "retries are ineffective when the required information is simply absent": 6, "passed schema validation": 7},
     "live": "makes 9 to 14 calls with your key. Claude may read FR-101 and FR-102 right the first time; then they need no retry."
    }
   },
@@ -109,6 +111,7 @@
     "title": "96% overall hid 78%: measure and calibrate each claim type",
     "tasks": ["5.5", "4.2"],
     "files": ["calibration/report.py", "calibration/sample.py", "calibration/accuracy.py", "calibration/thresholds.py", "extraction/prompt.py", "extraction/extract.py", "review/routing.py", ".claude/rules/vehicle-claims.md", "CLAUDE.md"],
+    "say": {"96% accuracy overall": 1, "aggregate accuracy metrics": 1, "Stratified random sampling for measuring error rates in high-confidence extractions": 2, "accuracy by document type": 3, "accuracy by document type and field": 4, "review thresholds using labeled validation sets": 5, "Include 3-4 examples covering": 6, "targeted few-shot examples": 6, "few-shot examples for reducing hallucination in extraction tasks": 7, "Call with calibrated thresholds": 8},
     "live": "makes 50 calls with your key, one per labelled vehicle claim, and takes some minutes."
    }
   },
@@ -149,6 +152,7 @@
     "title": "Who waits decides: the Messages API now, or a batch at half price",
     "tasks": ["4.5", "4.4"],
     "files": ["routing/day.py", "routing/router.py", "routing/costs.py", "sending/send.py", "recovery/next_step.py", "recovery/parts.py", "extraction/request.py", "CLAUDE.md"],
+    "say": {"API approach to workflow latency requirements": 1, "the Message Batches API is 50% cheaper": 2, "no guaranteed latency SLA": 2, "Blocking workflows that humans wait for": 3, "Submit batch with custom_id for each claim": 4, "On completion, separate succeeded/failed": 5, "For failures: identify error type": 6, "Chunk oversized documents": 7, "Resubmit failed batch": 8, "Process all results by custom_id mapping": 9},
     "live": "makes 3 calls and sends a real batch of 6 requests with your key. The batch often ends within an hour and can take up to 24."
    }
   }

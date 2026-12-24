@@ -16,12 +16,16 @@
 #      REVIEW.md too, so have an owner review changes (CODEOWNERS).
 name: Claude review
 
-# Step 1: Run on every push to a pull request, with a read-only token.
-#   Why: the review reads code somebody else wrote, so trust it little.
-#   - The job gets only this token and one API key.
+# Step 1: Run reviews in your Continuous Integration/Continuous Deployment (CI/CD) pipeline on every pull request push.
+#
+#   A CI job is a program that GitHub starts by itself, here each time someone opens a pull request or pushes to it, so every change gets the same review without anyone asking. But the code it reads was written by somebody else and may be hostile, so the job gets only the power it needs: a token that can read the repository and nothing more.
+#
+#   So the on: block names the pull request events, and the permissions: block gives the job's token contents: read only; show_workflow(say) in ci/pipeline.py prints both.
+# on: pull_request starts the job when a pull request is opened, reopened, ready for review, or gets a new push (synchronize).
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+# permissions: contents: read lets the job's token read the code, but not push, comment or change anything.
 permissions:
   contents: read
 
@@ -53,15 +57,17 @@ jobs:
           python3 -m runner.claude_cli prompts/review_diff.md > prompt.md
           python3 -m runner.claude_cli shop/CLAUDE.md REVIEW.md > rules.md
 
-      # Step 2: Start Claude Code bare, ignoring the checkout's settings.
-      #   Why: the pull request could plant hooks or leak the API key.
-      #   - --bare skips the checkout's hooks, MCP servers and CLAUDE.md.
-      #   - --setting-sources user ignores its .claude/settings.json,
-      #     whose env block could send the key to another server.
-      #   - The rules are passed in; "|| true" leaves failure to the gate.
+      # Step 2: Start Claude Code bare, extending the default system prompt with the rules.
+      #
+      #   The checkout is the pull request's own code, and a pull request can change files Claude Code reads by itself: a hook in .claude/settings.json runs any command, and its env block could send the API key to another server. So the review trusts none of the checkout's settings, and the rules it needs, shop/CLAUDE.md and REVIEW.md, come in as text from the step before.
+      #
+      #   So this step runs `claude --bare -p` with --setting-sources user and the rules added by --append-system-prompt, and leaves the decision to the next step: python3 -m ci.gate review.json.
+      # --bare skips the checkout's hooks, MCP servers and CLAUDE.md; --setting-sources user also ignores its .claude/settings.json.
       - name: Review the diff
+        # The API key is the job's one secret, and only this step gets it.
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        # The prompt and rules.md come from the step before; "|| true" lets a failed run still reach ci/gate.py, which fails it with exit 2.
         run: |
           claude --bare -p "$(cat prompt.md)" \
             --append-system-prompt "$(cat rules.md)" \

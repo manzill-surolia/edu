@@ -40,14 +40,17 @@ def count_tokens(client, **request) -> tuple[int, bool]:
 
 def fit_tools(client, job: str, system: str, messages: list[dict], log=quiet) -> list[dict]:
     """Measure what the tools take of a request; return the job's tools."""
-    # Step 8: Count what the tool definitions take; send the job's tools only.
-    #   Why: every tool's name, description and schema go with each request.
-    #   - The same request is counted with the tools and without them.
-    #   - The difference holds the API's own tool-use prompt as well.
-    #   - Pick them once: with prompt caching on, a new list voids it.
+    # Step 8: Measure the context that tool definitions consume, and send only the job's tools.
+    #
+    #   Every tool's name, description and schema go with each request, used or not, and the API adds its own tool-use prompt when there are tools. The bank's assistant has 18 tools and the support desk needs 5 of them, so the other 13 would take room in every request of Elena Marsh's long talk.
+    #
+    #   So code counts the same request without tools, with every tool and with the job's tools, and gives the talk only the job's: fit_tools(client, job, system, messages, log) returns JOBS[job].
+    # count_tokens(client, system=system, messages=messages) counts the request with no tools: by the API's counting endpoint, or a guess offline.
     bare, counted = count_tokens(client, system=system, messages=messages)
     how = "counted" if counted else "guessed"
+    # The same request with every tool, then with the job's tools; what it has more than bare is what the tools take.
     for name, tools in (("every tool", EVERY_TOOL), (job, JOBS[job])):
         whole, _ = count_tokens(client, system=system, messages=messages, tools=tools)
         log(f"[8] {name}, {len(tools)}: {whole - bare:,} of {whole:,} tokens are tools ({how})")
+    # Only the job's tools go back. LongCase picks them once: tools open every request, so with prompt caching on (it is off here) a new list would void the cache.
     return JOBS[job]

@@ -72,20 +72,28 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
     """Type /skill in `conversation`. The skill file's `context` field decides where the work happens."""
     prompt = prompt_for(skill, typed)
     if skill.fields.get("context") != "fork":
-        # Step 6: Don't add the skill to your conversation (no context: fork).
-        #   Why: every file it reads lands in your conversation too.
-        #   - Claude gets all of it again with every later message you send.
+        # Step 6: See verbose discovery output fill the main session: the skill runs here without context: fork.
+        #
+        #   Without a fork, every Glob, Grep and Read that the skill does lands in Dana's own conversation, and Claude reads all of it again with each message she sends next.
+        #
+        #   This is the run before the fix, the same skill with its context field emptied: run_skill(client, skill, typed, conversation) adds the prompt to her conversation.
+        # The skill's prompt joins Dana's own messages, after what she said before.
         conversation.append({"role": "user", "content": prompt})
         run = Run(forked=False, conversation=conversation)
+        # agent_loop(client, YOUR_SESSION, conversation, run.calls) works in that same list, so every tool result stays in it.
         run.answer = agent_loop(client, YOUR_SESSION, conversation, run.calls)
         return run
 
     run = Run(forked=True, conversation=[{"role": "user", "content": prompt}])  # nothing that you said before
     run.answer = agent_loop(client, SUBAGENT, run.conversation, run.calls)
-    # Step 8: Bring back one message: what the subagent said last.
-    #   Why: the searches and the files stay behind, out of your context.
-    #   - A run with no answer says so: empty would look like "nothing found".
+    # Step 8: Bring back one message, as only the skill's summary returns to the main conversation.
+    #
+    #   The subagent may read every file of src/ to map the loans code, but Dana's conversation gets only its last answer, the short JSON summary that SKILL.md asks for, so her next message stays small.
+    #
+    #   So the run hands back one message and leaves its own conversation behind: run_skill(client, skill, typed, conversation) appends only the command and that answer.
+    # A run with no answer says so, because an empty message would look like "nothing found".
     back = run.answer or "The skill ended without an answer. Run it again before you rely on it."
+    # Dana's conversation gets the command she typed and the subagent's answer, and none of its searches or files.
     conversation.append({"role": "user", "content": f"/{skill.name} {typed}\n\nAnswer of the subagent:\n{back}"})
     return run
 

@@ -34,13 +34,14 @@
    "title": "The review desk: say what to report and what to leave out",
    "tasks": ["4.1"],
    "guide": {
-    "k1": {"step": 4, "why": "rules.md names each kind to report, with a line to report and a line that is fine"},
-    "k2": {"step": 2, "why": "A 0.8 confidence cut-off on the 'be conservative' prompt still posts noise"},
-    "k3": {"step": 3, "why": "Categories with mostly dismissed findings go off so people read the rest again"},
-    "s1": {"step": 4, "why": "'Report' and 'Leave out' lists in rules.md replace confidence-based filtering"},
-    "s2": {"step": 3, "why": "switch_off() turns off noisy categories for now, until their rules are written"},
-    "s3": {"step": 6, "why": "Each level defined by what is hit, with one code line shown at high, medium, low"}
+    "k1": {"step": 4, "words": ["explicit criteria over vague instructions"], "why": "rules.md names each kind to report and to skip, with a line to report and a line that is fine"},
+    "k2": {"step": 2, "words": ["only report high-confidence findings", "fail to improve precision"], "why": "A 0.8 confidence cut-off on the 'be conservative' prompt still posts noise and misses more"},
+    "k3": {"step": 3, "words": ["high false positive categories undermine confidence in accurate categories"], "why": "A category with mostly dismissed findings goes off for now, so people read the rest again"},
+    "s1": {"step": 4, "words": ["specific review criteria that define which issues to report", "rather than relying on confidence-based filtering"], "why": "'Report' and 'Leave out' in rules.md, each kind with code, replace confidence-based filtering"},
+    "s2": {"step": 3, "words": ["high false-positive categories", "restore developer trust"], "why": "switch_off() disables high false-positive categories for now, while their rules are written"},
+    "s3": {"step": 6, "words": ["explicit severity criteria with concrete code examples for each severity level"], "why": "Each level is a question about what is hit, with one code line shown at high, medium, low"}
    },
+   "say": {"improve precision": 1, "explicit criteria": 5, "reduce false positives": 7},
    "files": ["criteria/review_desk.py", "criteria/rules.md", "criteria/request.py", "criteria/score.py", "criteria/old_desk.py"],
    "live": "asks Claude for 12 short reviews with your key: 6 pull requests, each with the old prompt and with the rules.",
    "covers": [
@@ -53,16 +54,17 @@
    "title": "The example desk: show a few hard choices, and say why",
    "tasks": ["4.2"],
    "guide": {
-    "k1": {"step": 5, "why": "Same words and schema plus examples: the before/after count of wrong fields"},
-    "k2": {"step": 7, "why": "questions.md examples settle which tool fits a question that sounds like two"},
-    "k3": {"step": 5, "why": "A layout with no example of its own is read right: the reasons carry over"},
-    "k4": {"step": 3, "why": "invoices.md shows scan letters, four dates, an ambiguous date, so nothing is made up"},
-    "s1": {"step": 7, "why": "Three examples, each saying why the tool fits and why the likely other doesn't"},
-    "s2": {"step": 6, "why": "reviews.md answers are findings in one form: file, line, problem, goes_wrong, level"},
-    "s3": {"step": 6, "why": "The same function twice: error unheard (report) vs passed on to a caller (fine)"},
-    "s4": {"step": 3, "why": "Three invoice layouts (scan, mail, dotted dates), each with its reason and answer"},
-    "s5": {"step": 3, "why": "The scan example says the date can be read, so null would be wrong"}
+    "k1": {"step": 5, "words": ["detailed instructions alone produce inconsistent results"], "why": "Same words and schema plus examples: the count of wrong fields before and after"},
+    "k2": {"step": 7, "words": ["tool selection for ambiguous requests"], "why": "questions.md examples settle which tool fits a question that sounds like two"},
+    "k3": {"step": 5, "words": ["generalize judgment to novel patterns"], "why": "A layout with no example of its own is read right too: the reasons carry over"},
+    "k4": {"step": 3, "words": ["reducing hallucination in extraction tasks", "varied document structures"], "why": "invoices.md shows scan letters, four dates, an ambiguous date, so nothing is guessed"},
+    "s1": {"step": 7, "words": ["2-4 targeted few-shot examples for ambiguous scenarios", "reasoning for why one action was chosen over plausible alternatives"], "why": "Three examples, each saying why the tool fits and why the likely other doesn't"},
+    "s2": {"step": 6, "words": ["specific desired output format"], "why": "reviews.md answers are findings in one form: file, line, category, problem, goes_wrong, level"},
+    "s3": {"step": 6, "words": ["distinguishing acceptable code patterns from genuine issues"], "why": "The same save() twice: error unheard (report) vs passed on to a caller who tells a person (fine)"},
+    "s4": {"step": 3, "words": ["varied document structures"], "why": "Three invoice layouts (scan, mail, dotted dates), each with its reason and answer"},
+    "s5": {"step": 3, "words": ["few-shot examples showing correct extraction from documents with varied formats"], "why": "The scan example says the date can be read, so null would be wrong"}
    },
+   "say": {"improve output consistency": 1, "empty/null extraction of required fields": 2, "few-shot prompting": 4, "output consistency and quality": 5},
    "files": ["examples/example_desk.py", "examples/invoices.md", "examples/reviews.md", "examples/questions.md", "examples/prompt.py", "examples/request.py"],
    "live": "asks Claude for 20 short answers with your key: 5 invoices, a pull request and 4 questions, each without and with the examples.",
    "covers": [
@@ -76,17 +78,18 @@
    "title": "The record desk: a strict shape, with room for the true answer",
    "tasks": ["4.3"],
    "guide": {
-    "k1": {"step": 2, "why": "The record is the finished tool call's input, a dict: no JSON text to parse"},
-    "k2": {"step": 8, "why": "choice_for(): a named tool, 'any' for two tools, 'auto' where forcing is refused"},
-    "k3": {"step": 7, "why": "Schema-valid total kept as printed; code adds up the lines to see if it is right"},
-    "k4": {"step": 4, "why": "Every key required, every value a document may lack nullable, said in its description"},
-    "s1": {"step": 2, "why": "read_call() takes the record from the tool_use block of a strict tool"},
-    "s2": {"step": 5, "why": "Two schemas, unknown document: why 'any', and why the code sends 'auto' and checks"},
-    "s3": {"step": 8, "why": "extract_metadata forced, no thinking; its kind picks the one tool sent next"},
-    "s4": {"step": 4, "why": "po_number and tax_id are null when not printed, so nothing is invented to fit"},
-    "s5": {"step": 6, "why": "The kind enum gets 'other' plus kind_detail for a kind nobody listed"},
-    "s6": {"file": "extraction/request.py", "why": "SYSTEM prompt: dates as YYYY-MM-DD, 1.250,00 as 1250.00, beside strict tools"}
+    "k1": {"step": 2, "words": ["guaranteed schema-compliant structured output"], "why": "The record is the finished tool call's input, a dict: no JSON text to parse, no syntax error"},
+    "k2": {"step": 8, "words": ["model may return text instead of calling a tool", "model must call a tool but can choose which", "forced tool selection"], "why": "choice_for(): a named tool, 'any' for two tools, 'auto' where forcing is refused"},
+    "k3": {"step": 7, "words": ["do not prevent semantic errors", "line items that don't sum to total"], "why": "The printed total is kept; code adds up the lines beside it to see if it is right"},
+    "k4": {"step": 4, "words": ["required vs optional fields"], "why": "Every key required, every value a document may lack nullable, said in its description"},
+    "s1": {"step": 2, "words": ["the tool_use response"], "why": "read_call() takes the record from the tool_use block of a strict tool"},
+    "s2": {"step": 5, "words": ["multiple extraction schemas exist and the document type is unknown"], "why": "Two schemas, unknown document: why 'any', and why the code sends 'auto' and checks"},
+    "s3": {"step": 8, "words": ["a particular extraction runs before enrichment steps"], "why": "extract_metadata forced, no thinking; its kind picks the one tool sent next"},
+    "s4": {"step": 4, "words": ["optional (nullable) when source documents may not contain the information"], "why": "po_number and tax_id are null when not printed, so nothing is made up to fit"},
+    "s5": {"step": 6, "words": ["\"other\" + detail fields for extensible categorization"], "why": "The kind enum gets 'other' plus kind_detail for a kind nobody listed"},
+    "s6": {"file": "extraction/request.py", "words": ["format normalization rules"], "why": "SYSTEM prompt: dates as YYYY-MM-DD, 1.250,00 as 1250.00, beside strict tools"}
    },
+   "say": {"JSON syntax errors": 1, "fabricating values to satisfy required fields": 3},
    "files": ["extraction/record_desk.py", "extraction/tools.py", "extraction/request.py", "extraction/old_desk.py"],
    "live": "asks Claude for 24 to 38 short answers with your key: 5 documents, each in words, with the closed tool, with the two new ones, their heads with extract_metadata on CLAUDE_FIRST_MODEL (claude-haiku-5-5), then the rest of each with the one tool its head picks.",
    "covers": [
@@ -102,15 +105,16 @@
    "title": "The check desk: send back the exact error, and only when it can help",
    "tasks": ["4.4"],
    "guide": {
-    "k1": {"step": 4, "why": "The exact errors go back as an is_error tool_result for the failed call"},
-    "k2": {"step": 3, "why": "evidence() looks in the document first: if nothing is there, empty is right, no retry"},
-    "k3": {"step": 9, "why": "Dismissed review findings counted by detected_pattern: naming 3 of 3, fix it first"},
-    "k4": {"step": 2, "why": "check() holds values against each other, which a strict schema can't do"},
-    "s1": {"step": 4, "why": "One growing conversation: the document, Claude's own record, and what is wrong"},
-    "s2": {"step": 3, "why": "Retry only when the document names the value; a value it lacks stays null"},
-    "s3": {"step": 8, "why": "with_detected_pattern() adds an enum of code constructs to every review finding"},
-    "s4": {"step": 5, "why": "conflict_detected and conflicting_values keep both values and send them to a person"}
+    "k1": {"step": 4, "words": ["specific validation errors", "guide the model toward correction"], "why": "The exact errors go back as an is_error tool_result for the failed call"},
+    "k2": {"step": 3, "words": ["simply absent from the source document"], "why": "evidence() looks in the document first: if nothing is there, empty is right, no retry"},
+    "k3": {"step": 9, "words": ["which code constructs trigger findings", "systematic analysis of dismissal patterns"], "why": "Dismissed review findings counted by detected_pattern: naming 3 of 3, fix it first"},
+    "k4": {"step": 2, "words": ["semantic validation errors", "schema syntax errors"], "why": "check() holds values against each other, which a strict schema can't do"},
+    "s1": {"step": 4, "words": ["follow-up requests that include the original document, the failed extraction, and specific validation errors"], "why": "One growing conversation: the document, Claude's own record, and the exact errors"},
+    "s2": {"step": 3, "words": ["when retries will be ineffective"], "why": "Retry only when the document points to the value; a value it lacks stays null"},
+    "s3": {"step": 8, "words": ["detected_pattern fields to structured findings"], "why": "with_detected_pattern() adds an enum of code constructs to every review finding"},
+    "s4": {"step": 5, "words": ["\"conflict_detected\" booleans for inconsistent source data"], "why": "conflict_detected and conflicting_values keep both values and send them to a person"}
    },
+   "say": {"retries are ineffective": 1, "structural output errors": 6, "feedback loops for extraction quality": 7},
    "files": ["validation/check_desk.py", "validation/checks.py", "validation/retry.py", "validation/tools.py", "validation/passes.py", "validation/dismissals.py", "validation/old_desk.py"],
    "live": "asks Claude for 18 to 49 short answers with your key: 5 documents the old way, the same 5 with the check, an invoice of two pages, and 6 reviews whose findings name their detected_pattern.",
    "covers": [
@@ -125,15 +129,16 @@
    "title": "The batch desk: half the price for work that can wait a day",
    "tasks": ["4.5"],
    "guide": {
-    "k1": {"file": "batches/plan.py", "why": "BATCH_PRICE 0.5 and BATCH_LIMIT 24 hours: most end in an hour, nobody promises"},
-    "k2": {"step": 2, "why": "way() sends work needed within 25 hours now, and the rest in a batch"},
-    "k3": {"step": 2, "why": "Work that needs our own tools goes now: nobody runs our code inside a batch"},
-    "k4": {"step": 4, "why": "One request per document, its custom_id naming it; results come in any order"},
-    "s1": {"step": 3, "why": "The blocking pre-merge review goes now at full price, with a time limit"},
-    "s2": {"step": 7, "why": "slack() and every(): 30h promise less 24h less 1h repair gives a batch every 4h"},
-    "s3": {"step": 5, "why": "Only failed custom_ids go again, each with its fix: a too-long document by pages"},
-    "s4": {"step": 8, "why": "try_on_sample(): 3 calls with the new prompt; full_batch() only when all pass"}
+    "k1": {"file": "batches/plan.py", "words": ["Message Batches API", "50% cost savings", "no guaranteed latency SLA"], "why": "BATCH_PRICE 0.5 and BATCH_LIMIT 24 hours: most end in an hour, nobody promises"},
+    "k2": {"step": 2, "words": ["non-blocking, latency-tolerant workloads"], "why": "way() sends work needed within 25 hours now, and the rest in a batch"},
+    "k3": {"step": 2, "words": ["does not support multi-turn tool calling within a single request"], "why": "Work that needs our own tools goes now: nobody runs our code inside a batch"},
+    "k4": {"step": 4, "words": ["custom_id fields for correlating batch request/response pairs"], "why": "One request per document, its custom_id naming it; results come in any order"},
+    "s1": {"step": 3, "words": ["synchronous API for blocking pre-merge checks"], "why": "The blocking pre-merge review goes now at full price, with a time limit"},
+    "s2": {"step": 7, "words": ["batch submission frequency based on SLA constraints", "4-hour windows to guarantee 30-hour SLA with 24-hour batch processing"], "why": "slack() and every(): 30h promise less 4h wait less 24h batch leaves 2h to repair"},
+    "s3": {"step": 5, "words": ["only failed documents (identified by custom_id) with appropriate modifications", "chunking documents that exceeded context limits"], "why": "Only failed custom_ids go again, each with its fix: a too-long document by pages"},
+    "s4": {"step": 8, "words": ["prompt refinement on a sample set before batch-processing large volumes", "first-pass success rates"], "why": "try_on_sample(): 3 calls with the new prompt; full_batch() only when all pass"}
    },
+   "say": {"batch request/response pairs": 1, "batch failures": 6},
    "files": ["batches/batch_desk.py", "batches/plan.py", "batches/send.py", "batches/failures.py", "batches/pages.py", "batches/sample.py", "batches/old_desk.py"],
    "live": "asks Claude for one review now, and sends 8 documents in a real batch with your key. It often ends within an hour and can take up to 24. What failed goes out again. Then 3 ordinary calls try a new prompt.",
    "covers": [
@@ -149,13 +154,14 @@
    "title": "The pass desk: one question at a time, so that nothing hides",
    "tasks": ["4.6"],
    "guide": {
-    "k1": {"step": 2, "why": "The author session reviews its own change with its reasons in view and finds 1 of 7"},
-    "k2": {"step": 4, "why": "The cross-file pass gets no author notes or earlier findings, and finds what they missed"},
-    "k3": {"step": 3, "why": "One request per file: same attention everywhere, same verdict for the same line"},
-    "s1": {"file": "review/instances.py", "why": "alone() and check_request(): each reviewer is a fresh request with no history"},
-    "s2": {"step": 4, "why": "After the per-file passes, one request with all files asks only: do they fit?"},
-    "s3": {"step": 5, "why": "The check reports a confidence per verdict; low confidence routes to a person"}
+    "k1": {"step": 2, "words": ["retains reasoning context from generation", "less likely to question its own decisions"], "why": "The author session reviews its own change with its reasons in view and finds 1 of 7"},
+    "k2": {"step": 4, "words": ["Independent review instances", "without prior reasoning context"], "why": "The cross-file pass gets no author notes or earlier findings, and finds what they missed"},
+    "k3": {"step": 3, "words": ["per-file local analysis passes", "attention dilution and contradictory findings"], "why": "One request per file: same attention everywhere, same verdict for the same line"},
+    "s1": {"file": "review/instances.py", "words": ["second independent Claude instance", "without the generator's reasoning context"], "why": "alone() and check_request(): each reviewer is a fresh request with no history"},
+    "s2": {"step": 4, "words": ["separate integration passes for cross-file data flow analysis"], "why": "After the per-file passes, one request with all files asks only: do they fit?"},
+    "s3": {"step": 5, "words": ["calibrated review routing", "self-reports confidence alongside each finding"], "why": "The check reports a confidence per verdict; below its measured limit a person looks first"}
    },
+   "say": {"attention dilution": 1, "calibrated review routing": 6, "verification passes": 7},
    "files": ["review/pass_desk.py", "review/across.md", "review/check.md", "review/instances.py", "review/routing.py", "review/measure.py", "review/old_desk.py"],
    "live": "asks Claude 13 times with your key: one pass over 9 files, the same by its author, each file alone, one pass across them, and the check.",
    "covers": [

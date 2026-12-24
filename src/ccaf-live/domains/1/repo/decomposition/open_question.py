@@ -58,11 +58,15 @@ class Investigation:
         return sum(result["explains"] for result in self.found.values()) / self.rise
 
     def run(self) -> dict:
-        # Step 5: Draw the map in code first, then let Claude plan from it.
-        #   Why: a plan made before the map is only a list of guesses.
-        #   - Code adds up the rise for each kind of damage, with no call to Claude.
+        # Step 5: Start an open question by first mapping structure, then let Claude make a prioritized plan from it.
+        #
+        #   Nobody can write down the steps for "why did payouts rise?" in advance, but a plan made before looking at anything is only a list of guesses: the old way wrote three steps beforehand and explained 14% of the rise. The rise for each kind of damage, water +$32,810, storm +$3,800, glass -$610, shows where to start, identifying high-impact areas.
+        #
+        #   So code draws that map with no call to Claude, and Claude's first plan starts from it: run() of Investigation sends the question and the map to run_agent(client, request, system, tools, call_tool).
+        # self.rises comes from audit_files.rise_by_kind(); the map writes each kind's change, such as "water +$32,810".
         the_map = ", ".join(f"{kind} {dollars(rise, plus='+')}" for kind, rise in self.rises.items())
         self.log(f"[5] map: {the_map}")
+        # The request holds the question and the map; Claude's first write_plan starts from them.
         run = run_agent(self.client, f"{question()}\nThe map, how much each kind of damage has changed: {the_map}",
                         system=SYSTEM, tools=audit_tools.TOOLS, call_tool=self.call_tool)
 
@@ -89,17 +93,22 @@ class Investigation:
             raise ValueError(f"no look-up called {unknown[0]}")
         if not because.strip():
             raise ValueError("because is empty")
-        # Step 6: Let Claude plan again when a result changes what is worth doing.
-        #   Why: a plan is a guess until the first result is in.
-        #   - Some steps fall away.
-        #   - Others appear that nobody could have listed at the start.
+        # Step 6: Keep adaptive investigation plans: Claude plans again when a result changes what is worth doing.
+        #
+        #   A plan is a guess until the first result is in. Water claims rose only from 60 to 61, so their number is not the cause; the next plan looks at the invoices instead, and then at claims paid twice, a look-up nobody listed at the start. That is how adaptive investigation plans generate subtasks based on what is discovered at each step.
+        #
+        #   So Claude can call write_plan whenever a result changes its mind, and code keeps every version and marks the steps that are new: plan(steps, because) records it.
+        # known holds every step of the earlier plans, so a step that none of them had can be marked "(new)".
         known = {step for plan in self.plans for step in plan} if self.plans else set(steps)
+        # Every version of the plan is kept, not only the latest one.
         self.plans.append(steps)
+        # open holds this plan's steps that are not done yet; look(step) runs only a step that is on it.
         self.open = [step for step in dict.fromkeys(steps) if step not in self.found]
         listed = ", ".join(step_name(step) + (" (new)" if step not in known else "") for step in self.open)
         number = "[5]" if len(self.plans) == 1 else "[6]"
         self.log(f"{number} plan {len(self.plans)}: {listed or 'nothing left'}")
         self.log(f"{number}   because {because}")
+        # ok(...) tells Claude the plan's number and what is still to do.
         return ok({"plan": len(self.plans), "to_do": [{"kind": kind, "what": what} for kind, what in self.open]})
 
     def look(self, step: tuple[str, str]) -> dict:
@@ -118,16 +127,21 @@ class Investigation:
             raise ValueError("cause is empty")
         if self.filed:
             return fail("The cause is filed already. Only your last sentence is left.")
-        # Step 7: End the work when the result explains enough, not the plan.
-        #   Why: below the goal a cause is only one more guess.
-        #   - Code adds up what the look-ups explain; too little goes back.
-        #   - From the goal on, the rest of the plan is not needed.
+        # Step 7: End open-ended investigation tasks when enough is explained, not when the plan is empty.
+        #
+        #   An investigation can stop too early, with a cause that explains little, or go on long after the answer is clear. Here the goal is a share of the rise, 80%. Once the claims paid twice are found, the look-ups together explain 91%, and the storm claims still on the plan are not needed; below 80%, a cause would be one more guess.
+        #
+        #   So code adds up what the look-ups explain and refuses a cause below ENOUGH; from the goal on, the cause is filed and the rest of the plan is left: report(cause) does it.
+        # explained() adds up what the look-ups found, each counted once, as a share of the whole rise.
         share = self.explained()
+        # Below ENOUGH the cause is refused with fail(message), and Claude is told to go on with the plan.
         if share < ENOUGH:
             self.log(f"[7] cause refused: only {share:.0%} is explained")
             return fail(f"Not filed: the look-ups explain {share:.0%} of the rise, and {ENOUGH:.0%} is needed. Go on with the plan.")
+        # From the goal on, the log names the steps still on the plan that are no longer needed.
         self.log(f"[7] {share:.0%} is explained, {ENOUGH:.0%} is enough")
         self.log(f"[7] still on the plan, not needed: {', '.join(map(step_name, self.open)) or 'nothing'}")
+        # file(cause) stores the cause, with the look-ups' own results as its evidence.
         self.file(cause)
         return ok({"filed": QUESTION_ID})
 

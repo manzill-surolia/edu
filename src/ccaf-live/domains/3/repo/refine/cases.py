@@ -71,10 +71,12 @@ HELD_BACK = [
     customer(110, "no address, and the rest is there", "2024-02-29", "0305550190", None, "2024-02-29", "0305550190", None),
 ]
 
-# Step 3: Write the test cases before the code, as a team.
-#   Why: an expected result is a decision somebody has to make.
-#   - Is it "cplusplus" or "cpp"? The case says.
-#   - Tests Claude writes from the same vague sentence hold its own guess.
+# Step 3: Use test-driven iteration: write test suites first, as a team, with the one right result for each case.
+#
+#   An expected result is a decision somebody has to make: is the address of "C++ for Gardeners" cplusplus-for-gardeners or cpp-for-gardeners? Tests that Claude writes from the same vague sentence would only hold its own guess. So Ines writes the cases before implementation, for expected behavior, edge cases, and performance requirements: an empty title, an accent, C# and C++, and for the stock cache how often the database may be asked.
+#
+#   So this file holds every job's cases, and Claude never changes it (.claude/settings.json denies the edit): the same cases are the request, the test after each version, and the message when one fails. Each Case(shows, given, want) is one input and its one right result.
+# SLUGS are the cases for slug(title), the address of a book's page; `shows` says what each case settles.
 SLUGS = [
     Case("a plain title", "Tide Tables", "tide-tables"),
     Case("no title, no address", "  ", ""),
@@ -85,6 +87,7 @@ SLUGS = [
     Case("a letter with an accent stays a letter", "Café Crème", "cafe-creme"),
     Case("the point in a version number", "Python 3.10 by Heart", "python-3-10-by-heart"),
     Case("& is a word", "Salt & Smoke", "salt-and-smoke"),
+    # C# and C++ are other books than C, so each gets an address of its own: a decision the team writes down here.
     Case("C# is not C", "C# for Gardeners", "csharp-for-gardeners"),
     Case("C++ is not C: two books, two addresses", "C++ for Gardeners", "cplusplus-for-gardeners"),
 ]

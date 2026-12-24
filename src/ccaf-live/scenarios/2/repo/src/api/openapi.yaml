@@ -1,3 +1,8 @@
+# The API's documentation: every route in src/api/app.ts, what it
+#   takes and what it answers, in OpenAPI 3.1.
+# Read by: people and tools that call the Parcelo API.
+# .claude/rules/api.md and /api:endpoint ask for an entry here for
+#   every new endpoint, and /pr-check asks whether a change has one.
 openapi: 3.1.0
 info:
   title: Parcelo API

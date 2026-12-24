@@ -111,21 +111,28 @@ def run_search(section: str, source: str, years: list[int], log=quiet) -> Search
     try:
         fetch(search)
     except OSError as failure:
-        # Step 2: Name the failure here, where its reason is known.
-        #   Why: no later step knows what went wrong or what arrived.
-        #   - The error keeps the documents that arrived.
-        #   - It says which years were not reached.
-        #   - It lists what else could be tried.
+        # Step 2: Define Error Response Schema and fill it in here, where the failure happens and its reason is known.
+        #
+        #   When the register stops after 2020 and 2021 of guidance, only this search knows that it was a timeout, that 2 documents had arrived and that 2022-2024 were not reached; a later step sees only what it is told.
+        #
+        #   The fix turns the failure into one structured error, .claude/schemas/structured_error.json: its type, what was attempted, the documents that did arrive, the missing years and what to try next: run_search(section, source, years, log).
+        # KINDS gives the failure's error_type and whether the same source could still answer: after a timeout yes, with an expired key no.
         kind, retryable = next((k, again) for error, k, again in KINDS if isinstance(failure, error))
-        what = f"the {source} did not answer: {failure or type(failure).__name__}"  # "reset" alone says too little
+        # A short failure text such as "reset" says too little, so it becomes "the register did not answer: reset".
+        what = f"the {source} did not answer: {failure or type(failure).__name__}"
+        # structured_error(kind, description, search, ...) keeps the documents that arrived and checks the schema; ways_on(search, kind, retryable) adds what to try next.
         search.error = structured_error(kind, what if len(str(failure)) < 20 else str(failure), search, retryable=retryable,
                                         suggestions=ways_on(search, kind, retryable))
         log(f"[2] {section}, {search}: {kind}, {len(search.documents)} kept")
         return search
-    # Step 4: Report no documents as a normal result once every year answered.
-    #   Why: "we looked, and there is nothing" is an answer, not a failure.
-    #   - It must never look like a failure, nor a failure like it.
+    # Step 4: Report an Empty Result (not an error) once every year has answered: no documents is a true result.
+    #
+    #   The register has no documents on payments, so the search of 2020-2024 answers every year with nothing; that is one of the valid empty results, an answer that must never look like a failure, nor a failure like it.
+    #
+    #   The fix returns the Search without an error, so the hand-over says isError false with an empty list: run_search(section, source, years, log) returns it.
+    # Only a search whose every year answered gets here: fetch(search) put each year in search.reached, with or without documents.
     log(f"[4] {section}, {search}: answered, {len(search.documents)} documents")
+    # search.error stays None, so HandOver.as_result() hands over isError false and the documents, here none.
     return search
 
 

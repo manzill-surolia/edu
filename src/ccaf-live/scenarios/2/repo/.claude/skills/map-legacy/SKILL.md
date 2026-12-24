@@ -8,16 +8,19 @@
 name: map-legacy
 description: Map how a legacy module works before someone changes it. Use for questions about code under legacy/.
 argument-hint: "[folder]"
-# Step 7: Lock out the edit tools with disallowed-tools.
-#   Why: this skill explains code, so it must not edit it.
-#   - Bash isn't locked: a shell command follows your permission rules.
-#   - git log is read-only and runs without asking.
+# Step 7: Restrict tool access during skill execution: disallowed-tools locks out the edit tools.
+#
+#   /map-legacy only explains the old feed, so it must never edit legacy/feed.js, even when Claude spots a bug on the way. disallowed-tools is the lock: Claude Code denies Edit, Write and NotebookEdit while the skill runs. Bash isn't locked, so a shell command such as git log follows your permission rules.
+#
+#   So disallowed-tools names the three edit tools; checks/commands_and_skills.py answers "blocked" for every call they cover, with may_use(skill, call).
+# Edit, Write and NotebookEdit are blocked while /map-legacy runs; tool_list(value) reads the three names from this line.
 disallowed-tools: Edit Write NotebookEdit
-# Step 8: Run the skill in a subagent with context: fork.
-#   Why: it reads the files in its own context; only its answer comes back.
-#   - It gets the text below as its task, its own system prompt and the
-#     CLAUDE.md files, but not your conversation.
-#   - So the text must stand alone.
+# Step 8: Run the skill with context: fork, preventing skill outputs from polluting the main conversation.
+#
+#   To map the feed, the skill reads the 4 .js files of the old feed in legacy/, code that Priya doesn't need in her conversation. With context: fork a subagent does that reading in its own context, and only its short answer comes back. The subagent never sees her conversation, so the text below must say everything it needs.
+#
+#   So the frontmatter says context: fork and the text stands alone; the run compares the tokens your conversation gets with and without the fork, with tokens(text).
+# fork: a subagent takes the text below as its task, with its own system prompt and the CLAUDE.md files, but not your conversation.
 context: fork
 ---
 Map the module in $ARGUMENTS. You start without the conversation, so everything you need is in this text.

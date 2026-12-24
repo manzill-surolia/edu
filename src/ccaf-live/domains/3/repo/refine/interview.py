@@ -62,14 +62,19 @@ class Talk(Conversation):
 
 
 def ask_first(talk: Talk, request: str, path: str) -> str:
-    # Step 7: Let Claude ask its questions before it builds.
-    #   Why: an answer costs one line now, not a second version later.
-    #   - You know things about the stock that the code doesn't say.
-    #   - You don't notice that you haven't said them; a question finds them.
+    # Step 7: Use the interview pattern: let Claude ask its questions before it builds the stock cache.
+    #
+    #   Kofi wants a cache for the number of copies, and Claude can't see in the code how that number behaves. Kofi knows things he never wrote down: the warehouse tells the webhook about every 5 minutes, and a payment may see a number at most 30 seconds old. In unfamiliar domains like this, questions surface considerations the developer may not have anticipated, such as cache invalidation strategies, before any file is written.
+    #
+    #   So the request says to ask first and to write the file only after the answers, an answer costing one line now instead of a second version later: ask_first(talk, request, path) sends it and answers each question.
+    # talk.say(text) sends the request with ASK_FIRST; Talk.use() answers each AskUserQuestion call with talk.answer, and the design considerations come back as answers.
     said = talk.say(f"{request}\n\n{ASK_FIRST}")
-    for _ in range(MAX_IN_TEXT):  # Claude can also ask in plain text, without the tool
+    # Claude can also ask in plain text, without the tool: up to MAX_IN_TEXT (3) times, the program answers that too.
+    for _ in range(MAX_IN_TEXT):
+        # The loop ends once the file is written, or when Claude stopped early.
         if path in talk.files or said.startswith("[stopped"):
             break
+        # talk.answer(said) is what Kofi says, and it goes back to Claude as the next message.
         talk.asked.append((said, talk.answer(said)))
         said = talk.say(talk.asked[-1][1])
     return said

@@ -2,6 +2,8 @@
 REVIEW.md: the team's rules for code review, and nothing else.
   - Code Review and /code-review read it; ci/ appends it to the prompt.
   - This header goes to Claude too: the file is passed as it is.
+  - Repository review instructions: they tune what automated code
+    review flags and skips.
 -->
 # Review instructions
 

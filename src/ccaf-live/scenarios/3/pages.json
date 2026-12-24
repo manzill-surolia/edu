@@ -52,37 +52,43 @@
    "id": "S3.1",
    "title": "Coordinator and subagents: nothing is shared by itself",
    "tasks": ["1.3", "1.2"],
-   "files": ["coordinator/loop.py", "subagents/runner.py", "coordinator/agent_tool.py", "coordinator/sdk_team.py"]
+   "files": ["coordinator/loop.py", "subagents/runner.py", "coordinator/agent_tool.py", "coordinator/sdk_team.py"],
+   "say": {"coordinator agent delegates": 1, "subagent context must be explicitly provided in the prompt": 2, "do not automatically inherit parent context": 3, "subagents operate with isolated context": 4, "subagent communication through the coordinator": 5, "result aggregation": 6}
   },
   {
    "id": "S3.2",
    "title": "Cover the whole question, then research it in parallel",
    "tasks": ["1.2", "1.3"],
-   "files": ["coordinator/decompose.py", "coordinator/brief.py"]
+   "files": ["coordinator/decompose.py", "coordinator/brief.py"],
+   "say": {"overly narrow task decomposition": 1, "incomplete coverage of broad research topics": 2, "Partitioning research scope across subagents": 3, "Spawning parallel subagents": 4, "result aggregation": 5, "produces comprehensive": 6}
   },
   {
    "id": "S3.3",
    "title": "Each subagent gets its own tools, plus one narrow check",
    "tasks": ["2.3"],
-   "files": ["tools/scoped.py", "tools/verify_fact.py", "subagents/synthesis.py", "coordinator/follow_up.py"]
+   "files": ["tools/scoped.py", "tools/verify_fact.py", "subagents/synthesis.py", "coordinator/follow_up.py"],
+   "say": {"scoped cross-role tools for high-frequency needs": 1, "Restricting each subagent's tool set to those relevant to its role": 2, "verify_fact tool for the synthesis agent": 3, "routing complex cases through the coordinator": 4, "a synthesis agent attempting web searches": 5, "synthesizes findings": 6}
   },
   {
    "id": "S3.4",
    "title": "Keep the source on every claim, and both sides of a conflict",
    "tasks": ["5.6"],
-   "files": ["provenance/claims.py", "provenance/conflicts.py"]
+   "files": ["provenance/claims.py", "provenance/conflicts.py"],
+   "say": {"structured claim-source mappings": 1, "relevant excerpts": 2, "conflicting statistics from credible sources": 3, "temporal differences from being misinterpreted as contradictions": 3, "explicit sections distinguishing well-established findings from contested ones": 4, "rather than arbitrarily selecting one value": 5, "cited reports": 6}
   },
   {
    "id": "S3.5",
    "title": "A timeout is not an empty result",
    "tasks": ["5.3"],
-   "files": ["tools/errors.py", "tools/search_web.py", "coordinator/recovery.py"]
+   "files": ["tools/errors.py", "tools/search_web.py", "coordinator/recovery.py"],
+   "say": {"local recovery for transient failures": 1, "valid empty results": 2, "successful queries with no matches": 2, "structured error context": 3, "generic error statuses": 3, "silently suppressing errors": 4, "terminating entire workflows": 4, "appropriate decisions": 5, "coordinator recovery decisions": 5, "coverage annotations": 6, "topic areas have gaps due to unavailable sources": 6}
   },
   {
    "id": "S3.6",
    "title": "The whole pipeline: fill gaps, cite everything, survive a crash",
    "tasks": ["5.4", "1.2"],
    "files": ["coordinator/pipeline.py", "state/manifest.py", "subagents/report_writer.py"],
+   "say": {"coordinator loads a manifest on resume": 1, "each agent exports state to a known location": 2, "evaluates synthesis output for gaps": 3, "re-delegates to search and analysis subagents with targeted queries": 4, "researches topics": 4, "generates reports": 5, "cited reports": 6},
    "live": "keeps its work in research-run/: stop it with Ctrl+C, run it again, and it goes on; it uses your key."
   }
  ]

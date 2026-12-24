@@ -1,6 +1,8 @@
 # The review of a pull request: runs when one opens, and after each push.
 #   - The job writes the request (ci/request.py) and runs claude once,
 #     without a person.
+#   - --output-format json and --json-schema make its answer data, by
+#     ci/findings-schema.json: structured output in CI contexts.
 #   - It puts each new finding on its line of the pull request,
 #     and stays red while a serious one is open (ci/result.py).
 #   - Parts: the diff, the instructions from main, the request, the run,

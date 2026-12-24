@@ -16,11 +16,12 @@ from extraction.few_shot import with_examples
 
 
 def build(custom_id: str, document: str, max_tokens: int = 16000) -> dict:
-    # Step 1: Build one request per paper, with the paper's id as custom_id.
-    #   Why: the id is how each result finds its paper again.
-    #   - The params are the request extraction/few_shot.py measured.
-    #   - Test a request there first: a batch reports a bad request
-    #     only after it has ended.
+    # Step 1: Submit a batch of 100 documents using the Message Batches API: one request per paper, its id as custom_id.
+    #
+    #   A batch is one upload of many requests, done at half the price within up to 24 hours. Its results come back as one long list, and the only thing that ties a result to its paper is the custom_id it was sent with: paper-001 is sent as paper-001, so its record is found again whatever comes back first. A mistake in the request shows only in the results, after the whole batch has ended, so every paper gets a request that was already tried on single papers.
+    #
+    #   So each paper becomes one entry with its id and the very request extraction/few_shot.py measured, worked examples included: build(custom_id, document, max_tokens) makes it.
+    # params is request_for(ask(document), with_examples(), max_tokens): the record_study tool, auto, and the two worked examples.
     return {"custom_id": custom_id, "params": request_for(ask(document), with_examples(), max_tokens=max_tokens)}
 
 
@@ -31,10 +32,16 @@ def run_batch(client, requests: list[dict], log=lambda line: None) -> tuple[dict
     while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
         time.sleep(60)
 
-    # Step 2: Store the results under their custom_id.
-    #   Why: the order of the results says nothing about the order sent.
+    # Step 2: Use custom_id fields for correlating batch request/response pairs: store each result under its id.
+    #
+    #   A batch does not return its results in the order they were sent: in the scripted run the first result is paper-099, the last paper sent. Taking the third result as the third paper's would file one paper's record under another.
+    #
+    #   So once the batch has ended, its results are read only by their custom_id, and the hours it took are worked out for the deadline: run_batch(client, requests, log) does it.
+    # client.messages.batches.results(batch.id) gives every entry of the ended batch, in whatever order it likes.
     entries = list(client.messages.batches.results(batch.id))
+    # The keys are the custom_ids, so a result is found by its paper, never by its place in the list.
     results = {entry.custom_id: entry.result for entry in entries}
+    # The batch's own times, created_at to ended_at, give the hours it took, which count against the deadline.
     hours = (batch.ended_at - batch.created_at).total_seconds() / 3600
     log(f"[2] ended after {hours:.1f} h; first result: {entries[0].custom_id}")
     log("    " + ", ".join(f"{n} {kind}" for kind, n in sorted(Counter(r.type for r in results.values()).items())))

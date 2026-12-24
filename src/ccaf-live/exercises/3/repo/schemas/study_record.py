@@ -13,33 +13,45 @@ def nullable(kind: str, words: str) -> dict:
     return {"type": [kind, "null"], "description": words + " Null if the document does not state it."}
 
 
-# Step 1: Make the facts every paper has plain required values.
-#   Why: they are always there, so they never need a null.
-#   - A list of citations can be empty, so it needs no null either.
+# Step 1: Define an extraction tool with a JSON schema: required fields, never null, for the facts every paper has.
+#
+#   A record has required and optional fields: some facts stand in every paper, like its title, and some a paper may leave out, like who paid for it. A required fact never needs a way to say "missing": the desk trial's title, "Standing desks and afternoon alertness", is simply its first line.
+#
+#   So the facts every paper has go into ALWAYS as values that can never be null, and SCHEMA and TOOL at the end of this file join them with TYPE and OPTIONAL into the record_study tool.
 ALWAYS = {
+    # title is a plain string: every paper has a title, so it never needs a null.
     "title": {"type": "string"},
+    # cited_works is a list, empty when a paper cites nothing (like light-trial), so it needs no null either.
     "cited_works": {"type": "array", "description": "Works the text cites. Empty if none.", "items": {
         "type": "object", "additionalProperties": False, "required": ["author", "year"],
         "properties": {"author": {"type": "string", "description": "First author's family name"},
+                       # A cited work's year may be missing, so nullable("integer", words) lets it be null.
                        "year": nullable("integer", "Year of the cited work.")}}}}
 
-# Step 2: Give study_type a closed list, with "other" and a detail field.
-#   Why: a closed list keeps the data easy to count.
-#   - "other" catches what the list missed.
-#   - The detail keeps the document's own words: the next type to add.
+# Step 2: Give study_type an enum with an "other" + detail string pattern.
+#
+#   A fixed list of study types, an enum, keeps the data easy to count: every randomised trial is stored as randomized_trial, however the paper words it. But papers come in more designs than any list holds: nap-diary is a diary study, which is not on the list, and without a way out Claude would have to file it under a wrong type.
+#
+#   So the enum ends with "other", and study_type_detail keeps the paper's own words ("diary study") for it: TYPE holds both fields, and nullable("string", words) lets the detail be null for a listed type.
 TYPE = {
+    # The closed list: the four designs we count, and other for everything else.
     "study_type": {"type": "string",
                    "enum": ["randomized_trial", "cohort", "case_control", "systematic_review", "other"]},
+    # The detail is string or null, and its description asks Claude to fill it only when study_type is other.
     "study_type_detail": nullable("string", "Only when study_type is other: the document's own words for the "
                                             "design.")}
 
-# Step 3: Let the optional fields be null, but keep them in "required".
-#   Why: null then means "looked and not there".
-#   - The key always comes back; a missing key would not tell you that.
+# Step 3: Add nullable fields for information that may not exist in source documents.
+#
+#   Some facts are simply not in every paper: light-trial is a short summary that gives no sample size, no funder and no DOI. If the schema demanded an integer for sample_size, Claude could only obey by making a number up. A field that may be null lets it say "not in the document" instead.
+#
+#   So every field of OPTIONAL is made by nullable(kind, words), which allows the type or null, and SCHEMA still lists it in "required", so the key always comes back and null means "looked, and not there".
 OPTIONAL = {
+    # nullable(kind, words) gives each field the type [kind, "null"] and adds to its description: Null if the document does not state it.
     "published": nullable("string", "Publication month as YYYY-MM."),
     "sample_size": nullable("integer", "Number of people in the analysis."),
     "funder": nullable("string", "Who paid for the study."),
+    # Like published's YYYY-MM, the DOI's description sets one format: it starts with 10., without https://doi.org/.
     "doi": nullable("string", "The DOI, starting with 10. and without https://doi.org/.")}
 
 FIELDS = {**ALWAYS, **TYPE, **OPTIONAL}

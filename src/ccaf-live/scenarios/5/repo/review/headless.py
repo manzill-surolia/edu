@@ -24,54 +24,68 @@ from runner.claude_cli import REVIEW_RULES, ROOT, SOURCE, load_prompt, load_rule
 
 def build_command(prompt: str, schema: dict, tools: str = "", max_turns: int = 5, max_usd: float = 1,
                   review_rules: bool = False) -> list[str]:
-    # Step 2: Build a `claude -p` command that runs once, within limits.
-    #   Why: a CI job never waits for a person and must not run forever.
-    #   - --tools, --strict-mcp-config and dontAsk limit what it may use.
-    #   - --max-turns and --max-budget-usd stop a run that goes in circles.
-    #     Spend is an estimate, so a run can end a little above its budget.
-    #   - --json-schema takes the schema's text, not a file name.
-    #     --append-system-prompt adds REVIEW.md; --system-prompt would replace
-    #     Claude Code's own.
+    # Step 2: Run Claude Code in CI with the -p flag to prevent interactive input hangs, and cap its turns and spend.
+    #
+    #   Integrating Claude Code into a pipeline means nobody sits at the keyboard. If Claude stopped to ask "May I run this command?", the CI job would hang until it timed out, and a run that keeps reading file after file would keep spending. So the command has to settle every question in advance and carry its own limits.
+    #
+    #   So build_command(prompt, schema, tools, max_turns, max_usd, review_rules) writes one `claude -p` command that runs once and exits, may use only the tools it is given, and stops itself at its turn and budget limits.
+    # "claude -p prompt" runs the prompt once, with no one to answer questions, and exits.
     return ["claude", "-p", prompt,
+            # --output-format json prints one JSON envelope; --json-schema takes the schema's text, json.dumps(schema), not a file name.
             "--output-format", "json", "--json-schema", json.dumps(schema),
+            # --tools lists every tool Claude may use, and dontAsk turns down whatever would need a person's yes instead of waiting.
             "--tools", tools, "--permission-mode", "dontAsk",
+            # --max-turns and --max-budget-usd make Claude Code itself stop a run that goes in circles. Spend is an estimate, so a run can end a little above.
             "--max-turns", str(max_turns), "--max-budget-usd", str(max_usd),
+            # --strict-mcp-config ignores the MCP servers of settings files, so a CI run starts no tool server nobody asked for.
             "--model", MODEL, "--strict-mcp-config",
+            # --append-system-prompt adds load_rules(), the text of REVIEW.md, to Claude Code's own prompt; --system-prompt would replace it.
             *(["--append-system-prompt", load_rules()] if review_rules else [])]
 
 
 def review_command() -> list[str]:
     """The command for a whole pull request. It may look things up in the checkout, but change nothing."""
-    # Step 1: Fix the review's shape with a JSON schema.
-    #   Why: without it each run words its review differently,
-    #   and a script can't post it.
-    #   - Every finding has a file, a line, a severity and a fix.
+    # Step 1: Produce machine-parseable structured findings with --output-format json and --json-schema.
+    #
+    #   A script, not a person, reads the review in CI. Asked in plain words, one run writes "Looks fine, but payments.py line 16 ..." and the next a bullet list, and no script can post either one. A schema fixes the shape instead: every finding has a file, a line, a symbol, a category, a severity, an issue and a fix.
+    #
+    #   So review_command() asks for the review in the shape of schemas/findings.json and hands it to build_command(prompt, schema, tools, max_turns, max_usd, review_rules).
+    # load_schema("findings") reads schemas/findings.json, the fields every finding must have.
     schema = load_schema("findings")
+    # load_prompt("review_diff") is the prompt without its notes for people. Claude may look things up (Read,Grep,Glob) but change nothing, in 15 turns and $2 at most.
     return build_command(load_prompt("review_diff"), schema, tools="Read,Grep,Glob", max_turns=15, max_usd=2,
                          review_rules=True)
 
 
 def review_diff(replay: str = "headless/review") -> dict:
-    # Step 3: Pipe the diff in on stdin, and run in the shop's folder.
-    #   Why: there Claude Code loads shop/CLAUDE.md.
-    #   - One JSON object comes back: the envelope around the review.
+    # Step 3: Give CI-invoked Claude Code its project context: pipe the diff in and start it in the shop's folder.
+    #
+    #   A reviewer who sees only the diff does not know the shop's own rules, for example that all money is whole cents, so a float amount would slip past. Claude Code reads such rules by itself from the CLAUDE.md files of the folder it starts in and of the folders above it.
+    #
+    #   So review_diff(replay) sends the diff on stdin and starts the run in shop/first_push/, under shop/CLAUDE.md, through run(cmd, replay, stdin, cwd).
+    # change.diff in FIRST_PUSH (shop/first_push/) is the pull request: the text Claude reviews.
     diff = (FIRST_PUSH / "change.diff").read_text(encoding="utf-8")
+    # run(review_command(), replay, stdin=diff, cwd=FIRST_PUSH) returns the one JSON envelope `claude -p` prints, or a saved one from replays/.
     return run(review_command(), replay, stdin=diff, cwd=FIRST_PUSH)
 
 
 def why_unfinished(envelope: dict) -> str | None:
     """A reason not to use this run, or None when it finished with data."""
-    # Step 4: Check that the run finished before reading the review.
-    #   Why: a failed run must not look like "no findings".
-    #   - A sign-in or API error still says "success" in subtype,
-    #     so is_error is checked too.
-    #   - A declined request can end with no structured_output.
+    # Step 4: Check that automated pipeline runs finished before reading their findings.
+    #
+    #   A run that hit its turn limit, ran out of budget or could not sign in has no review in it. If the script read that as "no findings", the broken run would pass the pull request as clean. A run that did not finish must never look like a run that found nothing.
+    #
+    #   So before ask() or ci/gate.py read a review, they ask why_unfinished(envelope) for the reason a run can't be used; it gives None when the run finished with data.
+    # subtype says how the run ended, such as error_max_turns or error_max_budget_usd when one of its limits stopped it.
     if envelope.get("subtype") != "success":
         return envelope.get("subtype") or "no output"
+    # A sign-in or API error can still say "success" in subtype, so is_error is checked too.
     if envelope.get("is_error"):
         return f"is_error: {envelope.get('result')}"
+    # A run that answered in plain text, or declined, has no structured_output to read.
     if not envelope.get("structured_output"):
         return "no structured_output"
+    # Only now is there a review to read.
     return None
 
 
@@ -114,10 +128,15 @@ def main() -> None:
     if why_unfinished(envelope):
         raise SystemExit("The review did not finish, so the build should fail, not pass.")
 
-    # Step 5: Read the findings from structured_output.
-    #   Why: the result field is text for people, so don't parse it.
+    # Step 5: Read the structured output, ready for automated posting as inline PR comments.
+    #
+    #   The envelope holds two answers. Its result is a sentence for people, such as "Done. The review is in the structured output.", while structured_output holds the findings as data in the schema's shape. Reading the sentence would mean guessing at words again.
+    #
+    #   So the findings come from envelope["structured_output"]["findings"], and main() prints each one as a pull request comment would show it, with note(text).
+    # Each finding already has the fields of schemas/findings.json, so nothing is parsed out of text.
     findings = envelope["structured_output"]["findings"]
     say(f"[5] {len(findings)} findings, ready to post:")
+    # note(text) prints one finding per line: its severity, file:line and the issue.
     for f in findings:
         note(f"{f['severity']} {f['file']}:{f['line']} {f['issue']}")
 

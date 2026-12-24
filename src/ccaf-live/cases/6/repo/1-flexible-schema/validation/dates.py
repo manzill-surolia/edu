@@ -66,15 +66,20 @@ def settle(record: dict, form: str) -> tuple[str | None, str]:
     if not lines:
         return None, f'"{raw}" is not printed in the form'
 
-    # Step 5: Read the printed date again in code before keeping Claude's.
-    #   Why: two possible dates mean nobody can tell, however sure Claude is.
-    #   - Then no date is kept.
-    #   - One possible date is kept only when Claude gave the same one.
+    # Step 5: Never hallucinate when information is ambiguous: read the printed date again in code before keeping Claude's.
+    #
+    #   CLM-3002 prints 05/06/2024 with no order beside it, so it can be May 6 or June 5; Claude may still call its reading certain, and a date that nobody can settle must not go on as if it were known.
+    #
+    #   So code reads the same few characters again by fixed rules, and keeps a date only when there is one reading and Claude gave that same date: settle(record, form) returns the date, or None and the reason.
+    # readings(raw, order) lists every date the text can mean; printed_order(raw, lines) finds an MM/DD/YYYY or DD/MM/YYYY printed beside it.
     possible = readings(raw, printed_order(raw, lines))
+    # Two readings, such as 03/04/2024 with no order printed: nobody can tell the day, so no date is kept.
     if len(possible) == 2:
         return None, f'"{raw}" can be {possible[0]} or {possible[1]}'
+    # A text the code can't read as a date is not kept either, and a person looks at the form.
     if not possible:
         return None, f'"{raw}" is not a date the code can read'
+    # One reading: Claude's claimDateNormalized must be that same date, said certain or probable, or it is dropped.
     if claude != possible[0] or sure not in ("certain", "probable"):
         return None, f'"{raw}" reads as {possible[0]}, but Claude gave {claude or "null"} ({sure or "null"})'
     return claude, ""

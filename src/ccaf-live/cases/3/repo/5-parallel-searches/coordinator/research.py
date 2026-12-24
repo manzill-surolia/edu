@@ -121,15 +121,18 @@ class Research:
             self.log("[6] publish_report: NOT YET")
             self.log(f"[6]   {why_not}")
             return {"error": f"Not published: {why_not or 'there is no report'}"}, True
-        # Step 8: Publish a report that can be checked.
-        #   Why: a reader can trace every statement to the sources behind it.
-        #   - `coverage` gives each area and region its count of sources,
-        #     or says that a search found nothing.
-        #   - main() reads it back from the website.
+        # Step 8: Publish the report on AI regulation in healthcare with its coverage, so that a reader can check it.
+        #
+        #   Before the fix the report went out at 9:00 with no source from the EU, and nothing said so; a reader should see when it went out and how many sources stand behind each area and region.
+        #
+        #   The fix publishes the last draft with its time and a coverage line for each name in brief.needs, once not_yet() has no reason left: Research.publish(too_early).
+        # website.publish(report) stores the draft, minutes(self.clock.elapsed()) and self.coverage.state(name) for every area and region.
         self.published = website.publish({
             "topic": self.brief.topic, **self.coverage.report, "minutes": minutes(self.clock.elapsed()),
             "coverage": {name: self.coverage.state(name) for name in self.brief.needs}})
+        # report_published() prints when it went out; main() reads the page back from the website for its table.
         self.report_published()
+        # The tool result says that the report is out; self.published is set now, so Research.run() ends its loop.
         return {"published": True}, False
 
     # --- the two checks, and what the run prints. The team before the fix has its own (coordinator/before.py)
@@ -144,15 +147,20 @@ class Research:
         self.replies += bool(calls)
         searches = [c for c in calls if c.id not in reasons and c.input["subagent_type"] == SEARCH]
         if searches and self.coverage.report:
-            # Step 7: Send the gap a search of its own, with a narrow task.
-            #   Why: the first findings stay, so nobody searches or pays again.
-            #   - They are kept in self.coverage.
-            #   - Synthesis then gets the old findings and the new.
+            # Step 7: Send the gap a search of its own, with targeted queries, and keep the findings from before.
+            #
+            #   The EU sources use other words, so only a search that names the EU finds them; the 10 findings on devices, patient data, liability and daily use are kept, so nobody searches or pays for them again.
+            #
+            #   The fix is a narrow search for the gap alone, as held_back(calls, coverage) refuses one for an area that has its search: Research.report_start(calls, reasons) shows it in the run.
+            # After a draft, the searches that start are for gaps only; their names come from each call's covers.
             names = ", ".join(c.input["covers"] for c in searches)
+            # self.coverage.findings keeps the findings from before, and synthesize() gets them again with the new ones.
             self.log(f"[7] reply {self.replies}, a search for {names} only. {len(self.coverage.findings)} findings are kept")
         elif calls:
+            # Any other reply is reported as started, or HELD BACK when held_back() stopped all its calls.
             asked = f"reply {self.replies}, {len(calls)} Agent call{'s' if len(calls) > 1 else ''}"
             self.log(f"[3] {asked}: {'start' if len(reasons) < len(calls) else 'HELD BACK'}")
+        # Each reason why a call was held back is printed once.
         for why in dict.fromkeys(reasons.values()):
             self.log(f"[3]   {why}")
 

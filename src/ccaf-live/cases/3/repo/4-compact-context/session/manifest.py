@@ -67,11 +67,16 @@ class Manifest:
         return next(who for n in range(1, len(self.outputs) + 2) if (who := f"{kind}-{n}") not in self.outputs)
 
     def record(self, who: str, compact_output: dict, findings_by_domain: dict[str, int]) -> None:
-        # Step 4: Write down what this subagent covered as soon as it hands over.
-        #   Why: from here on nobody has to remember it.
-        #   - The coordinator, the next one and synthesis all read this file.
+        # Step 4: Create Subagent Scratchpad File: record what this subagent covered as soon as it hands over.
+        #
+        #   After 2 hours the coordinator told synthesis that fraud detection and risk analysis were uncovered, though they had 6 and 9 findings; what is covered must be written down, not remembered.
+        #
+        #   The fix is projects/<session>/subagent_findings_manifest.json: it tracks which subagents completed and records coverage status: Manifest.record(who, compact_output, findings_by_domain).
+        # The entry keeps the summary and the number of findings on each domain, which count(domain) and open() add up.
         self.outputs[who] = {"compact_output": compact_output, "findings_by_domain": findings_by_domain}
+        # last_decision says which subagent was started for which domains, for whoever reads the manifest next.
         self.last_decision = f"start {who} for: {', '.join(findings_by_domain)}"
+        # Manifest.save() writes the file at once, with coverage_status: the domains covered, those with nothing found, those still open.
         self.save()
 
     def save(self) -> None:
@@ -137,12 +142,17 @@ class Manifest:
 
     def refusal(self, kind: str, domains: list[str]) -> str:
         """Why this subagent would only repeat work. "" means: go ahead."""
-        # Step 6: Compare a new start with the record, not with anybody's memory.
-        #   Why: the same kind of subagent on a domain reads the same pages.
-        #   - The answer says in one line where the findings are.
+        # Step 6: The manifest prevents duplicate searches: compare a new start with the record, not with memory.
+        #
+        #   Late in the session the coordinator asked web-search again for error correction, which web-search-1 had finished with 6 findings; the same kind of subagent on the same domain reads the same pages.
+        #
+        #   The fix refuses the call and says in one line who finished the domain and where its findings are: Manifest.refusal(kind, domains) returns that, or "" to go ahead.
+        # finished_by(domain) lists who looked at a domain to the end; only the same kind_of(who) counts, as another kind reads other sources.
         done = [(who, domain) for domain in domains for who in self.finished_by(domain) if kind_of(who) == kind]
+        # With no such subagent, the start goes ahead.
         if not done:
             return ""
+        # The answer gives each one's number of findings and self.location(who), and what is still open.
         found = {pair: self.outputs[pair[0]]["findings_by_domain"][pair[1]] for pair in done}
         there = [f"{who} has finished {domain}: " + (f"{n} findings in {self.location(who)}" if n else "it found nothing")
                  for (who, domain), n in found.items()]

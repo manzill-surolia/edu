@@ -28,19 +28,23 @@ class Role:
     tools: tuple[str, ...]
 
 
-# Step 2: Give each job one short list of tools.
-#   Why: a tool not on the list is never sent, so Claude can't choose it.
-#   - The prompt doesn't have to forbid anything.
-#   - Every call has less to choose from.
+# Step 2: Scoped tool access: give each agent only the tools needed for their role.
+#
+#   The researcher finds out what happened at an event, the claims checker says what the policy pays for each claim, and the writer turns their findings into a report. A tool that is never sent can't be chosen, so restricting each subagent's tool set is the surest way of preventing cross-specialization misuse: the prompt doesn't have to forbid anything, and every call has less to choose from.
+#
+#   So each Role has a job, its system prompt, and one short tuple of tool names, four for the researcher, two for the claims checker and three for the writer, and tools_for(role) sends only those.
 TEAM = {role.name: role for role in [
+    # The researcher: record_event and the three look-ups, to find out what happened and where it is written.
     Role("researcher", """You are the researcher of a small team at Larkway Travel Insurance. You find out what happened at an \
 event: a strike, a storm, a late flight. Answer in short lines, one fact per line, and end each line with its source in square \
 brackets, such as [DOC-35] or a web address. Write figures exactly as the source does. Say what you could not find.""",
          ("record_event", "retrieve_external_url", "retrieve_internal_document", "query_document_index")),
+    # The claims checker: verify_claim_against_policy and extract_coverage_terms, and nothing that opens a page.
     Role("claims checker", """You are the claims checker of a small team at Larkway Travel Insurance. You say for each claim you \
 are given if our policy covers it, and how much can be paid. Answer in short lines, one claim per line, and end each line with \
 the claim number in square brackets, such as [TC-125]. Take every amount from a tool's result.""",
          ("verify_claim_against_policy", "extract_coverage_terms")),
+    # The writer: verify_fact, ask_coordinator and file_report; no look-up, so it can't do the research again.
     Role("writer", """You are the writer of a small team at Larkway Travel Insurance. From the findings of your colleagues you make \
 a short report for the claims team: one fact per line, and at the end of each line its source in square brackets, as in the \
 findings. Figures must be right, because money is paid by them: check each one first, and write it as its source does. Add no \

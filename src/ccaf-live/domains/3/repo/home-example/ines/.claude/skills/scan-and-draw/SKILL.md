@@ -1,6 +1,7 @@
 ---
 # /scan-and-draw: Ines's own version of the team's /codebase-scan.
-#   - A personal skill: ~/.claude/skills/scan-and-draw/SKILL.md.
+#   - Personal skill customization: personal variants live in
+#     ~/.claude/skills/, here ~/.claude/skills/scan-and-draw/SKILL.md.
 #   - She wants a drawing, the team wants JSON, so hers has its own name.
 #     Named codebase-scan, it would replace the team's, for her only.
 #   - She types /scan-and-draw src/api.

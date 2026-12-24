@@ -34,15 +34,19 @@ class Answer:
 
 def delegate(client, call, log=quiet) -> dict:
     """Run the subagent of one Agent call. One that stops early says so; it doesn't sink the others."""
-    # Step 2: Run each Agent call as a subagent, with the coordinator's prompt.
-    #   Why: besides its own system prompt, this prompt is all it gets.
-    #   - The call names the subagent and carries the full prompt.
-    #   - The subagent's answer comes back as an ordinary tool result.
+    # Step 2: Run each Agent call as a subagent: subagent context must be explicitly provided in the prompt.
+    #
+    #   The user told the coordinator that Rivermouth can spend $2 million a year, but a subagent never sees that conversation: if the prompt the coordinator writes leaves the budget out, the subagent simply doesn't know it.
+    #
+    #   So each Agent call carries the subagent's name and its whole task in the prompt field, and delegate(client, call, log) hands exactly that prompt to the subagent.
+    # The call names the subagent in subagent_type, and TEAM[...] gives its definition; the prompt field is the task.
     who, prompt = TEAM[call.input["subagent_type"]], call.input["prompt"]
     log(f"[2] coordinator calls Agent: {call.input['description']}")
     try:
+        # run_subagent(client, who, prompt, log=log) runs it on that prompt alone; tool_result(call, ...) sends its answer back as an ordinary tool result.
         return tool_result(call, run_subagent(client, who, prompt, log=log))
     except AgentStopped as exc:
+        # A subagent that stops early becomes a failed tool result that says its topic is not covered, and the other calls still run.
         return tool_result(call, f"This subagent stopped early ({exc}). Its topic is not covered.", failed=True)
 
 
@@ -56,9 +60,14 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
     """
     run_calls = run_calls or (lambda calls: [delegate(client, call, log) for call in calls])
 
-    # Step 1: Give the coordinator one tool only: Agent.
-    #   Why: it can't search, so all evidence has to come from subagents.
+    # Step 1: Make sure the coordinator agent delegates: give it one tool only, the Agent tool, which spawns subagents.
+    #
+    #   A coordinator that could search the web itself might skip its team and answer alone; with Agent as its only tool, every piece of evidence on Rivermouth's summer heat has to come from a subagent it starts.
+    #
+    #   So every request the coordinator sends to Claude carries tools=[tool], the one Agent tool that agent_tool(*names) wrote: run_coordinator(client, request, system, tool, run_calls, log) starts it.
+    # The conversation starts with the user's request alone; each round below sends it with tools=[tool], so Agent is all the coordinator has.
     messages = [{"role": "user", "content": request}]
+    # The log shows the request and the coordinator's one tool, tool["name"], which is Agent.
     log(f"[1] user: {request}")
     log(f"[1] coordinator's only tool: {tool['name']}")
 
@@ -73,15 +82,18 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
         messages.append({"role": "user", "content": run_calls(calls)})  # all results in one message
         delegated += len(calls)
 
-    # Step 6: Take the coordinator's answer; warn if nothing was delegated.
-    #   Why: nothing forces the coordinator to delegate.
-    #   - It writes the answer from what the subagents sent back.
-    #   - An answer without any research behind it gets a warning.
+    # Step 6: Do the result aggregation in the coordinator: take its answer, and warn if nothing was delegated.
+    #
+    #   Nothing forces the coordinator to use its team: asked about Rivermouth's heat plan, it could answer from memory, and that answer would read just as sure as one built on the subagents' findings.
+    #
+    #   So the coordinator writes the answer from the results its subagents sent back, and code warns when it made no Agent call: run_coordinator(client, request, system, tool, run_calls, log) returns Answer(text, finished, delegated).
+    # The answer counts only when Claude ended its turn normally (end_turn); after max_tokens or the round limit, code names the reason instead.
     finished = response.stop_reason == "end_turn"
     why = "round limit" if response.stop_reason == "tool_use" else response.stop_reason
     text = "".join(b.text for b in response.content if b.type == "text")
     answer = text if finished else f"[stopped early: {why}]"
     log(f"[6] answer: {answer}")
+    # delegated counts the Agent calls of every round; at zero, nothing in the answer was researched, and code says so.
     if not delegated:
         log("[6] WARNING: no subagent was started, so nothing in this answer was researched")
     return Answer(answer, finished, delegated)

@@ -35,20 +35,25 @@ def findings_shape(questions) -> dict:
                                         value={"type": "number"}, question={"type": "string", "enum": [*questions]})))
 
 
-# Step 2: Keep claim, exact words and source in one record to the report.
-#   Why: what travels apart gets lost on the way.
-#   - When a figure was measured is a field of its own.
-#   - A date only in a sentence is lost when somebody shortens it.
+# Step 2: Have readers output structured claim-source mappings, with publication or data collection dates.
+#
+#   A figure that travels apart from its paper is soon a figure from nowhere, and a date inside a sentence is lost when somebody shortens it: 31% from 2021 and 58% from 2026 would look like two answers to the same question. The correct temporal interpretation needs dates in fields of their own.
+#
+#   So each claim travels as one Finding from the reader to the report, which downstream agents preserve through synthesis: read_paper(client, paper, questions, first, log) fills it in, with code adding source, url, publication date and the day it was read.
 @dataclass(frozen=True)
 class Finding:
+    # number (MF-1, MF-2, ...) is how the report names a finding, so nobody has to type its source again.
     number: str
     question: str
+    # claim, value, quote and method come from the reader: the quote is the paper's own sentence, the method who or what was counted.
     claim: str
     value: float
     quote: str
     method: str
+    # measured is when the data are from, a field of its own beside published; repeats names the source a paper copies.
     measured: str  # YYYY-MM: when the data are from. "" if the paper doesn't say
     repeats: str  # the source from which the paper has the figure. "" if it is its own
+    # source, url, published and read_on are written by code in read_paper(), which knows which paper it has just sent.
     source: str
     url: str
     published: str  # YYYY-MM-DD: when the paper came out, which can be much later
@@ -109,13 +114,16 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
     message = f"QUESTIONS\n{asked}\n\nPAPER: {paper.name}\n{text}"
     for _ in range(2):
         answer = ask_in_shape(client, READ, message, findings_shape(questions))
-        # Step 3: Look for every quote in the paper, and the figure in it.
-        #   Why: a figure without its sentence in the paper can't be trusted.
-        #   - An answer with a problem goes back once, with the reason.
-        #   - Still wrong after that: left out, and the report says so.
+        # Step 3: Check the relevant excerpts: each quote must stand in its paper word for word, with its figure.
+        #
+        #   A reader can copy a sentence wrongly, or give a figure that the paper doesn't have: here the first loan quote from Market Study MS-26 is not in the paper word for word. A figure is only as good as the excerpt behind it, so the excerpt is checked against the paper itself.
+        #
+        #   So code looks for every quote in the paper and the figure in the quote, and an answer with a problem goes back once with the reason: problems(answer, paper, text) lists what is wrong.
+        # problems(answer, paper, text) checks each finding: one per question, the quote in the paper, the value in the quote, a real month, a real name.
         wrong = problems(answer, paper, text)
         if not wrong:
             break
+        # The reasons go into the next request; a finding still wrong after that is left out, and the report names the paper under NOT READ.
         reasons = "; ".join(f"{question}: {', '.join(bad)}" for question, bad in wrong.items())
         log(f"[3] {paper.name} not accepted, {reasons}")
         message += f"\n\nYour last answer was not accepted. {reasons}."

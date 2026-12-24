@@ -42,55 +42,84 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
     `messages` grows as it runs, so the caller can add one and continue.
     """
     run = Run()
-    # Step 1: Send the whole conversation and the tool list every round.
-    #   Why: the API remembers nothing between calls.
+    # Step 1: Begin by sending requests to Claude: the whole conversation and the tool list, every round.
+    #
+    #   The API remembers nothing between calls: it reads each request as if for the first time. If round 3 sent only the newest tool result, Claude would no longer know that the employee asked about EX-204 at all.
+    #
+    #   So the loop keeps one growing messages list and sends all of it, with the system prompt and the four tools, at the start of every round: run_agent(client, messages, call_tool, log) runs the loop.
+    # log(...) shows the employee's newest message, messages[-1], once before the first round.
     log(f"[1] employee: {messages[-1]['content']}")
+    # MAX_ROUNDS (12) is only a safety net; stop_reason, read in Step 2, is what ends a normal run.
     for round_no in range(1, MAX_ROUNDS + 1):
+        # client.messages.create(..., system=SYSTEM, tools=CLAUDE_TOOLS, messages=messages) sends the whole conversation again.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM,
                                           tools=CLAUDE_TOOLS, messages=messages)
 
-        # Step 2: Read stop_reason first, not the text.
-        #   Why: text proves nothing about whether Claude has finished.
-        #   - Claude often writes a sentence and calls a tool in one reply.
+        # Step 2: Check stop_reason to determine whether to continue tool execution or present the final response.
+        #
+        #   A reply can hold text and a tool call together, for example "Let me look that up." followed by a call to get_expense. A loop that took any text as the answer would stop before the look-up ran; stop_reason is the field that says what Claude wants next.
+        #
+        #   So the loop reads response.stop_reason first, and the branches below act on it; the text is kept only for the log and the final answer, inside run_agent(client, messages, call_tool, log).
+        # response.stop_reason is Claude's own signal: "tool_use" (run tools), "end_turn" (finished), or another reason.
         reason = response.stop_reason
+        # The text blocks are joined only to log them and, on end_turn, to return them; they never decide whether the loop goes on.
         words = "".join(b.text for b in response.content if b.type == "text")
         log(f"[2] round {round_no}: {reason}" + (", with text" if words else ""))
 
         if reason == "tool_use":
-            # Step 3: Run every tool in the reply, each result with its call's id.
-            #   Why: a call left without a result makes the next request fail.
-            #   - The API answers that request with a 400.
+            # Step 3: On "tool_use", continue tool execution: run every tool Claude asked for, each result with its call's id.
+            #
+            #   tool_use means Claude is waiting for answers, like a colleague who asked you to check two claims. Each call in the reply needs its own result, tagged with that call's id; a call left without one makes the API reject the next request with an error.
+            #
+            #   So every tool_use block runs through call_tool(name, input), and its answer becomes a tool_result with the call's id, its content and is_error, inside run_agent(client, messages, call_tool, log).
+            # results collects one tool_result per call, to send back together in Step 4.
             results = []
+            # Every tool_use block of the reply runs, in order; call_tool(block.name, block.input) returns MCP's {"content": [...], "isError": bool}.
             for block in (b for b in response.content if b.type == "tool_use"):
                 result = call_tool(block.name, block.input)
+                # The tool_result carries block.id, so Claude knows which call each answer belongs to; is_error tells it the call failed.
                 results.append({"type": "tool_result", "tool_use_id": block.id,
                                 "content": result["content"], "is_error": result["isError"]})
+                # run.calls records the name, the input, read_result(result) and whether it failed: the record a check reads instead of the answer's wording.
                 run.calls.append({"name": block.name, "input": block.input,
                                   "output": read_result(result), "failed": result["isError"]})
                 log(f"[3]   {block.name} {' '.join(str(v) for v in block.input.values())}")
 
-            # Step 4: Add the reply unchanged, then all results in ONE message.
-            #   Why: split results teach Claude to stop asking in parallel.
-            #   - Then go round again.
+            # Step 4: Add tool results to conversation context between iterations, all of them in ONE message.
+            #
+            #   Claude only knows what is in the messages it is sent. Its own reply must be there, unchanged, so the tool_use ids it answers are there too; then come the results. Results split over several messages teach Claude to stop asking for tools together.
+            #
+            #   So messages gets Claude's reply as it was, then one user message with every tool_result, and the next round sends it all: run_agent(client, messages, call_tool, log) goes round again.
+            # messages.append({"role": "assistant", ...}) keeps Claude's reply unchanged, with its tool_use blocks and their ids.
             messages.append({"role": "assistant", "content": response.content})
+            # One user message with all the results answers every call of that reply.
             messages.append({"role": "user", "content": results})
             log(f"[4]   {len(results)} result(s) sent back")
+            # continue goes back to Step 1, which sends the longer conversation.
             continue
 
         if reason == "end_turn":
-            # Step 5: Return the answer only on end_turn.
-            #   Why: end_turn is the only sign that Claude has finished.
+            # Step 5: Present the final response only when stop_reason is "end_turn": that is when the loop ends.
+            #
+            #   end_turn is Claude saying "I'm done". Before it, any text is a note on the way, like "Let me check EX-204"; showing that to the employee as the answer would cut the work short.
+            #
+            #   So only this branch hands an answer back: it saves the reply, fills in the Run and returns it, the one normal exit of run_agent(client, messages, call_tool, log).
+            # The final reply goes into messages too, so a caller can add a new message and run the loop again.
             messages.append({"role": "assistant", "content": response.content})
+            # Run(stop_reason, answer, calls) is what the caller gets: here with stop_reason "end_turn" and the text as the answer.
             run.stop_reason, run.answer = reason, words
             log(f"[5] answer: {words}")
             return run
 
-        # Step 6: Stop on any other reason, with no answer and no tool run.
-        #   Why: a cut-off call can look valid and still be wrong.
-        #   - max_tokens, refusal, schema_enforcement_failed ...
-        #   - The caller sees the reason and decides.
+        # Step 6: Handle the other stop reasons correctly too: stop, with no answer and no tool run.
+        #
+        #   Claude can also stop for other reasons, such as max_tokens (the reply was cut off) or refusal. A payment call cut off half way can look valid and still be wrong, so running it would be dangerous, and showing the half text as the answer would mislead.
+        #
+        #   So the loop records the reason and returns at once, with no answer, and the caller decides what to do next: run_agent(client, messages, call_tool, log) leaves here.
+        # run.stop_reason keeps the real reason (max_tokens, refusal ...), so the caller can see why there is no answer.
         run.stop_reason = reason
         log(f"[6] unfinished ({reason}): no tool run, no answer")
+        # Return now: no tool of this reply runs, and run.answer stays empty.
         return run
     return run
 

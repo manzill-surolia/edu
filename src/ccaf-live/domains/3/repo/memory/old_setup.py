@@ -52,11 +52,13 @@ HOMES = {
 def with_import_from_home() -> tuple[dict, dict]:
     """The first repair. Nadia moves her React standards to a file of their own, and the shared CLAUDE.md imports it."""
     taste, *react = HOMES["nadia"]["~/.claude/CLAUDE.md"].splitlines(keepends=True)
-    # Step 4: Don't import a file from ~ in the shared CLAUDE.md.
-    #   Why: ~ is the home of whoever starts claude, not of the author.
-    #   - The line is in git, but only Nadia's laptop has the file.
-    #   - On any other laptop the import leads to nothing.
-    #   - Claude Code also asks before it follows an import out of a project.
+    # Step 4: Don't import from ~ in the shared CLAUDE.md: the file stays user-level rather than project-level configuration.
+    #
+    #   Nadia's first repair moves her three React standards into ~/.claude/react-testing.md, and the shared CLAUDE.md gets the line @~/.claude/react-testing.md. The line is in git, but ~ is the home folder of whoever starts claude, not of the person who wrote it: on Nadia's laptop the import finds her file, on Sam's it leads to nothing. (Claude Code also asks before it follows an import out of a project.)
+    #
+    #   There is no fix in this step: it shows a repair that doesn't work, and Steps 5 to 7 put each standard in a file in git instead. with_import_from_home() builds this set-up, and the run starts a session on it for Nadia and for Sam.
+    # The shared CLAUDE.md, which is in git for everybody, gets the import line at its end.
     repo = REPO | {"CLAUDE.md": REPO["CLAUDE.md"] + "\n@~/.claude/react-testing.md\n"}
+    # Only Nadia's home folder gets the new file, so on every other laptop the import names a file that isn't there.
     homes = HOMES | {"nadia": {"~/.claude/CLAUDE.md": taste, "~/.claude/react-testing.md": "".join(react)}}
     return repo, homes

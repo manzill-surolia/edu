@@ -35,15 +35,20 @@ def split(text: str) -> list[str]:
     title, body = (first, rest) if len(first) <= 200 else ("A long document", text)
     room = MAX_PART_CHARS - len(title) - 40  # 40 for the line that says which part it is
 
-    # Step 7: Cut the document between paragraphs, never inside one.
-    #   Why: a value stays next to the words that explain it.
-    #   - Every part begins with the document's title and its number:
-    #     Claude sees each part alone and must know what it belongs to.
+    # Step 7: Chunk oversized documents between paragraphs, never inside one.
+    #
+    #   CLM-4103 runs to 6,482 characters, more than MAX_PART_CHARS, and a cut inside a paragraph could leave an amount in one part and the words that say what it is in the other; each part is also read alone, so it must say what it belongs to.
+    #
+    #   So whole paragraphs are packed into parts of at most MAX_PART_CHARS, each part headed by the document's title and its number: split(text) returns the parts, or the text itself when it is short enough.
     pieces = [""]
+    # paragraphs(body, room) yields the paragraphs, and cuts only one that is longer than a whole part, at its line ends.
     for paragraph in paragraphs(body.strip(), room):
+        # A paragraph that would make the current part too long starts a new part.
         if pieces[-1] and len(pieces[-1]) + len(paragraph) + 2 > room:
             pieces.append("")
+        # Then it joins the current part, after an empty line.
         pieces[-1] = f"{pieces[-1]}\n\n{paragraph}".strip("\n")
+    # Every part starts with the title and "(part n of m)", since Claude sees each part on its own.
     return [f"{title}\n(part {n} of {len(pieces)})\n\n{piece}" for n, piece in enumerate(pieces, 1)]
 
 

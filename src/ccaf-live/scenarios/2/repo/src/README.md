@@ -1,6 +1,6 @@
 # src · The Parcelo app
 
-A small part of a parcel tracking shop, in TypeScript. It is the code that `CLAUDE.md`, the rules, the commands and the tickets talk about.
+A small part of a parcel tracking shop, in TypeScript, where the team's software development with Claude Code happens. It is the code that `CLAUDE.md`, the rules, the commands and the tickets talk about.
 
 | Part | What it does | Used by |
 | --- | --- | --- |

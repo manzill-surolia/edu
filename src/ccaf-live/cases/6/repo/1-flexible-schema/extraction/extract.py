@@ -36,13 +36,17 @@ def extract(client, form: str, tool: dict, system: str) -> dict:
     ask = f"<claim_form>\n{form}\n</claim_form>\nRecord this claim by calling the {tool['name']} tool once."
     why = ""
     for _ in range(MAX_TRIES):
-        # Step 4: Ask for one tool call per form, then check that it came.
-        #   Why: forcing it with tool_choice {"type": "tool", ...} gives a 400
-        #   error on newer models, the default here too.
-        #   - So ask in words, and check the reply.
+        # Step 4: Ask for one extract_claim call per form, and take the structured data from the tool_use response.
+        #
+        #   When Claude calls a tool, the claim arrives as the tool's input, already in the shape its schema sets, so there is no JSON to cut out of a sentence; but Claude is only asked to call it, not forced, so it may still answer in plain text.
+        #
+        #   So each form goes out with the one tool and a request, in words, to call it once, and the reply is checked for a tool_use block: extract(client, form, tool, system) returns its input, or raises NoRecord(why).
+        # client.messages.create(...) offers only this tool. TOOL_CHOICE is "auto": forcing it with {"type": "tool", ...} gives a 400 error on newer models, the default here too.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=[tool],
                                           tool_choice=TOOL_CHOICE, messages=[{"role": "user", "content": ask}])
+        # The record is the input of a tool_use block in response.content.
         calls = [block for block in response.content if block.type == "tool_use"]
+        # Only a reply that stopped for tool_use and holds a call counts; otherwise the lines below ask once more or give up.
         if response.stop_reason == "tool_use" and calls:
             return calls[0].input or {}
 
@@ -63,10 +67,12 @@ def try_rigid(client, form: str, system: str) -> tuple[dict, list[str]]:
 
 
 def outcome(day: str | None, label: str | None, stopped: str = "") -> str:
-    # Step 7: Compare the date that was kept with the one a person read.
-    #   Why: "accepted" is not the goal; a right date is.
-    #   - A date the form doesn't settle counts as wrong,
-    #     even when it looks like any other date.
+    # Step 7: Count false rejections and guessed dates: compare the date that was kept with the one a person read.
+    #
+    #   A claim that got through is not yet a right claim: the rigid schema let CLM-2002 through with 2024-03-04, although its 03/04/2024 can be two days, and it rejected CLM-2001, whose 01/15/2024 was perfectly readable.
+    #
+    #   So both runs are held against documents/labels.json, the date a person read in each form or null, and a claim that waits for a person is counted apart: outcome(day, label, stopped) names what happened to one claim.
+    # A stopped claim (rejected, or waiting for a person) keeps that outcome; otherwise the kept date is RIGHT only when it equals the label.
     return stopped or (RIGHT if day == label else WRONG)
 
 

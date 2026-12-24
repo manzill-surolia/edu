@@ -56,20 +56,24 @@ def find_callers(function: str, root: Path = ROOT) -> list[dict]:
     if not same:
         raise ValueError(f"no function named {function!r}. Give the bare name, without a module or brackets.")
 
-    # Step 2: Collect every other name of the function from the syntax tree.
-    #   Why: a call under another name has no matching text to search.
-    #   - An alias: `calc = pricing.shipping_fee`.
-    #   - A wrapper whose whole body is `return pricing.shipping_fee(...)`.
-    #   - A new name can be renamed again: repeat until nothing is added.
+    # Step 2: Build one of the more capable MCP tools: collect every other name of the function from the syntax tree.
+    #
+    #   find_callers is one of the team's developer productivity tools, and it must find the calls a Grep for shipping_fee can't: labels.py writes compat.calc and nightly.py writes price_it, and both are shipping_fee.
+    #
+    #   So instead of the text, the code reads Python's syntax tree (the code broken down into imports, names and calls) and gathers every name that stands for the function: find_callers(function, root).
+    # The while loop repeats until a pass adds no name, because a new name can be renamed again: nightly's price_it is compat's calc.
     before = 0
     while len(same) != before:
         before = len(same)
         for module, tree in trees.items():
+            # imported_names(tree) maps each imported name to what it stands for, so `calc as price_it` adds shop.nightly.price_it.
             names = imported_names(tree)
             same |= {f"{module}.{alias}" for alias, target in names.items() if target in same}
             for node in tree.body:
+                # An alias such as `calc = pricing.shipping_fee`: full_name(node.value, module, names) says the right side is the function.
                 if isinstance(node, ast.Assign) and full_name(node.value, module, names) in same:
                     same |= {f"{module}.{t.id}" for t in node.targets if isinstance(t, ast.Name)}
+                # A wrapper whose whole body is one `return pricing.shipping_fee(...)` call is another name for it too.
                 if isinstance(node, ast.FunctionDef) and len(node.body) == 1 and isinstance(node.body[0], ast.Return):
                     value = node.body[0].value
                     if isinstance(value, ast.Call) and full_name(value.func, module, names) in same:

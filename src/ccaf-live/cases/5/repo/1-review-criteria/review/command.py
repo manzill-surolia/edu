@@ -29,15 +29,20 @@ NEW_PROMPT = ("Review the pull request diff on stdin with the explicit criteria 
 
 
 def build_command(prompt: str, standards: str = "") -> list[str]:
-    # Step 5: Build the claude -p command that the CI job runs as well.
-    #   Why: --bare skips CLAUDE.md, so the standards must be passed in.
-    #   - --bare starts without the repository's hooks and MCP servers.
-    #   - The standards go in with --append-system-prompt.
-    #   - No tools: a diff that says "run this" can't make anything run.
+    # Step 5: Run the review with explicit criteria, categorized review directives: the same claude -p command as the CI job.
+    #
+    #   The old job sent the diff with one sentence, "Review this pull request for bugs, errors, and potential issues", so Claude had nothing to tell a bug from a pattern this team accepts. The new command sends the standards and the schema with it. And a comparison only says something about CI if it runs the very command the CI job runs, so both are built in one place.
+    #
+    #   So one function builds the command for the comparison, and ci_differences(command) checks it against the workflow: build_command(prompt, standards).
+    # -p runs one review and prints it, with no questions to a person; --bare starts without CLAUDE.md, hooks or MCP servers.
     return ["claude", "--bare", "-p", prompt,
+            # --bare skipped CLAUDE.md, so the standards come in with --append-system-prompt; with no standards this is the old set-up.
             *(["--append-system-prompt", standards] if standards else []),
+            # --tools "" gives Claude no tools, so a diff that says "run this" can't make anything run; --setting-sources user skips the project's settings.
             "--tools", "", "--setting-sources", "user",
+            # --max-turns and --max-budget-usd stop a run that would go on or spend without bound.
             "--max-turns", "5", "--max-budget-usd", "0.50", "--model", MODEL,
+            # --output-format json with --json-schema: Claude Code prints one JSON envelope, and its structured_output follows the schema.
             "--output-format", "json", "--json-schema", json.dumps(json.loads(SCHEMA.read_text(encoding="utf-8")))]
 
 

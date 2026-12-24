@@ -30,23 +30,30 @@ def normalize_output(name: str, result: dict) -> tuple[str, str]:
     if "error" in result:
         return result["error"], ""
 
-    # Step 5: Trim a long result, and say so inside it.
-    #   Why: Claude can then fetch the rest instead of guessing.
-    #   - The note names what is missing and the call that brings it.
+    # Step 5: Normalize tool output (trim verbose fields), to prevent context bloat, and say inside it what was cut.
+    #
+    #   A tool result is sent again with every later request, so a long file or a Grep with 25 matches fills the context fast. But a silent cut is a trap: Claude can't see that something is gone, and searches again with other words.
+    #
+    #   So a long result keeps only part of itself, the first and last lines of a file or the first matches of a search, with a note of what is left out and the call that brings it back: normalize_output(name, result) does it for Read, Grep and Glob.
+    # For a Read, head names the file and its total lines, so Claude knows how long it is.
     if name == "Read":
         lines, first = result["lines"], result["first"]
         head = f"{result['file']}, {result['total']} lines"
+        # A result of FIRST_LINES + LAST_LINES lines or fewer goes back whole, numbered by numbered(lines, first).
         if len(lines) <= FIRST_LINES + LAST_LINES:
             return "\n".join([head, *numbered(lines, first)]), ""
+        # A longer one keeps its first 50 and last 10 lines; the note in the gap gives the Read offset that brings the rest.
         gap, end = first + FIRST_LINES, first + len(lines) - LAST_LINES
         note = f"lines {gap}-{end - 1} are left out"
         return "\n".join([head, *numbered(lines[:FIRST_LINES], first),
                           f"[{note}. To see them, Read {result['file']} with offset {gap}.]",
                           *numbered(lines[-LAST_LINES:], end)]), note
+    # A Grep keeps MOST_MATCHES matches; left counts the rest by file, so the note can say where they are.
     if name == "Grep":
         found = [f"{m['file']}:{m['line']}: {short(m['text'])}" for m in result["matches"]]
         left = Counter(m["file"] for m in result["matches"][MOST_MATCHES:])
         what, how, most = "matches", "To see them, Grep with one of these as path, or a longer pattern", MOST_MATCHES
+    # A Glob keeps MOST_FILES files, and left counts the rest by their top folder.
     else:
         found, what, how, most = result["files"], "files", "To see them, use a longer pattern", MOST_FILES
         left = Counter(file.split("/")[0] for file in found[MOST_FILES:])

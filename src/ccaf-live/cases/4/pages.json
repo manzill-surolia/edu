@@ -33,7 +33,9 @@
     "id": "C4.1",
     "title": "Three search tools Claude can tell apart: describe them in full",
     "tasks": ["2.1", "2.4"],
-    "files": ["agent/explore.py", "mcp_server/tool_descriptions.py", "mcp_server/search_tools.py", "mcp_server/code_index.py", "evals/noise.py", "mcp_server/server.py", ".mcp.json", ".claude/skills/explore/SKILL.md", "CLAUDE.md"]
+    "files": ["agent/explore.py", "mcp_server/tool_descriptions.py", "mcp_server/search_tools.py", "mcp_server/code_index.py", "evals/noise.py", "mcp_server/server.py", ".mcp.json", ".claude/skills/explore/SKILL.md", "CLAUDE.md"],
+    "say": {"minimal tool descriptions": 1, "noisy results with false positives": 2, "detailed tool descriptions": 3, "clearly differentiate each tool's purpose": 3,
+            "agent now correctly routes": 4, "actual code references": 5, "overlapping tool descriptions cause misrouting": 6}
    }
   },
   {
@@ -66,6 +68,9 @@
     "title": "Test conventions by path: one rule per area, not one CLAUDE.md",
     "tasks": ["3.3", "3.1"],
     "files": ["checks/which_rules.py", "checks/rule_loader.py", "checks/coverage.py", "before/CLAUDE.md", "CLAUDE.md", ".claude/rules/testing-frontend.md", ".claude/rules/testing-api.md", ".claude/rules/testing-database.md", ".claude/commands/generate-test.md"],
+    "say": {"monolithic CLAUDE.md": 1, "applies the wrong convention set": 2, "Claude must infer whether it's frontend/API/DB": 2, "path-specific rules with glob patterns": 3,
+            "load only when Claude edits files that match their globs": 4, "No inference needed": 4, "uses loaded rules": 5,
+            "each test file gets exactly one convention set wherever it sits": 6, "removed test conventions": 7, "reducing irrelevant context and token usage": 7},
     "live": false
    }
   },
@@ -102,7 +107,12 @@
     "id": "C4.3",
     "title": "The exploring loop: stop_reason decides when the answer is done",
     "tasks": ["1.1", "2.5"],
-    "files": ["agent/explorer.py", "before/explorer.py", "agent/normalizer.py", "agent/tools.py", "agent/prompts.py", ".claude/rules/codebase-exploration.md", "evals/flow_check.py", "agent/sdk_agent.py", "CLAUDE.md"]
+    "files": ["agent/explorer.py", "before/explorer.py", "agent/normalizer.py", "agent/tools.py", "agent/prompts.py", ".claude/rules/codebase-exploration.md", "evals/flow_check.py", "agent/sdk_agent.py", "CLAUDE.md"],
+    "say": {"checking natural language for completion": 1, "returns incomplete answers before all tools finish executing": 1,
+            "not checking stop_reason at all": 2, "keeps calling Grep even after finding all results": 2, "calling Grep repeatedly with slight query variations": 2,
+            "Check stop_reason": 3, "model requested tools; execute them and continue": 3, "all requested tools (not partial)": 4,
+            "normalize tool output (trim verbose fields)": 5, "prevent context bloat": 5, "append to conversation context": 6,
+            "model finished reasoning; return response": 7, "arbitrary iteration caps as the primary stopping mechanism": 8}
    }
   }
  ]

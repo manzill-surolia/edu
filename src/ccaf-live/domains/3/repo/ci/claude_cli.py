@@ -30,19 +30,24 @@ IN_CI = "This run is in CI, and nobody answers a question. Put the whole answer 
 
 
 def command(name: str, schema: str, *prompt_files: str) -> list[str]:
-    # Step 1: Run claude with -p (--print) in a pipeline.
-    #   Why: nobody is there to write the next message.
-    #   - -p runs one prompt, prints the answer and ends.
-    #   - Without it, claude starts a session for a person and waits.
+    # Step 1: Use the -p (or --print) flag for non-interactive mode in automated pipelines, with turn and budget limits.
+    #
+    #   In CI nobody sits at the keyboard. Without -p, claude starts a session for a person, answers, and waits for the next message until the job's time is up; with -p it runs one prompt, prints the answer and ends, which is what will prevent interactive input hangs. Nobody is there to stop a run that loops either, so the command also sets --max-turns and --max-budget-usd, capping the number of agentic turns and the spend: Claude Code itself stops a run that would otherwise iterate or spend without bound, and Step 7 turns the gate red.
+    #
+    #   So both pipeline commands start with claude -p, ask for JSON by a schema, and end with 20 turns and one dollar at most: command(name, schema, *prompt_files) builds the command that the workflows write out.
+    # -p runs the one prompt, here the command /review-pr or /missing-tests, prints the answer and ends.
     cmd = ["claude", "-p", f"/{name}"]
-    cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]  # the text, not the file's name
+    # --output-format json --json-schema makes the answer data in the schema's form; the schema goes in as its text, not the file's name.
+    cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]
 
-    # Step 8: Extend Claude Code's system prompt; don't replace it.
-    #   Why: its own prompt has the rules for tools and safety a run needs.
-    #   - --append-system-prompt(-file) adds text after Claude Code's own.
-    #   - --system-prompt(-file) replaces all of it: for a job that is no
-    #     coding agent. CLAUDE.md loads with either: it isn't in there.
+    # Step 8: Use --append-system-prompt, extending the default system prompt instead of replacing it.
+    #
+    #   Claude Code's own system prompt holds its rules for tools and safety, which a coding run needs. Replacing or extending the default system prompt is the choice: --system-prompt and --system-prompt-file replace all of it, which suits only a job that is no coding agent, while --append-system-prompt and --append-system-prompt-file add text after it. CLAUDE.md loads with either, because it isn't in the system prompt: it comes in the conversation.
+    #
+    #   So both commands extend it, with a line that says the run is in CI, and the review also with REVIEW.md: command(name, schema, *prompt_files) adds --append-system-prompt IN_CI, and --append-system-prompt-file for each file.
+    # IN_CI says that nobody answers a question, so the whole answer goes into the structured output.
     cmd += ["--append-system-prompt", IN_CI]
+    # Each prompt file, such as REVIEW.md for the review, comes after Claude Code's own prompt and before the line for CI.
     cmd += [word for file in prompt_files for word in ("--append-system-prompt-file", file)]
 
     # Nobody can answer a question either. So the run gets one tool,
@@ -51,10 +56,12 @@ def command(name: str, schema: str, *prompt_files: str) -> list[str]:
 
 
 def review_command() -> list[str]:
-    # Step 9: Give the review REVIEW.md, the team's rules for reviews.
-    #   Why: what to flag and what to skip is for reviews, not every run.
-    #   - Code Review and /code-review read REVIEW.md by themselves.
-    #   - /review-pr is our own command and doesn't, so append the file.
+    # Step 9: Give the review REVIEW.md, the repository instructions for code review only.
+    #
+    #   What a review should flag and what it should skip, such as wrong results and lost money but not style and names, is for reviews only, so it isn't in CLAUDE.md, which every run loads. Code Review on GitHub and /code-review read REVIEW.md by themselves; /review-pr is the team's own command and doesn't.
+    #
+    #   So the review's command appends the file to the system prompt, and the run that writes tests doesn't get it: review_command() calls command("review-pr", "findings-schema.json", "REVIEW.md").
+    # REVIEW.md is the third argument, so it goes in with --append-system-prompt-file; tests_command() passes no file.
     return command("review-pr", "findings-schema.json", "REVIEW.md")
 
 
@@ -67,12 +74,15 @@ class Job:
 
     def __init__(self, client, files: dict[str, str]):
         self.client, self.files = client, files
-        # Step 6: Start each job on a new machine, with no session to resume.
-        #   Why: a review needs fresh eyes on the code.
-        #   - The session that wrote the code still has its reasons for each line,
-        #     and reads the code with them.
+        # Step 6: Use session context isolation: every job is an independent review instance, with no session to resume.
+        #
+        #   The session that wrote the code still has its reasons for every line, and reads the code with them: in the old pipeline the author's session reviews its own tests with --continue, and finds nothing. A new session has only the code, the diff and the request, so it sees what the code does, not what its author meant.
+        #
+        #   So every job runs on a new machine, and nothing is carried over from another job: Job(client, files) starts with no session to resume, so a --continue would find none.
+        # self.last is the session that a --continue would take up; a new job has none.
         self.last = None
-        self.folder = None  # --live only: a copy of the project
+        # --live only: a copy of the project, made at the first real run.
+        self.folder = None
 
     def run(self, cmd: list[str], stdin: str = "") -> Run:
         if LIVE and ends(cmd):

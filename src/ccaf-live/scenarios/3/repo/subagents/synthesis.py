@@ -1,6 +1,7 @@
 """
 The synthesis subagent: it combines the findings into conclusions.
 
+  - The subagent that synthesizes findings of the other subagents.
   - It checks its own numbers with verify_fact.
   - It hands back what it can't answer, as open questions.
 """
@@ -37,16 +38,24 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
         outcome = answer["message"] if result["is_error"] else "found" if answer["found"] else "NOT in the source"
         log(f"[3]   {block.name} {block.input.get('value')}: {outcome}")
 
-    # Step 3: Let synthesis check its own numbers, inside its own loop.
-    #   Why: a small check needs no round trip through the coordinator.
+    # Step 3: Let synthesis check its own numbers in its own loop, with a verify_fact tool for the synthesis agent.
+    #
+    #   A finding says ambulance calls fell from 412 to 289, but the heat plan says 298: a copying mistake that synthesis can catch by itself, by checking each number against its source before it concludes.
+    #
+    #   So synthesis gets every finding in full in its prompt and runs with verify_fact in its own loop: check_and_draft(client, question, findings, log) starts it.
+    # The findings go into the prompt in full, as JSON inside <findings> tags: a subagent knows only what its prompt says.
     prompt = (f"{question} Check the numbers, then conclude.\n"
               f"<findings>{json.dumps(findings, ensure_ascii=False)}</findings>")
+    # run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call) asks for the DRAFT format, and on_call(block, result) logs and counts each check.
     result = run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call)
 
-    # Step 4: Return what a quick check can't settle as a question of its own.
-    #   Why: synthesis doesn't guess.
-    #   - The question has its own field, so the coordinator doesn't have
-    #     to spot it inside a paragraph.
+    # Step 4: Prepare for routing complex cases through the coordinator: return what a check can't settle as a question.
+    #
+    #   Whether residents over 70 know where their nearest cooling centre is can't be checked in any finding synthesis holds: it needs new research, and a guess written into the draft would read like a fact.
+    #
+    #   So the DRAFT format has an open_questions field of its own beside the draft, which the coordinator reads without hunting through a paragraph: check_and_draft(client, question, findings, log) returns both.
+    # The log shows the draft and how many open questions came back in their own field.
     log(f"[4] draft: {result['draft']}")
     log(f"[4] open questions: {len(result['open_questions'])}")
+    # len(checks) is the number of verify_fact calls: each is a round trip through the coordinator that synthesis saved by checking itself.
     return result, len(checks)

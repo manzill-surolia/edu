@@ -51,15 +51,19 @@ def shared(a: dict, b: dict) -> tuple[int, int]:
 
 def audit(tools: list[dict]) -> list[str]:
     """Every finding, in words. An empty list means the descriptions passed."""
-    # Step 1: Audit the descriptions before changing anything.
-    #   Why: you need to know what is missing before you rewrite it.
-    #   - Does each say its input, result, when to use it, the other tool?
-    #   - Do any two descriptions say the same thing?
+    # Step 1: Audit current tool descriptions: does each say enough, and are any two too alike?
+    #
+    #   Claude picks a tool by reading its description. Production had lookup_order "Retrieves order details" and lookup_customer_order_history "Retrieves order information": two lines that say the same thing, so for "check my order O-13072" Claude had nothing to choose by and often fetched the whole history. Before rewriting, write down what each description lacks.
+    #
+    #   So the audit checks every description for its input, its result, when to use it, an example and the other tool's name, and compares each pair's words: audit(tools).
     findings = []
     for tool in tools:
+        # The names of the other tools: a good description says when one of them is right instead.
         others = [t["name"] for t in tools if t is not tool]
+        # Each check in PARTS gets (tool, others) and says whether that part is in the description.
         if missing := [part for part, is_there in PARTS.items() if not is_there(tool, others)]:
             findings.append(f"{tool['name']} lacks: {', '.join(missing)}")
+    # shared(a, b) counts the words two descriptions have in common; ALIKE (0.4) of all their words is too many.
     for a, b in combinations(tools, 2):
         same, total = shared(a, b)
         if same >= ALIKE * total:

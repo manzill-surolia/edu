@@ -61,15 +61,19 @@ def find_claims(customer_id: str, since: str) -> dict:
         date.fromisoformat(since)
     except ValueError:  # 2026-02-31 has the right form, and a search from there would find "nothing"
         raise Failure(Category.VALIDATION, "From which day on should we look?", f"There is no day {since}.") from None
-    # Step 4: Keep "nothing there" and "not reached" apart.
-    #   Why: an empty list is a true answer only if the archive answered.
-    #   - It answered: the empty list goes back, and isError stays false.
-    #   - It didn't: nobody knows, and the result has to say so.
+    # Step 4: Tell access failures from valid empty results: "no claims" is an answer, "not reached" is an error.
+    #
+    #   When the claims archive answers and holds no claims of Ines since 1 December, the empty list is the true answer, and Claude can tell her "there are no claims". When the archive can't be reached, nobody knows whether there are claims, and an empty list would be a wrong answer that looks exactly like the true one.
+    #
+    #   So an empty list goes back as a normal result, with isError false, and only an archive that didn't answer becomes a transient Failure that may be repeated: find_claims(customer_id, since) does it.
     try:
+        # store.claims_of(customer_id) reads the archive; a list with no claim in it is still an answer.
         claims = [c for c in store.claims_of(customer_id) if c["date"] >= since]
+    # A TimeoutError or ConnectionError means the archive never answered: an access failure, with is_retryable=True.
     except (TimeoutError, ConnectionError) as problem:
         raise Failure(Category.TRANSIENT, "We can't open your claims at the moment.", f"The claims archive: {problem}.",
                       is_retryable=True) from None
+    # claims [] with total 0 is the valid empty result, and it goes back without an error.
     return {"since": since, "claims": [{"claim_id": c["claim_id"], "what": c["what"], "date": c["date"], **amounts(c["claim_id"])}
                                        for c in claims], "total": len(claims)}
 
@@ -119,12 +123,18 @@ def check_rules(customer_id: str, claim_id: str, amount: float) -> None:
                       f"Asked for ${amount:,.2f}, payable ${payable:,.2f}.", partial_results={"payable": payable},
                       suggested_alternatives=[f"send_payout with {payable:.2f} or less"])
 
-    # Step 6: Say what is still possible when a rule says no.
-    #   Why: the agent can then explain and offer, before a person decides.
-    #   - The tool knows the limit and what is left of it this week.
+    # Step 6: Give customer-friendly explanations for business rule violations, and say what is still possible.
+    #
+    #   The desk may pay one customer at most $500 a week, and Ines asks for $565 for TC-118. A rule says no, and no second try will change that. A bare "no" would leave Claude nothing true to tell her, so it might guess, or simply give up.
+    #
+    #   So the error is a business error that is not retryable, its user_message explains the limit and offers $500 now or a manager for all of it, and partial_results and suggested_alternatives let the agent communicate appropriately: check_rules(customer_id, claim_id, amount) raises it.
+    # payouts.this_week(customer_id, besides=claim_id) is what this customer got this week, a payout still waiting for the bank too, but not this claim's own one.
     had = payouts.this_week(customer_id, besides=claim_id)
+    # What is left of WEEKLY_LIMIT ($500) this week, never below zero.
     left = max(0.0, round(WEEKLY_LIMIT - had, 2))
+    # Over the limit: a Failure of Category.BUSINESS, so is_retryable keeps its default, False.
     if amount > left:
+        # offer says what can go out now and when the rest can; partial_results gives the agent the amount, available_now.
         offer = (f": ${left:,.2f} now, the rest from next week" if left else
                  ", and you have had that this week. The next payout can go out next week")
         raise Failure(Category.BUSINESS,
@@ -139,17 +149,22 @@ HANDLERS = {"find_claims": find_claims, "send_payout": send_payout}
 
 
 def run_tool(name: str, args: dict, customer_id: str) -> dict:
-    # Step 3: Name the failure where it happens.
-    #   Why: only there is the reason known.
-    #   - The order counts: the input's form, the account, then the rules.
-    #   - The bank comes last, when everything else is right.
+    # Step 3: Name the failure where it happens: transient errors, validation errors, business errors, permission errors.
+    #
+    #   Only the code that fails knows why, so that is where the category is chosen. A claim number "127" without "TC-" is a validation error: change the input. A locked account is a permission error: a specialist decides. $565 over the weekly limit is a business error: a rule says no. A bank that doesn't answer is a transient error: the same call may work later.
+    #
+    #   The checks run in order, the input's form, the account, the rules and last the bank, and the first one that fails raises its Failure: run_tool(name, args, customer_id) does the first two itself and hands the rest to the tool.
+    # A tool that isn't in HANDLERS is a validation error: there is nothing to repeat.
     if name not in HANDLERS:
         raise Failure(Category.VALIDATION, "That can't be done here.", f"There is no tool {name}.")
+    # input_problem(SCHEMAS[name], args) checks the input against the tool's schema, such as a claim number without "TC-".
     if problem := input_problem(SCHEMAS[name], args):
         raise Failure(Category.VALIDATION, "Could you check the claim number, the amount or the day?", problem)
+    # A locked account is a permission error, raised before anything about a claim is read or paid.
     if payouts.ACCOUNTS.get(customer_id) != "active":
         raise Failure(Category.PERMISSION, "Your account is locked, and we have to check it first.",
                       f"Account {customer_id} is locked. Show nothing, pay nothing.")
+    # Then HANDLERS[name](customer_id, **args) runs the tool: in send_payout(), check_rules() raises the business errors, and a silent bank a transient one.
     return HANDLERS[name](customer_id, **args)
 
 

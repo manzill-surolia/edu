@@ -9,16 +9,21 @@
 name: refactor-imports
 description: Change an import path in every Python file that uses it, and nothing else. Use when a module gets a new place.
 allowed-tools: Edit
-# Step 5: Name the arguments with `arguments`, and show a hint while typing.
-#   Why: the text can then use $old and $new instead of positions.
-#   - The hint is only a hint: nothing asks for the names or checks them.
-#   - A name without a word is empty, so the text says what to do then.
+# Step 5: Use argument-hint frontmatter to prompt developers for required parameters, and name them with `arguments`.
+#
+#   /refactor-imports needs two module names. While Kofi types, Claude Code shows "[old module] [new module]" after the name, so he knows what comes next. But the hint is only a hint: when Sam invokes the skill without arguments, nothing asks for them or checks them, and $old and $new are simply empty.
+#
+#   So this skill uses the frontmatter configuration that SKILL.md files support: the hint, the names in `arguments` so the text can say $old and $new, and a line in the text for when a name is missing: prompt_for(command, typed, shell) fills them in.
+# argument-hint shows while somebody types; it asks for nothing and checks nothing.
 argument-hint: "[old module] [new module]"
+# arguments names the typed words in order, so the text can use $old and $new; a name without a word is empty.
 arguments: [old, new]
-# Step 7: Lock tools away with `disallowed-tools`.
-#   Why: Claude Code denies them until the turn ends, whatever is allowed.
-#   - The text can't talk its way around it.
-#   - PowerShell is listed: on Windows it is a tool of its own.
+# Step 7: Restrict tool access during skill execution with `disallowed-tools`: Claude Code denies them until the turn ends.
+#
+#   /refactor-imports only has to edit import lines; moving or deleting the module is Kofi's job, with git mv. A line in the text that says so is only a request, and disallowed-tools makes it a limit: this time Claude's attempt to rm the old module is denied, though Kofi's mode accepts edits. Once the turn is over and Kofi asks for the move himself, mv runs.
+#
+#   So the skill names the tools it must never use in disallowed-tools, and its text can't talk its way around them: verdict(tool, given, command) checks the command's disallowed-tools first, before anything that allows.
+# Bash, PowerShell (a tool of its own on Windows), Write and NotebookEdit are denied, so files change only by Edit.
 disallowed-tools: Bash PowerShell Write NotebookEdit
 ---
 

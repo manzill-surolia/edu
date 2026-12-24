@@ -55,11 +55,14 @@ def gaps(text: str) -> list[str]:
 
 def with_examples(system: str, path: Path) -> str:
     """The system prompt for one kind of work. It is the same text in every request of that kind."""
-    # Step 4: Keep the instruction as it is; put the examples behind it in tags.
-    #   Why: in <example> tags Claude can't take their numbers for today's.
-    #   - Today's document comes in the message, on its own.
-    #   - A gap in an example stops the run.
+    # Step 4: Apply few-shot prompting: keep the instruction as it is, and put the examples behind it in tags.
+    #
+    #   If the words changed too, nobody could say whether the examples helped. And an example's numbers must never be mistaken for today's: inside <example> tags they are clearly samples, while today's invoice comes on its own in the message.
+    #
+    #   So the system prompt is the old instruction, unchanged, with one example file after it: with_examples(system, path) builds it.
+    # without_notes(path) takes the <!-- notes for people --> out of the example file, so Claude gets only the examples.
     text = without_notes(path)
+    # gaps(text) finds an example without its reason or answer, which would show one answer and nothing to carry over.
     if missing := gaps(text):
         raise SystemExit(f"{path.name} is not complete: {'; '.join(missing)}")
     return f"{system}\n\n{text}"

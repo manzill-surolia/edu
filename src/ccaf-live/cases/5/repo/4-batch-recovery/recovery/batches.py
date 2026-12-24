@@ -17,9 +17,12 @@ from recovery.request import custom_id, request_for
 
 
 def first_batch(pulls: list[Pull]) -> list[dict]:
-    # Step 1: Build one request per pull request, its number in custom_id.
-    #   Why: results come in any order, without the request they answer.
-    #   - The custom_id alone must lead back to the pull request.
+    # Step 1: Prepare the batch with custom_id fields for correlating batch request/response pairs.
+    #
+    #   A batch of 200 requests comes back as 200 results in any order, and a result doesn't carry the request it answers: only the custom_id we gave it. So "pr-1064" must be enough to find pull request 1064 again, its file and its prompt, when its result says it failed hours later.
+    #
+    #   So each pull request gets one request with its number in the custom_id, made by custom_id(number) and request_for(pull, source), in first_batch(pulls).
+    # custom_id(number) gives "pr-1064"; request_for(pull, pull.source) builds the request for the whole file.
     return [{"custom_id": custom_id(pull.number), "params": request_for(pull, pull.source)} for pull in pulls]
 
 

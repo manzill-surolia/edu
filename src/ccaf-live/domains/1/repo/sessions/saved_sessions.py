@@ -5,6 +5,9 @@ Every session is one JSON text under its name.
   - Claude Code keeps one file per session in the same way.
   - Here the texts stay in memory.
   - To keep them after the run, write them to a file or a database.
+fork() is fork-based session management: it copies a saved session
+under a new name, so two divergent approaches can each start from
+the same shared analysis baseline and go their own ways.
 """
 
 from __future__ import annotations
@@ -38,9 +41,12 @@ class SavedSessions:
         self.texts: dict[str, str] = {}
 
     def save(self, session: Session) -> None:
-        # Step 1: Save every message, with the version of each document read.
-        #   Why: the API keeps nothing, and the claim goes on tomorrow.
-        #   - Without the versions nobody could tell later what is out of date.
+        # Step 1: Save the session under its name, for named session resumption: every message, and each document's version.
+        #
+        #   The API keeps nothing between calls, and CL-313 goes on for four days. To pick it up on Wednesday, the desk needs Monday's whole conversation, and it must know which version of each document that conversation read: without the versions, nobody could tell later that the quote it used has been replaced.
+        #
+        #   So each session is saved as one JSON text under its name, messages, versions, findings and parent together: save(session) of SavedSessions writes it.
+        # json.dumps(vars(session), default=as_data) turns Claude's reply blocks into plain data, so load(name) can rebuild the session.
         self.texts[session.name] = json.dumps(vars(session), default=as_data)
 
     def load(self, name: str) -> Session:
@@ -54,11 +60,15 @@ class SavedSessions:
         return next(n for n in (name, *(f"{name}-{i}" for i in range(2, len(self.texts) + 3))) if n not in self.texts)
 
     def fork(self, name: str, new_name: str) -> Session:
-        # Step 6: Fork by copying the session under a name of its own.
-        #   Why: a second way can start from all the first one read and found.
-        #   - The fork goes its own way from there.
-        #   - The first stays as it is and can be forked again.
+        # Step 6: Use fork_session to create parallel exploration branches: copy the session under a name of its own.
+        #
+        #   On Thursday afternoon Dana wants two settlements: repair the press, or replace it. Worked out one after the other in one session, the second borrows from the first: the third old version gave replacing the 30 days of the repair, $17,000 instead of $14,500. Two forks of one session both start from all it read and found, and neither sees the other.
+        #
+        #   So a fork is the saved session loaded again and saved under a new name, with its parent noted, while the original stays as it is: fork(name, new_name) does it, like claude --resume cl-313 --fork-session.
+        # load(name) makes a new copy from the saved text, so nothing done with the fork changes the original.
         branch = self.load(name)
+        # free_name(new_name) gives the fork a name that no session has yet, and parent records where it came from.
         branch.name, branch.parent = self.free_name(new_name), name
+        # save(session) stores the fork as a session of its own, which can be resumed by its name.
         self.save(branch)
         return branch

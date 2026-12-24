@@ -48,17 +48,23 @@ class PageNotes:
         message = f"NOTES SO FAR\n{self.text()}\n\n{page}\n\n{QUESTION}"
         self.longest = max(self.longest, len(message))
         answer = ask_in_shape(self.client, READ_PAGE, message, CLAUSES)
-        # Step 7: Note a clause only when its quote stands on this page.
-        #   Why: a note with a wrong quote or page would mislead later.
-        #   - The page number comes from code, which knows what it sent.
-        #   - What fails is noted too, so a person looks at the page.
+        # Step 7: Keep source locations in structured outputs: note a clause only when its quote is on this page.
+        #
+        #   With all six pages of the loan contract in one request, clauses get named with the wrong page: clause 13 "on page 1", though it stands on page 3. Read through a sliding window instead, one page per request plus the notes so far, each note must carry where it came from, so that the summary at the end is an accurate downstream synthesis.
+        #
+        #   So Claude returns each clause in the CLAUSES shape (summary, quote, clause number), and code checks the quote and adds the page number itself: PageNotes.read(number) writes one note for each clause of the page.
+        # No usable answer: the page is noted as NOT READ, so the final answer tells a person to check it.
         if answer is None:
             self.notes.append(f"page {number}: NOT READ, a person has to check this page")
+        # Each clause Claude names: its quote on one line, its summary made plain(...) so it can't break the notes.
         for c in answer["clauses"] if answer else []:
             quote, summary = " ".join(c["quote"].split()), plain(c["summary"])
+            # clause_text(page, clause) is that clause's words on this page; a quote of 4 words or more must stand in them.
             if len(quote.split()) >= 4 and quote in clause_text(page, c["clause"]):
+                # The page number comes from code, which knows which page it sent; Claude gave only the clause.
                 self.notes.append(f"page {number}, clause {c['clause']}: {summary} (\"{quote}\")")
             else:
+                # A quote that isn't in its clause becomes a note for a person to check, never a fact.
                 self.notes.append(f"page {number}: a person has to check \"{summary}\", its quote is not in clause {c['clause']}")
 
     def text(self) -> str:

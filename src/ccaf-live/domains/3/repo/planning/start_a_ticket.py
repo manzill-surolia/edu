@@ -44,14 +44,18 @@ class Start:
 
 
 def choose(ticket: dict, files: dict[str, str]) -> Start:
-    # Step 2: Look at the ticket and the code for signs before the first edit.
-    #   Why: each sign means a wrong start is expensive; one is enough to plan.
-    #   - Signs: many files that belong together, values they share,
-    #     a package used two ways, ways with none chosen, a failed try.
-    #   - Without a sign, a plan would only repeat the ticket.
+    # Step 2: Before the first edit, look for multi-file modifications and multiple valid approaches: one sign means plan mode.
+    #
+    #   Each sign means a wrong start is expensive. QB-252 touches six payment files that share values, has three ways with none chosen, and broke gift cards twice before; QB-253 is one of the library migrations, with moment used in three different ways. Changes with architectural implications like these need a plan first. QB-251 shows no sign at all, and a plan would only repeat the ticket.
+    #
+    #   So code reads the ticket and the code it touches, and one sign is enough for plan mode: choose(ticket, files) returns the mode, the signs, the files, and whether a subagent does the reading.
+    # touched(ticket, files) finds the files that the ticket is about, without their tests.
     paths = touched(ticket, files)
+    # needs_package(files, package) says how each file needs a package: directly, with a part of it, or through another file.
     use = Counter(needs_package(files, ticket["imports"]).values()) if "imports" in ticket else {}
+    # used_together(files) lists the values that more than one of these files uses.
     together = used_together({path: files[path] for path in paths})
+    # The signs: MANY (5) files or more, shared values, a package used in more than one way, ways with none chosen, a failed try.
     signs = [f"{len(paths)} files belong together"] if len(paths) >= MANY else []
     signs += [f"they share {len(together)} values"] if together else []
     signs += [f"{ticket['imports']}: " + ", ".join(f"{n} {how}" for how, n in sorted(use.items()))] if len(use) > 1 else []
@@ -68,11 +72,14 @@ def request(ticket: dict, start: Start) -> str:
 
 
 def edit_now(client, text: str) -> tuple[Conversation, str]:
-    # Step 3: Edit at once, in "accept edits" mode, when nothing is undecided.
-    #   Why: the ticket names the place and the answer; a plan adds nothing.
-    #   - Claude changes the file and its test in one go.
-    #   - You read the result.
+    # Step 3: Use direct execution for simple, well-scoped changes: Claude edits at once, in accept-edits mode.
+    #
+    #   QB-251 comes with a clear error, "RangeError: Invalid time value at deliveryText (src/checkout/DeliveryDay.tsx)", and says what the line must be when the day is empty. That is a single-file bug fix with a clear stack trace: the place and the answer are known, nothing is left to decide, and a plan would only repeat the ticket.
+    #
+    #   So well-understood changes with clear scope start at once, and you read the small result: edit_now(client, text) opens a conversation in accept-edits mode and types the ticket in.
+    # Conversation(in_git(), accept_edits=True) has the project's files, and the mode in which an edit in the project runs without a question.
     talk = Conversation(in_git(), accept_edits=True)
+    # type_in(client, talk, text) sends the ticket; Claude reads, edits, and answers.
     return talk, type_in(client, talk, text)
 
 
@@ -87,23 +94,27 @@ class Review:
     seen: int = 0
 
     def __call__(self, plan: str) -> tuple[bool, str]:
-        # Step 5: Compare the plan with the code while nothing has changed.
-        #   Why: a hole in the plan costs one sentence now.
-        #   - "No, keep planning" leaves the session in plan mode,
-        #     and Claude corrects the plan.
-        #   - A yes ends plan mode.
+        # Step 5: Check the design before committing to changes: compare the plan with the code while nothing has changed.
+        #
+        #   In the scripted run, Claude's first plan for QB-252 names five of the six payment files and leaves out gift-card.ts, the very file that broke twice. A hole like that costs one sentence now, while no file has changed, and a lot of work after the edits.
+        #
+        #   So whoever sits at the approval prompt holds each plan against what the code found in Step 2: a Review, called with the plan, answers "No, keep planning" with what is missing, or the fixed yes when nothing is.
+        # seen counts the plans; names(plan, word) checks that the plan names each one of self.must, and the ones it misses are holes.
         self.seen += 1
         holes = [word for word in self.must if not names(plan, word)]
+        # No hole gets the fixed yes; a hole gets "No, keep planning", and after MAX_PLANS (3) plans a person has to talk to Claude.
         if not holes:
             answer = self.yes
         elif self.seen < MAX_PLANS:
             answer = f"No, keep planning. The plan says nothing about {', '.join(holes)}."
         else:
             answer = "No. Stop here and end your turn. We have to talk about it."
+        # The run shows how much the plan names; the answer goes back to Claude as the result of its ExitPlanMode call.
         self.say(f"[5] plan {self.seen} names {len(self.must) - len(holes)} of {len(self.must)} {self.what}")
         if not holes and (way := re.search(r"^\W*(Way \w\b.*)", plan, re.M)):
             self.say(f"      {way[1]}")
         self.say(textwrap.fill(f"      answer: {answer}", 58, subsequent_indent=" " * 14, break_long_words=False, break_on_hyphens=False))
+        # Approved only with no hole, and only when the work starts now (start_now): then PlanSession.show(plan) ends plan mode.
         return self.start_now and not holes, answer
 
 
@@ -112,13 +123,16 @@ def changed(before: dict[str, str], after: dict[str, str]) -> list[str]:
 
 
 def check(plan: str, before: dict[str, str], after: dict[str, str]) -> list[str]:
-    # Step 6: Measure the edits against the approved plan.
-    #   Why: the plan says what may change, so a surprise shows.
-    #   - Did a file change that the plan doesn't name?
-    #   - Is a loose end left?
-    #   - Holds in the same session, and for a later one doing a step from git.
+    # Step 6: Combine plan mode for investigation with direct execution for implementation, measured against the approved plan.
+    #
+    #   After the yes, Claude edits in the same conversation, which still knows what it read and why the plan is as it is. QB-253 shows the other way: its approved plan is in git, planning/moment-to-date-fns.md, and a later session in accept-edits mode does step 1 of it, executing the planned approach. Either way the plan says what may change, so a surprise shows.
+    #
+    #   So code compares the files that changed with the files the plan names, and looks for loose ends: check(plan, before, after) returns every surprise, or that nothing has changed.
+    # changed(before, after) is every file whose text is different now.
     paths = changed(before, after)
+    # A changed file that names(plan, path) can't find in the plan is a surprise.
     surprises = [f"{path} changed, and the plan doesn't name it" for path in paths if not names(plan, path)]
+    # No change at all is reported too, and loose_ends(before, after) from Step 1 adds what the change left behind.
     return (surprises if paths else ["nothing has changed"]) + loose_ends(before, after)
 
 

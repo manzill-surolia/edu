@@ -33,13 +33,18 @@ class Outcome:
 
 def ask(client, item: dict, *, tools: list[dict], run_tool, system: str = SYSTEM) -> Outcome:
     """One labelled question in a conversation of its own."""
-    # Step 5: Ask each labelled question in every set-up and score two things.
-    #   Why: a wrong pick often gives a tidy result without what was asked.
-    #   - Which tool Claude called first.
-    #   - Whether what was asked for came back.
+    # Step 5: Measure how overlapping tool descriptions cause misrouting: ask labelled questions, old texts and new.
+    #
+    #   A wrong pick is easy to miss, because the wrong tool often returns a tidy result: analyze_content gives a neat summary of policy LT-204, just without the baggage limit that was asked for. So every question in demo/desk_questions.py carries a label: the tool that is right for it, and the words its answer needs.
+    #
+    #   The same questions run with OLD_TOOLS and with TOOLS, and each one is scored on two things, the first tool called and whether the answer came back: ask(client, item, tools=tools, run_tool=run_tool, system=system) asks one.
+    # run_agent(client, question, system=..., tools=..., call_tool=...) runs one conversation and keeps every call with its input and result.
     run = run_agent(client, item["ask"], system=system, tools=tools, call_tool=run_tool)
+    # The tool Claude called first, by the name it had in that set; "" when it called none.
     first = run.calls[0].name if run.calls else ""
+    # Everything that came back without an error, as one text to look for the needed words in.
     came_back = " ".join(part["text"] for c in run.calls if not c.result["isError"] for part in c.result["content"])
+    # RENAMED turns an old name into the new one, so both sets meet the same label; answered needs every word in item["needs"].
     return Outcome(run, first, right=RENAMED.get(first, first) == item["tool"],
                    answered=all(words in came_back.replace(",", "") for words in item["needs"]))
 

@@ -65,6 +65,7 @@
    "title": "claude -p with a JSON schema: a review a script can read",
    "tasks": ["3.6", "4.3"],
    "files": ["review/headless.py", "runner/claude_cli.py", "prompts/review_diff.md", "schemas/findings.json"],
+   "say": {"machine-parseable structured findings": 1, "Claude Code in CI with the -p flag to prevent interactive input hangs": 2, "CI-invoked Claude Code": 3, "automated pipeline runs": 4, "automated posting as inline PR comments": 5},
    "live": "runs the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login."
   },
   {
@@ -72,6 +73,7 @@
    "title": "Explicit criteria, with false positives measured",
    "tasks": ["4.1"],
    "files": ["review/criteria.py", "prompts/criteria.md", "prompts/criteria_vague.md", "schemas/reported.json", "evals/past_findings.json"],
+   "say": {"false positive rates": 1, "high false-positive categories": [2, 3], "specific review criteria that define which issues to report": 4, "explicit criteria over vague instructions": 5},
    "live": "makes two runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login."
   },
   {
@@ -79,6 +81,7 @@
    "title": "Few-shot examples and severity levels that stay put",
    "tasks": ["4.2", "4.1"],
    "files": ["review/severity.py", "REVIEW.md", "prompts/rate_snippets.md", "schemas/ratings.json", "evals/severity_snippets.json"],
+   "say": {"explicit severity criteria with concrete code examples for each severity level": 1, "targeted few-shot examples for ambiguous scenarios": 2, "few-shot examples": 3, "achieve consistent classification": 4},
    "live": "makes four runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login."
   },
   {
@@ -86,6 +89,7 @@
    "title": "A pass per file, a pass across files, an independent reviewer",
    "tasks": ["4.6", "1.6"],
    "files": ["review/multi_pass.py", "prompts/one_file.md", "prompts/across_files.md", "prompts/verify.md", "schemas/verdicts.json"],
+   "say": {"focused per-file passes for local issues": 1, "separate cross-file integration pass": 2, "second independent Claude instance": 3, "calibrated review routing": 4},
    "live": "makes five runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login."
   },
   {
@@ -93,6 +97,7 @@
    "title": "No repeated comments after a push, and tests that add something",
    "tasks": ["3.6"],
    "files": ["review/rerun.py", "review/suggest_tests.py", "prompts/rerun.md", "prompts/suggest_tests.md", "schemas/earlier.json", "schemas/tests.json"],
+   "say": {"prior review findings in context when re-running reviews after new commits": 1, "report only new or still-unaddressed issues to avoid duplicate comments": 2, "avoid duplicate comments": 3, "existing test files in context so test generation avoids suggesting duplicate scenarios": 4, "reduce low-value test output": 5},
    "live": "makes two runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login."
   },
   {
@@ -100,6 +105,7 @@
    "title": "The pipeline: GitHub Actions workflow, gate, sync or batch",
    "tasks": ["3.6", "4.5"],
    "files": ["ci/pipeline.py", ".github/workflows/claude-review.yml", "ci/gate.py", "ci/nightly_batch.py"],
+   "say": {"Continuous Integration/Continuous Deployment (CI/CD) pipeline": 1, "extending the default system prompt": 2, "blocking pre-merge checks": 3, "API approach to workflow latency requirements": 4, "custom_id fields for correlating batch request/response pairs": 5},
    "live": "makes one run of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login."
   }
  ]

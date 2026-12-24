@@ -35,14 +35,18 @@ class Timing:
 
 def run_together(calls: list, run_one) -> list[dict]:
     """With --live, run every call of one response at the same time. Results come back in the order of the calls."""
-    # Step 3: Run the calls of one response at the same time.
-    #   Why: asking at once is Claude's part; running at once is yours.
-    #   - Threads fit, because each call only waits for the network.
-    #   - The scripted run has no network, so it goes one by one.
+    # Step 3: Implement parallel subagent execution: run the calls of one response at the same time.
+    #
+    #   When Claude asks for two subagents in one response, that is only a request: if code then runs them one after the other, web-search's 20 made-up seconds and document-analyst's 14 still add up to 34. Asking at once is Claude's part; running at once is ours.
+    #
+    #   So with --live the code starts every call of one response at the same time and waits for all of them; run_together(calls, run_one) does it.
+    # With --live and more than one call, each call gets a thread of its own. Threads fit, because each call only waits for the network.
     if LIVE and len(calls) > 1:
         from concurrent.futures import ThreadPoolExecutor
+        # pool.map(run_one, calls) starts them all at once and returns their results in the order of the calls.
         with ThreadPoolExecutor(max_workers=len(calls)) as pool:
             return list(pool.map(run_one, calls))
+    # The scripted run has no network to wait for, and a browser has no threads, so it runs the calls one by one.
     return [run_one(call) for call in calls]
 
 
@@ -60,15 +64,23 @@ def measure(client, question: str, simulated: dict | None = None, log=quiet, **e
 
     def run_calls(calls: list) -> list[dict]:
         nonlocal clock, overlap
-        # Step 4: Send back one result for every call, in one list.
-        #   Why: leave one out and the API rejects the next request.
-        #   - coordinator/loop.py sends the list as a single user message.
+        # Step 4: Send back one result for every call made in a single response, all in one message.
+        #
+        #   Every tool call Claude makes has an id, and the next request must answer each of those ids. If the coordinator asked for web-search and document-analyst together and only one result came back, the API would reject the next request.
+        #
+        #   So the results of all calls go back as one list, in the order of the calls, which talk() in coordinator/loop.py sends as a single user message; run_calls(calls) inside measure(client, question, simulated, log) builds it.
+        # begun is the real clock when this response's calls start, for the time that passes with --live.
         begun = time.perf_counter()
+        # run_together(calls, run_one) gives one (result, seconds) pair per call, and zip() splits them into results and times.
         results, times = zip(*run_together(calls, run_one))
+        # batches records how many Agent calls this response had: always 1 in the sequential run.
         batches.append(len(calls))
+        # complete records whether the results' tool_use_id values match the ids of the calls, one for one and in order.
         complete.append([r["tool_use_id"] for r in results] == [c.id for c in calls])
         log(f"[4]   {len(calls)} call(s) in the response, {len(results)} result(s) sent back")
 
+        # passed is the time this response's calls took: the slowest one on the made-up clock, or the real clock with --live.
+        # overlap adds the time the calls ran side by side.
         passed = max(times) if simulated else time.perf_counter() - begun
         overlap += sum(times) - passed
         if simulated:
@@ -96,16 +108,24 @@ def main() -> None:
     })
     seconds, unit = (None, "s") if LIVE else (demo.SECONDS, " simulated s")
 
-    # Step 1: Measure a baseline with at most one tool call per response.
-    #   Why: it shows the time when subagents run one after the other.
-    #   - The second subagent can't start before the first has reported.
+    # Step 1: Start from sequential execution: measure a baseline with at most one tool call per response.
+    #
+    #   Sequential execution means one subagent after the other. To know what running side by side saves, we first need the time without it. When the coordinator may make only one tool call per response, web-search must report back before document-analyst can even be asked.
+    #
+    #   So the first run sends every coordinator request with tool_choice=ONE_AT_A_TIME, which sets disable_parallel_tool_use, and measure(client, question, simulated, log, tool_choice=ONE_AT_A_TIME) times it.
+    # say() prints the [1] line, with the explanation from explained() above it.
     say("[1] sequential run: at most one call per response")
+    # demo.ONE_BY_ONE has scripted replies with one Agent call each. seconds holds made-up times, or None with --live, so the real clock counts.
     slow = measure(get_client(demo.ONE_BY_ONE), demo.QUESTION, seconds, log=say, tool_choice=ONE_AT_A_TIME)
 
-    # Step 2: Run the same prompt and code without the one-call switch.
-    #   Why: independent briefs can now go out in one response.
-    #   - The prompt asks for them, and Claude can now do that.
+    # Step 2: Have the coordinator emit multiple Task tool calls in a single response: drop the one-call switch.
+    #
+    #   The service-desk studies and the mentoring review don't depend on each other, and the prompt already says to ask for such briefs in the same response. Only the one-call switch kept Claude from doing it, so it is the one thing that changes.
+    #
+    #   So the second run is the same prompt and code without tool_choice, and measure(client, question, simulated, log) times it again.
+    # The [2] line opens the parallel run in the output.
     say("[2] parallel run: several calls per response allowed")
+    # demo.AT_ONCE has the scripted coordinator reply with both Agent calls (Agent is the tool once called Task) in one response.
     fast = measure(get_client(demo.AT_ONCE), demo.QUESTION, seconds, log=say)
 
     if LIVE:
@@ -114,14 +134,16 @@ def main() -> None:
         say(f"[3] simulated clock: calls of one response count as side by side, {fast.overlap:.0f} simulated s of overlap")
         print("      this scripted run calls them one by one; --live runs them in threads")
 
-    # Step 5: Compare the two runs.
-    #   Why: it shows where the saving comes from.
-    #   - The research takes as long as the slowest subagent,
-    #     and the coordinator needs one turn less.
-    #   - One live run of each is a sample, not a benchmark:
-    #     Claude's own speed varies.
+    # Step 5: Measure the latency improvement: compare the parallel run with the sequential one.
+    #
+    #   Latency is how long the person waits for the answer. Side by side, the research takes as long as the slowest subagent instead of both added up, and the coordinator needs one turn less. In the scripted run 4+20+4+14+4 = 46 made-up seconds become 4+max(20,14)+4 = 28.
+    #
+    #   So the program works out the saving in percent from slow.seconds and fast.seconds, the two Timing results of measure(client, question, simulated, log).
+    # saved is the time the parallel run saves, as a percentage of the sequential run's time.
     saved = 100 * (slow.seconds - fast.seconds) / slow.seconds
+    # One live run of each is a sample, not a benchmark: Claude's own speed varies from one request to the next.
     say(f"[5] sequential {slow.seconds:.0f}{unit}, parallel {fast.seconds:.0f}{unit}: {saved:.0f}% less")
+    # In the scripted run the sums show where the made-up seconds of demo.SECONDS come from: coordinator turns and subagents.
     if seconds:
         turn, web, docs = seconds["coordinator turn"], seconds["web-search"], seconds["document-analyst"]
         print(f"      sequential = {turn}+{web}+{turn}+{docs}+{turn}")

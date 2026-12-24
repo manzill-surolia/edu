@@ -20,14 +20,20 @@ from findings.schema import STRING, listing, obj
 from synthesis.drafts import synthesise
 from synthesis.report import SECTIONS, render
 
-# Step 2: Require a status for every statement.
-#   Why: Claude then has to decide whether the sources agree.
-#   - `difference` explains a contested statement; null for others.
+# Step 2: Give every statement a status, so the report can distinguish well-established from contested findings.
+#
+#   Well established means two or more sources agree; contested means credible sources disagree. A report that lists every statement the same way hides this: fewer resignations, 28% in a trial and 25% in a survey, would look no surer than a figure that another study contradicts. For each statement, someone has to say whether its sources agree.
+#
+#   So every statement the synthesis subagent writes must carry a status, established, contested or single_source, and difference says what may explain a contested one; synthesise(client, question, findings, instructions, schema, find_problems) asks for STATUS_SCHEMA.
+# Each statement has its text, a status, the ids of the findings it rests on, and difference.
 STATUS_SCHEMA = obj(statements=listing(obj(
     text=STRING,
+    # status may only be one of the keys of SECTIONS, the three sections of the report.
     status={"type": "string", "enum": list(SECTIONS)},
     finding_ids=listing(STRING),
+    # difference explains a contested statement, such as who was measured and how. It is null for the others.
     difference={"type": ["string", "null"], "description": "Contested only: what may explain the difference"})))
+# INSTRUCTIONS say what each status means, and that a contested statement gives every figure, chooses none and doesn't average.
 INSTRUCTIONS = ("Combine these findings into one statement per topic, and give each a status. established: two or more "
                 "sources point the same way. contested: sources point different ways; give every figure, choose none, "
                 "don't average, and say in `difference` how the studies differ (who was measured, how, when). "
@@ -36,29 +42,36 @@ INSTRUCTIONS = ("Combine these findings into one statement per topic, and give e
 
 
 def report_problems(statements: list[dict], findings: dict, conflicts: list[dict] = ()) -> list[str]:
-    # Step 3: Check the rules that code can check.
-    #   Why: they show a quiet choice between two sources.
-    #   - A finding nobody cites, or a missing percentage, is such a choice;
-    #     a percentage from no source is an average.
-    #   - Sources marked as conflicting must share one contested statement.
-    #   - A conflict nobody marked is left to Claude's judgement.
+    # Step 3: Verify the synthesis output preserves both values with source attribution rather than arbitrarily selecting one.
+    #
+    #   A silent choice is easy to miss: the scripted first draft calls "9% more tickets per hour" established, from F2 alone, and never uses F3, the study that found 6% fewer. An average of the two, a figure no source gave, would hide the conflict just as well.
+    #
+    #   So code checks every draft for the signs of such a choice, and a draft with problems goes back to synthesis once; report_problems(statements, findings, conflicts) lists them.
+    # citation_problems(statements, findings) already catches a finding nobody cites, and a percentage that no cited excerpt has, such as an average.
     problems = citation_problems(statements, findings)
+    # contested holds, for each contested statement, the set of sources its findings come from.
     contested = [{findings[i]["metadata"]["source"] for i in s["finding_ids"] if i in findings}
                  for s in statements if s["status"] == "contested"]
+    # Sources that a subagent marked as conflicting must share one contested statement. A conflict nobody marked is left to Claude's judgement.
     problems += [f"keep in one contested statement: {', '.join(c['sources'])}"
                  for c in conflicts if not any(set(c["sources"]) <= sources for sources in contested)]
+    # Then each statement on its own: cited is its findings, sources their addresses, known every percentage in their excerpts.
     for s in statements:
         cited = [findings[i] for i in s["finding_ids"] if i in findings]
         sources = {f["metadata"]["source"] for f in cited}
         known = percentages(" ".join(f["content"]["evidence"] for f in cited))
+        # A percentage of a cited finding that the statement leaves out is a quiet choice too.
         if dropped := known - percentages(s["text"]):
             problems.append(f"percentage left out ({', '.join(sorted(dropped))}): {s['text']}")
+        # established and contested need two sources or more, and single_source exactly one.
         if s["status"] != "single_source" and len(sources) < 2:
             problems.append(f"{s['status']} needs two sources: {s['text']}")
         if s["status"] == "single_source" and len(sources) > 1:
             problems.append(f"single_source, but it cites {len(sources)}: {s['text']}")
+        # A contested statement must say what may explain the difference.
         if s["status"] == "contested" and not s["difference"]:
             problems.append(f"contested, but the difference is not explained: {s['text']}")
+        # And difference may not bring in a percentage that its cited findings don't have.
         if stray := percentages(s["difference"] or "") - known:
             problems.append(f"{', '.join(sorted(stray))} in `difference` is not in the cited findings: {s['text']}")
     return problems
@@ -74,16 +87,23 @@ def combine(client, question: str, research: Research) -> list[tuple[list, list]
 
 def research_report(client, question: str, briefs: list, log=quiet) -> tuple[list[dict], list[str], dict]:
     """From briefs to a checked report. Returns the statements, their open problems, and the findings behind them."""
-    # Step 1: Have a research subagent report both sides of a conflict.
-    #   Why: it knows only its own brief, so it picks no side.
-    #   - It marks the conflict; combine() decides what to do with it.
+    # Step 1: Test with conflicting source data: the research subagent reports both values and marks the conflict.
+    #
+    #   Here two credible sources with different statistics: one study found fully remote agents close 9% more tickets per hour, another 6% fewer. A subagent that kept only one would make the question look settled, and nobody later would know the other study existed.
+    #
+    #   So the brief tells the web-search subagent to return both studies and mark the conflict, picking no side, and combine() decides later what to do with it; research_report(client, question, briefs, log) starts the research.
+    # collect(client, briefs) runs one research subagent per brief, checks each finding against its source, and keeps the conflicts they marked.
     research = collect(client, briefs)
+    # Each kept finding is shown with its percentages and with cite(finding), its source and date.
     for fid, f in research.findings.items():
         log(f"[1] {fid} {', '.join(sorted(percentages(f['content']['evidence']))) or '-'}  {cite(f)}")
+    # A finding whose excerpt or date did not match its source is shown with the reason.
     for bad, reason in research.rejected:
         log(f"[1] rejected ({reason}): {bad['content']['claim']}")
+    # research.conflicts holds the sources a subagent marked as disagreeing; combine(client, question, research) passes them on.
     for c in research.conflicts:
         log("[1] marked as conflicting:\n      " + "\n      ".join(c["sources"]))
+    # A research subagent that gave no findings is shown with its failure type.
     for e in research.failed:
         log(f"[1] no findings from {e['agent']}: {e['failure_type']}")
 

@@ -16,19 +16,21 @@ Each example shows a choice that is easy to get wrong, and the reason for the an
 the reasons there.
 
 <examples>
-<!-- Step 3: Pick the cases where the words leave a choice open.
-     Why: an example earns its place only where Claude could choose wrong.
-     - Letters in a number, four dates in one text, an ambiguous date.
-     - Give the answer in the exact form you want, and the reason.
-     - A plain invoice with labels is read well without one: not here.
+<!-- Step 3: Add few-shot examples showing correct extraction from documents with varied formats.
+
+Invoices come as scans with O for 0, as mails with four dates in one text, and with dots where the day may come first. Without an example Claude guesses there: it leaves the scan's date null, or picks the wrong date, which is how hallucination creeps into extraction. Reducing hallucination in extraction tasks means showing each of these varied document structures once, with the right answer and the reason.
+
+So invoices.md holds one example per hard layout (scan, mail, dots), each with <invoice>, <why> and <answer>, and none for a plain invoice that is read well: with_examples(INVOICE_TASK, prompt.INVOICES) puts them behind the instruction.
 -->
 <example layout="scan" shows="letters where digits belong">
+<!-- read_examples(text) reads layout and shows from this tag: the run lists them, and marks which of today's layouts had an example. -->
 <invoice>
 Br0wn Bakery Supp1y
 Inv0ice no. B-2O7        Dated Feb 9, 2O26
 F1our, 8 bags x 39.80                318.4O
 T0tal                               $318.4O
 </invoice>
+<!-- The <why> is what carries over to a scan that looks different: with_examples() stops the run if gaps(text) finds no reason or no answer. -->
 <why>The scanner mixed up 0 and O, and 1 and l. Between digits, in a date and in an amount only a digit makes sense, in a name
 only a letter. So the date can be read, and null would be wrong.</why>
 <answer>{"supplier": "Brown Bakery Supply", "invoice_number": "B-207", "invoice_date": "2026-02-09", "total": 318.40}</answer>

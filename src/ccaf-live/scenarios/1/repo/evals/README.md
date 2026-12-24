@@ -1,9 +1,9 @@
-# evals · Is the target of 80% reached, and honestly?
+# evals · Is the target of 80%+ first-contact resolution reached, and honestly?
 
 | File | What it does |
 | --- | --- |
 | `score.py` | Runs the full agent on every ticket and judges it by what the backend shows |
-| `tickets.json` | Ten tickets, each labelled with what a good agent would have done |
+| `tickets.json` | Ten tickets about returns, billing disputes, and account issues, each labelled with what a good agent would have done |
 
 ```
 first-contact resolution = resolved / ALL tickets        (a right hand-over counts in the total, not as resolved)

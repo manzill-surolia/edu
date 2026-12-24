@@ -23,13 +23,16 @@ RETRY = (True, "Use partial_results. Retry once with a narrower brief, or go on 
 
 def error_context(agent: str, failure_type: str, query: str, partial: list[dict], detail: str = "") -> dict:
     """`failure_type` is a short name ("timeout", "refusal", "max_tokens" ...); `detail` says it in words."""
-    # Step 3: Return the failure as data the coordinator can act on.
-    #   Why: "Search failed" says neither what is missing nor what to do.
-    #   - Type and is_retryable: is a retry worth it?
-    #   - Query: what is missing? Partial results: what can still be used?
-    #   - Alternatives: what to do now.
+    # Step 3: Return structured error context (failure type, attempted query, partial results) for a failed subagent.
+    #
+    #   A message like "Search failed" tells the coordinator neither what is missing nor what to do next. It needs to know what kind of failure it was and whether a retry is worth it, which query got no answer (in the scripted run, "fully remote tickets per hour"), and what was found before it (the hybrid-trial page).
+    #
+    #   So the failure goes back as data, in the place of the report, with the same fields every time; error_context(agent, failure_type, query, partial, detail) builds it.
+    # NEXT says, by failure type, whether a retry is worth it and what to do instead. Any other type, a timeout too, gets RETRY.
     retryable, alternatives = NEXT.get(failure_type, RETRY)
+    # failure_type, attempted_query and partial_results say what failed, what was tried and what can still be used; alternatives, what to do now.
     return {"status": "error", "failure_type": failure_type, "is_retryable": retryable, "detail": detail,
             "agent": agent, "attempted_query": query,
+            # Each partial result keeps its source, date and text, so the coordinator can still use it and cite it.
             "partial_results": [{k: p[k] for k in ("source", "published", "text")} for p in partial],
             "alternatives": alternatives}

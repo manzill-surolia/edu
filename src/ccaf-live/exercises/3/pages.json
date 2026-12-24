@@ -38,25 +38,29 @@
    "id": "E3.1",
    "title": "A schema that lets Claude say \"not in the document\"",
    "tasks": ["4.3"],
-   "files": ["extraction/extract.py", "schemas/study_record.py", "extraction/verify.py"]
+   "files": ["extraction/extract.py", "schemas/study_record.py", "extraction/verify.py"],
+   "say": {"Define an extraction tool with a JSON schema": 1, "required and optional fields": 1, "an enum with an \"other\" + detail string pattern": 2, "nullable fields for information that may not exist in source documents": 3, "model may return text instead of calling a tool": 4, "structured data from the tool_use response": 5, "Process documents where some fields are absent": 6, "verify the model returns null": 6, "fabricating values": 7}
   },
   {
    "id": "E3.2",
    "title": "Validate, retry with the error, know when to stop",
    "tasks": ["4.4"],
-   "files": ["validation/retry.py", "validation/rules.py"]
+   "files": ["validation/retry.py", "validation/rules.py"],
+   "say": {"validation-retry loop": 1, "JSON schema validation": 1, "send a follow-up request": 2, "the document, the failed extraction, and the specific validation error": 2, "errors are resolvable via retry": [3, 5], "format mismatches": [3, 5], "information absent from source": 3, "retries will be ineffective": 4, "exists only in an external document not provided": 4}
   },
   {
    "id": "E3.3",
    "title": "Few-shot examples for papers laid out differently",
    "tasks": ["4.2"],
-   "files": ["extraction/few_shot.py", "extraction/scoring.py", "papers/few_shot/labels.json"]
+   "files": ["extraction/few_shot.py", "extraction/scoring.py", "papers/few_shot/labels.json"],
+   "say": {"Add few-shot examples demonstrating extraction": 1, "documents with varied formats": [1, 2], "inline citations": 1, "detailed instructions alone": 3, "verify improved handling of structural variety": 4}
   },
   {
    "id": "E3.4",
    "title": "100 papers in a batch, failures resubmitted by id",
    "tasks": ["4.5"],
    "files": ["batch/pipeline.py", "batch/submit.py", "batch/failures.py", "batch/deadline.py"],
+   "say": {"submit a batch of 100 documents using the Message Batches API": 1, "custom_id fields for correlating batch request/response pairs": 2, "handle failures by custom_id": 3, "resubmit failed documents with modifications": 4, "chunking oversized documents": 4, "calculate total processing time relative to SLA constraints": 5, "30-hour SLA": 5},
    "live": "sends a real batch of 10 papers with your key, which can take up to 24 hours. Add --all to send all 100."
   },
   {
@@ -64,6 +68,7 @@
    "title": "Confidence per field decides what a person checks",
    "tasks": ["5.5"],
    "files": ["review/routing.py", "review/accuracy.py", "schemas/with_confidence.py"],
+   "say": {"have the model output field-level confidence scores": 1, "labeled validation sets": [2, 4], "analyze accuracy by document type and field to verify consistent performance": 3, "aggregate accuracy metrics": 3, "review thresholds using labeled validation sets": 4, "route low-confidence extractions to human review": 5, "error rates in high-confidence extractions": 6, "before reducing human review": 6},
    "live": "has real Claude read 40 papers with your key: 40 calls."
   }
  ]

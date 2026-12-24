@@ -10,15 +10,19 @@
 # allowed-tools pre-approves one command for this turn: the branch
 #   that item 2 makes.
 description: Fix a GitHub issue, test first, on its own branch
-# Step 6: Pre-approve only the command that would ask: git switch -c.
-#   Why: git switch -c would stop the command to ask for permission.
-#   - allowed-tools only skips that question, until your next message.
-#   - Other calls, such as gh issue view, follow your permission rules.
+# Step 6: Configure allowed-tools in skill frontmatter, which today pre-approves calls: here only git switch -c.
+#
+#   Item 2 of /fix-issue makes a branch with git switch -c, and that command would stop the run to ask for permission. Older docs said allowed-tools limits which tools may run; today it only skips that question for the calls it lists, until your next message, and every other call, such as gh issue view, follows your permission rules.
+#
+#   So allowed-tools names one pattern, the branch command, and nothing else; checks/commands_and_skills.py says what each call does while the command runs, with may_use(skill, call).
+# Only the branch command is pre-approved: covers(rule, call) shows that Bash(git switch -c fix-412) fits this pattern.
 allowed-tools: Bash(git switch -c fix-*)
-# Step 4: Use $0 and $1 for the first and the second word typed.
-#   Why: each typed word can then go to its own place in the text.
-#   - Words are numbered from 0: $0 is the issue, $1 its priority.
-#   - A number with no word stays: /fix-issue 412 leaves "$1", so give both.
+# Step 4: Use $0 and $1 for each word typed, and argument-hint to prompt developers for required parameters.
+#
+#   /fix-issue 412 high brings two words with two jobs: the issue number goes into gh issue view and the branch name, the priority into a sentence. Words are numbered from 0, so $0 is 412 and $1 is high; type only /fix-issue 412 and "$1" stays in the text as it is.
+#
+#   So the text says $0 and $1, and the hint "[issue] [priority]" asks for both; words_of(typed) splits the words as a shell does, and prompt_for(command, typed) puts each in its place.
+# The hint shows [issue] [priority] after /fix-issue while you type, so you know both words are wanted, in that order.
 argument-hint: "[issue] [priority]"
 ---
 Fix GitHub issue #$0. Its priority is $1.

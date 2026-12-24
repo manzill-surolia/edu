@@ -26,8 +26,10 @@ def review(client, pr: str) -> list[dict]:
 
 
 def cut_off(reviews: dict[str, list[dict]], least: float) -> dict[str, list[dict]]:
-    # Step 2: Don't keep only the findings with a high confidence.
-    #   Why: the number is how sure Claude is, under the same unclear prompt.
-    #   - It can be sure a name is badly chosen, and be right about it.
-    #   - Nobody has told it that names don't matter here.
+    # Step 2: Don't "only report high-confidence findings": general instructions like that fail to improve precision.
+    #
+    #   "Be conservative" and a confidence cut-off sound careful, but they don't tell Claude where a problem starts. Claude can be 0.95 sure that dueInvoices should be due_invoices, and be right, while the team simply doesn't care about names here.
+    #
+    #   So the old desk keeps its vague prompt and only drops findings below a confidence number, which is the general instruction in code: cut_off(reviews, least) keeps what Claude was sure of.
+    # Each finding keeps its place only if its own "confidence" is at least `least` (0.8 in this run); what it is about is never asked.
     return {pr: [f for f in findings if f["confidence"] >= least] for pr, findings in reviews.items()}

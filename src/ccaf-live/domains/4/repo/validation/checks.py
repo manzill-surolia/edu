@@ -35,9 +35,12 @@ def check(record: dict, text: str) -> list[Found]:
     if record["kind"].casefold() != "invoice":
         return []
 
-    # Step 3: Look in the document before asking again about an empty field.
-    #   Why: if there's nothing to find, empty is the right answer.
-    #   - A second question would only invite a made-up value.
+    # Step 3: Identify when retries will be ineffective: look in the document before asking again about an empty field.
+    #
+    #   A retry helps when the value is there and was misread or overlooked, like the line amounts of BF-61. It can't help when the information is simply absent from the source document, like a tax number that was never printed: asking again would only invite a made-up value.
+    #
+    #   So an empty field becomes an error only when the document points to a value for it; everywhere else empty is the right answer: check(record, text) does this first.
+    # empty(record) lists the fields with no value; evidence(field, record, text) keeps those the document points to, and says why.
     found = [Found("overlooked", field, f"{field} is {'empty' if field == 'lines' else 'null'}, but {why}")
              for field in empty(record) if (why := evidence(field, record, text))]
 
@@ -45,12 +48,15 @@ def check(record: dict, text: str) -> list[Found]:
     # was misread, made up, or changed to end an error.
     found += [Found("not_printed", field, f"{field}: {value} is not in the document") for field, value in unprinted(record, text)]
 
-    # Step 2: Hold the record's values against each other.
-    #   Why: a schema looks at one value at a time, so it can't do this.
-    #   - The finding names both values.
-    #   - "Invalid record" would tell Claude nothing it doesn't know.
+    # Step 2: Catch semantic validation errors by holding the record's values against each other.
+    #
+    #   Tool use eliminates schema syntax errors: every value has the right type. But semantic validation errors remain, like an invoice dated after the day it is due, or a total that isn't the sum of its lines. A schema looks at one value at a time, so it can't see them.
+    #
+    #   So code compares the values, and each finding names both of them, never just "invalid record": check(record, text) returns the Found list.
+    # dates_disagree(record) finds an invoice written after its due date, like NL-0912 read as April 3 from 04.03.2026.
     if why := dates_disagree(record):
         found.append(Found("date_order", "invoice_date", f"invoice_date and due_date can't both be right: {why}"))
+    # sums_disagree(record) holds stated_total against the lines added up; unread(record, text) adds the amounts the record left out.
     if why := sums_disagree(record):
         rest = unread(record, text)
         found.append(Found("sum_differs", "stated_total", f"the amounts can't all be right: {why}"

@@ -20,13 +20,17 @@ class Gate:
         self.case, self.run_tool, self.log = case, run_tool, log
 
     def call_tool(self, name: str, args: dict) -> dict:
-        # Step 2: Stop any call whose earlier steps are not done.
-        #   Why: a prompt makes the order likely; with money, one skip is too many.
-        #   - Every call passes here before its tool runs.
-        #   - The reason goes back as the result and says what to do first.
+        # Step 2: Use programmatic enforcement, not prompt-based guidance, for workflow ordering: gate every call.
+        #
+        #   The prompt says "ALWAYS verify the sender with verify_customer before you do anything else", and most of the time Claude does. But a prompt only makes the order likely: in the first old version an email from an unknown address asks for $250, and pay_claim runs with no check at all. With money, one skip is one too many.
+        #
+        #   So every call passes this gate before its tool runs, and a call whose earlier steps aren't done goes back as an error that says what to do first: call_tool(name, args) asks why_closed(name, args).
+        # why_closed(name, args) is the whole workflow: what is missing before this call, or '' when the way is open.
         if reason := self.why_closed(name, args):
+            # The blocked call is noted in case.calls, so the record shows that it was asked for and stopped.
             self.case.calls.append(f"{name} (blocked)")
             self.log(f"[2] {name} BLOCKED: {reason.partition('. ')[0]}")
+            # fail(reason) goes back to Claude as the tool's result, so it learns what to do first; the tool never runs.
             return fail(reason)
 
         result = self.run_tool(name, args)
@@ -69,17 +73,23 @@ class Gate:
         """What a tool's result changes for the calls after it."""
         case = self.case
         if name == "verify_customer":
-            # Step 3: Read what the check returned, not that it was called.
-            #   Why: a check can also say false.
-            #   - Only verified_status true opens the next step.
-            #   - Nothing Claude writes can open it.
+            # Step 3: Make programmatic prerequisites read the result: only a verified customer opens the next step.
+            #
+            #   A prerequisite step has completed only when it says yes. verify_customer can answer verified_status false: the address isn't on file, or the policy number doesn't match. A gate that opened because the check was called would let that sender through. Programmatic prerequisites block downstream tool calls until prerequisite steps have completed with the right answer.
+            #
+            #   So the gate learns from the check's own result: only verified_status true sets case.customer, and nothing Claude writes can set it. record(name, data) does it after each call that worked.
+            # The check has answered, one way or the other, so why_closed() stops asking for it.
             case.checked = True
+            # Only verified_status true, read from the tool's result, sets case.customer and opens the next steps.
             if data.get("verified_status") is True:
                 case.customer = data
+            # Otherwise the check's reason is kept, and why_closed() then allows hand_to_person only.
             case.not_verified = "" if case.customer else data.get("reason", "the check gave no reason")
             self.log(f"[3] verified_status {str(data.get('verified_status')).lower()}: "
                      + (f"{case.customer['customer_id']} {case.customer['name']}" if case.customer else case.not_verified))
+        # A look-up's result goes into case.looked_up, the record that combine(case, findings) takes the amounts from.
         elif name in LOOK_UPS.values():
             case.looked_up[name] = data
+        # A payment or a hand-over settles the email, so the gate lets no second one through.
         elif name in ("pay_claim", "hand_to_person"):
             case.settled = f"paid, {data['payment_id']}" if name == "pay_claim" else f"with a person, {data['handover_id']}"

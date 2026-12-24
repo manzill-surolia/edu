@@ -28,11 +28,15 @@ NOTE = ("These examples show how to read each format. They leave out confidence:
 
 def with_examples(text: str) -> str:
     """The prompt of every document on its way to the ledger."""
-    # Step 2: Put the examples in their own tags, apart from the document.
-    #   Why: their numbers must not be mistaken for the document's content.
-    #   - They show the record as the tool should receive it.
+    # Step 2: Use the examples to demonstrate correct handling of varied document structures, tagged apart from the document.
+    #
+    #   The examples are full of numbers too: 40 pounds a hedge trim, 3.60 for coffee, a discount of -1.00. If they ran into the real document, Claude could take an example's number for the document's own.
+    #
+    #   So each example sits in its own <example> tag, all of them inside <examples>, and the real document comes after them in <document>: with_examples(text) builds that prompt for every document on its way to the ledger.
+    # Each example gets its document, the reason for its answer in <why>, and its record as JSON, the way the tool should receive it.
     shots = "\n".join(f"<example>\n<document>\n{e['document']}\n</document>\n<why>{e['why']}</why>\n"
                       f"<record>{json.dumps(e['record'])}</record>\n</example>" for e in EXAMPLES)
+    # NOTE says the examples leave out confidence, so Claude judges that itself; as_document(text) adds the real document after them.
     return f"<examples>\n{NOTE}\n{shots}\n</examples>\n\n{as_document(text)}"
 
 

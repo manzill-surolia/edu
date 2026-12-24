@@ -53,10 +53,13 @@ def report_with_gaps(client, question: str, took, log=quiet) -> tuple[dict, list
 
     def run_one(call) -> dict:
         partial: list[dict] = []
-        # Step 4: Catch a failure per subagent in run_call().
-        #   Why: a failure then costs only that subagent's work.
-        #   - The other reports go back as usual.
-        #   - is_error marks the failed one for Claude.
+        # Step 4: Implement error propagation: catch each subagent's failure in run_call() and send it up as its result.
+        #
+        #   Error propagation means a failure travels up to the one who can decide what to do about it, the coordinator, without stopping the others. If the web-search timeout ended the whole run, the document analyst's report on the survey and the mentoring review would be lost as well.
+        #
+        #   So each Agent call is carried out by run_call(), which catches its subagent's failure and returns it as that call's tool_result with is_error set; run_one(call) calls run_call(client, call, partial, run_tool).
+        # with_deadline(partial, took, log) gives this subagent its tools with a deadline, and partial is where they keep each result.
+        # run_call(client, call, partial, run_tool) returns the report, or error_context(...) with is_error when the subagent failed.
         return run_call(client, call, partial, run_tool=with_deadline(partial, took, log))
 
     def run_calls(calls: list) -> list[dict]:
@@ -68,16 +71,24 @@ def report_with_gaps(client, question: str, took, log=quiet) -> tuple[dict, list
         update_failed(failed, calls, results)
         return results
 
-    # Step 5: Let the coordinator carry on, with a report field for gaps.
-    #   Why: what is missing can't get lost in the prose.
+    # Step 5: Let the coordinator proceed with partial results, and give its report a field for coverage gaps.
+    #
+    #   One missing topic is no reason to throw away the others: in the scripted run the coordinator still has the hybrid-trial page that web-search found before it was stopped, and the document analyst's report, so it should answer with them and say plainly that tickets closed per hour is missing. A gap that is only a sentence in the prose is easy to lose.
+    #
+    #   So the coordinator goes on with what it has, and its report must match REPORT_SCHEMA, where coverage_gaps is a field of its own; coordinate(client, question, run_calls, prompt, output_config) runs it.
+    # PROMPT tells the coordinator to use partial_results, retry at most once and only if is_retryable, and list every topic it could not cover in coverage_gaps.
     output = coordinate(client, question, run_calls, prompt=PROMPT, output_config=json_format(REPORT_SCHEMA))
+    # read_json(output) turns the final reply into the report; errors, came_through and failed are what run_calls(calls) recorded on the way.
     return read_json(output), errors, came_through, failed
 
 
 def unnamed_gaps(failed: set[str], gaps: list[dict]) -> list[str]:
-    # Step 6: Compare the report's gaps with the failures the code recorded.
-    #   Why: don't rely on the model to admit a gap; the code knows.
-    #   - The code can't judge whether a gap's topic is worded right.
+    # Step 6: Check that the coordinator does annotate the final output with coverage gaps: compare them with the failures.
+    #
+    #   Claude may forget a gap, or write that there is no evidence for a topic whose search never finished. Code knows better: it recorded which subagents failed, web-search in the scripted run, and can check that each of them is named.
+    #
+    #   So code compares the subagents whose work is still missing with the agents named in coverage_gaps, and lists any the report leaves out; unnamed_gaps(failed, gaps) does it.
+    # failed comes from update_failed(failed, calls, results). Code can't judge whether a gap's topic is worded right, only that its agent is named.
     return sorted(failed - {gap["agent"] for gap in gaps})
 
 

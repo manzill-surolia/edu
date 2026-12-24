@@ -59,23 +59,30 @@ def judge(finding: dict, labels: list[dict]) -> dict | None:
 
 
 def score(reviews: dict[str, list[dict]], labels: dict[str, list[dict]] = LABELS) -> Score:
-    # Step 7: Compare every finding with what people decided on its line.
-    #   Why: the labels say what is a bug, not the review itself.
-    #   - Count the missed bugs next to the false positives.
-    #   - "Fewer comments" alone could also mean fewer bugs were found.
+    # Step 7: Test on past PRs to verify the false positive rate: compare every finding with what people decided.
+    #
+    #   A review can't grade itself: only the team knows that no try/catch around User.create() is fine in a route and a bug in a nightly job. evals/labels.json holds their decision for the lines of each pull request. And "fewer comments" alone could also mean fewer bugs found, so the missed bugs are counted next to the false positives.
+    #
+    #   So every finding gets the label of its line, and the reviews are added up into bugs found, bugs missed and findings that are no bug, in score(reviews, labels).
+    # One Score adds up all the reviews it gets: what was posted, the bugs found and missed, and the findings that are no bug.
     total = Score()
     for name, issues in reviews.items():
         found = set()
         for issue in issues:
+            # judge(finding, labels) gives the bug whose lines and category fit, else the accepted pattern on that line, else None.
             label = judge(issue, labels[name])
+            # No label fits: a person has to look, so it counts neither as a bug nor as a false positive.
             if label is None:
                 total.unlabelled.append(issue)
+            # A label with a bug: the review found a real one.
             elif label["bug"]:
                 found.add(label["bug"])
+            # A label without a bug: a false positive, kept with the team's reason why that line is fine.
             else:
                 total.false.append((issue, label["why"]))
         total.posted += len(issues)
         total.bugs |= found
+        # Every bug in the labels that no finding hit is a missed bug.
         total.missed |= {label["bug"] for label in labels[name] if label["bug"]} - found
     return total
 
@@ -156,17 +163,21 @@ def main() -> None:
     say(f"[7] BEFORE: {in_words(score(before))}")
     say(f"[7] AFTER:  {in_words(score(after))}")
 
-    # Step 8: Read what is still posted and is no bug.
-    #   Why: each one is a pattern without a rule, or with an unclear rule.
-    #   - Write or reword that rule, then compare again.
-    #   - The real bugs must still be found.
+    # Step 8: Keep up False Positive Prevention: read what is still posted and is no bug, and write that rule.
+    #
+    #   With the new standards a finding can still be no bug, for example an ORDER BY taken from a fixed list in the code, read as SQL injection. Each one is a pattern without a rule, or with a rule Claude reads another way. Writing or rewording that rule and comparing again is how the standards get better, as long as the real bugs are still found.
+    #
+    #   So the run ends with every false positive that is left, next to the team's reason, from score(reviews, labels) of the new reviews.
+    # score(after) counts the reviews with the standards; done.false holds each finding that is no bug, with the team's reason.
     done = score(after)
     say(f"[8] still posted, and no bug: {len(done.false) or 'none'}")
     for issue, why in done.false:
         print(wrapped(f"{place(issue)} {issue['explanation']}"))
         print(wrapped(f"The team: {why}. Is there a rule for it?"))
-    for issue in done.unlabelled:  # only with --live: a bug nobody saw, or a pattern nobody has labelled
+    # Only with --live: a bug nobody saw, or a pattern nobody has labelled yet, so a person decides and adds a label.
+    for issue in done.unlabelled:
         print(wrapped(f"{place(issue)} {issue['explanation']} (no label: is it a bug?)"))
+    # Scripted replies show what the code sends and counts, so the run says so.
     if not LIVE:
         print("\nScripted replies (demo/stand_in.py): they show what the code\n"
               "sends and counts, not how well Claude reviews (--live).")

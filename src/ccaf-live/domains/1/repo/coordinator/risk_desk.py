@@ -38,10 +38,12 @@ class RiskDesk:
         self.client, self.log = client, log
         self.history: list[dict] = []  # the coordinator's conversation, all claims of the day
         self.remembers: list[str] = []  # the claims in that history
-        # Step 1: Give the coordinator only the tools of a hub.
-        #   Why: all it learns must come from a subagent, and come back here.
-        #   - It can judge, start a subagent or call a person.
-        #   - It has no search and no policy of its own.
+        # Step 1: Build a hub-and-spoke architecture: give the coordinator only the tools of a hub.
+        #
+        #   In a hub-and-spoke architecture the coordinator is the hub and the subagents are the spokes. The spokes never talk to each other: all inter-subagent communication, error handling and information routing passes through the hub. The incidents that incident-search finds for CL-303 don't go to synthesis directly; they come back to the coordinator, which decides what goes on. That only holds if the hub can't do the spokes' work itself.
+        #
+        #   So the coordinator gets three tools, judge_claim, start_subagent and hand_to_person, and no search or policy tool: risk_tools.coordinator_tools(team) builds them when RiskDesk(client, log) is made.
+        # coordinator_tools(TEAM) lists every subagent's description in start_subagent, so the coordinator knows whom it can start.
         self.tools = risk_tools.coordinator_tools(TEAM)
         log(f"[1] its tools: {', '.join(t['name'] for t in self.tools)}")
 
@@ -73,14 +75,18 @@ class RiskDesk:
             return fail(str(problem))
 
     def judge(self, case: Case, kind: str, reason: str) -> dict:
-        # Step 2: Judge the claim before starting any subagent.
-        #   Why: the kind of claim decides who is needed.
-        #   - Claude judges from the claim, then starts who that kind needs.
-        #   - coordinator/team.py says when to use each subagent, and when not.
+        # Step 2: Analyze query requirements first: judge the claim, then dynamically select which subagents to invoke.
+        #
+        #   A burst pipe in a kitchen and a storm-damaged shop roof need different work. Always routing through the full pipeline would start incident-search for CL-301 too: a slow search that tells nothing new about a burst pipe. A coordinator that looks at the claim first can choose: a routine claim gets policy-analysis and synthesis, an unusual one incident-search as well.
+        #
+        #   So the coordinator's first call is judge_claim, routine or unusual with a reason, and start() refuses every subagent until it has been made: judge(case, kind, reason) records the judgement.
+        # Only a kind in risk_tools.KINDS, routine or unusual, is taken; any other goes back to Claude as an error.
         if kind not in risk_tools.KINDS:
             raise ValueError(f"a claim is {' or '.join(risk_tools.KINDS)}, not {kind}")
+        # The Case keeps the kind and the reason; start(case, subagent, question) checks case.kind before anyone runs.
         case.kind, case.why = kind, reason
         self.log(f"[2] {case.claim_id} is {kind}: {reason}")
+        # ok({"judged": kind}) tells the coordinator that the judgement is recorded, so now it chooses the subagents.
         return ok({"judged": kind})
 
     def start(self, case: Case, subagent: str, question: str) -> dict:
@@ -112,11 +118,15 @@ class RiskDesk:
         if "findings" in data:
             case.findings.setdefault(subagent, []).append(data["findings"])
 
-        # Step 5: Send the report back to the coordinator, gaps included.
-        #   Why: a gap a subagent can close gets one narrow question, not a rerun.
-        #   - Synthesis then runs again; nothing else is done twice.
+        # Step 5: Run iterative refinement loops: the coordinator evaluates synthesis output for gaps, then asks again.
+        #
+        #   A first report is often not quite complete. For CL-303 synthesis writes "how old is the roof? Clause 4.2 needs it", a fact that no finding gave. Starting the whole team again would repeat every search. One targeted question to policy-analysis, which can read the building file, closes the gap, and then the coordinator re-invokes synthesis with the new finding.
+        #
+        #   So the report goes back to the coordinator with its gaps, and synthesis's description tells it what to do with one: ask the right subagent that one question, then start synthesis once more. start(case, subagent, question) returns it here.
+        # Each gap that synthesis wrote into its report is shown in the log; the coordinator reads the same gaps in the result.
         for gap in data.get("report", {}).get("gaps", []):
             self.log(f"[5] gap in the report: {gap}")
+        # The result goes back to the coordinator whole, gaps included, so it decides whom to ask and what.
         return result
 
     @staticmethod

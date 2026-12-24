@@ -16,19 +16,29 @@ def follow_up(client, question: str, draft: dict, log=quiet) -> tuple[dict, int]
     """One round of research for a draft's open questions. Returns the new draft, and how many checks it made."""
     answers = []
     for open_question in draft["open_questions"]:
-        # Step 5: Send the open question to the subagent whose job it is.
-        #   Why: synthesis never gets the search tool, however useful right now.
-        #   - The coordinator is this code here.
+        # Step 5: Send each open question to web-search, so there is never a synthesis agent attempting web searches.
+        #
+        #   The cooling-centre question needs a new search, and handing synthesis search_web just this once would be easy; but then synthesis would hold a tool outside its specialization, and could search instead of combining.
+        #
+        #   So the coordinator, which here is this code, gives each open question to the web-search subagent, whose job it is: follow_up(client, question, draft, log) does it.
+        # Each question from draft["open_questions"] becomes the whole prompt of a new web-search subagent.
         log(f"[5] to web-search: {open_question}")
+        # run_subagent(client, WEB_SEARCH, open_question) returns web-search's answer, which is kept for synthesis.
         answers.append(run_subagent(client, WEB_SEARCH, open_question))
         log(f"[5] -> {answers[-1]}")
+    # With no open question there is nothing to research, and the draft stands as it is.
     if not answers:
         return draft, 0
 
-    # Step 6: Start synthesis again with the answers and its own draft.
-    #   Why: it remembers nothing of its first run.
-    #   - In the draft the numbers are already corrected, each with its url.
+    # Step 6: Start synthesis again, the subagent that synthesizes findings, with the new answers and its own draft.
+    #
+    #   A subagent remembers nothing of its first run: started again with only the cooling-centre answer, synthesis would lose the corrected 298 and the urls of its first draft.
+    #
+    #   So its own draft goes in as a finding beside each web-search answer, and synthesis checks and concludes once more: follow_up(client, question, draft, log) does it.
+    # The first draft, with its numbers already corrected and its urls, becomes a finding marked "your first draft".
     findings = [{"claim": draft["draft"], "from": "your first draft"}]
+    # Each web-search answer joins it as a finding from web-search.
     findings += [{"claim": answer, "from": "web-search"} for answer in answers]
     log(f"[6] synthesis starts again: its draft + {len(answers)} new finding(s)")
+    # check_and_draft(client, question, findings, log) runs synthesis on all of them, so the new draft can use the cooling-centre answer.
     return check_and_draft(client, question, findings, log)

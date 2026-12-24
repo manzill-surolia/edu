@@ -42,15 +42,18 @@ RESOURCES = [{"uri": CATALOG, "name": "All policies", "mimeType": "application/j
 
 
 def beside_grep(tool: dict) -> dict:
-    # Step 8: Say in the search tool's text what it finds that Grep can't.
-    #   Why: in Claude Code, Grep is on the same list, and it reads files.
-    #   - Our documents are no files: Grep says "No matches found".
-    #   - PURPOSE and USE WHEN say so; RETURNS, a document_id per match.
-    #   - With tool search, INSTRUCTIONS load first and say it too.
+    # Step 8: Stop Claude preferring built-in tools: say in the search tool's text what it finds that Grep can't.
+    #
+    #   In Claude Code, Grep is on the same list as our tools, and it reads files. Our documents are not files, so asked where a document says that bags left unattended are not covered, Grep finds "No matches", which looks just like a true answer. query_document_index is one of the more capable MCP tools here, but its old text never said so.
+    #
+    #   The fix is enhancing MCP tool descriptions: BEYOND_GREP adds a sentence each to the search tool's PURPOSE, USE WHEN and RETURNS, and beside_grep(tool) writes them into the text that tools/list sends.
+    # BEYOND_GREP has the three sentences for query_document_index only; any other tool gets three empty ones and stays as it is.
     purpose, use_when, returns = BEYOND_GREP.get(tool["name"], ("", "", ""))
+    # Each sentence goes at the end of its own line; the one for RETURNS stands in brackets, so check.py still reads just the fields.
     lines = [line + (f" {purpose}" if line.startswith("PURPOSE: ") and purpose else "")
              + (f" Or: {use_when}" if line.startswith("USE WHEN: ") and use_when else "")
              + (f" {returns}" if line.startswith("RETURNS: ") and returns else "") for line in tool["description"].splitlines()]
+    # The same tool with the longer description; SERVED holds all six.
     return tool | {"description": "\n".join(lines)}
 
 
@@ -58,11 +61,14 @@ SERVED = [beside_grep(tool) for tool in TOOLS]  # what tools/list sends: the con
 
 
 def catalog() -> dict:
-    # Step 6: Offer the policies as one resource to read.
-    #   Why: else Claude would ask for them piece by piece.
-    #   - The list is short, seldom changes, and reading changes nothing.
-    #   - The policies' own texts are the source.
+    # Step 6: Expose content catalogs as MCP resources: all policies in one policy://catalog to read once.
+    #
+    #   Ten new claims came in, and for each one Claude would ask what its policy pays: ten tool calls, one after another, only to see what there is. A resource gives Claude visibility into available data without them: the list of all policies is short, seldom changes, and reading it changes nothing.
+    #
+    #   So the claims server offers policy://catalog in RESOURCES, exposing content catalogs to reduce exploratory tool calls, while a payout still asks the tool, as the copy can be old: catalog() builds it from the policies' own texts.
+    # documents.policy_terms(policy_id) reads each policy's own text, for every policy in store.POLICIES.
     policies = [documents.policy_terms(policy_id) for policy_id in store.POLICIES]
+    # as_of dates the copy; for each kind of cover it keeps only the limit, the deductible and what is not covered.
     return {"as_of": payouts.TODAY, "policies": [
         policy | {"covers": {cover: {field: terms[field] for field in ("limit", "deductible", "not_covered")}
                              for cover, terms in policy["covers"].items()}} for policy in policies]}
