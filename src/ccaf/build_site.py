@@ -30,7 +30,7 @@ from ccaf_content import (
 from ccaf_parse import BOX_DRAWING, Block, comment_spans, lead_lines, mine_meta, parse_sheet
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # src/, for the shared URL rules
-from sitekit import Site, name_slug  # noqa: E402
+from sitekit import Site, name_slug, published  # noqa: E402
 import course_merge  # noqa: E402  (the course guide, merged into the task pages)
 
 # Paths are resolved from this file, so the script works from any directory.
@@ -1537,23 +1537,27 @@ def live_page(name: str) -> dict | None:
     return LIVE_KINDS[m[1]].get(int(m[2])) if m else None
 
 
+TASK_TITLES: dict[str, str] = {}  # task slug -> its page title, filled by main() from the workbook (its address)
+
+
 def code_href(slug: str) -> str | None:
-    """The code page that the left menu and the home page open for a scenario or a task statement: the scenario's case
-    studies in code, or the task's program in its domain's project. None for every other page."""
+    """The code page that the left menu and the home page open for a scenario or a task statement (owner's choices,
+    24 Dec 2026): the scenario's live example, one project that covers the scenario's whole text; and the task's own
+    page at its task address (task1a), which ../ccaf-live/build_live.py writes from its domain's project. None for
+    every other page."""
     if m := re.fullmatch(r"scenario-(\d+)", slug):
-        g = CASE_CODE.get(int(m[1]))
+        g = LIVE_EXAMPLES.get(int(m[1]))
         return g["href"] if g else None
     if m := re.fullmatch(r"task-(\d+)-(\d+)", slug):
         g = DOMAIN_CODE.get(int(m[1]))
-        if g and int(m[2]) <= len(g["first"]):
-            return f'{g["href"]}#/{g["first"][int(m[2]) - 1]}'
+        if g and int(m[2]) <= len(g["first"]) and slug in TASK_TITLES:
+            return "/CCAF/" + published(slug, TASK_TITLES[slug], "task", "scenario", DOMAINS)
     return None
 
 
 def live_items() -> list[tuple[str, dict]]:
     """The exam guide's hands-on exercises with their serials, Exercise 1-4. A scenario's live example has no entry:
-    it is reached from its scenario's case studies page (owner's choice, 24 Dec 2026: live examples merge into
-    the scenarios)."""
+    it is the scenario's own entry (owner's choice, 24 Dec 2026: one project per scenario, `code_href`)."""
     return [(f"Exercise {n}", g) for n, g in EXERCISES.items()]
 
 
@@ -1851,6 +1855,7 @@ SCENARIO_TASKS: dict[str, set[str]] = {}  # scenario page -> task pages its asse
 def main() -> int:
     """Build everything under site/ except the hand-written assets."""
     pages = collect()
+    TASK_TITLES.update({p['slug']: p['title'] for p in pages if re.fullmatch(r'task-\d+-\d+', p['slug'])})
     # The course guide: each lecture's chosen parts go onto the task page that covers it.
     course = course_merge.load()
     cmap = course_merge.load_map()

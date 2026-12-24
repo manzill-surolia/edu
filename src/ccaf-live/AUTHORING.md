@@ -183,6 +183,16 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   "How this project works". Each step of `about.flow` gets
   a "Task N.i" tag for every task folder its paths name, a link to that task's program, so `flow` must name every task's
   folder at least once (the build checks it). The task's problem, fix and lectures are in the library, not here.
+- **Every bullet links to its code.** Each page has `guide`: for every Knowledge (`k1`, `k2`, …) and Skills (`s1`, …)
+  bullet of its task, in `tasks.json` order, where it shows: a step of this program, `{"step": 2, "why": "…"}`, or a
+  file of the project, `{"file": "loop/old_loops.py", "why": "…"}` (an anti-pattern's "before" file, a README).
+  The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it; `why` is its
+  tooltip. The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
+- **One page per task** is written beside the domain's, at the task's own address from the CCAF library's
+  `site/data/index.json` (`…/agentic-loop-implementation/task1a`; `--only domains/N` before a full build skips them).
+  It is the same project with `focus` on that task: the tree shows only its folder, the shared folders, the folders
+  its bullets link to and its own lectures; the page opens on its folder's README; the right pane is its statement
+  and "How this task works" (only its steps of the logic, no tags) with a link to the whole domain project.
 - **`course/` is added by the build**, in the page and in the download: the samples of those lectures, from
   `../ccaf/course/samples/`, with a README. Don't create it in `repo/`; just keep its line in the README's tree.
 

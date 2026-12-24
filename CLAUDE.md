@@ -35,9 +35,14 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   A domain page (`live-domain<N>`) is the exception: its right pane is the open task's statement word for word from
   the exam guide (title, "Knowledge of:", "Skills in:", from `src/ccaf-live/tasks.json`), then "How this project works",
   each step of the logic tagged with its task (a link to the task's program), every task named at least once.
+  **Each task also has its own page at its task address** (`…/agentic-loop-implementation/task1a`): the domain's
+  project showing only that task (its folder and the shared ones), its statement, and only its steps of the logic.
+  **Every Knowledge / Skills bullet is a link to the code that shows it**, as an exercise's steps are (`guide` in
+  `domains/N/pages.json`; the build fails on a bullet with none).
 - **The CCAF menu is the exam guide's three parts, then the practice exams:** Scenarios, the task statements by domain,
   Exercises, Practice Assessments. Nothing else is listed (workflows, cheat sheets, Mindmap, guides and live examples
-  keep their addresses; a scenario's live example is reached from its case-studies page).
+  keep their addresses). A scenario opens its live example (`live-exampleN`): one project covering the scenario's
+  text, every phrase a link to its code. The case-studies pages (`live-case-studiesN`) stay built but unlinked.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
   step, the code structure, with links into the tree). Running text strong enough to read, weight 450: `#f3f5f8` on
   dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).

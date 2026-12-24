@@ -218,6 +218,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 /* A domain page: the open task statement, word for word from the exam guide (tasks.json). */
 .stmt { margin: 4px 0 2px; padding-top: 14px; border-top: 1px solid var(--line); }
 .stmt .stmt-k { margin: 0 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--clay-text); }
+.stmt .points .to { white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--clay); }
 .stmt .stmt-k a { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .stmt h2 { margin: 0 0 8px; font: 650 1rem/1.35 var(--sans); letter-spacing: -.01em; }
 .stmt h3 { margin: 10px 0 4px; font: 650 13px/1.4 var(--sans); color: var(--label); }
@@ -519,6 +520,21 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     });
   }
   build(root, 0, tree);
+  // A task's own page (DATA.focus, its section): only its folder, the shared folders and files its code uses, the folders
+  // its exam bullets link to, and its own lectures' samples under course/. The other tasks' folders are hidden.
+  var FOCUS = typeof DATA.focus === "number" ? SECTIONS[DATA.focus] : null, SHOWN_TOP = null;
+  if (FOCUS) {
+    var mine = {}, lec = {};
+    mine[FOCUS.program.split("/")[0]] = 1;
+    ["knowledge", "skills"].forEach(function (k) { FOCUS.statement[k].forEach(function (b) { if (b.to) mine[b.to.split("/")[0]] = 1; }); });
+    (FOCUS.lectures || []).forEach(function (l) { l.files.forEach(function (f) { lec[f] = 1; ancestors(f).forEach(function (a) { lec[a] = 1; }); }); });
+    SHOWN_TOP = function (top) { return !TAGS[top] || !!mine[top]; };
+    Object.keys(rows).forEach(function (path) {
+      var top = path.split("/")[0], node = rows[path].parentNode;
+      var hide = path.indexOf("/") < 0 ? !SHOWN_TOP(top) : top === "course" && !lec[path];
+      node.classList.toggle("off", hide);
+    });
+  }
 
   // A move from anywhere but the tree shows only what matters: the folders down to the target. When the page opens,
   // every top-level folder is open as well, so the project's layout shows one level deep.
@@ -567,23 +583,32 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     }).join("");
   };
   // On a domain page, a step of the logic names the task(s) whose folders its paths are in: a tag that opens the program.
-  function taskTags(s, base) {
-    if (DATA.kind !== "domains") return "";
+  function tasksIn(s, base) { // the sections whose folders the step's paths are in
     var seen = [];
     (s.match(/`[^`]+`/g) || []).forEach(function (t) {
       var i = sectionOf(under(base, t.slice(1, -1).replace(/\/$/, "")));
       if (i >= 0 && seen.indexOf(i) < 0) seen.push(i);
     });
-    return seen.map(function (i) { var x = SECTIONS[i];
+    return seen;
+  }
+  function taskTags(s, base) {
+    if (DATA.kind !== "domains" || FOCUS) return ""; // a task's own page shows only its steps: no tags needed
+    return tasksIn(s, base).map(function (i) { var x = SECTIONS[i];
       return '<a class="task" ' + 'href="#/' + x.program + '" title="' + esc(x.kicker + ": " + x.title).replace(/"/g, "&quot;") + " \u00b7 open " + esc(x.program) + '">' + esc(x.kicker) + "</a>"; }).join("");
   }
   function about(a, base) {
     if (!a) return "";
     var folders = Object.keys(a.structure).sort(function (x, y) { return x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" }); });
-    return '<section class="about" aria-label="How this project works"><h2>How this project works</h2>' +
+    var flow = a.flow;
+    if (FOCUS) { // a task's own page: only its steps of the logic, only the folders its tree shows
+      flow = (flow || []).filter(function (s) { return tasksIn(s, base).indexOf(DATA.focus) >= 0; });
+      folders = folders.filter(function (f) { return SHOWN_TOP(f.replace(/\/$/, "")); });
+    }
+    var head = FOCUS ? "How this task works" : "How this project works";
+    return '<section class="about" aria-label="' + head + '"><h2>' + head + "</h2>" +
       "<h3>The project</h3><p>" + inline(a.project, base) + "</p>" +
       "<h3>The backend</h3><p>" + inline(a.backend, base) + "</p>" +
-      (a.flow ? '<h3>The logic, step by step</h3><ol class="wf">' + a.flow.map(function (s) { return "<li>" + taskTags(s, base) + inline(s, base) + "</li>"; }).join("") + "</ol>" : "") +
+      (flow && flow.length ? '<h3>The logic, step by step</h3><ol class="wf">' + flow.map(function (s) { return "<li>" + taskTags(s, base) + inline(s, base) + "</li>"; }).join("") + "</ol>" : "") +
       '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`", base) + "</dt><dd>" + inline(a.structure[f], base) + "</dd>"; }).join("") + "</dl></section>";
   }
   var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
@@ -644,10 +669,14 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     return '<details class="sec"' + (i ? "" : " open") + '><summary><span class="sec-k">' + esc(s.kicker) + '</span><span class="sec-t">' + esc(s.title) + "</span></summary>" +
       '<div class="sec-b">' + body + about(s.about, s.base) + "</div></details>";
   }
-  var lead = DATA.kind === "domains"
+  var lead = FOCUS
+    ? '<p class="lead">Domain ' + DATA.brief.domain + ": " + esc(DATA.title) + " \u00b7 <b>" + DATA.brief.weight + "% of the exam.</b> " +
+      "Each line below is the exam guide's text: click it to see the code that does it, then press Run. " +
+      '<a class="out" ' + 'href="' + DATA.domainHref + '">The whole Domain ' + DATA.brief.domain + " project \u2197</a></p>"
+    : DATA.kind === "domains"
     ? '<p class="lead"><b>' + DATA.brief.weight + "% of the exam.</b> " + DATA.brief.tasks + " task statements, one program each, in one project. Open a task, read what the exam guide asks of it, then press Run.</p>"
     : "";
-  briefEl.innerHTML = "<h1>" + esc(DATA.label + ": " + DATA.title) + "</h1>" + (DATA.kind === "domains" ? lead + '<section class="stmt" id="stmt" aria-live="polite"></section>' : exercise
+  briefEl.innerHTML = "<h1>" + esc(FOCUS ? FOCUS.kicker + ": " + FOCUS.title : DATA.label + ": " + DATA.title) + "</h1>" + (DATA.kind === "domains" ? lead + '<section class="stmt" id="stmt" aria-live="polite"></section>' : exercise
     ? "<p><b>Objective:</b> " + esc(DATA.brief.objective) + "</p><p><b>Steps:</b></p>" + '<ol class="points">' + DATA.brief.steps.map(function (s) {
       var more = s.lines.slice(1).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("");
       return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
@@ -695,19 +724,26 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   function statement(i) {
     if (!stmtEl) return;
     var title = function (s) { return "Task Statement " + s.kicker.replace(/^Task /, "") + ": " + s.title; };
-    var bullets = function (xs) { return "<ul>" + xs.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"; };
+    // Each bullet opens the code that shows it, as an exercise's steps do: a step of the task's program lights up.
+    var bullets = function (xs, pg) { return '<ol class="points">' + xs.map(function (x) {
+      if (!x.to) return "<li>" + esc(x.text) + "</li>";
+      var tip = (x.step ? "Step " + x.step + " in " : "Open ") + x.to + (x.why ? ": " + x.why : "");
+      return '<li><a class="step" ' + 'href="#/' + x.to + '"' + (x.step ? ' data-page="' + pg + '" data-step="' + x.step + '"' : "") +
+        ' title="' + esc(tip).replace(/"/g, "&quot;") + '">' + esc(x.text) + ' <span class="to">' + (x.step ? "Step " + x.step + " \u00b7 " : "") +
+        esc(x.to.split("/").pop()) + "</span></a></li>"; }).join("") + "</ol>"; };
     if (i < 0) {
       stmtEl.innerHTML = '<p class="stmt-k">From the exam guide</p><h2>Task statements</h2><ol class="points">' + SECTIONS.map(function (s) {
         return "<li>" + link("", s.program, esc(title(s))) + "</li>"; }).join("") + "</ol>";
       return;
     }
     var s = SECTIONS[i];
-    stmtEl.innerHTML = '<p class="stmt-k">From the exam guide \u00b7 program ' + link("ph", s.program, esc(s.program)) + "</p><h2>" + esc(title(s)) + "</h2>" +
-      "<h3>Knowledge of:</h3>" + bullets(s.statement.knowledge) + "<h3>Skills in:</h3>" + bullets(s.statement.skills);
+    stmtEl.innerHTML = '<p class="stmt-k">From the exam guide \u00b7 program ' + link("ph", s.program, esc(s.program)) + "</p>" + (FOCUS ? "" : "<h2>" + esc(title(s)) + "</h2>") +
+      "<h3>Knowledge of:</h3>" + bullets(s.statement.knowledge, s.page) + "<h3>Skills in:</h3>" + bullets(s.statement.skills, s.page);
   }
-  statement(-1);
+  statement(FOCUS ? DATA.focus : -1);
   function openSection(i) {
     secAt = i;
+    if (FOCUS) return; // a task's own page keeps its task, whatever file is open
     statement(i);
     if (DATA.kind === "domains") $(".home-link").setAttribute("href", SECTIONS[i].href); // back to the open task in the library's menu
     secEls.forEach(function (d, k) { d.open = k === i; d.classList.toggle("cur", k === i); });
@@ -832,7 +868,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   function readmeOf(dir) { var n = DIRS[dir]; if (!n) return null; var r = n.files.filter(function (f) { return /^readme\.md$/i.test(f.name); })[0]; return r ? r.path : null; }
 
   // The README a closed file leads back to: the open project's, else the page's.
-  function frontPage() { return CASES && secAt >= 0 ? SECTIONS[secAt].base + "/README.md" : "README.md"; }
+  function frontPage() {
+    if (FOCUS) { var r = FOCUS.program.split("/")[0] + "/README.md"; return Object.prototype.hasOwnProperty.call(FILES, r) ? r : "README.md"; }
+    return CASES && secAt >= 0 ? SECTIONS[secAt].base + "/README.md" : "README.md";
+  }
 
   // An address from before the files were sorted into folders (#/01_agent_loop.py) still opens the right file.
   function movedTo(path) {
@@ -1166,10 +1205,11 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   }
 
   /* ---------- Start: the file in the address, else no file ---------- */
-  if (DATA.kind === "domains") $("#lib-link").hidden = true; // "← CCAF library" is the way back
+  // "← CCAF library" is the way back; a domain's and a scenario's pages link nowhere else (a scenario is one project).
+  if (DATA.kind === "domains" || DATA.kind === "scenarios") $("#lib-link").hidden = true;
   $("#lib-link").textContent = DATA.libraryLabel || (DATA.kind === "exercises" ? "CCAF library" : DATA.label + " in the library");
   var fromHash = function () { return /^#\//.test(location.hash) ? decodeURIComponent(location.hash.slice(2)) : ""; }; // any other #anchor is an old page's
-  var start = function (how) { var at = fromHash(); show(at || "README.md", { from: at ? how : "start" }); };
+  var start = function (how) { var at = fromHash(); show(at || frontPage(), { from: at ? how : "start" }); };
   window.addEventListener("hashchange", function () { start("hash"); });
   $("#st-topic").textContent = DATA.label;
   termReset();

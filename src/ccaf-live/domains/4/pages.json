@@ -33,6 +33,14 @@
    "id": "D4.1",
    "title": "The review desk: say what to report and what to leave out",
    "tasks": ["4.1"],
+   "guide": {
+    "k1": {"step": 4, "why": "rules.md names each kind to report, with a line to report and a line that is fine"},
+    "k2": {"step": 2, "why": "A 0.8 confidence cut-off on the 'be conservative' prompt still posts noise"},
+    "k3": {"step": 3, "why": "Categories with mostly dismissed findings go off so people read the rest again"},
+    "s1": {"step": 4, "why": "'Report' and 'Leave out' lists in rules.md replace confidence-based filtering"},
+    "s2": {"step": 3, "why": "switch_off() turns off noisy categories for now, until their rules are written"},
+    "s3": {"step": 6, "why": "Each level defined by what is hit, with one code line shown at high, medium, low"}
+   },
    "files": ["criteria/review_desk.py", "criteria/rules.md", "criteria/request.py", "criteria/score.py", "criteria/old_desk.py"],
    "live": "asks Claude for 12 short reviews with your key: 6 pull requests, each with the old prompt and with the rules.",
    "covers": [
@@ -44,6 +52,17 @@
    "id": "D4.2",
    "title": "The example desk: show a few hard choices, and say why",
    "tasks": ["4.2"],
+   "guide": {
+    "k1": {"step": 5, "why": "Same words and schema plus examples: the before/after count of wrong fields"},
+    "k2": {"step": 7, "why": "questions.md examples settle which tool fits a question that sounds like two"},
+    "k3": {"step": 5, "why": "A layout with no example of its own is read right: the reasons carry over"},
+    "k4": {"step": 3, "why": "invoices.md shows scan letters, four dates, an ambiguous date, so nothing is made up"},
+    "s1": {"step": 7, "why": "Three examples, each saying why the tool fits and why the likely other doesn't"},
+    "s2": {"step": 6, "why": "reviews.md answers are findings in one form: file, line, problem, goes_wrong, level"},
+    "s3": {"step": 6, "why": "The same function twice: error unheard (report) vs passed on to a caller (fine)"},
+    "s4": {"step": 3, "why": "Three invoice layouts (scan, mail, dotted dates), each with its reason and answer"},
+    "s5": {"step": 3, "why": "The scan example says the date can be read, so null would be wrong"}
+   },
    "files": ["examples/example_desk.py", "examples/invoices.md", "examples/reviews.md", "examples/questions.md", "examples/prompt.py", "examples/request.py"],
    "live": "asks Claude for 20 short answers with your key: 5 invoices, a pull request and 4 questions, each without and with the examples.",
    "covers": [
@@ -56,6 +75,18 @@
    "id": "D4.3",
    "title": "The record desk: a strict shape, with room for the true answer",
    "tasks": ["4.3"],
+   "guide": {
+    "k1": {"step": 2, "why": "The record is the finished tool call's input, a dict: no JSON text to parse"},
+    "k2": {"file": "extraction/README.md", "why": "Table of auto, any and a named tool: what Claude may do, when to use each"},
+    "k3": {"step": 7, "why": "Schema-valid total kept as printed; code adds up the lines to see if it is right"},
+    "k4": {"step": 4, "why": "Every key required, every value a document may lack nullable, said in its description"},
+    "s1": {"step": 2, "why": "read_call() takes the record from the tool_use block of a strict tool"},
+    "s2": {"step": 5, "why": "Two schemas, unknown document: why 'any', and why the code sends 'auto' and checks"},
+    "s3": {"file": "extraction/README.md", "why": "The named-tool row and 'offer only that tool' when one step must come first"},
+    "s4": {"step": 4, "why": "po_number and tax_id are null when not printed, so nothing is invented to fit"},
+    "s5": {"step": 6, "why": "The kind enum gets 'other' plus kind_detail for a kind nobody listed"},
+    "s6": {"file": "extraction/request.py", "why": "SYSTEM prompt: dates as YYYY-MM-DD, 1.250,00 as 1250.00, beside strict tools"}
+   },
    "files": ["extraction/record_desk.py", "extraction/tools.py", "extraction/request.py", "extraction/old_desk.py"],
    "live": "asks Claude for 15 to 25 short answers with your key: 5 documents, each in words, with the closed tool and with the two new ones.",
    "covers": [
@@ -69,6 +100,16 @@
    "id": "D4.4",
    "title": "The check desk: send back the exact error, and only when it can help",
    "tasks": ["4.4"],
+   "guide": {
+    "k1": {"step": 4, "why": "The exact errors go back as an is_error tool_result for the failed call"},
+    "k2": {"step": 3, "why": "evidence() looks in the document first: if nothing is there, empty is right, no retry"},
+    "k3": {"step": 7, "why": "Each finding's pattern is logged with whether the retry fixed it, then counted"},
+    "k4": {"step": 2, "why": "check() holds values against each other, which a strict schema can't do"},
+    "s1": {"step": 4, "why": "One growing conversation: the document, Claude's own record, and what is wrong"},
+    "s2": {"step": 3, "why": "Retry only when the document names the value; a value it lacks stays null"},
+    "s3": {"file": "validation/checks.py", "why": "Every Found has a pattern in fixed words (overlooked, sum_differs...) to count"},
+    "s4": {"step": 5, "why": "conflict_detected and conflicting_values keep both values and send them to a person"}
+   },
    "files": ["validation/check_desk.py", "validation/checks.py", "validation/retry.py", "validation/tools.py", "validation/passes.py", "validation/old_desk.py"],
    "live": "asks Claude for 12 to 43 short answers with your key: 5 documents the old way, the same 5 with the check, and an invoice of two pages.",
    "covers": [
@@ -82,6 +123,16 @@
    "id": "D4.5",
    "title": "The batch desk: half the price for work that can wait a day",
    "tasks": ["4.5"],
+   "guide": {
+    "k1": {"file": "batches/plan.py", "why": "BATCH_PRICE 0.5 and BATCH_LIMIT 24 hours: most end in an hour, nobody promises"},
+    "k2": {"step": 2, "why": "way() sends work needed within 25 hours now, and the rest in a batch"},
+    "k3": {"step": 2, "why": "Work that needs our own tools goes now: nobody runs our code inside a batch"},
+    "k4": {"step": 4, "why": "One request per document, its custom_id naming it; results come in any order"},
+    "s1": {"step": 3, "why": "The blocking pre-merge review goes now at full price, with a time limit"},
+    "s2": {"step": 7, "why": "slack() and every(): 30h promise less 24h less 1h repair gives a batch every 4h"},
+    "s3": {"step": 5, "why": "Only failed custom_ids go again, each with its fix: a too-long document by pages"},
+    "s4": {"file": "batches/README.md", "why": "'What is billed': try a new prompt on a few documents first, before a batch"}
+   },
    "files": ["batches/batch_desk.py", "batches/plan.py", "batches/send.py", "batches/failures.py", "batches/pages.py", "batches/old_desk.py"],
    "live": "asks Claude for one review now, and sends 8 documents in a real batch with your key. It often ends within an hour and can take up to 24. What failed goes out again.",
    "covers": [
@@ -96,6 +147,14 @@
    "id": "D4.6",
    "title": "The pass desk: one question at a time, so that nothing hides",
    "tasks": ["4.6"],
+   "guide": {
+    "k1": {"step": 2, "why": "The author session reviews its own change with its reasons in view and finds 1 of 7"},
+    "k2": {"step": 4, "why": "The cross-file pass gets no author notes or earlier findings, and finds what they missed"},
+    "k3": {"step": 3, "why": "One request per file: same attention everywhere, same verdict for the same line"},
+    "s1": {"file": "review/instances.py", "why": "alone() and check_request(): each reviewer is a fresh request with no history"},
+    "s2": {"step": 4, "why": "After the per-file passes, one request with all files asks only: do they fit?"},
+    "s3": {"step": 5, "why": "The check reports a confidence per verdict; low confidence routes to a person"}
+   },
    "files": ["review/pass_desk.py", "review/across.md", "review/check.md", "review/instances.py", "review/routing.py", "review/measure.py", "review/old_desk.py"],
    "live": "asks Claude 13 times with your key: one pass over 9 files, the same by its author, each file alone, one pass across them, and the check.",
    "covers": [
