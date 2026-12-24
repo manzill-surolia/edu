@@ -25,15 +25,15 @@ unexplained. Fix it with **comments only**: no change to what any code does.
   for word. Then the section's own one-line comment and the code. Example, `domains/3` `refine/cases.py` Step 3:
   ```python
   # Step 3:
-  #
   #   Good practice: decide the expected results yourself and write them as tests before Claude writes the code, and deny it edits to them, so the tests judge each version.
-  #
+
   #   Bad practice: letting Claude write the tests from the same vague request: they hold its own guess, so the code passes them and can still be wrong.
 
   # We list every test case for slug(), the function that turns a book's title into its web address (each Case is one input and its one right answer).
   SLUGS = [...]
   ```
-  A bare `#` line between `# Step N:`, `Good practice:` and `Bad practice:`, then an empty line.
+  The owner's layout, exactly: `# Step N:` with Good practice on the very next line; an empty line; Bad practice; an
+  empty line; the lecturer's one-line explanation; the code.
   Gone from that block: the title after `# Step 3:` ("Use test-driven iteration: …"), the story paragraph ("An expected
   result is a decision…") and the "So this file holds…" fix paragraph.
   - **The build checks those parts today, so change the checks first, in the same PR as the first batch:**
@@ -49,9 +49,9 @@ unexplained. Fix it with **comments only**: no change to what any code does.
     / step-comment lines) and in `src/ccaf-live/AUTHORING.md`; `src/ccaf-live/domains/5/repo/errors/` is named there as
     the example, so update it too.
   - This applies to every `# Step N:` block in every project, not only the 491 functions (the module-level ones too).
-- **Line breaks, so the comments don't run together (owner):** the bare `#` lines inside the Step block as above, an
-  empty line after it, and an empty line before each section's one-line comment, so every comment and its code read as
-  one block. No change to the code itself.
+- **Line breaks, so the comments don't run together (owner):** empty lines inside the Step block as above (after Good
+  practice and after Bad practice), and an empty line before each section's one-line comment, so every comment and
+  its code read as one block. No change to the code itself.
 - **Keep as they are:** files that are wrong on purpose (`old_*.py`, `PULLING`, `builtin/claims-portal/`, anything a
   project's CLAUDE.md calls wrong on purpose). One exception: `domains/2/repo/descriptions/old_tools.py:32`, which the
   owner asked about, gets its comment reworded.
@@ -134,9 +134,9 @@ def failures(job: Job, results: list[Result]) -> str:
    With ultracode on, use a Workflow: one writer agent per project (give it this file), then one reviewer per batch that
    checks each comment is true, one line, plain, and that only comments changed.
 4. Check each batch:
-   - every `# Step N:` block is the bare `# Step N:`, Good practice and Bad practice lines with a bare `#` between them,
-     the Good and Bad lines unchanged word for word (compare them with `git diff`), and an empty line before each
-     section comment;
+   - every Step block is `# Step N:`, then Good practice on the next line, an empty line, Bad practice, an empty line,
+     with the Good and Bad lines unchanged word for word (compare them with `git diff`), and an empty line before
+     each section comment;
    - only comments and function docstrings changed: `ast.dump` of each changed file, with function docstrings removed,
      is the same before and after;
    - `python3 snap.py after && python3 cmp.py before after` prints `SAME`;
