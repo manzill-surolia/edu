@@ -113,6 +113,9 @@ hold a comment: its folder README and the page's program explain it. The build c
       #
       #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, the source never answered, so we still know nothing and a retry may be worthwhile. That is an access failure. If the search ran and matched zero records, the source did answer, and its answer was "none". That is a valid empty result, and retrying it would be pointless.
       #
+      #   Good practice: make your tool tell "the source did not answer" apart from "it answered: nothing found", because Claude can only report what the tool result says.
+      #   Bad practice: returning an empty list on a timeout: Claude then reports "no results" for a source that never answered, and nobody tries again.
+      #
       #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply: after_tool(name, args, raw, attempts, partial_results) receives the raw reply.
       if isinstance(raw, TimeoutError):
           # A timeout means the source never answered: an access failure, worth a retry.
@@ -127,12 +130,18 @@ hold a comment: its folder README and the page's program explain it. The build c
   - **Then two paragraphs, one comment line each**, split by a bare `#` line (an empty line would end the step):
     what those words mean, in plain English a beginner follows (the story behind them, with a small example); then
     what the fix is, ending with the function that runs the step and its parameters.
+  - **Between the story and the fix, the rule as two lines** (the owner: "everything, right or wrong, sounds right to
+    me"): `Good practice:` one instruction a learner can reuse on their own project when working with Claude, starting
+    with a verb; `Bad practice:` the wrong way and what goes wrong (naming the `old_*` file or "before" run that shows
+    it, if there is one). Plain English, no project ids, at most 180 characters each, true of the code and of the
+    current docs. A bare `#` line before and after them. They are for the reader of the code only: the right pane
+    doesn't show them. The build fails a step without both.
   - **How the code does it is said in the code**: a comment line right above each part of the step's code, never at
     the end of a code line. Name the functions with their parameters (`READERS[name](raw)`, `ok(data)`), say what
     each part does and why. One or two sentences each, at most 200 characters. At least one per step, and together
     they name real code of the project.
-  - No labels (`Why:`, `Means:`), no exam notes. Every sentence is true of the code under it: read the code first.
-  - In Markdown: `<!-- Step 2: ...`, an empty line, the two paragraphs (an empty line between), `-->`; then a
+  - No other labels (`Why:`, `Means:`), no exam notes. Every sentence is true of the code under it: read the code first.
+  - In Markdown: `<!-- Step 2: ...`, an empty line, the story, the two practice lines and the fix (an empty line between), `-->`; then a
     `<!-- ... -->` line above each part.
   - The right pane shows the step's first line, its two paragraphs and its inline comments as a list.
 - **The run explains itself.** Above the first `[n]` line of every step the program prints 1-3 comment lines (`# ...`, at

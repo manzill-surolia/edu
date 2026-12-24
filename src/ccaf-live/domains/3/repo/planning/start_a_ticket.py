@@ -48,6 +48,9 @@ def choose(ticket: dict, files: dict[str, str]) -> Start:
     #
     #   Each sign means a wrong start is expensive. QB-252 touches six payment files that share values, has three ways with none chosen, and broke gift cards twice before; QB-253 is one of the library migrations, with moment used in three different ways. Changes with architectural implications like these need a plan first. QB-251 shows no sign at all, and a plan would only repeat the ticket.
     #
+    #   Good practice: look, before the first edit, for many files that share values, several valid approaches, or an earlier failed try: any one means start in plan mode.
+    #   Bad practice: letting Claude edit at once on a change that spans files with no approach chosen: it silently picks one, and undoing it costs more than a plan.
+    #
     #   So code reads the ticket and the code it touches, and one sign is enough for plan mode: choose(ticket, files) returns the mode, the signs, the files, and whether a subagent does the reading.
     # touched(ticket, files) finds the files that the ticket is about, without their tests.
     paths = touched(ticket, files)
@@ -76,6 +79,9 @@ def edit_now(client, text: str) -> tuple[Conversation, str]:
     #
     #   QB-251 comes with a clear error, "RangeError: Invalid time value at deliveryText (src/checkout/DeliveryDay.tsx)", and says what the line must be when the day is empty. That is a single-file bug fix with a clear stack trace: the place and the answer are known, nothing is left to decide, and a plan would only repeat the ticket.
     #
+    #   Good practice: let Claude edit straight away when the bug's place and its fix are already known, then read the small diff it made.
+    #   Bad practice: putting every small fix through plan mode: a round of reading and approval with nothing left to decide only slows simple work.
+    #
     #   So well-understood changes with clear scope start at once, and you read the small result: edit_now(client, text) opens a conversation in accept-edits mode and types the ticket in.
     # Conversation(in_git(), accept_edits=True) has the project's files, and the mode in which an edit in the project runs without a question.
     talk = Conversation(in_git(), accept_edits=True)
@@ -97,6 +103,9 @@ class Review:
         # Step 5: Check the design before committing to changes: compare the plan with the code while nothing has changed.
         #
         #   In the scripted run, Claude's first plan for QB-252 names five of the six payment files and leaves out gift-card.ts, the very file that broke twice. A hole like that costs one sentence now, while no file has changed, and a lot of work after the edits.
+        #
+        #   Good practice: check that Claude's plan names every file you know is involved before you approve it: a missing file costs a sentence now, and rework after the edits.
+        #   Bad practice: approving the first plan because it reads well: here it left out gift-card.ts, the file that had broken twice, and the edits would have missed it.
         #
         #   So whoever sits at the approval prompt holds each plan against what the code found in Step 2: a Review, called with the plan, answers "No, keep planning" with what is missing, or the fixed yes when nothing is.
         # seen counts the plans; names(plan, word) checks that the plan names each one of self.must, and the ones it misses are holes.
@@ -126,6 +135,9 @@ def check(plan: str, before: dict[str, str], after: dict[str, str]) -> list[str]
     # Step 6: Combine plan mode for investigation with direct execution for implementation, measured against the approved plan.
     #
     #   After the yes, Claude edits in the same conversation, which still knows what it read and why the plan is as it is. QB-253 shows the other way: its approved plan is in git, planning/moment-to-date-fns.md, and a later session in accept-edits mode does step 1 of it, executing the planned approach. Either way the plan says what may change, so a surprise shows.
+    #
+    #   Good practice: compare the files that really changed with the files the approved plan names, and review any change outside the plan as a surprise.
+    #   Bad practice: approving the plan and never comparing the edits with it: a change to a file the plan never named slips through unreviewed.
     #
     #   So code compares the files that changed with the files the plan names, and looks for loose ends: check(plan, before, after) returns every surprise, or that nothing has changed.
     # changed(before, after) is every file whose text is different now.

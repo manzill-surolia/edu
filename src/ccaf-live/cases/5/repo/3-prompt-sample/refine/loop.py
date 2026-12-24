@@ -49,6 +49,9 @@ def refine(client, sample: list[Pull], log=quiet) -> Refined:
         #
         #   In this scripted run, with the three vague lines, all five answers build their own data, repeat a test the project already has and miss the case the change is about: tests that don't match the project's fixture conventions and duplicate scenarios already covered by existing tests. The same problem in many answers is a gap in the prompt, not a bad test, so it is fixed in the standards.
         #
+        #   Good practice: When the same mistake shows up in many of Claude's answers, fix the prompt, not each answer: add the section that answers that kind of problem.
+        #   Bad practice: Fixing each generated test by hand leaves the gap in the prompt, so the 200-request batch repeats the same mistake in every answer.
+        #
         #   So each kind of problem of this round gets the next section of .claude/CLAUDE.md that answers it, from RULES, all in one go, in refine(client, sample, log).
         added = []
         # by_kind(found) groups the round's problems by kind: own data, repeat, edge case, broken.

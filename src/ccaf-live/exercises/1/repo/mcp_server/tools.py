@@ -25,6 +25,9 @@ def tool(name: str, description: str, **props: dict) -> dict:
 #
 #   Picture two look-up tools, get_expense and search_expenses, labelled "Gets expense information." and "Gets expense information for an employee." When an employee asks "What is the status of EX-204?", Claude has only the names and inputs to tell them apart, so it may pick the wrong one.
 #
+#   Good practice: Give each tool a description that says how it differs from similar tools, because Claude chooses between tools mainly by reading their descriptions.
+#   Bad practice: Describing two look-up tools both as "Gets expense information" (VAGUE here): Claude has to guess, and picks the wrong one for some questions.
+#
 #   So we keep that vague pair as the "before", to compare with the clear one in Step 2; a --live run of main() sends each test message with both versions to pick_tool(client, message, tools).
 # VAGUE maps each look-up tool's name to its one-line description; main() swaps these into a copy of TOOLS for the comparison.
 VAGUE = {"get_expense": "Gets expense information.", "search_expenses": "Gets expense information for an employee."}
@@ -32,6 +35,9 @@ VAGUE = {"get_expense": "Gets expense information.", "search_expenses": "Gets ex
 # Step 2: Write detailed descriptions that clearly differentiate each tool's purpose, expected inputs, and boundary conditions.
 #
 #   Claude chooses a tool by reading its description, like a new colleague reading the labels on two drawers. A good label says what is inside, gives an example question, names the input it needs (EX-123) and says when to open the other drawer instead.
+#
+#   Good practice: Write each tool description with its purpose, an example question, the input format, what it returns, its edge cases and which tool to use instead.
+#   Bad practice: A one-line description that only restates the tool's name: Claude can't tell when to use it or what input it expects.
 #
 #   So each look-up tool states its purpose, an example, its input format, what comes back, its edge case, and the other tool for what it doesn't cover: tool(name, description, **props) builds each one.
 SIMILAR = [
@@ -54,6 +60,9 @@ SIMILAR = [
 # Step 3: State the boundary conditions of the two tools that change something: the $500 limit, and when to hand over.
 #
 #   approve_reimbursement and escalate_to_manager don't just read: one pays money, the other opens a ticket for a manager. If Claude knows that payments stop at $500 and that a missing receipt is no reason for a manager, it can pick the right one before it acts.
+#
+#   Good practice: State the limits of tools that change things, such as an amount or when to hand over, in their descriptions, and enforce the same limits in code.
+#   Bad practice: Leaving an action tool's limits unstated: Claude learns of the $500 limit only from a blocked payment, so it escalates late or tries again.
 #
 #   So each description says its limit and its alternative, but a description is only advice: hooks/payment_limit.py enforces the limit in code. tool(name, description, **props) builds both tools.
 ACTIONS = [
@@ -89,6 +98,9 @@ def pick_tool(client, message: str, tools: list[dict]) -> str:
     # Step 4: Check that the descriptions avoid selection confusion: send a test message with all four tools.
     #
     #   A description can read well to us and still mislead Claude. The only proof is to ask: give Claude "What did EMP-12 claim in November 2026?" with all four tools, and see whether it calls search_expenses or get_expense.
+    #
+    #   Good practice: Test tool descriptions by sending Claude sample questions with all the tools and checking which tool it calls, before you rely on them.
+    #   Bad practice: Judging descriptions only by reading them yourself: wording that looks clear to you can still send Claude to the wrong tool.
     #
     #   So the test sends each sample message with the tools and reads which tool Claude asked for; without --live the reply is scripted: pick_tool(client, message, tools) does it.
     # client.messages.create(...) sends the message with the tools in the Messages API's form, for_claude(tools), so Claude can pick one.

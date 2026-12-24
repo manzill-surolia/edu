@@ -19,6 +19,9 @@ def retry_route(hours_left: float) -> str:
     #
     #   The team promises that a paper is in the database within 30 hours: that promise is the 30-hour SLA (service level agreement). A new batch goes out every 4 hours, so a paper may wait 4 hours before it is sent, and a batch may take up to 24: 28 hours in the worst case, which leaves 2 for retries. A second batch could take 24 hours again, so when less is left, the few failures go one by one through the Messages API, at full price but in minutes.
     #
+    #   Good practice: use the Message Batches API, at half price, when up to 24 hours fits your deadline, and send urgent or late work through the Messages API.
+    #   Bad practice: sending a late retry as another batch: it can take up to 24 hours again, so the documents miss the deadline you promised.
+    #
     #   So the hours left before the deadline choose the route of each retry round: retry_route(hours_left) returns "batch" or "messages".
     # BATCH_LIMIT (24) hours or more left: another batch fits, at half price. Less: the Messages API, through run_now() in batch/submit.py.
     return "batch" if hours_left >= BATCH_LIMIT else "messages"

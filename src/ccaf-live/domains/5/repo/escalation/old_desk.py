@@ -52,6 +52,9 @@ def old_send(client, message: str) -> str:
     #
     #   An angry message is not a hard case, and a model can be sure and wrong. Elena Marsh's angry words about a dispute that is in order send her to a person, while a calm request to change a phone number lands on the other Elena Marsh, "sure: 9 of 10". Both scores are unreliable proxies for actual case complexity.
     #
+    #   Good practice: decide hand-overs to a person by reasons you can check, not by the customer's mood or Claude's own confidence score, since Claude can be sure and wrong.
+    #   Bad practice: escalating on exclamation marks or Claude's "sure: 9 of 10", as old_desk.py does: an angry but simple case goes to a person, and a sure, wrong change goes through.
+    #
     #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. old_send(client, message) hands a case over by mood(message), or by the "sure: n of 10" at the end of Claude's answer.
     # mood(message) counts exclamation marks and words in capitals; at MOOD_LIMIT (5) a person gets the case before anyone looks at it.
     if mood(message) >= MOOD_LIMIT:

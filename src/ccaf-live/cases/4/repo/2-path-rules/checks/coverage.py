@@ -42,6 +42,9 @@ def file_problem(file: str, text: str, rules: tuple[Rule, ...]) -> str:
     #
     #   Claude Code gives no error when a pattern matches nothing, or matches too much. If someone adds tests in src/jobs/, no rule loads for them; if two rules match one file, Claude is back to choosing between two sets. Nobody would notice.
     #
+    #   Good practice: Add a check that every file gets exactly one rule, because Claude Code gives no error when a paths pattern matches nothing or two rules overlap.
+    #   Bad practice: Trusting the patterns without a check: a test added in a new folder such as src/jobs/ silently gets no rule, so Claude writes it with no conventions.
+    #
     #   So a check compares two things that don't depend on each other, the rule the path brings in and the tools the test is built on: file_problem(file, text, rules) does it for one test file.
     # rules_for(file, rules) gives the rules that the path of this test file brings in.
     found = [rule.name for rule in rules_for(file, rules)]

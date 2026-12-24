@@ -34,6 +34,9 @@ def literal_secrets(servers: dict) -> list[str]:
     #
     #   .mcp.json is committed, so whatever it holds reaches everyone who can read the repository. The tracker's token is written as ${TRACKER_TOKEN}, a variable each person's own environment fills in; only a setting that isn't secret, such as TRACKER_URL, may carry a default after :-.
     #
+    #   Good practice: write credentials in .mcp.json as ${VAR}, so the file can be committed and shared while each person's key stays in their own environment.
+    #   Bad practice: pasting a real token into .mcp.json: anyone who can read the repository has it, and it stays in the git history even after you remove it.
+    #
     #   So we look at every setting whose name says token, key, secret, password or authorization, and flag it if it holds plain text or a default: literal_secrets(servers).
     # Each server's env and headers settings are read, since a token can be passed either way.
     return [f"{name}.{key}" for name, server in servers.items()
@@ -53,6 +56,9 @@ def expand(value, env: dict, missing: list[str]):
         # Step 2: Fill in each variable for credential management without committing secrets: the person's value, else the default.
         #
         #   When Alice starts Claude Code, ${TRACKER_TOKEN} becomes the token from her own environment, and TRACKER_URL, which she hasn't set, takes its default address. Carla has no token yet: Claude Code warns and passes ${TRACKER_TOKEN} on as it is, so the server starts and fails later.
+        #
+        #   Good practice: set every ${VAR} the file needs before you start; when Claude Code warns one is unset, fix it then, or the server gets the literal ${VAR} and fails later.
+        #   Bad practice: putting a real key in as the default (${TOKEN:-abc123}): it is committed like a pasted token, and every teammate quietly uses yours.
         #
         #   So each ${VAR} or ${VAR:-default} is replaced by the person's value, then the default, and a name with neither is noted, to warn about first: fill(m) inside expand(value, env, missing).
         # m.groups() gives the variable's name, and the default after :- or None when there is none.
@@ -76,6 +82,9 @@ def servers_for(env: dict, project_file: dict, personal_file: dict) -> tuple[dic
     #
     #   Alice wants to try her forecast server without changing the team's setup. ~/.claude.json is in her home folder, not in git, so a server there reaches nobody else: at its top level ("user") it loads in all her projects, under one project's path ("local") only in that one.
     #
+    #   Good practice: try a new MCP server in your own user or local scope first (claude mcp add --scope user), so teammates' sessions stay unchanged until it is proven.
+    #   Bad practice: adding an untested server to the shared .mcp.json: every teammate who pulls is asked to approve it, then gets its tools, bugs and all.
+    #
     #   So we read both personal scopes from her file and list them with the project's .mcp.json, in the order user, project, local: servers_for(env, project_file, personal_file).
     # The local scope sits under "projects", keyed by this project's folder; `claude mcp add` writes there unless told otherwise.
     local = personal_file.get("projects", {}).get(str(PROJECT), {}).get("mcpServers", {})
@@ -85,6 +94,9 @@ def servers_for(env: dict, project_file: dict, personal_file: dict) -> tuple[dic
     # Step 4: Add the servers of all scopes together: tools from all configured MCP servers are available simultaneously.
     #
     #   Alice's session gets the team's tracker from .mcp.json and her own forecast from ~/.claude.json at once; nothing is chosen between them. Only when two scopes use one name, as when she tries her own tracker in local scope, does one win: local, then project, then user, and its whole entry is used.
+    #
+    #   Good practice: to change a team MCP server for yourself, copy its whole entry into your local scope under the same name, because Claude Code uses one entry whole, never a mix.
+    #   Bad practice: a local entry with the team server's name and only the one setting you changed: it replaces the team's whole entry, so the settings you left out are gone.
     #
     #   So we merge the scopes by server name, a later one replacing an earlier one, and fill in each server's variables: expand(server, env, missing).
     # A dict keyed by server name: two different names both stay, and a shared name keeps the later scope's whole entry, never a mix.

@@ -29,6 +29,9 @@ def input_problem(name: str, args: dict) -> str | None:
     #
     #   Some mistakes a schema can't see: Claude may send order_id "1001" without the A-, and a reply that says "Use the format A-1234" lets it correct the call instead of guessing.
     #
+    #   Good practice: check tool inputs in code before touching the backend, and answer a bad one with the right format, so Claude can correct the call instead of guessing.
+    #   Bad practice: passing a malformed id straight to the backend, or replying only "invalid input": Claude can't tell what to fix, so it repeats or guesses.
+    #
     #   The fix is to check each call against the tool's rules first and say the problem in words: input_problem(name, args) returns it, or None when the call is fine.
     # Exactly the fields in SCHEMAS[name]["required"]: not every MCP client uses strict, so missing or extra fields are checked here too.
     if set(args) != set(SCHEMAS[name]["required"]):
@@ -50,6 +53,9 @@ def get_customer(email: str | None, name: str | None) -> dict:
     # Step 5: Return valid empty results when nobody matches: an empty list, with isError false.
     #
     #   A search for nobody@example.com works and finds no one: that is a successful query with no matches, an answer Claude can act on by asking for another email, not a failure to retry.
+    #
+    #   Good practice: return "nothing found" as a normal result (an empty list, isError false), so Claude asks the user for other details instead of retrying.
+    #   Bad practice: marking an empty search as an error: Claude treats it as a failure and may retry a search that will keep finding nothing.
     #
     #   The fix is to return the list of matches as it is, empty or not, and let call_tool wrap it in ok(data): get_customer(email, name) does the search.
     # An email search returns full records from store.find_by_email(email); an empty list is still a normal answer.
@@ -80,6 +86,9 @@ def call_tool(name: str, args: dict) -> dict:
     # Step 4: Return structured error metadata that names each failure: transient, validation, business or permission errors.
     #
     #   A timeout of the order system and a refund above the order total both fail, but only the timeout may work if sent again; a bare "Operation failed" would leave Claude guessing whether to retry, correct the call or explain.
+    #
+    #   Good practice: label each tool error with its kind and whether a retry can help, so Claude knows whether to retry, fix the call or explain it to the user.
+    #   Bad practice: a bare "Operation failed" for every error: Claude can't tell a timeout from a broken rule, so it retries what can't work or gives up too soon.
     #
     #   The fix is to turn each kind of exception into fail(category, retryable, message), in call_tool(name, args).
     # HANDLERS[name](**args) runs the tool against backend/store.py; a normal answer goes back as ok(data), with isError false.
@@ -173,6 +182,9 @@ def main() -> None:
         # Step 6: Use the MCP isError flag pattern for communicating tool failures back to the agent.
         #
         #   In this run the first look-up of Asha's hub A-1004 times out; the result goes back to Claude with isError true and errorCategory "transient", and it is Claude, reading that, that sends the same call once more.
+        #
+        #   Good practice: send a tool failure back to Claude as a tool result with isError true and the reason, so Claude can decide what to do next.
+        #   Bad practice: letting the exception crash the agent, or returning the error as a normal result: the agent stops, or Claude takes the error text for real data.
         #
         #   The fix is to hand the result of call_tool(name, args) back unchanged, so the loop gives Claude isError and the reason: traced(name, args) does that here.
         # call_tool(name, args) always returns a result: isError, and on a failure the errorCategory, isRetryable and message.

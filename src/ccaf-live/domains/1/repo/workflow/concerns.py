@@ -61,6 +61,9 @@ def split(client, email_text: str) -> list[dict]:
     #
     #   Nora's email holds three concerns at once: the kitchen wall is wet again, $250 of the invoice was never paid, and a premium shows twice. Read in one pass, one of them easily gets lost, as in the second old version, which never called read_account. A numbered list in code lets the desk see which concern nobody has looked into yet.
     #
+    #   Good practice: split a multi-part request into a numbered list in a call of its own first, with a fixed JSON schema, so code can see which part nobody has handled yet.
+    #   Bad practice: handling a multi-part email in one pass: Claude easily drops a part, as the second old version never looked up the account and missed the double premium.
+    #
     #   So a first call only lists the concerns, in a fixed shape set with structured outputs, CONCERNS, and code keeps the list in the EmailCase: split(client, email_text) makes that call.
     # client.messages.create(...) with output_config asks for JSON in the CONCERNS schema: each concern's request and kind.
     response = client.messages.create(
@@ -87,6 +90,9 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
     #
     #   Each finding is right on its own: concern 1 says pay the drying and the plaster, concern 2 says pay the drying. Paid one by one, as in the second old version, the drying is paid twice: $870.00 instead of $620.00. Only with all findings in one plan can the desk see that two concerns ask for the same work.
     #
+    #   Good practice: combine all findings into one plan before acting, check it in code for work listed twice, and take the amounts from the records, not from Claude's text.
+    #   Bad practice: paying concern by concern, as the second old version did: the same drying work was paid twice, $870 instead of $620.
+    #
     #   So Claude sends one finding per concern to combine_findings, and code refuses work listed twice or found by no look-up; the amounts come from the look-ups, not from Claude: combine(case, findings) makes the plan.
     # under maps each piece of work to the concerns whose findings ask to pay it.
     under: dict[str, list[int]] = {}
@@ -112,6 +118,9 @@ def why_a_person(case: EmailCase, total: float) -> str:
     # Step 6: Check the limit on the sum of the whole plan, escalating to human agents above it.
     #
     #   This desk may pay up to $500 for one email without a person. Checked payment by payment, $250 for the drying and $370 for the plaster would each pass, and $620 would go out. The limit is for the whole email, so it has to be checked on the plan's total.
+    #
+    #   Good practice: check limits in code on the total of the whole plan, not on each payment, and hand the case to a person, with the reason, when it is over.
+    #   Bad practice: checking the limit payment by payment: two payments under the limit each pass, and together they go over it with nobody asked.
     #
     #   So the plan's total is compared with DESK_LIMIT, and above it the reason names the limit and by how much it is passed, so the gate refuses pay_claim and Claude must use hand_to_person: why_a_person(case, total) gives that reason.
     # Above DESK_LIMIT the reason says by how much, such as "$620.00 is $120.00 over the $500.00 that this desk pays alone".

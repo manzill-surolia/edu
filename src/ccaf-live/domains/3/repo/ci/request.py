@@ -66,6 +66,9 @@ def review_request(diff: str, comments: list[dict]) -> str:
     #
     #   On the second push a new run knows nothing of the first. Given only the diff, it reports the old findings again, so a line of the pull request can get two comments for one problem.
     #
+    #   Good practice: give a rerun review the earlier findings with their ids and ask which are fixed, because a new run remembers nothing of the last one.
+    #   Bad practice: rerunning the review on the diff alone: it reports the old problems again, and the pull request gets two comments for one issue.
+    #
     #   So the request carries every earlier finding of this pipeline with its id, and /review-pr tells Claude to say of each whether it is fixed and to report only new or still-unaddressed issues: review_request(diff, comments) writes the request.
     # earlier_findings(comments) keeps this pipeline's own comments: id, file, the line where GitHub shows it now, and the text.
     earlier = json.dumps(earlier_findings(comments), indent=1, ensure_ascii=False)
@@ -104,6 +107,9 @@ def tests_request(path: str, test_path: str, files: dict[str, str]) -> str:
     # Step 5: Provide existing test files in context: what each test does and the fixtures, so new tests avoid duplicate scenarios.
     #
     #   Given only the paths of the code and its test file, Claude knows that tests exist, not which cases they cover: in the old pipeline, three of six new tests copy one that exists. Listing what each test does shows which cases are taken, and naming the fixtures means a new test uses them instead of building a second set.
+    #
+    #   Good practice: show Claude what each existing test covers and which fixtures exist before it writes tests, so it adds new cases and reuses the helpers.
+    #   Bad practice: giving only the test file's path: Claude knows tests exist but not what they cover; in the old pipeline three of six new tests copied an existing one.
     #
     #   So the request lists each existing test with what it says and does, then the fixtures and helpers: tests_request(path, test_path, files) writes it.
     # tests_in(test_code, functions) reads each test: its name, the first line of its docstring, its cases, mocks and calls of the code.

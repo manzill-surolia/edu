@@ -65,6 +65,9 @@ class Research:
         #
         #   Asked about blockchain in healthcare, the coordinator split it into payments, medical records and hospital administration, the first three ideas that came to mind, and so clinical decision support, drug development and regulatory compliance were never researched.
         #
+        #   Good practice: ask Claude to map the whole topic from named angles before any search starts, because a model told only to break it down lists the first ideas that come to mind.
+        #   Bad practice: a prompt that only says "break the topic down into subtasks" (prompts/coordinator_before.md): Claude picks a few obvious parts and whole areas are never researched.
+        #
         #   The fix is a first message that names six angles to look from (money, data, operations, rules, emerging, industry) and asks for a map before anybody starts: Research.first_request() builds it.
         # ANGLES from coordinator/topic_map.py become one line each, so Claude has to look at every side of the topic.
         angles = "\n".join(f"- {name}: {about}" for name, about in ANGLES.items())
@@ -145,6 +148,9 @@ class Research:
             # Step 5: Do the result aggregation by domain: keep each subagent's result under the domain it was started for.
             #
             #   If all the results were piled together, a domain whose subagent found nothing, like telemedicine and genomic data in this library, or one that stopped early, would vanish without a trace.
+            #
+            #   Good practice: return each subagent's result labelled with the task it was given, and say plainly when one found nothing or stopped early, so Claude can act on it.
+            #   Bad practice: pasting all results into one block: a domain whose subagent found nothing, or one cut off by a limit, disappears, and Claude never knows to start it again.
             #
             #   The fix files every result under its domain of the map and tells the coordinator plainly when a subagent found nothing or stopped: Research.research(calls) does it for each call.
             # self.map.find(name) gives the map's own name for the domain, so a result is never filed under another spelling.

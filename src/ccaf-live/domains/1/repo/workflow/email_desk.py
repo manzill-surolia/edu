@@ -73,6 +73,9 @@ class EmailDesk:
         #
         #   Each concern needs its own look-up: read_damage for the wall, read_payments for the missing $250, read_account for the premium. They don't need each other, so Claude can ask for all three in one reply. Kept in one record, the overlap shows: the drying is open work both under the damage and under the payment.
         #
+        #   Good practice: collect every look-up of one request into one shared record, so you and Claude can see where separate concerns overlap before anything is paid.
+        #   Bad practice: looking into each concern in a context of its own: each finding looks right alone, and the same work found under two concerns goes unnoticed.
+        #
         #   So the calls of one reply run in order, because the gate must see each result before it judges the next, and every result goes into this email's one EmailCase: run_calls(case, call_tool, calls) runs them.
         # one_by_one(call_tool, calls) runs them in their order; call_tool is the gate's, which records each result in the case.
         results = one_by_one(call_tool, calls)

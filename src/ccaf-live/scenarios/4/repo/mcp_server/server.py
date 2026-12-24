@@ -33,6 +33,9 @@ def build():
     #
     #   To learn what Depot holds, Claude would open file after file, one tool call each. A catalogue of every module, what it is for and what it imports, tells it the same in one read.
     #
+    #   Good practice: offer a catalogue Claude needs often as an MCP resource it reads in one go, instead of making it learn the same thing one tool call per file.
+    #   Bad practice: leaving Claude to learn a project's modules by opening file after file: each one costs a tool call and context before the real work starts.
+    #
     #   So the server offers that list as a resource, which Claude reads, beside the find_callers tool it calls: build().
     # server.resource("depot://modules", ...) registers the catalogue under that address, with a description that says to read it before exploring.
     @server.resource("depot://modules", name="modules", mime_type="application/json",

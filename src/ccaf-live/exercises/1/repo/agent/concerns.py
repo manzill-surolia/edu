@@ -37,6 +37,9 @@ def split(client, message: str) -> list[dict]:
     #
     #   One message can hold several requests: pay back EX-204, pay EX-215 too, why hasn't EX-211 been paid, and what was the November 2026 total? An agent that just starts answering can easily lose one, and nobody could tell, because nothing says what the four were.
     #
+    #   Good practice: Have Claude first list the separate requests in a message as structured output, so code holds a checklist to test the final reply against.
+    #   Bad practice: Letting the agent start answering a message with four requests at once: one is easily lost, and nothing records that there were four.
+    #
     #   So a first call only lists the concerns, each with its claim id or null, as structured output (JSON in a fixed shape), and code keeps the list to check the reply against: split(client, message) makes the call.
     # client.messages.create(..., output_config=...) asks for JSON in the shape of CONCERNS_SCHEMA; the system prompt says to list, not to answer.
     response = client.messages.create(
@@ -78,6 +81,9 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
     #
     #   An agent that sees all four concerns at once can look up EX-204, EX-215 and EX-211 and search November in a single reply, and what it learns about one claim is there for the others. A blocked payment for EX-215 is one error result; it doesn't stop the rest.
     #
+    #   Good practice: Give one agent all the related requests as a numbered checklist, so it can call independent tools in parallel and reuse what it learns.
+    #   Bad practice: Handling each request in a separate chat: each one looks up the same facts again, and the user gets four replies that may not agree.
+    #
     #   So the order sends the message with a numbered checklist and asks for one reply to all of it, and the loop runs with the guarded tools: run_agent(client, messages, call_tool, log) runs it.
     # checklist numbers the concerns of Step 1, so Claude works through the same list the code will check.
     checklist = "\n".join(f"{i}. {c['request']}" for i, c in enumerate(concerns, 1))
@@ -92,6 +98,9 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
     # Step 3: Verify that the agent handles each concern from the record of tool calls, not from the reply's wording.
     #
     #   Claude's reply could say "EX-204 is paid" whether or not a payment was made. The record of tool calls says what really happened: which claims were looked up, which payment went through, and which call failed and why.
+    #
+    #   Good practice: Verify what an agent did from its tool calls and their results, not from its reply, because Claude can say a payment was made when the call failed.
+    #   Bad practice: Trusting the reply's wording, such as "paid": if the payment call failed or never ran, you report work that didn't happen.
     #
     #   So the program shows every call with its result, and every manager ticket, from the record; that is what you would log or show a manager. The loop over run.calls in handle(client, message, log) does it.
     # run.calls holds each call's name, input, output and whether it failed, as run_agent() recorded them.
@@ -108,6 +117,9 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
     # Step 4: Check the draft against the list before synthesizing a unified resolution, and ask once for what's missing.
     #
     #   end_turn means Claude has finished, not that it covered everything. The scripted draft of this run simply leaves out EX-211, the taxi with no receipt, so one of the four concerns would go unanswered.
+    #
+    #   Good practice: Check the draft against the checklist in code and, if something is missing, ask once in the same conversation: end_turn means finished, not complete.
+    #   Bad practice: Sending the reply as soon as stop_reason is end_turn: this run's scripted draft leaves out one claim, and the employee never hears about it.
     #
     #   So code looks for each concern's claim id in the draft and, if one is missing, asks once in the same conversation, so Claude needn't look the facts up again: missing(concerns, answer) finds the gaps.
     # missing(concerns, run.answer) lists the concerns whose claim id the draft never mentions.
@@ -130,6 +142,9 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
     # Step 5: Send a unified response: one reply to everything, with code adding what it leaves out.
     #
     #   The employee should get one reply to all four things, not four. A payment or a ticket happened even if Claude's text forgets it, or the run was cut off before any text, so the reply must still say so.
+    #
+    #   Good practice: Build the reply from Claude's text, then add from the tool record any payment or ticket it left out, so the user always hears what really happened.
+    #   Bad practice: Sending Claude's text as it is: after max_tokens or a forgetful draft, a payment made or a ticket opened goes unmentioned.
     #
     #   So code adds each payment and ticket the reply doesn't mention, then names any claim still not answered; it checks only ids, so a missing total gets past it: happened(calls) gives the facts.
     # With no text at all, for example after max_tokens, the reply still starts with a plain sentence.

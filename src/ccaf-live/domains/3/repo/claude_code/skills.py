@@ -61,6 +61,9 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
     #
     #   Before, /summarize-pr was in Nadia's ~/.claude/commands/. Only she could type it: Tomas, Ines, Kofi, Mila and Sam couldn't, and no update of hers ever reached them. A file in the project's .claude/commands/ is in git instead, so every clone has it on the first day.
     #
+    #   Good practice: put the team's commands and skills in the project's .claude/commands/ and .claude/skills/ and commit them, so every teammate can type them.
+    #   Bad practice: keeping a team command in your own ~/.claude/commands/: only you can run it, and teammates never get it or your updates to it.
+    #
     #   So Claude Code decides who has a command by the folder its file is in, and the team's commands go into .claude/commands/ and .claude/skills/: find(disk) lists every command and skill that one person can type.
     # PLACES is the four folders Claude Code looks in: the two in .claude/ come with the clone, the two in ~/.claude/ are on one laptop.
     for folder, kind in PLACES:
@@ -83,6 +86,9 @@ def at_start(commands: dict[str, Command]) -> list[str]:
     # Step 2: Choose skills for on-demand invocation for task-specific workflows, CLAUDE.md for always-loaded universal standards.
     #
     #   The first repair put the text of all four commands into CLAUDE.md. Then every session carries thousands of characters more, whether it needs them or not, and still nobody can type /summarize-pr: a slash only finds files. A skill costs one line until somebody uses it: Claude sees its name and description at the start, and the full text only when it runs.
+    #
+    #   Good practice: keep always-true standards in CLAUDE.md and task workflows in skills, because Claude sees only a skill's name and description until it is used.
+    #   Bad practice: pasting every workflow into CLAUDE.md: each session carries all of it whether it needs it or not, and still nobody can type it as a slash command.
     #
     #   So CLAUDE.md keeps the standards that hold in every session, and each job is a command or a skill: at_start(commands) builds the one line per command that every session starts with.
     # One line each, "- name: description"; a command with disable-model-invocation gets none, because only a person starts it.

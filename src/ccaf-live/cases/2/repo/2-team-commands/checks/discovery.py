@@ -49,6 +49,9 @@ def names_of(file: Path, base: Path, fields: dict) -> tuple[str, str]:
     #
     #   After a git pull Ben can type /review only because .claude/commands/review.md is there: the file's path is the command's name, and test/missing.md becomes /test:missing.
     #
+    #   Good practice: add a team command by committing a Markdown file to .claude/commands/: the file's name is the command's name, and nothing needs registering.
+    #   Bad practice: renaming a team command's file without telling the team: the command's name changes with it, and the old /name quietly stops working for everyone.
+    #
     #   So the check works out every name from the path alone, as Claude Code does: names_of(file, base, fields) returns the name and a skill's second name.
     # A skill is named after its folder, and the name field of its SKILL.md works as a second name.
     if file.name == "SKILL.md":
@@ -75,6 +78,9 @@ def commands_on(laptop: Laptop) -> list[Command]:
     #
     #   Dana saved review.md in ~/.claude/commands/, then committed and pushed; but that folder is in her home, outside the repository, so Ben, Ivy and Omar pulled no review.md, and their /review runs Claude Code's own /code-review instead.
     #
+    #   Good practice: keep only your personal commands in ~/.claude/commands/; that folder is outside the repository, so git never shares it with the team.
+    #   Bad practice: saving a team command in your home folder and pushing: teammates pull nothing, and their /review runs something other than yours.
+    #
     #   So the check reads each person's own home first, as Claude Code does, and calls those files personal: commands_on(laptop) starts with laptop.home.
     # add(level, base, shown, has) reads every SKILL.md and command file under ~/.claude/; has lets them all through, as .gitignore has no say there.
     add("personal", laptop.home / ".claude", "~/", lambda place: True)
@@ -82,6 +88,9 @@ def commands_on(laptop: Laptop) -> list[Command]:
     # Step 3: Read project-scoped commands in .claude/commands/ (shared, version-controlled), in this person's clone.
     #
     #   Once review.md sits in the repository's .claude/commands/, every git pull brings it, so Ben, Ivy and Omar get the same /review as Dana, read by the same code as before.
+    #
+    #   Good practice: commit shared commands to the project's .claude/commands/ and keep that folder out of .gitignore, so every git pull gives everyone the same command.
+    #   Bad practice: letting .gitignore cover .claude/: the command stays on its author's laptop, and nobody else can type it.
     #
     #   The check reads the project level after the personal one, from the person's copy of the repository: commands_on(laptop) goes on with laptop.project.
     # config_files.hidden_by(laptop.left_out, place) leaves out what .gitignore keeps out of a clone, so a git-ignored command reaches nobody.
@@ -95,6 +104,9 @@ def menu(laptop: Laptop) -> dict[str, Command]:
     # Step 4: Give personal variants different names: when one name is in two places, only one file runs.
     #
     #   If Dana copies review.md into the repository and keeps her old one at home, her laptop still runs her own copy and never the team's; Ivy's /plain-words has a name of its own, so it hides nothing.
+    #
+    #   Good practice: give your personal version of a team command a name of its own, such as /my-review, so both can run and neither hides the other.
+    #   Bad practice: keeping a personal file with the same name as the team's: only one of them runs, and you may never notice the team's version change.
     #
     #   So the check orders the files the way Claude Code chooses between them, and keeps one per name: menu(laptop) returns the file that runs.
     # The sort puts skills before commands and, within each kind, personal files before the project's.

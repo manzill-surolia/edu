@@ -20,6 +20,9 @@ def record(doc_type, vendor, number, issued, due, po, currency, lines, tax, tota
 #
 #   Supplier documents are unstructured documents: one bill is an email that names its amounts in a sentence, another a till slip with "3 x Coffee @ 1.20", another a table with a discount row. A rule for each is hard to write, but one worked example of each shows Claude how to read it.
 #
+#   Good practice: give Claude one worked example per kind of input, each with the right answer and the reason, for cases a written rule can't cover well.
+#   Bad practice: showing several examples of the same layout only: Claude follows that one pattern and still misreads the formats it never saw.
+#
 #   So we write three examples, one per format, each with the document, the right record and why that is the answer: record(doc_type, vendor, number, issued, due, po, currency, lines, tax, total) builds each record.
 EXAMPLES = [
     # An email: the sent date is the issue date, each item in the sentence is a line, and no invoice number means null.

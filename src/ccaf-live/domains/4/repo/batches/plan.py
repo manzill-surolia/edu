@@ -30,6 +30,9 @@ def way(needed_in: timedelta, own_tools: bool = False) -> str:
     #
     #   A batch costs half, but it can take 24 hours, and a small one isn't faster. Tracing a payment is no fit either, however long it may take: the batch API does not support multi-turn tool calling within a single request, so each turn Claude takes with our tools would be a batch of its own.
     #
+    #   Good practice: send work to the Batch API only when it can wait up to 24 hours and needs no tool calls along the way; send the rest as normal calls.
+    #   Bad practice: batching a task where Claude calls your tools: a batch request gets one answer, so each tool turn would need a new batch and a new wait.
+    #
     #   So each kind of work is asked when its result is needed and whether it needs our tools on the way: way(needed_in, own_tools) answers "now" or "batch".
     # BATCH_LIMIT + REPAIR is 25 hours: a batch may take 24, and one hour is kept for repairs; own_tools sends it now whatever the time.
     return NOW if own_tools or needed_in < BATCH_LIMIT + REPAIR else BATCH
@@ -45,6 +48,9 @@ def slack(needed_in: timedelta, waits: timedelta = timedelta(0)) -> timedelta:
     # Step 7: Calculate batch submission frequency based on SLA constraints, counting with the whole 24 hours.
     #
     #   An invoice that comes in just after a batch left waits for the next one, then the batch may take 24 hours. With a batch every 4 hours, 30 - 4 - 24 leaves 2 hours to repair what failed: 4-hour windows to guarantee 30-hour SLA with 24-hour batch processing.
+    #
+    #   Good practice: plan how often to send batches by counting back from the deadline: the wait for the next batch, plus the full 24 hours, plus time to repair failures.
+    #   Bad practice: planning with the hour a batch usually takes: the API only promises 24 hours, so one slow batch breaks the deadline.
     #
     #   So the plan counts back from the promise, never with the usual hour, and every(promise) picks the longest gap that still leaves REPAIR: slack(needed_in, waits) gives the time that is left.
     # needed_in - waits - BATCH_LIMIT: the promise, less the wait for the next batch, less its full 24 hours.

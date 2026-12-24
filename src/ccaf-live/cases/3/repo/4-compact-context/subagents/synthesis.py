@@ -49,6 +49,9 @@ def write_report(client, manifest: Manifest, log=quiet) -> dict[str, str]:
         #
         #   Synthesis needs all 51 findings, not the 12 in the summaries, to write the report; passing them through the coordinator would fill its context again.
         #
+        #   Good practice: let synthesis read the full findings from files with a tool, in its own conversation, and let that tool open only the files your record lists.
+        #   Bad practice: routing every finding through the coordinator to synthesis: they stay in its context and are sent again with each of its later requests.
+        #
         #   The fix is the tool read_findings, which opens a file that the manifest names, in synthesis's own fresh conversation: call(name, args) inside write_report(client, manifest, log).
         # manifest.read_findings(location) opens only a file that the manifest lists, whatever path Claude asks for; opened keeps what was read.
         try:

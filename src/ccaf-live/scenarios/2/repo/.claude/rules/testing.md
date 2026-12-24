@@ -9,6 +9,9 @@
 #
 #   Parcelo's tests sit next to the code they test, src/api/orders.test.ts beside the order handler and src/web/ParcelCard.test.tsx beside the card, so no single folder holds them all. A glob such as **/*.test.* matches a test file in any folder, at any depth, and the rule loads only when Claude opens one.
 #
+#   Good practice: scope a rule with a paths glob such as **/*.test.*, so it reaches Claude for every matching file wherever it sits, including in folders added later.
+#   Bad practice: scoping a test rule to one folder, such as src/api/**: test files elsewhere never bring it, and Claude writes those tests without the team's rules.
+#
 #   So paths lists that one glob, and it is the only field Claude Code reads from a rule; checks/path_rules.py reads it with read_rule(path) and checks a file against it with matches(pattern, path).
 # One glob for every test file: ** crosses any number of folders, so matches("**/*.test.*", path) holds for a test anywhere.
 paths:

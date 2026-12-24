@@ -33,6 +33,9 @@ def for_claude(path: Path = STANDARDS) -> str:
     #
     #   A diff shows the lines that changed, never how the team works: it can't tell Claude that every error in a route goes to the error middleware, or that the models check req.body themselves. The team has documented this pattern in CONVENTIONS.md, one section per convention, and without that file the old false positives, like "Missing error handling on User.create()", come back.
     #
+    #   Good practice: Send your team's conventions with the diff: a diff shows only the lines that changed, never the conventions that make them right.
+    #   Bad practice: Reviewing the diff alone brings back false positives like "Missing error handling" in a route whose errors the middleware already catches.
+    #
     #   So the text Claude gets is .claude/CLAUDE.md without its notes for people, with CONVENTIONS.md in place of its @ line, made by for_claude(path).
     # A missing file stops the run with sys.exit(), so no review runs without its standards and nobody has to guess why.
     if not path.is_file():
@@ -73,6 +76,9 @@ def dismissed(comments: list[dict]) -> dict[str, int]:
     #
     #   A false positive is a review comment the team read and then waved away, like "No try/catch around Product.create()" on a route where the error middleware already catches the error. Claude can't know what this team doesn't want to hear, but the old comments in evals/history.json say it: each dismissed one carries the pattern a developer named. The reasons that come back most often are the rules the review is missing, and starting from them, not from a guess, brings no rules nobody needs.
     #
+    #   Good practice: Build review rules from the comments your team actually dismissed, most common first: Claude can't know what your team accepts unless you tell it.
+    #   Bad practice: Writing rules from a guess adds rules nobody needs and misses the patterns people wave away most, like error handling the middleware already does.
+    #
     #   So the first job is to count those reasons, the most common first, in dismissed(comments).
     counts: dict[str, int] = {}
     for item in comments:
@@ -92,6 +98,9 @@ def gaps(text: str) -> list[str]:
     # Step 4: Check the JSON schema to force structured output: it must name the same categories as the standards.
     #
     #   The schema's category list is every name a finding may carry, such as security_vulnerability or race_condition, so Claude can't answer with a name of its own. But if the schema has a name the standards never define, Claude has to guess what it means, which is as vague as "potential issue"; and a rule whose name the schema doesn't allow can never be reported. A pattern people keep dismissing with no rule that leaves it out, or a rule with no code example, is a gap too.
+    #
+    #   Good practice: Define in the prompt every category your JSON schema allows: the schema fixes the names Claude may answer with, not what each one means.
+    #   Bad practice: A schema category the standards never define leaves Claude to guess what it covers, as vague as "potential issue".
     #
     #   So code compares the schema, the standards and the history, with no Claude needed, and lists every gap in gaps(text).
     # categories() reads the list from .claude/schemas/review-output.json: each name there needs a ### rule under "Always report".

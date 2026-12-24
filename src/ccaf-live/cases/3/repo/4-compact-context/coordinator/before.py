@@ -30,6 +30,9 @@ class Before(Coordinator):
         #
         #   In the scripted run web-search-1 hands over its whole conversation, some 4,345 tokens of pages with menus and cookie notices, thoughts and findings; it all stays in the coordinator's context, which reaches 96%, and its instructions go wrong.
         #
+        #   Good practice: have each subagent return a short summary, not its whole conversation, because everything in a tool result is sent again with every later request.
+        #   Bad practice: Before.hand_over in coordinator/before.py returns the subagent's full conversation, pages and thoughts, so the coordinator's context nearly fills up.
+        #
         #   This is the team before the fix, kept to compare with it; the fix hands over a summary instead: Before.hand_over(done) is the old hand-over.
         # done.conversation.messages is every request and reply of the subagent, whole pages and thoughts included, made into plain JSON.
         everything = {"output": json.loads(json.dumps(done.conversation.messages, default=vars))}

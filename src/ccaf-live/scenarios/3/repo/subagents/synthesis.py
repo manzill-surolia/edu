@@ -42,6 +42,9 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
     #
     #   A finding says ambulance calls fell from 412 to 289, but the heat plan says 298: a copying mistake that synthesis can catch by itself, by checking each number against its source before it concludes.
     #
+    #   Good practice: give the synthesis agent a narrow tool to check each number against its source before it concludes, because a model can miscopy a figure on the way.
+    #   Bad practice: passing figures from one agent to the next unchecked: one miscopied digit travels into the final report, and every later step trusts it.
+    #
     #   So synthesis gets every finding in full in its prompt and runs with verify_fact in its own loop: check_and_draft(client, question, findings, log) starts it.
     # The findings go into the prompt in full, as JSON inside <findings> tags: a subagent knows only what its prompt says.
     prompt = (f"{question} Check the numbers, then conclude.\n"
@@ -52,6 +55,9 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
     # Step 4: Prepare for routing complex cases through the coordinator: return what a check can't settle as a question.
     #
     #   Whether residents over 70 know where their nearest cooling centre is can't be checked in any finding synthesis holds: it needs new research, and a guess written into the draft would read like a fact.
+    #
+    #   Good practice: give the agent's output a separate field for open questions, so it can hand back what it can't answer instead of writing a guess into the text.
+    #   Bad practice: asking only for a draft paragraph: a question no finding answers gets a plausible guess, and the coordinator must hunt through the text for gaps.
     #
     #   So the DRAFT format has an open_questions field of its own beside the draft, which the coordinator reads without hunting through a paragraph: check_and_draft(client, question, findings, log) returns both.
     # The log shows the draft and how many open questions came back in their own field.

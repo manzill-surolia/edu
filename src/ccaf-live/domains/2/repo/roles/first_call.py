@@ -48,6 +48,9 @@ def run_first(client, request: str, first: str, *, log, first_choice: dict | Non
     #
     #   There are three tool_choice configuration options: "auto" lets Claude call a tool or answer in text, "any" makes it call some tool, and forced tool selection, {"type": "tool", "name": "record_event"}, makes it call that one. The researcher has to begin with record_event, but many current models, such as Claude Opus 5.5, answer "any" and a named tool with a 400 error: the API refuses the whole request.
     #
+    #   Good practice: To make one tool run first, force it with tool_choice {"type": "tool", "name": ...} where the model accepts it; else ask for it by name and check in code it ran.
+    #   Bad practice: Only writing "begin with record_event" in the request and trusting it: with auto, Claude may answer in text or call another tool first, and nothing notices.
+    #
     #   So a caller whose model may be forced passes first_choice; otherwise code sends auto, names the tool in the request, checks that it ran, and asks once more, and the rest runs in follow-up turns: run_first(client, request, first, log=log, first_choice=first_choice, **agent).
     # run_agent(..., first_choice=...) sends the choice with the first request only; the follow-up turns go without it, which means auto.
     run = run_agent(client, f"{request}\n\nBegin with the tool {first}.", first_choice=first_choice or {"type": "auto"}, **agent)
@@ -73,6 +76,9 @@ def must_call_a_tool(client, request: str, *, system: str, tools: list[dict], mo
     # Step 7: Set tool_choice "any" to guarantee the model calls a tool rather than returning conversational text.
     #
     #   With auto, Claude may answer with text alone: in the scripted run the researcher's first reply to the claim form is text, not a call of record_event. With "any" the reply has to be a tool_use block: Claude still picks which tool, and it writes no text before it.
+    #
+    #   Good practice: Use tool_choice "any" when a reply must be a tool call, not text; Claude still picks which tool, and the API doesn't allow it with extended thinking on.
+    #   Bad practice: Leaving tool_choice on auto where a step must call a tool: Claude may reply with text alone, as the researcher's first reply to the claim form does here.
     #
     #   The API doesn't take "any" together with extended thinking (thinking "enabled", with a budget of tokens to think in), so thinking is set to "disabled", and a model that refuses "any" or "disabled" is swapped for FORCING_MODEL, Haiku 5.5: must_call_a_tool(client, request, system=system, tools=tools, model=model) sends it.
     # taken: the model takes thinking "disabled" and isn't in NO_FORCING, the models that answer "any" with a 400 error.

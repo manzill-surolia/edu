@@ -21,6 +21,9 @@ def fresh_from(old: Session, name: str, replaced: list[str]) -> tuple[Session, s
     #
     #   By Wednesday most of what the session read is out of date: the repair now costs $9,800.00 and takes 30 days, no longer $4,200.00 and 10. Resumed, the conversation would hold both numbers, and whatever Claude worked out on Monday would still stand there. A new session that starts from a short summary of what still holds is more reliable.
     #
+    #   Good practice: when most earlier results are out of date, start a new session from a short summary of what still holds plus the new documents, not from the old conversation.
+    #   Bad practice: resuming with stale tool results: old and new numbers both sit in the history, and conclusions drawn from the old ones still stand there.
+    #
     #   So the fresh session gets no old message: the findings that still hold, what is open again, and the replaced documents as they are now. fresh_from(old, name, replaced) builds it.
     # Session(name, versions, findings) copies the versions and findings, but not one message.
     new = Session(name, versions=dict(old.versions), findings=dict(old.findings))

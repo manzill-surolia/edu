@@ -30,6 +30,9 @@ TOOLBOX = {
 #
 #   A synthesis subagent that had search_web could start searching the web instead of combining the findings it was given, and every extra tool is one more choice that can go wrong; the report writer needs no tool at all.
 #
+#   Good practice: give each subagent only the tools its role needs, and refuse in code a call to any other: with fewer tools, Claude picks the right one more reliably.
+#   Bad practice: handing every subagent the full toolbox "in case it helps": agents drift into each other's jobs, and Claude picks the wrong tool more often.
+#
 #   So TOOLS_FOR holds one short list per role: definitions(names, toolbox) sends only the tools on it, and call_tool(name, args, allowed, toolbox) refuses any other.
 TOOLS_FOR = {
     # web-search and document-analysis each get the one tool that fetches their kind of source.

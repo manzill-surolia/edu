@@ -36,6 +36,9 @@ def report_up(client, call, log=quiet) -> dict:
     #
     #   The web-search subagent found the cooling-centre survey and searched for drinking fountains in vain, but the search for heat deaths by age never got an answer: hiding that would make the work look complete, and stopping everything would throw the survey away.
     #
+    #   Good practice: send a subagent's partial results up together with what failed, in the same fields every time, so the coordinator sees what is done and what is still open.
+    #   Bad practice: catching a failed search and saying nothing, or letting it stop the whole run: the first makes a gap look like finished work, the second loses what was already found.
+    #
     #   So every report has the same fields whatever happened, a status, the findings, the empty searches and the failures: report_up(client, call, log) builds it from the SearchLog.
     # A subagent has answered searches when it found pages or found nothing; both are answers.
     answered = searches.found or searches.empty
@@ -63,6 +66,9 @@ class Recovery:
             #
             #   The failure says the search for heat deaths by age never answered and that document-analysis can read the heat plan; with that, the coordinator can make one of the intelligent coordinator recovery decisions, and asks for the ambulance calls in the plan instead of running the same search again.
             #
+            #   Good practice: return the whole failure report to the coordinator as the tool result, with what was tried and the alternatives, so Claude can choose a different source.
+            #   Bad practice: passing back only "failed": Claude has nothing to choose from, so it may run the same search again or drop the topic.
+            #
             #   So each Agent call runs through report_up(client, call, log), and the whole report goes back to Claude as the call's result: Recovery.run_calls(calls) does it.
             # After a failure the log marks the coordinator's next calls, so the recovery shows.
             self.log(f"{why}: {call.input['subagent_type']}, {call.input['description']}")
@@ -78,6 +84,9 @@ class Recovery:
         # Step 6: Write coverage annotations in code: which topic areas have gaps due to unavailable sources.
         #
         #   The answer in the scripted run says that deaths by age could not be checked, but only because Claude chose to; another run might leave it out, and no reader could tell "nothing was found" from "the source never answered".
+        #
+        #   Good practice: write the coverage notes in code from what was recorded, not from Claude's answer, because whether Claude mentions a gap can change from one run to the next.
+        #   Bad practice: counting on Claude's final answer to admit what it couldn't check: one run says so, the next may not, and the report then hides the gap.
         #
         #   So code writes the notes from the recorded reports, "searched, nothing found" for each empty search and NOT REACHED for each failure: coverage_notes() lists them under the report.
         # Each empty search of every report becomes a "searched, nothing found" note: a result, not a gap.

@@ -84,6 +84,9 @@ def read_map(args: dict, team: list[str], accepted: TopicMap) -> tuple[TopicMap,
     #
     #   The first map for blockchain in healthcare had three domains and nothing at all for rules, emerging uses or what only healthcare does, and hospital administration took billing and patient files that the other two already had.
     #
+    #   Good practice: have Claude hand in its plan as a tool call with fixed fields, then check it in code: every angle has a domain or a reason, and no subject sits in two domains.
+    #   Bad practice: trusting a plan because it has several subtasks: three domains can look thorough while whole angles get nothing and one subject is researched twice.
+    #
     #   The fix checks the map itself, not the number of subtasks: every angle needs a domain or a reason, and no subject may be in two domains, to minimize duplication: read_map(args, team, accepted).
     # empty lists the ANGLES that no domain of the new map was given.
     empty = [a for a in ANGLES if a not in {entry["angle"] for entry in new.domains.values()}]
@@ -121,6 +124,9 @@ def check_calls(calls: list, topic_map: TopicMap, team: list[str], done: set[str
     # Step 3: Emit multiple Task calls in single response to spawn all subagents in parallel, one for each domain of the map.
     #
     #   A map is only a plan: Claude could still start five subagents for six domains, or two for one domain, and a forgotten domain would show only as a gap at the end, after every search was paid for.
+    #
+    #   Good practice: check the subagent calls of each reply against the accepted plan before any runs, so a forgotten or doubled domain is caught before the searches are paid for.
+    #   Bad practice: running whatever Agent calls Claude sends: five subagents for six domains, and the missing one shows up only as a gap after all the work is done.
     #
     #   The fix compares the Agent calls of one reply (the Task tool is now called Agent) with the accepted map before any of them runs: check_calls(calls, topic_map, team, done, started).
     for call in calls:

@@ -42,6 +42,9 @@ def write_brief(case: Case, subagent: str, question: str) -> str:
     #
     #   The coordinator's history runs on all day, from claim to claim. Sent to a subagent, it would carry the storm incidents found for CL-303 into the rating of CL-301, a burst pipe, as it did at the old desk. A subagent should get what its job needs, and nothing it could mistake for evidence.
     #
+    #   Good practice: build each subagent's brief in code from the current task's facts only, because Claude treats whatever is in its context as possible evidence.
+    #   Bad practice: forwarding the coordinator's whole history: facts from earlier tasks ride along, and a subagent may rate this task on another one's evidence.
+    #
     #   So code, not the coordinator, writes the brief: the claim, the coordinator's question and, for synthesis, what was found about this claim. write_brief(case, subagent, question) builds it; a question naming another claim was refused just above.
     # The claim's own file and the question are always in it; the coordinator's history never is.
     parts = [f"Claim {case.claim_id}:\n{json.dumps(case.claim)}", f"Your question: {question}"]
@@ -65,6 +68,9 @@ def made_from(case: Case) -> str:
     # Step 7: Show incomplete coverage: write into the report, by code, what it was made from.
     #
     #   If the coordinator splits the work too narrowly, part of the question gets no subagent at all. That overly narrow task decomposition leads to incomplete coverage nobody sees: a report rated without the incident search looks just like one whose search found nothing. CL-301 is routine, so it gets no search, and the search for CL-305 failed; a reader of either report must see that.
+    #
+    #   Good practice: stamp each report in code with what it was built from and what failed or was skipped, instead of trusting the model to mention what it never received.
+    #   Bad practice: leaving coverage unstated: a report made without a search looks just like one whose search found nothing, and the reader trusts it.
     #
     #   So code, not synthesis, notes what each report was made from, and names what is missing and why: made_from(case) writes the note, and subagent_tool(case, name, args) files it with the report.
     # The two research subagents, and the word each adds to the note when it found something.

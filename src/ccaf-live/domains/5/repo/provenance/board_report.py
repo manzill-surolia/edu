@@ -56,6 +56,9 @@ class BoardReport:
         #
         #   The board will ask where 2.4% comes from. When conflicting statistics from credible sources stand side by side, each needs its source and date, rather than arbitrarily selecting one value. Rendering different content types appropriately matters too: cited text lines for the board, data rows for the planning table, not one uniform format.
         #
+        #   Good practice: write each figure's source and date in code from the structured findings, not Claude's draft; give people cited text and programs data rows.
+        #   Bad practice: copying citations from Claude's draft: a source or a date can be dropped or mixed up, and the reader can't tell where a figure came from.
+        #
         #   So code writes the report from the same Finding records the readers made, and the same records go on as data: BoardReport.as_text() writes the text, as_data() the rows.
         # The report goes through PARTS in order, so each part that has a question gets its own heading.
         lines = []

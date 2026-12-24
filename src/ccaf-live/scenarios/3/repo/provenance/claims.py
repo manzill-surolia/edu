@@ -22,6 +22,9 @@ from tools.scoped import TOOLBOX
 #
 #   If web-search wrote "trees cool streets by 1.6 °C" and listed its sources at the end, nobody could tell later which claim came from Northfield Climate Lab and which from Harbour University: the source is lost once findings are summarized.
 #
+#   Good practice: have research agents return each claim as its own record, with its source, url, date and word-for-word quote, in a JSON format you define.
+#   Bad practice: accepting a written summary with a source list at the end: no one can trace a claim to its source, and code can't check any of them.
+#
 #   So each finding is one record that carries its own claim, excerpt, source name, url, date, measure, value, data year and method: json_format(findings=...) defines FINDINGS.
 FINDINGS = json_format(findings={"type": "array", "items": obj(
     # The claim and its excerpt, copied word for word, travel in one record with the source's name and url.
@@ -41,6 +44,9 @@ def problem_with(finding: dict) -> str | None:
     # Step 2: Check each record's relevant excerpts and publication date against its source, in code.
     #
     #   In the scripted run web-search says pale pavement cools the air by 5 °C, but the excerpt it quotes is nowhere in the page it names: however good the claim sounds, nothing backs it, so it must not reach the report.
+    #
+    #   Good practice: check in code that each quote is really in the named source and the date is the source's own, and drop records that fail: a model can quote text a source never had.
+    #   Bad practice: trusting a claim because it comes with a quote and a link: the quote can be made up, and a false claim reaches the report looking well sourced.
     #
     #   So code looks the url up, compares the record's date with the source's, and looks for the excerpt in the source's text: problem_with(finding) returns what is wrong, or None.
     # library.source_at(finding["url"]) finds the source; a url that isn't one of ours is a problem at once.
@@ -77,6 +83,9 @@ def cite(fid: str, findings: dict[str, dict]) -> str:
     # Step 6: Build cited reports: add the source and date to every line by finding id, in code.
     #
     #   If Claude retyped each url into the report, one wrong letter would send a reader to a page that doesn't exist, and a dropped citation would leave a line with no source; with only an id such as F1 to copy, neither can happen.
+    #
+    #   Good practice: let code write each citation (source name, date, url) from the record behind its id, so the citation is exactly what was checked.
+    #   Bad practice: having Claude retype the date and url under each line: a wrong digit or letter points readers at the wrong year or a page that doesn't exist.
     #
     #   So the conclusions name findings by id, and code looks each id up and writes the source's name, date and url under the line: cite(fid, findings) does it.
     # findings.get(fid) finds the record behind the id that synthesis cited.

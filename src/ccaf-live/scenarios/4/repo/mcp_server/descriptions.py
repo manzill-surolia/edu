@@ -10,6 +10,9 @@ Two descriptions, the server's instructions, and the tool's name.
 #
 #   "Searches code for a function" is what Grep does too, so Claude has no reason to try a tool it doesn't know. It says nothing about aliases, about what to put in, or about what comes back.
 #
+#   Good practice: make a new tool's description say how it differs from the built-in tools, since Claude picks by description and won't try an unknown tool that sounds like Grep.
+#   Bad practice: shipping VAGUE, "Searches code for a function.": Grep does that too, so Claude keeps choosing Grep and the new tool goes unused.
+#
 #   So this file keeps the five words the tool started with, to test them against a clear one: tools_with(description) in mcp_server/tool_descriptions.py.
 # VAGUE is that first description, word for word.
 VAGUE = "Searches code for a function."
@@ -17,6 +20,9 @@ VAGUE = "Searches code for a function."
 # Step 4: Write MCP tool descriptions to explain capabilities and outputs in detail, and when Grep is the better tool.
 #
 #   Claude chooses a tool by its description alone. A good one gives the input formats, example queries, edge cases, and boundary explanations: what it finds, what goes in, what comes back, and where it stops.
+#
+#   Good practice: say in each tool description what it finds, its input with an example, what it returns, when to use another tool instead, and what it can't see.
+#   Bad practice: leaving out the input, the result and the limits: Claude may call the tool the wrong way, or trust an empty result it should double-check.
 #
 #   So FIND_CALLERS says all of that in plain sentences, and mcp_server/server.py offers it as the find_callers tool: tools_with(description) in mcp_server/tool_descriptions.py tests it.
 # FIND_CALLERS opens with what the tool finds, then the input and the result, each with an example.

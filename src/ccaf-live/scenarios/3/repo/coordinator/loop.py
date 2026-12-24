@@ -38,6 +38,9 @@ def delegate(client, call, log=quiet) -> dict:
     #
     #   The user told the coordinator that Rivermouth can spend $2 million a year, but a subagent never sees that conversation: if the prompt the coordinator writes leaves the budget out, the subagent simply doesn't know it.
     #
+    #   Good practice: write every fact a subagent needs, such as a budget or a deadline, into the prompt you give it, because a subagent sees only that prompt, not the coordinator's chat.
+    #   Bad practice: assuming a subagent heard the user's chat with the coordinator: it researches without the budget, and its findings may not fit the user's limits.
+    #
     #   So each Agent call carries the subagent's name and its whole task in the prompt field, and delegate(client, call, log) hands exactly that prompt to the subagent.
     # The call names the subagent in subagent_type, and TEAM[...] gives its definition; the prompt field is the task.
     who, prompt = TEAM[call.input["subagent_type"]], call.input["prompt"]
@@ -64,6 +67,9 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
     #
     #   A coordinator that could search the web itself might skip its team and answer alone; with Agent as its only tool, every piece of evidence on Rivermouth's summer heat has to come from a subagent it starts.
     #
+    #   Good practice: give a coordinator only the Agent tool when its job is to delegate, so the one way it can gather evidence is through the subagents it starts.
+    #   Bad practice: giving the coordinator a search tool as well, "to save time": it can answer from one quick search of its own, and the team you built goes unused.
+    #
     #   So every request the coordinator sends to Claude carries tools=[tool], the one Agent tool that agent_tool(*names) wrote: run_coordinator(client, request, system, tool, run_calls, log) starts it.
     # The conversation starts with the user's request alone; each round below sends it with tools=[tool], so Agent is all the coordinator has.
     messages = [{"role": "user", "content": request}]
@@ -85,6 +91,9 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
     # Step 6: Do the result aggregation in the coordinator: take its answer, and warn if nothing was delegated.
     #
     #   Nothing forces the coordinator to use its team: asked about Rivermouth's heat plan, it could answer from memory, and that answer would read just as sure as one built on the subagents' findings.
+    #
+    #   Good practice: count the subagent calls in code and warn when an answer came with none; never take a confident answer as proof that any research was done.
+    #   Bad practice: accepting the coordinator's final text without checking that it started any subagent: an answer from memory then passes as research.
     #
     #   So the coordinator writes the answer from the results its subagents sent back, and code warns when it made no Agent call: run_coordinator(client, request, system, tool, run_calls, log) returns Answer(text, finished, delegated).
     # The answer counts only when Claude ended its turn normally (end_turn); after max_tokens or the round limit, code names the reason instead.

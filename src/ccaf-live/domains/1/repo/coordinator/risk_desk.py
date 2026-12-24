@@ -42,6 +42,9 @@ class RiskDesk:
         #
         #   In a hub-and-spoke architecture the coordinator is the hub and the subagents are the spokes. The spokes never talk to each other: all inter-subagent communication, error handling and information routing passes through the hub. The incidents that incident-search finds for CL-303 don't go to synthesis directly; they come back to the coordinator, which decides what goes on. That only holds if the hub can't do the spokes' work itself.
         #
+        #   Good practice: give the coordinator only the tools to delegate and decide, no search or read tools, so the work and every result must pass through its subagents.
+        #   Bad practice: giving the coordinator the subagents' search and policy tools too: it can do the research itself, skip its team, and nothing is routed through the hub any more.
+        #
         #   So the coordinator gets three tools, judge_claim, start_subagent and hand_to_person, and no search or policy tool: risk_tools.coordinator_tools(team) builds them when RiskDesk(client, log) is made.
         # coordinator_tools(TEAM) lists every subagent's description in start_subagent, so the coordinator knows whom it can start.
         self.tools = risk_tools.coordinator_tools(TEAM)
@@ -78,6 +81,9 @@ class RiskDesk:
         # Step 2: Analyze query requirements first: judge the claim, then dynamically select which subagents to invoke.
         #
         #   A burst pipe in a kitchen and a storm-damaged shop roof need different work. Always routing through the full pipeline would start incident-search for CL-301 too: a slow search that tells nothing new about a burst pipe. A coordinator that looks at the claim first can choose: a routine claim gets policy-analysis and synthesis, an unusual one incident-search as well.
+        #
+        #   Good practice: have the coordinator classify each request before it delegates, and refuse in code any subagent start until that judgement is recorded.
+        #   Bad practice: running every subagent on every request: slow searches that add nothing to a simple case, and more for the synthesis to sort through.
         #
         #   So the coordinator's first call is judge_claim, routine or unusual with a reason, and start() refuses every subagent until it has been made: judge(case, kind, reason) records the judgement.
         # Only a kind in risk_tools.KINDS, routine or unusual, is taken; any other goes back to Claude as an error.
@@ -121,6 +127,9 @@ class RiskDesk:
         # Step 5: Run iterative refinement loops: the coordinator evaluates synthesis output for gaps, then asks again.
         #
         #   A first report is often not quite complete. For CL-303 synthesis writes "how old is the roof? Clause 4.2 needs it", a fact that no finding gave. Starting the whole team again would repeat every search. One targeted question to policy-analysis, which can read the building file, closes the gap, and then the coordinator re-invokes synthesis with the new finding.
+        #
+        #   Good practice: have the coordinator read each report's gaps, send one targeted question to the subagent that can fill each, then run synthesis again.
+        #   Bad practice: accepting the first report as complete, or restarting the whole team for one missing fact, which repeats every search.
         #
         #   So the report goes back to the coordinator with its gaps, and synthesis's description tells it what to do with one: ask the right subagent that one question, then start synthesis once more. start(case, subagent, question) returns it here.
         # Each gap that synthesis wrote into its report is shown in the log; the coordinator reads the same gaps in the result.

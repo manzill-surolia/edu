@@ -41,6 +41,9 @@ def by_position(names: list[str], came: list) -> dict[str, object]:
     #
     #   A batch answers each request when it is done, so the third result can belong to the seventh document. Matched by position, HP-4417's mail gets Blum Flowers' record, and nothing about that record looks wrong.
     #
+    #   Good practice: match every batch result to its request by custom_id, never by position, because a batch returns results in any order.
+    #   Bad practice: pairing results with requests in the order they came, as by_position does: records end up on the wrong documents, and no error warns you.
+    #
     #   So the old desk shows the mistake: its requests are named request-1, request-2 and so on, a custom_id nobody reads, and names and results are paired in the order they came: by_position(names, came).
     # zip(names, came) pairs the first name with the first result that came, whoever that result belongs to.
     return {name: entry for name, entry in zip(names, came)}

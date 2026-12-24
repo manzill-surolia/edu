@@ -24,7 +24,10 @@ from subagents.team import AGENTS, RESEARCHERS
 #
 #   The coordinator is the manager of the research team: it hands each part of the question to a teammate and does not search itself. If it had search_web as well as Agent, it could skip its team and answer "what does working from home change?" from one quick search of its own.
 #
-#   So the coordinator's list of allowed tools holds one name, Agent, the tool that starts a subagent and was once called Task, and coordinate(client, question, run_calls) gives Claude only the tools on that list.
+#   Good practice: give the coordinator only the Agent tool, so the only way it can answer is through its subagents.
+#   Bad practice: in the Agent SDK, listing tools in allowed_tools and thinking that limits them: it only skips the permission prompt; the tools option decides what Claude has.
+#
+#   So the coordinator's list holds one name, Agent, the tool that starts a subagent and was once called Task, and coordinate(client, question, run_calls) sends Claude only the tools on that list; coordinator/agent_sdk.py does the same with tools= and allowed_tools=.
 # ALLOWED_TOOLS is the coordinator's whole tool list. ALL_TOOLS below turns the name Agent into AGENT_TOOL, the tool's definition for the API.
 ALLOWED_TOOLS = ["Agent"]
 
@@ -74,6 +77,9 @@ def run_team(client, question: str, log=quiet) -> tuple[str, list[dict]]:
             #
             #   Delegating means the coordinator decides who does what. In the scripted run, for the question about resignations and new starters, Claude asks web-search for studies on resignations and document-analyst for the staff survey and the mentoring review, each with a brief, the text that says what to do.
             #
+            #   Good practice: let Claude pick the subagent and write each brief, and describe every subagent clearly in the Agent tool, because Claude chooses from those descriptions.
+            #   Bad practice: fixing in code which subagent runs, or vague descriptions such as "helper": the coordinator can't fit the team to the question, or sends work to the wrong one.
+            #
             #   Choosing the subagent and writing its brief is Claude's part, so this code only reads them from each Agent call and runs it, or sends it back as in Step 4, in run_calls(calls) inside run_team(client, question, log).
             # Every Agent call names its subagent in subagent_type and holds its brief in prompt, as the input_schema of AGENT_TOOL requires.
             name, brief = call.input["subagent_type"], call.input["prompt"]
@@ -83,6 +89,9 @@ def run_team(client, question: str, log=quiet) -> tuple[str, list[dict]]:
             # Step 4: Make sure each subagent receives its research findings directly in its prompt: check the synthesis brief.
             #
             #   Synthesis combines what the other subagents found, but it sees nothing except its own brief. In the scripted run the coordinator first writes "Combine the findings above into a short answer.", and "above" is a conversation the synthesis subagent never sees, so it would not know a single source or percentage.
+            #
+            #   Good practice: put every finding a subagent needs, with its source and date, in its prompt, because a subagent sees only the prompt it is given.
+            #   Bad practice: a brief such as "Combine the findings above" (the scripted first try): "above" is a conversation synthesis never sees, so it has no source or number.
             #
             #   So before synthesis runs, code compares its brief with the research reports so far, and refuses the call when a source or percentage is missing; missing_from(brief, reports) finds them.
             # reports holds the final text of every research subagent that has run, web-search and document-analyst.
@@ -136,6 +145,9 @@ def main() -> None:
     # Step 5: Check that it delegates to at least two subagents, and look in the synthesis brief, not only in the answer.
     #
     #   An answer can read well and still have lost something on the way: if the 25% from the staff survey was not in the synthesis brief, synthesis could only leave it out or guess. The answer rests on that brief, so the brief is where to look.
+    #
+    #   Good practice: when you test a team of agents, check what each subagent was given, not only the final answer; a fluent answer can hide a finding lost on the way.
+    #   Bad practice: judging the run by the final answer alone: it reads just as well when a source was dropped between subagents, so the loss goes unseen.
     #
     #   So the program keeps the calls that really ran, sorts their briefs and reports by subagent, and the PASS lines test them with missing_from(briefs[-1], reports).
     # record from run_team(client, question, log) has every Agent call; ran keeps the ones that ran, without the refused brief.

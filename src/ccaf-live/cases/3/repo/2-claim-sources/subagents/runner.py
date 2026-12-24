@@ -66,6 +66,9 @@ def run_subagent(client, who: Definition, prompt: str, *, schema: dict | None = 
         #
         #   Only web search still has that page in front of it; synthesis never saw the page, so if a wrong excerpt reached it, the best it could do is guess.
         #
+        #   Good practice: send a bad hand-over back into the same subagent's conversation, where its tool results still are, with a cap on tries, instead of patching it later.
+        #   Bad practice: patching a wrong excerpt in a later step: that step can only invent a fix, and the subagent is never told, so it makes the same mistake next time.
+        #
         #   The fix sends the problems back into the same subagent's conversation, for a whole new hand-over, at most MAX_HAND_OVERS in all: run_subagent(client, who, prompt, schema, check, log).
         # Only problems get this far: a clean hand-over, or the last one allowed, has already returned.
         log(f"[4] back to {who.name}: correct it and hand it over again")

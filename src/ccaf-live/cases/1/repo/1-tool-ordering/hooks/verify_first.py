@@ -33,6 +33,9 @@ class VerifyFirst:
         #
         #   Two customers of this shop are called John Smith (C-101 and C-102). When Claude looks up the name from the message, get_customer finds both, and picking the first one sent the $64 refund for order A-2002 to the wrong John. Only the email the customer wrote from points to exactly one person.
         #
+        #   Good practice: Mark a user as verified only from the tool's own result, and only on one match by a unique key such as email, never from what Claude says it found.
+        #   Bad practice: Verifying by name and taking the first match: when two customers share a name, the refund goes to the wrong person.
+        #
         #   So after get_customer runs, the PostToolUse hook reads the tool's own result, never what Claude says, and keeps a customer_id only for a single match by email: VerifyFirst.after_tool(event).
         # read_result(content) takes the JSON out of the tool's result, which the event carries as tool_response.
         found = read_result(event["tool_response"])
@@ -54,6 +57,9 @@ class VerifyFirst:
         #
         #   lookup_order and process_refund come downstream of get_customer: they are only safe once we know who is writing. In the run without the hook, Claude paid the refund for order A-2002 to C-101 without verifying anyone. A rule in the prompt makes the right order likely, but it can't make the wrong order impossible.
         #
+        #   Good practice: Enforce a must-happen-first rule in a PreToolUse hook that denies the call, because Claude follows a prompt's instructions most of the time, not every time.
+        #   Bad practice: Writing "always verify first" in the system prompt and stopping there: on some runs Claude skips the check, and money goes to someone nobody verified.
+        #
         #   So before either tool runs, the PreToolUse hook checks self.verified and, while it is None, denies the call with a reason that names the call to make first: VerifyFirst.before_tool(event).
         # No get_customer result has verified anyone yet, so this call must not run.
         if self.verified is None:
@@ -67,6 +73,9 @@ class VerifyFirst:
         # Step 6: Issue refund only if customer verified via get_customer, and only for that customer's own orders.
         #
         #   Being verified must not open other people's data. Once the John who wrote from jsmith.home@example.com is verified as C-102, he may read his own order A-2002 and be refunded for it, but a call for C-101's order A-2001, or a refund paid to customer_id C-101, would still reach the wrong person.
+        #
+        #   Good practice: Check in code that every ID in a tool call belongs to the verified user, because Claude writes those IDs itself and can pass someone else's.
+        #   Bad practice: Checking only that someone is verified: a verified customer can then read, or be refunded for, another customer's order.
         #
         #   So the hook looks up the order the call names and denies the call when that order, or the customer_id in it, belongs to anyone but the verified customer: VerifyFirst.before_tool(event).
         # store.ORDERS gives the order the call names, with the customer_id of its owner.

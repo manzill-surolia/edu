@@ -63,6 +63,9 @@ def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) 
     #
     #   CLM-4105 expired and only needs the same request again, CLM-4106 answered without a tool call and needs a firmer one, CLM-4103 was too long and needs cutting, and CLM-4104 is a TIFF scan the API refuses: sent again as it is, it would fail again.
     #
+    #   Good practice: read why each request failed and pick the fix from the cause (resend, ask more firmly, more tokens, split), and send a cause you don't know to a person.
+    #   Bad practice: resending every failure as it was: a request the API refused, such as a file in a format it doesn't take, fails again every time.
+    #
     #   So each cause gets its own fix, and a cause not on the list goes to a person: next_requests(custom_id, params, outcome, claim) returns what happens now and the requests to send instead.
     # SAME_AGAIN: expired, a server error, a rate limit or no result. Nothing was wrong with the request, so the same one is sent.
     if why in SAME_AGAIN:

@@ -21,6 +21,9 @@ def render(statements: list[dict], findings: dict) -> str:
     #
     #   A reader should see how firm a statement is before reading it. In the report, resignations sit under WELL ESTABLISHED, the 9% and the 6% under CONTESTED, side by side with their sources and dates, and the feedback for new starters under ONE SOURCE ONLY.
     #
+    #   Good practice: lay reports out in sections by how firm each claim is, so readers see at once what is settled and what sources dispute, with every figure cited.
+    #   Bad practice: one flat list of statements: a disputed figure reads as sure as a settled one, and readers act on it.
+    #
     #   So the report has one section per status, in the order of SECTIONS, and lists every figure of a statement with its citation; render(statements, findings) writes it.
     # lines collects the report's text, line by line.
     lines = []

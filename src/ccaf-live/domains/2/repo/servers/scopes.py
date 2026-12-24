@@ -50,6 +50,9 @@ def expand(value, env: dict[str, str], missing: list[str]):
         #
         #   This is credential management without committing secrets: .mcp.json says only which variable holds the token, and each developer sets it on their own computer. On Lena's first day GITHUB_PAT isn't set, so the header goes out as it stands, "Bearer ${GITHUB_PAT}", and GitHub refuses the sign-in with HTTP 400.
         #
+        #   Good practice: Write secrets in shared config as ${VAR}, keep ${VAR:-default} for harmless values, and tell each person which variables to set in their own environment.
+        #   Bad practice: Assuming an unset ${VAR} stops the server: Claude Code still loads it, with a warning, and the literal ${VAR} text goes out, so the sign-in fails.
+        #
         #   So a value that is set wins, a default after :- comes next, and a name with neither is noted as missing, for the warning and for variables.example: fill(found) does it for every ${...} that expand(value, env, missing) meets.
         # REFERENCE matched ${NAME} or ${NAME:-default}; found.groups() gives the name, and the default or None.
         name, default = found.groups()
@@ -70,6 +73,9 @@ def servers_for(team_file: dict, own_file: dict, env: dict[str, str], project_pa
     # Step 4: Configure personal/experimental MCP servers in user-scoped ~/.claude.json, beside the team's file.
     #
     #   MCP server scoping decides who gets a server. Priya is trying out a data-model server that the team doesn't need: in .mcp.json it would reach everybody, so it stays in her own ~/.claude.json, which git never sees. Personal/experimental servers at its top level are hers in every project (user scope); under a project's path, only there (local scope).
+    #
+    #   Good practice: Keep personal or experimental MCP servers in your own ~/.claude.json (user or local scope), so trying one out doesn't hand it to the whole team.
+    #   Bad practice: Adding a server you are only trying out to the team's .mcp.json: everyone who pulls the project is offered it, and its tools join their sessions.
     #
     #   All the lists add up, and for one name one whole entry wins, local over project over user: servers_for(team_file, own_file, env, project_path) puts one person's servers together, as Claude Code does.
     # The local servers stand under "projects", at this project's path, in the person's own file.
@@ -110,6 +116,9 @@ def secret_findings(servers: dict) -> list[str]:
     # Step 2: Configure shared MCP servers in project-scoped .mcp.json, with no authentication tokens written in it.
     #
     #   The team's file sits in git, so whoever clones the project gets the same two servers, claims and github, without copying anything by hand. But a token written into it would reach everybody too, and stay in git's history, so a secret may only appear as a name such as ${GITHUB_PAT}, which each person's own environment fills in.
+    #
+    #   Good practice: Let a check fail any .mcp.json value that looks like a key unless its secret part is only a ${VAR}, so a pasted token is caught before git keeps it for good.
+    #   Bad practice: Writing a token into .mcp.json: it reaches everyone who clones the project, and it stays in git's history even after you delete it.
     #
     #   So every value that looks like a secret must be nothing but a ${NAME}: secret_findings(servers) reports each one that isn't, and an empty default such as ${GITHUB_PAT:-} too.
     findings = []

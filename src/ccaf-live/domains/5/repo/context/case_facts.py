@@ -42,6 +42,9 @@ def trim(tool: str, result: dict) -> dict:
     #
     #   A tool result that goes into the conversation stays there, and is sent again with every later request. The look-up of payment T-7301 has 40 fields and the desk needs 8 of them, so whole tool results accumulate in context and consume tokens disproportionately to their relevance.
     #
+    #   Good practice: cut each tool result down to the fields the task needs before Claude sees it, because a tool result stays in the history and is sent again each turn.
+    #   Bad practice: passing whole tool results into the conversation: the unused fields are sent again with every request, use up tokens and push aside what matters.
+    #
     #   So the result is cut right after the call, before Claude first sees it, and it says how many fields it left out: trim(tool, result) keeps only the fields that NEEDED[tool] names.
     # An error, or a tool that has no list in NEEDED, goes on unchanged.
     if result["isError"] or tool not in NEEDED:
@@ -67,6 +70,9 @@ class CaseFacts:
         # Step 3: Extract and persist structured issue data into a separate context layer, copied by code.
         #
         #   Progressive summarization risks condensing numerical values and dates into vague summaries: retold a few times, "D-501, $412.00, papers due 2026-05-11" becomes "a dispute about a trip". Elena Marsh has three disputes in one talk, so this is one of the multi-issue sessions where each dispute's number, amount, due date and status must stay exact.
+        #
+        #   Good practice: copy exact numbers, dates and ids from tool results into a facts store in code, so they stay exact however often the talk is summarized.
+        #   Bad practice: leaving exact amounts and dates to Claude's summaries: each retelling can round or drop them, and later answers quote the blurred version.
         #
         #   So code copies those values out of the tool's result the moment it comes back, never Claude, and keeps them in CaseFacts, apart from the conversation: CaseFacts.after_tool(tool, args, result) runs after every call.
         # A refused open_dispute is a fact of the case too: the bank's reason is kept, unless that payment has a dispute already.

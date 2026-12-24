@@ -27,6 +27,9 @@ def threshold(rows: list[dict]) -> float | None:
     #
     #   A threshold is the score from which a value is trusted without a person: too low, and wrong values slip through; too high, and people check values that were right. The labelled rows show where it lies. In the scripted run, values scored 0.95 or more were right often enough in most segments, but no score makes sample_size in narrative papers safe, because Claude was wrong there with high confidence.
     #
+    #   Good practice: set a separate confidence threshold for each document type and field from labelled data, and always send a segment where no score is safe to a person.
+    #   Bad practice: one threshold for everything: where Claude is wrong with high confidence, its wrong values pass without review.
+    #
     #   So each score of the segment is tried from the lowest up, and the first at which enough accepted values reach TARGET is the threshold, or None: threshold(rows) finds it, and set_thresholds(rows) runs it for every segment.
     # Every score that occurs in this segment, from the lowest up, is tried as the limit.
     for limit in sorted({r["confidence"] for r in rows}):
@@ -50,6 +53,9 @@ def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
     #
     #   Each value of a new paper goes its own way, so one doubtful date does not hold up the rest of the record. In the scripted run paper-082's month comes back scored 0.55, below its segment's 0.95, so a person checks that one value while its other fields go on; and sample_size in narrative papers has no threshold, so it goes to a person even at 0.98 (paper-041).
     #
+    #   Good practice: route review value by value, not record by record: a value below its segment's threshold goes to a person, and the others are accepted.
+    #   Bad practice: accepting any value scored high, even where the labels showed no safe threshold: a confidently wrong sample size goes in unchecked.
+    #
     #   So every value of set B, papers that played no part in setting the thresholds, goes to accepted or to the queue for a person: route(rows, limits) does it.
     for r in rows:
         # limits[kind, field] is the threshold set_thresholds(rows) found for this value's segment, or None.
@@ -64,6 +70,9 @@ def measure(accepted: list[dict]) -> tuple[float, tuple[str, str], float]:
     # Step 6: Measure error rates in high-confidence extractions, segment by segment, before reducing human review.
     #
     #   Accepted values skip the person, so nobody will look at them again: if they are often wrong, nothing shows it. Set B has labels, so here they can be measured; in real use a person checks a few accepted values from every segment, picked by audit_sample(accepted, per_segment). In the scripted run one 0.80 threshold for everything would look fine at 97% overall, while sample_size in narrative papers would be only 50% right.
+    #
+    #   Good practice: keep a person checking a sample of the values you accept without review, from every segment, so errors Claude makes with high confidence still show.
+    #   Bad practice: cutting human review because the overall accuracy looks high: 97% right overall can hide a segment that is only 50% right.
     #
     #   So the accepted values are scored overall and per segment, and the weakest segment, the one with most errors, is named: measure(accepted) does it.
     # by_segment(rows) gives the accuracy of every document type and field among the accepted values.

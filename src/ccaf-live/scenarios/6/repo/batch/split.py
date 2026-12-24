@@ -31,6 +31,9 @@ def join(doc_id: str, page_ids: list[str], records: dict[str, dict], log=quiet) 
     #
     #   MS-900's pages came back as records of their own: the lines are on every page, but the total is only on the last one. Only the whole record can be checked, so the pages must become one record again, and if a page is missing, a person takes the document.
     #
+    #   Good practice: join the parts' results into one before you check them, after splitting an input too long for Claude's context window: only the whole adds up.
+    #   Bad practice: checking or posting each page's record on its own: lines without their total, or a total without its lines, fail the checks or look like separate bills.
+    #
     #   So the pages' records are taken out and merged into one record for the document: join(doc_id, page_ids, records, log) does it, with merge(parts).
     # records.pop(i) takes each page's record out, in page order, so a page never goes on as a record of its own.
     found = [records.pop(i) for i in page_ids if i in records]

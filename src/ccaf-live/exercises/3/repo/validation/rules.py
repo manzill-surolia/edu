@@ -17,6 +17,9 @@ from schemas.study_record import FIELDS, SCHEMA
 #
 #   The record_study schema only says what type each value has, so "March 2024" passes as a month and "https://doi.org/10.5555/demo.desk" passes as a DOI: both are strings. Neither is in the form the database wants (2024-03, and the DOI without its link), so something must catch them before the record is stored.
 #
+#   Good practice: check Claude's output in code for every format your database needs (a YYYY-MM month, a bare DOI) before you store it; a description alone enforces nothing.
+#   Bad practice: trusting the description "YYYY-MM": Claude may still write "March 2024", and a schema that checks only the type accepts it.
+#
 #   So RULES is the same schema with stricter rules for three fields, and problems(found, document) checks a record against it with jsonschema, adds the values not found in the paper, and flags a trial with no sample size.
 RULES = {**SCHEMA, "properties": {
     # Every field keeps its rule from FIELDS in schemas/study_record.py; the three below replace theirs.

@@ -27,6 +27,9 @@ def retry_prompt(document: str, failed: dict, errors: dict) -> str:
     #
     #   A retry is a whole new request, and Claude remembers nothing of the first one. Without the document it can't look again, without its failed extraction it may change fields that were right, and without the specific error ("'March 2024' does not match" the YYYY-MM pattern) it can only guess what was wrong.
     #
+    #   Good practice: put the document, Claude's failed answer and the exact error message in a retry, because each request is new and Claude remembers nothing of the last one.
+    #   Bad practice: a retry that only says "try again": Claude can't look at the document again, may change fields that were right, and can only guess what was wrong.
+    #
     #   So the retry prompt holds all three, each in its own tags, and asks Claude to fix only the listed fields and to return null rather than guess: retry_prompt(document, failed, errors) writes it.
     # Each error becomes one line, "- published: 'March 2024' does not match ...", with the message exactly as problems() wrote it.
     listed = "\n".join(f"- {field}: {message}" for field, (_, message) in errors.items())
@@ -63,6 +66,9 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
         #
         #   Not every error can be fixed by asking again. "March 2024" is a format mismatch: the right value is in the paper, and Claude only has to write it as 2024-03. But light-trial never states its sample size, so the rule "a randomized trial needs a sample size" can't be met by asking again: asked for the number by name, Claude still returns null, because it is not in the text.
         #
+        #   Good practice: sort each failed check into a format slip a retry can fix or a fact missing from the source, and stop retrying the missing ones.
+        #   Bad practice: asking again and again for a value the document never states: Claude can only return null or invent one, and each retry costs a call.
+        #
         #   So after each retry every error is sorted: fixed, absent from the source (it leaves the loop), or still open and sent round again; this runs inside extract_checked(client, paper, draft, log).
         for field, (kind, message) in errors.items():
             # A format error whose value came back null was not fixed: the value was there, and is now gone.
@@ -92,6 +98,9 @@ def destination(result: dict) -> str:
     #
     #   light-trial is a summary that ends "The full paper gives the numbers". Its sample size is information that exists only in an external document not provided, so another retry would cost money and return null again. A person, though, can find the full paper and fill the number in.
     #
+    #   Good practice: send a record to a person when the missing fact lies outside the document you gave Claude; a person can find the full source, Claude cannot.
+    #   Bad practice: retrying until the record passes: pressed for a fact that is not in the text, Claude may make one up just to satisfy the rule.
+    #
     #   So a record with no broken rule left is accepted, and one with an absent or still open field goes to human review: destination(result) decides.
     # result["absent"] and result["open"] are the lists extract_checked() filled; if either holds a field, a person looks.
     return "human review" if result["absent"] or result["open"] else "accepted"
@@ -101,6 +110,9 @@ def tally(results: list[dict]) -> Counter:
     # Step 5: Count which errors are resolvable via retry and which are not, to see what to fix next.
     #
     #   One paper says little, but the counts over many papers show where the trouble is. Many format mismatches fixed by a retry mean the schema or the prompt should state the format better, so the first answer is right; many values absent from the source mean the papers are thin, and retries there only cost money.
+    #
+    #   Good practice: count which kinds of errors your retries fix; many format fixes mean the prompt or schema should state the format more clearly up front.
+    #   Bad practice: leaving retries to fix the same format slip in every document: each fix costs a second call that a clearer schema or prompt would save.
     #
     #   So every outcome is counted by its kind of error and what happened to it (in the scripted run, 2 format errors fixed and 1 missing value not in the document): tally(results) counts them.
     # One count per (kind, outcome) pair, such as ("format", "fixed"), over every result's fixed, absent and open lists.

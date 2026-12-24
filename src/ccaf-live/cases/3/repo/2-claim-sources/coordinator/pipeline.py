@@ -73,6 +73,9 @@ def after(client, brief: Brief, log=quiet) -> Outcome:
     #
     #   Subagent context must be explicitly provided in the prompt: a subagent starts with an empty conversation, so unless its prompt names the topic, blockchain in clinical trials, and the fields of a finding, it can't hand over the right ones.
     #
+    #   Good practice: build each subagent's prompt from a template that code fills in with the topic, its scope and the fields to return, so no subagent is sent off missing a detail.
+    #   Bad practice: writing "research the trial domain" and assuming the subagent knows the topic and format: it can't see the coordinator's conversation, so it guesses both.
+    #
     #   The fix is one template per subagent in prompts/coordinator_subagent_context.md, filled in with what the coordinator knows: after(client, brief, log) builds the prompts.
     # files.sections("coordinator_subagent_context.md") cuts the template at its ## headings, one part per subagent.
     parts = files.sections("coordinator_subagent_context.md")
@@ -118,6 +121,9 @@ def merge(client, brief: Brief, found: list[dict], out: Outcome, log) -> Outcome
     # Step 5: Merge by claim, not by rewriting: give synthesis every finding whole, each with an id.
     #
     #   Given three summaries, synthesis rewrote them into "blockchain reduces trial enrollment time" with no source at all; a writer who has to retype a url or a date can drop it, or make one up.
+    #
+    #   Good practice: give synthesis the findings with short ids and have it cite only the ids; let code put the urls and dates back, so Claude never retypes a source.
+    #   Bad practice: handing synthesis summaries to rewrite: it merges them into claims of its own, and a writer that has to retype urls and dates can drop or invent them.
     #
     #   The fix hands synthesis the findings themselves, each under an id such as F1, so it answers with ids and never copies a source: merge(client, brief, found, out, log).
     # Sorted by brief.domains, the findings on one domain stand side by side, whichever subagent found them.

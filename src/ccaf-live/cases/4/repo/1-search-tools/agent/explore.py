@@ -40,6 +40,9 @@ def explore(client, item: dict, tools: list[dict]) -> Outcome:
     #
     #   To be sure the words made the difference, everything else stays the same: the question, the system prompt, the inputs and the code behind the tools. So if Claude calls grep_files with the old lines and find_references with the new ones, only the descriptions can explain it.
     #
+    #   Good practice: Test a description change by changing nothing else, and judge it by which tool Claude called, not by how sure its answer sounds.
+    #   Bad practice: Changing the prompt and the descriptions at once, or reading only the answer text, hides which change worked and lets a wrong tool call pass.
+    #
     #   Each run is judged by what Claude called and what came back, not by its answer: explore(client, item, tools) runs one question with one set of descriptions.
     # run_agent(client, question, tools=tools, call_tool=call_tool) runs the agent loop; call_tool runs each search on the teamcal code.
     run = run_agent(client, item["question"], tools=tools, call_tool=call_tool)
@@ -54,6 +57,9 @@ def score(outcomes: list[Outcome]) -> str:
     # Step 6: Ask every kind of question, because overlapping tool descriptions cause misrouting.
     #
     #   A description that grabs too much can fix one question and break another: if find_references now also took "Where is the function move_event defined?", the mistake would only have moved. So the five questions cover every kind, uses of a name, a definition and texts, and each one goes to Claude with both sets.
+    #
+    #   Good practice: After rewriting tool descriptions, test every kind of question, not only the one you fixed, so a wider description doesn't move the mistake elsewhere.
+    #   Bad practice: Testing only the question that failed: a description that now grabs too much can quietly take other questions away from the right tool.
     #
     #   For each set, code adds up the right first picks, the right places found and the extra matches: score(outcomes) does it over all the questions.
     # places counts the right places listed in evals/questions.json; missed counts those that no call sent back.

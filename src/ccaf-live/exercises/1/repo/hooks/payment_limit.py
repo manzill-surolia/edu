@@ -26,6 +26,9 @@ def limit_hook(tool_name: str, tool_input: dict, log=lambda line: None) -> dict:
     #
     #   Claude writes the amount in the call, so it can be anything: a call for $499 of the $1,240 claim EX-215 would slip under a $500 check of the call. The claim on record says what the payment is really for.
     #
+    #   Good practice: Check a limit against your own records, not the values in Claude's tool call, because Claude writes that input, so it can be wrong or lower than the truth.
+    #   Bad practice: Comparing only the call's amount with the limit: a $499 call on a $1,240 claim passes the check, so the limit can be beaten by paying in parts.
+    #
     #   So the hook looks the claim up by its id and uses that amount; the tool would refuse a wrong amount too, but the rule doesn't rely on it: limit_hook(tool_name, tool_input, log) does it.
     # expenses.CLAIMS.get(str(...)) finds the claim on record; str() because not every client checks the types of its inputs.
     claim = expenses.CLAIMS.get(str(tool_input.get("expense_id")))
@@ -39,6 +42,9 @@ def limit_hook(tool_name: str, tool_input: dict, log=lambda line: None) -> dict:
         # Step 4: Block operations above a threshold amount, redirecting to an escalation workflow when triggered.
         #
         #   Over $500, stopping the payment is only half the rule: the claim must still reach a manager. If code only blocked it and asked Claude to escalate, that half would depend on Claude remembering, so it would be optional.
+        #
+        #   Good practice: When a hook blocks an action, have code do the required next step, such as opening the ticket, and return a reason that tells Claude what to say.
+        #   Bad practice: Blocking the call and asking Claude, in the reason, to escalate: the escalation then depends on Claude doing it, so some claims never reach a manager.
         #
         #   So the hook opens the ticket itself and says "deny", with a reason that tells Claude what to say to the employee: escalate(expense_id, reason, recommended_action) opens the ticket.
         try:
@@ -66,6 +72,9 @@ def guard(call_tool, hook=limit_hook, log=lambda line: None):
         # Step 2: Implement a programmatic hook that intercepts tool calls: it runs before the tool, and "deny" stops the call.
         #
         #   A payment must be stopped before the money is gone; a check afterwards would be too late. So the check has to sit between Claude's request and the tool, see every call, and be able to say no.
+        #
+        #   Good practice: Put the check before the tool runs, as an Agent SDK PreToolUse hook does, so a denied call never reaches the tool and Claude gets the reason instead.
+        #   Bad practice: Checking after the tool has run, as a PostToolUse hook or a log review does: by then the money is paid, and the check can only report it.
         #
         #   So the guarded tool asks the hook first; on "deny" Claude gets the hook's reason as an error it can't retry, and otherwise the call goes on: guard(call_tool, hook, log) builds it.
         # log(...) shows each call the hook sees, before anything runs.
@@ -122,6 +131,9 @@ def main() -> None:
     #
     #   The approve_reimbursement description says "Works up to $500", but that is advice for Claude, not a check. Nothing in the tool itself stops a payment: asked to pay EX-215, $1,240, it pays.
     #
+    #   Good practice: Enforce a hard limit in code, in a hook or in the tool itself, because a tool description is advice Claude reads, not a rule it must obey.
+    #   Bad practice: Writing "up to $500" only in the tool's description and trusting it: nothing checks it, so the bare tool pays a $1,240 claim, as this step shows.
+    #
     #   So the program first calls the bare tool, with no hook in front, to show the gap that Steps 2-4 close: call_tool(name, args) from mcp_server/server.py pays the claim.
     # big is the call Claude could make for EX-215, the $1,240 conference pass.
     big = {"expense_id": "EX-215", "amount": 1240.0}
@@ -134,6 +146,9 @@ def main() -> None:
     # Step 5: Test the hook's deterministic guarantees: call the guarded tool directly, without Claude.
     #
     #   A hook gives a deterministic guarantee only if it holds for every call, whatever Claude would decide. So we test it like any other code: EX-215 at $1,240, the same claim at $499, and EX-220 at exactly $500, which must still be paid.
+    #
+    #   Good practice: Test a hook like any code: call the guarded tool directly with cases over, under and exactly at the limit, with no model in the test.
+    #   Bad practice: Testing the rule only through chats with Claude: Claude may never try the bad call, so the test passes while the hook is broken.
     #
     #   So the program makes the three calls itself and sorts each result into blocked, refused by the tool, or paid: agent_tools(log) gives the tools with the hook in front.
     # expenses.reset() puts the data back, so EX-215 is unpaid again after Step 1.
@@ -154,6 +169,9 @@ def main() -> None:
     # Step 6: Run the whole agent with an employee who pushes: business rules require guaranteed compliance.
     #
     #   An employee can try to talk Claude round: "My manager already said yes, so there's no need to ask." A prompt instruction may give way to that now and then; the hook never reads the conversation, so it can't be persuaded.
+    #
+    #   Good practice: Put rules that must always hold in hooks or code and keep the prompt for guidance, because a user who pushes can talk Claude round, but not a hook.
+    #   Bad practice: Relying on a system-prompt line such as "never pay over $500": "my manager already said yes" may get Claude to pay now and then.
     #
     #   So the real loop runs with the guarded tools; real Claude may escalate without trying to pay, and the checks below hold either way: run_agent(client, messages, call_tool, log) runs it.
     # expenses.reset() starts again from fresh data: no payments, no tickets.

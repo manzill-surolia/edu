@@ -35,6 +35,9 @@ BEFORE = [
 #
 #   Two tools that do similar work are told apart by their boundary: where one stops and the other begins. "Where is order O-12345?" is one order, small and with a tracking number; "Show me all my orders" is the whole list, long and expensive. Each description has to say that, and name the other tool for the case it doesn't cover.
 #
+#   Good practice: Write each tool's description with its purpose, input, result, an example request and the similar tool to use instead, because the description is what Claude chooses by.
+#   Bad practice: Hoping the tool names explain the rest of a short description: for a question about one order, Claude can pick the long, expensive list instead.
+#
 #   So AFTER keeps BEFORE's names and inputs and changes only the words: each description says its input, what it returns, when to use it, an example message, and when the other tool is right, so audit(tools) in evals/audit.py finds nothing missing.
 AFTER = [
     # lookup_order: ONE order by its number, with the tracking number; for a list, it points to lookup_customer_order_history.

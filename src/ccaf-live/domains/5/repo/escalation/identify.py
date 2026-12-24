@@ -60,6 +60,9 @@ def identify(case: Case, name: str, detail: str, log=quiet) -> dict:
     #
     #   Two customers are called Elena Marsh, C-1187 and C-2041. A rule such as "take the older one" or "the first in the list" is heuristic selection, and at the old desk it changed a stranger's phone number. Multiple customer matches require clarification: only the customer can say which one they are.
     #
+    #   Good practice: when a lookup returns several matches, have Claude ask the user for another detail; never let it pick one by a rule such as "the first in the list".
+    #   Bad practice: letting Claude choose between two customers with the same name: at the old desk, "sure: 9 of 10" changed a stranger's phone number.
+    #
     #   So when tool results return multiple matches, Claude gets only their count and is told to ask for additional identifiers, rather than selecting based on heuristics: identify(case, name, detail, log) makes a customer certain only when the name and one more detail lead to one.
     # After MOST_DETAILS (3) details that did not fit, no more are checked, so nobody can try one email address after the other.
     if case.failed.get("find_customer", 0) >= MOST_DETAILS:

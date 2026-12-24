@@ -84,6 +84,9 @@ class Exploration:
             #
             #   Context degradation is the slide from "this code does X" to "such systems usually do X". Even with notes, a coordinator can answer that way, and a general answer can't be traced back to the code: "a lock around the check would help" names no file, and no line proves it.
             #
+            #   Good practice: check Claude's final answer in code against the saved findings, and send it back once with the reason when a file it names has no proof.
+            #   Bad practice: accepting a fluent general answer as the cause: it may describe how such systems usually work rather than this code, and nothing proves it.
+            #
             #   So code checks the answer against the notes; one that fails goes back once with the reason, and if it still fails, the reader is told: Exploration.problem(answer) says what is wrong.
             # problem(answer) wants at least one file named, and a finding in the notes for every file that the answer names.
             wrong = self.problem(run.answer)

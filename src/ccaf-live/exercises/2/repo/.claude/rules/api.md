@@ -8,6 +8,9 @@
 #
 #   A rule file is a few lines of conventions that Claude Code adds to Claude's context. With a glob in its `paths`, these API conventions load only once Claude works on a handler in src/api/, so a session spent on the booking form never carries them; privacy.md has no paths, so it loads in every session, like CLAUDE.md.
 #
+#   Good practice: put the conventions for one code area in a .claude/rules/ file with paths, so Claude gets them only when it works on those files.
+#   Bad practice: putting every area's conventions in CLAUDE.md: they all load in every session and fill Claude's context with rules the task never needs.
+#
 #   So api.md names its code area in `paths`, and testing.md does the same for test files with ["**/*.test.*"]; checks/rule_loading.py reads each rule's paths with read_frontmatter(path).
 # paths: ["src/api/**/*"] for API conventions: every file under src/api/, at any depth, as matches(pattern, file) in checks/rule_loading.py works it out.
 paths: ["src/api/**/*"]

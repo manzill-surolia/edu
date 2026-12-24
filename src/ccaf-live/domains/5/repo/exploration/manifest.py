@@ -45,6 +45,9 @@ class Manifest:
         #
         #   When the connection is lost during question 3, the process ends, and every conversation with it. What was found must not go too: each finding was already exported to manifest.json, a known location, so a new process can go on from there.
         #
+        #   Good practice: write an agent's progress to a file at a known path as it works, so a new run can load it after a crash and ask only what is still open.
+        #   Bad practice: keeping progress only in the running process: a lost connection ends every conversation, and all the findings must be found again.
+        #
         #   So the coordinator loads a manifest on resume, and only the questions without an answer are asked again: Manifest(folder, code) reads manifest.json when it is there.
         # self.path is manifest.json in the exploration-state folder; when it isn't there, this is a first run with empty notes.
         if self.path.is_file():
@@ -95,6 +98,9 @@ class Manifest:
         # Step 7: Keep the findings true across context boundaries: drop those that rest on a changed file.
         #
         #   Overnight a developer changed orders/double.py. A finding read from yesterday's version may no longer hold, and an answer built on it would be about code that is gone.
+        #
+        #   Good practice: store each finding with a fingerprint of the file it came from, and drop it when the file changes, so Claude never builds on code that is gone.
+        #   Bad practice: reusing yesterday's notes after the code changed: an answer built on them describes a version of orders/double.py that no longer exists.
         #
         #   So code compares each file that was read with its version today, takes out what rests on a changed file, and names that file in the notes, so an explorer reads it again: drop_changed() does it.
         # Every (file, version) that a finding rests on, or that a question's explorer opened.

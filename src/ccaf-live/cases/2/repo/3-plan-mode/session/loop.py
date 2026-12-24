@@ -34,6 +34,9 @@ class Session:
         #
         #   In plan mode Claude may Glob, Grep and Read the shop, but if it tries to Write users.js, the call is stopped before it runs, whatever reason Claude gives.
         #
+        #   Good practice: explore a large change in plan mode first: Claude Code blocks file edits there, so Claude can read and search freely without touching the code.
+        #   Bad practice: writing 'don't change anything yet' in the prompt instead: that is a request Claude can lose track of, while plan mode actually stops the edit.
+        #
         #   The mode is a value in our code, not a line in the prompt, so Claude can't talk its way around it: Session.use(block, mode) checks it on every tool call.
         # A call to a tool in CHANGES, here Write, while the mode is plan never runs.
         if mode == "plan" and block.name in CHANGES:
@@ -51,6 +54,9 @@ class Session:
         # Step 7: Switch to direct execution for implementation: approving the plan changes the mode, and nothing else.
         #
         #   Once the developer approves a plan, Claude may write files without a question for each, and it goes on in the same conversation, so it still knows the code it read while planning.
+        #
+        #   Good practice: carry out an approved plan in the same session, switching to auto-accept edits, so Claude keeps everything it read while planning.
+        #   Bad practice: starting a fresh session to implement the plan: Claude no longer has the files it read or the reasons behind the plan, and must read it all again.
         #
         #   So approval keeps the messages and changes one value: Session.use(block, mode) stores the plan and sets self.mode to acceptEdits.
         # The approved plan is kept for the check after phase 1, and the next round of Session.send(text) runs in acceptEdits.

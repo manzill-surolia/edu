@@ -33,6 +33,9 @@ class WriteGuard:
         #
         #   The team's rule is that this agent may add new .py files in shop/, but never change a file that was there before. A PreToolUse hook runs before the tool does, so it can still say no.
         #
+        #   Good practice: enforce a rule Claude must never break with a PreToolUse hook, because it runs before every matching tool call, while a rule in the prompt can still be missed.
+        #   Bad practice: writing "never change existing files" only in the prompt: Claude usually follows it, but nothing stops the one call that doesn't.
+        #
         #   So before every Write and Edit, the hook looks at the file it would touch: before_tool(event).
         # self.target(event) resolves the path first, because Claude may give it absolute or relative.
         path = self.target(event)
@@ -48,6 +51,9 @@ class WriteGuard:
         #
         #   The agent tries to Edit run.py to add the new command, but run.py existed before. A bare "not allowed" invites Claude to try another way in, so the refusal says what to do instead.
         #
+        #   Good practice: give every hook refusal a reason and an allowed next step; Claude reads the reason as the tool's result and can change course.
+        #   Bad practice: refusing with a bare "not allowed": Claude learns only that this call failed, and may try another way to make the same change.
+        #
         #   So the hook denies the call and gives the reason, which Claude reads as the tool's result: before_tool(event).
         # The reason redirects the work: give the change for run.py as a snippet in the answer, for a person to make.
         reason = ("This agent only adds new .py files in shop/. Existing files are changed by a person: "
@@ -62,6 +68,9 @@ class WriteGuard:
         #
         #   Claude copies the pattern of the old modules, bad habits included: labels.py imports shop.compat and has no type hints. A prompt can ask for better, but only code checks every file, every time.
         #
+        #   Good practice: check every file Claude writes with code in a PostToolUse hook, because a prompt asking for good code is followed most of the time, not every time.
+        #   Bad practice: trusting the prompt alone: Claude copies the old modules' habits too, like labels.py's import of shop.compat, and nothing catches it.
+        #
         #   So after every Write and Edit, a PostToolUse hook reads the file on disk and runs the team's rules on it: after_tool(event).
         # The file is now the agent's own, so self.created lets it write the file again to fix it.
         path = self.target(event)
@@ -75,6 +84,9 @@ class WriteGuard:
         # Step 5: Send the problems back: intercept tool results for transformation before the model processes them.
         #
         #   The write has already happened, so this hook can't undo it, and it changes nothing in the file itself. What it can change is what Claude reads next.
+        #
+        #   Good practice: send the exact problems back with the tool result from a PostToolUse hook, so Claude fixes them on its next turn; the hook runs after the write and can't undo it.
+        #   Bad practice: only logging the problems for a person to read: Claude never sees them, so it ends the run believing the file is fine.
         #
         #   So the problems are added to the tool's result, and Claude fixes the file in the next round: after_tool(event).
         # The log shows the problems, and advice names every one of them for Claude, in one line.

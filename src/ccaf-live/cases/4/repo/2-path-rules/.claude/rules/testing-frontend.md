@@ -10,6 +10,9 @@
 #
 #   The frontend tests don't sit in one folder: they are in src/components, src/pages and src/hooks. A CLAUDE.md in a folder would have to be copied into each of them, but one rule with a glob pattern per folder covers them all. A glob pattern is a path with wildcards: * stands for any part of a name inside one folder, and ** for any number of folders, so a sub-folder added later is covered too.
 #
+#   Good practice: Put conventions that apply to only some files in a .claude/rules/ file with a paths list of glob patterns, so Claude Code loads them only for those files.
+#   Bad practice: Copying a CLAUDE.md into each folder an area spans: the copies drift apart, and a folder added later gets none.
+#
 #   Claude Code reads paths from this frontmatter, the block between the two --- lines, and loads the text below it only for a file that matches; checks/rule_loader.py reads it the same way, with read_rule(name, source).
 paths:
   # Components: Button.test.tsx, and a test in any sub-folder of src/components.

@@ -20,6 +20,9 @@ shared date and price code, `src/ui` is the booking form.
 
 A project-level CLAUDE.md is this file at the root of the repository: it is committed to git, so Alice, Ben and Carla (who started today) all get the same standards, such as "Money is a whole number of cents", from their first session.
 
+Good practice: put team standards in the committed project CLAUDE.md as short, concrete lines, because every teammate's Claude reads that file at the start of each session.
+Bad practice: writing vague standards such as 'format code properly': Claude reads them, but there is nothing concrete to follow, and nobody can check it did.
+
 So the standards for the whole codebase go here, as short lines concrete enough to check, under Coding standards and Testing; checks/team_memory.py reads them as Claude Code does, in memory_at_launch(person).
 -->
 <!-- The coding standards: each is one concrete line, so STANDARDS in checks/team_memory.py can look for it word for word. -->

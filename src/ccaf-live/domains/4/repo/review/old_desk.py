@@ -26,6 +26,9 @@ def one_pass(client, pr: str) -> list[dict]:
     #
     #   One answer has to cover nine files and every pair of them, so some get a close look and others a quick one. The same line can be reported in abroad_file.py and pass in transfer_file.py. A larger context window doesn't help: the text was never too long.
     #
+    #   Good practice: review a large change in focused requests, one per file plus one for the links between files, instead of asking one answer to cover everything.
+    #   Bad practice: sending a whole large change in one request, as one_pass does, and hoping a bigger context window helps: it doesn't, and the findings contradict each other.
+    #
     #   So the old desk shows the mistake: every file and both sets of rules in one request, one_pass(client, pr).
     # whole_request(pr) holds every file of the change and all_rules(); ask(client, request) reads one answer for all of it.
     return ask(client, whole_request(pr))
@@ -40,6 +43,9 @@ def by_author(client, pr: str) -> list[dict]:
     # Step 2: Don't let the session that wrote the change review it: it is less likely to question its own decisions.
     #
     #   A model retains reasoning context from generation: the session that wrote PR-68 has already explained to itself why each choice is right, so it doesn't ask again. "Now be critical" adds a sentence and takes nothing away, and more thinking happens with the same reasons in view.
+    #
+    #   Good practice: review Claude's work with a fresh call or a separate session that sees only the change and the rules, never the author's task or reasoning.
+    #   Bad practice: reviewing in the session that wrote the code, as by_author does: Claude has already justified each choice there, so its review mostly agrees with itself.
     #
     #   So the old desk shows the mistake: the same review request, with the author's own task and report in front of it, by_author(client, pr).
     # AUTHOR[pr] holds the task the author was given and its own report, with the reasons for its choices.

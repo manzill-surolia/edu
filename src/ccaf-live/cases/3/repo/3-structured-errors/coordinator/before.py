@@ -27,6 +27,9 @@ def old_search(section: str, log=quiet) -> dict:
     #
     #   The register's guidance of 2022 takes 45 seconds, more than the 30 a search may take, so the search fails; the old subagent writes a vague line to a log nobody reads and hands over an empty success, which reads as "no regulations exist".
     #
+    #   Good practice: return a failed tool call as an error the model can see, marked as an error with its reason, never as a success with an empty list.
+    #   Bad practice: old_search in coordinator/before.py logs "Search unavailable" and returns success with no documents, so the coordinator reports that no rules exist.
+    #
     #   This is the team before the fix, kept to compare with it; the fix starts from the same register and the same failures: old_search(section, log) is the old way.
     # sources.read("register", section, years) gives each year's seconds and documents; past LIMIT the search raises TimeoutError.
     try:

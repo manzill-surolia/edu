@@ -38,6 +38,9 @@ def old_session(client, code: CodeFolder, questions: list[str], marks: dict[str,
     #
     #   In one long session every file that was read stays in the conversation. After a few questions, the three lines that explain the double rent stand in the middle of a long request, and the answer can fall back on "typical patterns" ("in systems like this, a double order usually comes from...") rather than specific classes discovered earlier.
     #
+    #   Good practice: split a long code investigation into short subagent tasks, because in one long conversation key lines get buried and Claude falls back on typical patterns.
+    #   Bad practice: one long session that reads every file itself, as old_session.py does: the lines that explain the bug end up deep in the middle of a huge request.
+    #
     #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. old_session(client, code, questions, marks, log) asks one question after the other in one conversation, then shows where those lines stand.
     # as_text(session.history[:-1]) is the last request as it was sent: every file and search of every question so far.
     sent = as_text(session.history[:-1])

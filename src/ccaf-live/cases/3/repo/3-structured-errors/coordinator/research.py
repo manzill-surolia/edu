@@ -99,6 +99,9 @@ class Research:
         #
         #   For guidance the coordinator asked the register again for 2023-2024 only, and for inspections, whose key had expired, it asked the portal; when nothing more can help, it chooses proceed_with_partial or escalate.
         #
+        #   Good practice: let Claude choose the recovery through a tool with a fixed set of actions (retry narrower, another source, go on with partial, escalate), and carry it out in code.
+        #   Bad practice: hard-coding "retry three times" for every error: a narrower request or another source would have worked, and an expired key is retried for nothing.
+        #
         #   The fix is the tool handle_subagent_error: a new search gets a new subagent, any other decision stays on the section for the report: Research.recover(args) carries it out.
         # read_decision(args, sections) has already refused a decision that can't be carried out; what names the new search, or the years still missing.
         what = f"{source} {spans(years)}" if source else f"without {spans(section.missing)}"

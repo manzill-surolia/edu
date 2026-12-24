@@ -26,6 +26,9 @@ def definitions(words: dict[str, str]) -> list[dict]:
 #
 #   Claude chooses a tool by reading its description, the way you choose a drawer by its label. Here each label is one short line, so when an engineer asks "Find all places where the UserService class is used", all three sound right: UserService is a symbol, each use of it is a reference, and its letters are a text pattern. No line says what comes back, or when another tool is the better one, so Claude may well reach for grep_files.
 #
+#   Good practice: Write each tool description so it alone tells Claude when to pick that tool, because Claude chooses a tool by reading its name and description.
+#   Bad practice: One-line descriptions like these (BEFORE) let all three tools fit one question, so Claude may pick a text search for a question about uses.
+#
 #   We keep these three lines exactly as they were, so the run can show the problem before the fix: definitions(words) turns them into the tool definitions called BEFORE.
 BEFORE = definitions({
     # search_codebase: "Searches for symbols" also seems to fit a question about uses, since UserService is a symbol.
@@ -39,6 +42,9 @@ BEFORE = definitions({
 # Step 3: Write detailed tool descriptions that clearly differentiate each tool's purpose, expected inputs and outputs.
 #
 #   A good description is a full label: what the tool is for, what to put in, what comes back, a few example questions, and its limits. Above all it says when not to use it and which of the other two tools is right instead, so a question about where UserService is used fits one tool only: find_references.
+#
+#   Good practice: Give each tool its purpose, input, output, examples and limits, and say when to use another tool instead, so only one tool fits each question.
+#   Bad practice: Descriptions that never say when another tool is better leave the tools overlapping, and Claude has to guess between them.
 #
 #   The names, the inputs and the code behind the tools stay the same, and only the words change: definitions(words) builds AFTER from the three new descriptions, each with PURPOSE, INPUT, OUTPUT, EXAMPLES, BOUNDARIES and "DO NOT use it for".
 AFTER = definitions({

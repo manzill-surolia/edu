@@ -70,6 +70,9 @@ def read_routes(shop: dict[str, str]) -> dict[str, Route]:
         #
         #   Say phase 1 moves POST /login and GET /users/:id to Fastify; afterwards they must still be for the same callers and answer errors through the shared handler, or callers notice.
         #
+        #   Good practice: before Claude changes code, write down from the current code what each part must keep doing, so every phase can be checked against it.
+        #   Bad practice: taking the promises from Claude's own plan: the plan can miss what the code does today, so a phase that breaks a caller still looks done.
+        #
         #   A phase can only be checked against promises made before it, so they are read from the code, not from the plan: read_routes(shop) returns a Route for each.
         # Each route's block runs from where it starts to where the next one starts.
         for start, end in zip(starts, [m.start() for m in starts[1:]] + [len(code)]):
@@ -119,6 +122,9 @@ def check_phase(old: dict[str, str], new: dict[str, str], phase: dict, moves: bo
     # Step 8: Validate at each step: accept a phase only when the check passes, then continue to Phase 2.
     #
     #   Claude may say phase 1 is done, but done is what the code shows: only the phase's own files changed, its routes run on Fastify, and all 12 routes keep their promises, the waiting ones too.
+    #
+    #   Good practice: accept each phase only when a check of the code passes, then move to the next; Claude saying 'done' is not a result.
+    #   Bad practice: moving on as soon as Claude reports a phase finished: a stray file change or a broken route turns up phases later, mixed in with new edits.
     #
     #   So the next phase starts only on an empty list of findings: check_phase(old, new, phase, moves) compares the shop before and after.
     # A file that changed but is not in the phase is a finding of its own.

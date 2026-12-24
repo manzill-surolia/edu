@@ -40,6 +40,9 @@ class HookedTools:
             #
             #   A denied call must not just vanish. If CL-311's pay_out simply failed, Claude might try again with a smaller amount, or tell the customer that it was paid. The hook's reason is all Claude learns about the rule, so it says that nothing was paid and names the allowed way: human escalation, with hand_to_person.
             #
+            #   Good practice: when a hook blocks a call, return a reason that says nothing happened and names the allowed next step, because that reason is all Claude learns about the rule.
+            #   Bad practice: blocking a call with no reason or a bare error: Claude may retry with a smaller amount, or tell the customer the payment went through.
+            #
             #   So when a PreToolUse hook says deny, the tool is skipped and the reason goes back as the call's result, marked as an error: call_tool(name, args) of HookedTools returns fail(reason).
             # A permissionDecision of "deny" from ask(hook, event) means that the tool must not run.
             if said.get("permissionDecision") == "deny":
@@ -54,6 +57,9 @@ class HookedTools:
         # Step 2: Intercept tool results for transformation before the model processes them: PostToolUse hooks first.
         #
         #   After a tool has run, its result goes to Claude, and Claude takes it as it stands. The payout register writes 12/04/2026, month first; read day first, that is 12 April, and the claim looks safe to pay, though the last payout came on 4 December, after the damage. A hook that gets the result while Claude hasn't seen it can still put it right. What the tool did can't be undone any more.
+        #
+        #   Good practice: fix ambiguous output of your own tools before Claude reads it, in the tool or a PostToolUse hook, because Claude reasons from a result exactly as it is given.
+        #   Bad practice: passing a month-first date like 12/04/2026 on raw: Claude may read 12 April, not 4 December, and judge a claim safe to pay that isn't.
         #
         #   So every result that worked passes through the PostToolUse hooks of its tool, and what a hook returns as updatedToolOutput takes the result's place: call_tool(name, args) of HookedTools does it.
         # The log notes that our code has the result before Claude does.

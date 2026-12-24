@@ -148,6 +148,9 @@ class CodeIndex:
         #
         #   In invites.py the class is imported "as People", so the letters UserService never stand where it is used there, and a text search misses those two uses while it finds comments instead. A real reference is a piece of code that means the class, whatever it is called at that spot.
         #
+        #   Good practice: Make each tool return exactly what its description promises, because Claude trusts the description and builds its answer on the result.
+        #   Bad practice: Backing a "find every use" tool with a plain text search: it misses a class imported under another name ("as People"), and Claude reports a wrong list.
+        #
         #   So the code is parsed with ast, which reads it the way Python does and leaves comments out, and every name is followed back through its imports to what it means: references(symbol) does it for each file in self.trees, as the new description promises.
         # target is the full name of the one thing self.find(symbol) found; places keeps each use once, by file and line.
         target, places = followed[0], {}

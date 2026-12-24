@@ -66,6 +66,9 @@ def notes(section: Section, text: str) -> list[str]:
     #
     #   Before the fix the report said "there are no rules for blockchain in clinical trials"; now under guidance it says that 2022 is a gap, a timeout of the register, and that a person could read it by hand.
     #
+    #   Good practice: write the gaps under each report section in code, from the search records, so a timeout is stated as a gap and never read as "nothing exists".
+    #   Bad practice: leaving gaps for synthesis to mention: it writes from what it got, so a source that timed out turns into a confident claim that nothing was published.
+    #
     #   The fix writes the notes in code from the section's searches, so no sentence of synthesis can hide a gap: notes(section, text) writes them.
     # read lists the years that some source answered, and names the ids of section.documents.
     read = [year for year in YEARS if year not in section.missing]
@@ -110,6 +113,9 @@ def why(section: Section, year: int) -> str:
     # Step 8: Tell a developer who later finds new regulations why the system missed them, from the records.
     #
     #   Somebody later finds G-22, guidance of 2022; before the fix all anyone could say was "success, 0 documents", but the records of the searches know that the register timed out after 30 seconds.
+    #
+    #   Good practice: keep a record of every search, its source, years and outcome, so anyone can later explain why a document was missed without running the system again.
+    #   Bad practice: logging only each subagent's final status: when a missing document turns up later, nobody can tell a timeout from a search that found nothing.
     #
     #   The fix answers for any year from the section's searches: read, searched with nothing published, or not reached and why: why(section, year) answers.
     # A missing year gives the failure_description of each search in section.failures(year) that should have brought it.

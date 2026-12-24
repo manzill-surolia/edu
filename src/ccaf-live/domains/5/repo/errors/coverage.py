@@ -79,6 +79,9 @@ def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     #
     #   A report that only says what was found can look complete when it isn't. The reader must see which findings are well-supported, and which topic areas have gaps due to unavailable sources.
     #
+    #   Good practice: add coverage notes (what was answered, what has gaps) to a report in code, so a missing area never depends on Claude remembering to say so.
+    #   Bad practice: letting Claude write the whole report from its findings: an area with no findings can simply be left out, and the report looks complete.
+    #
     #   So Claude writes the text only for areas where something was found, and code adds the coverage annotations to every area itself, so no gap depends on Claude remembering to mention it: write_report(client, areas, log) builds the report.
     # Only the areas with findings get a text from Claude.
     found = [area for area in areas if area.findings]

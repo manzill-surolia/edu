@@ -18,6 +18,9 @@ def read_values(client, papers: list[dict]) -> list[dict]:
     #
     #   A confidence score is only Claude's own opinion of itself: 0.98 does not mean "right 98 times in 100" until it is compared with the truth. For set A, the labelled papers, a person has already written the right record, so each value Claude gives, with its score, can be marked right or wrong.
     #
+    #   Good practice: compare Claude's confidence scores with answers a person labelled before you act on them; a score is Claude's own estimate, not a measured hit rate.
+    #   Bad practice: reading a confidence of 0.98 as "right 98 times in 100" without labels: Claude can be wrong with high confidence, and nothing shows it.
+    #
     #   So every labelled paper is extracted with the confidence tool, and each scored field becomes one row: read_values(client, papers) builds the rows.
     rows = []
     for paper in papers:
@@ -47,6 +50,9 @@ def by_segment(rows: list[dict]) -> dict[tuple[str, str], float]:
     # Step 3: Analyze accuracy by document type and field to verify consistent performance.
     #
     #   Aggregate accuracy metrics can hide a weak spot. In the scripted run set A is 95% right overall, yet sample_size in narrative papers is right only 40% of the time: those papers tell their numbers in a sentence, and Claude often counts in the people who left. A high average only means that the weak segments are small.
+    #
+    #   Good practice: break accuracy down by document type and field before you trust Claude's output; a high average can hide one field it often gets wrong.
+    #   Bad practice: reporting one overall number: 95% right overall can hide a field, such as a sample size told in a sentence, that is right only 40% of the time.
     #
     #   So the same rows are split into one segment per document type and field, each with its own accuracy: by_segment(rows) returns them.
     # segment(rows, kind, field) keeps one type's rows for one field, and accuracy(rows) gives the share of them that is right.

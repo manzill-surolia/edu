@@ -74,6 +74,9 @@ def compact(work: Work, location: str, chosen: object = (), guidance: object = "
     #
     #   The coordinator needs to know what web-search-1 covered, what it didn't, and where the rest is, not its 24 findings; a summary that grows with the work would fill the context again.
     #
+    #   Good practice: give hand-overs a fixed compact format and cap their size in code, dropping the least important items first, so the coordinator's context can't grow with the work.
+    #   Bad practice: asking in the prompt for "a brief summary" and trusting it: Claude's length varies, and summaries grow with the work until the context fills again.
+    #
     #   The fix is the format of .claude/schemas/subagent_output_compact.json, filled in by code and kept within BUDGET, 500 tokens: compact(work, location, chosen, guidance).
     # Key findings leave findings_compact from the end (key_findings lists the most important first) until tokens(output) fits BUDGET; the file at storage_location keeps them all.
     while tokens(output) > BUDGET and output["findings_compact"]:

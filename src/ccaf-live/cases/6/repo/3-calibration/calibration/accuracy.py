@@ -70,6 +70,9 @@ def score(claims: list[Labelled]) -> Score:
     #
     #   Vehicle claims were 39 of 50 right, 78%, while Claude stated 94% for them: a gap of 16 percentage points, so for a vehicle claim 0.94 doesn't mean 94% right, while medical claims, 98% right and 96% stated, are close.
     #
+    #   Good practice: compare the confidence Claude states with how often it is actually right, type by type, before you let that confidence skip a person's review.
+    #   Bad practice: taking a stated 0.94 to mean 94% right: for one type Claude may be right far less often, and those mistakes go through unchecked.
+    #
     #   So each claim type is scored against what a person read, its confidence taken from its weakest field: score(claims) returns a Score with right, stated, accuracy and gap.
     # A claim counts as right only when wrong_fields(claim) finds no field that differs from claim.truth.
     right = sum(not wrong_fields(claim) for claim in claims)
@@ -83,6 +86,9 @@ def wrong_per_field(claims: list[Labelled]) -> Counter:
     # Step 4: Then analyze accuracy by document type and field: count the wrong vehicle claims field by field.
     #
     #   78% right says that vehicle claims go wrong, not why: field by field, 5 wrong amounts are a range turned into one number, 4 wrong dates are a day filled in where the claim gives none, and 3 models are cut short, like Mustang for Mustang Mach-E.
+    #
+    #   Good practice: count Claude's mistakes field by field and name their kinds before you change the prompt, so each fix targets a mistake that really happens.
+    #   Bad practice: rewriting the prompt from one accuracy number: you guess at the cause, and the new instructions may not touch the real mistakes.
     #
     #   Counting per field says what kind of example the prompt needs: wrong_per_field(claims) counts the field names that wrong_fields(claim) returns for each claim.
     # wrong_fields(claim) lists the fields where same(kept, truth) fails: amounts must match to the cent, and null is right only where the claim gives no value.

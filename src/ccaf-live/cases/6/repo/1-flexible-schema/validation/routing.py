@@ -53,6 +53,9 @@ def route(record: dict, form: str) -> Routed:
     #
     #   A claim with a gap is still a valid claim: CLM-1002 has no claim date and CLM-3001 no amount yet, and the answer to a gap is to ask somebody, never to send the claim back as the rigid schema did.
     #
+    #   Good practice: route on what your own checks confirmed, not on Claude's word alone, and send a gap to a person with its reason instead of rejecting the item.
+    #   Bad practice: rejecting a record because one field is empty, as the rigid schema did: a valid claim with no amount yet is sent back, and nobody asks the customer.
+    #
     #   So the route follows from what the checks kept, not from Claude's word alone: route(record, form) returns a Routed with the record, the route and the reasons.
     # The reason from settle(record, form), and any value that made_up(record, form) can't find in the form, send the claim to REVIEW.
     if reasons := [why] * bool(why) + made_up(record, form):

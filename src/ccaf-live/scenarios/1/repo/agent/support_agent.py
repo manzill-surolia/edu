@@ -32,6 +32,9 @@ class Conversation:
         #
         #   When Asha asks about her chair A-1002 and her hub A-1004 in one case, every look-up and every message of it shares one context: the same guard and the same case facts. None of it may carry over, or the next customer could act on her case.
         #
+        #   Good practice: create new state (the hooks' memory, the facts, the history) for each customer or task, so nothing one case verified or learned can leak into the next.
+        #   Bad practice: keeping one guard or facts object for the whole app: the previous customer stays verified, so the next one can reach that customer's orders.
+        #
         #   The fix is to make RefundGuard(), CaseFacts(log) and StuckCheck(self.call) inside Conversation(client, log), one set per customer.
         # RefundGuard() holds this case's hard rules and CaseFacts(log) its exact values; the system prompt keeps the judgement calls.
         self.client, self.guard, self.facts = client, RefundGuard(), CaseFacts(log)

@@ -25,6 +25,9 @@ def decide(record: dict, found: Findings, before: dict | None, retries: int, max
     #
     #   FR-103 is a flash report whose books are not closed yet: it prints no expenses and says the net income follows in November, so no second look can find those figures, and pressing Claude for them could only make it invent some.
     #
+    #   Good practice: before any retry, check whether the source holds the information at all; if it doesn't, send it to a person, since asking again can only invite a made-up value.
+    #   Bad practice: retrying when a figure is missing from the source: pressing Claude to fill it pushes it to invent a number, which then looks like a real one.
+    #
     #   So this check comes first, before any retry: decide(record, found, before, retries, max_retries) returns PERSON as soon as check(record, report) has put a figure in found.absent.
     # found.absent holds each figure that no line of the report gives, such as FR-103's totalExpenses.
     if found.absent:
@@ -34,6 +37,9 @@ def decide(record: dict, found: Findings, before: dict | None, retries: int, max
     # Step 5: Save a record that passes the checks, and escalate to human review when a retry can no longer help.
     #
     #   FR-104 prints a net income of 1,400,000 beside revenue of 6,200,000 and expenses of 4,700,000, so after a retry the same figures come back: the report itself doesn't add up, and a third try would cost a call and change nothing.
+    #
+    #   Good practice: cap the retries, and stop as soon as Claude returns the same values after an error: the source itself may be wrong, so hand it to a person.
+    #   Bad practice: retrying until the check passes: when the document itself doesn't add up, every try costs a call and changes nothing, and the loop never ends without a cap.
     #
     #   So the loop ends when nothing is left to fix, when the same figures return, or at the limit: decide(record, found, before, retries, max_retries) returns SAVE, RETRY or PERSON, with the reason.
     # Nothing left to fix: the record is saved, unless Claude itself doubts it.

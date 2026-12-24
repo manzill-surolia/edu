@@ -20,6 +20,9 @@ name: Claude review
 #
 #   A CI job is a program that GitHub starts by itself, here each time someone opens a pull request or pushes to it, so every change gets the same review without anyone asking. But the code it reads was written by somebody else and may be hostile, so the job gets only the power it needs: a token that can read the repository and nothing more.
 #
+#   Good practice: Run the Claude review automatically on every pull-request push, with a token that can only read, because the code under review was written by someone else.
+#   Bad practice: Giving the review job a token that can write: the code it handles comes from whoever opened the pull request, so a hostile change could get that power too.
+#
 #   So the on: block names the pull request events, and the permissions: block gives the job's token contents: read only; show_workflow(say) in ci/pipeline.py prints both.
 # on: pull_request starts the job when a pull request is opened, reopened, ready for review, or gets a new push (synchronize).
 on:
@@ -60,6 +63,9 @@ jobs:
       # Step 2: Start Claude Code bare, extending the default system prompt with the rules.
       #
       #   The checkout is the pull request's own code, and a pull request can change files Claude Code reads by itself: a hook in .claude/settings.json runs any command, and its env block could send the API key to another server. So the review trusts none of the checkout's settings, and the rules it needs, shop/CLAUDE.md and REVIEW.md, come in as text from the step before.
+      #
+      #   Good practice: In CI, start Claude Code without the checkout's own settings (--bare) and pass your rules in as text, because a pull request can change the files it would load.
+      #   Bad practice: Letting CI Claude Code load the pull request's .claude/settings.json: a hook added there runs any command it likes, with the API key in reach.
       #
       #   So this step runs `claude --bare -p` with --setting-sources user and the rules added by --append-system-prompt, and leaves the decision to the next step: python3 -m ci.gate review.json.
       # --bare skips the checkout's hooks, MCP servers and CLAUDE.md; --setting-sources user also ignores its .claude/settings.json.

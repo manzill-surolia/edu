@@ -47,6 +47,9 @@ def read_by_page(client, document: str) -> ByPage:
     #
     #   Page 2 of the lamp invoice is read on its own, and "2 desk lamps" fits two deliveries to two shops. Joined by words, a credit can land on the wrong shop, and no check can tell.
     #
+    #   Good practice: when Claude must refer to items, give them ids made in code (D1, D2) and ask it to name the id, so code can check every reference.
+    #   Bad practice: letting Claude point to items by describing them: two items can share a description, so a link goes to the wrong one and code can't check it.
+    #
     #   So code numbers the deliveries, page 2 is read with that list, and each credit names its id; an unknown id goes back like any other error: read_by_page(client, document) reads both pages.
     # The ids D1, D2, ... follow the order on page 1, so none is there twice and none changes from run to run.
     deliveries = {f"D{n}": delivery for n, delivery in enumerate(page1.record["deliveries"], 1)}

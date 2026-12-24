@@ -40,6 +40,9 @@ def explore_command(name: str) -> str:
     #
     #   Debugging the double refund starts with a lot of reading: every file in src/refunds/, the refund, the provider, the ledger and the webhook, which the main session would otherwise carry to the end. Explore opens those files in its own context and hands back a short report, so the main session keeps its space for the fix.
     #
+    #   Good practice: hand broad code reading to the Explore subagent with one specific question, because only its short report comes back into your main conversation.
+    #   Bad practice: reading every related file in the main session: all that text stays in context to the end, and less room is left for the fix itself.
+    #
     #   So the first command names the session and asks Explore one specific question: explore_command(name).
     # -n gives the session a name, so that Tuesday's claude --resume can find it by that name.
     return f'claude -n {name} "Use the Explore subagent: how does a refund run through {CODE}/?"'
@@ -49,6 +52,9 @@ def compact_command() -> str:
     # Step 3: Use /compact to reduce context usage during extended exploration sessions, and say what it must keep.
     #
     #   /compact replaces the whole conversation with a summary, and a summary keeps the story but drops exact values: the sample summary on this page keeps one of the five details, the 30 seconds, and loses the order id, the amount, the time and the amount_cents column. CLAUDE.md is read again from disk afterwards, but an instruction you only typed can get lost.
+    #
+    #   Good practice: tell /compact what it must keep, such as ids, amounts and times, and keep exact values in a notes file, because a summary keeps the story, not the numbers.
+    #   Bad practice: running a plain /compact in the middle of debugging: in this project's sample summary, 4 of the 5 exact details, such as the order id and amount, are gone.
     #
     #   So the /compact line names what to keep, and points to the notes file for the rest: compact_command().
     # The words after /compact steer the summary; NOTES is the file from Step 2, where the details are safe.
@@ -60,6 +66,9 @@ def changed_since(saved: dict[str, str]) -> list[str]:
     #
     #   On Monday Claude read the four files in src/refunds/; by Tuesday ledger.ts has changed. The resumed conversation still holds Monday's ledger.ts, and Claude Code can note a change to a file Claude edited, but you can't count on it for a file Claude only read, like this one.
     #
+    #   Good practice: before you resume a session, check which files changed since, and tell Claude to read those again, because the old conversation holds their old contents.
+    #   Bad practice: resuming straight away after a teammate changed a file: Claude reasons from the version it read last time and gives answers that no longer fit the code.
+    #
     #   So each file's fingerprint, saved at the end of Monday's session, is compared with the file today (in git, git diff --name-only says the same): changed_since(saved).
     # A file has changed when it is gone, or when fingerprint(name), the start of its SHA-256, differs from the saved one.
     return [name for name, old in saved.items() if not (PROJECT / name).is_file() or fingerprint(name) != old]
@@ -70,6 +79,9 @@ def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str
     # Step 5: Choose session resumption (when prior context is mostly valid), or start fresh when most files changed.
     #
     #   If only ledger.ts changed, most of Monday's conversation is still true: resume it by name and say which file to read again, so Claude re-reads that one and not all four. If more than half changed, most of what the old session remembers is wrong, and a new session that starts from the notes file is more reliable.
+    #
+    #   Good practice: resume when most of what Claude learned is still true, and start a fresh session from your notes when most files changed; decide by counting, not by feel.
+    #   Bad practice: resuming a session whose files mostly changed: Claude keeps working from facts that are no longer true, and you spend the session correcting it.
     #
     #   So the number of changed files, against the number Claude read, decides the command to type: how_to_continue(name, changed, read_files).
     # More than half changed: a new session, refund-bug-2, that reads the notes and checks them against the code.
@@ -87,6 +99,9 @@ def fork_commands(session: str, fixes: dict[str, str]) -> list[str]:
     # Step 6: Use fork_session for creating independent branches from a shared analysis baseline, one per fix.
     #
     #   Two fixes are on the table, a lock per order and an idempotency key, and both need the same understanding of the bug. A fork copies the conversation under a new id and leaves the original as it was, but it doesn't copy files: two forks in one folder would overwrite each other's fix, so each gets its own git worktree, a folder with its own branch.
+    #
+    #   Good practice: fork a session to try each alternative fix from the same analysis, and give every fork its own git worktree, because a fork copies the conversation, not files.
+    #   Bad practice: running two forks in one folder: both edit the same files, so each overwrites the other's fix and neither result can be trusted.
     #
     #   So each fix gets git worktree add, then claude --resume with --fork-session, started inside that worktree: fork_commands(session, fixes).
     # A fork starts where you launch it, so each command first goes into its own worktree with cd, then resumes with --fork-session.

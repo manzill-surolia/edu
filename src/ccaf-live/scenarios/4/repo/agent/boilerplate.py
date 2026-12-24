@@ -41,6 +41,9 @@ def guarded(ws: CodingTools, log=quiet) -> Hooks:
     #
     #   The agent writes a new module from the team's template, and it may touch nothing else in Depot. A hook is our own code that runs around a tool call, but only around the tools it is tied to, so the agent gets no Bash: a shell command could write files these hooks never see.
     #
+    #   Good practice: tie write-guard hooks to every tool that can write files, and leave out tools like Bash that could write around them.
+    #   Bad practice: giving the guarded agent Bash too: a shell command can write files, and hooks tied to Write|Edit never see it.
+    #
     #   So both hooks are tied to Write and Edit, the two tools that write files: guarded(ws, log).
     # WriteGuard(root, log) holds the rules for this run, on the copy made by CodingTools.
     guard = WriteGuard(ws.root, log)
@@ -68,6 +71,9 @@ def report(ws: CodingTools, say=print) -> None:
     # Step 6: Compare the folder with the original: the proof of guaranteed compliance, whatever the answer claims.
     #
     #   The answer says shop/return_labels.py is ready and run.py was left alone, but an answer is only words. The folder itself shows whether files were only added and every old file is still the same.
+    #
+    #   Good practice: check what an agent actually changed on disk, not what its final answer says, because the answer is only Claude's own words about the work.
+    #   Bad practice: taking "run.py was left alone" as proof: Claude can report its own work wrongly, and only comparing the folder with the original shows the truth.
     #
     #   So the run ends by comparing the copy with legacy/depot/, and checking each new file once more: report(ws, say).
     # ws.changes() gives the old files whose text differs now, and the files that are new.

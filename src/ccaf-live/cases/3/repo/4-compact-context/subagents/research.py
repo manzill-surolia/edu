@@ -77,6 +77,9 @@ def research(client, manifest: Manifest, kind: str, prompt: str, domains: list[s
         #
         #   web-search-1 read pages with 24 findings in them; if all 24 went to the coordinator they would ride along in each of its requests, and only synthesis ever needs them all.
         #
+        #   Good practice: give the subagent a tool that saves its findings to a file as it works, and pass on only where they are, so the detail is kept without filling the coordinator.
+        #   Bad practice: returning every finding in the hand-over: each one rides along in all the coordinator's later requests, though only synthesis needs them.
+        #
         #   The fix is the tool save_findings, which writes each finding to the subagent's own file: save(new) inside research(client, manifest, kind, prompt, domains, log).
         # ids lists the findings this call saved; refused says why the others were not, so Claude can correct them.
         ids, refused = [], []

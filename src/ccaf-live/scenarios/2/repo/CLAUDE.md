@@ -14,6 +14,9 @@ The project's memory for Claude Code: the team's shared standards.
 
 The team wants every session to know where new code goes and how to run the tests. This file sits at the root of the repository and is in git, so Tom gets exactly the same lines as Priya the moment he clones it and starts claude, with nothing to copy by hand.
 
+Good practice: write team standards in the project's CLAUDE.md and commit it, as short lines anyone can check, because each session starts knowing only what files tell it.
+Bad practice: leaving where code goes and the test commands out of the shared file: each session, and each teammate's Claude, has to guess them.
+
 So the standards every teammate needs go here, one short line each that anyone can check; load_at_launch(home, fresh_clone, say) in checks/what_loads.py loads this file for Priya and for Tom alike.
 -->
 <!-- Where new code goes, and which old code not to copy: legacy/ has its own CLAUDE.md for the rules inside it. -->
@@ -27,6 +30,9 @@ So the standards every teammate needs go here, one short line each that anyone c
 <!-- Step 3: Use the @import syntax for referencing external files to keep CLAUDE.md modular.
 
 The code style and the pull request checklist are longer than the lines above, and each has its own file in docs/. An at sign followed by a path, at the start of a line or after a space, pulls that file in, and coding-standards.md pulls in log-format.md in turn. Claude Code loads them all at launch with this file, so CLAUDE.md is tidier, but the context is the same size.
+
+Good practice: use @imports to split a long CLAUDE.md into topic files, and keep those files short, because imported files load at launch and cost the same context.
+Bad practice: thinking an @import saves context and importing a long manual: it loads in full at the start of every session and crowds out your work.
 
 So the two standards files are imported here, each on its own line; with_imports(path, hops, say) in checks/what_loads.py follows every import, up to MAX_HOPS (4) hops deep.
 -->

@@ -142,6 +142,9 @@ def run_cases(function, cases: list[dict]) -> list[Result]:
     #
     #   A repair in one place can break another, as "please fix it" did to the addresses, so the cases that passed with version 1 run again with version 2.
     #
+    #   Good practice: rerun every example on each new version, the ones that passed too, because a fix in one place can break another.
+    #   Bad practice: testing only the case you just asked Claude to fix: an earlier case that now fails goes unnoticed until real data hits it.
+    #
     #   "Looks right" is no result, the exact values are: run_cases(function, cases) returns a Result for every case.
     results = []
     # call(function, form) runs the version on a copy of the case's input, and gives back the exception if it stops.

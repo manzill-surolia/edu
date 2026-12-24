@@ -28,6 +28,9 @@ def what_it_is(source: str, name: str) -> dict[int, str]:
         #
         #   grep_files only knows letters. Asked for UserService, it sends back every line where those letters stand: the real uses, but also a comment in events.py, a log message in quotes, and longer names such as UserServiceError and OldUserService. Those extra lines are the false positives, and Claude has to read through all of them.
         #
+        #   Good practice: Run a tool on a typical question and read what it returns, because every false match is text Claude must read and may take for an answer.
+        #   Bad practice: Giving Claude only a plain text search for code questions: it sends back comments, log messages and longer names as matches (grep_files here).
+        #
         #   Python's own tokenizer splits a file into names, strings and comments, so code can tell what the letters are on each line: what_it_is(source, name) gives every matching line its kind.
         if token.type == tokenize.NAME:
             # A name that is exactly `name` is a use, or the definition right after class or def; a longer name only holds the letters.

@@ -41,6 +41,9 @@ def rate_twice(with_rules: bool, name: str, cases: list[dict]) -> list[dict[str,
     #
     #   One answer always looks fine, because there is nothing to hold it against. A level is stable only if a second run of the same prompt on the same code gives it again, so the same three new snippets are rated four times: twice with the task alone, twice with REVIEW.md and its examples added. They are new code, because testing on the examples themselves would only show that Claude can copy.
     #
+    #   Good practice: Run the same prompt at least twice on the same new cases before you trust Claude's ratings, and never test on the examples that are in the prompt.
+    #   Bad practice: Trusting one run, or testing on REVIEW.md's own examples: one answer has nothing to compare with, and the examples only show that Claude can copy.
+    #
     #   So rate_twice(with_rules, name, cases) calls rate(with_rules, replay, cases) for a first and a second run; with with_rules set, ask() adds REVIEW.md to the system prompt.
     # Each call is a run of its own, with its own saved reply: severity/<name>_first, then severity/<name>_second.
     return [rate(with_rules, f"severity/{name}_{n}", cases) for n in ("first", "second")]
@@ -50,6 +53,9 @@ def compare(runs: list[dict[str, str]], cases: list[dict]) -> tuple[int, int]:
     # Step 4: Check that both runs agree, and agree on the team's level, to achieve consistent classification.
     #
     #   Agreeing is not enough: a prompt could call snippet C "low" in both runs and still be wrong both times, because the team decided that C, a default the ops runbook documents, needs no comment at all. So two counts are kept: the snippets that got the same level twice, and those that got the team's level twice.
+    #
+    #   Good practice: Check that repeated runs agree with each other and with the answer your team chose, because a prompt can be stable and still wrong every time.
+    #   Bad practice: Counting agreement between runs alone: a snippet rated "low" in both runs looks fine, though the team decided it needs no comment at all.
     #
     #   So compare(runs, cases) returns the two counts, stable and right, and main() prints them for the runs without REVIEW.md and the runs with it.
     # stable counts the snippets that got the same level in runs[0] and in runs[1].

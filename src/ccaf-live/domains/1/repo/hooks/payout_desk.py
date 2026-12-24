@@ -39,6 +39,9 @@ def desk_hooks(log=quiet) -> list[Hook]:
     #
     #   Five checks sit around the desk's tools: one stops payouts over the cap, three put each system's dates and codes into one format, one reads a payout's reason. The old version with one hook for the results of all tools also turned a reference number into a date: 1204004417 became 2008-02-26. And the Agent SDK runs the hooks that match a call side by side, so two rewrites of one result would not add up.
     #
+    #   Good practice: give each hook one job and a matcher that names its tool, because all hooks that match a call run in parallel, and two rewrites of one result collide.
+    #   Bad practice: one hook for the results of every tool, as in the old version: it also turned the reference number 1204004417 into the date 2008-02-26.
+    #
     #   So each Hook(event, matcher, job, run, on_failure) names its event and its one tool, and no two hooks rewrite the same tool's result: desk_hooks(log) builds the list.
     return [
         # PayoutCap(log) runs before pay_out; on_failure="block" means a crash in it stops the payout instead of letting it through.

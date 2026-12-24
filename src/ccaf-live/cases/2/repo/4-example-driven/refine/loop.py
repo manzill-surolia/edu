@@ -68,6 +68,9 @@ def without_examples(client, cases: list[dict], say=quiet, approve=None):
         #
         #   One sentence leaves Claude to guess what "validate email addresses" should give for invalid.email@; in the scripted run version 1 throws an error, and version 2 calls the address good.
         #
+        #   Good practice: when Claude's code is wrong, send examples of the exact result you expect instead of asking again; the same sentence leaves it guessing.
+        #   Bad practice: replying 'please fix it' (demo/versions/sentence_1.py, sentence_2.py): one thing gets fixed and another breaks, because Claude still has to guess.
+        #
         #   This is the run before the fix, the sentence and then "please fix it": without_examples(client, cases, say, approve) asks twice and returns the last version.
         # ask_for_code(client, messages, message) sends words alone, first the sentence, and load(code, approve) makes the version that comes back ready to call.
         function = load(ask_for_code(client, messages, message), approve)
@@ -97,6 +100,9 @@ def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
         #
         #   Claude writes transform_user_data(data) from the three examples, and every later version comes in this same conversation, so it still has the examples and its own last version in front of it.
         #
+        #   Good practice: let Claude write the whole function from the examples, and ask for each later version in the same conversation, so it keeps the examples and its last try.
+        #   Bad practice: starting a new chat for each fix: Claude no longer has the examples or its last version, so every repair starts from a guess again.
+        #
         #   The "please fix it" run was a conversation of its own and doesn't come along: with_cases(client, cases, say, approve) starts a new list of messages.
         # ask_for_code(client, messages, message) adds the message to this conversation and returns only the source, as CODE_ONLY asks.
         code = ask_for_code(client, messages, message)
@@ -112,6 +118,9 @@ def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
         # Step 6: End test-driven iteration on the cases: the loop stops when every case passes, not on Claude's word.
         #
         #   "It works now" proves nothing, while four exact results that all match do; and if version 4 still fails a case, more of the same won't help, so a person reads the code.
+        #
+        #   Good practice: stop iterating when every test passes, not when Claude says 'it works now'; if it still fails after a few versions, read the code yourself.
+        #   Bad practice: ending on Claude's word, or asking for one more try forever: the code may still fail a case, and the same message again won't change that.
         #
         #   So the loop ends only on the results of run_cases(function, cases), or after MAX_VERSIONS: with_cases(client, cases, say, approve) returns a Work.
         # An empty list of failed cases is the one way out that means finished.

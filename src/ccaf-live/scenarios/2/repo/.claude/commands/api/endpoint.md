@@ -11,6 +11,9 @@
 #
 #   In /api:endpoint GET /orders/{parcelId} the text reads more easily as $method and $path than as $0 and $1. The names in arguments take the typed words in order, so $method is GET; a name with no word becomes empty, which is why the text asks Claude to check that both are there.
 #
+#   Good practice: give command arguments names, and tell Claude in the text to ask for any that are missing, so it never works from an empty value.
+#   Bad practice: relying on everyone to type every word: /api:endpoint GET with no path leaves $path empty, and without "ask me" Claude would have to guess one.
+#
 #   So arguments lists the two names and argument-hint shows them; prompt_for(command, typed) gives each name the word at its place in arguments, or nothing.
 # description is what Claude matches to start /api:endpoint by itself.
 description: Add an API endpoint with its handler, schema, test and OpenAPI entry

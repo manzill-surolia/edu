@@ -46,6 +46,9 @@ def validate(record: dict, document: str) -> tuple[list[str], list[str]]:
     #
     #   Here the system validates the output for what the schema can't see. "Invalid record, try again" gives Claude nothing new to work with, but "total: lines + tax = 108.00, but total is 90.00" tells it exactly which field to look at, and why.
     #
+    #   Good practice: check in code what a schema can't (sums, amounts, dates), and make each error name the field and the numbers, so Claude knows what to fix.
+    #   Bad practice: a vague retry such as "invalid, try again": Claude can't tell which field is wrong, so it may repeat the mistake or change a value that was right.
+    #
     #   So each error names the field or amount that is wrong and shows the numbers, and goes into fixable, the list a retry may fix: validate(record, document) runs these checks.
     # total_gap(record) is the printed total minus the lines and tax: anything but 0 means a misread, or a mistake in the document.
     gap = total_gap(record)
@@ -62,6 +65,9 @@ def validate(record: dict, document: str) -> tuple[list[str], list[str]]:
     # Step 3: Check whether the information is simply absent from the source document, where retries are ineffective.
     #
     #   Greyfriars Stationery's invoice GS-77 was "Ordered by phone" and prints no purchase order number anywhere. Asking Claude again can't find what isn't there, and pressing it might make one up. But if a document says "PO 7802" and the record has null, Claude just missed it, and a retry can help.
+    #
+    #   Good practice: check whether the source holds a missing value before you retry; if it doesn't, send the gap to a person, not back to Claude.
+    #   Bad practice: retrying for a value the document never prints: each retry costs a call and can't find it, and Claude may fill the gap with a value that looks real.
     #
     #   So a missing value goes into fixable when the document mentions it, and into missing when it doesn't: validate(record, document) returns both lists.
     # An invoice needs a PO number: if the document mentions a PO or a purchase order, Claude missed it (fixable); if not, a person fills the gap (missing).

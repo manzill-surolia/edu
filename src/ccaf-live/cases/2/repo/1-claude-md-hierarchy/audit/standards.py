@@ -64,6 +64,9 @@ def who_gets(standards: dict[str, list[str]], machines: list[Machine]) -> list[R
             #
             #   Junior developers saw that some follow the standards, others don't; the reason is not Claude's mood but that a line which never loads on a laptop can't be followed there.
             #
+            #   Good practice: when Claude follows a rule for some people and not others, check which memory files load on each machine (/memory lists them) before you reword the rule.
+            #   Bad practice: blaming the model and repeating the rule louder: a line that never loads on that laptop can't be followed, however it is worded.
+            #
             #   So the audit counts, per topic, the people whose Claude gets every line of it: who_gets(standards, machines) checks each machine in turn.
             # want holds the topic's lines; files lists the files of src/ whose opening brings all of them in, through on_open(machine, name).
             want = set(standards[one.topic])
@@ -75,6 +78,9 @@ def who_gets(standards: dict[str, list[str]], machines: list[Machine]) -> list[R
             # Step 7: Verify team members receive the config, and see which files bring in a standard that waits for one.
             #
             #   After the move all eight people get the test standards, but only once Claude opens a test file such as UserCard.test.tsx, so the report also shows which files those are.
+            #
+            #   Good practice: remember that a rule with paths reaches Claude only once it reads a matching file; check which files bring each rule in before you count on it.
+            #   Bad practice: assuming a path rule is always loaded: until Claude reads a matching file it is not, so a request that opens no test file gets no test standards.
             #
             #   A person can then check that a rule's paths, or a folder's CLAUDE.md, reach the files that were meant: who_gets(standards, machines) keeps them in Reach.brought_by.
             # Only a topic that waits for a file gets the list; one that loads from the start, such as the React standards, needs none.

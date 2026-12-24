@@ -43,6 +43,9 @@ class Session:
         #
         #   A session starts every server on its list and asks each for its tools, so the tools of all configured servers are available simultaneously to the agent: Priya's session has 9 tools of 3 servers. One server that doesn't answer, such as github without a token, must not take the others down with it.
         #
+        #   Good practice: Run /mcp in Claude Code at the start of a session to see which servers connected and which failed, because a failed server's tools are simply missing.
+        #   Bad practice: Assuming every configured server is working: when one fails, say for a missing token, Claude carries on without its tools and may answer without that data.
+        #
         #   So a server that fails is kept with its reason, the others work without it, and each tool gets its server's name in front, as in mcp__claims__extract_coverage_terms: Session(entries, start) does it.
         # servers: the ones that answered; failed: each one that didn't, with its reason.
         self.servers: dict[str, Server] = {}

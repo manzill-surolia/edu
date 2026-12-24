@@ -20,6 +20,9 @@ TEXT = {"type": "string"}
 #
 #   Claude never sees the code behind a tool, only its name, its description and its input fields: the description is the primary mechanism LLMs use for tool selection. Here each of the six tools got one short sentence, and five of the six sentences use only the word "document" or "content" for what they work on. So when a colleague asks "What is the limit for lost baggage on policy LT-204?", nothing says which tool holds a limit, and in the scripted run Claude picks analyze_content and gets a summary with no limit in it.
 #
+#   Good practice: Write each tool's description as Claude's only manual, because Claude picks a tool by its name, description and input fields alone, never by its code.
+#   Bad practice: One short sentence per tool, as OLD_TOOLS has: tools that all say "document" look alike, and Claude picks one that returns no figure for the question.
+#
 #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. OLD_TOOLS lists the six old tools, and call_old_tool(name, args) runs the same look-ups behind them as the new tools do.
 OLD_TOOLS = [
     # analyze_content and extract_coverage_terms both work on documents and take any text: neither sentence says which gives figures, or what goes in.

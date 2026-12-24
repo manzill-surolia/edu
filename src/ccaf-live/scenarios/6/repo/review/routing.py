@@ -48,6 +48,9 @@ class Router:
         #
         #   A failed check counts however high the confidence is: OT-530's lines contradict its own total, though Claude is 0.97 sure of it. And a value below the threshold for its document type and field needs a person too: MC-2207's total is 0.93, where a receipt's total needs 0.96.
         #
+        #   Good practice: send a record to a person when a code check fails, whatever confidence Claude gives, or when a field falls below its measured threshold.
+        #   Bad practice: trusting a record because Claude says it is 0.97 sure: a total that its own lines contradict still goes straight to the ledger.
+        #
         #   So the reasons are the problems the checks left, plus each field Claude isn't sure enough of, and any reason at all sends the record to a person: route(doc_id, done, source) of the Router does it.
         # done.problems are what the checks left; reasons_to_review(record, limits) adds each GATED field below its threshold or null, and an unclear or other currency.
         reasons = done.problems + (reasons_to_review(done.record, self.limits) if done.record else [])
@@ -60,6 +63,9 @@ class Router:
         # Step 5: Keep stratified random sampling of high-confidence extractions: some of each document type.
         #
         #   A new supplier's layout can go wrong with high confidence, and nobody would notice, because those records never reach a person. So a few accepted records of each type are compared with their source after all: that measures the error rate and finds new kinds of mistake.
+        #
+        #   Good practice: have a person check a random sample of the records that passed, some of each type, because confident mistakes would otherwise never be seen.
+        #   Bad practice: reviewing only low-confidence records: you never learn the error rate of the rest, and a new layout read wrong with high confidence goes unnoticed.
         #
         #   So the router counts the accepted records of each type and sets 1 in SAMPLE_EVERY (10) aside for a person, then posts every accepted record: route(doc_id, done, source) of the Router does it.
         # Count the accepted records per doc_type, so that each type is sampled on its own.
@@ -85,6 +91,9 @@ def process(client, router: Router, doc_id: str, source: str, record: dict | Non
     # Step 3: Extract, check and retry, with the model giving field-level confidence scores for the key fields.
     #
     #   One confidence for the whole record wouldn't tell a reviewer where to look. With one each for the vendor, the document number and the total, the fields where a mistake pays the wrong person or amount, a reviewer sees which value Claude was unsure of.
+    #
+    #   Good practice: ask Claude for a confidence on each key field, not one for the whole record, so a reviewer knows which value to check first.
+    #   Bad practice: one confidence for the whole record: a doubtful total hides behind a sure vendor, and the reviewer has to recheck every field.
     #
     #   So every document takes this one path, with CONFIDENT_TOOL and the checks and retries of validation/retry.py: process(client, router, doc_id, source, record, max_retries) runs it.
     # extract_checked(client, source, [CONFIDENT_TOOL], record, max_retries) extracts (unless a night's batch brought the record), checks and retries.

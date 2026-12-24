@@ -26,6 +26,9 @@ def threshold(claims: list[Labelled]) -> float | None:
     #
     #   With the old prompt, vehicle claims stated at 0.96 or more were right only 12 times in 16, less often than those at 0.90 to 0.92, 12 in 15: a higher confidence didn't mean right more often, so no threshold could let only right vehicle claims through.
     #
+    #   Good practice: set the confidence at which output skips review from labelled examples, per type, and send everything to a person when no threshold reaches your target.
+    #   Bad practice: typing in one threshold for every type, as OLD_THRESHOLD (0.90) does: where higher confidence isn't right more often, wrong results go through.
+    #
     #   So the threshold is worked out from the labelled claims, never typed in, and None means a person checks them all: threshold(claims) returns it for one claim type.
     # rows pairs each weakest(record, fields) confidence with right or wrong; complete(claim) leaves out claims with a null, which a person sees anyway.
     rows = [(weakest(claim.record, claim.truth)[0], not wrong_fields(claim)) for claim in claims if complete(claim)]

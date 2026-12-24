@@ -29,6 +29,9 @@ def write_report(client, points: list[dict]) -> dict:
     #
     #   A writer that copied urls into its sentences could mistype one or drop it, and a reader would trust a sentence whose source can't be found; an id such as F3 is short, and code can check it.
     #
+    #   Good practice: have Claude cite short ids for its sources and never retype urls, so code can check each id and add the real source itself.
+    #   Bad practice: asking the writer to paste urls into its text and publishing them unchecked: a model can garble or invent a url, and nothing shows it until a reader clicks.
+    #
     #   So the writer gets the points with their finding ids and returns REPORT, sections of sentences that each carry their finding_ids: write_report(client, points) asks for it.
     # The points go in as JSON with their finding ids; the writer has no tools, and its prompt says to add no new facts.
     prompt = ("Write the report. Give each sentence its finding ids.\n"
@@ -47,6 +50,9 @@ def with_sources(report: dict, findings: dict[str, dict]) -> tuple[list[str], st
             # Step 6: Turn finding ids into cited reports: check every citation while numbering the sources.
             #
             #   If the writer gave a sentence the id F9 and there is no F9, or gave it no id at all, the sentence would look as well sourced as the others: a reader must see at once that nothing backs it.
+            #
+            #   Good practice: check every cited id in code and mark a sentence with no source or an unknown id in the text itself, so an unbacked sentence can't pass as fact.
+            #   Bad practice: printing citations without checking each id against the findings: a sentence whose id leads nowhere looks just as sourced as one that is backed.
             #
             #   So code looks up each sentence's finding_ids, numbers each new url once, and marks what has no source: with_sources(report, findings) returns the lines and a count of what is wrong.
             # The urls of the sentence's findings, each once; an id that is no finding gives no url.

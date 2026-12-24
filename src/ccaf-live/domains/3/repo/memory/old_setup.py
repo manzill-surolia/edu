@@ -56,6 +56,9 @@ def with_import_from_home() -> tuple[dict, dict]:
     #
     #   Nadia's first repair moves her three React standards into ~/.claude/react-testing.md, and the shared CLAUDE.md gets the line @~/.claude/react-testing.md. The line is in git, but ~ is the home folder of whoever starts claude, not of the person who wrote it: on Nadia's laptop the import finds her file, on Sam's it leads to nothing. (Claude Code also asks before it follows an import out of a project.)
     #
+    #   Good practice: import only files that are in the repository from a shared CLAUDE.md, because ~ is each reader's own home folder, not the author's.
+    #   Bad practice: adding @~/.claude/... to the shared CLAUDE.md: it works on your laptop and leads nowhere on a teammate's, so their Claude never gets those standards.
+    #
     #   There is no fix in this step: it shows a repair that doesn't work, and Steps 5 to 7 put each standard in a file in git instead. with_import_from_home() builds this set-up, and the run starts a session on it for Nadia and for Sam.
     # The shared CLAUDE.md, which is in git for everybody, gets the import line at its end.
     repo = REPO | {"CLAUDE.md": REPO["CLAUDE.md"] + "\n@~/.claude/react-testing.md\n"}
