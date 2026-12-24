@@ -76,6 +76,7 @@ ccaf-live-domain4/
 │   ├── measure.py          D4.6  a limit for each kind and field, and the alarm of the samples
 │   ├── old_desk.py         D4.6  the review before: all in one request, or by the author itself
 │   └── README.md
+├── course/                       the course lectures' samples, one folder per course module
 ├── demo/                         scripted Claude, so everything runs without a key
 │   ├── review_day.py             a scripted Claude that reviews PR-61 to PR-66
 │   ├── example_day.py            a scripted Claude that reads invoices, reviews PR-67, picks a tool

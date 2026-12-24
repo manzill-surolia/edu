@@ -157,13 +157,18 @@ class Site:
     """One library's output folder (site/) and the URL rules for its pages."""
 
     def __init__(self, root: Path, titles: dict[str, str], item: str, case: str, legacy_task_dir: str,
-                 domains: dict[int, str] | None = None, earlier: dict[str, list[str]] | None = None):
+                 domains: dict[int, str] | None = None, earlier: dict[str, list[str]] | None = None,
+                 moved: dict[str, str] | None = None, moved_anchors: dict[tuple[str, str], str] | None = None):
         """titles: every page's internal slug -> its title. item / case: what the
         exam calls its domain items and case studies (URLS.md). legacy_task_dir:
         the folder this library's domain items had earlier (task, skill or domain).
         domains: domain number -> name; by default taken from the cheat sheet titles.
         earlier: slug -> addresses the page had under a title it no longer has,
-        which aliases() can't work out; they get redirect pages too."""
+        which aliases() can't work out; they get redirect pages too.
+        moved: slug -> the address, inside the library, of a page of another builder that took this page's place
+        (live-domain5#/context/long_case.py). The page itself isn't published: links to it lead there, and all its
+        addresses redirect there. moved_anchors: (slug, "#anchor" without the #) -> a more exact address."""
+        self.moved, self.moved_anchors = moved or {}, moved_anchors or {}
         if domains is None:
             domains = {int(s.split("-")[1]): DOMAIN_PREFIX.sub("", t) for s, t in titles.items()
                        if re.fullmatch(r"cheatsheet-[1-9]\d*", s)}
@@ -184,15 +189,21 @@ class Site:
                 raise SystemExit(f"sitekit: an earlier address of {s} is now another page's address")
         names = "|".join(re.escape(s) for s in sorted(titles, key=len, reverse=True))
         # A link the builder wrote: task-3-2.html, pages/task-3-2.html, ../pages/task-3-2.html
-        self._page = re.compile(rf"""(?<=["'])(?:\.\./)?(?:pages/)?({names})\.html(?=[#"'?])""")
+        self._page = re.compile(rf"""(?<=["'])(?:\.\./)?(?:pages/)?({names})\.html(?=[#"'?])(#[^"'?\\\s]*)?""")
         self._home = re.compile(r"""(?<=href=["'])(?:\.\./)?index\.html(?=[#"'])""")
         self._asset = re.compile(r"""(?:(?<=href=["'])|(?<=src=["']))(?:\.\./)?assets/""")
 
     def path(self, slug: str) -> str:
-        return self.paths[slug]
+        return self.moved.get(slug, self.paths[slug])
 
     def aliases(self, slug: str) -> list[str]:
-        return self.old[slug]
+        return self.old[slug] + ([self.paths[slug]] if slug in self.moved else [])
+
+    def _link(self, slug: str, anchor: str) -> str:
+        """Where a link to a page, or to an #anchor on it, leads."""
+        if slug in self.moved:  # its anchors stayed behind, except those that have an address of their own
+            return self.moved_anchors.get((slug, anchor[1:]), self.moved[slug])
+        return self.paths[slug] + anchor
 
     def file(self, slug: str) -> Path:
         return self.root / f"{self.paths[slug]}.html"
@@ -201,7 +212,7 @@ class Site:
         """Point every link in text at the published addresses, relative to the
         page `slug` (None: relative to the library home, as in data/*.json)."""
         up = "../" * (self.paths[slug].count("/") if slug else 0)
-        text = self._page.sub(lambda m: up + self.paths[m.group(1)], text)
+        text = self._page.sub(lambda m: up + self._link(m.group(1), m.group(2) or ""), text)
         text = self._home.sub(up or "./", text)
         return self._asset.sub(up + "assets/", text)
 
@@ -226,8 +237,9 @@ class Site:
         to it; any other folder (case-study/, a domain folder) to the library home.
         Returns how many."""
         n = 0
-        for slug, new in self.paths.items():
-            for old in self.old[slug]:
+        for slug in self.paths:
+            new = self.path(slug)
+            for old in self.aliases(slug):
                 f = self.root / f"{old}.html"
                 if not f.exists():
                     self.write(f, redirect_page("../" * old.count("/") + new))
@@ -240,19 +252,20 @@ class Site:
             inside = {s for s, new in self.paths.items()
                       if any(a.startswith(rel.as_posix() + "/") for a in [new, *self.old[s]])}
             up = "../" * len(rel.parts)
-            self.write(d / "index.html", redirect_page(up + self.paths[inside.pop()] if len(inside) == 1 else up))
+            self.write(d / "index.html", redirect_page(up + self.path(inside.pop()) if len(inside) == 1 else up))
             n += 1
         return n
 
 
 def redirect_page(to: str) -> str:
-    """A page that sends the reader on to `to`, keeping any #anchor."""
+    """A page that sends the reader on to `to`, keeping any #anchor (unless `to` has one: the file a code page opens)."""
     t = html.escape(to)
+    keep = "" if "#" in to else " + location.hash"
     return (
         '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">\n'
         f'<title>Moved</title><meta name="robots" content="noindex">\n'
         f'<link rel="canonical" href="{t}">\n'
-        f'<script>location.replace({to!r} + location.hash)</script>\n'
+        f'<script>location.replace({to!r}{keep})</script>\n'
         f'<meta http-equiv="refresh" content="0; url={t}">\n'
         f'</head><body><p>This page has moved: <a href="{t}">{t}</a></p></body></html>\n'
     )

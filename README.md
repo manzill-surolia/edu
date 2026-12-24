@@ -41,11 +41,12 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
 
 ### CCAF: tasks + course in one library
 
-- Each exam task page (`/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` … `task5f`) shows the workbook content first, then
-  **From the course**: the course-guide lectures on the same topic, with their description,
-  flow and sample code.
-- `src/ccaf/content/course-map.json` decides, per lecture, which task page it goes on and which
-  parts are shown. A lecture the task page already covers as well or better is left out.
+- Scenarios and task statements have no text page of their own (owner's choice, 2026-12-24: no duplicates). Their old
+  addresses (`…/task1a` … `…/task5f`, `…/scenario1` … `6`) lead to their code pages, `live-domain<N>` and `live-case-studies<N>`.
+- On a domain's code page, each task's section has **From the course**: the course-guide lectures on the same topic, with
+  their description, problem, solution, flow and sample code. The samples are the project's `course/` folder.
+- `src/ccaf/content/course-map.json` decides, per lecture, which task it goes under and which
+  parts are shown. A lecture the task already covers as well or better is left out.
   The build fails if a lecture is missing from the map.
 - Lectures that fit no task statement are on `/CCAF/course/extras` ("More from the course").
 - `/CCAF/course/topics` is the course's topic checklist (in the library's domain numbering),
@@ -53,7 +54,7 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
   exam's format and domain weights.
 - These three course pages are published but not listed: since 2026-12-23 the left menu, the home page
   cards and the ←/→ pager leave the "Course Guide" group out (`listed()` in `src/ccaf/build_site.py`).
-  Their addresses still work, and the task pages and the home page's exam box still link to them.
+  Their addresses still work, and the home page's exam box still links to them.
 - `src/ccaf/content/course-merge-review.md` lists the decisions and the issues the review found.
 
 ## Build and preview
@@ -100,13 +101,13 @@ To add or move a topic, change `toc.json` and the file together, then run `pytho
 `src/ccaf-live/` holds one complete project for each of the exam's 6 scenarios (`scenarios/1` … `6`) and 4 hands-on
 exercises (`exercises/1` … `4`), with 56 programs in all, reached from the CCAF left menu (the group Live examples).
 In the same format it holds the library's own two workbook sections as code. The Scenario and Task entries of the CCAF
-left menu and home page open these pages, and each links to its study page (the text and the questions):
+left menu and home page open these pages. The sheets' questions are in the practice assessments:
 
-- `cases/N`: the case studies of scenario N's library page, one complete project per case study (24 in all), all in one
+- `cases/N`: the case studies of scenario N's sheet, one complete project per case study (24 in all), all in one
   tree on one page (`live-case-studies<N>`). The right pane shows the scenario's text, then a section per case study:
-  its problem, word for word from the workbook, and how its project works.
+  its problem, word for word from the workbook, the developer steps with links to the files that do them, and how its project works.
 - `domains/N`: exam domain N as one project with one program per task statement (30 in all), on one page
-  (`live-domain<N>`). The right pane has a section per task, with what the program covers of that task's library page.
+  (`live-domain<N>`). The right pane has a section per task: the problem and the fix, the program's steps with links to their lines, and the course lectures.
 - `workbook.py` reads the two CCAF workbooks, and the build checks every quoted title and problem line against them.
   `python workbook.py case 1 2` and `python workbook.py task 1.5` print a sheet for an author.
 

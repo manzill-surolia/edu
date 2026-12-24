@@ -121,6 +121,11 @@ def attachments(course: dict, cmap: dict) -> dict[str, list[dict]]:
     return out
 
 
+def sample_paths(lec: dict) -> list[str]:
+    """Where a lecture's sample files are in its domain's project: samples/5A/5A.04.py -> course/5A/5A.04.py."""
+    return ["course/" + b["file"].removeprefix("samples/") for b in lec["shown"] if b["kind"] == "code"]
+
+
 def render_course(items: list[dict], comment_spans, explainer_html, standalone: bool = False) -> tuple[str, list[dict]]:
     """The "From the course" section of one task page, plus its toc entries.
 
@@ -253,7 +258,7 @@ def reference_pages(course: dict, cmap: dict, first_index: int, group: str) -> l
                 current["notes"] += b["lines"]
         parts, toc, blocks = [], [], []
         lead = ("Topic areas from the course description, grouped by exam domain. Use them as a revision "
-                "checklist; the task pages follow the exam guide's own task statements.")
+                "checklist; the Task entries of the menu follow the exam guide's own task statements.")
         parts.append(f"<p>{E(lead)}</p>")
         blocks.append({"kind": "prose", "rows": [], "lines": [lead]})
         for n in sorted(k for k in sections if k):
@@ -307,8 +312,8 @@ def reference_pages(course: dict, cmap: dict, first_index: int, group: str) -> l
         + "</td></tr>"
         for k, v in mods.items()
     )
-    lead = ("Every lecture of the course guide, A to Z, and where it lives in this library now: on the task page "
-            "that teaches the same topic, or covered by that page's own content.")
+    lead = ("Every lecture of the course guide, A to Z, and where it lives in this library now: under the task "
+            "that teaches the same topic (a link opens the lecture's sample code), or covered by that task's own program.")
     html_ = (
         f"<p>{E(lead)}</p>"
         '<h2 id="by-lecture" class="doc-h">By lecture</h2>'

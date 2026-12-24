@@ -48,6 +48,7 @@ ccaf-live-domain5/
 │   ├── page_notes.py   D5.1  a contract read page by page, with notes
 │   ├── old_case.py     D5.1  the same jobs before, each in one long request
 │   └── README.md
+├── course/                   the course lectures' samples, one folder per course module
 ├── demo/                     scripted Claude, so everything runs without a key
 │   ├── board_day.py          the board's four questions; a scripted Claude that reads the papers
 │   ├── double_order.py       the case of the double order; scripted explorers and coordinator

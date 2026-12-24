@@ -634,7 +634,8 @@ def render_nav(pages: list[dict], current: str | None) -> str:
 
     `current` is the slug of the page being rendered (highlighted), or None for
     the index page, whose links point into pages/ instead of beside it. A scenario
-    or a task statement opens its code page (code_href), which links to its study page.
+    or a task statement opens its code page (code_href), whose back link names the
+    entry here (#nav-task-5-1).
     """
     parts: list[str] = []
     last_group = None
@@ -652,7 +653,7 @@ def render_nav(pages: list[dict], current: str | None) -> str:
         cls = " is-current" if p["slug"] == current else ""
         href = code_href(p["slug"]) or (f'{p["slug"]}.html' if current else f'pages/{p["slug"]}.html')
         parts.append(
-            f'<li><a class="nav-link{cls}" href="{href}" '
+            f'<li><a class="nav-link{cls}"{" id=" + chr(34) + "nav-" + p["slug"] + chr(34) if code_href(p["slug"]) else ""} href="{href}" '
             f'data-search="{E((p["serial"] + " " + p["title"] + " " + p.get("search", "")).lower())}">'
             f'<span class="nav-serial">{E(p["serial"])}</span>'
             f'<span class="nav-title">{E(p["title"])}</span></a></li>'
@@ -904,7 +905,6 @@ def page_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> s
   <h1 class="doc-title"><span class="serial-chip">{E(p["serial"])}</span>{E(p["title"])}</h1>
   <p class="source">Source: {E(p["source"]["book"])} <span class="sep">/</span> {E(p["source"]["sheet"])}</p>
   {render_fits(p["slug"])}
-  {live_button(p["slug"])}
   {toc_html}
   {flows}
   <div class="prose">{body}</div>
@@ -1009,9 +1009,9 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
   <header class="hero">
     <p class="eyebrow">Claude Certified Architect \u2014 Foundations</p>
     <h1>Scenarios, task statements &amp; the course</h1>
-    <p class="lede">All {n_content} scenarios and task statements, in serial order,
-    with every code sample and comparison table preserved from the source workbooks.
-    Each task page also carries the course lectures on its topic, with their flows and sample code.{practice}</p>
+    <p class="lede">The whole syllabus as code you can run: {n_content} scenarios and task statements.
+    Each page has the project's files, the code, and beside it the problem, the developer steps that open
+    their file, and the course lectures on the topic with their samples.{practice}</p>
     <div class="hero-actions">
       <a class="btn primary" href="pages/{pages[0]["slug"]}.html">Start at {E(pages[0]["serial"])}</a>
       {mm_btn}<a class="btn" href="/ccaf-code/">Code explorer</a><a class="btn" href="data/index.json">View JSON index</a>
@@ -1148,10 +1148,10 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
         if it["kind"] == "guide":
             exempt.add(it["k"])
             badge = f'<span class="mcq-badge" title="{A(it["label"])}">Official sample · Exam Guide Q{it["guide"]}</span>'
-        link = f' <a href="{sc["page"]}.html">Case study page ↗</a>' if sc["page"] else ""
+        link = f' <a href="{sc["page"]}.html">Scenario and case studies ↗</a>' if sc["page"] else ""
         tag = (f'<details class="mcq-scn"><summary>Scenario {sc["id"]} · {E(sc["title"])}</summary>'
                f'<p>{E(sc["intro"])}{link}</p></details>')
-        where = (f'<a href="{it["href"]}">{E(it["label"])} ↗</a>' if it["href"] else E(it["label"]))
+        where = f'<a href="{it["href"]}">{E(it["label"].split(", Question")[0])} in code ↗</a>' if it["href"] else E(it["label"])
         if it.get("source"):  # a question about code: its file in the live project
             where = f'<a href="{href_of(it["source"])}">{E(source_label(it))} ↗</a>'
         src = f'Domain {it["domain"]} · Task {E(it["task"])} · {where}'
@@ -1541,11 +1541,6 @@ LIVE_KINDS = {"live-example": LIVE_EXAMPLES, "exercise": EXERCISES, "live-case-s
 LIVE_NAMES = {f"{label}{n}" for label, pages in LIVE_KINDS.items() for n in pages}  # what a content link may name
 
 
-def live_for(slug: str) -> dict | None:
-    """The live example of a scenario page (slug scenario-N)."""
-    return LIVE_EXAMPLES.get(int(slug[9:])) if re.fullmatch(r"scenario-\d+", slug) else None
-
-
 def live_page(name: str) -> dict | None:
     """The live project a content link names: live-example5, exercise2, live-case-studies1 or live-domain3."""
     m = re.fullmatch(r"(live-example|exercise|live-case-studies|live-domain)(\d+)", name)
@@ -1563,21 +1558,6 @@ def code_href(slug: str) -> str | None:
         if g and int(m[2]) <= len(g["first"]):
             return f'{g["href"]}#/{g["first"][int(m[2]) - 1]}'
     return None
-
-
-def live_button(slug: str) -> str:
-    """The way from a scenario page to its runnable code and to its case studies in code, and from a task
-    statement's page to its program in the domain's project."""
-    cta = lambda href, label, about: f'<p class="live-cta"><a href="{href}">\u25b6 {label}</a><span>{about}</span></p>'
-    out = ""
-    if g := live_for(slug):
-        out += cta(g["href"], "Live example", "The code for this scenario: read it, run it in the browser, download it")
-    if slug.startswith("scenario-") and code_href(slug):
-        out += cta(code_href(slug), "Case studies in code", "Every case study on this page as a project you can run")
-    if (m := re.fullmatch(r"task-(\d+)-(\d+)", slug)) and code_href(slug):
-        out += cta(code_href(slug), f"Task {m[1]}.{m[2]} in code",
-                   f"This task as a program in the Domain {m[1]} project: read it, run it in the browser, download it")
-    return out
 
 
 def live_items() -> list[tuple[str, dict]]:
@@ -1907,8 +1887,13 @@ def main() -> int:
 
     # Generated folders are rebuilt from scratch so a renamed or removed sheet
     # never leaves a stale page behind. site/assets is never touched.
+    # The scenarios and task statements are not published as pages (owner's choice, 24 Dec 2026: no duplicates). Their
+    # code pages hold the case studies, the developer steps and the course lectures, and every old address leads there.
+    moved = {p["slug"]: code_href(p["slug"]).removeprefix("/CCAF/") for p in pages if code_href(p["slug"])}
+    anchors = {(slug, lec["id"]): f'{moved[slug].split("#")[0]}#/{course_merge.sample_paths(lec)[0]}'
+               for slug, lecs in shown.items() if slug in moved for lec in lecs}
     site = Site(SITE, {p["slug"]: p["title"] for p in pages}, item="task", case="scenario", legacy_task_dir="task",
-                earlier=ASSESS_EARLIER)
+                earlier=ASSESS_EARLIER, moved=moved, moved_anchors=anchors)
     site.reset()
     rewrite = site.rewrite
 
@@ -1920,7 +1905,7 @@ def main() -> int:
             "blocks": len(p["blocks"]),
             "href": site.path(p["slug"]),
             "aliases": site.aliases(p["slug"]),
-            "data": f'data/pages/{p["slug"]}.json',
+            **({} if p["slug"] in moved else {"data": f'data/pages/{p["slug"]}.json'}),
         }
         for p in pages
     ]
@@ -1929,6 +1914,8 @@ def main() -> int:
     )
     # data/pages/<slug>.json: the canonical full content of each page.
     for p in pages:
+        if p["slug"] in moved:
+            continue
         (SITE / "data" / "pages" / f'{p["slug"]}.json').write_text(
             rewrite(json.dumps(page_payload(p), indent=2, ensure_ascii=False)),
             encoding="utf-8",
@@ -1940,7 +1927,9 @@ def main() -> int:
         nav = render_nav(pages, current=p["slug"])
         render = {ASSESS_GROUP: assessment_html, JOURNEY_GROUP: journey_html, CHEAT_GROUP: cheat_html,
                   MINDMAP_GROUP: mindmap_html}.get(p["group"], page_html)
-        site.write(site.file(p["slug"]), rewrite(render(p, pages, nav, config, ver), p["slug"]))
+        text = render(p, pages, nav, config, ver)
+        if p["slug"] not in moved:  # a moved page is still drawn: the questions and steps that others use are checked there
+            site.write(site.file(p["slug"]), rewrite(text, p["slug"]))
     site.write(SITE / "index.html", rewrite(index_html(pages, render_nav(pages, None), ver)))
     print(f"redirects: {site.write_redirects()} (old addresses and section folders)")
 

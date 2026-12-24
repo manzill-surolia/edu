@@ -63,6 +63,7 @@ ccaf-live-domain3/
 │   ├── run_a_command.py D3.2 the program: what happens after the slash, before and after
 │   ├── old_setup.py    D3.2  the same commands before, each with one mistake
 │   └── README.md
+├── course/                   the course lectures' samples, one folder per course module
 ├── demo/                     sample input
 │   ├── first_day.py          who starts Claude Code, and the five files that get opened
 │   ├── kofis_day.py          what Kofi types, and a scripted Claude that scans and edits

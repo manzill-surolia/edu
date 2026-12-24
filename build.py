@@ -142,7 +142,7 @@ NOT_FOUND = """<!DOCTYPE html>
   if (to === undefined && rest.indexOf("/") > 0) to = MAP[key]["id:" + last];
   if (to === undefined) return;
   var url = "/" + key + "/" + to;
-  if (url !== path) location.replace(url + location.search + location.hash);
+  if (url !== path) location.replace(url.indexOf("#") < 0 ? url + location.search + location.hash : url);
 })();
 </script>
 <style>
@@ -186,6 +186,8 @@ def write_not_found() -> None:
             if "/" in p["href"] and not p["href"].startswith("course/"):
                 m["id:" + p["href"].split("/")[-1]] = p["href"]
             for old in p.get("aliases", []):
+                if "/live-" in p["href"] and "/" in old:  # a page that a code page replaced: also by its last part (task5a)
+                    m["id:" + old.split("/")[-1].lower()] = p["href"]
                 topic = OLD_TOPIC.search(old)
                 if topic:
                     m["id:" + topic.group(1)] = p["href"]

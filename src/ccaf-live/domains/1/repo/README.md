@@ -39,6 +39,7 @@ ccaf-live-domain1/
 │   ├── open_question.py D1.6 the plan that a finding can change
 │   ├── old_desk.py     D1.6  the desk before, with its two mistakes
 │   └── README.md
+├── course/                   the course lectures' samples, one folder per course module
 ├── demo/                     scripted Claude, so everything runs without a key
 │   ├── claims_desk.py        a scripted Claude that decides from the tool results
 │   ├── claim_days.py         a scripted Claude that knows only what its conversation holds

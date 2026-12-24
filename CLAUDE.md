@@ -28,6 +28,8 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   elbows; 18px per level; folder names semibold with an item count; open and closed folder icons; the active file's
   folder line in the accent colour; a tooltip saying what each folder is for. On a case-study page the first page lists
   all projects; with one case study chosen, only its files and its text show.
+- **No duplicate pages:** the code page is the one place to learn a scenario or a task. Its right pane also has the developer
+  steps (each linked to the file that does it) and the course lectures (closed until clicked, with their sample files). Questions are only in the practice assessments.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
   step, the code structure, with links into the tree). Running text strong enough to read, weight 450: `#f3f5f8` on
   dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).
