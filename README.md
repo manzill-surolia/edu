@@ -42,7 +42,8 @@ The libraries were moved here from the `CCAF`, `CCAF-2`, `AZ-305` and `AZ-700` r
 ### CCAF: tasks + course in one library
 
 - Scenarios and task statements have no text page of their own (owner's choice, 2026-12-24: no duplicates). Their old
-  addresses (`…/task1a` … `…/task5f`, `…/scenario1` … `6`) lead to their code pages, `live-domain<N>` and `live-case-studies<N>`.
+  addresses lead to their code pages: each task's `…/task<X><letter>` is its own page (its domain's project showing only
+  that task, written by `src/ccaf-live/build_live.py`), and `…/scenario<N>` leads to `live-example<N>`.
 - On a domain's code page, each task's section has **From the course**: the course-guide lectures on the same topic, with
   their description, problem, solution, flow and sample code. The samples are the project's `course/` folder.
 - `src/ccaf/content/course-map.json` decides, per lecture, which task it goes under and which
@@ -99,7 +100,8 @@ To add or move a topic, change `toc.json` and the file together, then run `pytho
 ## Live examples and exercises
 
 `src/ccaf-live/` holds one complete project for each of the exam's 6 scenarios (`scenarios/1` … `6`) and 4 hands-on
-exercises (`exercises/1` … `4`), with 56 programs in all, reached from the CCAF left menu (the group Live examples).
+exercises (`exercises/1` … `4`), with 56 programs in all. A scenario's menu entry opens its live example, and the
+Exercises group lists the exercises.
 In the same format it holds the library's own two workbook sections as code. The Scenario and Task entries of the CCAF
 left menu and home page open these pages. The sheets' questions are in the practice assessments:
 

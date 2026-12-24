@@ -12,7 +12,7 @@
    "Kofi types `/codebase-scan src/api`. `commands/run_a_command.py` shows that a subagent reads the files and only its answer comes back. His next command edits import lines, and `disallowed-tools` in `.claude/skills/refactor-imports/SKILL.md` denies the attempt to delete a file.",
    "Tomas has four tickets. `planning/start_a_ticket.py` looks at the code first. One ticket is edited at once. The other three get a plan, and in plan mode no edit runs before his yes.",
    "Ines and Kofi need four pieces of code. `refine/next_message.py` runs each version of Claude's code on the cases in `refine/cases.py`. Examples, tests, bugs grouped by the fields they share, and questions get every case right. More words didn't.",
-   "Kofi opens pull request QB-271, and nobody sits beside Claude. `ci/request.py` writes down all that the run has to know, `claude -p` answers and ends, and `ci/result.py` puts each finding on its line. A second push brings only what is new."
+   "Kofi opens pull request QB-271, and nobody sits beside Claude. `ci/request.py` writes down what the run must know, `claude -p` answers with `REVIEW.md` after its own system prompt, and `ci/result.py` puts each finding on its line. A second push brings only what is new."
   ],
   "structure": {
    ".claude/": "The team's set-up for Claude Code, in git: the standards for every file, five rules with paths, four commands, two skills, and the settings.",
@@ -71,7 +71,7 @@
     "k4": {"file": "home-example/ines/.claude/skills/scan-and-draw/SKILL.md", "why": "Ines's personal variant of /codebase-scan, given its own name so teammates are unaffected"},
     "s1": {"file": ".claude/commands/summarize-pr.md", "why": "A team command in .claude/commands/: everybody who clones can type /summarize-pr"},
     "s2": {"step": 6, "why": "The scan reads every file of a folder in a fork, keeping that verbose output out of your session"},
-    "s3": {"step": 4, "why": "allowed-tools: Edit only pre-approves Edit; Step 7's disallowed-tools is what locks tools away"},
+    "s3": {"step": 4, "why": "The exam guide says allowed-tools restricts; the docs: it pre-approves. disallowed-tools locks"},
     "s4": {"step": 5, "why": "argument-hint shows [old module] [new module]; the text says what to do if one is missing"},
     "s5": {"step": 2, "why": "A skill costs one line until used; text put in CLAUDE.md rides in every session"}
    },
@@ -162,17 +162,17 @@
     "k3": {"step": 3, "why": "CLAUDE.md and the rules load in the pipeline as for a person, so the request repeats no standard"},
     "k4": {"step": 6, "why": "Each job starts on a new machine with no session to resume: a fresh reviewer"},
     "k5": {"step": 1, "why": "The pipeline command ends with --max-turns 20 --max-budget-usd 1"},
-    "k6": {"file": "ci/README.md", "why": "Notes --append-system-prompt-file .claude/CLAUDE.md to bring one file back under --bare"},
-    "k7": {"file": ".claude/commands/review-pr.md", "why": "Review-only instructions: what to report, severities, and what to leave out"},
+    "k6": {"step": 8, "why": "--append-system-prompt adds a line after Claude Code's prompt; --system-prompt replaces all of it"},
+    "k7": {"step": 9, "why": "REVIEW.md, at the root, is for reviews only; the review's command appends it to the system prompt"},
     "s1": {"step": 1, "why": "-p makes the CI run end on its own instead of waiting for a person"},
     "s2": {"step": 2, "why": "Schema fields file, line, severity let a script post each finding as an inline PR comment"},
     "s3": {"step": 4, "why": "The request carries earlier findings with ids; Claude marks each fixed and reports only new"},
     "s4": {"step": 5, "why": "The request lists each existing test and the fixtures, so new tests don't repeat them"},
     "s5": {"file": ".claude/rules/api-handlers.md", "why": "Testing standards, which tests are worth it, and where the fixtures are"},
-    "s6": {"step": 7, "why": "A run that hit its turn or money limit has no result, and the gate turns red"},
-    "s7": {"file": ".claude/commands/review-pr.md", "why": "Tells the review what to flag (wrong results, lost money) and to skip style and names"}
+    "s6": {"step": 1, "why": "--max-turns 20 --max-budget-usd 1 stop a run that loops or spends; Step 7 then turns the gate red"},
+    "s7": {"file": "REVIEW.md", "why": "Says what the review reports (wrong results, lost money) and skips (style, names)"}
    },
-   "files": ["ci/pipeline.py", "ci/claude_cli.py", "ci/request.py", "ci/result.py", "ci/old_jobs.py", ".github/workflows/claude-review.yml", ".github/workflows/claude-tests.yml", ".claude/commands/review-pr.md", ".claude/commands/missing-tests.md", "ci/findings-schema.json", "ci/tests-schema.json", "claude_code/print_mode.py"],
+   "files": ["ci/pipeline.py", "ci/claude_cli.py", "ci/request.py", "ci/result.py", "ci/old_jobs.py", ".github/workflows/claude-review.yml", ".github/workflows/claude-tests.yml", ".claude/commands/review-pr.md", "REVIEW.md", ".claude/commands/missing-tests.md", "ci/findings-schema.json", "ci/tests-schema.json", "claude_code/print_mode.py"],
    "live": "makes 8 runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
    "covers": [
     {"name": "Non-Interactive PR Review Pipeline", "step": 1},

@@ -33,6 +33,14 @@ def review_in_the_same_session() -> list[str]:
     return [*review_command(), "--continue"]
 
 
+def review_with_its_own_prompt() -> list[str]:
+    """WRONG: --system-prompt replaces Claude Code's own prompt, with its rules for tools and safety. A review is the work
+    that prompt was written for, so append to it instead."""
+    cmd = review_command()
+    at = cmd.index("--append-system-prompt")
+    return cmd[:at] + ["--system-prompt", "You review pull requests of Quillgate Books."] + cmd[at + 2:]
+
+
 def gate_that_counts(stdout: str) -> int:
     """WRONG: a run that stopped early has no findings, and gets the same green check as a clean pull request."""
     run = json.loads(stdout)

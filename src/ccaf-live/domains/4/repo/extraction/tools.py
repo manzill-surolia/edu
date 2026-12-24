@@ -1,5 +1,5 @@
 """
-The two strict tools with which Claude records a document.
+The strict tools with which Claude records a document.
 
 Nothing runs when Claude calls one: the call's input is the record.
   - The schema describes the record that Oakrow wants.
@@ -9,6 +9,7 @@ Nothing runs when Claude calls one: the call's input is the record.
     does the same for a strict tool.
   - The form of a date isn't checked here: gap() in
     examples/example_desk.py does that before the pay list.
+  - METADATA reads only the head of a document, before anything else.
 """
 
 from __future__ import annotations
@@ -64,6 +65,13 @@ RECEIPT = strict_tool(
     merchant=TEXT_OR_NULL, receipt_number=TEXT_OR_NULL, receipt_date=DATE_OR_NULL, total=NUMBER_OR_NULL,
     paid_with=TEXT_OR_NULL | {"description": "As printed: cash, or the kind of card. null if it isn't there"})
 TOOLS = [SUPPLIER_PAPER, RECEIPT]
+METADATA = strict_tool(
+    "extract_metadata", "Records only the head of a document: what kind it is, who wrote it, its number and its date. "
+    "Amounts and lines are recorded later, with the tool for that kind.",
+    kind={"type": "string", "enum": ["invoice", "credit_note", "receipt", "other"],
+          "description": "receipt: paid at the till already. other: none of the three"},
+    kind_detail=KIND["kind_detail"], supplier=VALUES["supplier"], invoice_number=VALUES["invoice_number"],
+    invoice_date=VALUES["invoice_date"])
 
 
 def misfits(schema: dict, value: object) -> list[str]:

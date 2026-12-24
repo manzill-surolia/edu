@@ -27,7 +27,8 @@ from claude_env import MODEL
 from commands.run_a_command import SYSTEM, Conversation, user
 
 SWITCHES = {"-p", "--print", "-c", "--continue", "--bare"}
-OPTIONS = {"--output-format", "--json-schema", "--tools", "--permission-mode", "--max-turns", "--max-budget-usd", "--model"}
+OPTIONS = {"--output-format", "--json-schema", "--tools", "--permission-mode", "--max-turns", "--max-budget-usd", "--model",
+           "--system-prompt", "--system-prompt-file", "--append-system-prompt", "--append-system-prompt-file"}
 REMINDER = "You must call the StructuredOutput tool to finish. Call it now."
 session_numbers = itertools.count(1)
 
@@ -56,6 +57,19 @@ def options_of(cmd: list[str]) -> dict:
     return given
 
 
+def system_prompt(given: dict, disk: dict[str, str]) -> str:
+    """The system prompt of a run. --system-prompt(-file) replaces Claude Code's own, and what is appended comes after it:
+    the file first, then the text, as the CLI reference says. A file is read from the project, with --bare too."""
+    def read(name: str) -> str:
+        if name not in disk:
+            raise ValueError(f"error: no such file: {name}")
+        return disk[name]
+
+    base = given.get("--system-prompt") or (read(given["--system-prompt-file"]) if "--system-prompt-file" in given else SYSTEM)
+    added = [read(given["--append-system-prompt-file"])] if "--append-system-prompt-file" in given else []
+    return "\n\n".join(filter(None, [base, *added, given.get("--append-system-prompt")]))
+
+
 def ends(cmd: list[str]) -> bool:
     """Whether claude ends by itself after its answer."""
     given = options_of(cmd)
@@ -71,6 +85,7 @@ class PrintSession(Conversation):
         self.context = Session(self.disk)
         self.schema: dict | None = None
         self.data: dict | None = None
+        self.system = SYSTEM  # recorded on the first run; a --continue keeps it
 
     def use(self, block, command, tools) -> tuple[str, bool]:
         if block.name == "StructuredOutput":
@@ -98,6 +113,7 @@ def start(client, cmd: list[str], stdin: str, disk: dict[str, str], files: dict[
     session = last if last and ("-c" in given or "--continue" in given) else None
     if session is None:  # --continue without an earlier session starts a new one, and says nothing
         session = PrintSession({} if "--bare" in given else disk, given.get("--permission-mode") == "acceptEdits", {})
+        session.system = system_prompt(given, disk)
     session.files, before = dict(files), session.messages[1:]  # the first message is what every session starts with
     session.data, session.schema = None, json.loads(given["--json-schema"]) if given.get("--json-schema") else None
     result = answer(client, session, given, stdin)
@@ -124,7 +140,7 @@ def answer(client, session: PrintSession, given: dict, stdin: str) -> dict:
                       "input_schema": session.schema})
     reminded, limit = False, int(given.get("--max-turns") or 100)
     for turn in range(1, limit + 1):
-        response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=tools, messages=session.messages)
+        response = client.messages.create(model=MODEL, max_tokens=16000, system=session.system, tools=tools, messages=session.messages)
         said = "".join(b.text for b in response.content if b.type == "text")
         if response.stop_reason not in ("tool_use", "end_turn"):
             return {"subtype": "success", "is_error": True, "num_turns": turn, "result": f"API Error: {response.stop_reason}"}

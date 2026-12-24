@@ -16,8 +16,7 @@ import asyncio
 import os
 import sys
 
-from descriptions.contracts import TOOLS
-from servers.claims_server import CATALOG, read_resource
+from servers.claims_server import CATALOG, SERVED, read_resource
 from servers.scopes import PROJECT, load, servers_for
 
 
@@ -34,7 +33,7 @@ async def visit(name: str, settings: dict) -> None:
         if name != "claims":
             return
         received = [{"name": tool.name, "description": tool.description, "input_schema": tool.input_schema} for tool in tools]
-        print(f"  the texts are those of descriptions/contracts.py: {'yes' if received == TOOLS else 'NO'}")
+        print(f"  the texts are those of descriptions/contracts.py, with BEYOND_GREP: {'yes' if received == SERVED else 'NO'}")
         print(f"  resources: {', '.join(str(r.uri) for r in (await session.list_resources()).resources)}")
         catalog = (await session.read_resource(CATALOG)).contents[0].text
         same = "the same text" if catalog == read_resource(CATALOG) else "NOT the same text"

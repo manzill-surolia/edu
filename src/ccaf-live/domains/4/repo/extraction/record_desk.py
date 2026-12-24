@@ -4,10 +4,11 @@ The record desk: a strict shape, with room for the true answer.
 Records supplier documents with a strict tool, before and after.
   - Before: JSON on request, then a closed schema (old_desk.py).
   - After: nulls, an "other" kind, and a total checked in code.
+  - Then: extract_metadata first, forced, and the rest after it.
 
 Run:
   python -m extraction.record_desk          scripted, no key needed
-  python -m extraction.record_desk --live   real Claude: 15-25 requests
+  python -m extraction.record_desk --live   real Claude: 24-38 requests
 """
 
 from __future__ import annotations
@@ -16,8 +17,8 @@ from backend import store
 from backend.invoices import FIELDS, INVOICES, NOT_TO_PAY, PRINTED
 from examples.example_desk import file_record, shown
 from examples.request import NoRecord
-from extraction.request import Recorded, record_of
-from extraction.tools import RECEIPT, TOOLS, misfits
+from extraction.request import FIRST_MODEL, Recorded, choice_for, metadata_of, record_of
+from extraction.tools import METADATA, RECEIPT, SUPPLIER_PAPER, TOOLS, misfits
 
 TODAY = ["HP-4417-pdf", "LC-310", "QC-77", "CH-5521", "HP-ST-03"]  # a person has read every one of these
 
@@ -101,12 +102,36 @@ def ends(found: dict[str, Recorded]) -> dict[str, str]:
             else listed.get((got.record["supplier"], got.record["invoice_number"]), "a copy") for d, got in found.items()}
 
 
+def then_tool(head: dict) -> str:
+    """Enrichment starts from the head of a document: the one tool for the rest of it, or "" when a person takes it."""
+    kind = head["kind"].casefold()
+    return RECEIPT["name"] if kind == "receipt" else "" if kind == "other" else SUPPLIER_PAPER["name"]
+
+
+def head_then_rest(client, document: str) -> tuple[dict, Recorded | None]:
+    """The head first, then the rest with only the tool its kind names. No tool: None, a person reads it."""
+    head = metadata_of(client, document)
+    tool = then_tool(head)
+    return head, record_of(client, document, [t for t in TOOLS if t["name"] == tool]) if tool else None
+
+
+def in_brief(got: Recorded) -> str:
+    """The tool of the second request and the total it recorded."""
+    total = got.record.get("stated_total", got.record.get("total"))
+    return f"{got.tool}, total {shown(total)}{', asked twice' if got.asked > 1 else ''}"
+
+
+def in_short(choice: dict) -> str:
+    """{"type": "tool", "name": "extract_metadata", ...} as "tool extract_metadata"."""
+    return " ".join(filter(None, (choice["type"], choice.get("name"))))
+
+
 def to_pay() -> str:
     return shown(sum(record["total"] for record in store.PAY_LIST))
 
 
 def main() -> None:
-    from claude_env import LIVE, get_client
+    from claude_env import LIVE, MODEL, get_client
     from demo.record_day import SCRIPT
     from explain import explained
     from extraction.old_desk import CLOSED_TOOL, file_closed, read_by_words
@@ -119,6 +144,7 @@ def main() -> None:
         5: "The kind is unknown, so Claude picks the tool. Words instead of a call: ask once more.",
         6: '"other" plus a detail: a new kind fits, and is not filed under a wrong name.',
         7: "The schema looks at one value at a time. Code compares the total with the lines.",
+        8: "The head is read first, forced where the model allows it. Its kind picks the one tool sent for the rest.",
     })
     client = get_client(SCRIPT)
     right = {d: INVOICES[d]["right"]["total"] for d in TODAY if d in INVOICES}
@@ -172,6 +198,20 @@ def main() -> None:
         print(f"    {document:<13}{before.get(document, 'a person'):<12}{after.get(document, 'a person'):<12}{due}")
     for item in store.HANDOVERS:
         print(f"to a person: {item['what']}, {item['reason']}")
+
+    print("\nTHEN, the head first, and only then the rest:")
+    say(f"[8] tool_choice for {METADATA['name']} alone:")
+    for model in dict.fromkeys((FIRST_MODEL, MODEL)):
+        choice = choice_for(model, [METADATA])
+        print(f"    {model:<18}{in_short(choice)}{', it refuses tool and any' if choice['type'] == 'auto' else ''}")
+    print(f"    {'two tools:':<18}{in_short(choice_for(FIRST_MODEL, TOOLS))}, on {FIRST_MODEL}")
+    for document in TODAY:
+        try:
+            head, got = head_then_rest(client, document)
+        except NoRecord as why:
+            print(f"    {document:<13}no record: {why}")
+            continue
+        print(f"    {document:<13}{head['kind']:<12}-> {in_brief(got) if got else 'a person'}")
     if not LIVE:
         print("\nScripted replies (demo/record_day.py): they show what the\ncode sends, checks and files, not how well Claude reads.")
 

@@ -9,9 +9,11 @@ from claude_env import ScriptedClient, reply, text, tool_use
 from demo.record_day import SCRIPT
 from examples.request import NoRecord
 from extraction.old_desk import CLOSED_TOOL, file_closed, read_by_words
-from extraction.record_desk import TODAY, disagrees, file_document, for_pay_list, made_up, read_post, with_sum
-from extraction.request import ASK_AGAIN, Recorded, read_call, record_of, tool_request
-from extraction.tools import RECEIPT, SUPPLIER_PAPER, TOOLS, misfits
+from extraction.record_desk import (TODAY, disagrees, file_document, for_pay_list, head_then_rest, made_up, read_post, then_tool,
+                                     with_sum)
+from extraction.request import (ASK_AGAIN, NO_FORCING, Recorded, choice_for, metadata_of, metadata_request, read_call, record_of,
+                                tool_request)
+from extraction.tools import METADATA, RECEIPT, SUPPLIER_PAPER, TOOLS, misfits
 
 INVOICE = {"kind": "invoice", "kind_detail": None, "supplier": "Harbor Paper", "invoice_number": "HP-1", "invoice_date": "2026-03-13",
            "po_number": None, "tax_id": None, "lines": [{"what": "Paper", "quantity": 1, "price": 90.0, "amount": 90.0}],
@@ -54,7 +56,7 @@ class ShapeTest(unittest.TestCase):
             self.assertIsNone(read_by_words(ScriptedClient([reply("end_turn", text(bad))]), "QC-77")[0], bad)
 
     def test_the_schemas_follow_the_rules_of_a_strict_tool(self):
-        for tool in [*TOOLS, CLOSED_TOOL]:
+        for tool in [*TOOLS, CLOSED_TOOL, METADATA]:
             schema = tool["input_schema"]
             self.assertIs(tool["strict"], True)
             objects = [schema, *(f["items"] for f in schema["properties"].values() if "items" in f)]
@@ -140,6 +142,45 @@ class ToolChoiceTest(unittest.TestCase):
             self.assertNotIn(TODAY[0], found)
             self.assertEqual(store.HANDOVERS[0], {"what": TODAY[0], "reason": f"no record: {stop}"})
             self.assertEqual(len(client.requests), 6)  # it was not asked again, the receipt was
+
+
+class FirstStepTest(unittest.TestCase):
+    def test_extract_metadata_is_forced_where_the_model_takes_it(self):
+        one = {"disable_parallel_tool_use": True}
+        self.assertEqual(choice_for("claude-haiku-5-5", [METADATA]), {"type": "tool", "name": "extract_metadata"} | one)
+        self.assertEqual(choice_for("claude-opus-5", TOOLS), {"type": "any"} | one)
+        for model in (*NO_FORCING, "claude-opus-5-6-20261001"):  # these answer "any" and a named tool with a 400 error
+            self.assertEqual(choice_for(model, [METADATA]), {"type": "auto"} | one, model)
+        body = metadata_request("QC-77", "claude-haiku-5-5")
+        self.assertEqual([t["name"] for t in body["tools"]], ["extract_metadata"])  # offered alone: no other tool can come first
+        self.assertNotIn("thinking", body)  # "enabled" would make the forced choice a 400 error
+
+    def test_the_head_decides_the_next_tool(self):
+        heads = {d: metadata_of(ScriptedClient(SCRIPT), d) for d in TODAY}
+        self.assertTrue(all(misfits(METADATA["input_schema"], head) == [] for head in heads.values()))
+        self.assertEqual({d: then_tool(h) for d, h in heads.items()}, {
+            "HP-4417-pdf": PAPER, "LC-310": PAPER, "QC-77": PAPER, "CH-5521": TILL, "HP-ST-03": ""})
+        with self.assertRaises(RuntimeError):  # the scripted API refuses as the real one does
+            ScriptedClient(SCRIPT).messages.create(**metadata_request("QC-77") | {"model": "claude-opus-5-6"})
+        client = ScriptedClient(SCRIPT)
+        metadata_of(client, "QC-77", "claude-opus-5-6")  # auto, so it works there too
+        self.assertEqual(client.requests[0]["tool_choice"]["type"], "auto")
+        with self.assertRaises(NoRecord):
+            metadata_of(ScriptedClient([reply("tool_use", tool_use("t1", PAPER, INVOICE))]), "QC-77")
+
+    def test_the_rest_is_asked_only_after_the_head_with_its_tool(self):
+        for document, tool in {"QC-77": PAPER, "CH-5521": TILL}.items():
+            client = ScriptedClient(SCRIPT)
+            head, got = head_then_rest(client, document)
+            first, *rest = client.requests
+            self.assertEqual([t["name"] for t in first["tools"]], ["extract_metadata"])
+            self.assertTrue(rest)  # the enrichment comes after the head, never before or without it
+            for request in rest:  # the tool picked from the head is the one tool sent next
+                self.assertEqual([t["name"] for t in request["tools"]], [then_tool(head)], document)
+            self.assertEqual(got.tool, tool)
+        client = ScriptedClient(SCRIPT)
+        self.assertIsNone(head_then_rest(client, "HP-ST-03")[1])  # "other": a person, no second request
+        self.assertEqual(len(client.requests), 1)
 
 
 class FilingTest(unittest.TestCase):

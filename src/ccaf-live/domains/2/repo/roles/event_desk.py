@@ -32,6 +32,10 @@ def quiet(line: str) -> None:
     """The default log: say nothing."""
 
 
+def form_request(document_id: str, form: str) -> str:
+    return f"This claim form ({document_id}) has come in. What happened at the event?\n<document>{form}</document>"
+
+
 def writer_request(event: dict, claims, findings: str) -> str:
     return (f"Write the report about flight {event['flight']} on {event['date']}: what happened, whether the weather was part of "
             f"the reason, and what we pay for {' and '.join(claims)}.\n\nThe event: {json.dumps(event)}\n\nFindings:\n{findings}")
@@ -49,8 +53,7 @@ class EventDesk:
     def write(self) -> str:
         """From the claim form to the filed report. Returns the report's number, or "" when a person has to go on."""
         form = self.work.sources[self.work.document_id]
-        facts = self.start("researcher", f"This claim form ({self.work.document_id}) has come in. What happened at the event?\n"
-                                         f"<document>{form}</document>", first="record_event")
+        facts = self.start("researcher", form_request(self.work.document_id, form), first="record_event")
         if not (self.work.event and facts.finished):
             return self.give_up("the researcher brought no facts")
         checks = self.start("claims checker", f"Which of these claims are covered, and what can be paid? {', '.join(self.claims)}")
@@ -130,11 +133,16 @@ def calls_of(run: Run) -> str:
     return ", ".join(name + (f" x{names.count(name)}" if names.count(name) > 1 else "") for name in dict.fromkeys(names)) or "none"
 
 
+def kinds(blocks) -> str:
+    """The blocks of one reply in order: "text", or "tool_use record_event"."""
+    return ", ".join(block.type + (f" {block.name}" if block.type == "tool_use" else "") for block in blocks) or "nothing"
+
+
 def main() -> None:
     from claude_env import LIVE, get_client, reply, text, tool_use
     from demo.event_report import CLAIMS, EARLIER, FORM, scripted_claude
     from explain import explained
-    from roles.first_call import allows
+    from roles.first_call import allows, must_call_a_tool
     from roles.old_team import ALL_TOOLS, old_call_tool
 
     say = explained({
@@ -144,6 +152,7 @@ def main() -> None:
         4: "Code holds the order. A call that comes too early gets an error with the step to do first.",
         5: "The small check stays with the writer. The tool only looks into what the team has opened.",
         6: "New research is the researcher's job. The writer gets the answer and its source.",
+        7: "With any, the reply has to be a tool call and nothing else. Thinking is off, and the model must take it.",
     })
     client = get_client([scripted_claude] * 60)  # the scripted stand-in answers whatever the code sends
 
@@ -186,6 +195,20 @@ def main() -> None:
     print("\nWho called what")
     for name, run in desk.runs:
         print(f"  {name}: {calls_of(run)}")
+
+    print("\nThe same claim form, now with tool_choice any")
+    researcher, run = TEAM["researcher"], desk.runs[0][1]
+    first = next((message["content"] for message in run.messages if message["role"] == "assistant"), [])
+    print(f"  with auto, the researcher's first reply was: {kinds(first)}")
+    model, answer = must_call_a_tool(client, form_request(FORM, documents.document(FORM)["text"]),
+                                     system=researcher.job, tools=tools_for(researcher))
+    say(f"[7] {model}, tool_choice any, thinking off")
+    if isinstance(answer, str):
+        print(f"    refused: {answer}")
+    else:
+        print(f"    the reply: {kinds(answer.content)}\n    any allows it: {'yes' if allows({'type': 'any'}, answer) else 'no'}")
+        for call in (block for block in answer.content if block.type == "tool_use"):
+            print(f"    {call.name}: {json.dumps(call.input)}")
     if not LIVE:
         print("\nClaude's part is scripted. Add --live to see what Claude does with these lists.")
 

@@ -5,11 +5,13 @@ alone. Without a tool it writes JSON as text, and three of the five texts can't 
 that the schema has: a value that the document lacks is null where the schema allows null, else the word in MADE_UP. A kind
 that the enum lacks is "other" where the enum has it, else "invoice". So if you close a field in extraction/tools.py, or take
 "other" out of the enum, the mistake is back in the next run. The receipt gets an answer in words first, when there are two
-tools: that shows what the code does then."""
+tools: that shows what the code does then. A forced tool_choice gets the named tool; sent to a model that refuses it, the
+request fails as it does at the API."""
 
 import json
 
 from claude_env import reply, text, tool_use
+from extraction.request import NO_FORCING
 
 
 def line(what, quantity, price, amount):
@@ -54,7 +56,11 @@ def scripted_claude(**request):
         return reply("end_turn", text(IN_WORDS.get(number, str)(answer)))
 
     tools = {tool["name"]: tool["input_schema"]["properties"] for tool in request["tools"]}
+    choice = request.get("tool_choice", {"type": "auto"})
+    if choice["type"] in ("any", "tool") and request["model"].startswith(NO_FORCING):
+        raise RuntimeError(f"400: {request['model']} does not take a forced tool_choice")  # as the API answers
     name = "record_receipt" if said["kind"] == "receipt" and "record_receipt" in tools else next(iter(tools))
+    name = choice["name"] if choice["type"] == "tool" else name
     if name == "record_receipt" and "whole answer must be one tool call" not in message:
         return reply("end_turn", text("This is a receipt from Corner Hardware. The shop has paid it already."))
     return reply("tool_use", tool_use("t1", name, fill_in(tools[name], said, MADE_UP[number])))
@@ -71,4 +77,4 @@ def fill_in(fields, said, made_up):
     return {name: made_up.get(name, "none") if value is None and not allows_null(fields[name]) else value for name, value in record.items()}
 
 
-SCRIPT = [scripted_claude] * 25  # five documents in words, then with one closed tool, then with two; a second try is possible
+SCRIPT = [scripted_claude] * 30  # 26 asked: five documents in words, with one closed tool, with two, their heads, the rest

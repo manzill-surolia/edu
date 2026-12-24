@@ -581,7 +581,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <li>If a mistake can't be undone, such as sending money, a person approves it. That holds for all three.</li>
   </ul>
   <p class="trap"><b>Trap:</b> starting with an agent because it sounds stronger. It costs more and is harder to check.</p>
-  <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/live-domain1#/decomposition/audit_desk.py">1.6 Breaking work down</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/design-task-decomposition-strategies-for-complex-workflows/task1f#/decomposition/audit_desk.py">1.6 Breaking work down</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>whether the steps are known, and what can't be undone.</p></div>
 </section>
 
@@ -596,7 +596,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <li><strong>Reasons:</strong> say why each rule exists, so Claude can handle a case the rule doesn't mention.</li>
   </ul>
   <p class="trap"><b>Trap:</b> adding more description when the result is wrong. An example fixes what a longer description doesn't.</p>
-  <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/live-domain4#/criteria/review_desk.py">4.1 Clear criteria</a>, <a href="/CCAF/claude-code-configuration-and-workflows/live-domain3#/refine/next_message.py">3.5 Examples and tests</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/design-prompts-with-explicit-criteria-to-improve-precision-and-reduce-false-positives/task4a#/criteria/review_desk.py">4.1 Clear criteria</a>, <a href="/CCAF/claude-code-configuration-and-workflows/apply-iterative-refinement-techniques-for-progressive-improvement/task3e#/refine/next_message.py">3.5 Examples and tests</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>the goal, the examples, the limits and the finish check.</p></div>
 </section>
 
@@ -624,7 +624,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <li>When something is missing and a wrong guess would waste the work, Claude asks. Otherwise it picks, and lists the assumption for you.</li>
   </ul>
   <p class="trap"><b>Trap:</b> a detailed plan for 450 files nobody has read. It's out of date at the first surprise.</p>
-  <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/live-domain3#/planning/start_a_ticket.py">3.4 Plan mode</a>, <a href="/CCAF/agentic-architecture-and-orchestration/live-domain1#/decomposition/audit_desk.py">1.6 Chaining or adaptive</a>, <a href="/CCAF/context-management-and-reliability/live-domain5#/escalation/support_desk.py">5.2 Ask or assume</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/plan-mode-vs-direct-execution/task3d#/planning/start_a_ticket.py">3.4 Plan mode</a>, <a href="/CCAF/agentic-architecture-and-orchestration/design-task-decomposition-strategies-for-complex-workflows/task1f#/decomposition/audit_desk.py">1.6 Chaining or adaptive</a>, <a href="/CCAF/context-management-and-reliability/escalation-and-ambiguity-resolution-patterns/task5b#/escalation/support_desk.py">5.2 Ask or assume</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>what to read first, fixed steps or plan as you go (with a limit), and when to stop and ask you.</p></div>
 </section>
 
@@ -660,7 +660,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <li>If one of them fails, keep what the others did and say what is missing.</li>
   </ul>
   <p class="trap"><b>Trap:</b> cutting a broad topic into a few narrow parts. Every subagent succeeds, and whole areas are never covered. List every area first, then split.</p>
-  <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/live-domain1#/coordinator/risk_desk.py">1.2 Coordinator and subagents</a>, <a href="/CCAF/agentic-architecture-and-orchestration/live-domain1#/subagents/approval_note.py">1.3 Briefing a subagent</a>, <a href="/CCAF/tool-design-and-mcp-integration/live-domain2#/roles/event_desk.py">2.3 Tools per agent</a>, <a href="/CCAF/multi-agent-research-system/live-case-studies3">A research team, start to finish</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/orchestrate-multi-agent-systems-with-coordinator-subagent-patterns/task1b#/coordinator/risk_desk.py">1.2 Coordinator and subagents</a>, <a href="/CCAF/agentic-architecture-and-orchestration/configure-subagent-invocation-context-passing-and-spawning/task1c#/subagents/approval_note.py">1.3 Briefing a subagent</a>, <a href="/CCAF/tool-design-and-mcp-integration/tool-distribution-and-configuration/task2c#/roles/event_desk.py">2.3 Tools per agent</a>, <a href="/CCAF/multi-agent-research-system/live-example3">A research team, start to finish</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>the parts, how many agents, what each one is given and what it sends back.</p></div>
 </section>
 
@@ -697,7 +697,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <li>Write what to do, not what to be: “run <code>npm test</code> after each change”, not “test properly”.</li>
   </ul>
   <p class="trap"><b>Trap:</b> keeping team rules in your personal <code>~/.claude</code> folder. Nobody else gets them.</p>
-  <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/live-domain3#/memory/who_gets_what.py">3.1 CLAUDE.md</a>, <a href="/CCAF/claude-code-configuration-and-workflows/live-domain3#/commands/run_a_command.py">3.2 Skills</a>, <a href="/CCAF/claude-code-configuration-and-workflows/live-domain3#/rules/move_to_rules.py">3.3 Rules files</a>, <a href="/CCAF/tool-design-and-mcp-integration/live-domain2#/servers/server_desk.py">2.4 Connections</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/configure-claude-md-files-with-appropriate-hierarchy-scoping-and-modular-organization/task3a#/memory/who_gets_what.py">3.1 CLAUDE.md</a>, <a href="/CCAF/claude-code-configuration-and-workflows/custom-slash-commands-and-skills/task3b#/commands/run_a_command.py">3.2 Skills</a>, <a href="/CCAF/claude-code-configuration-and-workflows/path-specific-rules-for-conditional-convention-loading/task3c#/rules/move_to_rules.py">3.3 Rules files</a>, <a href="/CCAF/tool-design-and-mcp-integration/integrate-mcp-servers-into-claude-code-and-agent-workflows/task2d#/servers/server_desk.py">2.4 Connections</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>the naming rule with one example, the standing rules, the jobs that repeat, and any systems to connect.</p></div>
 </section>
 
@@ -734,7 +734,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <div class="term" hidden><div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span>illustration</span></div><div class="term-body" aria-live="polite"></div></div>
   </figure>
   <p class="trap"><b>Trap:</b> writing the same rule more firmly. In the course's examples, 6% of refunds still skipped a written identity check, and a written refund limit was ignored 12% of the time.</p>
-  <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/live-domain1#/hooks/payout_desk.py">1.5 Hooks</a>, <a href="/CCAF/agentic-architecture-and-orchestration/live-domain1#/workflow/email_desk.py">1.4 Enforced steps</a>, <a href="/CCAF/claude-code-configuration-and-workflows/live-domain3#/planning/start_a_ticket.py">3.4 Permissions</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/apply-agent-sdk-hooks-for-tool-call-interception-and-data-normalization/task1e#/hooks/payout_desk.py">1.5 Hooks</a>, <a href="/CCAF/agentic-architecture-and-orchestration/multi-step-workflows-with-enforcement-and-handoff-patterns/task1d#/workflow/email_desk.py">1.4 Enforced steps</a>, <a href="/CCAF/claude-code-configuration-and-workflows/plan-mode-vs-direct-execution/task3d#/planning/start_a_ticket.py">3.4 Permissions</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>what must never happen, what needs your yes, and what is private.</p></div>
 </section>
 
@@ -769,7 +769,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <a class="full" href="/CCAF/what-to-use-when-every-decision-in-one-place/workflow5#d-tool-error">Related tree with code</a>
   </div>
   <p class="trap"><b>Trap:</b> staying in the same long session once answers turn vague or contradict earlier ones. Save the findings to the notes file and work from that.</p>
-  <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/live-domain3#/refine/next_message.py">3.5 Refining step by step</a>, <a href="/CCAF/context-management-and-reliability/live-domain5#/exploration/find_cause.py">5.4 Notes files</a>, <a href="/CCAF/context-management-and-reliability/live-domain5#/context/long_case.py">5.1 Facts that stay exact</a>, <a href="/CCAF/tool-design-and-mcp-integration/live-domain2#/errors/payout_desk.py">2.2 Errors</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/claude-code-configuration-and-workflows/apply-iterative-refinement-techniques-for-progressive-improvement/task3e#/refine/next_message.py">3.5 Refining step by step</a>, <a href="/CCAF/context-management-and-reliability/manage-context-effectively-in-large-codebase-exploration/task5d#/exploration/find_cause.py">5.4 Notes files</a>, <a href="/CCAF/context-management-and-reliability/manage-conversation-context-to-preserve-critical-information-across-long-interactions/task5a#/context/long_case.py">5.1 Facts that stay exact</a>, <a href="/CCAF/tool-design-and-mcp-integration/implement-structured-error-responses-for-mcp-tools/task2b#/errors/payout_desk.py">2.2 Errors</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>the first small piece, where the notes go, and which facts must stay exact.</p></div>
 </section>
 
@@ -791,7 +791,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <a class="full" href="/CCAF/what-to-use-when-every-decision-in-one-place/workflow5#d-retry-or-not">Full tree with code</a>
   </div>
   <p class="trap"><b>Trap:</b> trusting one overall score. In the course, 97% correct overall hid 62% on the dates from Japanese suppliers.</p>
-  <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/live-domain4#/extraction/record_desk.py">4.3 Schemas</a>, <a href="/CCAF/prompt-engineering-and-structured-output/live-domain4#/validation/check_desk.py">4.4 Checks and retries</a>, <a href="/CCAF/context-management-and-reliability/live-domain5#/provenance/board_report.py">5.6 Sources</a>, <a href="/CCAF/context-management-and-reliability/live-domain5#/review/review_day.py">5.5 Accuracy by segment</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/enforce-structured-output-using-tool-use-and-json-schemas/task4c#/extraction/record_desk.py">4.3 Schemas</a>, <a href="/CCAF/prompt-engineering-and-structured-output/validation-retry-and-feedback-loops/task4d#/validation/check_desk.py">4.4 Checks and retries</a>, <a href="/CCAF/context-management-and-reliability/information-provenance-and-multi-source-synthesis/task5f#/provenance/board_report.py">5.6 Sources</a>, <a href="/CCAF/context-management-and-reliability/human-review-workflows-and-confidence-calibration/task5e#/review/review_day.py">5.5 Accuracy by segment</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>the format, what may be empty, and which numbers must match.</p></div>
 </section>
 
@@ -811,7 +811,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <li>For code, run the review automatically on every change.</li>
   </ul>
   <p class="trap"><b>Trap:</b> one pass over everything. The same mistake gets flagged in one file and passed in another.</p>
-  <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/live-domain4#/review/pass_desk.py">4.6 Independent review</a>, <a href="/CCAF/prompt-engineering-and-structured-output/live-domain4#/criteria/review_desk.py">4.1 What to report</a>, <a href="/CCAF/claude-code-configuration-and-workflows/live-domain3#/ci/pipeline.py">3.6 Automatic checks</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/prompt-engineering-and-structured-output/multi-instance-and-multi-pass-review-architectures/task4f#/review/pass_desk.py">4.6 Independent review</a>, <a href="/CCAF/prompt-engineering-and-structured-output/design-prompts-with-explicit-criteria-to-improve-precision-and-reduce-false-positives/task4a#/criteria/review_desk.py">4.1 What to report</a>, <a href="/CCAF/claude-code-configuration-and-workflows/integrate-claude-code-into-ci-cd-pipelines/task3f#/ci/pipeline.py">3.6 Automatic checks</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>who reviews, what counts as a problem, and what to ignore.</p></div>
 </section>
 
@@ -834,7 +834,7 @@ html:not(.js) .replay, html:not(.js) .fig-top .hint, html:not(.js) .js-only { di
     <a class="full" href="/CCAF/what-to-use-when-every-decision-in-one-place/workflow5#d-resume-fork-fresh">Full tree with code</a>
   </div>
   <p class="trap"><b>Trap:</b> resuming after big changes. The session still remembers the old files and mixes the two.</p>
-  <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/live-domain1#/workflow/email_desk.py">1.4 Handover</a>, <a href="/CCAF/agentic-architecture-and-orchestration/live-domain1#/sessions/long_claim.py">1.7 Resume, fork or fresh</a>, <a href="/CCAF/prompt-engineering-and-structured-output/live-domain4#/batches/batch_desk.py">4.5 Batches</a>, <a href="/CCAF/context-management-and-reliability/live-domain5#/review/review_day.py">5.5 Sampling</a></p>
+  <p class="deeper">In the course: <a href="/CCAF/agentic-architecture-and-orchestration/multi-step-workflows-with-enforcement-and-handoff-patterns/task1d#/workflow/email_desk.py">1.4 Handover</a>, <a href="/CCAF/agentic-architecture-and-orchestration/session-state-resumption-and-forking/task1g#/sessions/long_claim.py">1.7 Resume, fork or fresh</a>, <a href="/CCAF/prompt-engineering-and-structured-output/design-efficient-batch-processing-strategies/task4e#/batches/batch_desk.py">4.5 Batches</a>, <a href="/CCAF/context-management-and-reliability/human-review-workflows-and-confidence-calibration/task5e#/review/review_day.py">5.5 Sampling</a></p>
   <div class="say"><span class="say-k">Your prompt says</span><p>who approves, what the handover holds, and whether the job will come back.</p></div>
 </section>
 

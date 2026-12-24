@@ -5,10 +5,11 @@ Checks each record, then retries in the same conversation.
   - Before: any error, the same question again (old_desk.py).
   - After: the exact error, no retry for what the paper lacks,
     and ids for an invoice read page by page.
+  - Then: reviews with a detected_pattern, and what was dismissed.
 
 Run:
   python -m validation.check_desk          scripted, no key needed
-  python -m validation.check_desk --live   real Claude: 12-43 requests
+  python -m validation.check_desk --live   real Claude: 18-49 requests
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from extraction.record_desk import file_document, for_pay_list
 from extraction.request import Recorded, tool_request
 from extraction.tools import misfits
 from validation.checks import NAMED_BY, Found, check, empty, evidence, sums_disagree
+from validation.dismissals import dismissed_by_pattern, fix_first, review_queue
 from validation.passes import ByPage, by_words, file_by_page, read_by_page, shares
 from validation.retry import Checked, checked_record
 from validation.tools import PAPER
@@ -121,6 +123,8 @@ def gaps_by_field(read: dict[str, Checked]) -> dict[str, tuple[list[str], list[s
 
 def main() -> None:
     from claude_env import LIVE, get_client
+    from criteria import old_desk as old_reviews
+    from demo import review_day
     from demo.check_day import SCRIPT
     from explain import explained
     from validation import old_desk
@@ -133,6 +137,8 @@ def main() -> None:
         5: "When a document gives two values, code can't know which is right. So a person sees both.",
         6: "Each page is read alone. Code numbers the deliveries, and a credit names the number.",
         7: "Each finding has a pattern. One that comes back often needs an example in the prompt.",
+        8: "Each finding names the construct that set it off, in fixed words, so they can be counted.",
+        9: "The team's decisions say what was dismissed. A pattern always dismissed needs a rule first.",
     })
     client = get_client(SCRIPT)
 
@@ -195,8 +201,19 @@ def main() -> None:
     print(f"{'together':<13}{sum(tries for tries, _ in before.values()):<21}{sum(got.asked for got in read.values())}")
     for item in store.HANDOVERS:
         wrapped(f"to a person: {item['what']}, {item['reason']}")
+
+    print("\nTHEN, reviews of paydesk, with the prompt before the rules:")
+    reviews = review_queue(get_client(review_day.SCRIPT), old_reviews.PROMPT, old_reviews.CATEGORIES)
+    say(f"[8] {sum(map(len, reviews.values()))} findings, each with a detected_pattern")
+    counts = dismissed_by_pattern(reviews)
+    say("[9] dismissed by the team, by detected_pattern:")
+    always = [f"{p:<19}{d} of {n}" for p, (n, d) in counts.items() if d]
+    for left, right in zip(always[::2], always[1::2] + [""]):
+        print(f"    {left:<27}{right}".rstrip())
+    wrapped("    never dismissed: " + ", ".join(f"{p} {n}" for p, (n, d) in counts.items() if not d))
+    print(f"    fix in the prompt first: {fix_first(counts) or 'nothing'}")
     if not LIVE:
-        print("\nScripted replies (demo/check_day.py): they show what the\ncode checks and sends, not how often a retry helps.")
+        print("\nScripted replies (demo/): they show what the code checks,\nsends and counts, not how often a retry helps.")
 
 
 def post_by_page(client) -> ByPage:

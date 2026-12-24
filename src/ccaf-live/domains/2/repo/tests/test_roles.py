@@ -5,13 +5,13 @@ Claude's part is scripted (demo/event_report.py), so these tests hold the code: 
 import unittest
 
 from agent.loop import Run, run_agent
-from backend import payouts, store
+from backend import documents, payouts, store
 from claude_env import ScriptedClient, reply, text, tool_use
 from demo.event_report import CLAIMS, EARLIER, FORM, STATUS, scripted_claude
 from descriptions.check import check_tools, pulls
 from descriptions.lookups import read_result
-from roles.event_desk import MOST_QUESTIONS, EventDesk, writer_request
-from roles.first_call import allows, run_first
+from roles.event_desk import MOST_QUESTIONS, EventDesk, form_request, writer_request
+from roles.first_call import FORCING_MODEL, allows, must_call_a_tool, run_first
 from roles.gate import LOOK_UPS
 from roles.old_team import ALL_TOOLS, NAMES, old_call_tool
 from roles.team import TEAM, tools_for
@@ -90,6 +90,28 @@ class FirstCallTest(Fresh):
         self.assertEqual(requests[0]["tool_choice"], {"type": "auto"})  # the default model answers a forced choice with a 400
         self.assertEqual(requests[1]["messages"][:2], requests[2]["messages"][:2])
         self.assertTrue(all((r["system"], r["tools"]) == (requests[0]["system"], requests[0]["tools"]) for r in requests))
+
+    def test_any_is_sent_with_thinking_off_and_the_reply_is_a_call(self):
+        role, client = TEAM["researcher"], ScriptedClient([scripted_claude] * 3)
+        for model, sent_to in (("claude-opus-5-6", FORCING_MODEL), ("claude-opus-5", "claude-opus-5"),
+                               ("claude-fable-5", FORCING_MODEL)):
+            used, answer = must_call_a_tool(client, form_request(FORM, documents.document(FORM)["text"]), system=role.job,
+                                            tools=tools_for(role), model=model)
+            self.assertEqual(used, sent_to)  # Opus 5.6 refuses "any"; Fable 5 takes it, but not thinking "disabled"
+            self.assertEqual([block.type for block in answer.content], ["tool_use"])  # no text before the call
+            self.assertTrue(allows({"type": "any"}, answer))
+        for request in client.requests:
+            self.assertEqual((request["tool_choice"], request["thinking"]), ({"type": "any"}, {"type": "disabled"}))
+
+    def test_a_model_that_refuses_any_gives_its_reason(self):
+        class Refused(Exception):
+            status_code = 400
+
+        def refuse(**request):
+            raise Refused("tool_choice any is not supported by this model")
+        role = TEAM["researcher"]
+        used, answer = must_call_a_tool(ScriptedClient([refuse]), "A form.", system=role.job, tools=tools_for(role), model="claude-x")
+        self.assertEqual((used, answer), (FORCING_MODEL, "tool_choice any is not supported by this model"))  # an unknown model
 
     def test_a_call_that_failed_is_not_the_first_call(self):
         wrong = tool_use("a", "record_event", EVENT | {"flight": "TA999"})

@@ -7,7 +7,8 @@ Larkway's own MCP server: six document tools, all policies as a resource.
 .mcp.json only says how to start it.
   - Claude Code and the Agent SDK then ask what it has:
     TOOLS (tools/list) and RESOURCES (resources/list).
-  - Claude gets only the texts in descriptions/contracts.py.
+  - Claude gets the texts of descriptions/contracts.py, and for the
+    search tool a sentence on what Claude Code's Grep can't see.
 No issue tool here: GitHub's server has that.
   - This one does what only Larkway can do.
 """
@@ -25,11 +26,35 @@ CATALOG = "policy://catalog"
 # Claude Code loads the tools' names and this text first, and a tool's description when Claude looks for it.
 INSTRUCTIONS = ("The policies, claims and documents of Larkway Travel Insurance: what a policy pays, whether a claim is covered, "
                 "what a document says. Look here for every question with a number such as LT-204, TC-118 or DOC-31. "
+                "Our documents are not files, so Grep can't find them: search them with query_document_index. "
                 f"For many policies at once read the resource {CATALOG}.")
+# What a search tool finds that Claude Code's own Grep can't: one more sentence each for its PURPOSE, USE WHEN and RETURNS.
+# The one for RETURNS stands in brackets, so that RETURNS still lists just the fields (descriptions/check.py).
+BEYOND_GREP = {"query_document_index": (
+    "They are in our claims system, not files in a folder, so Grep, Glob and Read can't see them: this tool searches all of them, "
+    "policies, claim forms, letters and reports.",
+    "someone asks where our documents say something. Grep finds nothing there, and its \"No matches\" would look like an answer.",
+    "(No file paths and lines as from Grep: each match names its document_id, which retrieve_internal_document opens.)")}
 RESOURCES = [{"uri": CATALOG, "name": "All policies", "mimeType": "application/json",
               "description": "Every policy with its dates, and for each kind of cover the limit per trip, the deductible (dollars) "
                              "and what is not covered. Read it once for a question about several claims or policies. It is a copy "
                              "from the day in as_of: for one payout use the tool verify_claim_against_policy."}]
+
+
+def beside_grep(tool: dict) -> dict:
+    # Step 8: Say in the search tool's text what it finds that Grep can't.
+    #   Why: in Claude Code, Grep is on the same list, and it reads files.
+    #   - Our documents are no files: Grep says "No matches found".
+    #   - PURPOSE and USE WHEN say so; RETURNS, a document_id per match.
+    #   - With tool search, INSTRUCTIONS load first and say it too.
+    purpose, use_when, returns = BEYOND_GREP.get(tool["name"], ("", "", ""))
+    lines = [line + (f" {purpose}" if line.startswith("PURPOSE: ") and purpose else "")
+             + (f" Or: {use_when}" if line.startswith("USE WHEN: ") and use_when else "")
+             + (f" {returns}" if line.startswith("RETURNS: ") and returns else "") for line in tool["description"].splitlines()]
+    return tool | {"description": "\n".join(lines)}
+
+
+SERVED = [beside_grep(tool) for tool in TOOLS]  # what tools/list sends: the contracts, and what Grep can't see
 
 
 def catalog() -> dict:
@@ -61,7 +86,7 @@ def build():
     async def list_tools(context, params) -> types.ListToolsResult:
         read_only = types.ToolAnnotations(read_only_hint=True)  # true for all six: Claude Code may run such calls side by side
         return types.ListToolsResult(tools=[types.Tool(name=t["name"], description=t["description"], input_schema=t["input_schema"],
-                                                       annotations=read_only) for t in TOOLS])
+                                                       annotations=read_only) for t in SERVED])
 
     async def run_tool(context, params) -> types.CallToolResult:
         result = call_tool(params.name, params.arguments or {})

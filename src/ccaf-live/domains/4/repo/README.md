@@ -10,7 +10,7 @@ Oakrow Bookkeeping, a made-up office that pays the supplier invoices of small sh
 4. `pip install -r requirements.txt` installs `jsonschema` (holds a record against its JSON schema, for Tasks 4.3 to 4.5 and the tests) and `anthropic` (the Claude API, for `--live`). The scripted runs never use the second one.
 5. Run the first program with scripted replies (no key, no cost, the same output every time): `python -m criteria.review_desk`. The table under "How it works" has the command of every program.
 6. Run the tests: `python -m unittest` (offline, no key).
-7. With real Claude: copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`), paste your key after `ANTHROPIC_API_KEY=`, then `python -m criteria.review_desk --live`. It asks for 12 short reviews: 6 pull requests, each with the old prompt and with the rules. The top of every program says how much its `--live` run asks for. `CLAUDE_MODEL` in `.env` picks the model.
+7. With real Claude: copy `.env.example` to `.env` (Windows: `copy .env.example .env`, Mac/Linux: `cp .env.example .env`), paste your key after `ANTHROPIC_API_KEY=`, then `python -m criteria.review_desk --live`. It asks for 12 short reviews: 6 pull requests, each with the old prompt and with the rules. The top of every program says how much its `--live` run asks for. `CLAUDE_MODEL` in `.env` picks the model, and a line `CLAUDE_FIRST_MODEL=` the one that reads only the head of a document (`claude-haiku-5-5` if there is none).
 8. Optional, to open the project in Claude Code: install it with `curl -fsSL https://claude.ai/install.sh | bash` (Mac/Linux) or `irm https://claude.ai/install.ps1 | iex` (Windows PowerShell) ([setup](https://code.claude.com/docs/en/setup)), then run `claude` in this folder.
 
 ## Project structure
@@ -46,8 +46,8 @@ ccaf-live-domain4/
 │   ├── request.py                what is sent for an invoice or a question, how a reply is read
 │   └── README.md
 ├── extraction/                   Task 4.3: a strict tool per kind of document
-│   ├── record_desk.py            the program: JSON in words, a closed schema, an open one
-│   ├── tools.py                  the two tools: null for a gap, "other" for a new kind
+│   ├── record_desk.py            the program: words, a closed schema, an open one, the head first
+│   ├── tools.py                  the tools: null for a gap, "other", and extract_metadata
 │   ├── request.py                what is sent for a document, and the check that a tool was called
 │   ├── old_desk.py               the desk before: JSON on request, and text in every field
 │   └── README.md
@@ -57,6 +57,7 @@ ccaf-live-domain4/
 │   ├── retry.py                  the error becomes the call's result; one retry, then a person
 │   ├── tools.py                  a place for two values that disagree, and ids for credits
 │   ├── passes.py                 an invoice read page by page, joined by ids
+│   ├── dismissals.py             a detected_pattern in each review finding, and what was dismissed
 │   ├── old_desk.py               the desk before: any error, and the same question again
 │   └── README.md
 ├── batches/                      Task 4.5: half the price for work that can wait a day
@@ -65,6 +66,7 @@ ccaf-live-domain4/
 │   ├── send.py                   the review now, a batch, and ordinary calls for what failed
 │   ├── failures.py               why a request gave no record, and what goes out instead
 │   ├── pages.py                  a document that is too long, page by page, and joined again
+│   ├── sample.py                 a new prompt on three documents first, then the whole batch
 │   ├── old_desk.py               the desk before: results by position, and all of it again
 │   └── README.md
 ├── review/                       Task 4.6: one question for each instance, and what a person checks

@@ -42,7 +42,8 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
 - **The CCAF menu is the exam guide's three parts, then the practice exams:** Scenarios, the task statements by domain,
   Exercises, Practice Assessments. Nothing else is listed (workflows, cheat sheets, Mindmap, guides and live examples
   keep their addresses). A scenario opens its live example (`live-exampleN`): one project covering the scenario's
-  text, every phrase a link to its code. The case-studies pages (`live-case-studiesN`) stay built but unlinked.
+  text, every phrase a link to its code. The case-studies pages (`live-case-studiesN`) are out of the menu and the live examples' top bar, but still built:
+  practice-assessment sources and cheat sheets link to their files.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
   step, the code structure, with links into the tree). Running text strong enough to read, weight 450: `#f3f5f8` on
   dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).

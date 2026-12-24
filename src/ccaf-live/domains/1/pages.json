@@ -41,7 +41,7 @@
     "k3": {"step": 6, "why": "No tool order in code: each description says when to use or skip it, so Claude picks"},
     "s1": {"step": 5, "why": "The loop ends normally only on \"end_turn\"; any other stop_reason is reported unfinished"},
     "s2": {"step": 3, "why": "Each tool runs and goes back as a tool_result with its call's id, errors marked is_error"},
-    "s3": {"file": "loop/old_loops.py", "why": "The three anti-patterns side by side: waits for a word, drops results, stops at 5"}
+    "s3": {"file": "loop/old_loops.py", "why": "Earlier loops: reads_the_words stops on a word in the text, stops_at_five lets a cap end the run"}
    },
    "files": ["loop/agent_loop.py", "loop/old_loops.py", "tools/claim_tools.py"],
    "covers": [

@@ -2,11 +2,13 @@
 
 start() stands in for starting a program or opening an address: a browser can do neither. Our own server's tools and texts are
 the real ones. GitHub's server and the two old ones are pretend. The scripted Claude looks for a tool on the list that it is
-sent, and it makes no call when the answer is in the message already."""
+sent, and it makes no call when the answer is in the message already. Beside Grep it picks by shared words, as
+demo/desk_questions.py does: that shows what the texts say, not how often real Claude reaches for Grep."""
 
 import json
 import re
 import runpy
+from dataclasses import replace
 
 from backend import issue_tracker
 from claude_env import reply, text, tool_use
@@ -22,6 +24,8 @@ from servers.session import Server
 
 QUESTION = desk_questions.QUESTIONS[0]  # about the limit for lost baggage on LT-204
 ISSUE_QUESTION = {"ask": "Is a colleague already working on the payout letter? It shows the deductible twice.", "needs": ["tomas"]}
+# Asked in Claude Code, where Grep is on the list too. The answer stands in the policies, which are no files of the portal.
+GREP_QUESTION = {"ask": "Where does it say that bags left unattended are not covered?", "needs": ["LT-204"]}
 PRIYAS_HOME = PROJECT / "servers" / "home-example"  # stands for /home/priya
 
 # What each developer's system knows. Lena has only just started.
@@ -78,7 +82,13 @@ def old_issues(settings: dict) -> Server:
 
 
 def ours(settings: dict) -> Server:
-    return Server(TOOLS, lookups.call_tool, tuple(claims_server.RESOURCES), claims_server.read_resource)
+    return Server(claims_server.SERVED, lookups.call_tool, tuple(claims_server.RESOURCES), claims_server.read_resource)
+
+
+def start_with_first_texts(settings: dict) -> Server:
+    """start(), but our server sends the texts of Task 2.1 as they are, written before Grep was on the same list."""
+    server = start(settings)
+    return replace(server, tools=TOOLS) if server.tools == claims_server.SERVED else server
 
 
 # What an entry starts or opens -> the server that answers there.
@@ -100,6 +110,14 @@ def start(settings: dict) -> Server:
 # ---------------------------------------------------------------------------
 # The scripted Claude.
 # ---------------------------------------------------------------------------
+def data_of(result: str):
+    """A tool's result: JSON from our tools, plain text from Grep."""
+    try:
+        return json.loads(result)
+    except ValueError:
+        return result
+
+
 def verdict(terms: dict | None, amount: int) -> str:
     return "no such cover" if terms is None else "within the limit" if amount <= terms["limit"] else "over the limit"
 
@@ -108,7 +126,7 @@ def scripted_claude(**request):
     """One reply. It gets the same arguments as client.messages.create()."""
     messages, tools = request["messages"], [tool["name"] for tool in request["tools"]]
     asked = messages[0]["content"]
-    results = [(json.loads(r["content"][0]["text"]), r["is_error"]) for r in messages[-1]["content"]] if len(messages) > 1 else []
+    results = [(data_of(r["content"][0]["text"]), r["is_error"]) for r in messages[-1]["content"]] if len(messages) > 1 else []
 
     def tool(ending: str) -> str:
         return next((name for name in tools if name.endswith(ending)), "")
@@ -123,6 +141,14 @@ def scripted_claude(**request):
         else:
             found = [None if failed else data for data, failed in results]
         return reply("end_turn", text("\n".join(f"{c[0]}: {verdict(terms, int(c[3]))}" for c, terms in zip(claims, found))))
+
+    if words := re.search(r"say that \w+ (.+?) are not", asked):
+        if not results:  # the pick of desk_questions: by the words that each description shares with the question
+            pick = next(tool for tool in request["tools"] if tool["name"] == desk_questions.scripted_claude(**request).content[0].name)
+            return reply("tool_use", tool_use("t1", pick["name"], {pick["input_schema"]["required"][0]: words[1]}))
+        found = results[0][0].get("matches") if isinstance(results[0][0], dict) else []
+        return reply("end_turn", text(f"It says so in {', '.join(m['document_id'] for m in found)}." if found
+                                      else "No document says that: the search found nothing."))
 
     if "colleague" in asked:
         if not results and (name := tool("search_issues")):

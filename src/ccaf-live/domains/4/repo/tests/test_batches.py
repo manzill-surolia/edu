@@ -12,12 +12,13 @@ from batches.batch_desk import CHANGE, MAX_ROUNDS, PROMISE, TODAY, run_night
 from batches.failures import MORE_ROOM, instead, read_result
 from batches.pages import document_request, join, page_requests
 from batches.plan import BATCH, NOW, REPAIR, cost, every, for_repairs, slack, way
+from batches.sample import SAMPLE, TOMORROW, full_batch, passed, try_on_sample
 from batches.send import ONE_TRY, api_error, check_names, review_now, run_batch
 from claude_env import reply, text, tool_use
 from demo.batch_day import PAGES, WHOLE, BatchAPI, CallError, answer, errored
 from examples.example_desk import wrong_fields
 from extraction.record_desk import for_pay_list
-from extraction.request import ASK_AGAIN
+from extraction.request import ASK_AGAIN, SYSTEM
 from extraction.tools import misfits
 from validation.retry import Checked
 from validation.tools import PAPER
@@ -279,6 +280,24 @@ class ReviewTest(unittest.TestCase):
     def test_an_earlier_review_does_not_open_the_merge(self):
         self.assertTrue(review_now(BatchAPI(), CHANGE))
         self.assertFalse(review_now(BatchAPI(answer=lambda **request: reply("refusal")), CHANGE))
+
+
+class SampleTest(unittest.TestCase):
+    def test_a_new_prompt_goes_to_a_few_documents_as_calls_first(self):
+        api = BatchAPI()
+        tried = try_on_sample(api, TOMORROW)
+        self.assertEqual((len(api.calls), api.batches), (len(SAMPLE), []))  # ordinary calls, no batch
+        self.assertTrue(all(call["system"] == TOMORROW for call in api.calls))
+        self.assertEqual(passed(tried), SAMPLE)
+        batch = full_batch(TOMORROW, TODAY, tried)
+        self.assertEqual(list(batch), TODAY)
+        self.assertTrue(all(params["system"] == TOMORROW for params in batch.values()))
+
+    def test_no_batch_while_a_sample_fails(self):
+        tried = try_on_sample(BatchAPI(), SYSTEM)  # today's prompt reads Noordzee's 04.03.2026 as April 3
+        self.assertEqual(tried["NL-0912"].found[0].pattern, "date_order")
+        self.assertEqual(full_batch(SYSTEM, TODAY, tried), {})
+        self.assertEqual(full_batch(TOMORROW, TODAY, {}), {})  # nothing tried, nothing built
 
 
 if __name__ == "__main__":

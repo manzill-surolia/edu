@@ -14,6 +14,7 @@ from extraction.tools import misfits
 from validation import old_desk
 from validation.check_desk import BY_PAGE, TODAY, file_checked, log_findings, post_by_page, read_post
 from validation.checks import amounts_in, check, days_in, unprinted
+from validation.dismissals import PATTERNS, dismissed_by_pattern, fix_first, review_queue, with_detected_pattern
 from validation.passes import by_words, check_credits, file_by_page, read_by_page, shares
 from validation.retry import Checked, checked_record
 from validation.tools import CREDITS, DELIVERIES, PAPER
@@ -299,6 +300,39 @@ class ToolsTest(unittest.TestCase):
 
     def test_a_scan_with_letters_for_digits_is_not_passed_unseen(self):
         self.assertTrue(unprinted(RIGHT["HP-4417-pdf"].record, text_of("HP-4417-scan")))  # so a person sees it
+
+
+class DismissalTest(unittest.TestCase):
+    def setUp(self):
+        from criteria import old_desk as old_reviews
+        from demo.review_day import SCRIPT as REVIEWS
+        self.client = ScriptedClient(REVIEWS)
+        self.reviews = review_queue(self.client, old_reviews.PROMPT, old_reviews.CATEGORIES)
+
+    def test_every_finding_names_its_pattern_in_fixed_words(self):
+        from criteria.request import findings_schema
+        plain = findings_schema(["logic"])
+        schema = with_detected_pattern(plain)
+        finding = schema["properties"]["findings"]["items"]
+        self.assertEqual(finding["properties"]["detected_pattern"]["enum"], PATTERNS)
+        self.assertEqual(finding["required"], list(finding["properties"]))
+        self.assertEqual(list(finding["properties"])[-1], "level")  # a short field stays last
+        self.assertNotIn("detected_pattern", plain["properties"]["findings"]["items"]["properties"])  # a copy was changed
+        sent = self.client.requests[0]["output_config"]["format"]["schema"]
+        self.assertIn("detected_pattern", sent["properties"]["findings"]["items"]["required"])
+        found = [f for findings in self.reviews.values() for f in findings]
+        self.assertEqual(len(found), 17)
+        self.assertTrue(all(f["detected_pattern"] in PATTERNS for f in found))
+
+    def test_dismissals_are_counted_by_pattern_and_the_worst_comes_first(self):
+        counts = dismissed_by_pattern(self.reviews)
+        self.assertEqual(counts["naming"], (3, 3))
+        self.assertEqual(counts["silent_skip"], (3, 0))  # a real problem every time: no rule may leave it out
+        self.assertEqual(sum(d for _, d in counts.values()), 10)
+        self.assertEqual(fix_first(counts), "naming")
+        undecided = {"PR-61": [{"file": "paydesk/pay_run.py", "line": 99, "category": "style", "detected_pattern": "naming"}]}
+        self.assertEqual(dismissed_by_pattern(undecided), {})  # nobody has decided: it is in no count
+        self.assertEqual(fix_first({"silent_skip": (3, 0)}), "")
 
 
 if __name__ == "__main__":

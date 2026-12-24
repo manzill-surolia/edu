@@ -2,8 +2,8 @@
 
 | File | What it does |
 | --- | --- |
-| `pipeline.py` | The program. Pull request QB-271 goes through the pipeline, first with four mistakes, then without them |
-| `claude_cli.py` | The two `claude -p` commands, and `Job`: a new machine for every job |
+| `pipeline.py` | The program. Pull request QB-271 goes through the pipeline, first with five mistakes, then without them |
+| `claude_cli.py` | The two `claude -p` commands, with a line for CI after Claude Code's own system prompt, and `REVIEW.md` for the review. `Job`: a new machine for every job |
 | `request.py` | What a run gets on stdin: the diff with line numbers, the earlier findings, the tests there are |
 | `result.py` | What comes out: is it a result, which comments, is the check green |
 | `old_jobs.py` | The same jobs before, each with one mistake |
@@ -11,7 +11,8 @@
 | `tests-schema.json` | The form of new tests: code, why, name |
 
 The two files that GitHub reads are `.github/workflows/claude-review.yml` and `.github/workflows/claude-tests.yml`. The two commands that
-they run are `.claude/commands/review-pr.md` and `.claude/commands/missing-tests.md`. The pull request and the scripted Claude are in
+they run are `.claude/commands/review-pr.md` and `.claude/commands/missing-tests.md`. What a review reports and leaves out is in `REVIEW.md`
+at the project's root. The pull request and the scripted Claude are in
 `demo/`, the pretend GitHub is `backend/github.py`, and the model of `claude -p` is `claude_code/print_mode.py`.
 
 ```
@@ -39,12 +40,35 @@ pull request --> request.py --> claude -p "/review-pr" --> result.py --> comment
 | `-p "/review-pr"` | One prompt without a person, then the end. A command from `.claude/commands/` works here too, and stdin becomes its `$ARGUMENTS` |
 | `--output-format json` | Prints one JSON object: `subtype`, `is_error`, `result`, `session_id`, `total_cost_usd` and more |
 | `--json-schema "$(cat ...)"` | Claude's data is in `structured_output`, checked. The flag takes the text of the schema. A file name is an error |
+| `--append-system-prompt "This run is in CI ..."` | A line after Claude Code's own system prompt. Its rules for tools and safety stay |
+| `--append-system-prompt-file REVIEW.md` | The review only: the team's rules for reviews, after Claude Code's prompt. The file comes before the line |
 | `--tools "Read"` | The one tool it gets. A review needs no Bash, no Edit and no Write |
 | `--permission-mode dontAsk` | What would need your yes is refused. Nobody is there to give it |
 | `--max-turns 20 --max-budget-usd 1` | An end for a run that finds none |
 
 A run can end with exit code 0 and without `structured_output`, when Claude writes a sentence and no data. `data_of()` in `result.py` looks
 at all of it: `is_error`, `subtype`, and whether the data is there.
+
+## Extend the system prompt, or replace it
+
+| Flag | What the run's system prompt is | When it fits |
+| --- | --- | --- |
+| `--append-system-prompt "..."`, `--append-system-prompt-file F` | Claude Code's own, then your text | A run that does coding work: a review, new tests. Nothing is lost |
+| `--system-prompt "..."`, `--system-prompt-file F` | Only your text | A job that is no coding agent, with its own name and rules. You write the rules for tools and safety yourself |
+
+`CLAUDE.md` and the rules load with both: Claude Code puts them in the conversation, not in the system prompt. The two kinds can be
+combined: `--system-prompt` with `--append-system-prompt`. `old_jobs.py` has a review that replaced the prompt.
+
+## REVIEW.md: instructions for reviews only
+
+`REVIEW.md` sits at the root. It says what a review reports, what it leaves out, and what each severity means. `CLAUDE.md` is for every
+task, `REVIEW.md` for reviews alone.
+
+| Who reads it | How |
+| --- | --- |
+| Code Review, the service on GitHub | By itself, from the base or the default branch, never from the pull request |
+| `/code-review` in Claude Code | By itself, the root file from the default branch of `origin` (version 2.1.333 or later) |
+| This pipeline's `/review-pr` | It is our own command, so `claude_cli.py` appends the file. The workflow takes it from main |
 
 ## Try it yourself
 
@@ -62,7 +86,7 @@ git diff main...HEAD > pr.diff
 echo "[]" > comments.json
 python -m ci.request review pr.diff comments.json > request.txt
 claude -p "/review-pr" --output-format json --json-schema "$(cat ci/findings-schema.json)" \
-  --tools "Read" --permission-mode dontAsk --max-turns 20 --max-budget-usd 1 < request.txt > review.json
+  --append-system-prompt-file REVIEW.md --tools "Read" --permission-mode dontAsk --max-turns 20 --max-budget-usd 1 < request.txt > review.json
 python -m ci.result comments review.json pr.diff comments.json
 python -m ci.result gate review.json comments.json; echo "exit code $?"
 ```
@@ -113,3 +137,4 @@ GitHub has an action, `anthropics/claude-code-action`, that installs and starts 
 The scripted Claude shows what each request holds. It is no measure of how good a review is.
 
 **Remember:** `-p` makes a run end, a schema makes it readable, and the request holds what the last run knew. The review is a new session.
+Append to Claude Code's prompt; replace it only for a job that is no coding agent.

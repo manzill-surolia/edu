@@ -34,6 +34,7 @@ def set_up(repo: dict[str, str]) -> tuple[dict, dict]:
     #   Why: it only saves the permission question for Edit.
     #   - Every other tool is still there and goes by your permission mode.
     #   - "Don't delete a file" in the text is a request, not a limit.
+    #   - It grants tools; it never removes one. disallowed-tools denies.
     old[IMPORTS] = without(repo[IMPORTS], "disallowed-tools")
     return old, homes
 

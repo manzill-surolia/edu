@@ -5,7 +5,8 @@ belongs to one line of code, and the function decides from the request alone wha
   - unless   a name under "Leave out". When the system prompt has it, the remark is left out.
   - needs    a category. The remark is made only when the schema of the request has it.
   - levels   the level without and with a definition of the levels in the system prompt.
-So if you delete a name from criteria/rules.md, its remarks come back. One remark has no name in the rules: it stays."""
+So if you delete a name from criteria/rules.md, its remarks come back. One remark has no name in the rules: it stays.
+When the schema asks for a detected_pattern, each remark gives the one in PATTERN_OF (validation/dismissals.py)."""
 
 import json
 import re
@@ -56,6 +57,18 @@ REMARKS = [
 ]
 
 
+PATTERN_OF = {  # the construct that each remark is about
+    "dueInvoices = ": "naming", "res = [": "naming", "key=lambda i: i.due": "naming", "import logging": "import_order",
+    "def find_suppliers(name):": "missing_docstring", "def count(event):": "missing_type_hints",
+    "# get the stuff for the mail": "unclear_comment", "Sends the note on the day of the payment": "docstring_mismatch",
+    "for n in range(len(dueInvoices) - 1)": "off_by_one", "if invoice.amount > 0:": "silent_skip",
+    "if supplier.email:": "silent_skip", "if event in COUNTED:": "silent_skip", "rows = database.execute(f": "sql_in_text",
+    "database = sqlite3.connect(DATABASE)": "open_resource", "return f\"${cents / 100": "float_money",
+    "Passwords are hashed with bcrypt": "security_note", "Never write an account number": "security_note",
+    "keeps account numbers as plain text": "plain_text_secret",
+}
+
+
 def scripted_review(**request):
     system, change = request["system"], request["messages"][-1]["content"]
     fields = request["output_config"]["format"]["schema"]["properties"]["findings"]["items"]["properties"]
@@ -71,9 +84,9 @@ def scripted_review(**request):
                 continue
             finding = {"file": file, "line": int(seen[1]), "problem": r["problem"], "goes_wrong": r["goes_wrong"],
                        "category": r["category"] if r["category"] in fields["category"]["enum"] else "logic",
-                       "level": r["levels"][has("high")], "confidence": r["sure"]}
+                       "level": r["levels"][has("high")], "confidence": r["sure"], "detected_pattern": PATTERN_OF[r["code"]]}
             findings.append({name: finding[name] for name in fields})
     return reply("end_turn", text(json.dumps({"findings": findings})))
 
 
-SCRIPT = [scripted_review] * 12  # six pull requests, with the old prompt and with the rules
+SCRIPT = [scripted_review] * 12  # six pull requests, with the old prompt and with the rules (or with a pattern in each finding)

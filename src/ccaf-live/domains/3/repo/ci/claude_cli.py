@@ -1,7 +1,8 @@
 """
 The two claude commands of the pipeline, and the machine a job runs on.
 
-  review_command()    the command in .github/workflows/claude-review.yml
+  review_command()    the command in .github/workflows/claude-review.yml,
+                      with REVIEW.md appended to the system prompt
   tests_command()     the one in .github/workflows/claude-tests.yml,
                       which uses the other one too
   Job(client, files)  one job. `.run(cmd, stdin)` does what
@@ -25,20 +26,36 @@ from claude_env import LIVE, MODEL
 CI = Path(__file__).resolve().parent
 
 
-def command(name: str, schema: str) -> list[str]:
+IN_CI = "This run is in CI, and nobody answers a question. Put the whole answer in the structured output."
+
+
+def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     # Step 1: Run claude with -p (--print) in a pipeline.
     #   Why: nobody is there to write the next message.
     #   - -p runs one prompt, prints the answer and ends.
     #   - Without it, claude starts a session for a person and waits.
     cmd = ["claude", "-p", f"/{name}"]
     cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]  # the text, not the file's name
+
+    # Step 8: Extend Claude Code's system prompt; don't replace it.
+    #   Why: its own prompt has the rules for tools and safety a run needs.
+    #   - --append-system-prompt(-file) adds text after Claude Code's own.
+    #   - --system-prompt(-file) replaces all of it: for a job that is no
+    #     coding agent. CLAUDE.md loads with either: it isn't in there.
+    cmd += ["--append-system-prompt", IN_CI]
+    cmd += [word for file in prompt_files for word in ("--append-system-prompt-file", file)]
+
     # Nobody can answer a question either. So the run gets one tool,
     # what needs a yes is refused, and turns and money have an end.
     return cmd + ["--tools", "Read", "--permission-mode", "dontAsk", "--max-turns", "20", "--max-budget-usd", "1", "--model", MODEL]
 
 
 def review_command() -> list[str]:
-    return command("review-pr", "findings-schema.json")
+    # Step 9: Give the review REVIEW.md, the team's rules for reviews.
+    #   Why: what to flag and what to skip is for reviews, not every run.
+    #   - Code Review and /code-review read REVIEW.md by themselves.
+    #   - /review-pr is our own command and doesn't, so append the file.
+    return command("review-pr", "findings-schema.json", "REVIEW.md")
 
 
 def tests_command() -> list[str]:

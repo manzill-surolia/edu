@@ -526,8 +526,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   if (FOCUS) {
     var mine = {}, lec = {};
     mine[FOCUS.program.split("/")[0]] = 1;
+    (FOCUS.uses || []).forEach(function (f) { mine[f] = 1; }); // folders its code imports from
     ["knowledge", "skills"].forEach(function (k) { FOCUS.statement[k].forEach(function (b) { if (b.to) mine[b.to.split("/")[0]] = 1; }); });
     (FOCUS.lectures || []).forEach(function (l) { l.files.forEach(function (f) { lec[f] = 1; ancestors(f).forEach(function (a) { lec[a] = 1; }); }); });
+    page = PAGES[FOCUS.page];
     SHOWN_TOP = function (top) { return !TAGS[top] || !!mine[top]; };
     Object.keys(rows).forEach(function (path) {
       var top = path.split("/")[0], node = rows[path].parentNode;
@@ -765,6 +767,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (p !== page) { page = p; termReset(); }
     show(p.steps[a.dataset.step].file, { from: "text" });
     goStep(+a.dataset.step);
+    stmtEl.querySelectorAll("a.step.on").forEach(function (x) { x.classList.remove("on"); }); // the clicked bullet alone
+    a.classList.add("on");
   });
 
   function showPane(name) {
@@ -904,6 +908,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       path = readme;
     }
     current = path;
+    if (FOCUS && path && rows[path.split("/")[0]]) rows[path.split("/")[0]].parentNode.classList.remove("off"); // a link into a hidden folder shows it
     if (!opt.keepWalk) walkStop();
     showProject(path);
     if (path) mark(path, opt.from);
@@ -914,6 +919,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     var t = path ? pageOf(path) : null, at = path ? sectionOf(path) : -1;
     if (!t && /^course\//.test(path) && at >= 0) t = PAGES[SECTIONS[at].page]; // a lecture's sample: Run starts its task's program
     if (at >= 0) t = PAGES[SECTIONS[at].page]; // any file of a section's folder belongs to that section's program
+    if (FOCUS) t = PAGES[FOCUS.page]; // a task's own page: Run always starts that task's program
     if (t && t !== page) { page = t; termReset(); }
     if (at >= 0 && at !== secAt) openSection(at);
     briefEl.querySelectorAll("details.lec").forEach(function (d) { // a sample's lecture opens with it
@@ -922,7 +928,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       side.scrollTop += d.getBoundingClientRect().top - side.getBoundingClientRect().top - 8;
     });
     briefEl.querySelectorAll(".ph").forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#/" + path); });
-    briefEl.querySelectorAll(".step").forEach(function (a, i) { a.classList.toggle("on", !!t && PAGES[i] === t); });
+    if (exercise) briefEl.querySelectorAll("#brief > ol.points .step").forEach(function (a, i) { a.classList.toggle("on", !!t && PAGES[i] === t); });
+    // An exam bullet is lit while its own code shows: a file's bullet when that file is open, a step's when it is clicked.
+    if (stmtEl) stmtEl.querySelectorAll("a.step").forEach(function (a) { a.classList.toggle("on", !a.dataset.step && a.getAttribute("href") === "#/" + path); });
 
     // Middle: breadcrumb and code.
     var parts = path ? path.split("/") : [], name = parts[parts.length - 1] || "";
@@ -1208,7 +1216,11 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   // "← CCAF library" is the way back; a domain's and a scenario's pages link nowhere else (a scenario is one project).
   if (DATA.kind === "domains" || DATA.kind === "scenarios") $("#lib-link").hidden = true;
   $("#lib-link").textContent = DATA.libraryLabel || (DATA.kind === "exercises" ? "CCAF library" : DATA.label + " in the library");
-  var fromHash = function () { return /^#\//.test(location.hash) ? decodeURIComponent(location.hash.slice(2)) : ""; }; // any other #anchor is an old page's
+  var fromHash = function () {
+    if (/^#\//.test(location.hash)) return decodeURIComponent(location.hash.slice(2));
+    var lec = FOCUS && (FOCUS.lectures || []).filter(function (l) { return "#" + l.id === location.hash; })[0];
+    return lec ? lec.files[0] : ""; // an old link to a lecture on the task's page opens its sample; any other #anchor is an old page's
+  };
   var start = function (how) { var at = fromHash(); show(at || frontPage(), { from: at ? how : "start" }); };
   window.addEventListener("hashchange", function () { start("hash"); });
   $("#st-topic").textContent = DATA.label;
