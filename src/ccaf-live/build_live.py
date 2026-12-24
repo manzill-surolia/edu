@@ -676,7 +676,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
         title, mine, pages = DOMAINS.get(n, ""), [t for t in tasks if t.split(".")[0] == str(n)], data.get("pages", [])
         ok, bad = check_programs(where, kind, repo, files, pages, data.get("about"), [one(i) for i in range(1, len(mine) + 1)], pool, tasks, weights)
         problems += bad
-        lectures, explain = course()
+        lectures, _ = course()
         lectures = {t: lectures.get("task-" + t.replace(".", "-"), []) for t in mine}
         for page, t in zip(pages, mine):
             if (page.get("tasks") or [""])[0] != t:
@@ -688,16 +688,18 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
                     problems.append(f"{page['id']}: {top}/ already holds the program of {tags[top]}: one top-level folder per task statement")
                 tags[top] = f"Task {t}"
                 slug = t.replace(".", "-")
+                # Not shown in the right pane (only "How this project works" is): Run, the tree's tags, the way back
+                # to the library and a lecture's sample still go by the task the open file belongs to.
                 sections.append({"kicker": f"Task {t}", "title": tasks[t]["title"], "href": f"/CCAF/#nav-task-{slug}", "to": page["files"][0],
-                                 "page": pages.index(page), "program": page["run"], "covers": page["covers"],
-                                 "explain": {k: explain[f"task-{slug}"][k] for k in ("problem", "solution")},
-                                 "review": [{"name": "Cheat sheet", "href": f"/CCAF/{name_slug(title)}/cheat-sheet{n}#t-{slug}"},
-                                            {"name": "Mindmap", "href": f"/CCAF/mindmap#m-{slug}"}],
-                                 "lectures": [lecture_out(x) for x in lectures[t]]})
+                                 "page": pages.index(page), "program": page["run"],
+                                 "lectures": [{"files": lecture_out(x)["files"]} for x in lectures[t]]})
+        named = {m.split("/")[0] for step in (data.get("about") or {}).get("flow") or [] for m in re.findall(r"`([^`]+)`", step)}
+        problems += [f"{where}: about.flow: no step names a file or folder of {tags[top]} ({top}/); each task's tag on the page comes from there"
+                     for top in tags if top not in named]
         if not problems:  # after the project's own checks: the lectures' samples are not part of its programs
             extra = course_folder(lectures)
             files |= extra
-            data["about"]["structure"]["course/"] = "The samples of the course lectures, one folder per course module; each lecture is under its task above."
+            data["about"]["structure"]["course/"] = "The samples of the course lectures, one folder per course module, for the tasks of this domain."
             problems += [f"{where}: {f} has something that looks like a real API key" for f, text in extra.items() if KEY.search(text)]
         shown = {"weight": weights.get(title, 0), "tasks": len(mine)}
         label, library = f"Domain {n}", (f"cheat-sheet{n}", f"Domain {n} cheat sheet")

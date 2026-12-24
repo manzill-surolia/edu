@@ -32,6 +32,8 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   once. Its right pane reads as one flow, on the same page (no links away): the problem, then **How the developer fixes it**
   as one numbered timeline (each step's action in bold, why, and `[n]` that lights it in the code), then the course lectures
   (closed until clicked, with their sample files). Questions are only in the practice assessments.
+  A domain page (`live-domain<N>`) is the exception: its right pane is only "How this project works", each step of the
+  logic tagged with its task (a link to the task's program), every task named at least once.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
   step, the code structure, with links into the tree). Running text strong enough to read, weight 450: `#f3f5f8` on
   dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).
