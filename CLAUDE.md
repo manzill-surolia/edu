@@ -49,10 +49,13 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).
 - **The code is real code:** no exam notes (WHAT THE EXAM TESTS, KEY IDEAS, Distractor), no domain line and no page id
   (C2.3, S1.3, Topic 5.2) in any file of a project or the Code Explorer; the builds fail on them.
-- **Every key file says what it is for** at the top, in a multi-line comment of short lines (76 characters at most): purpose,
+- **Every key file says what it is for** at the top, in a multi-line comment of short lines (76 characters at most; step comments follow their own rule below): purpose,
   how it is loaded or called (e.g. `/pr-check src/api security`). JSON can't hold comments, so its folder README says it.
-- **Step comments are a call to action and its reason**, in short lines, never a paragraph:
-  `# Step 3: Block every file change while in plan mode.` / `#   Why: ...` / `#   - detail` (AUTHORING.md).
+- **Step comments speak the guide's words, as a story** (AUTHORING.md; `src/ccaf-live/domains/5/repo/errors/` is the example):
+  the first line is words of the guide's text that the right pane shows (`# Step 2: Tell access failures from valid empty results.`);
+  then a bare `#` line and one line of plain English a beginner follows; a bare `#` line and one line with the fix and the
+  function that runs it; then, inside the step's code, a comment line above each part saying how it does it, naming the
+  functions and parameters. `say` / `words` in `pages.json` tie each step to the guide; the build checks them.
 - **Plenty of real examples:** a page about a feature (slash commands, hooks, skills) shows several working examples,
   each checked against the current docs, and the code does what the page says.
 - **Check it as the owner sees it:** build, then look at the page in a browser, light and dark and at phone width,
