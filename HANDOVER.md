@@ -25,6 +25,7 @@ unexplained. Fix it with **comments only**: no change to what any code does.
   for word. Then the section's own one-line comment and the code. Example, `domains/3` `refine/cases.py` Step 3:
   ```python
   # Step 3:
+
   #   Good practice: decide the expected results yourself and write them as tests before Claude writes the code, and deny it edits to them, so the tests judge each version.
 
   #   Bad practice: letting Claude write the tests from the same vague request: they hold its own guess, so the code passes them and can still be wrong.
@@ -32,8 +33,27 @@ unexplained. Fix it with **comments only**: no change to what any code does.
   # We list every test case for slug(), the function that turns a book's title into its web address (each Case is one input and its one right answer).
   SLUGS = [...]
   ```
-  The owner's layout, exactly: `# Step N:` with Good practice on the very next line; an empty line; Bad practice; an
-  empty line; the lecturer's one-line explanation; the code.
+  The owner's layout, exactly (final): `# Step N:`; an empty line; Good practice; an empty line; Bad practice; an empty
+  line; then for every statement of code, one lecturer `#` line right above it, and an empty line between each
+  comment-and-code pair. Owner's second example, `domains/3` `refine/next_message.py` `one_message()`:
+  ```python
+  # We write one repair request to Claude for a group of bugs that belong in the same file.
+  def one_message(path: str, bugs: list[str], shared: list[str], reports: dict[str, dict]) -> str:
+      # Step 6:
+
+      #   Good practice: send related bugs in one detailed message so Claude's first fix fits them all, and independent bugs one at a time so each change is clear.
+
+      #   Bad practice: sending related bugs one per message, or every bug at once: the first fix may break the next, or you can't tell which change moved which result.
+
+      # For each bug we write one line: what the customer saw and the rule it breaks, then we stack the lines with "\n".join (one per line).
+      text = "\n".join(f"- {bug}: {reports[bug]['seen']} The rule: {reports[bug]['rule']}" for bug in bugs)
+
+      # If there is more than one bug, we add why they belong together (the fields they share); a single bug gets nothing extra ("").
+      why = f"\nThey belong together: ..." if len(bugs) > 1 else ""
+
+      # We put it all together: the one file to fix, the bug lines, the reason, and WE_TEST (we run the tests ourselves).
+      return f"Repair this in {path}, and nothing else:\n{text}{why}\n{WE_TEST}"
+  ```
   Gone from that block: the title after `# Step 3:` ("Use test-driven iteration: …"), the story paragraph ("An expected
   result is a decision…") and the "So this file holds…" fix paragraph.
   - **The build checks those parts today, so change the checks first, in the same PR as the first batch:**
@@ -48,7 +68,7 @@ unexplained. Fix it with **comments only**: no change to what any code does.
     not `wrong = …` / `if not wrong:` above it. **Today `build_live.py` (around lines 131–145) ends the Step comment at
     the first line not starting with `#`, and the lit code at the first EMPTY line**, so with the new layout a click
     would light only `# Step 4:` and Good practice, and Bad practice would be read as code. Change both: the comment
-    is `# Step N:` plus the Good and Bad lines (empty lines between them allowed); the lit range ends before the next
+    is `# Step N:` plus the Good and Bad lines (empty lines between all three); the lit range ends before the next
     `# Step`, or at the first line indented less than the `# Step` line (end of the function or block), trailing
     empty lines left out. For a `# Step` at module level (indent 0), end it before the next top-level `def`, `class`
     or decorator. Check several steps of each kind in the browser, including module-level ones (e.g. Step 1 of
@@ -145,7 +165,7 @@ def failures(job: Job, results: list[Result]) -> str:
    With ultracode on, use a Workflow: one writer agent per project (give it this file), then one reviewer per batch that
    checks each comment is true, one line, plain, and that only comments changed.
 4. Check each batch:
-   - every Step block is `# Step N:`, then Good practice on the next line, an empty line, Bad practice, an empty line,
+   - every Step block is `# Step N:`, an empty line, Good practice, an empty line, Bad practice, an empty line,
      with the Good and Bad lines unchanged word for word (compare them with `git diff`), and an empty line before
      each section comment;
    - only comments and function docstrings changed: `ast.dump` of each changed file, with function docstrings removed,
