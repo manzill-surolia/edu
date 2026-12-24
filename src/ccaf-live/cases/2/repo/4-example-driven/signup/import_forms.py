@@ -67,7 +67,7 @@ def doubts(form: dict, record: object) -> list[str]:
 
 #   Bad practice: trusting the code because the few examples pass: real input such as 31/02/2010 was never tested, and the same bug can come back in a later version.
 
-# We define import_forms(): it runs the function over the club's real forms and sorts each person into "clean", "ask again" or "wrong".
+# We define import_forms(): it runs the function over the club's real forms and returns a dict that sorts each person into "clean", "ask again" or "wrong".
 def import_forms(function, forms: list[dict]) -> dict[str, list[str]]:
     # Step 7:
 

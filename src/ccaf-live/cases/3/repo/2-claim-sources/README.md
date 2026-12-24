@@ -15,6 +15,8 @@ Three subagents research "blockchain in clinical trials", and a synthesis subage
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 2-claim-sources/
 ├── .claude/
@@ -56,6 +58,7 @@ Three subagents research "blockchain in clinical trials", and a synthesis subage
 ├── CLAUDE.md                  Claude Code reads it first: the contract for every hand-over
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md          how to read the Python here
 ├── requirements.txt           jsonschema, and anthropic for --live
 └── README.md                  this file
 ```

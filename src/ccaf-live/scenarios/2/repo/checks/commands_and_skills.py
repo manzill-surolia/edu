@@ -53,7 +53,7 @@ def find_commands(home: Path) -> list[dict]:
 def who_starts(command: dict) -> str:
     # Step 1:
 
-    # If the frontmatter sets disable-model-invocation (get gives None when it is missing), we return "only you"; otherwise the text says you or the model may start it (`if … else`).
+    # If the frontmatter sets disable-model-invocation to true (get gives None when it is missing), we return "only you"; otherwise the text says you or the model may start it (`if … else`).
     return "only you" if command["fields"].get("disable-model-invocation") else "you or Claude"
 
 
@@ -68,7 +68,7 @@ def hidden_by_personal(commands: list[dict]) -> list[str]:
     # We keep the names of the team's commands and skills, the ones whose scope is "project" (the brackets are a short for loop).
     team = [c["name"] for c in commands if c["scope"] == "project"]
 
-    # We return each personal command or skill whose name is also in team: it hides the team's version, for this one person.
+    # We return the name of each personal command or skill that is also in team: it hides the team's version, for this one person.
     return [c["name"] for c in commands if c["scope"] == "personal" and c["name"] in team]
 
 

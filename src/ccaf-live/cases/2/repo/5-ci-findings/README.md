@@ -15,6 +15,8 @@ A team has Claude Code review every pull request in GitHub Actions. The job post
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 5-ci-findings/
 ├── .claude/
@@ -59,6 +61,7 @@ A team has Claude Code review every pull request in GitHub Actions. The job post
 ├── .gitignore                           keeps .env and the job's files out of git
 ├── claude_env.py                        reads .env; scripted results or --live
 ├── explain.py                           prints the # lines above each step
+├── READING_PYTHON.md                    how to read the Python here
 ├── requirements.txt                     jsonschema, and anthropic for claude_env.py
 └── README.md                            this file
 ```

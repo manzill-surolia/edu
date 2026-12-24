@@ -95,7 +95,7 @@ def request(ticket: dict, start: Start) -> str:
 def edit_now(client, text: str) -> tuple[Conversation, str]:
     # Step 3:
 
-    # We start a conversation with the files in git (in_git()), in the permission mode accept edits (accept_edits=True): edits in the project run without a question.
+    # We start a conversation on the Markdown files a clone has (in_git(): CLAUDE.md, rules, commands), with accept edits on (accept_edits=True): edits in the project run without a question.
     talk = Conversation(in_git(), accept_edits=True)
 
     # type_in(client, talk, text) sends the ticket; the model reads, edits, and answers; we return the conversation with that answer.

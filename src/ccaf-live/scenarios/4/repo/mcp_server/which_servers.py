@@ -78,7 +78,7 @@ def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
 
 #   Bad practice: pasting the GitHub token into the committed .mcp.json: anyone who can read the repository can use it, and it stays in the git history.
 
-# We define expand(): it fills each ${VAR} in a server's entry (value) from the developer's environment (env), and notes in missing the variables that have no value.
+# We define expand(): it returns a copy of a server's entry (value) with each ${VAR} filled from the developer's environment (env), and notes in missing the variables that have no value.
 def expand(value, env: dict[str, str], missing: set[str]):
     # Step 4:
 

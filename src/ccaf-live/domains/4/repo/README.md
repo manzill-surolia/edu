@@ -15,6 +15,8 @@ Oakrow Bookkeeping, a made-up office that pays the supplier invoices of small sh
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-live-domain4/
 ├── .claude/
@@ -100,6 +102,7 @@ ccaf-live-domain4/
 ├── CLAUDE.md                     Claude Code reads it first: how to run, test and extend
 ├── claude_env.py                 scripted replies or real Claude (--live); reads .env
 ├── explain.py                    prints the # lines above each step of a run
+├── READING_PYTHON.md             how to read the Python here
 ├── requirements.txt              jsonschema, and anthropic for --live
 └── README.md                     this file
 ```

@@ -36,7 +36,7 @@ def input_problem(name: str, args: dict) -> str | None:
     if set(args) != set(SCHEMAS[name]["required"]):
         return f"{name} needs exactly these fields: {', '.join(SCHEMAS[name]['required'])}."
 
-    # An order_id must look like A-1234 (re.fullmatch checks the whole text); the message shows the form, or tells the model to ask the customer for it (`!r` prints the value with its quotes).
+    # An order_id must look like A-1234 (re.fullmatch checks the whole text); the message shows the form, or says to ask the customer (`!r` writes the value as Python does, a text in quotes).
     if "order_id" in args and not re.fullmatch(r"A-\d{4}", str(args["order_id"])):
         return f"order_id {args['order_id']!r} is not valid. Use the format A-1234, or ask the customer for it."
 

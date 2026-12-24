@@ -57,7 +57,7 @@ def verdict(ticket: Ticket, run: Run) -> str:
     if run.finished and ticket.hand_over and not store.ESCALATIONS:
         return "missed hand-over"
 
-    # No proper answer (run.finished is False), or money paid that the label's ticket.refunds doesn't allow, is wrong.
+    # No proper answer (run.finished is False), or money paid on an order that differs from the label's ticket.refunds, is wrong.
     if not run.finished or any(ticket.refunds.get(order) != amount for order, amount in paid.items()):
         return "wrong"
 

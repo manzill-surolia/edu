@@ -15,6 +15,8 @@ Pinewood is a small campsite booking app with three developers: Alice, Ben, and 
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-exercise2/
 ├── .claude/                              the team's Claude Code setup, shared by git clone
@@ -79,6 +81,7 @@ ccaf-exercise2/
 ├── CLAUDE.md                             the team's memory: commands, coding and test standards
 ├── claude_env.py                         reads .env; the switch between scripted and real (--live)
 ├── explain.py                            prints the # lines above each step: a run explains itself
+├── READING_PYTHON.md                     how to read the Python here
 ├── package.json                          the app's packages and its scripts: npm test, typecheck
 ├── requirements.txt                      the packages for --live and the MCP servers
 ├── tsconfig.json                         TypeScript settings for src/, used by npm run typecheck

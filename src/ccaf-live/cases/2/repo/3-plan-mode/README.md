@@ -16,6 +16,8 @@ A small web shop wants to move its API from Express to Fastify: 47 files, 12 rou
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 3-plan-mode/
 ├── .claude/
@@ -70,6 +72,7 @@ A small web shop wants to move its API from Express to Fastify: 47 files, 12 rou
 ├── CLAUDE.md                       when to plan first, and what stays
 ├── claude_env.py                   scripted replies or real Claude (--live)
 ├── explain.py                      prints the # lines above each step
+├── READING_PYTHON.md               how to read the Python here
 ├── package.json                    the shop's packages and its npm test: the 47th file
 ├── requirements.txt                the two packages for --live
 └── README.md                       this file

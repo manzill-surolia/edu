@@ -153,7 +153,7 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
 
     # We go through each finding whose question has nothing wrong (none when there is no answer: `answer or {"findings": []}`).
     for f in (f for f in (answer or {"findings": []})["findings"] if f["question"] not in wrong):
-        # The source comes from the code, never from the model: Finding gets the paper's name, address and day; if a quote names another paper of the list, named_in() makes the figure count as taken from there.
+        # The source comes from the code, never from the model: Finding gets the paper's name, address and day; repeats is the model's, or else named_in() finds another paper of the list that the quote names.
         found.append(Finding(
             number=f"MF-{first + len(found)}", question=f["question"], claim=one_line(f["claim"]), value=f["value"], quote=one_line(f["quote"]),
             method=one_line(f["method"]), measured=f["measured"] or "", repeats=one_line(f["repeats"] or "") or named_in(f["quote"], paper),

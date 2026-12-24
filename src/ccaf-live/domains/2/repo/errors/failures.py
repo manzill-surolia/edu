@@ -48,7 +48,7 @@ class Failure(Exception):
     # suggested_alternatives lists what can be done instead; None when there is nothing.
     suggested_alternatives: list[str] | None = None
 
-    # We define as_result(): it turns a Failure into the MCP tool result the model reads (-> dict); call_tool() in errors/payout_tools.py and errors/recovery.py call it.
+    # We define as_result(): it turns a Failure into the MCP tool result the model reads (-> dict); call_tool() in errors/payout_tools.py and escalate() in errors/recovery.py call it.
     def as_result(self, attempted_action: str) -> dict:
         # We gather the fields in a dict under the names our agent expects (errorCategory, isRetryable, ...), with the action that was tried.
         error = {"errorCategory": self.category.value, "isRetryable": self.is_retryable, "user_message": self.user_message,

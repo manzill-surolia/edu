@@ -378,7 +378,7 @@ def statement_text(page: dict, tasks: dict) -> list[str]:
 def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None) -> list[str]:
     """What the right pane says about a step (steps.json): the guide's words, what they mean in plain English, the fix,
     and how the code does it, naming real code. In the code: the two practice lines, and a comment of at most 200
-    characters above each line of the step's code (see find_steps)."""
+    characters above each line of the step's code (see find_steps). Neither practice line says "Claude": the model."""
     where, problems = f"{pid}: {step['file']}:{step['from']} Step {n}", []
     if not step["action"] or len(step["action"]) > 120:
         problems.append(f"{where}: steps.json: \"action\" is the guide's words, at most 120 characters ({len(step['action'])})")
@@ -392,6 +392,8 @@ def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None
         rule = step[side]
         if rule and len(rule) > 220:
             problems.append(f"{where}: the '{side.title()} practice:' line is at most 220 characters ({len(rule)})")
+        if re.search(r"\bClaude\b(?! Code)", rule):
+            problems.append(f"{where}: the '{side.title()} practice:' line says \"the model\", not \"Claude\" (the product name Claude Code may stay)")
     problems += [f"{where}: a comment in the code is one line of at most 200 characters: {x[:50]!r}"
                  for x in step.pop("notes") if len(x) > 200][:1]
     return problems

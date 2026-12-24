@@ -42,7 +42,7 @@ def check(record: dict, text: str) -> list[Found]:
 
     # Step 3:
 
-    # For each empty field, evidence() looks in the document for a sign that the value is there (`:=` keeps the reason in `why`); only then is it an "overlooked" finding.
+    # For each empty field, evidence() says why a value should be there: a needed field always, another only with a sign in the document (`:=` keeps it in `why`); then it is "overlooked".
     found = [Found("overlooked", field, f"{field} is {'empty' if field == 'lines' else 'null'}, but {why}")
              for field in empty(record) if (why := evidence(field, record, text))]
 

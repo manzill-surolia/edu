@@ -159,5 +159,5 @@ def named_in(text: str, sources: dict[str, dict]) -> list[str]:
 def traced(claims: list[str], sources: dict[str, dict]) -> int:
     # Step 8:
 
-    # named_in() finds the sources a claim names by url or title; bool() makes that 1 or 0 per claim, and sum() adds them up.
+    # named_in() finds the sources a claim names by url or title; bool() says whether a claim names any (True counts as 1), and sum() adds them up.
     return sum(bool(named_in(claim, sources)) for claim in claims)

@@ -39,7 +39,7 @@ def threshold(rows: list[dict]) -> float | None:
         if len(accepted) >= MIN_LABELS and accuracy(accepted) >= TARGET:
             return limit
 
-    # None: no score separates right from wrong here, so a person checks every value of this segment.
+    # None: no limit leaves MIN_LABELS values that are right often enough, so a person checks every value of this segment.
     return None
 
 

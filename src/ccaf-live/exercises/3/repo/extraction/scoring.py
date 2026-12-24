@@ -34,5 +34,5 @@ def wrong_fields(found: dict | None, gold: dict, fields: tuple[str, ...]) -> lis
     if found is None:
         return list(fields)
 
-    # Otherwise same(field, value, label) compares each field: null matches only null, and citations match as a set (the brackets are a short for loop).
+    # Otherwise same(field, value, label) compares each field, and we keep those that don't match: null matches only null, and citations match in any order (the brackets are a short for loop).
     return [f for f in fields if not same(f, found[f], gold[f])]

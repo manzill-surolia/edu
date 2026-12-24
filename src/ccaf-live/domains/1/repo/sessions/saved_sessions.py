@@ -48,7 +48,7 @@ class SavedSessions:
     def save(self, session: Session) -> None:
         # Step 1:
 
-        # We turn the session's fields (vars) into JSON text with json.dumps; default=as_data turns each block of a reply into plain data.
+        # We turn the session's fields (vars) into JSON text with json.dumps and keep it in self.texts under its name; default=as_data turns each block of a reply into plain data.
         self.texts[session.name] = json.dumps(vars(session), default=as_data)
 
     def load(self, name: str) -> Session:

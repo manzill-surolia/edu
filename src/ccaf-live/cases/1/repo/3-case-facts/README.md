@@ -15,6 +15,8 @@ A support agent works on two issues of one customer: a late order and an overcha
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 3-case-facts/
 ├── .claude/
@@ -45,6 +47,7 @@ A support agent works on two issues of one customer: a late order and an overcha
 ├── CLAUDE.md                  Claude Code reads it first: the rules for editing the facts
 ├── claude_env.py              scripted replies or real Claude (--live); sets the model
 ├── explain.py                 prints the # lines above each step of a run
+├── READING_PYTHON.md          how to read the Python here
 ├── requirements.txt           the one package for --live
 └── README.md                  this file
 ```

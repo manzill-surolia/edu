@@ -15,6 +15,8 @@ Every night a CI job sends one batch to Claude: write the missing tests for 200 
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 4-batch-recovery/
 ├── .claude/
@@ -52,6 +54,7 @@ Every night a CI job sends one batch to Claude: write the missing tests for 200 
 ├── CLAUDE.md                      Claude Code reads it first: the rules of the recovery
 ├── claude_env.py                  scripted replies or real Claude (--live); sets the model
 ├── explain.py                     prints the # lines above each step of a run
+├── READING_PYTHON.md              how to read the Python here
 ├── requirements.txt               the one package for --live
 └── README.md                      this file
 ```

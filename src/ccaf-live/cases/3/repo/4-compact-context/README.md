@@ -15,6 +15,8 @@ A coordinator researches "quantum computing in finance" for hours with a team of
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 4-compact-context/
 ├── .claude/
@@ -53,6 +55,7 @@ A coordinator researches "quantum computing in finance" for hours with a team of
 ├── CLAUDE.md                  Claude Code reads it first: summaries here, findings in files
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md          how to read the Python here
 ├── requirements.txt           jsonschema, and anthropic for --live
 └── README.md                  this file
 ```

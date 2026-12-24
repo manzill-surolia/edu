@@ -209,7 +209,7 @@ def main() -> None:
     # We say how long the standards text is (`:,` writes the number with a comma, e.g. 5,123).
     say(f"[3] sent with CONVENTIONS.md: {len(standards):,} characters")
 
-    # gaps() lists the names without a rule and the rules without code; we join them with "; ", or print 'none' when the list is empty.
+    # gaps() lists what the standards leave open (names without a rule, rules without code); we join them with "; ", or print 'none' when the list is empty.
     say(f"[4] names without a rule, rules without code: {'; '.join(gaps(standards)) or 'none'}")
 
     # build_command(NEW_PROMPT, standards) gives the new set-up: the new prompt, with the standards passed in by --append-system-prompt.

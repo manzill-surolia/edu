@@ -25,7 +25,7 @@ LOOK_UPS = ("retrieve_external_url", "retrieve_internal_document", "query_docume
 
 #   Bad practice: Trusting the prompt to keep the order: in the run the researcher opens a page before record_event, and the writer tries to file with four figures unchecked.
 
-# We define must_wait(): it checks a call before its tool runs, and returns as text (-> str) the call to make first, or "" when it may go on.
+# We define must_wait(): it checks a call before its tool runs, and returns as text (-> str) why it must wait, or "" when it may go on.
 def must_wait(work: Work, name: str, args: dict) -> str:
     # Step 4:
 

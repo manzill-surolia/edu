@@ -115,7 +115,7 @@ class NoteDesk:
         # side_by_side(call_tool, calls) gives each call a thread of its own with --live; the results keep the order of the calls.
         results = side_by_side(call_tool, calls)
 
-        # If there was more than one call, we log that all the results go back in one message: run_tools() sends them to the coordinator as one user message.
+        # If there was more than one call, we log that all the results go back in one message: run_agent() sends them to the coordinator as one user message.
         if len(calls) > 1:
             self.log(f"[3] {len(results)} results go back, in one message")
 

@@ -62,7 +62,7 @@ def use_tool(block, call_tool, before_tool, after_tool) -> dict:
 
 #   Bad practice: sending only the newest message each time: the model forgets what the customer said earlier and the tool results it already got.
 
-# We define run_agent(): it loops until the model ends its turn and returns a Run (-> Run); call_tool(name, input) returns {"content": [...], "isError": bool}.
+# We define run_agent(): it loops while the model asks for tools, at most MAX_ROUNDS times, and returns a Run (-> Run); call_tool(name, input) returns {"content": [...], "isError": bool}.
 def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool,
               before_tool=None, after_tool=None, log=quiet) -> Run:
     # Step 1:

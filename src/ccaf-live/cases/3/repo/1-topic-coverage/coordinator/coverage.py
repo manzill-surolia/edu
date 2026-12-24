@@ -62,7 +62,7 @@ def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
     # The first line counts the domains in the IN_REPORT state against all the domains of the map (.get(..., []) gives an empty list, so 0, when none is in it).
     lines = [f"Coverage: {len(states.get(IN_REPORT, []))} of {len(topic_map.domains)} domains"]
 
-    # We add one line per state, in the ORDER of the states, that names its domains joined with "; " (the brackets are a short for loop).
+    # We add one line for each state that has domains, in the ORDER of the states, naming its domains joined with "; " (the brackets are a short for loop).
     lines += [f"{name}: {'; '.join(states[name])}" for name in ORDER if name in states]
 
     # The angles left out on purpose are named with the model's reason, from topic_map.left_out.

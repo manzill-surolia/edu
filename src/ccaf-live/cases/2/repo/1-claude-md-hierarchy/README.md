@@ -15,6 +15,8 @@ A team of eight uses Claude Code. The lead wrote the coding standards in `~/.cla
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 1-claude-md-hierarchy/
 ├── .claude/                          the team's Claude Code files, shared by git
@@ -63,6 +65,7 @@ A team of eight uses Claude Code. The lead wrote the coding standards in `~/.cla
 ├── .gitignore                        keeps .env and personal notes out of git
 ├── claude_env.py                     the switch to real Claude; not used here
 ├── explain.py                        prints the # lines above each step
+├── READING_PYTHON.md                 how to read the Python here
 ├── requirements.txt                  one package, for claude_env.py only
 └── README.md                         this file
 ```

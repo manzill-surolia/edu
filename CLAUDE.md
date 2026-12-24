@@ -30,7 +30,7 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   all projects; with one case study chosen, only its files and its text show.
 - **One source of truth, no duplicates:** the code page is the one place to learn a scenario or a task, and each story is told
   once. Its right pane reads as one flow, on the same page (no links away): the problem, then **How the developer fixes it**
-  as one numbered timeline (each step's action in bold, why, and `[n]` that lights it in the code), then the course lectures
+  as one numbered timeline (each step's Good and Bad practice, its action in bold, why, and `[n]` that lights it in the code), then the course lectures
   (closed until clicked, with their sample files). Questions are only in the practice assessments.
   A domain page (`live-domain<N>`) is the exception: its right pane is the open task's statement word for word from
   the exam guide (title, "Knowledge of:", "Skills in:", from `src/ccaf-live/tasks.json`), then "How this project works",
@@ -49,14 +49,21 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).
 - **The code is real code:** no exam notes (WHAT THE EXAM TESTS, KEY IDEAS, Distractor), no domain line and no page id
   (C2.3, S1.3, Topic 5.2) in any file of a project or the Code Explorer; the builds fail on them.
-- **Every key file says what it is for** at the top, in a multi-line comment of short lines (76 characters at most; step comments follow their own rule below): purpose,
+- **Every key file says what it is for** at the top, in a multi-line comment of short lines (76 characters at most; step and teacher lines follow their own rules below): purpose,
   how it is loaded or called (e.g. `/pr-check src/api security`). JSON can't hold comments, so its folder README says it.
-- **Step comments speak the guide's words, as a story** (AUTHORING.md; `src/ccaf-live/domains/5/repo/errors/` is the example):
-  the first line is words of the guide's text that the right pane shows (`# Step 2: Tell access failures from valid empty results.`);
-  then a bare `#` line and one line of plain English a beginner follows; a bare `#` line, then `Good practice:` and
-  `Bad practice:` lines (the rule for working with Claude, and the mistake; the code's reader only, not the right pane);
-  a bare `#` line and one line with the fix and the function that runs it; then, inside the step's code, a comment line above each part saying how it does it, naming the
-  functions and parameters. `say` / `words` in `pages.json` tie each step to the guide; the build checks them.
+- **A step in the code is three lines** (AUTHORING.md; `domains/3/repo/refine/next_message.py` `one_message()` is the example):
+  `#   Good practice:`, an empty line, `#   Bad practice:`, an empty line, right above where the step starts (above the
+  `def` and its comment line when the step opens a function), then `# Step N:` alone and an empty line. In Markdown the
+  three are `<!-- -->` lines one under the other. A click on the step lights from Good practice to its last line, and the
+  right pane shows Good and Bad first. What the right pane says about a step (its action, meaning, fix, how) is in
+  `steps.json` beside `pages.json`; `say` / `words` in `pages.json` are checked against it.
+- **One teacher line above every line of code** in a function that holds a step (and a file-level step's code): one `#`
+  line per statement, never two, an empty line before each; a university teacher's voice ("We go through…", "If …, we …"),
+  plain English plus the technical name of what does it, a Python shortcut explained in brackets ("(the brackets are a
+  short for loop)"); only what the line does, true of the code; at most 200 characters. Such a function has no docstring:
+  one `#` line above its `def` says what it is for. `common/READING_PYTHON.md` explains the Python shortcuts once.
+- **No "Claude" in the code's comments or in Good/Bad practice lines** (the owner: it doesn't sound right): say "the model";
+  the product name Claude Code may stay.
 - **Plenty of real examples:** a page about a feature (slash commands, hooks, skills) shows several working examples,
   each checked against the current docs, and the code does what the page says.
 - **Check it as the owner sees it:** build, then look at the page in a browser, light and dark and at phone width,

@@ -78,7 +78,7 @@ def run_subagent(client, who: Subagent, prompt: str, output: dict | None = None,
             # We start an empty list, results, for one tool result per tool call.
             results = []
 
-            # We go through the reply's tool_use blocks only (the brackets make a generator that skips the text blocks).
+            # We go through the reply's tool_use blocks only (the brackets make a generator that skips every other block, such as text).
             for block in (b for b in response.content if b.type == "tool_use"):
                 # run_tool(block, who.tools, toolbox) runs the tool call, refusing one outside the role, and we append its result.
                 results.append(run_tool(block, who.tools, toolbox))

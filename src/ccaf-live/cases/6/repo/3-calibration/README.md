@@ -15,6 +15,8 @@ An insurer lets Claude extract claims, and a claim with a high confidence goes o
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 3-calibration/
 ├── .claude/
@@ -54,6 +56,7 @@ An insurer lets Claude extract claims, and a claim with a high confidence goes o
 ├── CLAUDE.md                        Claude Code reads it first: the rules of measuring
 ├── claude_env.py                    scripted replies or real Claude (--live); reads .env, the model
 ├── explain.py                       prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md                how to read the Python here
 ├── requirements.txt                 the package for --live
 └── README.md                        this file
 ```

@@ -47,7 +47,7 @@ def report_up(client, call, log=quiet) -> dict:
 
     # Step 4:
 
-    # answered is not empty when some search got an answer (`or` takes searches.found, or searches.empty when nothing was found).
+    # answered is not empty when some search got an answer (`or` takes searches.found, or searches.empty when searches.found is empty).
     answered = searches.found or searches.empty
 
     # We set status: "complete" with no failures; "partial" with some, but an answer and an answered search too; otherwise "failed" (two `if … else` in a row).

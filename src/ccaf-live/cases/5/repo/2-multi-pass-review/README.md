@@ -15,6 +15,8 @@ A CI job reviews a pull request with 14 files in one request. The first files ge
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 2-multi-pass-review/
 ├── .claude/
@@ -69,6 +71,7 @@ A CI job reviews a pull request with 14 files in one request. The first files ge
 ├── CLAUDE.md                              Claude Code reads it first: what each pass may see
 ├── claude_env.py                          reads .env and sets the model; the switch for --live
 ├── explain.py                             prints the # lines above each step of a run
+├── READING_PYTHON.md                      how to read the Python here
 ├── requirements.txt                       the one package that claude_env.py can use
 └── README.md                              this file
 ```

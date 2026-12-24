@@ -15,6 +15,8 @@ A CI job lets Claude write the missing tests for 200 pull requests of a billing 
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 3-prompt-sample/
 ├── .claude/
@@ -67,6 +69,7 @@ A CI job lets Claude write the missing tests for 200 pull requests of a billing 
 ├── .gitignore                        keeps .env and generated/ out of git
 ├── claude_env.py                     scripted replies or real Claude (--live); sets the model
 ├── explain.py                        prints the # lines above each step of a run
+├── READING_PYTHON.md                 how to read the Python here
 ├── requirements.txt                  the one package for --live
 └── README.md                         this file
 ```

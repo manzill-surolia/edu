@@ -15,6 +15,8 @@ The claims desk of Brightwater Insurance, a made-up small insurer for homes and 
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-live-domain1/
 ├── .claude/
@@ -107,6 +109,7 @@ ccaf-live-domain1/
 ├── CLAUDE.md                 Claude Code reads it first: how to run, test and extend
 ├── claude_env.py             scripted replies or real Claude (--live); reads .env
 ├── explain.py                prints the # lines above each step of a run
+├── READING_PYTHON.md         how to read the Python here
 ├── requirements.txt          the two packages for --live
 └── README.md                 this file
 ```

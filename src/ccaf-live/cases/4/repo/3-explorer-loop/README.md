@@ -15,6 +15,8 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 3-explorer-loop/
 ├── .claude/
@@ -51,6 +53,7 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 ├── CLAUDE.md                  Claude Code reads it first: the rules for whoever edits the loop
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md          how to read the Python here
 ├── requirements.txt           the two packages for --live
 └── README.md                  this file
 ```

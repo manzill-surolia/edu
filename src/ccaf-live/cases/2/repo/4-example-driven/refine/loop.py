@@ -92,7 +92,7 @@ def without_examples(client, cases: list[dict], say=quiet, approve=None):
         if not wrong or version == 2:
             break
 
-        # please_fix(wrong) names only the wrong topic and shows no case, so the next version is one more guess.
+        # please_fix(wrong) names only the wrong topics and shows no case, so the next version is one more guess.
         message = please_fix(wrong)
 
         # We show the message we send.

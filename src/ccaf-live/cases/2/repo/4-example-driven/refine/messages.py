@@ -49,7 +49,7 @@ def failing_cases(results: list[Result], passed_before: set[int]) -> str:
     # We keep the results that differ from the expected output: the failed cases.
     failed = [r for r in results if r.differs]
 
-    # If the code could not run at all (NotRun), no case ran, so there is one thing to say and not one per case.
+    # If the code could not be used at all (NotRun), every case failed for that same reason, so there is one thing to say and not one per case.
     if isinstance(failed[0].actual, NotRun):
         return f"Your code did not run: {failed[0].actual}. Send the complete function again."
 

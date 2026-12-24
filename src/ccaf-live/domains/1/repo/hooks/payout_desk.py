@@ -42,7 +42,7 @@ give that claim to a person. A call can be refused. Then nothing has happened, a
 def desk_hooks(log=quiet) -> list[Hook]:
     # Step 1:
 
-    # We return five Hook(event, tool, job, run) objects: PayoutCap before pay_out (on_failure="block": a crash stops the payout), a DeskFormat after each of the three reads, ReasonCheck after pay_out.
+    # We return five Hook(event, matcher, job, run) objects: PayoutCap before pay_out (on_failure="block": a crash stops the payout), a DeskFormat after each of the three reads, ReasonCheck after pay_out.
     return [
         Hook("PreToolUse", "pay_out", "no payout over the cap", PayoutCap(log), on_failure="block"),
         Hook("PostToolUse", "get_policy", "seconds to a day",

@@ -103,5 +103,5 @@ def after_tool(name: str, args: dict, raw, attempts: int = 1, partial_results=()
     # For a context_exceeded error we take the list of chapters from the reply with get(), so the alternative can name them; other errors get None.
     chapters = raw.get("chapters") if problem[0] == "context_exceeded" else None
 
-    # We wrap the error as fail(error(category, tool, args, raw_error, ...)): the same fields every time, so whoever handles it sees what failed, what was tried, and whether to try again.
+    # We wrap the error as fail(json.dumps(error(category, tool, args, raw_error, ...))): the same fields every time, so whoever handles it sees what failed, what was tried, and whether to try again.
     return fail(json.dumps(error(problem[0], name, args, problem[1], attempts, partial_results, chapters)))

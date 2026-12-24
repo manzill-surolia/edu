@@ -177,7 +177,7 @@ def main() -> None:
     # We print the [5] line: each refund store.REFUNDS really paid, as (order id, amount) (the brackets are a short for loop).
     say(f"[5] refunds paid: {[(r['order_id'], r['amount']) for r in store.REFUNDS]}")
 
-    # store.ESCALATIONS holds each hand-over's ticket_id and reason.
+    # We print the second [5] line: each hand-over in store.ESCALATIONS, as (ticket_id, reason).
     say(f"[5] handed over:  {[(t['ticket_id'], t['reason']) for t in store.ESCALATIONS]}")
 
     # The agent's own answer comes last, to compare with what the backend holds.

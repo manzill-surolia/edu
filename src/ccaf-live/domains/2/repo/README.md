@@ -15,6 +15,8 @@ The tools that Claude uses at Larkway Travel Insurance, a made-up small insurer.
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-live-domain2/
 ├── .claude/
@@ -102,6 +104,7 @@ ccaf-live-domain2/
 ├── CLAUDE.md                 Claude Code reads it first: how to run, test and extend
 ├── claude_env.py             scripted replies or real Claude (--live); reads .env
 ├── explain.py                prints the # lines above each step of a run
+├── READING_PYTHON.md         how to read the Python here
 ├── requirements.txt          the packages for --live and for the real MCP servers
 └── README.md                 this file
 ```

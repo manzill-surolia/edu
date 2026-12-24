@@ -48,7 +48,7 @@ def gate(envelope: dict) -> tuple[int, list[str]]:
     lines = [f"::{'error' if f['severity'] in BLOCKING else 'warning'} file={escape(f['file'], True)},line={f['line']}"
              f"::{escape(f['issue'])}" for f in findings]
 
-    # The exit code is 1 when any severity is in BLOCKING (high), else 0 (int() turns True or False into 1 or 0): the rest are notes, not blockers.
+    # The exit code is 1 when any finding's severity is in BLOCKING (high), else 0 (int() turns True or False into 1 or 0): the rest are notes, not blockers.
     return int(any(f["severity"] in BLOCKING for f in findings)), lines
 
 

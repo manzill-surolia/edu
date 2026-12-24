@@ -58,7 +58,7 @@ def choose_mode(task: dict, files: dict[str, str]) -> tuple[str, str]:
     if len(task["approaches"]) > 1:
         return "plan", f"{len(task['approaches'])} valid approaches"
 
-    # Otherwise the files decide: more than one is planned, a single file goes direct (an if … else).
+    # Otherwise the files decide: more than one is planned, one file or none goes direct (an if … else).
     return ("plan", f"{len(touched)} files") if len(touched) > 1 else ("direct", f"{len(touched)} file, 1 approach")
 
 

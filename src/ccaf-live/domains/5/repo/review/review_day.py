@@ -66,7 +66,7 @@ class FormDesk:
 
     #   Bad practice: labelling a plain random sample of all documents: rare kinds get only a few labels, and their errors disappear in the overall score.
 
-    # We define learn(): it reads forms that people have read too, and turns every value into a label; it returns nothing (-> None).
+    # We define learn(): it reads forms that people have read too, and turns every value it read into a label; it returns nothing (-> None).
     def learn(self, forms: list[Form]) -> None:
         # Step 3:
 

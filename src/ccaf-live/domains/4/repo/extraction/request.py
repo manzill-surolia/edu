@@ -42,7 +42,7 @@ NO_FORCING = ("claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude
 
 # Step 5:
 
-# The tool_choice of every request: "auto" lets the model pick the tool that fits, and disable_parallel_tool_use allows one call at most.
+# The tool_choice of every request: "auto" lets the model pick the tool that fits, or answer in words, and disable_parallel_tool_use allows one call at most.
 TOOL_CHOICE = {"type": "auto", "disable_parallel_tool_use": True}
 
 
@@ -100,7 +100,7 @@ def choice_for(model: str, tools: list[dict]) -> dict:
     # Every choice allows one tool call at most (disable_parallel_tool_use).
     one = {"disable_parallel_tool_use": True}
 
-    # The models in NO_FORCING answer "any" and a named tool with a 400 error (startswith() with a tuple checks every name in it): there we return "auto", with only this tool offered.
+    # The models in NO_FORCING answer "any" and a named tool with a 400 error (startswith() with a tuple is true for any name in it): there we return "auto", with only this tool offered.
     if model.startswith(NO_FORCING):
         return {"type": "auto"} | one
 
