@@ -44,14 +44,14 @@
   --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
   --left: 270px; --right: clamp(390px, 31vw, 520px); --top: 56px; --step: 18px;
   --guide: #848c98; /* tree lines: 3:1 or more on --bg and --hover (WCAG 1.4.11) */
-  --read: #3a424c; /* running text in the right pane: brighter than --soft */
+  --read: #20262d; --label: #4a5460; /* right pane: running text, and its small headings */
   --ok: #4ade80; --bad: #fca5a5;
   color-scheme: light;
 }
 [data-theme="dark"] {
   --bg: #12151a; --surface: #171b22; --sunken: #15181e; --ink: #e8eaed; --soft: #a3adba; --faint: #7a838f;
   --line: #262c36; --line-strong: #333b47; --clay: #818cf8; --clay-text: #a5b4fc; --clay-soft: #1e2130;
-  --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45); --guide: #67717f; --read: #d6dbe2;
+  --hover: #1b1f27; --active: #1e2130; --ring: rgb(129 140 248 / .45); --guide: #67717f; --read: #f3f5f8; --label: #c3cad4;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -183,7 +183,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .t-code { background: rgb(255 255 255 / .08); border-radius: 3px; }
 
 /* Right: the exam's text, with the phrases that lead into the code */
-.brief { padding: 14px 16px 12px; }
+.brief { padding: 14px 16px 12px; font-weight: 450; }
+[data-theme="dark"] .brief { --ink: #fff; } /* titles and quoted code no dimmer than the text around them */
 .brief h1 { margin: 0 0 8px; font: 650 1.12rem/1.3 var(--sans); letter-spacing: -.012em; }
 .brief p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; color: var(--read); }
 .brief b { color: var(--ink); font-weight: 600; }
@@ -200,7 +201,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 /* Under the exam's text: how the project works, in four short parts. */
 .about { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .about h2 { margin: 0 0 10px; font: 650 1rem/1.3 var(--sans); letter-spacing: -.01em; }
-.about h3 { margin: 12px 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.about h3 { margin: 12px 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--label); }
 .about p { margin: 0 0 6px; }
 .about code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
 .about a.ph { font: 12px/1.4 var(--mono); }
@@ -222,9 +223,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .sec > summary:hover .sec-t { color: var(--clay-text); }
 .sec-k { font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--clay-text); }
 .sec-t { grid-column: 2; font: 600 14px/1.4 var(--sans); color: var(--ink); }
-.sec.cur > summary .sec-k::after { content: " · open on the left"; letter-spacing: .02em; text-transform: none; font-weight: 500; color: var(--soft); }
+.sec.cur > summary .sec-k::after { content: " · open on the left"; letter-spacing: .02em; text-transform: none; font-weight: 500; color: var(--label); }
 .sec-b { padding: 0 0 12px 22px; }
-.sec-b h3 { margin: 12px 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.sec-b h3 { margin: 12px 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--label); }
 .sec-b > p, .sec-b li { font-size: 13.5px; line-height: 1.6; color: var(--read); }
 .sec-b > ul { margin: 0 0 8px; padding: 0 0 0 18px; }
 .sec-b > ul > li { margin: 0 0 4px; }
