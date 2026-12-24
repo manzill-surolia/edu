@@ -127,7 +127,7 @@ And if the claims are ready only in the evening, 13 hours before the report is r
 - The case study looks for the words "prompt is too long". The words of an error message can change, so this project looks at the error's type and at the length of the document. To measure before you send, use [token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting).
 - The case study's table names `rate_limit_exceeded`. The API calls it `rate_limit_error`.
 - The case study stops asking after one hour. Here the program waits for the end, because every batch ends within 24 hours. If you stop the program, the batch goes on. Its results stay for 29 days under the id that the program printed.
-- The case study forces the tool with `tool_choice: {"type": "tool", ...}`, and that is the exam's answer. Claude Opus 5 and Haiku 5.5 accept it. Claude Opus 5.6, the default here, answers with a 400 error, and so do Opus 5.5, Sonnet 5.6 and Sonnet 5.5 ([docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use)). So the code sends `auto` with a strict tool, asks for the call in words, and checks that it came.
+- The case study forces the tool with `tool_choice: {"type": "tool", ...}`. Claude Opus 5 and Haiku 5.5 accept it. Claude Opus 5.6, the default here, answers with a 400 error, and so do Opus 5.5, Sonnet 5.6 and Sonnet 5.5 ([docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use)). So the code sends `auto` with a strict tool, asks for the call in words, and checks that it came.
 
 ## What the run proves, and what it doesn't
 

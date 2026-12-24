@@ -22,4 +22,4 @@
 | Create a file, or replace all of it | Write |
 | Does it work? | Bash |
 
-**Remember:** when Edit finds two matches, the exam guide's fallback is Read + Write. In daily work, first send more of the lines around it. `replace_all` changes both matches.
+**Remember:** when Edit finds two matches, first send more of the lines around it. Read + Write is the fallback. `replace_all` changes both matches.

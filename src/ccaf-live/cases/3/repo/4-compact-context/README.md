@@ -103,7 +103,7 @@ after:   subagent: pages + thoughts + findings
 - The summary has one more field, `domains_unfinished`. A subagent that was cut off has not shown that there is nothing. Some fields of the case study are gone: the key claims stood in it twice, and so did the number of findings.
 - The case study's manifest is a record. Here it is a rule too: code refuses a search that is done already.
 - The manifest has no times, so that every run writes the same.
-- An agent file for Claude Code needs `name` and `description` between two `---` lines; the case study's files have neither. The names are ours, with hyphens as in the docs: `web-search`. The `Task` tool is named `Agent` today; `Task` still works as an alias in Claude Code. The exam uses `Task`.
+- An agent file for Claude Code needs `name` and `description` between two `---` lines; the case study's files have neither. The names are ours, with hyphens as in the docs: `web-search`. The `Agent` tool starts the subagents; `Task` still works as an alias in Claude Code.
 - The case study keeps the memory in `.claude/CLAUDE.md`. Claude Code reads that place too. Here `CLAUDE.md` is at the top, as in the other projects.
 - The subagents run one after the other. Starting them side by side is left out, so this project shows one rule.
 

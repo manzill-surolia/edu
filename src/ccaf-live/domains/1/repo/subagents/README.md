@@ -42,12 +42,12 @@ The date changes what Dana reads: the warning is from 2021, and in 2026 the shop
 The writer has done its job when the note is filed, even when its last message is empty. A researcher's empty message is an
 error: there is nothing in it to pass on.
 
-| On the exam | In the Agent SDK today | In this folder |
-| --- | --- | --- |
-| The tool is called `Task` | It is called `Agent` since Claude Code 2.1.63; `Task` still works as an alias | `Agent` in `tools/note_tools.py` |
-| `allowedTools` must have `Task`, or no subagent starts | `allowed_tools` only approves calls in advance, and `Agent` needs no approval. `disallowed_tools`, or a `tools` list without it, takes it away | `ALLOWED_TOOLS` is a real limit: a call outside it is refused |
-| Subagents never see the coordinator's history | True, but for a subagent of type `fork`, which copies it. `sdk_team.py` turns that off with `Agent(fork)` | `run_subagent()` starts a new history for each one |
-| Several `Task` calls in one reply run at the same time | True. Subagents also run in the background by default, so later calls can overlap with them | `side_by_side()`: threads with `--live`, one by one in the scripted run |
+| In the Agent SDK today | In this folder |
+| --- | --- |
+| The tool is called `Agent` since Claude Code 2.1.63; `Task` still works as an alias | `Agent` in `tools/note_tools.py` |
+| `allowed_tools` only approves calls in advance, and `Agent` needs no approval. `disallowed_tools`, or a `tools` list without it, takes it away | `ALLOWED_TOOLS` is a real limit: a call outside it is refused |
+| Subagents never see the coordinator's history, but for a subagent of type `fork`, which copies it. `sdk_team.py` turns that off with `Agent(fork)` | `run_subagent()` starts a new history for each one |
+| Several `Agent` calls in one reply run at the same time. Subagents also run in the background by default, so later calls can overlap with them | `side_by_side()`: threads with `--live`, one by one in the scripted run |
 
 The same definition as a file for Claude Code, `.claude/agents/shop-check.md` (shown here only; this project keeps its
 definitions in Python):

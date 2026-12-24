@@ -151,7 +151,7 @@ claude
 - Today Claude Code has a `/review` of its own, another name for `/code-review`. A teammate without your file doesn't see an error: Claude Code runs its own review. Your file with that name comes first.
 - With no file named, the case study reviews "the current file". A terminal has no current file, so this command reviews the change you are working on.
 - The case study calls its skill `analyze_codebase`. Here it has a hyphen, because the open standard for skills allows only small letters, digits and hyphens in a name.
-- The case study lists `allowed-tools: ["Read", "Grep", "Glob", "Bash"]`. The exam's answer is that this limits the skill. Today it only approves tools ahead of time, and `Bash` there would approve every shell command. So this skill has no such list: `agent: Explore` has no tool to edit files, and reading in the project never asks.
+- The case study lists `allowed-tools: ["Read", "Grep", "Glob", "Bash"]`. That doesn't limit the skill: it only approves tools ahead of time, and `Bash` there would approve every shell command. So this skill has no such list: `agent: Explore` has no tool to edit files, and reading in the project never asks.
 - The case study's summary counts 247 files. This one is about the 9 TypeScript files in `src/`, and the program compares it with them.
 
 ## What the check proves

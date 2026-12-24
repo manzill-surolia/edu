@@ -98,7 +98,7 @@ after:   git diff -> ci/diff_lines.py -> the diff with line numbers
 | Claude found nothing | A summary with "Issues: none". That is a real answer |
 | The issue is in a line or a file that the diff doesn't show | It goes into the summary. GitHub answers 422 to an inline comment there |
 | GitHub refuses a line all the same | The same: the summary |
-| The job runs again after a push | An issue with the same file, line and category gets no second comment. The summary lists it as still open. The exam's way is to put the earlier findings into the prompt; here code compares them, so it doesn't depend on Claude |
+| The job runs again after a push | An issue with the same file, line and category gets no second comment. The summary lists it as still open. Code compares them with the earlier findings, so it doesn't depend on Claude |
 | Claude writes `APPROVED` next to a critical issue | The summary says `CHANGES_REQUESTED` |
 
 An issue never blocks a merge here; the job comments and stays green. Only a review that didn't finish turns the check red.

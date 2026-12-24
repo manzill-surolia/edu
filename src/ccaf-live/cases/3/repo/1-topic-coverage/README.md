@@ -104,7 +104,7 @@ That is why the note under the report lists the domains and the reasons: a reade
 ## Where this project differs from the case study
 
 - The case study shows the coordinator and the subagents as JSON, with `systemPrompt`, `allowedTools` and `instructions`. An agent file for Claude Code is Markdown: `name`, `description` and `tools` between two `---` lines, and the system prompt below them. It can't define a tool, so `think_about_decomposition` is part of the request that `coordinator/research.py` sends.
-- The `Task` tool is named `Agent` today. `Task` still works as an alias in Claude Code. The exam uses `Task`.
+- The `Agent` tool starts the subagents; `Task` still works as an alias in Claude Code.
 - The case study's five subagents have no place for clinical decision support, one of the domains its own report missed. So the map decides which domains there are, not the list of subagents, and `search-any-domain` takes a domain without a specialist.
 - The case study asks for at least 4 or 5 subagents. Five narrow subtasks can still leave the same domains out, so code checks the angles, not the number. A narrow question may need one subagent only.
 - The coordinator writes the report itself. The scenario's document analysis, synthesis and report subagents are left out, so this project shows one rule.

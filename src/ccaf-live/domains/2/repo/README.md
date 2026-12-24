@@ -1,6 +1,6 @@
 # Domain 2: Tool Design & MCP Integration
 
-The tools that Claude uses at Larkway Travel Insurance, a made-up small insurer. Its claims team asks about policies, claims and documents all day, customers ask for their money, and an agent answers by calling tools. The project is one application with one program per task statement of the domain (18% of the exam). Four programs build that tool set, and the later ones use the earlier ones. The fifth is about the tools that Claude Code brings along: with them Claude works on the insurer's own software.
+The tools that Claude uses at Larkway Travel Insurance, a made-up small insurer. Its claims team asks about policies, claims and documents all day, customers ask for their money, and an agent answers by calling tools. The project is one application with one program per task statement of the domain. Four programs build that tool set, and the later ones use the earlier ones. The fifth is about the tools that Claude Code brings along: with them Claude works on the insurer's own software.
 
 ## Set up on your computer
 

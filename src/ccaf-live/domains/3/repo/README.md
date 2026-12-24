@@ -1,6 +1,6 @@
 # Domain 3: Claude Code Configuration & Workflows
 
-Quillgate Books, a made-up online bookshop: web pages in React, an API in Python, a database. Six developers work on it with Claude Code. This project is their repository: a small part of the shop, and the files that set Claude Code up for everybody on the team, on their laptops and on GitHub. There is one program per task statement of the domain (20% of the exam). Each program works out what Claude Code does with those files, and why.
+Quillgate Books, a made-up online bookshop: web pages in React, an API in Python, a database. Six developers work on it with Claude Code. This project is their repository: a small part of the shop, and the files that set Claude Code up for everybody on the team, on their laptops and on GitHub. There is one program per task statement of the domain. Each program works out what Claude Code does with those files, and why.
 
 ## Set up on your computer
 

@@ -57,7 +57,7 @@ statement and the reminder have lost their deductible, and only the tests say so
 | --- | --- |
 | Take a line or two around it along | Nearly always the first try. Only this piece is sent, and the rest of the file can't change |
 | `replace_all: true` | Every place should change, for example after a new name. Here it would spoil the refusal letter |
-| Read the file, then Write all of it | No text near the place is there only once. The exam calls this the way that works when Edit fails |
+| Read the file, then Write all of it | No text near the place is there only once: the way that works when Edit fails |
 
 On the page with the slips a text with the last line in it has to be 11 of the 15 lines long before it is there only once. Then
 the whole file is as good. Write keeps nothing of the old file, so a line that gets lost on the way is gone. `changes()` in

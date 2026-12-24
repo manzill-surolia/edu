@@ -128,7 +128,7 @@ Set `TRACKER_TOKEN` to any text, start `claude` in this folder and accept the `t
 
 | Command | Shows |
 | --- | --- |
-| `/context all` | Which CLAUDE.md files and rules loaded. The exam guide names `/memory`, which lists and opens them |
+| `/context all` | Which CLAUDE.md files and rules loaded (`/memory` lists and opens them) |
 | `/mcp` | Which servers are connected |
 | `/impact moment` | The skill: at most five lines come back, the search stays in the fork |
 | `/ticket PW-31` | A team command: reads the ticket with the tracker's tool, then says plan or direct |

@@ -38,7 +38,7 @@ record --> check()
   invoice date. One line of a table, read as the whole invoice, passes too. Only a person who looks at samples finds these.
 - **They are strict with scans.** In HP-4417-scan the digits are partly letters, so a right record fails, is asked for again and
   goes to a person.
-- **Why only one retry?** The library page also stops after a second try. The exam's answer is a small, fixed limit. If the exact
+- **Why only one retry?** The library page also stops after a second try: a small, fixed limit. If the exact
   error didn't help, the next try has nothing new either.
 - **Why not go by a confidence?** It can be high for a wrong value, and it doesn't show the other one. `conflict_detected` with both
   values does.
@@ -49,8 +49,7 @@ record --> check()
   its request says. An enum with today's ids in the schema would also keep out a wrong one. But then every invoice has a schema
   of its own, and the API has to compile each one first. So code checks the id.
 - **From a retry to a better prompt:** `store.CHECKS` holds the pattern of each finding. If `date_order` comes back every day, add an
-  example (`examples/invoices.md` has one for such dates) or a better description in the tool. The exam has the same idea for
-  reviews: a field `detected_pattern` in each finding shows which kind people keep dismissing.
+  example (`examples/invoices.md` has one for such dates) or a better description in the tool. Reviews use the same idea: a field `detected_pattern` in each finding shows which kind people keep dismissing.
 
 The scripted Claude makes these mistakes on purpose. With `--live` Claude may read all five documents right the first time, and then
 nothing is asked again.

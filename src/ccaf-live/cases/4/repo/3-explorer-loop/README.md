@@ -109,7 +109,7 @@ the result: here `evals/flow_check.py` compares it with six steps that were foun
 ## In the Agent SDK and Claude Code
 
 - `agent/sdk_agent.py` gives the Agent SDK the real Grep, Glob and Read. The SDK runs the loop. You still read how it ended: `subtype`, `is_error` and `stop_reason` of the `ResultMessage`. At `max_turns` the subtype is `error_max_turns`, and there is no answer.
-- The exam names Grep and Glob as built-in tools. On Mac, Linux and WSL, Claude Code now leaves both out unless you name them, as `tools=["Grep", "Glob", "Read"]` does here. Without that, Claude runs `grep` and `find` with Bash ([tools reference](https://code.claude.com/docs/en/tools-reference#glob-tool-behavior)). The choice stays the same: contents or names.
+- On Mac, Linux and WSL, Claude Code leaves Grep and Glob out unless you name them, as `tools=["Grep", "Glob", "Read"]` does here. Without that, Claude runs `grep` and `find` with Bash ([tools reference](https://code.claude.com/docs/en/tools-reference#glob-tool-behavior)). The choice stays the same: contents or names.
 - `permission_mode="dontAsk"` with `cwd` lets the agent read inside `codebase/boxoffice/` only.
 - In Claude Code, `CLAUDE.md` loads at the start of every session. The rule loads when Claude reads a file in `codebase/`. Ask "Trace the authentication flow from login endpoint to database in codebase/boxoffice" and compare the answer with `evals/login_flow.json`.
 - `.claude/settings.json` lets Claude Code run the tests and the scripted program without asking, and denies reading `.env`. Its `ask` rule makes a `--live` run ask you every time, because it costs money.

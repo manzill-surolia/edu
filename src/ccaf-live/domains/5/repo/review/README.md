@@ -92,7 +92,7 @@ The person is played by `on_paper()`, and it never makes a mistake. Real people 
   how often such values were wrong so far.
 - The page lets Claude name the kind of document. Here the bank knows from which way the form came in, so a wrong guess can't pick a
   softer threshold.
-- The page forces a tool call with `tool_choice`. That is the exam's answer. Newer models, among them the default here, Claude Opus 5.6, answer it with an error 400.
+- The page forces a tool call with `tool_choice`. Newer models, among them the default here, Claude Opus 5.6, answer it with an error 400.
   Here structured outputs give the same fixed fields. Their schema can't limit a number to 0 to 1, so code checks it.
 - The page picks its sample with `random.sample`. Here `evenly()` does it, so that every run is the same. A `--live` run uses `random.sample`.
 - 500 forms for which nobody waits are a case for the [Message Batches API](https://platform.claude.com/docs/en/build-with-claude/batch-processing), at half the price.

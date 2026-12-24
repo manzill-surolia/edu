@@ -125,7 +125,7 @@ All of these add up. None replaces another, so two files that disagree leave Cla
 ## Where this project differs from the case study
 
 - The case study first puts all the standards into `.claude/CLAUDE.md` and then adds rules for tests and API files. Here each standard is in one file only, so there is one place to change it.
-- The case study checks with `/memory`. That is the exam's answer too. Today `/memory` opens and edits memory files and also lists places where you have no file yet, so `/context all` is the better check ([memory docs](https://code.claude.com/docs/en/memory)).
+- The case study checks with `/memory`. `/memory` opens and edits memory files and also lists places where you have no file yet, so `/context all` is the better check ([memory docs](https://code.claude.com/docs/en/memory)).
 - The case study expects to see only the test rules for a test file. In fact a rule joins what is already there: `.claude/CLAUDE.md` stays. It joins when Claude reads or edits the file, not when you open it in your editor.
 - The case study's rule for API files also names a `server/` folder. This app has none.
 - The Reports standards are an addition, to show the folder level. The lead's file is shorter here: 14 lines in place of the case study's 200 and more.

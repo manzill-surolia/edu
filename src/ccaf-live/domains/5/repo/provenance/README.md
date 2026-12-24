@@ -76,7 +76,7 @@ asks for the quote and looks for it itself.
   confidence is worth is Task 5.5.
 - The page's synthesis agent decides what is contested. Here code compares the figures first and says so in the request, because values and dates can be
   compared exactly.
-- The page forces a tool call with `tool_choice`. That is the exam's answer. Newer models, among them the default here, Claude Opus 5.6, answer it with an error 400. Here
+- The page forces a tool call with `tool_choice`. Newer models, among them the default here, Claude Opus 5.6, answer it with an error 400. Here
   structured outputs give the same fixed fields.
 - The page stops with an error when a report has no gap at all. Here an empty list of gaps is fine when every question has a finding, because code knows it.
 - The page puts the rule about dates into `.claude/rules/`. Rules guide Claude Code when it edits the code. They don't check any finding. Here the

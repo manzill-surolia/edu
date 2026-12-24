@@ -96,7 +96,7 @@ report --> Claude --> record --> validation/figures.py: is it printed there? doe
 
 ## Where this project differs from the case study
 
-- The case study forces the tool with `tool_choice: {"type": "tool", ...}`, and that is the exam's answer. Claude Opus 5 and Haiku 5.5 accept it. Claude Opus 5.6, the default here, answers with a 400 error, and so do Opus 5.5, Sonnet 5.6 and Sonnet 5.5 ([docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use)). So the code sends `auto` with a strict tool, asks for the call in words, and checks that it came.
+- The case study forces the tool with `tool_choice: {"type": "tool", ...}`. Claude Opus 5 and Haiku 5.5 accept it. Claude Opus 5.6, the default here, answers with a 400 error, and so do Opus 5.5, Sonnet 5.6 and Sonnet 5.5 ([docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use)). So the code sends `auto` with a strict tool, asks for the call in words, and checks that it came.
 - The case study's check returns "Missing required financial fields" for every null, and its loop retries that. Its own `CLAUDE.md` says to escalate when the information is absent. Here code looks for an amount in the report first.
 - The error message gives the right sum, and so it tempts a model to write that sum. So the message says not to, and `check()` also wants each figure to be printed in the report.
 - The case study allows a gap of 1%. For a net income of $2,000,000 that is $20,000, enough to hide a small misread. For a loss, 1% of a negative number is negative, so every loss would fail. Here the gap may be one in the last printed digit.

@@ -22,8 +22,8 @@ home folder. To try one, copy it to the same place under your own `~/.claude/`.
 `/summarize-pr` compares your branch with `main`, so it needs a git repository. The download isn't one yet: `git init -b main`,
 `git add -A`, `git commit -m start`, then `git switch -c my-branch`, change a file and type the command. `/new-migration` and the two skills work at once.
 
-Today a command file and a skill are one feature: both make a slash command, with the same frontmatter except `name` and `paths`. The
-exam names both, so both are here. For something new, the docs advise a skill, because its folder can hold more files. If a command and a
+Today a command file and a skill are one feature: both make a slash command, with the same frontmatter except `name` and `paths`. Both
+are here. For something new, the docs advise a skill, because its folder can hold more files. If a command and a
 skill have the same name, the skill is used. If a personal and a team one of the same kind have the same name, the personal one is used.
 
 ## Where does it belong?
@@ -51,10 +51,10 @@ the answer comes when it is ready; `background: false` makes your turn wait for 
 
 ## Which tools?
 
-| Field | The exam says | What Claude Code does today |
-| --- | --- | --- |
-| `allowed-tools` | It limits the tools of a skill | It saves the question for the tools it names. All others are still there and go by your permission mode |
-| `disallowed-tools` | Its answer to the same question is `allowed-tools` | It denies the tools it names until the turn ends |
+| Field | What Claude Code does today |
+| --- | --- |
+| `allowed-tools` | It saves the question for the tools it names. All others are still there and go by your permission mode |
+| `disallowed-tools` | It denies the tools it names until the turn ends |
 
 - In the mode "accept edits", `rm`, `mv` and `cp` run without a question for files of the project. That is how the only copy of
   `ErrorReply` gets lost in the first part of the run.

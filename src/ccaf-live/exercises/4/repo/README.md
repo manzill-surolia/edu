@@ -19,7 +19,7 @@ A coordinator sends research to two subagents (web search and document analysis)
 ccaf-exercise4/
 ├── .claude/
 │   └── settings.json               Claude Code: its file tools may not read .env
-├── coordinator/                    delegates with the Agent tool (exam: Task), reads the reports
+├── coordinator/                    delegates with the Agent tool, reads the reports
 │   ├── delegate.py                 the coordinator: one tool (Agent), its prompt, the brief check
 │   ├── agent_sdk.py                the same team on the Claude Agent SDK
 │   ├── parallel.py                 runs one response's Agent calls at once, measures the gain

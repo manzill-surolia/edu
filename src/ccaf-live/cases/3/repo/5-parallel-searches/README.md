@@ -111,7 +111,7 @@ An area or a region gets at most two searches. After that the report may go out,
 - The seconds are invented, and chosen so that the old way takes the case study's 9 minutes. The time that the coordinator itself needs for a reply is left out. So 6:00 is no promise for a real system.
 - In the case study one good instruction to the coordinator would do. Here code checks both rules as well: the scripted coordinator tries each old habit once more, and code answers.
 - A current Claude model often sends independent calls together by itself ([docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use#maximizing-parallel-tool-use)). The old instructions ask for one area after the other, so that the run has the problem from the logs.
-- The `Task` tool is named `Agent` today; `Task` still works as an alias in Claude Code. The exam uses `Task`. The field `covers` is ours: the built-in tool doesn't have it.
+- The `Agent` tool starts the subagents; `Task` still works as an alias in Claude Code. The field `covers` is ours: the built-in tool doesn't have it.
 - Case study 1 checks the plan before a search starts. This one checks the result afterwards: that the EU is missing shows only when the sources are in. A real system can do both.
 - The scenario's document analysis and report subagents are left out, so this project shows two rules and not more.
 

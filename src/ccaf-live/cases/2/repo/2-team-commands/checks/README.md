@@ -15,10 +15,10 @@ When two files have the same name, the first of these runs:
 ~/.claude/skills/  ->  .claude/skills/  ->  ~/.claude/commands/  ->  .claude/commands/  ->  Claude Code's own
 ```
 
-| The two lists in a command | What the exam says | What it does today |
-| --- | --- | --- |
-| `allowed-tools` | Limits the command to these tools | Approves these calls ahead of time. All other tools still work, under your permission rules |
-| `disallowed-tools` | | Blocks these tools while the command works |
+| The two lists in a command | What it does |
+| --- | --- |
+| `allowed-tools` | Approves these calls ahead of time. All other tools still work, under your permission rules |
+| `disallowed-tools` | Blocks these tools while the command works |
 
 Nothing here starts Claude Code or opens your own home folder.
 

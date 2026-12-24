@@ -21,7 +21,7 @@ The files it reads are the real ones of this project:
 | "No query in a handler" is in the database's folder | Nothing when it opens a handler | A rule with two patterns, database and API |
 | What holds for every file was only said aloud | Nothing | `.claude/CLAUDE.md` |
 
-**How to look at a real session.** The exam's answer is `/memory`. Today `/context all` is the better check for the start: it lists
+**How to look at a real session.** `/context all` is the better check for the start: it lists
 the memory files that loaded, and `/memory` also lists places where you have no file yet. What loads later is not in that list: for
 a folder's CLAUDE.md a `Loaded` line appears in the terminal. A hook on the event
 [`InstructionsLoaded`](https://code.claude.com/docs/en/hooks#instructionsloaded) gets every file, rules too, with the reason.

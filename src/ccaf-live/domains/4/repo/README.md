@@ -1,6 +1,6 @@
 # Domain 4: Prompt Engineering & Structured Output
 
-Oakrow Bookkeeping, a made-up office that pays the supplier invoices of small shops. Claude has two main jobs there: it turns invoices into records, and it reviews every change to paydesk, the program that pays them. It also helps with questions about the invoices. A wrong amount or a missed bug costs money, and a review full of small remarks is one that nobody reads. The project is one application with one program per task statement of the domain (20% of the exam).
+Oakrow Bookkeeping, a made-up office that pays the supplier invoices of small shops. Claude has two main jobs there: it turns invoices into records, and it reviews every change to paydesk, the program that pays them. It also helps with questions about the invoices. A wrong amount or a missed bug costs money, and a review full of small remarks is one that nobody reads. The project is one application with one program per task statement of the domain.
 
 ## Set up on your computer
 

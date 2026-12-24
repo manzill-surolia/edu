@@ -137,7 +137,7 @@ once, and a rule with `paths` comes back with the next matching file.
 - The case study's frontend rule asks for `userEvent`, while its example uses `fireEvent`. Here rule and example agree.
 - The rules are shorter, and the old `CLAUDE.md` holds the same lines word for word. So the two sizes in step 7 can be compared.
 - "No inference needed" is true for the choice of the conventions. Claude still reads them as text, and can miss a line. What must never happen goes into a hook or a deny rule.
-- The case study keeps `/generate-test` in `.claude/commands/`. That works, and it is how the exam names it. For new work the docs prefer a skill, `.claude/skills/generate-test/SKILL.md`; you call it the same way.
+- The case study keeps `/generate-test` in `.claude/commands/`. That works. For new work the docs prefer a skill, `.claude/skills/generate-test/SKILL.md`; you call it the same way.
 
 ## Check it in Claude Code
 

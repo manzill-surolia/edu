@@ -318,7 +318,8 @@ def load_journeys() -> tuple[list[dict], dict[str, dict]]:
 def load_concepts() -> dict:
     """The exam layer in content/concepts.json: per task, one concept for each of
     the exam guide's Knowledge (k) and Skills (s) items, the anti-patterns with
-    why each fails and the fix, and the exact names to memorise; per domain, a
+    why each fails and the fix, the exact names to memorise, and (`versus`) where
+    the exam's answer differs from Claude Code today; per domain, a
     summary and the last-hour review lines. `guide` holds only how many k and s
     items each task has (never the guide's text), so the build can prove that
     every item has a concept. Empty dict when the file is missing.
@@ -335,6 +336,7 @@ def load_concepts() -> dict:
             "antipatterns": [{k: str(a[k]).strip() for k in ("mistake", "why", "fix", "to")}
                              for a in t.get("antipatterns", [])],
             "exact": [{"name": str(e["name"]).strip(), "note": str(e["note"]).strip()} for e in t.get("exact", [])],
+            "versus": [{k: str(v[k]).strip() for k in ("exam", "today", "to")} for v in t.get("versus", [])],
         }
     domains = {int(d): {"summary": str(v.get("summary", "")).strip(),
                         "lastHour": [str(x).strip() for x in v.get("lastHour", [])]}
