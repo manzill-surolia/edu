@@ -619,6 +619,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   // A phrase that a step of a program says too lights that step, as a task statement's bullet does.
   var words = function (parts) { return parts.map(function (t) {
     if (!t.to) return esc(t.words);
+    if (t.step === undefined && t.lines) return '<a class="ph" ' + 'href="#/' + t.to + '" data-lines="' + t.lines.join("-") + '">' + esc(t.words) + "</a>";
     if (t.step === undefined) return link("ph", t.to, esc(t.words));
     return '<a class="ph" ' + 'href="#/' + t.to + '" data-page="' + t.page + '" data-step="' + t.step + '" title="Step ' + t.step + " in " + esc(t.to) + '">' + esc(t.words) + "</a>";
   }).join(""); };
@@ -736,6 +737,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       if (!x.to) return "<li>" + esc(x.text) + "</li>";
       var tip = (x.step ? "Step " + x.step + " in " : "Open ") + x.to + (x.why ? ": " + x.why : "");
       return '<li><a class="step" ' + 'href="#/' + x.to + '"' + (x.step ? ' data-page="' + pg + '" data-step="' + x.step + '"' : "") +
+        (x.lines ? ' data-lines="' + x.lines.join("-") + '"' : "") +
         ' title="' + esc(tip).replace(/"/g, "&quot;") + '">' + esc(x.text) + ' <span class="to">' + (x.step ? "Step " + x.step + " \u00b7 " : "") +
         esc(x.to.split("/").pop()) + "</span></a></li>"; }).join("") + "</ol>"; };
     if (i < 0) {
@@ -767,7 +769,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       side.scrollTop += stmtEl.getBoundingClientRect().top - side.getBoundingClientRect().top - 8;
       return;
     }
-    if (!a.dataset.step) { show(href.slice(2), { from: "text" }); return; }
+    if (!a.dataset.step) {
+      show(href.slice(2), { from: "text" });
+      if (a.dataset.lines) { var span = a.dataset.lines.split("-"); lightLines(+span[0], +span[1]); } // the lines that show it
+      if (stmtEl) stmtEl.querySelectorAll("a.step.on").forEach(function (x) { x.classList.remove("on"); });
+      if (a.classList.contains("step")) a.classList.add("on");
+      return;
+    }
     var p = PAGES[+a.dataset.page]; // "Step n" of a task's program: open its file and light the step
     if (p !== page) { page = p; termReset(); }
     show(p.steps[a.dataset.step].file, { from: "text" });
@@ -1019,12 +1027,16 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   function goStep(n, opt) {
     var s = page.steps[n]; if (!s) return null;
     if (current !== s.file) show(s.file, { from: "step", keepWalk: opt && opt.walk });
+    lightLines(s.from, s.to);
+    return s;
+  }
+  // Light lines from..to (1-based) of the open file and bring the first into view: a step, or the function a link names.
+  function lightLines(from, to) {
     showPane("code");
     editor.querySelectorAll(".is-step").forEach(function (l) { l.classList.remove("is-step"); });
-    var lines = editor.children, first = lines[s.from - 1];
-    for (var i = s.from - 1; i < s.to; i++) if (lines[i]) lines[i].classList.add("is-step");
+    var lines = editor.children, first = lines[from - 1];
+    for (var i = from - 1; i < to; i++) if (lines[i]) lines[i].classList.add("is-step");
     if (first) codeScroll.scrollTo({ top: codeScroll.scrollTop + first.getBoundingClientRect().top - codeScroll.getBoundingClientRect().top - 60, behavior: reduceMotion ? "auto" : "smooth" });
-    return s;
   }
 
   /* ---------- Walk through: the "Step n:" comments, one at a time (as in the library's walk-through) ---------- */

@@ -172,6 +172,48 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
     return steps, problems
 
 
+def find_anchor(files: dict[str, str], path: str, at: str) -> tuple[int, int] | None:
+    """The lines a link lights in a file (1-based, inclusive): the comment right above a Python def, class or
+    NAME = and its whole body; a Markdown heading and its section; a YAML or JSON key and what sits under it."""
+    lines = files.get(path, "").splitlines()
+    ext = path.rsplit(".", 1)[-1]
+    if ext == "py":
+        head = re.compile(rf"^(\s*)(?:async\s+def|def|class)\s+{re.escape(at)}\b|^(\s*){re.escape(at)}\s*(?::[^=]*)?=")
+    elif ext == "md":
+        head = re.compile(rf"^(#+)\s+{re.escape(at)}\s*$")
+    else:
+        head = re.compile(rf"^(\s*)(?:-\s+)?\"?{re.escape(at)}\"?\s*:")
+    for i, line in enumerate(lines):
+        m = head.match(line)
+        if not m:
+            continue
+        first = i
+        while first > 0 and (lines[first - 1].strip().startswith(("#", "@")) and ext != "md"):
+            first -= 1  # the comment and decorators above it are part of what it is
+        if ext == "md":
+            level = len(m.group(1))
+            end = next((j for j in range(i + 1, len(lines)) if re.match(rf"^#{{1,{level}}}\s", lines[j])), len(lines))
+        else:
+            indent = len(line) - len(line.lstrip())
+            end = i + 1
+            for j in range(i + 1, len(lines)):
+                text = lines[j]
+                if text.strip() and len(text) - len(text.lstrip()) <= indent and not text.strip().startswith((")", "]", "}")):
+                    break
+                end = j + 1
+            if ext != "py" and end == i + 1:
+                end = i + 1
+            if ext == "py" and end > i + 1 and lines[end - 1].strip() == "" :
+                while end > i + 1 and not lines[end - 1].strip():
+                    end -= 1
+            if ext == "py" and end < len(lines) and lines[end].strip().startswith((")", "]", "}")):
+                end += 1
+        while end > i + 1 and not lines[end - 1].strip():
+            end -= 1
+        return first + 1, end
+    return None
+
+
 def names_code(how: str, here: str, files: dict[str, str]) -> bool:
     """A How: line names real code: a function or class the project defines (`after_tool(name, args)`), a file of the
     project (`errors/error_form.py`, `SKILL.md`), or a `name` in backticks that the step's own file has."""
@@ -484,8 +526,17 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
     first = {p["id"]: p["files"][0] for p in pages}
     owner = {f: p["id"] for p in reversed(pages) for f in p["files"]}
     problems, spans, lit = [], [], {}
+    spot: dict[str, tuple[int, int]] = {}
     for words, to in links.items():
+        to, _, anchor = to.partition("#")
         path = first.get(to, to).rstrip("/")
+        if to not in first and path in files:  # a file: the link lights the lines that show the words
+            span = find_anchor(files, path, anchor) if anchor else None
+            if span:
+                spot[words] = span
+            else:
+                problems.append(f"links: {words!r} leads to the file {path}: add #<function, class, heading or key> so its lines light up"
+                                + (f" ({anchor!r} is not one)" if anchor else ""))
         if text.count(words) != 1:
             problems.append(f"links: {words!r} is in the exam's text {text.count(words)} times, not once")
         elif path not in files and not any(f.startswith(path + "/") for f in files):
@@ -514,6 +565,8 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
             part = {"words": text[at:start]}, {"words": text[start:end], "to": path}
             if text[start:end] in lit:
                 part[1].update(zip(("page", "step", "to"), lit[text[start:end]]))
+            elif text[start:end] in spot:
+                part[1]["lines"] = list(spot[text[start:end]])
             parts += part
             at = end
         out.append([p for p in [*parts, {"words": text[at:stop]}] if p["words"]])
@@ -787,7 +840,14 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
             elif "file" in g and (g["file"] in files or any(f.startswith(g["file"].rstrip("/") + "/") for f in files)):
                 said = plain_text(g["file"], files)
                 problems += [f"{at}: words: {w!r} is not in {g['file']} (its header or its folder's README)" for w in words if norm(w) not in said]
-                out[key].append({"text": text, "to": g["file"], "why": g.get("why", ""), "words": words})
+                link = {"text": text, "to": g["file"], "why": g.get("why", ""), "words": words}
+                span = find_anchor(files, g["file"], g["at"]) if "at" in g else None
+                if g["file"] in files and not span:
+                    problems.append(f"{at}: \"at\": name the function, class, heading or key of {g['file']} that shows the bullet, "
+                                    "so its lines light up" + (f" ({g['at']!r} is not one)" if "at" in g else ""))
+                if span:
+                    link["lines"] = list(span)
+                out[key].append(link)
             else:
                 problems.append(f"{at}: give the step of this program or the file of the project that shows {text[:60]!r}…")
                 out[key].append({"text": text})
