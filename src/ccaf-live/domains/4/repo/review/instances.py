@@ -1,0 +1,104 @@
+"""
+D4.6 · What each instance is sent: one file, all files, or the claims to judge
+
+The API keeps nothing between two requests. So an instance is what you send it: a request without the earlier messages has
+no memory of who wrote the code or what another pass has found. Every function here builds one such request, with one
+question in it. No request has tools: a reviewer reads. The tests of paydesk need a bank and a database, and a review has
+neither.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from backend.changes import numbered
+from criteria.request import LEAVE_OUT, LEVEL, REPORT, findings_schema, for_claude, parts, read_findings, review_request, without_notes
+
+HERE = Path(__file__).resolve().parent
+ACROSS, CHECK = HERE / "across.md", HERE / "check.md"
+ONE_FILE = """Review this one file of a larger change. Other files call it and are called by it. What they do is not your
+question, so don't guess it.
+
+<change>
+{change}
+</change>"""
+ALL_FILES = """These are all files of one change. Review how they work together.
+
+<change>
+{change}
+</change>"""
+CLAIMS = """These are all files of one change.
+
+<change>
+{change}
+</change>
+
+<claims>
+{claims}
+</claims>
+
+Judge every claim."""
+
+
+def ask(client, request: dict) -> list[dict]:
+    """One new instance. A review that broke off raises NotReviewed, as in Task 4.1."""
+    return read_findings(client.messages.create(**request))
+
+
+def alone(request: dict, message: str) -> dict:
+    """The request of Task 4.1 with another message. It is the only one, so nothing from an earlier pass comes along."""
+    return request | {"messages": [{"role": "user", "content": message}]}
+
+
+def file_request(pr: str, file: str) -> dict:
+    # Step 3: One request for each file, with the same rules and nothing but this file. A short file at the end of the list
+    # gets the same attention as the first one, and the same line gets the same verdict wherever it stands.
+    rules = for_claude()
+    request = review_request(pr, rules, findings_schema(list(parts(rules)[REPORT])))
+    return alone(request, ONE_FILE.format(change=numbered(pr, only=file)))
+
+
+def across_request(pr: str) -> dict:
+    # Step 4: One more request with all files and one question: how do they work together? It gets neither the author's notes
+    # nor what the passes per file found. A reader of that list looks where others have looked, and takes the rest for
+    # checked. The same problem twice costs nothing: code joins it afterwards.
+    rules = across_rules()
+    return alone(review_request(pr, rules, two_places(list(parts(rules)[REPORT]))), ALL_FILES.format(change=numbered(pr)))
+
+
+def across_rules() -> str:
+    """The rules for two files. The levels are those of Task 4.1, so that "high" means the same in every pass."""
+    rules = f"{without_notes(ACROSS)}\n\n{for_claude()[for_claude().index(f'## {LEVEL}'):]}"
+    if missing := [part for part in (REPORT, LEAVE_OUT) if not parts(rules).get(part)]:
+        raise SystemExit(f"{ACROSS.name} has no part {', '.join(missing)}")
+    return rules
+
+
+def two_places(categories: list[str]) -> dict:
+    """The findings of Task 4.1, with a second place in each. null: one place is enough to see it."""
+    schema = findings_schema(categories)
+    finding = schema["properties"]["findings"]["items"]
+    second = {"other_file": {"type": ["string", "null"], "description": "The second file that it takes to see the problem, else null"},
+              "other_line": {"type": ["integer", "null"], "description": "The line in the second file, else null"}}
+    finding["properties"] = second | finding["properties"]  # "level" stays the last field
+    finding["required"] = list(finding["properties"])
+    return schema
+
+
+def check_request(pr: str, claims: list[dict]) -> dict:
+    """The claims go in without level and reasons: the check has to look at the code, not at how sure somebody sounded."""
+    listed = json.dumps([{key: claim[key] for key in ("id", "file", "line", "problem")} for claim in claims], indent=1)
+    return alone(review_request(pr, without_notes(CHECK), VERDICTS), CLAIMS.format(change=numbered(pr), claims=listed))
+
+
+JUDGED = {
+    "id": {"type": "string", "description": "The id of the claim"},
+    "why": {"type": "string", "description": "What in the code decides it, in one short sentence"},
+    "verdict": {"type": "string", "enum": ["confirmed", "rejected"]},
+    "confidence": {"type": "number", "description": "0 to 1: how sure you are that the verdict is right"},
+}
+VERDICTS = {
+    "type": "object", "required": ["findings"], "additionalProperties": False,
+    "properties": {"findings": {"type": "array", "description": "One entry for every claim", "items": {
+        "type": "object", "properties": JUDGED, "required": list(JUDGED), "additionalProperties": False}}}}

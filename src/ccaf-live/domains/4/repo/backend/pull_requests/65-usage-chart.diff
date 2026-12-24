@@ -1,0 +1,17 @@
+diff --git a/paydesk/usage.py b/paydesk/usage.py
+new file mode 100644
+--- /dev/null
++++ b/paydesk/usage.py
+@@ -0,0 +1,12 @@
++"""Counts what the program is used for. The office looks at the chart once a month."""
++COUNTED = ("pay_run", "search", "export")
++counts = {}
++
++
++def count(event):
++    if event in COUNTED:
++        counts[event] = counts.get(event, 0) + 1
++
++
++def label(cents):
++    return f"${cents / 100:,.2f}"

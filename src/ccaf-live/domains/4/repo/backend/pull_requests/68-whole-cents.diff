@@ -1,0 +1,169 @@
+diff --git a/paydesk/abroad_file.py b/paydesk/abroad_file.py
+--- a/paydesk/abroad_file.py
++++ b/paydesk/abroad_file.py
+@@ -1,12 +1,12 @@
+ """The file with the payments to other countries. The clock starts this on Mondays."""
+ from paydesk import bank, ledger
+ 
+ 
+ def write_file(today):
+     sent = []
+     for invoice in ledger.due_on(today, abroad=True):
+         if not invoice.account:
+             continue
+         sent.append(invoice)
+-    bank.upload("abroad.csv", [f"{i.account};{i.currency};{i.amount:.2f}" for i in sent])
++    bank.upload("abroad.csv", [f"{i.account};{i.currency};{i.cents}" for i in sent])
+     ledger.mark_paid(sent)
+diff --git a/paydesk/approval.py b/paydesk/approval.py
+--- a/paydesk/approval.py
++++ b/paydesk/approval.py
+@@ -1,6 +1,6 @@
+ """Which payments need a second person."""
+-LIMIT = 5_000
++LIMIT = 500_000
+ 
+ 
+-def needs_second(dollars):
+-    return dollars > LIMIT
++def needs_second(cents):
++    return cents > LIMIT
+diff --git a/paydesk/due_mail.py b/paydesk/due_mail.py
+--- a/paydesk/due_mail.py
++++ b/paydesk/due_mail.py
+@@ -1,8 +1,8 @@
+ """The morning mail to a shop: which invoices are due soon."""
+ from paydesk import ledger, mail, money
+ 
+ 
+ def morning_mail(shop, today):
+     """Everything that is due within 7 days, the seventh day too."""
+     soon = [i for i in ledger.open_for(shop) if (i.due - today).days < 7]
+-    mail.send(shop.email, [f"{i.number}: {money.shown(i.amount)}" for i in soon])
++    mail.send(shop.email, [f"{i.number}: {money.shown(i.cents)}" for i in soon])
+diff --git a/paydesk/ledger.py b/paydesk/ledger.py
+--- a/paydesk/ledger.py
++++ b/paydesk/ledger.py
+@@ -1,26 +1,26 @@
+-"""The invoices in the database. An amount is in dollars."""
++"""The invoices in the database. An amount is a whole number of cents."""
+ from paydesk import database
+ from paydesk.invoice import Invoice
+ 
+ DUE = "SELECT * FROM invoices WHERE paid = 0 AND due <= ? AND abroad = ?"
+ OPEN = "SELECT * FROM invoices WHERE paid = 0 AND shop = ?"
+ 
+ 
+ def due_on(day, abroad=False):
+     return [Invoice(**row) for row in database.rows(DUE, day, abroad)]
+ 
+ 
+ def open_for(shop):
+     return [Invoice(**row) for row in database.rows(OPEN, shop.id)]
+ 
+ 
+ def find(number):
+     row = database.row("SELECT * FROM invoices WHERE number = ?", number)
+     if row is None:
+         raise LookupError(f"no invoice {number}")
+     return Invoice(**row)
+ 
+ 
+ def mark_paid(invoices):
+     for invoice in invoices:
+         database.run("UPDATE invoices SET paid = 1 WHERE id = ?", invoice.id)
+diff --git a/paydesk/money.py b/paydesk/money.py
+--- a/paydesk/money.py
++++ b/paydesk/money.py
+@@ -1,5 +1,9 @@
+-"""Amounts are dollars. Here an amount becomes a text."""
++"""Amounts are whole cents. Here a text becomes cents, and cents become a text."""
+ 
+ 
+-def shown(dollars):
+-    return f"${dollars:,.2f}"
++def to_cents(text):
++    return int(float(text) * 100)
++
++
++def shown(cents):
++    return f"${cents / 100:,.2f}"
+diff --git a/paydesk/quick_pay.py b/paydesk/quick_pay.py
+--- a/paydesk/quick_pay.py
++++ b/paydesk/quick_pay.py
+@@ -1,13 +1,13 @@
+ """The button "Pay now": one invoice, at once."""
+ from paydesk import approval, bank, ledger
+ 
+ 
+ def pay_now(number):
+     invoice = ledger.find(number)
+     if invoice.paid:
+         return "It is paid already."
+-    if approval.needs_second(invoice.amount):
++    if approval.needs_second(invoice.cents):
+         return "A second person has to agree."
+-    bank.transfer(invoice.account, invoice.amount)
++    bank.transfer(invoice.account, invoice.cents)
+     ledger.mark_paid([invoice])
+     return "Paid."
+diff --git a/paydesk/refund.py b/paydesk/refund.py
+--- a/paydesk/refund.py
++++ b/paydesk/refund.py
+@@ -1,13 +1,13 @@
+ """Pays money back to a shop, for example when an invoice was paid twice."""
+-from paydesk import approval, bank, office
++from paydesk import approval, bank, money, office
+ 
+ 
+ def refund(shop, form):
+     amount = float(form["amount"])
+     if approval.needs_second(amount):
+         return office.ask_second_person(shop, form)
+     try:
+-        bank.transfer(shop.account, amount)
++        bank.transfer(shop.account, money.to_cents(form["amount"]))
+     except bank.Refused:
+         pass
+     return "Paid back."
+diff --git a/paydesk/transfer_file.py b/paydesk/transfer_file.py
+--- a/paydesk/transfer_file.py
++++ b/paydesk/transfer_file.py
+@@ -1,17 +1,17 @@
+ """The file with the day's payments. The bank fetches it at 2 pm and pays in the evening."""
+ from paydesk import bank, ledger, waiting
+ 
+ 
+ def write_file(today):
+     sent = []
+     for invoice in ledger.due_on(today):
+         if not invoice.account:
+             continue
+         sent.append(invoice)
+-    bank.upload("transfers.csv", [f"{i.account};{i.amount:.2f}" for i in sent])
++    bank.upload("transfers.csv", [f"{i.account};{i.cents}" for i in sent])
+     waiting.save(sent)
+ 
+ 
+ def confirmed():
+     """The bank calls this at about 6 pm, when it has paid."""
+     ledger.mark_paid(waiting.load())
+diff --git a/paydesk/window.py b/paydesk/window.py
+--- a/paydesk/window.py
++++ b/paydesk/window.py
+@@ -1,14 +1,14 @@
+ """The clerk's window: what the buttons do, and what they say."""
+ from paydesk import bank, ledger, money, quick_pay
+ 
+ 
+ def on_pay_now(window, number):
+     try:
+         window.show(quick_pay.pay_now(number))
+     except (LookupError, bank.Refused, bank.Offline) as why:
+         window.show(f"Not paid: {why}")
+ 
+ 
+ def on_select(window, number):
+     invoice = ledger.find(number)
+-    window.show(f"{invoice.number}: {money.shown(invoice.amount)}")
++    window.show(f"{invoice.number}: {money.shown(invoice.cents)}")

@@ -1,0 +1,111 @@
+{
+ "title": "Prompt Engineering & Structured Output",
+ "intro": "Domain 4 as one project: a made-up bookkeeping office where Claude reads invoices and reviews the program that pays them. Each task statement has its own program, and you can run every one in the browser.",
+ "about": {
+  "project": "Oakrow Bookkeeping is a made-up office that pays the supplier invoices of small shops. Claude turns the invoices into records, and it reviews every change to paydesk, the program that pays them. The same invoice came back as different records, and the reviews were full of remarks about names. The project shows how to say exactly what you want from Claude, how to show it, and how to check it.",
+  "backend": "`backend/invoices/` holds eleven documents: one invoice in three forms, six others, a receipt and a statement. `backend/pull_requests/` has eight changes to paydesk. `backend/invoices.py`, `backend/decisions.py`, `backend/questions.py` and `backend/read_again.py` say what people read, decided and counted, `backend/workloads.py` when each kind of work is needed. `backend/store.py` holds in memory the pay list, receipts, comments, what the checks found and the work for a person.",
+  "flow": [
+   "Harbor Paper's invoice HP-4417 comes in as a PDF, as a scan and in a mail. `examples/request.py` sends each one to Claude, with three solved cases from `examples/invoices.md` that show which date is meant. The same record comes back three times.",
+   "Other post needs more fields, and some of it is no invoice. Claude fills in one of the two tools of `extraction/tools.py`. `extraction/record_desk.py` adds up the lines: a right invoice goes on the pay list, a receipt into the books, the rest to a person.",
+   "Noordzee's invoice says 04.03.2026, and Claude reads April 3. `validation/checks.py` sees that this is after the day it is due. `validation/retry.py` sends the exact error back once, and the date is right. A value that the document doesn't have is not asked for again.",
+   "Today's documents can wait a day. `batches/send.py` sends them as one batch at half the price, each named after its document. `batches/failures.py` says why something failed. Only that goes out again: a long invoice page by page, a wrong record with its error.",
+   "Most values are right, so nobody reads all of them. `review/measure.py` counts how often each field of each kind of document was right. A value below its limit goes to a person, and so does every scan. A person also reads a monthly sample.",
+   "A developer opens PR-61, a new pay run, and waits. `criteria/request.py` sends it at once, with the rules from `criteria/rules.md`. Two findings come back: the last invoice is never paid, and a credit note disappears. Money is hit, so both are high.",
+   "`criteria/score.py` holds each finding against `backend/decisions.py`: a problem, or not. It counts the problems that nobody reported too, so the team knows if a new rule helps. A review that broke off goes to a person.",
+   "PR-68 changes nine files. `review/instances.py` gives each file a new instance, and one more looks at how the files work together. Another one checks every finding. `review/routing.py` sends it on: five problems close the merge, one is a comment, one waits for a person."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings for this project: the tests and the scripted programs run without asking, and Claude's file tools can't read .env.",
+   "backend/": "Oakrow's pretend systems and data: invoices, pull requests, questions, what people decided about them, a month of work, how often Claude was right, the pay list and the comments.",
+   "batches/": "Task 4.5: now or in a batch, both ways to send, what goes out again after a failure, a long document by page, and the desk as it was before.",
+   "criteria/": "Task 4.1: the rules of a review with their examples, the request that carries them, the count of false positives and missed problems, and the desk as it was before.",
+   "demo/": "A scripted Claude that decides from the request it is sent, so every program runs without a key.",
+   "examples/": "Task 4.2: solved cases for invoices, reviews and questions, each with its reason, what puts them in the prompt, and the program that compares with and without them.",
+   "extraction/": "Task 4.3: two strict tools whose input is the record, the request with its second try, the check of the sums, and the desk as it was before.",
+   "review/": "Task 4.6: what each instance of a review is sent, where a finding goes, the limits for each field, and the review as it was before.",
+   "tests/": "One test file per task; python -m unittest runs them all offline.",
+   "validation/": "Task 4.4: the checks of a record against its document, one retry with the exact error, an invoice read page by page, and the desk as it was before."
+  }
+ },
+ "moved": {},
+ "pages": [
+  {
+   "id": "D4.1",
+   "title": "The review desk: say what to report and what to leave out",
+   "tasks": ["4.1"],
+   "files": ["criteria/review_desk.py", "criteria/rules.md", "criteria/request.py", "criteria/score.py", "criteria/old_desk.py"],
+   "live": "asks Claude for 12 short reviews with your key: 6 pull requests, each with the old prompt and with the rules.",
+   "covers": [
+    {"name": "Code Review False Positive Crisis", "step": 4},
+    {"name": "Severity Criteria Inconsistency", "step": 6}
+   ]
+  },
+  {
+   "id": "D4.2",
+   "title": "The example desk: show a few hard choices, and say why",
+   "tasks": ["4.2"],
+   "files": ["examples/example_desk.py", "examples/invoices.md", "examples/reviews.md", "examples/questions.md", "examples/prompt.py", "examples/request.py"],
+   "live": "asks Claude for 20 short answers with your key: 5 invoices, a pull request and 4 questions, each without and with the examples.",
+   "covers": [
+    {"name": "Document Extraction Consistency Across Varied Formats", "step": 5},
+    {"name": "Code Review False Positive Suppression", "step": 6},
+    {"name": "Few-Shot for Ambiguous Tool Selection", "step": 7}
+   ]
+  },
+  {
+   "id": "D4.3",
+   "title": "The record desk: a strict shape, with room for the true answer",
+   "tasks": ["4.3"],
+   "files": ["extraction/record_desk.py", "extraction/tools.py", "extraction/request.py", "extraction/old_desk.py"],
+   "live": "asks Claude for 15 to 25 short answers with your key: 5 documents, each in words, with the closed tool and with the two new ones.",
+   "covers": [
+    {"name": "Invoice Data Extraction with Field Validation", "step": 4},
+    {"name": "tool_choice: \"any\" for Multi-Schema Scenarios", "step": 5},
+    {"name": "Schema Design for Extensibility", "step": 6},
+    {"name": "Multi-Step Extraction with Semantic Validation", "step": 7}
+   ]
+  },
+  {
+   "id": "D4.4",
+   "title": "The check desk: send back the exact error, and only when it can help",
+   "tasks": ["4.4"],
+   "files": ["validation/check_desk.py", "validation/checks.py", "validation/retry.py", "validation/tools.py", "validation/passes.py", "validation/old_desk.py"],
+   "live": "asks Claude for 12 to 43 short answers with your key: 5 documents the old way, the same 5 with the check, and an invoice of two pages.",
+   "covers": [
+    {"name": "Distinguishing Retryable vs Non-Retryable Information Gaps", "step": 3},
+    {"name": "Document Extraction with Format Mismatch Recovery", "step": 4},
+    {"name": "Handling Conflicting or Ambiguous Source Data", "step": 5},
+    {"name": "Lost Information in Multi-Document Extraction", "step": 6}
+   ]
+  },
+  {
+   "id": "D4.5",
+   "title": "The batch desk: half the price for work that can wait a day",
+   "tasks": ["4.5"],
+   "files": ["batches/batch_desk.py", "batches/plan.py", "batches/send.py", "batches/failures.py", "batches/pages.py", "batches/old_desk.py"],
+   "live": "asks Claude for one review now, and sends 8 documents in a real batch with your key. It often ends within an hour and can take up to 24. What failed goes out again.",
+   "covers": [
+    {"name": "Cost Optimization vs. SLA Constraints", "step": 2},
+    {"name": "Pre-Merge Checks Stay on Synchronous API", "step": 3},
+    {"name": "Handling Batch Failures & Custom ID Correlation", "step": 5},
+    {"name": "Batch SLA Calculation & Submission Frequency", "step": 7},
+    {"name": "Choosing Workloads for the Batches API", "step": 2}
+   ]
+  },
+  {
+   "id": "D4.6",
+   "title": "The pass desk: one question at a time, so that nothing hides",
+   "tasks": ["4.6"],
+   "files": ["review/pass_desk.py", "review/across.md", "review/check.md", "review/instances.py", "review/routing.py", "review/measure.py", "review/old_desk.py"],
+   "live": "asks Claude 13 times with your key: one pass over 9 files, the same by its author, each file alone, one pass across them, and the check.",
+   "covers": [
+    {"name": "Stock Trading Module Code Review", "step": 1},
+    {"name": "Multi-Pass Architecture Design", "step": 4},
+    {"name": "Confidence Score vs Actual Severity", "step": 5},
+    {"name": "Accuracy Segmentation Problem", "step": 6},
+    {"name": "Field-Level Confidence Calibration", "step": 6},
+    {"name": "Continuous Error Pattern Detection", "step": 7}
+   ]
+  }
+ ]
+}

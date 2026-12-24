@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m criteria.review_desk)",
+      "Bash(python -m examples.example_desk)",
+      "Bash(python -m extraction.record_desk)",
+      "Bash(python -m validation.check_desk)",
+      "Bash(python -m batches.batch_desk)",
+      "Bash(python -m review.pass_desk)"
+    ],
+    "ask": [
+      "Bash(* --live)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+diff --git a/docs/security.md b/docs/security.md
+--- a/docs/security.md
++++ b/docs/security.md
+@@ -3,3 +3,6 @@
+ ## Account numbers and passwords
+ 
+ - Only the pay desk can open the supplier list.
++- Passwords are hashed with bcrypt before they are saved.
++- Never write an account number to a log file.
++- Until March the nightly export keeps account numbers as plain text in `exports/`. Avoid opening it on a shared computer.

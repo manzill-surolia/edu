@@ -1,0 +1,3 @@
+# The scripted runs need no key. extraction/, validation/, batches/ and the tests need jsonschema, the other programs plain Python only.
+jsonschema  # extraction/tools.py: holds a record against its schema
+anthropic  # claude_env.py: the Messages API, only for --live with the key in .env
