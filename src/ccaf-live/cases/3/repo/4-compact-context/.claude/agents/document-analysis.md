@@ -1,5 +1,5 @@
 ---
-# C3.4 · Subagent: reads papers and official documents, saves everything, hands over a summary
+# Subagent: reads papers and official documents, saves everything, hands over a summary
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: subagents/runner.py for the program. In Claude Code, the coordinator starts it
 #   when its description fits; the format of the summary reaches it through CLAUDE.md.

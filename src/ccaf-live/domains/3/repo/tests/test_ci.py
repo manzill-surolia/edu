@@ -1,4 +1,4 @@
-"""D3.6: a run in CI ends, gives data that a script can trust, and gets everything it has to know in its request."""
+"""A run in CI ends, gives data that a script can trust, and gets everything it has to know in its request."""
 
 import json
 import re

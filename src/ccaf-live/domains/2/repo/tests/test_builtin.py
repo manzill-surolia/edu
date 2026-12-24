@@ -1,4 +1,4 @@
-"""D2.5: Grep looks inside files and Glob at names, Edit never guesses, Write never loses a text that nobody read, and one
+"""Grep looks inside files and Glob at names, Edit never guesses, Write never loses a text that nobody read, and one
 name is not all names.
 
 Which tool Claude picks is scripted (demo/portal_jobs.py). What each call finds, refuses and changes is the code's part."""

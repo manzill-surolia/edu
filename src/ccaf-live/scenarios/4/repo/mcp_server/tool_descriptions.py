@@ -1,34 +1,6 @@
-"""
-S4.4 · Tool descriptions: why Claude picks Grep over your better tool
-Domain 2 · Tool Design & MCP Integration (18%)
+"""Tool descriptions: why Claude picks Grep over your better tool
 
-WHAT THE EXAM TESTS
-  - Claude chooses a tool by its description. A one-line description
-    loses to a built-in tool that Claude knows well.
-  - A useful description says what the tool does, what goes in, what
-    comes back, and when to use it instead of the alternative.
-  - It also says what the tool can't see and when NOT to use it, so it
-    doesn't take over other questions.
-
-KEY IDEAS
-  - Fix the description first. It is a few lines, and every program that
-    uses the server gets the better one.
-  - Distractor: "remove Grep, so Claude has to use the new tool". Wrong:
-    plain text searches, such as an error message, still need it.
-  - Distractor: "write 'always use find_callers' in the system prompt".
-    Wrong: then it is used where it doesn't fit.
-  - Distractor: "add a router that picks the tool by keywords". Wrong as
-    a first step: it is a lot of code around a description that is still
-    vague.
-  - Good to know, newer than the exam guide: Claude Code and the Agent
-    SDK load MCP tools on demand by default. At first Claude sees only
-    the tool's name and the server's `instructions`, and gets the
-    description after searching for the tool. So say when to use the
-    server in `instructions` too. (This page calls the API directly:
-    each request holds the tool's full description, vague or clear,
-    and there is no tool search.)
-
-RUN
+Run:
   python -m mcp_server.tool_descriptions          scripted, no key
   python -m mcp_server.tool_descriptions --live   real Claude chooses
 """

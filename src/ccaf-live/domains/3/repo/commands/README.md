@@ -1,9 +1,9 @@
 # commands · Task 3.2: slash commands and skills
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `run_a_command.py` | D3.2 | The program. It does what Claude Code does with a line such as `/codebase-scan src/api`, first with the old set-up, then with the one of today |
-| `old_setup.py` | D3.2 | The set-up before: the same commands, each with one mistake |
+| File | What it does |
+| --- | --- |
+| `run_a_command.py` | The program. It does what Claude Code does with a line such as `/codebase-scan src/api`, first with the old set-up, then with the one of today |
+| `old_setup.py` | The set-up before: the same commands, each with one mistake |
 
 The files are real ones. Start `claude` in the project's folder and type `/`: the first six are in the list. The last two are in a
 home folder. To try one, copy it to the same place under your own `~/.claude/`.

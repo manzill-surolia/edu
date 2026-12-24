@@ -1,9 +1,9 @@
 # evals · How much of the flow did a run find?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `flow_check.py` | C4.3 | Counts the steps that Claude has read, and the steps that are in the answer |
-| `login_flow.json` | | The question and the six steps of the login, found by reading the code |
+| File | What it does |
+| --- | --- |
+| `flow_check.py` | Counts the steps that Claude has read, and the steps that are in the answer |
+| `login_flow.json` | The question and the six steps of the login, found by reading the code |
 
 | Count | Where it comes from | Why both |
 | --- | --- | --- |

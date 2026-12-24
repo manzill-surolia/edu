@@ -1,23 +1,6 @@
-"""
-Topic 4.7 · MCP clients — discovery, invocation, and multi-server routing
-Domain 4 · Tool Design & MCP Integration (18%)
+"""MCP clients — discovery, invocation, and multi-server routing
 
-WHAT THE EXAM TESTS
-  - A host keeps ONE client session per server. Each session: initialize -> list_tools -> call_tool.
-    (Python SDK 2.x: mcp.Client wraps transport + session in one object.)
-  - With several servers, tool names can collide. The host namespaces them (Claude Code uses
-    mcp__<server>__<tool>) and keeps a routing table name -> session.
-  - The tool list handed to Claude is the union of every server's tools, converted to the API's
-    {name, description, input_schema} shape. Discovery is cached and refreshed on list_changed.
-  - Tool count matters: dozens of tools from many servers degrade selection and cost context. Load only
-    the servers a task needs, or use tool search / deferred loading.
-
-KEY IDEAS
-  - The model never talks to MCP. Your loop does: Claude returns tool_use, you route it to the right
-    session's call_tool, and you send the result back as a tool_result (is_error if the call failed).
-  - A server that fails to start should drop out cleanly (its tools disappear), not crash the host.
-
-RUN
+Run:
   python multi_server_client.py --offline    routing demo with two in-memory fake servers
   python multi_server_client.py --discover   connect to ../server/*.py over stdio, list and route (pip install mcp)
   python multi_server_client.py              the same, plus one Claude turn (pip install mcp anthropic)

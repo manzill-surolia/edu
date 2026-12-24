@@ -1,5 +1,4 @@
-"""
-E3.4 · The service level agreement (SLA): how many hours are left, and which API fits in them
+"""The service level agreement (SLA): how many hours are left, and which API fits in them
 """
 
 from __future__ import annotations

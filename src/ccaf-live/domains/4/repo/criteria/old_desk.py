@@ -1,5 +1,4 @@
-"""
-D4.1 · The review desk before: a prompt that names no line, and a cut-off that doesn't help
+"""The review desk before: a prompt that names no line, and a cut-off that doesn't help
 
 They are kept to compare with the rules on the same pull requests, and the tests hold what each one does wrong. No real
 review runs through them. Both sets of findings have the same shape, so the shape can't be what makes the difference.

@@ -1,5 +1,4 @@
-"""
-C2.4 · Runs a version of the function against every case and says what differs
+"""Runs a version of the function against every case and says what differs
 
   python -m checks.run_code demo/versions/examples_1.py     any Python file with the function in it
 

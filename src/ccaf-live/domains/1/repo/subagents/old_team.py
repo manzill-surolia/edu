@@ -1,5 +1,4 @@
-"""
-D1.3 · The approval note as it was tried first: three versions, each with one mistake in how subagents are started
+"""The approval note as it was tried first: three versions, each with one mistake in how subagents are started
 
 Kept to compare with subagents/approval_note.py on the same claim; the tests hold what each one does wrong. No real note
 is written with them. Each returns a line that says what it did; the note itself is in the backend.

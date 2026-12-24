@@ -1,4 +1,4 @@
-"""D4.1: the rules say what to report, a weakness is open now, the place decides the level, and misses are counted."""
+"""The rules say what to report, a weakness is open now, the place decides the level, and misses are counted."""
 
 import json
 import tempfile

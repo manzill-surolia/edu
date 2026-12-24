@@ -1,9 +1,9 @@
 # evals · Is the target of 80% reached, and honestly?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `score.py` | S1.6 | Runs the full agent on every ticket and judges it by what the backend shows |
-| `tickets.json` | | Ten tickets, each labelled with what a good agent would have done |
+| File | What it does |
+| --- | --- |
+| `score.py` | Runs the full agent on every ticket and judges it by what the backend shows |
+| `tickets.json` | Ten tickets, each labelled with what a good agent would have done |
 
 ```
 first-contact resolution = resolved / ALL tickets        (a right hand-over counts in the total, not as resolved)

@@ -1,31 +1,6 @@
-"""
-E2.3 · A skill that runs in its own context
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""A skill that runs in its own context
 
-WHAT THE EXAM TESTS
-  - A skill is .claude/skills/<name>/SKILL.md and gives you /<name>,
-    like a command file; committed, the whole team has it.
-  - `context: fork` runs it in a subagent: the search output stays there
-    and only the answer comes back.
-  - The subagent doesn't see your conversation, so SKILL.md has to state
-    the whole task.
-  - `argument-hint` tells people what to type after the name.
-    `allowed-tools` is the exam's answer for limiting a skill's tools.
-
-KEY IDEAS
-  - In Claude Code today, `allowed-tools` PRE-APPROVES: those tools run
-    without asking, others still follow your permissions (reading and
-    searching never ask in the project). `disallowed-tools` blocks.
-  - Distractor: "tell the skill to keep its answer short". Wrong: the
-    files it read still fill the main conversation. Only the fork keeps
-    them out.
-  - Distractor: "put the instructions in CLAUDE.md". Wrong: that loads
-    in every session. A skill's text loads when the skill is used.
-  - Distractor: "try your own version by editing the team's SKILL.md".
-    Wrong: everyone gets it. Make a copy with another name in
-    ~/.claude/skills/.
-
-RUN
+Run:
   python -m checks.skill_isolation          scripted replies on the real
                                             project files, no key needed
   python -m checks.skill_isolation --live   runs /impact in real Claude

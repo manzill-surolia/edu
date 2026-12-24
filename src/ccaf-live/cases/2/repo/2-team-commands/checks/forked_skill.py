@@ -1,5 +1,4 @@
-"""
-C2.2 · Runs a skill as `context: fork` asks: in a conversation of its own, and only the answer comes back
+"""Runs a skill as `context: fork` asks: in a conversation of its own, and only the answer comes back
 
   run_skill(client, skill, "loans", conversation)   the skill's own file decides: fork, or your conversation
   ask(client, conversation, "Which file first?")    the next message in your conversation

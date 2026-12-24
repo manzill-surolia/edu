@@ -1,31 +1,6 @@
-"""
-C6.2 · Send the exact error back, and don't retry what isn't there
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Send the exact error back, and don't retry what isn't there
 
-WHAT THE EXAM TESTS
-  - A record can fit the JSON schema and still be wrong. Figures that
-    don't add up are a semantic error: the schema can't see it, a check
-    in code can.
-  - A useful retry gives Claude three things: the document, the failed
-    record and the exact error.
-  - A retry fixes a misread value or a wrong format. It can't fix what
-    the document doesn't say.
-  - Ask for the printed value and for Claude's own sum. When the two
-    differ, something was misread or the document is wrong.
-  - Retries have a limit. What is left goes to a person.
-
-KEY IDEAS
-  - The failed call stays in the conversation. Its tool_result, marked
-    is_error, carries the error and the lines to read again.
-  - Distractor: "ask again with firmer instructions". Wrong: Claude
-    doesn't learn which figure failed, so it has nothing new to check.
-  - Distractor: "the sum is easy, so let code fill in the net income".
-    Wrong: a failed sum doesn't say which figure is wrong. With a
-    misread revenue, two wrong figures end up in the books.
-  - Distractor: "retry until no figure is null". Wrong: the report may
-    not have it, and a model that is pressed may make one up.
-
-RUN
+Run:
   python -m extraction.pipeline          scripted replies, no key needed
   python -m extraction.pipeline --live   real Claude (key in .env)
 """

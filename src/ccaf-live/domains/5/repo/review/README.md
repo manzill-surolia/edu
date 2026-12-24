@@ -1,12 +1,12 @@
 # review · Task 5.5: which values a person checks
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `review_day.py` | D5.5 | The program. `FormDesk` learns from labelled forms, then decides day after day what goes on by itself |
-| `read_form.py` | D5.5 | One form in, four values out, each with a confidence. What can't be used counts as "not read" |
-| `calibration.py` | D5.5 | `Labels`: how often Claude was right, for each field on each kind of form, and the thresholds that follow from it |
-| `worklist.py` | D5.5 | The list for the people who check: as long as their day, with the reason for every value |
-| `old_rule.py` | D5.5 | The rule as it was: one average and one threshold for everything |
+| File | What it does |
+| --- | --- |
+| `review_day.py` | The program. `FormDesk` learns from labelled forms, then decides day after day what goes on by itself |
+| `read_form.py` | One form in, four values out, each with a confidence. What can't be used counts as "not read" |
+| `calibration.py` | `Labels`: how often Claude was right, for each field on each kind of form, and the thresholds that follow from it |
+| `worklist.py` | The list for the people who check: as long as their day, with the reason for every value |
+| `old_rule.py` | The rule as it was: one average and one threshold for everything |
 
 The forms are in `backend/loan_forms.py`.
 

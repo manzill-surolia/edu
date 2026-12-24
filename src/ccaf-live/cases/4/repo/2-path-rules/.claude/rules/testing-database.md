@@ -1,5 +1,5 @@
 ---
-# C4.2 · Test conventions by path: one rule per area, not one CLAUDE.md
+# Test conventions by path: one rule per area, not one CLAUDE.md
 # The conventions for tests of Sequelize models and of code that works on the database. Claude Code loads this rule
 # when Claude reads, writes or edits a file that matches a pattern in `paths`, for example src/models/User.test.js, and
 # not before. The first line below is the opposite of what testing-api.md asks for: never give one test file both.

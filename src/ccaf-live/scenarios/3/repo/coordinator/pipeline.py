@@ -1,31 +1,6 @@
-"""
-S3.6 · The whole pipeline: fill gaps, cite everything, survive a crash
-Domain 5 · Context Management & Reliability (15%)
+"""The whole pipeline: fill gaps, cite everything, survive a crash
 
-WHAT THE EXAM TESTS
-  - Crash recovery: finished work is saved to files, and a manifest
-    lists every task and its state. On restart the coordinator reads it
-    and carries on from there.
-  - The coordinator checks the synthesis for gaps, sends targeted
-    follow-up tasks, and starts synthesis again until coverage is
-    sufficient.
-  - Every sentence in the report leads back to a source.
-
-KEY IDEAS
-  - Structured state in files is small and exact, and a new process can
-    read it.
-  - Put a limit on the rounds. Some gaps never close: the report states
-    them.
-  - Distractor: "start the whole run again after a crash". Wrong: it
-    pays a second time for work that was finished.
-  - Distractor: "resume the long conversation, it holds everything".
-    Wrong: it may be gone or too long, and old tool results in it may be
-    out of date.
-  - Distractor: "run the whole pipeline again when a topic is missing".
-    Wrong: only the gap needs work. One targeted task, then synthesis
-    again, is enough.
-
-RUN
+Run:
   python -m coordinator.pipeline          run 1 loses its connection,
                                           run 2 finishes (scripted)
   python -m coordinator.pipeline --live   real Claude; Ctrl+C stops it

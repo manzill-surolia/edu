@@ -19,33 +19,33 @@ Three subagents research "blockchain in clinical trials", and a synthesis subage
 2-claim-sources/
 ├── .claude/
 │   ├── agents/                the team, one file each; the program reads the same files
-│   │   ├── web-search.md         C3.2  searches the web, hands over findings
-│   │   ├── document-analysis.md  C3.2  reads given documents, findings with the page
+│   │   ├── web-search.md               searches the web, hands over findings
+│   │   ├── document-analysis.md        reads given documents, findings with the page
 │   │   ├── clinical-research.md        searches medical studies and regulators' texts
-│   │   └── synthesis.md          C3.2  merges findings by claim; has no tools
+│   │   └── synthesis.md                merges findings by claim; has no tools
 │   ├── schemas/
-│   │   └── structured_finding.json  C3.2  the format of a finding: 8 fields, 7 required
+│   │   └── structured_finding.json        the format of a finding: 8 fields, 7 required
 │   └── settings.json          Claude Code: tests, the scripted run and web search don't ask
 ├── backend/
 │   ├── library.py             5 invented sources: two web pages, two documents, a regulator's note
 │   └── README.md
 ├── coordinator/
-│   ├── pipeline.py      C3.2  the program: the team before and after the fix
+│   ├── pipeline.py            the program: the team before and after the fix
 │   └── README.md
 ├── demo/
 │   ├── scripted_claude.py     the topic, and the scripted Claude replies for both runs
 │   └── README.md
 ├── prompts/
-│   ├── coordinator_subagent_context.md  C3.2  what the coordinator passes to each subagent
+│   ├── coordinator_subagent_context.md        what the coordinator passes to each subagent
 │   ├── before_the_fix.md      the two prompts before the fix: a summary, a coherent report
 │   ├── files.py               reads the prompt files and the agent files, without their comments
 │   └── README.md
 ├── provenance/                where each claim comes from
-│   ├── contract.py      C3.2  checks each finding: its format, and its sentence in the source
-│   ├── report.py        C3.2  checks the draft, writes the sources, counts the traced claims
+│   ├── contract.py            checks each finding: its format, and its sentence in the source
+│   ├── report.py              checks the draft, writes the sources, counts the traced claims
 │   └── README.md
 ├── subagents/
-│   ├── runner.py        C3.2  the loop that runs one subagent and sends broken work back
+│   ├── runner.py              the loop that runs one subagent and sends broken work back
 │   ├── tools.py               one pretend tool for each research subagent
 │   └── README.md
 ├── tests/
@@ -53,7 +53,7 @@ Three subagents research "blockchain in clinical trials", and a synthesis subage
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C3.2  Claude Code reads it first: the contract for every hand-over
+├── CLAUDE.md                  Claude Code reads it first: the contract for every hand-over
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           jsonschema, and anthropic for --live

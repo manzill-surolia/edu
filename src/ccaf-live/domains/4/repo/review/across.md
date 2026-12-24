@@ -1,5 +1,5 @@
 <!--
-D4.6 · The rules of the pass across the files: only what takes two files to see
+The rules of the pass across the files: only what takes two files to see
 What it is for: criteria/rules.md says what is wrong inside a file. These rules say what can be wrong between two of them.
 Who reads it: across_rules() in review/instances.py takes out these notes, puts the levels of criteria/rules.md behind the
 rest and sends it as the system prompt of one request, together with all files of a change. Nothing else loads it.

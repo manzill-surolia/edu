@@ -1,25 +1,6 @@
-"""
-Topic 3.3 · XML tags and document structure for complex prompts
-Domain 3 · Prompt Engineering & Structured Output (20%)
+"""XML tags and document structure for complex prompts
 
-WHAT THE EXAM TESTS
-  - Using tags to separate instructions, context, examples and data, so the
-    model never mistakes a document for an instruction.
-  - Structuring several documents with per-document metadata (source, date).
-  - Asking for tagged output that code can pull apart reliably.
-  - Where documents go: long material at the top, the question at the end.
-
-KEY IDEAS
-  - There are no "magic" tag names. Consistency matters: refer to the tag by
-    name in the instructions ("using the contract in <contract>").
-  - Tags are also a prompt-injection boundary: say that text inside
-    <document> is data. It is not a security control by itself (topic 1.13),
-    but it sharply reduces accidental instruction-following.
-  - Nest tags for hierarchy: <documents><document index="1">...
-  - Distractors: "use JSON for the whole prompt"; "tags only work with
-    special Anthropic tag names"; "tags make the prompt longer, so avoid them".
-
-RUN
+Run:
   python 03_xml_structure.py --offline   # builds the prompt, parses a scripted reply
   python 03_xml_structure.py
 """

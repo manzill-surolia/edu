@@ -1,5 +1,5 @@
 <!--
-C5.1 · The review standards: what a review reports and what it leaves out
+The review standards: what a review reports and what it leaves out
 What it is for: it replaces "check for potential bugs" with categories and code. Who reads it: Claude Code loads
 .claude/CLAUDE.md by itself when a developer starts it here. The CI job and evals/compare.py start it with --bare,
 which skips this file, so review/standards.py passes the text in, without the notes for people and with CONVENTIONS.md.

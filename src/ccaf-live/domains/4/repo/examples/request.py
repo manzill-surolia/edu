@@ -1,5 +1,4 @@
-"""
-D4.2 · What is sent for one invoice and for one question, and how the reply is read
+"""What is sent for one invoice and for one question, and how the reply is read
 
 The two instructions here say what Oakrow wants, and they stay the same in both runs. record_request() asks for the record
 of one document, read_record() gives it only when Claude finished. first_tool() asks one question with three tools on offer

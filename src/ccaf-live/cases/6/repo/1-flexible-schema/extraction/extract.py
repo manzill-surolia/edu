@@ -1,29 +1,6 @@
-"""
-C6.1 · One schema for three sources: nullable fields, raw date, ISO date
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""One schema for three sources: nullable fields, raw date, ISO date
 
-WHAT THE EXAM TESTS
-  - A field that a valid document may lack has to accept null. If it
-    needs a value, Claude has to put something there.
-  - "unclear" is for a value that is there but can't be settled. null
-    is for a value that is not there.
-  - Rules in the prompt turn every date format into one (ISO 8601).
-    The schema can ask for ISO. It can't say how to convert.
-  - Keep the value as printed beside the converted one, so that code
-    and people can check the conversion.
-
-KEY IDEAS
-  - A rejected claim is seen by somebody. An invented date that fits
-    the schema is not, so it is the worse mistake.
-  - Distractor: "keep the four required fields and add strict: true".
-    Wrong: every date then fits the schema, the made-up ones too.
-  - Distractor: "accept any text as the date and convert it later".
-    Wrong: a later program no longer sees the form, so it has to
-    guess what 03/04/2024 means.
-  - Distractor: "when dateConfidence is certain, skip the check".
-    Wrong: that is Claude's opinion of its own work.
-
-RUN
+Run:
   python -m extraction.extract          scripted replies, no key needed
   python -m extraction.extract --live   real Claude (key in .env)
 """

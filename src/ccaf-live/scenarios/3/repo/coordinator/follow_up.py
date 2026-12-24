@@ -1,4 +1,4 @@
-"""S3.3 · New research goes through the coordinator: web-search answers, and synthesis starts again"""
+"""New research goes through the coordinator: web-search answers, and synthesis starts again"""
 
 from __future__ import annotations
 

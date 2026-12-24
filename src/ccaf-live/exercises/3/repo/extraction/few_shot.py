@@ -1,30 +1,6 @@
-"""
-E3.3 · Few-shot examples for papers laid out differently
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Few-shot examples for papers laid out differently
 
-WHAT THE EXAM TESTS
-  - When instructions alone give uneven results, 2-4 targeted examples
-    are the most effective fix.
-  - Pick examples that differ in structure: inline citations or a
-    bibliography, narrative or a table.
-  - Say WHY each answer is right, so that Claude learns the rule and not
-    the one case.
-  - Such examples also fix a field that comes back null although the
-    paper has the value, for example in a table.
-
-KEY IDEAS
-  - Each example should show a choice that is easy to get wrong: here,
-    people invited or people analysed, and works listed or works cited.
-  - Distractor: "add more examples of the format that already works".
-    Wrong: it teaches nothing new about the formats that fail, and costs
-    tokens in every call.
-  - Distractor: "write longer instructions for every layout". Wrong
-    here: the instructions were already clear and the results still
-    uneven. An example shows the judgement that a rule only describes.
-  - Distractor: "test on the papers used as examples". Wrong: Claude has
-    their answers in the prompt, so a full score proves nothing.
-
-RUN
+Run:
   python -m extraction.few_shot          scripted replies, no key needed
   python -m extraction.few_shot --live   real Claude reads four papers
                                          twice: 8 calls

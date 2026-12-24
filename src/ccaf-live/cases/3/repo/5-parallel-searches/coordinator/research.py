@@ -1,28 +1,6 @@
-"""
-C3.5 · Four searches in one reply, and no report with an open gap
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Four searches in one reply, and no report with an open gap
 
-WHAT THE EXAM TESTS
-  - Several Task calls in ONE coordinator reply start the subagents at
-    the same time. One call per reply runs them one after the other.
-    (Today the tool is named Agent; Task still works as an alias.)
-  - Side by side, independent searches are done when the slowest one is.
-    In turn, each one adds its own time.
-  - The coordinator reads the synthesis for gaps, sends searches for
-    just these gaps, and runs synthesis again before it publishes.
-
-KEY IDEAS
-  - Ask of every subagent: does it need the result of another one? If
-    not, it belongs in the same reply. Synthesis does, a search doesn't.
-  - Only the coordinator sees all results, so closing a gap is its job.
-  - Distractor: "give the searches a faster model". Wrong as the fix:
-    each one gets shorter, but they still wait for each other.
-  - Distractor: "publish with the note about the gap". Wrong while
-    nobody has searched for it: one search may close it.
-  - Distractor: "start the whole research again when a region is
-    missing". Wrong: it pays again for work that is done.
-
-RUN
+Run:
   python -m coordinator.research          scripted replies, no key
   python -m coordinator.research --live   real Claude (key in .env)
 """

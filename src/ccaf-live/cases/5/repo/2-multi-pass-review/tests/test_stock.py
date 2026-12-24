@@ -1,4 +1,4 @@
-"""C5.2: the labelled bugs are real, and the diff is the code in stock/. So a finding is right or wrong, not a matter of taste."""
+"""The labelled bugs are real, and the diff is the code in stock/. So a finding is right or wrong, not a matter of taste."""
 
 import unittest
 

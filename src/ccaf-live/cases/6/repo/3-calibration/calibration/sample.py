@@ -1,5 +1,4 @@
-"""
-C6.3 · Which claims people check: a fixed number from every claim type, not one sample over the whole month
+"""Which claims people check: a fixed number from every claim type, not one sample over the whole month
 """
 
 from __future__ import annotations

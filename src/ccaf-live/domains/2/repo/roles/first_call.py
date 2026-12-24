@@ -1,5 +1,4 @@
-"""
-D2.3 · The first call: what each tool_choice promises, and how to get the same from a model that refuses two of them
+"""The first call: what each tool_choice promises, and how to get the same from a model that refuses two of them
 
   {"type": "auto"}                          Claude may call a tool, or answer in text. The default when there are tools
   {"type": "any"}                           Claude must call a tool, and picks which

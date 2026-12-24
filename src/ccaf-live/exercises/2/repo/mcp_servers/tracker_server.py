@@ -1,5 +1,4 @@
-"""
-E2.4 · The team's MCP server: tickets from the issue tracker
+"""The team's MCP server: tickets from the issue tracker
 
 Pinewood built its own tracker, so it needed its own server. For Jira or GitHub, use the server that already exists.
 Claude Code starts this one from .mcp.json. A real one would call TRACKER_URL with the token. This one answers from

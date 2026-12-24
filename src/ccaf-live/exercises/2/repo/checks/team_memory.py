@@ -1,38 +1,6 @@
-"""
-E2.1 · A project CLAUDE.md that reaches the whole team
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""A project CLAUDE.md that reaches the whole team
 
-WHAT THE EXAM TESTS
-  - ./CLAUDE.md (or ./.claude/CLAUDE.md) and .claude/commands/ are
-    committed, so everyone who clones the project gets them.
-  - ~/.claude/CLAUDE.md and ~/.claude/commands/ are personal: they apply
-    to all your projects, and nobody else sees them.
-  - A CLAUDE.md in a subfolder joins in when Claude works there. All the
-    files are added together, broadest first. None replaces another.
-  - Which files loaded? The exam's answer is /memory. In Claude Code
-    today, `/context all` shows it.
-  - CLAUDE.md is a request, and Claude can miss a line. Permission rules
-    and hooks in .claude/settings.json are enforced by Claude Code,
-    whatever Claude decides.
-
-KEY IDEAS
-  - "Claude follows our standards for everyone except the new team
-    member" means the standards sit in somebody's home folder. Move them
-    to the project's CLAUDE.md.
-  - Choose by need. A preference goes in CLAUDE.md, a prohibition
-    ("never read .env") in a deny rule, and an action that must run
-    every time ("typecheck before a commit") in a hook.
-  - Distractor: "the newcomer should copy a colleague's
-    ~/.claude/CLAUDE.md". Wrong: the copies drift apart, and the next
-    newcomer has the same problem.
-  - Distractor: "write NEVER READ .env in capitals in CLAUDE.md". Wrong:
-    it is still a request. A deny rule makes Claude Code refuse the
-    read in its file tools and in cat or head; `grep -r` or a script
-    can still open it; the sandbox adds an OS-level limit.
-  - Distractor: "the project file overrides the personal one". Wrong:
-    Claude sees both. If two lines disagree, it may follow either.
-
-RUN
+Run:
   python -m checks.team_memory          works out what loads for each
                                         person, no key
   python -m checks.team_memory --live   starts real Claude Code once per

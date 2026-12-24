@@ -1,4 +1,4 @@
-"""C2.3: after a phase all 12 routes keep their promises, and the check can't be fooled by code that only looks right."""
+"""After a phase all 12 routes keep their promises, and the check can't be fooled by code that only looks right."""
 
 import unittest
 

@@ -1,13 +1,13 @@
 # descriptions · Task 2.1: tools that Claude can tell apart
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `document_desk.py` | D2.1 | The program: asks six labelled questions with the old tools, the new tools, and two versions of the prompt |
-| `contracts.py` | D2.1 | `TOOLS`: the six definitions that Claude reads, each a contract in six parts |
-| `check.py` | D2.1 | Checks that the texts are true: runs every example, and finds words in the prompt that pull to a tool |
-| `prompts.py` | D2.1 | The system prompt, the sentence that spoiled the choice, and the one that replaced it |
-| `old_tools.py` | D2.1 | The same six tools before: one short sentence each, and any text as input |
-| `lookups.py` | D2.1 | `call_tool()`: checks the input against the tool's schema, then runs the look-up |
+| File | What it does |
+| --- | --- |
+| `document_desk.py` | The program: asks six labelled questions with the old tools, the new tools, and two versions of the prompt |
+| `contracts.py` | `TOOLS`: the six definitions that Claude reads, each a contract in six parts |
+| `check.py` | Checks that the texts are true: runs every example, and finds words in the prompt that pull to a tool |
+| `prompts.py` | The system prompt, the sentence that spoiled the choice, and the one that replaced it |
+| `old_tools.py` | The same six tools before: one short sentence each, and any text as input |
+| `lookups.py` | `call_tool()`: checks the input against the tool's schema, then runs the look-up |
 
 | Tool | Its old name | Takes | Gives back |
 | --- | --- | --- | --- |

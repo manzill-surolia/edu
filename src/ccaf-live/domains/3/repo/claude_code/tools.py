@@ -1,5 +1,4 @@
-"""
-D3.2 · The tools that Claude gets in a run: Claude Code's names, on a copy of the shop's code
+"""The tools that Claude gets in a run: Claude Code's names, on a copy of the shop's code
 
 The copy is a dict in memory, {path: text}. So a run can change and delete files, and the repository stays as it is.
 Whether a call may run is decided before, by verdict() in claude_code/skills.py. A call that can't work comes back as an

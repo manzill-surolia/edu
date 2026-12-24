@@ -1,5 +1,4 @@
-"""
-D1.3 · The tools of the approval note: Agent for the coordinator, one job's tools for each subagent
+"""The tools of the approval note: Agent for the coordinator, one job's tools for each subagent
 
 `Agent` takes what the Agent SDK's built-in tool of that name takes: subagent_type, description and prompt. The exam calls
 it Task, its name until Claude Code 2.1.63. It is written out here, so you can see that `prompt` is all a subagent gets.

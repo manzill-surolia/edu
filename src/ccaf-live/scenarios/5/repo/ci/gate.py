@@ -1,5 +1,4 @@
-"""
-S5.6 · The gate: turns the JSON from `claude -p` into pass or fail
+"""The gate: turns the JSON from `claude -p` into pass or fail
 
   python -m ci.gate review.json     exit code 0 = pass, 1 = blocking finding, 2 = the review didn't finish
 

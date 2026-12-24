@@ -1,34 +1,6 @@
-"""
-S6.1 · Tool use with a JSON schema: the record is the tool's input
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Tool use with a JSON schema: the record is the tool's input
 
-WHAT THE EXAM TESTS
-  - Tool use with a JSON schema is the reliable way to get structured
-    output: the tool's input IS the record.
-  - tool_choice: "auto" lets Claude answer in text instead, "any" makes
-    it call one of the tools, {"type": "tool", "name": ...} makes it
-    call that one, for example extract_metadata before the enrichment
-    steps.
-  - Several extraction tools and an unknown document type: the exam
-    answer is "any". A tool for "none of these" keeps a new type out of
-    the wrong one.
-  - A strict schema removes syntax errors. It does not make the values
-    right (S6.4).
-
-KEY IDEAS
-  - What to use now: most current models, including the default here,
-    answer "any" and "tool" with a 400 error. So: "auto", strict: true,
-    an instruction to call a tool, and a check that a call was made.
-  - Distractor: "leave tool_choice on auto; a record always comes back".
-    Wrong: auto allows a plain text reply.
-  - Distractor: "force record_invoice, so that a tool is always called".
-    Wrong here: nobody knows the type yet, so every receipt would be
-    recorded as an invoice.
-  - Distractor: "ask for JSON in the prompt and parse the reply". Wrong:
-    one sentence around the JSON, or one missing comma, and the import
-    job stops.
-
-RUN
+Run:
   python -m extraction.extract          scripted replies, no key needed
   python -m extraction.extract --live   real Claude, with your key
 """

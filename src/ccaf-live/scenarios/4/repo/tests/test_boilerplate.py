@@ -1,4 +1,4 @@
-"""S4.6: an existing file is never written, and a new one is checked."""
+"""An existing file is never written, and a new one is checked."""
 
 import unittest
 from string import Template

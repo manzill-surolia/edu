@@ -1,32 +1,6 @@
-"""
-D4.4 · The check desk: send back the exact error, and only when it can help
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""The check desk: send back the exact error, and only when it can help
 
-WHAT THE EXAM TESTS
-  - A useful retry has three things: the document, the failed record and
-    the exact error. The same request again has nothing new in it.
-  - A retry repairs a wrong format or a misread value. It can't find a
-    value that the document doesn't have.
-  - Two values that disagree are both kept: stated_total next to
-    calculated_total, and conflict_detected sends them to a person.
-  - Tool use with a schema ends syntax errors. Semantic errors, such as
-    a wrong sum or two dates that can't both be right, need a check.
-  - Read in several parts, results need ids: each credit names the id
-    of its delivery. Page numbers or similar words don't link them.
-
-KEY IDEAS
-  - Two records have the same empty field. Look in the document first:
-    if the value is there, ask again. If it isn't, null is right.
-  - Distractor: "repeat the request until a record passes". Wrong:
-    Claude doesn't hear what to change, and a made-up value can pass.
-  - Distractor: "send every wrong date to a person". Wrong: the date is
-    in the document, and one retry with the error is enough.
-  - Distractor: "keep the later of the two values". Wrong: then nobody
-    sees that there was a conflict.
-  - Distractor: "a larger model finds the missing value". Wrong: it
-    reads the same document.
-
-RUN
+Run:
   python -m validation.check_desk          scripted, no key needed
   python -m validation.check_desk --live   real Claude: 12-43 requests
 """

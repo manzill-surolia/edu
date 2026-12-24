@@ -1,5 +1,4 @@
-"""
-D4.5 · Why a request gave no record that we can use, and what goes out instead
+"""Why a request gave no record that we can use, and what goes out instead
 
   the cause                                     what goes out instead
   the server could not do it, or it expired     the same request

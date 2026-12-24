@@ -1,30 +1,6 @@
-"""
-E2.2 · Rules that load only for matching files
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Rules that load only for matching files
 
-WHAT THE EXAM TESTS
-  - A file in .claude/rules/ with `paths:` in its frontmatter loads only
-    when Claude works on a matching file. Without `paths:` it loads in
-    every session.
-  - A glob follows the file type wherever it is, so one rule covers
-    tests spread over many folders.
-  - A CLAUDE.md in a subfolder covers that one folder. It is the wrong
-    tool for `**/*.test.*`.
-
-KEY IDEAS
-  - `paths` is the only field Claude Code reads in a rule. With another
-    name (`globs:`) the rule has no paths, so it isn't switched off: it
-    always loads.
-  - Distractor: "a CLAUDE.md in every folder that has tests". Wrong: the
-    same text in many places, and a new folder starts without it.
-  - Distractor: "one long root CLAUDE.md with a heading per area".
-    Wrong: all of it loads every time, and Claude has to work out which
-    part applies.
-  - Distractor: "a skill for each area". Wrong: a skill runs when
-    somebody calls it or Claude thinks of it. A rule loads because the
-    path matches.
-
-RUN
+Run:
   python -m checks.rule_loading          works out which rules load, no
                                          key needed
   python -m checks.rule_loading --live   real Claude Code reads three

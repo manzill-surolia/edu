@@ -1,5 +1,4 @@
-"""
-D5.1 · The same three jobs as they were before, each with everything in one long request
+"""The same three jobs as they were before, each with everything in one long request
 
 They run with scripted replies only. Nothing here is too long for Claude's context window. The facts are all there, but in
 the middle of a long text, and that is the part a model reads least well.

@@ -1,5 +1,5 @@
 ---
-# C3.3 · Subagent: writes the report from findings and errors
+# Subagent: writes the report from findings and errors
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: coordinator/research.py for the program, which then adds the notes about gaps. In
 #   Claude Code, the coordinator starts it with all findings and errors in its prompt.

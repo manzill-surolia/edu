@@ -1,25 +1,6 @@
-"""
-Topic 4.6 · Resources and prompt templates in MCP
-Domain 4 · Tool Design & MCP Integration (18%)
+"""Resources and prompt templates in MCP
 
-WHAT THE EXAM TESTS
-  - Resources are application-controlled, read-only data identified by URI. Static ones are listed by
-    resources/list; parameterised ones are URI templates (docs://guides/{slug}) listed by
-    resources/templates/list. The model cannot call them: the host or user attaches them.
-  - Prompts are user-controlled templates with arguments. prompts/get returns ready-made messages; in
-    Claude Code they show up as slash commands (/mcp__docs__review_doc).
-  - Choosing the primitive: the model decides when -> tool; the app/user decides what to attach ->
-    resource; the user picks a reusable workflow -> prompt.
-
-KEY IDEAS
-  - Resources carry a MIME type; text and binary (blob) contents are both allowed.
-  - Servers can announce changes: notifications/resources/list_changed, or per-resource
-    notifications/resources/updated after a client subscribes.
-  - A prompt can embed a resource, so "review this doc" arrives with the doc's text already attached.
-  - Distractor: "expose the docs as a tool called read_doc so Claude can browse them". Fine if the MODEL
-    must choose, but it costs a tool call per read and widens what the model can reach.
-
-RUN
+Run:
   python resources_and_prompts.py --offline   call the functions directly
   python resources_and_prompts.py --demo      list and read them through the SDK's in-process Client
   python resources_and_prompts.py             serve over stdio (pip install mcp)

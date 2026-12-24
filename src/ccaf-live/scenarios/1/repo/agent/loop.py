@@ -1,33 +1,6 @@
-"""
-S1.1 · The agent loop: let stop_reason drive the support agent
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The agent loop: let stop_reason drive the support agent
 
-WHAT THE EXAM TESTS
-  - Claude decides which tool to call next; your code runs it and sends
-    the result back.
-  - The loop continues while stop_reason is "tool_use" and ends on
-    "end_turn".
-  - Every tool_use block gets a tool_result with the same id, all in ONE
-    user message.
-  - A tool that fails still gets a tool_result, with is_error, so Claude
-    can react to it.
-
-KEY IDEAS
-  - The API keeps nothing between calls: the messages list is the
-    agent's whole memory.
-  - Claude picks each tool from what it has learned so far. A fixed
-    order in code is a workflow: it breaks on the first message that
-    needs another order.
-  - Distractor: "stop when the reply contains text". Wrong: Claude often
-    writes a sentence AND calls a tool in the same reply. Only
-    stop_reason says which one it is waiting on.
-  - Distractor: "stop when Claude writes 'done' or 'task complete'".
-    Wrong: the wording changes from run to run. stop_reason is a field
-    made for this.
-  - Distractor: "stop after a fixed number of rounds". Wrong as the way
-    to finish: the limit is a safety net for a run that never ends.
-
-RUN
+Run:
   python -m agent.loop          scripted replies, no key needed
   python -m agent.loop --live   real Claude (key in .env)
 """

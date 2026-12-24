@@ -1,5 +1,4 @@
-"""
-S4.3 · Depot's own MCP server, code-index: one tool and one resource
+"""Depot's own MCP server, code-index: one tool and one resource
 
   python -m mcp_server.server   waits for an MCP client on stdin. Needs: pip install mcp
 

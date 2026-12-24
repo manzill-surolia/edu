@@ -1,5 +1,4 @@
-"""
-D1.5 · Two rules for a payout: one that must hold every time, and one that may bend
+"""Two rules for a payout: one that must hold every time, and one that may bend
 
 The cap is a number, and a payout above it is wrong every time: a PreToolUse hook denies it. How good a reason is has no
 sharp line: the prompt asks for a good one, and a PostToolUse hook puts a poor one on a person's list. Nobody has to wait.

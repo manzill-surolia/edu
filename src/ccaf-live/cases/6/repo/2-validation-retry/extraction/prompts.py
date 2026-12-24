@@ -1,5 +1,4 @@
-"""
-C6.2 · The words Claude gets: the job, the first request, and the error feedback of a retry
+"""The words Claude gets: the job, the first request, and the error feedback of a retry
 
 feedback() fills the case study's error feedback template: what is wrong, the lines of the report around it, and the
 request to correct it. It also says what NOT to do, because an error like "the sum is 2,000,000" is easy to silence by

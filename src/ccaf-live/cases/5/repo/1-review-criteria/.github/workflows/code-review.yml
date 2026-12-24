@@ -1,4 +1,4 @@
-# C5.1 · Explicit review criteria: report this, leave that out
+# Explicit review criteria: report this, leave that out
 # What it is for: GitHub runs this job on every push to a pull request. It writes the diff and the review standards
 # to files, runs `claude -p` on them, and shows the findings on the diff. review/command.py builds the same command
 # for the comparison, and a test fails when the two differ.

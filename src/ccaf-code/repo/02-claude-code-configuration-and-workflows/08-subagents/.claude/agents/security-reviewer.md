@@ -5,33 +5,9 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 <!--
-Topic 2.8 · Subagents in Claude Code — configuration, scope, and delegation
-Domain 2 · Claude Code Configuration & Workflows (20%)
+Subagents in Claude Code — configuration, scope, and delegation
 
-WHAT THE EXAM TESTS
-  - A subagent is a Markdown file with frontmatter: name, description (when to delegate),
-    tools (allow-list; omit to inherit all tools), model (sonnet, opus, haiku, a full ID,
-    or inherit). The body is its system prompt.
-  - It runs in its OWN context window: it sees its prompt, the task Claude writes for it,
-    and CLAUDE.md, not the main conversation. It returns one final message.
-  - Context isolation is the point: heavy reading stays out of the main thread; only the
-    summary comes back.
-  - Scope: tools limit what it can do (here: no Edit/Write, so it cannot change the code
-    it judges). Scope by location: project vs. user vs. plugin.
-  - Delegation is driven by the description; "use proactively" invites Claude to delegate
-    without being asked.
-
-KEY IDEAS
-  - The main agent must put everything the subagent needs into the task message: file
-    paths, what changed, what to look for. The subagent cannot see the chat history.
-  - Subagents cannot start further subagents. Plan orchestration from the main thread.
-  - Pick a cheaper model for narrow, reading-heavy jobs; keep the strongest model for the
-    orchestrator.
-  - Distractor: "Give the reviewer Edit so it can fix what it finds." That mixes judging
-    with changing and removes the safety of a read-only reviewer.
-  - Distractor: "The subagent remembers what we discussed earlier." It does not; pass it in.
-
-RUN
+Run:
   Copy into .claude/agents/ of a repository, run /agents to confirm it is listed, then:
     "Use the security-reviewer agent on my uncommitted changes."
 -->

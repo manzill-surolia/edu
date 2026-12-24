@@ -1,4 +1,4 @@
-<!-- S5.2 · Explicit criteria, with false positives measured
+<!-- Explicit criteria, with false positives measured
 The new prompt. review/criteria.py adds "Return the ids you report." and sends the snippets of evals/past_findings.json
 on stdin, without their labels; schemas/reported.json fixes the answer's shape.
 Its parts: the three kinds of finding to report, then what to skip. -->

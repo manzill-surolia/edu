@@ -1,5 +1,4 @@
-"""
-E3.5 · Accuracy on labelled papers, split by document type and field
+"""Accuracy on labelled papers, split by document type and field
 """
 
 from __future__ import annotations

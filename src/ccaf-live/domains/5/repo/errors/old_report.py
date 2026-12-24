@@ -1,5 +1,4 @@
-"""
-D5.3 · The report as it was: two words for every error, and none of them in the report
+"""The report as it was: two words for every error, and none of them in the report
 
 It runs with scripted replies only. The subagents, their prompts and the sources are the same as today. What differs is what
 the code does with an error: it repeats the call whatever was wrong, says "search failed", and passes an empty list on.

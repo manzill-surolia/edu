@@ -1,33 +1,6 @@
-"""
-C2.1 · Team standards that reach all eight machines, not only the lead's
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Team standards that reach all eight machines, not only the lead's
 
-WHAT THE EXAM TESTS
-  - Three levels of CLAUDE.md. User: ~/.claude/CLAUDE.md, on one
-    machine, not in git. Project: CLAUDE.md or .claude/CLAUDE.md, in
-    git, for everybody. Folder: a CLAUDE.md in a sub-folder.
-  - The levels add up. No file replaces another.
-  - A rule in .claude/rules/ with paths in its frontmatter loads only
-    when Claude works on a file that matches.
-  - "Which files did it load?" The exam's answer is /memory. Today
-    /context all is the better check.
-
-KEY IDEAS
-  - Some people's Claude follows the standards and other people's
-    doesn't: first ask which files load on each machine. Text that
-    isn't loaded can't be followed.
-  - Tests sit in many folders, so their standards go in one rule with a
-    glob. Standards for one folder can go in that folder's CLAUDE.md.
-  - Distractor: "make the lead's file clearer, with more examples".
-    Wrong: seven people never load that file.
-  - Distractor: "import ~/.claude/CLAUDE.md from the project's file".
-    Wrong: ~ is a different folder on every machine.
-  - Distractor: "restart Claude Code on every machine". Wrong: a new
-    session reads that machine's files, and they have no standards.
-  - Distractor: "copy the test standards into a CLAUDE.md in each folder
-    with tests". Wrong: copies drift apart, and a new folder has none.
-
-RUN
+Run:
   python -m audit.who_gets_it   reads this project's own files and
                                 never calls Claude
   For the real thing: start claude in this folder, type /context all

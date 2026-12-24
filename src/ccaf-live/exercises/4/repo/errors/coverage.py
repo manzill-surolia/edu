@@ -1,35 +1,6 @@
-"""
-E4.4 · A subagent times out, and the report says what is missing
-Domain 5 · Context Management & Reliability (15%)
+"""A subagent times out, and the report says what is missing
 
-WHAT THE EXAM TESTS
-  - A failed subagent sends back an error result (is_error) that says
-    what kind of failure it was, whether a retry is worth it, what it
-    was trying, what it had found so far, and what could be tried
-    instead.
-  - It first tries to recover on its own. Here a wrong file name goes
-    back to the subagent, not to the coordinator (subagents/runner.py).
-    It passes on only what it can't solve.
-  - With that, the coordinator can choose: retry, try something
-    narrower, or go on with what there is.
-  - A search that timed out and a search that found nothing are
-    different answers.
-  - The final report says where the evidence is thin, and why.
-
-KEY IDEAS
-  - One failure costs one subagent's work, not the whole run. The other
-    reports go back as usual.
-  - Distractor: "catch the timeout and return an empty result marked as
-    successful". Wrong: the report then says "no evidence", when nobody
-    finished looking.
-  - Distractor: "retry inside the subagent, then return 'search
-    unavailable'". The retry is fine, the message is not: it hides the
-    query and the partial results.
-  - Distractor: "let the exception end the whole workflow". Wrong: the
-    other subagent's findings are good, and the coordinator could still
-    use them.
-
-RUN
+Run:
   python -m errors.coverage         scripted replies, no key needed
   python -m errors.coverage --live  real Claude; the slow search is
                                     simulated, so nothing really waits

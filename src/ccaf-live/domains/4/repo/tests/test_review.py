@@ -1,4 +1,4 @@
-"""D4.6: one question for each instance, a verdict before a comment, and a figure for each kind and field."""
+"""One question for each instance, a verdict before a comment, and a figure for each kind and field."""
 
 import json
 import unittest

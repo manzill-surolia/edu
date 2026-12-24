@@ -1,5 +1,4 @@
-"""
-C4.3 · Grep, Glob and Read: the three tools the agent explores with, and the code that runs a call
+"""Grep, Glob and Read: the three tools the agent explores with, and the code that runs a call
 
 They have the names and the main inputs of Claude Code's built-in tools, in a small version. All three only look, and
 only inside codebase/boxoffice/. A call that can't run returns {"error": ...}, so that Claude can read it and go on.

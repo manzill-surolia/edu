@@ -1,5 +1,4 @@
-"""
-D3.6 · The two claude commands of the pipeline, and the machine that a job runs on
+"""The two claude commands of the pipeline, and the machine that a job runs on
 
   review_command()          the command in .github/workflows/claude-review.yml
   tests_command()           the one in .github/workflows/claude-tests.yml, which uses the other one too

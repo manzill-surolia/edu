@@ -1,5 +1,4 @@
-"""
-D2.5 · The prompt of the portal desk: who Claude helps, and which question belongs to which tool
+"""The prompt of the portal desk: who Claude helps, and which question belongs to which tool
 
   JOB      what the desk is for, and the form of an answer. The old and the new way share it
   RULES    how to look, how to change something, and how to find out that it works

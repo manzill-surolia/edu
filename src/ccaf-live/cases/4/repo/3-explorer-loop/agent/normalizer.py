@@ -1,5 +1,4 @@
-"""
-C4.3 · What a tool result looks like when it goes back to Claude: short, and honest about what is missing
+"""What a tool result looks like when it goes back to Claude: short, and honest about what is missing
 
 A result stays in the conversation and is sent again with every later request, so a long one is paid for many times.
 Trimming alone is a trap: Claude can't see that something is gone, and searches again with other words. So every cut

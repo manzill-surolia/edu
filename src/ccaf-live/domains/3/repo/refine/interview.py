@@ -1,5 +1,4 @@
-"""
-D3.5 · A conversation in which Claude can ask you something: the tool AskUserQuestion, and who answers
+"""A conversation in which Claude can ask you something: the tool AskUserQuestion, and who answers
 
 It is the conversation of commands/run_a_command.py with one more tool. In the real Claude Code the questions come as a list
 to choose from, with a row "Other" for an answer in your own words. Here the answers are always in somebody's own words.

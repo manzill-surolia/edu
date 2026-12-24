@@ -1,5 +1,4 @@
-"""
-C5.3 · The standards as Claude gets them: the old three lines, or .claude/CLAUDE.md with some or all of its sections
+"""The standards as Claude gets them: the old three lines, or .claude/CLAUDE.md with some or all of its sections
 
   BEFORE                      what the team sent first
   standards(["Fixtures"])     the start of .claude/CLAUDE.md and the sections that are named

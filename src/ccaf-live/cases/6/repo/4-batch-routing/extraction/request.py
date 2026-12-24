@@ -1,5 +1,4 @@
-"""
-C6.4 · One request for one claim: the same body for both APIs
+"""One request for one claim: the same body for both APIs
 
 The Messages API takes these params as they are. A batch takes them too, each with a custom_id beside them. So the route a
 claim takes changes the price and the waiting time, never the prompt or the record.

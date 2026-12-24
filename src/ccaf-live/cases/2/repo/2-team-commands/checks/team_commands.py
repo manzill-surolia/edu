@@ -1,32 +1,6 @@
-"""
-C2.2 · A /review for the whole team, and a skill that runs in a fork
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""A /review for the whole team, and a skill that runs in a fork
 
-WHAT THE EXAM TESTS
-  - A command is a Markdown file. In ~/.claude/commands/ it is yours
-    alone; in the project's .claude/commands/ git gives it to everybody.
-  - A skill is a folder with a SKILL.md, in .claude/skills/ for the team
-    or in ~/.claude/skills/ for you.
-  - context: fork runs a skill in a subagent. Its searches stay there,
-    and only its answer comes back to your conversation.
-  - argument-hint shows what to type after the name. allowed-tools is
-    the exam's answer for limiting a skill's tools.
-
-KEY IDEAS
-  - Your command works and a teammate doesn't have it: look where the
-    file is. The place is the whole registration.
-  - Good to know: allowed-tools only saves a question today;
-    disallowed-tools blocks. Commands and skills are one feature now.
-  - Distractor: "name the command in CLAUDE.md or in settings.json so
-    the team gets it". Wrong: neither file can add a command.
-  - Distractor: "ask everybody to restart Claude Code". Wrong: a restart
-    finds no file that isn't on that laptop.
-  - Distractor: "tell the skill to answer in five lines". Wrong: that
-    shortens the answer. All it read still fills your conversation.
-  - Distractor: "run /compact after the skill". Wrong: it cleans up
-    afterwards and loses details. A fork keeps the reading out.
-
-RUN
+Run:
   python -m checks.team_commands          scripted replies, no key
   python -m checks.team_commands --live   real Claude does the analysis
 """

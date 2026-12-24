@@ -1,5 +1,4 @@
-"""
-D5.5 · What a confidence is worth: measured for each kind of form and each field, with forms that people have read
+"""What a confidence is worth: measured for each kind of form and each field, with forms that people have read
 
 A "segment" is one field on one kind of form, such as the income on handwritten forms. Every segment gets its own accuracy and its
 own threshold. Nobody types a threshold in: it belongs to one prompt, one model and one set of labels.

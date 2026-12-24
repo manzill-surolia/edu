@@ -1,12 +1,12 @@
 # coordinator · Starts the subagents, closes the gaps, publishes
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `research.py` | C3.5 | The program. `Research` is the coordinator's loop: it runs the calls of a reply and publishes the report |
-| `spawning.py` | C3.5 | The tools `Agent` and `publish_report`, and `held_back()`: which calls of a reply may start |
-| `coverage.py` | C3.5 | What the report has to cover, what is still open, and `not_yet()`: why it can't go out now |
-| `clock.py` | C3.5 | The time line: pretend seconds for the scripted run, threads and measured seconds for `--live` |
-| `before.py` | C3.5 | The team before the fix, kept to compare: the old instructions and no checks |
+| File | What it does |
+| --- | --- |
+| `research.py` | The program. `Research` is the coordinator's loop: it runs the calls of a reply and publishes the report |
+| `spawning.py` | The tools `Agent` and `publish_report`, and `held_back()`: which calls of a reply may start |
+| `coverage.py` | What the report has to cover, what is still open, and `not_yet()`: why it can't go out now |
+| `clock.py` | The time line: pretend seconds for the scripted run, threads and measured seconds for `--live` |
+| `before.py` | The team before the fix, kept to compare: the old instructions and no checks |
 
 | Does it need a result that isn't there yet? | Then |
 | --- | --- |

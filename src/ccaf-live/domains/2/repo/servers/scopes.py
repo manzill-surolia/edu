@@ -1,5 +1,4 @@
-"""
-D2.4 · Who gets which server: the team's .mcp.json, a person's own ~/.claude.json, and the values from the environment
+"""Who gets which server: the team's .mcp.json, a person's own ~/.claude.json, and the values from the environment
 
   servers_for()      the servers of one person's session, as Claude Code puts them together
   secret_findings()  a secret that somebody has written into a file, or hidden behind a default

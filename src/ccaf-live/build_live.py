@@ -17,7 +17,7 @@ Reads, for each scenarios/N/, exercises/N/, cases/N/ and domains/N/:
       live.html   the page template
       common/     .env.example, claude_env.py and explain.py: every project holds the same copies, because each
                   must work on its own once downloaded
-      ../ccaf-code/toc.json         the domains' weights, for the exam headers
+      ../ccaf-code/toc.json         the domains' weights, shown on a domain's page
       workbook.py                   the library's workbooks: what a case study or a task sheet says, word for word
 
 Writes site/<page name>/live-example<N>.html, exercise<N>.html, live-case-studies<N>.html (beside the scenario's
@@ -71,7 +71,6 @@ SENTENCE = re.compile(r"(?<=[.!?]) (?=[A-Z])")  # where the exam's text is broke
 PACKAGES = {"anthropic": "anthropic", "claude_agent_sdk": "claude-agent-sdk", "mcp": "mcp", "jsonschema": "jsonschema"}  # import: name on PyPI
 DOMAINS = {1: "Agentic Architecture & Orchestration", 2: "Tool Design & MCP Integration", 3: "Claude Code Configuration & Workflows",
            4: "Prompt Engineering & Structured Output", 5: "Context Management & Reliability"}  # the exam guide's order
-SECTIONS = ("WHAT THE EXAM TESTS", "KEY IDEAS", "RUN")
 TAKEN = set(sys.stdlib_module_names) | {"mcp", "anthropic", "claude_agent_sdk", "pydantic", "jsonschema"}  # not for folders
 # The offline run must work in the browser too, where these don't exist: importing one fails the build.
 RUNNER = """
@@ -98,8 +97,13 @@ def embed(data: object) -> str:
 
 
 def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
-    """Where each step happens: {n: {file, from, to, text}}. A step's block is its comment and the code under
-    it, up to the first blank line."""
+    """Where each step happens: {n: {file, from, to, action, why, more, text}}. A step's block is its comment and the
+    code under it, up to the first blank line. The comment is an action, the reason, and up to three details:
+
+        # Step 3: Block every file change while in plan mode.
+        #   Why: Claude may read and search, but a plan must never cost a file.
+        #   - The Write is stopped before it runs, whatever reason Claude gives.
+    """
     steps: dict[int, dict] = {}
     problems = []
     for rel in page["files"]:
@@ -108,18 +112,49 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
             m = STEP.match(line)
             if not m:
                 continue
-            mark, n, words = m.group(1), int(m.group(2)), [m.group(3)]
+            mark, n, said = m.group(1), int(m.group(2)), [m.group(3)]
             if n in steps:
                 problems.append(f"{page['id']}: 'Step {n}:' appears twice ({steps[n]['file']}:{steps[n]['from']} and {rel}:{i + 1})")
                 continue
             j = i + 1
-            while mark != "<!--" and j < len(lines) and lines[j].strip().startswith(mark) and not STEP.match(lines[j]):
-                words.append(lines[j].strip()[len(mark):].strip())
-                j += 1
+            if mark == "<!--":
+                while "-->" not in lines[j - 1] and j < len(lines):
+                    said.append(lines[j].strip())
+                    j += 1
+            else:
+                while j < len(lines) and lines[j].strip().startswith(mark) and not STEP.match(lines[j]):
+                    said.append(lines[j].strip()[len(mark):].strip())
+                    j += 1
             while j < len(lines) and lines[j].strip() and not STEP.match(lines[j]):
                 j += 1
-            steps[n] = {"file": rel, "from": i + 1, "to": j, "text": " ".join(w for w in words if w).replace("-->", "").strip()}
+            said = [x.replace("-->", "").strip() for x in said]
+            parts: list[list[str]] = [[said[0]]]  # the action, then "Why: ...", then "- ..." details; other lines go on
+            for x in said[1:]:
+                if not x:
+                    continue
+                if x.startswith(("Why:", "- ")):
+                    parts.append([x])
+                else:
+                    parts[-1].append(x)
+            texts = [" ".join(p) for p in parts]
+            why = [t[4:].strip() for t in texts[1:] if t.startswith("Why:")]
+            steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], "why": why[0] if why else "",
+                        "more": [t[2:].strip() for t in texts[1:] if t.startswith("- ")], "said": said,
+                        "text": texts[0] + (f" Why: {why[0]}" if why else "".join(" " + t for t in texts[1:]))}
     return steps, problems
+
+
+def check_step(pid: str, n: int, step: dict) -> list[str]:
+    """A step comment reads as a call to action and the reason for it, in short lines (see find_steps)."""
+    where, problems = f"{pid}: {step['file']}:{step['from']} Step {n}", []
+    if not step["action"] or len(step["action"]) > 70:
+        problems.append(f"{where}: the first line is the action, at most 70 characters ({len(step['action'])})")
+    if not step["why"]:
+        problems.append(f"{where}: add a line 'Why: <the reason this step is done>' under the action")
+    if len(step["more"]) > 3:
+        problems.append(f"{where}: at most 3 '- ' details ({len(step['more'])})")
+    problems += [f"{where}: a comment line over 76 characters: {x[:50]!r}" for x in step.pop("said") if len(x) > 76][:1]
+    return problems
 
 
 def run_offline(repo: Path, seed: str, *args: str) -> tuple[int, str, str]:
@@ -156,32 +191,36 @@ def run_tests(repo: Path, where: str, least: int) -> list[str]:
     return [] if int(ran[1]) >= least else [f"{where}: {ran[1]} tests; write at least {least} (one or more per page)"]
 
 
-def check_header(page: dict, files: dict[str, str], weights: dict[str, int]) -> list[str]:
-    """The exam notes at the top of the page's program, in the Code Explorer's format, and the page's id on its other files."""
+EXAM_TEXT = re.compile(r"WHAT THE EXAM TESTS|KEY IDEAS|Distractor:|(?<![\w.])[SCDE][1-6]\.\d{1,2}(?!\.?\w)|^\s*Domain \d \u00b7 .*\(\d+%\)", re.M)
+
+
+def exam_text(files: dict[str, str]) -> list[str]:
+    """The code is a real project's code: no exam notes, no distractors, no page ids. The exam's text is in the right
+    pane, the cheat sheets and the practice assessments, once."""
+    problems = []
+    for rel, text in files.items():
+        if m := EXAM_TEXT.search(text):
+            line = text.count("\n", 0, m.start()) + 1
+            problems.append(f"repo/{rel}:{line}: exam text or a page id in the code ({m[0].strip()!r}); the code says only what it does")
+    return problems
+
+
+def check_header(page: dict, files: dict[str, str]) -> list[str]:
+    """Every Python file of a page starts with a docstring that says what it does, in short lines. The program's
+    also says how to run it."""
     problems = []
     for rel in page["files"]:
         if not rel.endswith(".py"):
             continue
         doc = re.match(r'\s*(?:r?"""\\?\n?)(.*?)"""', files[rel], re.S)
-        lines = doc[1].splitlines() if doc else [""]
-        if rel != page["run"]:
-            if not lines[0].startswith(f"{page['id']} · "):
-                problems.append(f"{rel}: its docstring should start with '{page['id']} · ' and what the file does")
+        lines = doc[1].splitlines() if doc else []
+        if not lines or not lines[0].strip():
+            problems.append(f"{rel}: start it with a docstring whose first line says what the file does")
             continue
-        if lines[0] != f"{page['id']} · {page['title']}":
-            problems.append(f"{rel}: its docstring should start with '{page['id']} · {page['title']}'")
-        m = re.fullmatch(r"Domain (\d) · (.+) \((\d+)%\)", lines[1] if len(lines) > 1 else "")
-        if not m or DOMAINS.get(int(m[1])) != m[2] or weights[m[2]] != int(m[3]):
-            problems.append(f"{rel}: line 2 should be one of: " + ", ".join(f"'Domain {n} · {d} ({weights[d]}%)'" for n, d in DOMAINS.items()))
-        elif m[1] != page["tasks"][0].split(".")[0]:
-            problems.append(f"{rel}: line 2 says Domain {m[1]}, but the page's first task in pages.json is {page['tasks'][0]}")
         if long := [x for x in lines if len(x) > 76]:
-            problems.append(f"{rel}: keep the exam header's lines within 76 characters, so they don't wrap in the code pane: {long[0]!r}")
-        at = [lines.index(x) if x in lines else -1 for x in SECTIONS]
-        if -1 in at or at != sorted(at):
-            problems.append(f"{rel}: the exam header needs these lines, in this order: {', '.join(SECTIONS)}")
-        elif not any("Distractor: " in x for x in lines[at[1]:at[2]]) or not any(f"python -m {page['module']}" in x for x in lines[at[2]:]):
-            problems.append(f"{rel}: KEY IDEAS needs at least one 'Distractor: ' (a usual wrong answer, and why), RUN needs 'python -m {page['module']}'")
+            problems.append(f"{rel}: keep the docstring's lines within 76 characters, so they don't wrap in the code pane: {long[0]!r}")
+        if rel == page["run"] and not any(f"python -m {page['module']}" in x for x in lines):
+            problems.append(f"{rel}: the docstring should end with how to run it: 'Run:' and 'python -m {page['module']}'")
     return [f"{page['id']}: {p}" for p in problems]
 
 
@@ -247,19 +286,21 @@ def check_project(files: dict[str, str], pages: list[dict]) -> list[str]:
     return sorted(set(problems))
 
 
-def check_about(about: object, files: dict[str, str]) -> list[str]:
+def check_about(about: object, files: dict[str, str], flow: bool = True) -> list[str]:
     """"How this project works", under the exam's text: what the project is, its backend, one request step by step, and
-    what each top-level folder holds. A `path` in backticks becomes a link, so it must exist."""
-    if not isinstance(about, dict) or set(about) != {"project", "backend", "flow", "structure"}:
-        return ['pages.json needs "about" with exactly "project", "backend", "flow" and "structure" (see AUTHORING.md)']
+    what each top-level folder holds. A `path` in backticks becomes a link, so it must exist. A case study has no
+    flow: its developer steps (the README's table) are the one telling of it."""
+    keys = {"project", "backend", "flow", "structure"} if flow else {"project", "backend", "structure"}
+    if not isinstance(about, dict) or set(about) != keys:
+        return [f'pages.json needs "about" with exactly {", ".join(sorted(keys))} (see AUTHORING.md)']
     problems = []
     folders = {"/".join(f.split("/")[:i]) for f in files for i in range(1, f.count("/") + 1)}
     words = lambda t: len(t.split())
     for key, most in (("project", 70), ("backend", 70)):
         if not isinstance(about[key], str) or not 8 <= words(about[key]) <= most:
             problems.append(f'about.{key}: one paragraph of 8 to {most} words')
-    flow = about["flow"]
-    if not isinstance(flow, list) or not 3 <= len(flow) <= 8 or not all(isinstance(x, str) and 4 <= words(x) <= 45 for x in flow):
+    flow = about.get("flow", [])
+    if "flow" in keys and (not isinstance(flow, list) or not 3 <= len(flow) <= 8 or not all(isinstance(x, str) and 4 <= words(x) <= 45 for x in flow)):
         problems.append("about.flow: 3 to 8 steps of one request, each 4 to 45 words")
         flow = []
     structure = about["structure"] if isinstance(about["structure"], dict) else {}
@@ -281,16 +322,14 @@ def check_about(about: object, files: dict[str, str]) -> list[str]:
 COMMENTABLE = {".md": "md", ".yml": "#", ".yaml": "#", ".toml": "#", ".sh": "#", ".ts": "//", ".tsx": "//", ".js": "//"}
 
 
-def purpose_header(rel: str, text: str, pid: str) -> str:
-    """Every key file that can hold a comment starts with one, of three lines or more, that begins with the page id and
-    says what the file is for, who loads it or how to call it, and what its parts do. In Markdown the comment is a
-    `# ...` block in the YAML frontmatter or an <!-- ... --> block, never a heading, which would reach Claude.
-    Returns a problem, or ''."""
+def purpose_header(rel: str, text: str) -> str:
+    """Every key file that can hold a comment starts with one, of three lines or more, that says what the file is for,
+    who loads it or how to call it, and what its parts do. In Markdown the comment is a `# ...` block in the YAML
+    frontmatter or an <!-- ... --> block, never a heading, which would reach Claude. Returns a problem, or ''."""
     kind = COMMENTABLE.get(Path(rel).suffix)
     if not kind:
         return ""  # JSON can't hold a comment: its folder README and the page's program explain it
     lines = text.splitlines()
-    want = f"{pid} · "
     def block(start: int, mark: str) -> int:  # how many comment lines run on from lines[start]
         n = 0
         while start + n < len(lines) and lines[start + n].strip().startswith(mark):
@@ -298,32 +337,29 @@ def purpose_header(rel: str, text: str, pid: str) -> str:
         return n
     found = 0
     if kind == "md":
+        rest = 0
         if lines and lines[0] == "---":
             end = next((i for i in range(1, len(lines)) if lines[i] == "---"), 0)
-            at = next((i for i in range(1, end) if lines[i].lstrip("# ").startswith(want) and lines[i].lstrip().startswith("#")), 0)
+            at = next((i for i in range(1, end) if lines[i].lstrip().startswith("#")), 0)
             found = block(at, "#") if at else 0
             rest = end + 1
-        else:
-            rest = 0
-        if not found:
+        if found < 3:
             while rest < len(lines) and not lines[rest].strip():
                 rest += 1
             if rest < len(lines) and lines[rest].strip().startswith("<!--"):
                 close = next((i for i in range(rest, len(lines)) if "-->" in lines[i]), rest)
-                body = [x.replace("<!--", "").strip() for x in lines[rest:close + 1]]
-                if any(x.startswith(want) for x in body):
-                    found = close - rest + 1
+                found = max(found, close - rest + 1)
     else:
-        at = next((i for i, x in enumerate(lines[:30]) if x.lstrip().startswith(kind) and x.lstrip()[len(kind):].strip().startswith(want)), -1)
+        at = next((i for i, x in enumerate(lines[:30]) if x.lstrip().startswith(kind) and not x.startswith("#!")), -1)
         if at < 0 and kind == "//":  # or a /* ... */ block
-            at = next((i for i, x in enumerate(lines[:30]) if x.lstrip().startswith(("/*", "*")) and x.lstrip("/* ").startswith(want)), -1)
-            found = block(at, "*") + 1 if at >= 0 else 0
+            at = next((i for i, x in enumerate(lines[:30]) if x.lstrip().startswith("/*")), -1)
+            found = block(at + 1, "*") + 1 if at >= 0 else 0
         else:
             found = block(at, kind) if at >= 0 else 0
     if found >= 3:
         return ""
     how = "a '# ...' block in the frontmatter or an <!-- ... --> block at the top" if kind == "md" else f"'{kind} ...' lines at the top"
-    return f"{rel}: start it with a comment of 3 lines or more ({how}) that begins '{want}' and says what the file is for, how it is used, and what its parts do"
+    return f"{rel}: start it with a comment of 3 lines or more ({how}) that says what the file is for, how it is used, and what its parts do"
 
 
 def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[str, str]) -> tuple[list[list[dict]], list[str]]:
@@ -381,18 +417,20 @@ def check_page(page: dict, kind: str, files: dict[str, str], out: str, weights: 
     problems = [f"{pid}: pages.json has no {f!r}" for f in FIELDS if not page.get(f)]
     if problems:
         return problems
-    problems += check_header(page, files, weights)
-    problems += [f"{pid}: {p}" for p in (purpose_header(f, files[f], pid) for f in page["files"] if not f.endswith(".py")) if p]
+    problems += check_header(page, files)
+    problems += [f"{pid}: {p}" for p in (purpose_header(f, files[f]) for f in page["files"] if not f.endswith(".py")) if p]
     found, dup = find_steps(files, page)
     problems += dup
+    for n, st in found.items():
+        problems += check_step(pid, n, st)
     printed = {int(m) for m in re.findall(r"^\[(\d+)\]", out, re.M)}
     if not found:
         problems.append(f"{pid}: no '# Step 1:' comment in {', '.join(page['files'])}")
     for n in range(1, max(printed | set(found), default=0) + 1):
         if n not in found:
             problems.append(f"{pid}: no '# Step {n}:' comment in {', '.join(page['files'])}")
-        elif not found[n]["text"]:
-            problems.append(f"{pid}: 'Step {n}:' has no explanation")
+        elif not found[n]["action"]:
+            problems.append(f"{pid}: 'Step {n}:' has no action")
         if n not in printed:
             problems.append(f"{pid}: the run prints no line starting with [{n}]")
     problems += [f"{pid}: {p}" for p in check_notes(out)]
@@ -452,7 +490,8 @@ def check_programs(where: str, kind: str, root: Path, files: dict[str, str], pag
             page["module"] = page["run"][:-3].replace("/", ".")
             ok.append(page)
     problems += [f"{where}: {p}" for p in check_project(files, ok)]
-    problems += [f"{where}: {p}" for p in check_about(about, files)]
+    problems += [f"{where}: {p}" for p in exam_text(files)]
+    problems += [f"{where}: {p}" for p in check_about(about, files, flow=kind != "cases")]
     tests = pool.submit(run_tests, root, where, max(len(ids), 2))
     for page, (out, bad) in zip(ok, pool.map(lambda p: run_page(root, p), ok)):
         page["output"] = out
@@ -499,20 +538,34 @@ def check_covers(page: dict, task: str) -> list[str]:
     return problems
 
 
-def developer_steps(readme: str, files: dict[str, str], where: str) -> tuple[list[dict], list[str]]:
-    """A case study's developer steps and the files that do them: the README's table "The case study's step -> where it is
-    in this project", which the right pane shows with links. Every step must name at least one file or folder."""
+def developer_steps(readme: str, files: dict[str, str], where: str, program: dict | None) -> tuple[list[dict], list[str]]:
+    """A case study's developer steps, in the case study's order: the README's table "The case study's step | Where it is
+    in this project | Steps in the run", which the right pane shows as one timeline. Every step names at least one file
+    or folder; the third column lists the program's steps (# Step n:) that carry it out, or '–'. Every step of the
+    program belongs to one row."""
     table = re.search(r"^\|[^\n]*step[^\n]*\|\n\|[-:| ]+\|\n((?:\|.*\|(?:\n|$))+)", readme, re.M | re.I)
     if not table:
-        return [], [f"{where}: README.md needs the table \"The case study's step | Where it is in this project\""]
+        return [], [f"{where}: README.md needs the table \"The case study's step | Where it is in this project | Steps in the run\""]
     folders = {"/".join(f.split("/")[:i]) for f in files for i in range(1, f.count("/") + 1)}
-    steps, problems = [], []
+    have = set((program or {}).get("steps", {}))
+    steps, problems, used = [], [], []
     for row in table[1].strip().splitlines():
         cells = [c.strip() for c in row.strip().strip("|").split("|")]
-        if len(cells) != 2 or not any(c.rstrip("/") in files or c.rstrip("/") in folders for c in re.findall(r"`([^`]+)`", cells[1])):
+        if len(cells) != 3:
+            problems.append(f"{where}: README.md: the developer steps' table has 3 columns (step, where, steps in the run): {row[:90]!r}")
+            continue
+        if not any(c.rstrip("/") in files or c.rstrip("/") in folders for c in re.findall(r"`([^`]+)`", cells[1])):
             problems.append(f"{where}: README.md: this step names no file of the project, so it can't be opened: {row[:90]!r}")
             continue
-        steps.append({"do": re.sub(r"^\d+\.\s+", "", cells[0]), "where": cells[1]})
+        nums = re.findall(r"\d+", cells[2])
+        if not nums and cells[2] not in ("–", "-"):
+            problems.append(f"{where}: README.md: 'Steps in the run' is step numbers (3, 4) or '–': {row[:90]!r}")
+        if program and (bad := [x for x in nums if x not in have]):
+            problems.append(f"{where}: README.md: the program has no step {', '.join(bad)}: {row[:90]!r}")
+        used += nums
+        steps.append({"do": re.sub(r"^\d+\.\s+", "", cells[0]), "where": cells[1], "steps": nums})
+    if program and (missing := sorted(have - set(used), key=int)):
+        problems.append(f"{where}: README.md: no developer step lists the program's step {', '.join(missing)} under 'Steps in the run'")
     return steps, problems
 
 
@@ -567,7 +620,7 @@ def page_out(p: dict) -> dict:
     base = p.get("base", "")
     at = (lambda f: f"{base}/{f}") if base else (lambda f: f)
     change = {"files": lambda v: [at(f) for f in v], "run": at, "steps": lambda v: {n: {**st, "file": at(st["file"])} for n, st in v.items()}}
-    out = {k: change.get(k, lambda v: v)(p[k]) for k in ("files", "run", "module", "steps", "output", "live") if k in p}
+    out = {k: change.get(k, lambda v: v)(p[k]) for k in ("title", "files", "run", "module", "steps", "output", "live") if k in p}
     return out | ({"base": base} if base else {})
 
 
@@ -596,7 +649,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             if workbook.clean(str(proj.get("title", ""))) != case["title"]:
                 problems.append(f"{at}: title is not the case study's: {case['title']}")
             problems += check_problem(proj.get("problem"), case["lines"], at)
-            steps, bad = developer_steps(own.get("README.md", ""), own, at)
+            steps, bad = developer_steps(own.get("README.md", ""), own, at, good[0] if good else None)
             problems += bad
             for p in good:
                 p["base"] = folder

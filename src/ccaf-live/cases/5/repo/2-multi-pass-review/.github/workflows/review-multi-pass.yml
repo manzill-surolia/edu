@@ -1,4 +1,4 @@
-# C5.2 · One pass per file, then one pass across the files
+# One pass per file, then one pass across the files
 # What it is for: GitHub runs these three jobs on every push to a pull request. Two jobs review, each with its own
 # question. The third one joins their results and writes one comment.
 #   local-analysis        pass 1: one `claude -p` run per changed file (ci/job.py local)

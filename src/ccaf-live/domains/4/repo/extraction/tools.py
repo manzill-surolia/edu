@@ -1,5 +1,4 @@
-"""
-D4.3 · The two strict tools with which Claude records a document
+"""The two strict tools with which Claude records a document
 
 Nothing runs when Claude calls one of them. The schema describes the record that Oakrow wants, and the input of the call is
 that record. Every field is required, so a gap is a null that everybody sees and never a missing key. misfits() holds a value

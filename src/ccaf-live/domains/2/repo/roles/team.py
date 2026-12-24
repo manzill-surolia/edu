@@ -1,5 +1,4 @@
-"""
-D2.3 · The team: three agents, what each one is for, and the short list of tools for that job
+"""The team: three agents, what each one is for, and the short list of tools for that job
 
   job      the agent's system prompt. It says what the job is; when a tool fits is in the tool's own description
   tools    the names of the tools this agent gets, and no others

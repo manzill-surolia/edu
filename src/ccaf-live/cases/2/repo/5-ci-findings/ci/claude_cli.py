@@ -1,5 +1,4 @@
-"""
-C2.5 · The claude -p command of the review job, and the one place that starts it
+"""The claude -p command of the review job, and the one place that starts it
 
   review_command()              the command, with the same flags as in .github/workflows/pr-review.yml
   run(cmd, stdin, scripted)     what the command prints: with --live the real `claude`, else the `scripted` text

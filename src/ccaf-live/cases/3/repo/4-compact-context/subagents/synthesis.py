@@ -1,5 +1,4 @@
-"""
-C3.4 · Synthesis: opens the files with the full findings itself, and writes the report
+"""Synthesis: opens the files with the full findings itself, and writes the report
 
 Code writes its task from the manifest: the summaries, and where each file is. So synthesis isn't told what somebody
 remembers to be open. What a domain has, or why it has nothing, stands under each section and comes from the manifest too.

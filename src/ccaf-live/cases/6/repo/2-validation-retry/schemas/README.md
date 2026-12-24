@@ -1,8 +1,8 @@
 # schemas · The shape of a financial record
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `financial_tool.py` | C6.2 | The record as a strict tool, and `schema_errors()`, the check of a record against it |
+| File | What it does |
+| --- | --- |
+| `financial_tool.py` | The record as a strict tool, and `schema_errors()`, the check of a record against it |
 
 | Field | What it holds | Who uses it |
 | --- | --- | --- |

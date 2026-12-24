@@ -1,31 +1,6 @@
-"""
-C1.2 · Two look-ups Claude can tell apart: fix the descriptions first
-Domain 2 · Tool Design & MCP Integration (18%)
+"""Two look-ups Claude can tell apart: fix the descriptions first
 
-WHAT THE EXAM TESTS
-  - Claude chooses between tools mainly by their descriptions. When
-    two of them mean the same, it can only guess.
-  - A useful description says what goes in, what comes back, when to
-    use the tool, and when another tool is the right one.
-  - The cheapest fix comes first: rewrite the descriptions. A few
-    examples in the prompt are a good second step.
-  - Few-shot examples work best for the unclear cases, and each one
-    says why that action was chosen.
-
-KEY IDEAS
-  - A wrong pick here is no error: the history tool answers with a
-    long list. Count what was called and what came back to see it.
-  - Distractor: "start with more examples in the prompt". Wrong as the
-    first fix: every request gets longer, and the two descriptions
-    still say the same thing.
-  - Distractor: "give the history tool a better name and leave the
-    rest". Wrong: a name is short. It can't say what comes back or
-    when the other tool is right.
-  - Distractor: "let code choose the tool by keywords". Wrong as the
-    first fix: new code to maintain, while the cause is two sentences
-    that nobody has rewritten yet.
-
-RUN
+Run:
   python -m evals.compare          scripted replies, no key needed
   python -m evals.compare --live   real Claude picks (key in .env)
 """

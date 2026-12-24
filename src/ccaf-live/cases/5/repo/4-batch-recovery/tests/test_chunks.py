@@ -1,4 +1,4 @@
-"""C5.4: a long file is cut between its functions, and nothing gets lost."""
+"""A long file is cut between its functions, and nothing gets lost."""
 
 import unittest
 

@@ -1,5 +1,4 @@
-"""
-C3.3 · The team before the fix: a failed search comes back as an empty list, marked as a success
+"""The team before the fix: a failed search comes back as an empty list, marked as a success
 
 Kept to compare. The register is the same and the failures are the same. Only the reason gets lost on the way.
 It runs with scripted replies only: --live starts with the team after the fix.

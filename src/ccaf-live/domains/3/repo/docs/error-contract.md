@@ -1,5 +1,5 @@
 <!--
-D3.1 · What every error of the shop says
+What every error of the shop says
 .claude/CLAUDE.md imports this page, so it loads at the start of every session. It is a page of its own because the
 people who answer customers read it too. Parts: the standard, the three fields in code, one example.
 Not a CLAUDE.md: the docs don't promise to take this comment out, so count it as context.

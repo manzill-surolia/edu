@@ -1,12 +1,12 @@
 # workflow · How the team works with Claude Code
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `plan_or_direct.py` | S2.4 | Picks plan mode, direct execution or the Explore subagent for four tickets |
-| `iterate.py` | S2.5 | Interview, examples and tests first; then sends failures back until all pass |
-| `long_sessions.py` | S2.6 | Two days on one bug: Explore, notes, `/compact`, resume and fork |
-| `notes/refund-bug.md` | S2.6 | The scratchpad file Claude keeps while it works |
-| `notes/fingerprints.json` | | Sample data: what the files in `src/refunds/` looked like on Monday evening. In a git repository, `git diff --name-only <Monday's last commit>` tells you the same |
+| File | What it does |
+| --- | --- |
+| `plan_or_direct.py` | Picks plan mode, direct execution or the Explore subagent for four tickets |
+| `iterate.py` | Interview, examples and tests first; then sends failures back until all pass |
+| `long_sessions.py` | Two days on one bug: Explore, notes, `/compact`, resume and fork |
+| `notes/refund-bug.md` | The scratchpad file Claude keeps while it works |
+| `notes/fingerprints.json` | Sample data: what the files in `src/refunds/` looked like on Monday evening. In a git repository, `git diff --name-only <Monday's last commit>` tells you the same |
 
 | The task | Start with |
 | --- | --- |

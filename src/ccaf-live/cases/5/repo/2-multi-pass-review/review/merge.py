@@ -1,5 +1,4 @@
-"""
-C5.2 · Two lists become one comment: tagged by pass, without repeats
+"""Two lists become one comment: tagged by pass, without repeats
 
   merge(local, across, files)      one review from both passes: {"local": [...], "integration": [...], "dropped": [...]}
   disagreements(review, files)     the same line of code, reported in one file and not in another

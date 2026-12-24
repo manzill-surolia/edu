@@ -1,5 +1,4 @@
-"""
-S3.1 · The same team on the Claude Agent SDK, which has the Agent tool and the subagent loops built in
+"""The same team on the Claude Agent SDK, which has the Agent tool and the subagent loops built in
 
   python -m coordinator.sdk_team          prints the team, no key needed
   python -m coordinator.sdk_team --live   real Claude: needs `pip install claude-agent-sdk` and the key in .env

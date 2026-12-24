@@ -1,5 +1,5 @@
 ---
-# S2.2 · Path rules: load conventions only for matching files
+# Path rules: load conventions only for matching files
 # The team's rules for test files. Claude Code loads this rule when Claude opens a file that matches paths,
 # such as src/api/orders.test.ts or src/web/ParcelCard.test.tsx, and not before.
 # Claude Code removes the frontmatter, these comments included, before the rule reaches Claude.

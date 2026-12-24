@@ -1,24 +1,6 @@
-"""
-Topic 1.8 · Multi-agent topology patterns — hub-and-spoke, pipeline, peer-to-peer
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Multi-agent topology patterns — hub-and-spoke, pipeline, peer-to-peer
 
-WHAT THE EXAM TESTS
-  - Hub-and-spoke: one coordinator talks to every worker; workers never talk to each other.
-    Central control, easy to observe; the hub is a bottleneck and single point of failure.
-  - Pipeline: agents in a fixed chain, each transforms and passes on (A -> B -> C).
-    Simple, predictable; an early error flows downstream, and stages wait on each other.
-  - Peer-to-peer: agents message each other directly (e.g. debate, negotiation).
-    Flexible and emergent; hardest to bound, debug and terminate.
-  - Picking the topology from the scenario: who must coordinate, is the order fixed, is
-    traceability required.
-
-KEY IDEAS
-  - Default to hub-and-spoke for most production systems: traceable and bounded.
-  - Pipeline when every item goes through the same fixed stages (ingest -> extract -> validate).
-  - Peer-to-peer needs explicit termination (max rounds) and a shared message log.
-  - Distractor: "peer-to-peer is most scalable, so prefer it". It is the hardest to control.
-
-RUN
+Run:
   python 03-multi-agent/topologies.py     # offline; prints the message flow of each topology
 """
 

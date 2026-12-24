@@ -1,29 +1,6 @@
-"""
-C5.3 · Refine the prompt on 5 pull requests before a batch of 200
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Refine the prompt on 5 pull requests before a batch of 200
 
-WHAT THE EXAM TESTS
-  - Refine a prompt on a small sample first, then send the batch. More
-    answers are right the first time, and fewer requests go out twice.
-  - The Message Batches API costs half as much and may take up to 24
-    hours. Use it for work that nobody is waiting for.
-  - A batch request is one call. Nobody runs your tools in the middle of
-    it, so everything Claude has to know goes into the request.
-  - Refining goes in rounds: run the tests, look at what failed, change
-    the prompt for exactly that, run them again.
-  - Where words leave room, an example with input and result helps.
-
-KEY IDEAS
-  - A gap in the prompt is in every answer. Five requests show it as
-    well as 200 do.
-  - Distractor: "the batch is half price, so just send it and see".
-    Wrong: 200 requests with the same gap are paid for again.
-  - Distractor: "ask for more thorough, comprehensive tests". Wrong:
-    Claude can't know your fixtures from an adjective. Name them.
-  - Distractor: "try it on the five newest pull requests". Wrong: they
-    are often of one kind. Take one of each.
-
-RUN
+Run:
   python -m refine.loop          scripted replies, no key needed
   python -m refine.loop --live   real Claude, 5 to 25 requests; builds
                                  the batch and doesn't send it

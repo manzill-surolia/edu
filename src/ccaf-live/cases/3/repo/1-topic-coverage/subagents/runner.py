@@ -1,5 +1,4 @@
-"""
-C3.1 · The loop that runs one search subagent, and what counts as a finding
+"""The loop that runs one search subagent, and what counts as a finding
 
 A subagent is a definition from .claude/agents/ plus one prompt from the coordinator. It works in a conversation of its
 own and hands back findings, each with the source it came from.

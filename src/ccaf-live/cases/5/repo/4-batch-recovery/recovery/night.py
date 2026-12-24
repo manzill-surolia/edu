@@ -1,5 +1,4 @@
-"""
-C5.4 · One night: what came back from all its batches, what goes out again, and what is done
+"""One night: what came back from all its batches, what goes out again, and what is done
 
   night.read(results)     the results of one batch: the first, a retry, or both one after the other
   night.next_batch()      the requests that are worth sending, and the pull requests that need a person

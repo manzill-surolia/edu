@@ -1,5 +1,4 @@
-"""
-D1.3 · The shape in which findings travel: what a researcher must send back, and the checks on the way to the writer
+"""The shape in which findings travel: what a researcher must send back, and the checks on the way to the writer
 
 A sentence such as "14 roofs were damaged (city register, 24 November)" loses its source as soon as somebody retells it.
 Here the source and the date are fields of their own, beside the claim, so code can see whether they are still there.

@@ -1,5 +1,4 @@
-"""
-C5.1 · Reads one review: did it finish, and what did it find?
+"""Reads one review: did it finish, and what did it find?
 
   python -m review.findings review.json   the CI job: one comment line per finding, exit code 2 if it didn't finish
 

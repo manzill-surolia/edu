@@ -1,12 +1,14 @@
 """
-C2.3 · Reads a plan as data and says what is wrong with it, while nothing has changed yet
+Reads a plan as data and finds its holes, before anything changes.
 
-  check_plan(plan, shop)   a list of findings; an empty list means the plan can be approved
-  in_short(plan)           the plan in one line
-  tests_of(shop, file)     the tests that belong to one file: api/users.js -> users.test.js, users.errors.test.js
+  check_plan(plan, shop)  findings; an empty list means approve it
+  in_short(plan)          the plan in one line
+  tests_of(shop, file)    the tests of one file (users.js -> users.test.js)
 
-A plan is a proposal by a model. A person decides about the approach. That no file is forgotten, that the order works
-and that every phase has its tests can be counted, so code counts it.
+A person decides the approach. What can be counted, code counts:
+  - no file is forgotten,
+  - the order works,
+  - every phase has its tests.
 """
 
 from __future__ import annotations
@@ -58,8 +60,11 @@ def check_plan(plan: object, shop: dict[str, str]) -> list[str]:
     if found := shape_problems(plan):
         return found
     phases = plan["phases"]
-    # Step 4: Check the plan like code, before it becomes code. Is every file in a phase? Does a shared part move no
-    # later than the first file that needs it? Does every phase run the tests of what it changes?
+    # Step 4: Check the plan like code, before it becomes code.
+    #   Why: a hole in a plan costs a sentence now and many files later.
+    #   - Is every file in a phase?
+    #   - Does a shared part move before the first file that needs it?
+    #   - Does every phase run the tests of what it changes?
     kinds = affected(shop)
     in_files, in_tests = ({name for phase in phases for name in phase[key]} for key in ("files", "tests"))
     if unknown := [name for name in sorted(in_files | in_tests) if name not in shop]:

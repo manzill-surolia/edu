@@ -1,5 +1,5 @@
 <!--
-C3.2 · What the coordinator passes to each subagent
+What the coordinator passes to each subagent
 What it is for: a subagent starts with an empty conversation. It knows its own definition and
 this prompt, so the topic, the domains and the fields of a finding are written into each one.
 Who loads it: coordinator/pipeline.py takes the part under a subagent's name, fills in the

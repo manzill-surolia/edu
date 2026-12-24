@@ -1,30 +1,6 @@
-"""
-S6.6 · Confidence routing, human review and the ledger
-Domain 5 · Context Management & Reliability (15%)
+"""Confidence routing, human review and the ledger
 
-WHAT THE EXAM TESTS
-  - Ask for a confidence per field, then set the thresholds from
-    documents people have already checked.
-  - Look at accuracy per document type AND field before you automate. A
-    good average can hide one bad corner.
-  - Send low-confidence and contradictory records to a person. Keep
-    checking a stratified random sample of the accepted ones (some of
-    each type), to catch new kinds of error.
-
-KEY IDEAS
-  - A weak segment needs a HIGHER threshold: more of it goes to review,
-    not less.
-  - Distractor: "92% of all values are right, so automate everything".
-    Wrong: the receipt totals behind that average are right only 73% of
-    the time.
-  - Distractor: "accept every value with a confidence above 0.9". Wrong:
-    0.95 from a model is not "95% right" until you have compared it with
-    checked data.
-  - Distractor: "accepted records need no more checks". Wrong: a new
-    layout can go wrong with high confidence, and only a sample shows
-    it.
-
-RUN
+Run:
   python -m review.routing          scripted replies, no key needed
   python -m review.routing --live   real Claude, with your key
 """

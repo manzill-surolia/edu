@@ -1,5 +1,4 @@
-"""
-S1.2 · The four tool definitions Claude sees: names, descriptions and strict schemas
+"""The four tool definitions Claude sees: names, descriptions and strict schemas
 
 The description is the main thing Claude chooses a tool by. If Claude keeps picking the wrong tool, improve these
 texts first; a routing layer or more examples in the prompt come later, if at all.

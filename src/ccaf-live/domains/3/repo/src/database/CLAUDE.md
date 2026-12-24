@@ -1,5 +1,5 @@
 <!--
-D3.1 · The folder level: what holds in src/database/ and nowhere else
+The folder level: what holds in src/database/ and nowhere else
 Claude Code loads this file when Claude reads or edits a file in this folder, not at launch. It is in git like every
 file here. Parts: one standard of the folder, then the import that only this folder needs.
 Claude Code takes comments like this one out of a CLAUDE.md, so they cost no context.

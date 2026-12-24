@@ -1,30 +1,6 @@
-"""
-E1.5 · One message, four concerns, one reply
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""One message, four concerns, one reply
 
-WHAT THE EXAM TESTS
-  - Split a message into distinct items, investigate them in parallel
-    with shared context, then write one unified reply.
-  - Shared context means one conversation: a fact looked up for one
-    concern is there for the others.
-  - Check the work in the record of tool calls, and check the reply for
-    gaps before it is sent.
-
-KEY IDEAS
-  - Code keeps the list of concerns, so it can compare the reply with
-    it: a claim the reply leaves out is found before the employee
-    finds it. A concern without a claim id needs another check.
-  - Distractor: "end_turn means that everything was answered". Wrong: it
-    says that Claude has finished writing, not that nothing was left
-    out.
-  - Distractor: "escalate the whole message, because one claim is over
-    the limit". Wrong: only that claim needs a manager. The agent can
-    settle the other three.
-  - Distractor: "run a separate agent per concern and send its reply
-    when it is done". Wrong here: the employee gets four messages, and
-    nobody checks that they fit.
-
-RUN
+Run:
   python -m agent.concerns          scripted replies, no key needed
   python -m agent.concerns --live   real Claude (key in .env)
   python -m agent.concerns --live "What did I claim in November 2026?"

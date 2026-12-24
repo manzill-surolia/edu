@@ -1,30 +1,6 @@
-"""
-D1.6 · The audit desk: a chain when the steps are known, a plan when not
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The audit desk: a chain when the steps are known, a plan when not
 
-WHAT THE EXAM TESTS
-  - Attention thins out when too much is in one request: the same kind
-    of line is questioned in one place and passed in another.
-  - Prompt chaining is a fixed order of calls. Check each part alone,
-    then make one more pass for what stands between the parts.
-  - An adaptive plan starts with a map, and each finding can change the
-    next step. It fits a question nobody can plan beforehand.
-  - A small job with one kind of check needs a single pass. More calls
-    would only cost more.
-
-KEY IDEAS
-  - Size doesn't decide. Ask whether the steps are known, and whether a
-    finding can change the next one.
-  - Distractor: "take a model with a larger context window". Wrong: all
-    documents were in the request already. More room is not more care.
-  - Distractor: "give each group of files to its own reviewer". Wrong:
-    what stands between two groups is then in nobody's request.
-  - Distractor: "run it twice and keep what both runs found". Wrong: a
-    real point that only one run has noticed is thrown away.
-  - Distractor: "list the usual causes and check them in that order".
-    Wrong: a cause that isn't on the list is never looked at.
-
-RUN
+Run:
   python -m decomposition.audit_desk          scripted replies, no key
   python -m decomposition.audit_desk --live   real Claude (key in .env)
 """

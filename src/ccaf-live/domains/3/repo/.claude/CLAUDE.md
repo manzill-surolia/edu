@@ -1,5 +1,5 @@
 <!--
-D3.1 · The project level: standards that hold for every file and every developer
+The project level: standards that hold for every file and every developer
 Claude Code reads this file at the start of every session, after the CLAUDE.md in the project's folder. It is in git, so
 a new developer has it after the clone. Its parts: the standards for all files, then two imports, one page per topic.
 The path of an import starts from the folder of this file, .claude/. Standards for one kind of file are in

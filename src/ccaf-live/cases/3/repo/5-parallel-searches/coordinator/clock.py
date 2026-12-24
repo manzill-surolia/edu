@@ -1,5 +1,4 @@
-"""
-C3.5 · The clock: how long a reply of the coordinator takes when its subagents start together
+"""The clock: how long a reply of the coordinator takes when its subagents start together
 
 PretendClock  for the scripted run. A browser has no threads, so the subagents run one by one and the clock only counts,
               as if they had started together. The seconds are written in backend/library.py: they are not measured. The

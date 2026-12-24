@@ -1,4 +1,4 @@
-"""C4.3: the tools only look inside the codebase, and a failed call says what to do instead."""
+"""The tools only look inside the codebase, and a failed call says what to do instead."""
 
 import ast
 import unittest

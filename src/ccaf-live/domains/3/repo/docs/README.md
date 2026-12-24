@@ -1,11 +1,11 @@
 # docs · The team's pages
 
-| File | Exam page | Who imports it | What it holds |
-| --- | --- | --- | --- |
-| `error-contract.md` | D3.1 | `.claude/CLAUDE.md` | The three things that every error says |
-| `commits.md` | D3.1 | `.claude/CLAUDE.md` | What a commit looks like |
-| `migrations.md` | D3.1 | `src/database/CLAUDE.md` | How the database changes |
-| `onboarding.md` | D3.1 | nobody: it is for people | The first day, with the files that have to load |
+| File | Who imports it | What it holds |
+| --- | --- | --- |
+| `error-contract.md` | `.claude/CLAUDE.md` | The three things that every error says |
+| `commits.md` | `.claude/CLAUDE.md` | What a commit looks like |
+| `migrations.md` | `src/database/CLAUDE.md` | How the database changes |
+| `onboarding.md` | nobody: it is for people | The first day, with the files that have to load |
 
 ```
 start claude            .claude/CLAUDE.md      -- @../docs/error-contract.md, @../docs/commits.md

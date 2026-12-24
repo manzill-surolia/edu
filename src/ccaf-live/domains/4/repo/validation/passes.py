@@ -1,5 +1,4 @@
-"""
-D4.4 · An invoice that is read page by page: ids keep together what belongs together
+"""An invoice that is read page by page: ids keep together what belongs together
 
 Page 1 of the lamp invoice has the deliveries to two shops, page 2 has the credits. Each page is a request of its own, and
 the second one knows nothing of the first. So code gives every delivery an id, page 2 is read with the list of the ids, and

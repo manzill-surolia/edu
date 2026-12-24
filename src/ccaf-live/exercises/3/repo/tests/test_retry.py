@@ -1,4 +1,4 @@
-"""E3.2: a retry carries the error, fixes formats, and stops when the value is absent."""
+"""A retry carries the error, fixes formats, and stops when the value is absent."""
 
 import unittest
 

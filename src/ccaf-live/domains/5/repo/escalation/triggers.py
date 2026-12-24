@@ -1,5 +1,4 @@
-"""
-D5.2 · The three reasons to hand a case to a person, and what code can show for each one
+"""The three reasons to hand a case to a person, and what code can show for each one
 
 The reasons stand in the system prompt, with examples of both sides, because Claude has to recognise them. Code then asks
 for a proof before it lets a hand-over through. How angry a message sounds and how sure Claude feels are on no list.

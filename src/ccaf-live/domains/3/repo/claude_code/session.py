@@ -1,5 +1,4 @@
-"""
-D3.1 · One Claude Code session: which instruction files are in its context, and why
+"""One Claude Code session: which instruction files are in its context, and why
 
 It works out from the files what Claude Code loads, by the memory docs (https://code.claude.com/docs/en/memory). It
 calls neither Claude nor Claude Code. Each file it loads is one event with the fields that Claude Code gives to an

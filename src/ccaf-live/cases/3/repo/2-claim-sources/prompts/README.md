@@ -1,10 +1,10 @@
 # prompts · What each subagent is told, in files
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `coordinator_subagent_context.md` | C3.2 | The coordinator's prompt for each subagent, one part per name |
-| `before_the_fix.md` | | The two system prompts before the fix. They ask for a summary and never for a source |
-| `files.py` | | Reads these files and the agent files, cuts off the comments, fills in the words in braces |
+| File | What it does |
+| --- | --- |
+| `coordinator_subagent_context.md` | The coordinator's prompt for each subagent, one part per name |
+| `before_the_fix.md` | The two system prompts before the fix. They ask for a summary and never for a source |
+| `files.py` | Reads these files and the agent files, cuts off the comments, fills in the words in braces |
 
 | What a subagent gets | Where it is | Changes with the topic? |
 | --- | --- | --- |

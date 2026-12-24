@@ -18,17 +18,17 @@ Scenario 3's case studies, each as a project of its own that you can run. Every 
 ccaf-live-case-studies3/
 ├── 1-topic-coverage/          Case study 1: no domain of the topic is forgotten
 │   ├── coordinator/
-│   │   ├── research.py  C3.1  the program: python -m coordinator.research
-│   │   ├── topic_map.py  C3.1  the map of the topic, and the checks before a subagent starts
-│   │   └── coverage.py  C3.1  what the report covers, by domain
+│   │   ├── research.py        the program: python -m coordinator.research
+│   │   ├── topic_map.py        the map of the topic, and the checks before a subagent starts
+│   │   └── coverage.py        what the report covers, by domain
 │   ├── subagents/
-│   │   └── runner.py    C3.1  the loop that runs one subagent
+│   │   └── runner.py          the loop that runs one subagent
 │   ├── prompts/
-│   │   └── decomposition_template.md  C3.1  the request: go through every angle of the topic
+│   │   └── decomposition_template.md        the request: go through every angle of the topic
 │   ├── .claude/
 │   │   └── agents/            the coordinator and six search subagents
-│   │       ├── research-coordinator.md  C3.1  the coordinator's system prompt
-│   │       └── search-clinical-operations.md  C3.1  one of the subagents
+│   │       ├── research-coordinator.md        the coordinator's system prompt
+│   │       └── search-clinical-operations.md        one of the subagents
 │   ├── backend/               12 invented sources
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
@@ -36,90 +36,90 @@ ccaf-live-case-studies3/
 │   └── README.md              set up, structure, how it works
 ├── 2-claim-sources/           Case study 2: every claim keeps its source
 │   ├── coordinator/
-│   │   └── pipeline.py  C3.2  the program: python -m coordinator.pipeline
+│   │   └── pipeline.py        the program: python -m coordinator.pipeline
 │   ├── provenance/
-│   │   ├── contract.py  C3.2  checks each finding against its format and its source
-│   │   └── report.py    C3.2  checks the claims, writes the sources under them
+│   │   ├── contract.py        checks each finding against its format and its source
+│   │   └── report.py          checks the claims, writes the sources under them
 │   ├── subagents/
-│   │   └── runner.py    C3.2  runs one subagent, sends broken work back to it
+│   │   └── runner.py          runs one subagent, sends broken work back to it
 │   ├── prompts/
-│   │   └── coordinator_subagent_context.md  C3.2  what each subagent is told
+│   │   └── coordinator_subagent_context.md        what each subagent is told
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── structured_finding.json  C3.2  the format of a finding
+│   │   │   └── structured_finding.json        the format of a finding
 │   │   └── agents/            three research subagents and synthesis
-│   │       ├── web-search.md  C3.2  searches the web, hands over findings
-│   │       ├── document-analysis.md  C3.2  reads documents, findings with the page
-│   │       └── synthesis.md   C3.2  merges findings by claim
+│   │       ├── web-search.md        searches the web, hands over findings
+│   │       ├── document-analysis.md        reads documents, findings with the page
+│   │       └── synthesis.md         merges findings by claim
 │   ├── backend/               5 invented sources
 │   ├── demo/                  scripted Claude replies
 │   ├── tests/                 python -m unittest
-│   ├── CLAUDE.md        C3.2  the contract for every hand-over
+│   ├── CLAUDE.md              the contract for every hand-over
 │   └── README.md              set up, structure, how it works
 ├── 3-structured-errors/       Case study 3: a failed search is never an empty result
 │   ├── coordinator/
-│   │   ├── research.py  C3.3  the program: python -m coordinator.research
-│   │   ├── recovery.py  C3.3  the decision after an error, and its limits
-│   │   ├── gaps.py      C3.3  what each section lacks, and why
-│   │   └── before.py    C3.3  the team before the fix
+│   │   ├── research.py        the program: python -m coordinator.research
+│   │   ├── recovery.py        the decision after an error, and its limits
+│   │   ├── gaps.py            what each section lacks, and why
+│   │   └── before.py          the team before the fix
 │   ├── subagents/
-│   │   ├── search.py    C3.3  names a failure, keeps what has arrived
-│   │   └── runner.py    C3.3  runs one subagent, adds the error to its hand-over
+│   │   ├── search.py          names a failure, keeps what has arrived
+│   │   └── runner.py          runs one subagent, adds the error to its hand-over
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── structured_error.json  C3.3  the format of an error
+│   │   │   └── structured_error.json        the format of an error
 │   │   └── agents/            the coordinator and two subagents
-│   │       ├── research-coordinator.md  C3.3  decides after an error
-│   │       ├── document-analysis.md  C3.3  reads documents, hides no failure
-│   │       └── synthesis.md   C3.3  writes the report
+│   │       ├── research-coordinator.md        decides after an error
+│   │       ├── document-analysis.md        reads documents, hides no failure
+│   │       └── synthesis.md         writes the report
 │   ├── backend/               two invented sources that fail in different ways
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
-│   ├── CLAUDE.md        C3.3  the contract for errors
+│   ├── CLAUDE.md              the contract for errors
 │   └── README.md              set up, structure, how it works
 ├── 4-compact-context/         Case study 4: the coordinator reads summaries, files hold the rest
 │   ├── coordinator/
-│   │   ├── research.py  C3.4  the program: python -m coordinator.research
-│   │   └── before.py    C3.4  the team before the fix
+│   │   ├── research.py        the program: python -m coordinator.research
+│   │   └── before.py          the team before the fix
 │   ├── session/
-│   │   ├── compact.py   C3.4  builds the summary, and holds its size
-│   │   └── manifest.py  C3.4  the files with findings, who covered what, what is open
+│   │   ├── compact.py         builds the summary, and holds its size
+│   │   └── manifest.py        the files with findings, who covered what, what is open
 │   ├── subagents/
-│   │   ├── research.py  C3.4  one research subagent: search, save, hand over a summary
-│   │   ├── runner.py    C3.4  the loop that runs one subagent
-│   │   └── synthesis.py  C3.4  opens the files itself and writes the report
+│   │   ├── research.py        one research subagent: search, save, hand over a summary
+│   │   ├── runner.py          the loop that runs one subagent
+│   │   └── synthesis.py        opens the files itself and writes the report
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── subagent_output_compact.json  C3.4  the format of a summary
+│   │   │   └── subagent_output_compact.json        the format of a summary
 │   │   └── agents/            the coordinator and three subagents
-│   │       ├── research-coordinator.md  C3.4  decides from summaries
-│   │       ├── web-search.md  C3.4  saves all findings, returns a summary
-│   │       └── synthesis.md   C3.4  reads the files, writes the report
+│   │       ├── research-coordinator.md        decides from summaries
+│   │       ├── web-search.md        saves all findings, returns a summary
+│   │       └── synthesis.md         reads the files, writes the report
 │   ├── backend/               17 invented web pages and papers
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
-│   ├── CLAUDE.md        C3.4  summaries in the context, findings in files
+│   ├── CLAUDE.md              summaries in the context, findings in files
 │   └── README.md              set up, structure, how it works
 ├── 5-parallel-searches/       Case study 5: searches side by side, no report with an open gap
 │   ├── coordinator/
-│   │   ├── research.py  C3.5  the program: python -m coordinator.research
-│   │   ├── spawning.py  C3.5  which calls of a reply may start
-│   │   ├── coverage.py  C3.5  what is still open, and why a report can't go out yet
-│   │   ├── clock.py     C3.5  how long a reply takes when its subagents start together
-│   │   └── before.py    C3.5  the team before the fix
+│   │   ├── research.py        the program: python -m coordinator.research
+│   │   ├── spawning.py        which calls of a reply may start
+│   │   ├── coverage.py        what is still open, and why a report can't go out yet
+│   │   ├── clock.py           how long a reply takes when its subagents start together
+│   │   └── before.py          the team before the fix
 │   ├── subagents/
-│   │   ├── search.py    C3.5  finds sources for one area or one region
-│   │   ├── synthesis.py  C3.5  writes the report, names its gaps in a list
-│   │   └── runner.py    C3.5  the loop that runs one subagent
+│   │   ├── search.py          finds sources for one area or one region
+│   │   ├── synthesis.py        writes the report, names its gaps in a list
+│   │   └── runner.py          the loop that runs one subagent
 │   ├── .claude/
 │   │   └── agents/            the coordinator and two subagents
-│   │       ├── research-coordinator.md  C3.5  starts together, closes the gaps
-│   │       ├── web-search.md  C3.5  finds sources
-│   │       └── synthesis.md   C3.5  writes the report; has no tools
+│   │       ├── research-coordinator.md        starts together, closes the gaps
+│   │       ├── web-search.md        finds sources
+│   │       └── synthesis.md         writes the report; has no tools
 │   ├── backend/               13 invented sources, and the published reports
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
-│   ├── CLAUDE.md        C3.5  the two rules for whoever edits the code
+│   ├── CLAUDE.md              the two rules for whoever edits the code
 │   └── README.md              set up, structure, how it works
 └── README.md                  this file
 ```

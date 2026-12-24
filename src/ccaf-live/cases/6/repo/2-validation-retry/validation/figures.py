@@ -1,5 +1,4 @@
-"""
-C6.2 · The checks a schema can't do: is each figure in the report, and do the three belong together?
+"""The checks a schema can't do: is each figure in the report, and do the three belong together?
 
 check() sorts what is wrong into two lists, because the next step differs: a misread figure can be read again, a figure
 that the report doesn't give can't.

@@ -1,5 +1,4 @@
-"""
-C5.4 · One request, its custom_id, and the reading of its answer
+"""One request, its custom_id, and the reading of its answer
 
   custom_id(1064)          "pr-1064"             the whole file of pull request 1064
   custom_id(1064, 2, 3)    "pr-1064-chunk-2of3"  the second of three chunks of it

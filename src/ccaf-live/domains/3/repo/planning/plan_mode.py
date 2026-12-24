@@ -1,5 +1,4 @@
-"""
-D3.4 · A conversation in plan mode: Claude looks and shows a plan, and nothing changes until somebody approves it
+"""A conversation in plan mode: Claude looks and shows a plan, and nothing changes until somebody approves it
 
 It is the conversation of commands/run_a_command.py with one more state, `planning`, and two more tools with Claude Code's
 own names. ExitPlanMode shows a plan, and Agent starts the Explore subagent. The same tools are there before and after the

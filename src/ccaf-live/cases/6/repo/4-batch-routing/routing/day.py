@@ -1,33 +1,6 @@
-"""
-C6.4 · Who waits decides: the Messages API now, or a batch at half price
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Who waits decides: the Messages API now, or a batch at half price
 
-WHAT THE EXAM TESTS
-  - The Message Batches API costs 50% less. A batch can take up to 24
-    hours, and nothing sooner is promised.
-  - So the question is: does a person or a process wait for the
-    result? If yes, the Messages API. If no, a batch.
-  - custom_id ties each result to its claim. Results come back in any
-    order.
-  - Only failed requests are sent again, and the cause decides what
-    changes: a document that is too long is cut into parts.
-  - The deadline decides when a batch has to go out, and whether there
-    is time for a second one.
-
-KEY IDEAS
-  - The two groups of claims have different needs, so they take
-    different paths. One path for all costs too much or takes too
-    long.
-  - Distractor: "most batches end within an hour, so reviewers can wait
-    for one". Wrong: that is what usually happens, not a promise.
-  - Distractor: "ask for the status more often, then the results come
-    sooner". Wrong: asking doesn't change how long a batch takes.
-  - Distractor: "a result says succeeded, so there is a record". Wrong:
-    Claude may have answered in text, or the answer was cut off.
-  - Distractor: "send every failed request again as it was". Wrong: an
-    invalid request fails again in the same way.
-
-RUN
+Run:
   python -m routing.day          scripted replies, no key needed
   python -m routing.day --live   real Claude: 3 calls and a real batch,
                                  which can take up to 24 hours

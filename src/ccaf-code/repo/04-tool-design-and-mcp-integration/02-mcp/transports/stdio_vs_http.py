@@ -1,25 +1,6 @@
-"""
-Topic 4.8 · MCP transport mechanisms — stdio vs. Streamable HTTP
-Domain 4 · Tool Design & MCP Integration (18%)
+"""MCP transport mechanisms — stdio vs. Streamable HTTP
 
-WHAT THE EXAM TESTS
-  - stdio: the host starts the server as a child process and speaks newline-delimited JSON-RPC over its
-    stdin/stdout. Local, one client per process, no network, no auth layer, credentials via env vars.
-  - Streamable HTTP: the server is a long-running web service at one endpoint (e.g. /mcp). The client
-    POSTs JSON-RPC; the server answers with JSON or an SSE stream; an Mcp-Session-Id header ties the
-    requests of one session together. Remote, many clients, needs auth (OAuth) and TLS.
-  - The older HTTP+SSE transport (two endpoints) is deprecated; choose Streamable HTTP for new servers.
-  - Choosing: local tool for one developer -> stdio; shared team/SaaS service -> Streamable HTTP.
-
-KEY IDEAS
-  - The messages are identical on both transports; only the framing and the connection differ. A server
-    written with the SDK switches with one argument: run(transport="stdio" | "streamable-http").
-  - stdio pitfall: anything printed to stdout corrupts the stream. Log to stderr.
-  - HTTP pitfalls: validate the Origin header (DNS-rebinding), bind to localhost when local, require auth.
-  - Distractor: "stdio is faster so use it for the shared company server". stdio can't be shared over a
-    network at all; each user would run their own copy.
-
-RUN
+Run:
   python stdio_vs_http.py          offline: print the same request framed for each transport
   python stdio_vs_http.py --serve-http    serve ../server/tools_server.py tools on http://127.0.0.1:8765/mcp
   python stdio_vs_http.py --http-client   in a second terminal: connect to it and call a tool (pip install mcp)

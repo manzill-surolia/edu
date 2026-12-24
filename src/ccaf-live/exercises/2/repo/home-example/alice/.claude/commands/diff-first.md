@@ -1,5 +1,5 @@
 ---
-# E2.1 · A project CLAUDE.md that reaches the whole team
+# A project CLAUDE.md that reaches the whole team
 # Alice's own command. It stands for ~/.claude/commands/diff-first.md on her machine: she can type
 # /diff-first in all her projects, and nobody else has it. If a project had a diff-first command too,
 # hers would run for her, because a personal command beats a project one of the same name.

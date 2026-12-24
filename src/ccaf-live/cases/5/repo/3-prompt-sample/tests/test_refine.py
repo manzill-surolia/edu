@@ -1,4 +1,4 @@
-"""C5.3 · The prompt: which sample, which section for which problem, and no batch before the sample passes."""
+"""The prompt: which sample, which section for which problem, and no batch before the sample passes."""
 
 import re
 import unittest

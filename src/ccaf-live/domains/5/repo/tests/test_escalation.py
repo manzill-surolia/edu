@@ -1,4 +1,4 @@
-"""D5.2: nobody is chosen by a guess, a hand-over needs a reason with a proof, no action without a rule, exact notes."""
+"""Nobody is chosen by a guess, a hand-over needs a reason with a proof, no action without a rule, exact notes."""
 
 import copy
 import json

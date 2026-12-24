@@ -1,8 +1,8 @@
 # plans · Approved plans, as files
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `express-to-fastify.md` | C2.3 | The approved plan: the decisions, four phases with their files and tests, how a route moves, what must stay the same |
+| File | What it does |
+| --- | --- |
+| `express-to-fastify.md` | The approved plan: the decisions, four phases with their files and tests, how a route moves, what must stay the same |
 
 Claude Code writes the plans of plan mode into this folder, because `.claude/settings.json` says
 `"plansDirectory": "./plans"`. Give a file a clear name and commit it when the plan is approved.

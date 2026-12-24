@@ -1,5 +1,4 @@
-"""
-C5.2 · The claude -p command of a pass, and the check that it finished
+"""The claude -p command of a pass, and the check that it finished
 
   build_command(prompt, schema)   the command as a list; the files go in on stdin
   run_claude(command, text)       start it (only with --live) and return the JSON it prints

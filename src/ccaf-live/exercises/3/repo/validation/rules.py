@@ -1,5 +1,4 @@
-"""
-E3.2 · The rules a record must pass, and what kind of error each broken rule is
+"""The rules a record must pass, and what kind of error each broken rule is
 
 A Pydantic model could hold the same rules. The text of its ValidationError would then go into the retry.
 """

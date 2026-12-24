@@ -1,5 +1,4 @@
-"""
-D5.3 · The three subagents, and what they repair before they report
+"""The three subagents, and what they repair before they report
 
 A subagent answers one task with one source. Its calls go through Sources: there an error gets its form, a short trouble is
 waited out, and everything is written down for the area. What can't be repaired here goes up.

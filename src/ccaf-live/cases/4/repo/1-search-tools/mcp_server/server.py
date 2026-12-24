@@ -1,5 +1,4 @@
-"""
-C4.1 · The MCP server: offers the three tools with the AFTER descriptions
+"""The MCP server: offers the three tools with the AFTER descriptions
 
   python -m mcp_server.server   waits for an MCP client on stdin. Needs: pip install -r requirements.txt
 

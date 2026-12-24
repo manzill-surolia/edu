@@ -1,29 +1,6 @@
-"""
-C3.4 · Summaries for the coordinator, full findings in files
-Domain 5 · Context Management & Reliability (15%)
+"""Summaries for the coordinator, full findings in files
 
-WHAT THE EXAM TESTS
-  - In a long session the coordinator's context fills with pages and
-    reasoning. It repeats searches and contradicts itself.
-  - Subagents keep all that in their own context. They return a short
-    structured summary: key facts, what is covered, what is not.
-  - The full findings go into files. Whoever needs the details, here
-    synthesis, reads them there.
-  - A manifest in a file says what is done. After a crash, or with an
-    empty context, a new coordinator goes on from it.
-
-KEY IDEAS
-  - What a subagent returns decides what the coordinator's context
-    holds. Fix it there, before the context is full.
-  - Distractor: "compact the history when it is nearly full". Wrong as
-    the main fix: the next long results fill it again, and a recap can
-    lose which domains are covered. Good as a safety net.
-  - Distractor: "take a model with a bigger window". Wrong: it fills up
-    later, and the few facts that count are still buried.
-  - Distractor: "raise max_tokens". Wrong: that is the limit for one
-    reply. It gives the history no more room.
-
-RUN
+Run:
   python -m coordinator.research          scripted replies, no key
   python -m coordinator.research --live   real Claude (key in .env)
 """

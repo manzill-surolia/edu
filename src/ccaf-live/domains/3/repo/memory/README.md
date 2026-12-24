@@ -1,9 +1,9 @@
 # memory · Task 3.1: where a standard has to be written
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `who_gets_what.py` | D3.1 | The program. It starts sessions for the developers, opens files, and compares what loaded with what the team agreed on |
-| `old_setup.py` | D3.1 | The set-up before, with its mistakes, and a repair that doesn't work |
+| File | What it does |
+| --- | --- |
+| `who_gets_what.py` | The program. It starts sessions for the developers, opens files, and compares what loaded with what the team agreed on |
+| `old_setup.py` | The set-up before, with its mistakes, and a repair that doesn't work |
 
 The files it reads are the real ones of this project:
 

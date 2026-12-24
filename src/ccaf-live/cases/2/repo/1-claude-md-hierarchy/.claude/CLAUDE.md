@@ -1,5 +1,5 @@
 <!--
-C2.1 · The project's CLAUDE.md: the team standards that every teammate's Claude Code loads
+The project's CLAUDE.md: the team standards that every teammate's Claude Code loads
 What it is for: this file is in git, so each clone has it. Claude Code reads it at the start of every session in this
 folder, after the person's own ~/.claude/CLAUDE.md. A CLAUDE.md beside .claude/ would work the same way.
 Parts: how to work on this project, where a new standard goes, and the standards that load for everybody at once.

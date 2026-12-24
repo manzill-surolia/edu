@@ -1,5 +1,4 @@
-"""
-D4.6 · From the passes to the pull request: a verdict for each finding, where it goes, and one comment for each line
+"""From the passes to the pull request: a verdict for each finding, where it goes, and one comment for each line
 
   confirmed, and sure enough   its level decides: high closes the merge, medium and low are a comment
   rejected, and sure enough    dropped, with the reason in the log

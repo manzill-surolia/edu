@@ -1,5 +1,4 @@
-"""
-D1.4 · The email desk as it was: three versions, each with one mistake
+"""The email desk as it was: three versions, each with one mistake
 
 Kept to compare with workflow/email_desk.py on the same emails; the tests hold what each one does wrong. No real email runs
 through them. Each returns a line that says what it did; where the claim ended up is in the backend.

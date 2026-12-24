@@ -1,5 +1,4 @@
-"""
-D5.2 · What code knows of one conversation, and how it becomes certain who is writing
+"""What code knows of one conversation, and how it becomes certain who is writing
 
 A search by name can find several customers. No rule can tell which one of them is writing: not the oldest, not the most
 active, not the first in the list. Only the customer can, with one more detail.

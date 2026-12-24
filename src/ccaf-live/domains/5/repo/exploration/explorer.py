@@ -1,5 +1,4 @@
-"""
-D5.4 · An explorer: it reads the code for one question, and hands over a short answer
+"""An explorer: it reads the code for one question, and hands over a short answer
 
 It is a subagent with a conversation of its own. The files it reads stay there. What it finds goes into the notes at once,
 through save_finding, and only after code has compared the quote with the file.

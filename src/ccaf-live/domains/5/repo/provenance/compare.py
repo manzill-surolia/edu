@@ -1,5 +1,4 @@
-"""
-D5.6 · What the figures for one question say together: agreed, contested, changed over time, one source, or nothing
+"""What the figures for one question say together: agreed, contested, changed over time, one source, or nothing
 
 Code compares, because values, dates and names can be compared exactly. Why two sources differ is for Claude to describe and
 for people to judge.

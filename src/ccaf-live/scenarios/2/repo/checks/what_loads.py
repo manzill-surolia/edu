@@ -1,34 +1,6 @@
-"""
-S2.1 · CLAUDE.md levels and imports: what loads, in which order
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""CLAUDE.md levels and imports: what loads, in which order
 
-WHAT THE EXAM TESTS
-  - Three levels: user (~/.claude/CLAUDE.md, only you), project
-    (CLAUDE.md or .claude/CLAUDE.md, shared through git), folder (a
-    CLAUDE.md in a subfolder, loaded when Claude works with files
-    there). They add up: none replaces another.
-  - @path imports and .claude/rules/ split a long CLAUDE.md by topic. A
-    folder's CLAUDE.md can import just the standards that folder needs.
-  - A preference goes in CLAUDE.md, a prohibition in a deny rule, and an
-    action that must run every time in a hook. Claude Code enforces the
-    last two, whatever Claude decides.
-  - /memory is the exam's answer to "which files did it load?". Today
-    /context all is the better check: /memory also lists places where
-    you have no file yet.
-
-KEY IDEAS
-  - A new teammate gets what is in git. A standard in somebody's
-    ~/.claude/ is personal, so move it to the project's CLAUDE.md or
-    .claude/rules/.
-  - Distractor: "send everyone the file to copy into ~/.claude/". Wrong:
-    every laptop has its own copy, and the next change reaches nobody.
-  - Distractor: "move half of CLAUDE.md into imports to save context".
-    Wrong: imports load at launch too. A rule with paths: loads later.
-  - Distractor: "write NEVER read .env in CLAUDE.md, in capitals".
-    Wrong: CLAUDE.md is a request, and Claude can still do it. Use a
-    deny rule.
-
-RUN
+Run:
   python -m checks.what_loads   reads this project's own files, never
                                 calls Claude
   For the real thing: start claude in this folder and type /context all

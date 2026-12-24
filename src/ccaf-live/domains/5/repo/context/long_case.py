@@ -1,30 +1,6 @@
-"""
-D5.1 · Long cases: the exact facts stay where Claude reads well
-Domain 5 · Context Management & Reliability (15%)
+"""Long cases: the exact facts stay where Claude reads well
 
-WHAT THE EXAM TESTS
-  - Models read the start and the end of a long input best. What
-    stands in the middle can be missed, far below the size limit.
-  - Tool results pile up: 40 fields come back, 8 are needed. Cut a
-    result before it goes into the conversation.
-  - Amounts, days and statuses go into a block of case facts, outside
-    the history, and the block goes with every prompt.
-  - Agents that work for another agent hand over short fields (cause,
-    evidence, source, severity), not a report.
-  - Long documents: one page per request, plus notes that name the
-    page of every finding.
-
-KEY IDEAS
-  - It matters where a fact stands, not only that it is there. Code
-    copies the few that matter and puts them next to the question.
-  - Distractor: "take a model that can hold more text". Wrong: the
-    request was not too long. The facts still stand in the middle.
-  - Distractor: "condense the history every few messages". Wrong: exact
-    amounts and days are the first thing that a recap loses.
-  - Distractor: "tell Claude to name exact amounts". Wrong: the order
-    doesn't move them out of the middle.
-
-RUN
+Run:
   python -m context.long_case          scripted replies, no key
   python -m context.long_case --live   real Claude (key in .env)
 """

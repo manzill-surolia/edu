@@ -1,5 +1,4 @@
-"""
-S1.1 · The same agent on the Claude Agent SDK, which runs the loop of agent/loop.py for you
+"""The same agent on the Claude Agent SDK, which runs the loop of agent/loop.py for you
 
   python -m agent.sdk_agent          prints what the SDK is given, no key needed
   python -m agent.sdk_agent --live   real Claude works through one refund request

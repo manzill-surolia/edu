@@ -1,5 +1,5 @@
 ---
-# C3.1 · Subagent: uses that are only starting
+# Subagent: uses that are only starting
 # What it is for: one of the five specialists. It gets the domain that is about new uses, such as telemedicine.
 # Who loads it: prompts/files.py for the program. In Claude Code, the coordinator starts it
 #   when its description fits.

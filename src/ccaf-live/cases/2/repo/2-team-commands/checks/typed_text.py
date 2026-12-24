@@ -1,5 +1,4 @@
-"""
-C2.2 · What you type after a command's name, and the prompt that Claude gets
+"""What you type after a command's name, and the prompt that Claude gets
 
   prompt_for(command, "src/api/loans.ts")   the command's text with your words filled in
   files_added(prompt)                       the files that a line with @ brings along

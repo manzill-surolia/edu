@@ -1,5 +1,4 @@
-"""
-D4.5 · Two ways to send: a batch, and an ordinary call
+"""Two ways to send: a batch, and an ordinary call
 
 Both take {custom_id: request} and give {custom_id: result}, with the results as a batch has them. So whatever reads them
 doesn't have to know which way a request went. The body of a request is the same in both.

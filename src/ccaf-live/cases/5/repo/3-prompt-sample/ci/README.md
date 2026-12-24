@@ -1,8 +1,8 @@
 # ci · The commands of the jobs
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `batch.py` | C5.3 | `sample`, `submit` and `collect`, and the price of both ways |
+| File | What it does |
+| --- | --- |
+| `batch.py` | `sample`, `submit` and `collect`, and the price of both ways |
 
 | Job | Command | What it does |
 | --- | --- | --- |

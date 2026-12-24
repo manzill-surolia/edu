@@ -1,5 +1,4 @@
-"""
-C4.2 · The check for the patterns: every test file gets one rule, and it is the rule of its own area
+"""The check for the patterns: every test file gets one rule, and it is the rule of its own area
 
 A path rule that matches nothing, or too much, gives no error in Claude Code. tests/test_which_rules.py runs this check
 on the project, so a test in a folder that no rule knows makes `python -m unittest` fail.

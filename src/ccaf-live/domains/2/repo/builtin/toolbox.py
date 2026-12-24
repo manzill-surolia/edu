@@ -1,5 +1,4 @@
-"""
-D2.5 · Grep, Glob, Read, Edit, Write and Bash: small versions of Claude Code's built-in tools, for the Messages API
+"""Grep, Glob, Read, Edit, Write and Bash: small versions of Claude Code's built-in tools, for the Messages API
 
   TOOLS       the six definitions, with the names and the main fields that the real tools have
   Toolbox     the code behind them, for one conversation on one copy of the portal

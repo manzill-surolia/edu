@@ -1,4 +1,4 @@
-"""S5.6: the gate fails closed, and the batch holds what has no one waiting for it."""
+"""The gate fails closed, and the batch holds what has no one waiting for it."""
 
 import re
 import unittest

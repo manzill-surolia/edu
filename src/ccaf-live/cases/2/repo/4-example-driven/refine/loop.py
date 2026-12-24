@@ -1,30 +1,6 @@
-"""
-C2.4 · Examples and the failing case, not "please fix it"
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Examples and the failing case, not "please fix it"
 
-WHAT THE EXAM TESTS
-  - Two or three examples with input and output are the best way to say
-    what you want when a description is read differently each time.
-  - Test-driven iteration: write the cases first, run every version
-    against them, share the failures until all pass.
-  - A failure goes back as input, expected result and actual result,
-    with the place where they differ.
-  - Requirements that affect each other go in one message. Independent
-    ones can go one after the other.
-
-KEY IDEAS
-  - An example settles what a sentence leaves open: what a bad value
-    turns into, and what an error looks like.
-  - Distractor: "say the same requirements again, but stricter". Wrong:
-    it is still a description, and Claude still has to guess.
-  - Distractor: "dates first, then spaces, then addresses". Wrong here:
-    the three meet in one function, so a repair can break another one.
-  - Distractor: "let Claude check its own function before it answers".
-    Wrong: it doesn't know the result you have in mind.
-  - Distractor: "it fails on some dates, please review it". Wrong: the
-    failing case says which date, and what should have come out.
-
-RUN
+Run:
   python -m refine.loop          scripted replies, no key needed
   python -m refine.loop --live   real Claude; shows you each version
                                  and asks before it runs the code

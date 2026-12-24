@@ -1,4 +1,4 @@
-"""C5.3 · The batch: sent only after the sample passed, one request for each pull request, results found by custom_id."""
+"""The batch: sent only after the sample passed, one request for each pull request, results found by custom_id."""
 
 import re
 import unittest

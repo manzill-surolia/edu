@@ -1,4 +1,4 @@
-# D3.6 · New tests for one file: one job writes them, and another job reviews them
+# New tests for one file: one job writes them, and another job reviews them
 # Somebody on the team starts it under "Actions", with the name of a file. It merges nothing: the new tests are an artifact,
 # a patch file to download from the run's page and to try with `git apply new-tests.patch`.
 # Parts: the job "write" with its request, its run and the patch; the job "review" with its own run and the gate.

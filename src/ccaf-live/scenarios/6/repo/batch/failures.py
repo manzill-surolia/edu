@@ -1,5 +1,4 @@
-"""
-S6.5 · Why a request in a batch failed, and the change that fixes it
+"""Why a request in a batch failed, and the change that fixes it
 
   cause                                    the next batch gets
   too long                                 one request per page

@@ -1,5 +1,4 @@
-"""
-C2.5 · The three GitHub calls of the review job, and a pretend GitHub for the offline run
+"""The three GitHub calls of the review job, and a pretend GitHub for the offline run
 
   comments()          GET  /repos/{owner}/{repo}/pulls/{number}/comments     the inline comments that are there
   comment_on_line()   POST /repos/{owner}/{repo}/pulls/{number}/comments     one comment on one line of the diff

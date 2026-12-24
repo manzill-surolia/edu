@@ -1,5 +1,4 @@
-"""
-D4.4 · The desk before: any error, and the same question again
+"""The desk before: any error, and the same question again
 
 It has a check too: the sums of Task 4.3 and the order of the dates. What it does with an error is wrong, in two ways. The
 second request doesn't say what the error was, and it asks for a value even if the document has none. No real document goes

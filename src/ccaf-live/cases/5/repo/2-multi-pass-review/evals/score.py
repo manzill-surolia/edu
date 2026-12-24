@@ -1,5 +1,4 @@
-"""
-C5.2 · Which request could see which bug, and which bugs were found
+"""Which request could see which bug, and which bugs were found
 
 stock_tracking.diff is a pull request with 14 files, and labels.json lists the eight bugs that were put in it on purpose:
 six inside one file, two between files. verdict() looks at the requests that were really sent, before it looks at the

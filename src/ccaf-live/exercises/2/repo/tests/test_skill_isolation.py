@@ -1,4 +1,4 @@
-"""E2.3: the fork keeps the work out of the main conversation, and the skill can't edit."""
+"""The fork keeps the work out of the main conversation, and the skill can't edit."""
 
 import unittest
 

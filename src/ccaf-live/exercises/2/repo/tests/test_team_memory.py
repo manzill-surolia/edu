@@ -1,4 +1,4 @@
-"""E2.1: the project's CLAUDE.md and commands reach everyone, personal ones only their owner, and two needs are enforced."""
+"""The project's CLAUDE.md and commands reach everyone, personal ones only their owner, and two needs are enforced."""
 
 import tempfile
 import unittest

@@ -3,12 +3,12 @@
 Each folder stands in for `~`, one person's home folder. In real life these files are outside the repository and git
 never sees them. The audit reads them here; your own home folder is never opened.
 
-| File | Exam page | What it is |
-| --- | --- | --- |
-| `lead-before/.claude/CLAUDE.md` | C2.1 | The lead's `~/.claude/CLAUDE.md` before the fix: 14 team standards and two lines of taste |
-| `lead-after/.claude/CLAUDE.md` | | The same file after the fix: only the two lines of taste |
-| `ana/.claude/CLAUDE.md` | | Ana's own settings, before and after |
-| `team.py` | | The eight machines: `before()` and `after()` |
+| File | What it is |
+| --- | --- |
+| `lead-before/.claude/CLAUDE.md` | The lead's `~/.claude/CLAUDE.md` before the fix: 14 team standards and two lines of taste |
+| `lead-after/.claude/CLAUDE.md` | The same file after the fix: only the two lines of taste |
+| `ana/.claude/CLAUDE.md` | Ana's own settings, before and after |
+| `team.py` | The eight machines: `before()` and `after()` |
 
 Ben, Chloe, Emma, Farid, Grace and Hugo have no folder here: they never made a `~/.claude/CLAUDE.md`.
 

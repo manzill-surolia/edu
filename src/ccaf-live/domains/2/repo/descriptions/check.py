@@ -1,5 +1,4 @@
-"""
-D2.1 · The check: does a description keep its promises, and does the prompt pull towards a tool?
+"""The check: does a description keep its promises, and does the prompt pull towards a tool?
 
   python -m descriptions.check     checks the tools and the prompt in use; exit code 1 if it finds something
 

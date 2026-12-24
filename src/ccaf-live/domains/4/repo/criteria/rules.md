@@ -1,5 +1,5 @@
 <!--
-D4.1 · The review rules: what a comment may be about, what to leave out, how serious it is
+The review rules: what a comment may be about, what to leave out, how serious it is
 What it is for: it takes the place of "follows best practices" and "be conservative" with names, code and an order of questions.
 Who reads it: criteria/request.py takes out these notes and sends the rest as the system prompt of every review. Nothing
 else loads it. After a change run python -m criteria.review_desk, which compares it with the decisions of the team.

@@ -1,4 +1,4 @@
-"""S6.2: the open schema accepts every true answer; the closed one forces an invented value."""
+"""The open schema accepts every true answer; the closed one forces an invented value."""
 
 import unittest
 from contextlib import redirect_stdout

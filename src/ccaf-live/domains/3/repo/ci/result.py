@@ -1,5 +1,4 @@
-"""
-D3.6 · What comes out of a run: the data, the comments for GitHub, and whether the job is green
+"""What comes out of a run: the data, the comments for GitHub, and whether the job is green
 
   python3 -m ci.result comments review.json pr.diff comments.json     prints one review for GitHub, as JSON
   python3 -m ci.result gate review.json comments.json                 the exit code: 0 green, 1 a serious finding, 2 no result

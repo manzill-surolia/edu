@@ -1,33 +1,6 @@
-"""
-D4.2 · The example desk: show a few hard choices, and say why
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""The example desk: show a few hard choices, and say why
 
-WHAT THE EXAM TESTS
-  - The instruction is clear and the results are still uneven: add 2-4
-    worked examples, picked for the cases that go wrong.
-  - Each example gives the reason for its answer, also against the
-    likely other one. Claude can use a reason in a case it hasn't seen.
-  - Documents in several layouts: one example per hard layout. It helps
-    when a field comes back null although the document has it.
-  - In a review, show code that is fine next to a real problem. That
-    lowers the false positives and keeps the real findings.
-  - A request fits two tools: show which one comes first, and why the
-    other doesn't fit.
-
-KEY IDEAS
-  - An example also fixes the form of the answer: show the record or
-    the finding exactly as you want to get it.
-  - Distractor: "use a larger model for the bad scans". Wrong: nobody
-    has told it either which of four dates is meant.
-  - Distractor: "ask again when the date is null". Wrong as the first
-    repair: the words are as vague as before, and a wrong date isn't
-    null.
-  - Distractor: "one prompt per layout". Wrong: the choice is open
-    inside every layout, and now there are three prompts to keep.
-  - Distractor: "force a tool call". Wrong: that makes sure that a tool
-    is called, not that it is the right one.
-
-RUN
+Run:
   python -m examples.example_desk          scripted replies, no key needed
   python -m examples.example_desk --live   real Claude: 20 short answers
 """

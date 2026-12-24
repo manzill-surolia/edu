@@ -1,5 +1,5 @@
 ---
-# C3.5 · The coordinator: starts all searches at once, and closes the gaps before it publishes
+# The coordinator: starts all searches at once, and closes the gaps before it publishes
 # What it is for: the text under the second --- line is the coordinator's system prompt.
 # Who loads it: coordinator/research.py sends that text to Claude. In Claude Code,
 #   `claude --agent research-coordinator` starts a session as this coordinator: ask a question.

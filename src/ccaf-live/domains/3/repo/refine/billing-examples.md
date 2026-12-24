@@ -1,5 +1,5 @@
 <!--
-D3.5 · Three customer records, and exactly what the billing program gets for each one
+Three customer records, and exactly what the billing program gets for each one
 What it is for: Ines had described the result three times, and each time Claude read the description in another way. These
 pairs of input and output leave nothing to read in another way. In Claude Code, name the file in your request:
   Write billing_record(customer) in src/api/billing/record.py. The results it must give are in @refine/billing-examples.md

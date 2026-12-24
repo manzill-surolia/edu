@@ -1,10 +1,10 @@
 # mcp_server · Four tools, and errors that say what to do next
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `server.py` | S1.2 | Checks each call, runs it, names the kind of failure. `--serve` starts it as a real MCP server, behind the refund guard |
-| `schemas.py` | S1.2 | The descriptions Claude chooses by, and the strict schemas |
-| `errors.py` | S1.2 | `ok()` and `fail(category, retryable, message)` |
+| File | What it does |
+| --- | --- |
+| `server.py` | Checks each call, runs it, names the kind of failure. `--serve` starts it as a real MCP server, behind the refund guard |
+| `schemas.py` | The descriptions Claude chooses by, and the strict schemas |
+| `errors.py` | `ok()` and `fail(category, retryable, message)` |
 
 | errorCategory | isRetryable | Example | Next move |
 | --- | --- | --- | --- |

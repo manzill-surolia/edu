@@ -1,5 +1,4 @@
-"""
-D3.3 · Which files a pattern such as src/api/**/*.py stands for, by the rules that the Claude Code docs give for `paths`
+"""Which files a pattern such as src/api/**/*.py stands for, by the rules that the Claude Code docs give for `paths`
 
     **      any number of folders, also none          *.md     .md files in every folder
     *       any name, inside one folder               /*.md    .md files in the project's own folder only

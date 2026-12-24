@@ -1,4 +1,4 @@
-# D3.6 · The review of a pull request: GitHub runs it when one is opened, and again after every push
+# The review of a pull request: GitHub runs it when one is opened, and again after every push
 # The job writes the request (ci/request.py), runs claude once without a person, puts each new finding on its line of the
 # pull request, and is red while a serious one is open (ci/result.py).
 # Parts: the diff, the instructions from main, the request, the run, the comments, the gate.

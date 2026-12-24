@@ -1,11 +1,11 @@
 # mcp_server · The three search tools
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `tool_descriptions.py` | C4.1 | The definitions Claude reads: `BEFORE` (one line) and `AFTER` (in full), with the same names and inputs |
-| `search_tools.py` | C4.1 | Runs a call (`call_tool`) and returns matches or an error in MCP's shape |
-| `code_index.py` | C4.1 | Reads the parsed code: where a name is defined and who uses it |
-| `server.py` | C4.1 | The MCP server that `.mcp.json` registers. It offers `AFTER` |
+| File | What it does |
+| --- | --- |
+| `tool_descriptions.py` | The definitions Claude reads: `BEFORE` (one line) and `AFTER` (in full), with the same names and inputs |
+| `search_tools.py` | Runs a call (`call_tool`) and returns matches or an error in MCP's shape |
+| `code_index.py` | Reads the parsed code: where a name is defined and who uses it |
+| `server.py` | The MCP server that `.mcp.json` registers. It offers `AFTER` |
 
 | Tool | Input | Returns |
 | --- | --- | --- |

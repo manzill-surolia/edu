@@ -1,29 +1,6 @@
-"""
-Topic 5.8 · Long-conversation coherence, compaction, and session memory
-Domain 5 · Context Management & Reliability (15%)
+"""Long-conversation coherence, compaction, and session memory
 
-WHAT THE EXAM TESTS
-  - Why long sessions degrade: old turns crowd the window, early decisions end up "in the middle", stale tool
-    output confuses later steps, and cost grows with every turn because the API is stateless (full history resent).
-  - Three tools, three jobs:
-      * context editing: clear old tool results or thinking blocks (cheap, loses detail you no longer need)
-      * compaction:      summarise earlier turns into a compact block (keeps the gist and continues the session)
-      * session memory:  write durable facts (decisions, dead ends, next steps) to a file outside the conversation,
-                         read it back at the start of the next session (a scratchpad / memory tool)
-  - Server-side compaction (beta): the API summarises when input passes a trigger. You must append the FULL
-    response.content (including the compaction block) to the history.
-
-KEY IDEAS
-  - Compaction is lossy, so pin what must not be lost: the goal, hard constraints, decisions and open questions.
-    Write the summary in a fixed structure, so nothing important is left to chance.
-  - Session memory is not the same as chat history. Keep it short, structured and curated: decisions, not
-    transcripts.
-  - Keep the history append-only, since editing old turns breaks prompt caching. To change behaviour mid-session,
-    append a system message instead of rewriting the top-level system prompt.
-  - Distractor: "just raise max_tokens". That controls output length, not the size of the history.
-  - Distractor: "start a fresh chat and hope". It loses every decision unless a memory file carries them across.
-
-RUN
+Run:
   python 06_compaction_and_memory.py          offline: local compaction + scratchpad across two "sessions"
   python 06_compaction_and_memory.py --live   server-side compaction loop (beta)
 """

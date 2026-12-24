@@ -1,5 +1,4 @@
-"""
-C6.4 · Why a request gave no record, and what is sent instead
+"""Why a request gave no record, and what is sent instead
 
   the cause                                  what is sent instead
   too long: an invalid request, and the      one request for each part of the document

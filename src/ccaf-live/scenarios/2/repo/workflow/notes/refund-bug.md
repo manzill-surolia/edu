@@ -1,5 +1,5 @@
 <!--
-S2.6 · Long sessions: Explore, /compact, resume and fork
+Long sessions: Explore, /compact, resume and fork
 Claude's scratchpad for the double refund. Claude writes each exact fact here as soon as it finds it.
 A new session reads it first: when most files changed, workflow/long_sessions.py prints a command that starts
 one with "Read workflow/notes/refund-bug.md, then check it against the code."

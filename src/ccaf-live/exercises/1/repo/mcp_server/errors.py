@@ -1,31 +1,6 @@
-"""
-E1.3 · Structured errors: tell Claude what kind of failure it was
-Domain 2 · Tool Design & MCP Integration (18%)
+"""Structured errors: tell Claude what kind of failure it was
 
-WHAT THE EXAM TESTS
-  - A failed tool returns isError plus errorCategory, isRetryable and a
-    description in plain words.
-  - Transient (a timeout, a service that is down): the same call can
-    work. Validation (bad input): change the call first.
-  - Permission and business rules: no retry will help. The agent
-    explains the reason and what the employee can do.
-  - A search that worked and found nothing is a success, not an error. A
-    search that never ran is an error.
-
-KEY IDEAS
-  - The category decides the next move, so it has to come from the tool:
-    only the tool knows what really happened.
-  - Distractor: "return 'Operation failed' and let Claude work it out".
-    Wrong: Claude can't tell a timeout from a refusal, so it retries
-    what can never work and gives up on what would.
-  - Distractor: "retry every error three times to be safe". Wrong: a
-    missing receipt is still missing on the third try. Only a transient
-    error is worth repeating.
-  - Distractor: "return an empty result, so the agent isn't disturbed".
-    Wrong: Claude then tells the employee there are no claims, when the
-    search never ran.
-
-RUN
+Run:
   python -m mcp_server.errors          scripted replies, no key needed
   python -m mcp_server.errors --live   real Claude (key in .env)
 """

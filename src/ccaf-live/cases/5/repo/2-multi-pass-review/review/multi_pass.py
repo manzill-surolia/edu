@@ -1,31 +1,6 @@
-"""
-C5.2 · One pass per file, then one pass across the files
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""One pass per file, then one pass across the files
 
-WHAT THE EXAM TESTS
-  - Many files in one request get uneven attention: detailed comments
-    on some, shallow ones on others, and two verdicts on the same code.
-  - Split the review: first each file alone, for its local problems.
-    Then all files together, for what crosses from file to file. The
-    exam calls this second part the integration pass.
-  - No pass per file can see a broken contract between two files. The
-    changed function and its caller must be in the same request.
-  - The steps are known before the review starts, so a fixed chain
-    fits. An open-ended task needs a plan that changes on the way.
-
-KEY IDEAS
-  - What a pass can find depends on what its request holds. Look at the
-    requests first, then at the answers.
-  - Distractor: "take a model that can read more at once". Wrong: the
-    14 files fit already. More room doesn't spread attention evenly.
-  - Distractor: "review every file alone and join the comments". Wrong:
-    that ends the shallow comments, but nobody follows a value from
-    file to file.
-  - Distractor: "repeat the full review and keep what most runs agree
-    on". Wrong: every run is shallow in the same way, and a bug that
-    only one run saw is thrown away.
-
-RUN
+Run:
   python -m review.multi_pass          scripted replies, no key
   python -m review.multi_pass --live   16 real `claude -p` runs
 """

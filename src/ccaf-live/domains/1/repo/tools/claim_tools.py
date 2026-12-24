@@ -1,5 +1,4 @@
-"""
-D1.1 · The six tools of the claims desk: what Claude reads about them, and the code that runs a call
+"""The six tools of the claims desk: what Claude reads about them, and the code that runs a call
 
 The descriptions do the work that an order of steps in code would do in a fixed pipeline. Each one says when the tool
 fits, when to skip it and what its answer means, so Claude can choose the next one for the claim in front of it.

@@ -1,34 +1,6 @@
-"""
-S4.1 · The right tool for each job, and what to do when Edit refuses
-Domain 2 · Tool Design & MCP Integration (18%)
+"""The right tool for each job, and what to do when Edit refuses
 
-WHAT THE EXAM TESTS
-  - Grep searches inside files. Glob finds files by name. Read loads one
-    whole file.
-  - Edit swaps an exact piece of text that must occur once. Write
-    replaces a whole file. Bash is for running things: tests, builds,
-    git.
-  - Edit fails because the text isn't unique: the exam guide's fallback
-    is Read + Write. Read the whole file, then Write it back with the
-    change.
-  - In daily work, first try Edit again with more of the lines around
-    it, as here: it is the smaller change. Read + Write is for when no
-    unique text exists.
-
-KEY IDEAS
-  - The question picks the tool: "where is this used?" is Grep, "is
-    there a file called ...?" is Glob, "does it work?" is Bash.
-  - Distractor: "set replace_all to get past the uniqueness error".
-    Wrong here: it changes every match, and the other match is the
-    normal shipping price, which is correct.
-  - Distractor: "use Glob to find the code that prices returns". Wrong:
-    Glob matches file names and never looks inside a file.
-  - Good to know: on macOS, Linux and WSL, Claude Code leaves Glob and
-    Grep out by default and searches with find and grep through Bash.
-    Name them in the Agent SDK's `tools` or `allowed_tools` to get them
-    back.
-
-RUN
+Run:
   python -m agent.fix_bug          scripted replies, no key needed
   python -m agent.fix_bug --live   real Claude, with the key in .env
 

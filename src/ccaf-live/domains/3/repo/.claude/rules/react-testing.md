@@ -1,5 +1,5 @@
 ---
-# D3.1 · The team's standards for tests of web pages
+# The team's standards for tests of web pages
 # Claude Code loads this rule when Claude reads or edits a file that matches `paths`, and not before. A test sits next
 # to its component, in many folders, and the first ** stands for all of them. Nobody has to call the rule or set it up.
 # Parts: the three standards. Claude Code takes these lines off before the rule reaches Claude.

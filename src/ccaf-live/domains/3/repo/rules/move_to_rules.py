@@ -1,32 +1,6 @@
-"""
-D3.3 · Path rules: a file brings its own standards, and no others
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Path rules: a file brings its own standards, and no others
 
-WHAT THE EXAM TESTS
-  - A file in .claude/rules/ with `paths:` in its frontmatter loads when
-    Claude works on a matching file. Without `paths:` it loads at the
-    start of every session, like CLAUDE.md.
-  - * stays inside one folder, ** crosses folders. **/*.test.tsx finds
-    every test. src/api/*.py finds nothing in src/api/handlers/.
-  - One kind of file in many folders: a rule. What belongs to one
-    folder: a CLAUDE.md in that folder.
-  - Several rules can match one file. All of them load.
-
-KEY IDEAS
-  - Move one part at a time out of a long CLAUDE.md, and check it before
-    the next one. If a file lacks something, you know which pattern is
-    wrong.
-  - Distractor: "a file per topic already saves context". Wrong: it is
-    easier to look after, but without paths it loads every time.
-  - Distractor: "import the rules in CLAUDE.md, so that Claude finds
-    them". Wrong: Claude Code finds them alone, and an import loads
-    them at the start.
-  - Distractor: "keep the old text until all rules work". Wrong: with a
-    copy in CLAUDE.md you can't see that a rule never loads.
-  - Distractor: "the rule with the narrower pattern wins". Wrong: both
-    are in context, and Claude may follow either.
-
-RUN
+Run:
   python -m rules.move_to_rules   works it out from the files, never
                                   calls Claude
   For the real thing, a list of every rule that loads:

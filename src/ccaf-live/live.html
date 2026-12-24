@@ -235,6 +235,33 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .sec-b .fix > li::marker { color: var(--clay-text); font-weight: 650; }
 .sec-b .fix a.ph { font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
 .sec-b .fix code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
+/* The developer's workflow: one numbered timeline. A stage is what the developer does; under it, the program's steps
+   that do it ([n] as in the terminal), each an action and the reason for it. A click lights the step in the code. */
+.wf { list-style: none; margin: 4px 0 10px; padding: 0; counter-reset: wf; }
+.wf > li { position: relative; margin: 0; padding: 0 0 12px 34px; counter-increment: wf; font-size: 13.5px; line-height: 1.6; font-weight: 450; color: var(--read); }
+.wf > li::before { content: counter(wf); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box;
+  border: 1.5px solid var(--clay); background: var(--surface); color: var(--clay-text); font: 650 11.5px/19px var(--sans); text-align: center; }
+.wf > li:not(:last-child)::after { content: ""; position: absolute; left: 10.25px; top: 24px; bottom: 2px; width: 1.5px; background: var(--guide); }
+.wf > li > b { display: block; color: var(--ink); font-weight: 650; }
+.wf .wf-where { margin: 1px 0 4px; font-size: 13px; color: var(--read); }
+.wf .wf-tag { display: inline-block; margin: 0 0 2px; font: 600 11px/1.4 var(--sans); letter-spacing: .02em; color: var(--label); }
+.wf .why { margin: 2px 0 0; }
+.wf .why > i { font-style: normal; font-weight: 650; color: var(--label); margin-right: 4px; }
+.wf ul { margin: 3px 0 0; padding: 0 0 0 16px; }
+.wf ul > li { margin: 0 0 2px; }
+.wf .run { list-style: none; margin: 6px 0 0; padding: 0; }
+.wf .run > li { margin: 0 0 6px; padding: 6px 9px 7px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--sunken); }
+.wf .run > li > b { color: var(--ink); font-weight: 600; }
+.wf a.st-go { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--clay); color: var(--clay-text);
+  font: 600 11.5px/18px var(--mono); text-decoration: none; vertical-align: 1px; }
+.wf a.st-go:hover, .wf a.st-go.on { background: var(--clay-soft); }
+.wf a.ph { font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
+.wf code, .wf-where code { font: 12px/1.4 var(--mono); padding: 0 4px; border-radius: 4px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink); }
+.prog { margin: 0 0 6px; border: 1px solid var(--line); border-radius: 8px; }
+.prog > summary { padding: 7px 10px; cursor: pointer; font-size: 13.5px; font-weight: 550; line-height: 1.45; color: var(--ink); }
+.prog > summary:hover { background: var(--hover); border-radius: 8px; }
+.prog > summary .ph { font: 12px/1.4 var(--mono); }
+.prog > .wf { padding: 6px 10px 0; }
 /* A course lecture under its task: closed until it is clicked or its sample is opened. */
 .lec { margin: 0 0 6px; border: 1px solid var(--line); border-radius: 8px; }
 .lec > summary { padding: 7px 10px; cursor: pointer; font-size: 13.5px; font-weight: 550; line-height: 1.45; color: var(--ink); }
@@ -523,13 +550,34 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     return '<section class="about" aria-label="How this project works"><h2>How this project works</h2>' +
       "<h3>The project</h3><p>" + inline(a.project, base) + "</p>" +
       "<h3>The backend</h3><p>" + inline(a.backend, base) + "</p>" +
-      '<h3>The logic, step by step</h3><ol class="flow">' + a.flow.map(function (s) { return "<li>" + inline(s, base) + "</li>"; }).join("") + "</ol>" +
+      (a.flow ? '<h3>The logic, step by step</h3><ol class="wf">' + a.flow.map(function (s) { return "<li>" + inline(s, base) + "</li>"; }).join("") + "</ol>" : "") +
       '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`", base) + "</dt><dd>" + inline(a.structure[f], base) + "</dd>"; }).join("") + "</dl></section>";
   }
   var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
   // href is split from the text before it, here and in section(): build.py reads " href=…" in a script as a real link.
   var link = function (cls, to, html) { return '<a class="' + cls + '" ' + 'href="#/' + to + '" title="Open ' + to + '">' + html + "</a>"; };
   var words = function (parts) { return parts.map(function (t) { return t.to ? link("ph", t.to, esc(t.words)) : esc(t.words); }).join(""); };
+  // One step of a program, as its comment says it: the action, why, the details, and [n] that lights it in the code.
+  function stepBody(pg, n, base, tag) {
+    var st = PAGES[pg].steps[n];
+    return (tag ? '<span class="wf-tag">' + esc(tag) + "</span><br>" : "") +
+      '<a class="st-go" ' + 'href="#/' + st.file + '" data-page="' + pg + '" data-step="' + n + '" title="Show step ' + n + ' in the code (' + esc(st.file) + ')">[' + n + "]</a>" +
+      "<b>" + inline(st.action, base) + "</b>" +
+      (st.why ? '<p class="why"><i>Why</i>' + inline(st.why, base) + "</p>" : "") +
+      (st.more.length ? "<ul>" + st.more.map(function (m) { return "<li>" + inline(m, base) + "</li>"; }).join("") + "</ul>" : "");
+  }
+  // A program's steps in run order, as one timeline (a task's program, or one program of a scenario or an exercise).
+  function programFlow(pg, base, tags) {
+    var steps = PAGES[pg].steps;
+    return '<ol class="wf">' + Object.keys(steps).map(function (n) {
+      return '<li class="wf-st">' + stepBody(pg, n, base, tags && tags[n]) + "</li>"; }).join("") + "</ol>";
+  }
+  // A scenario's or an exercise's programs: each one's steps as a timeline, closed until clicked.
+  function programs() {
+    return '<section class="about" aria-label="The programs, step by step"><h2>The programs, step by step</h2>' + PAGES.map(function (p, i) {
+      return '<details class="prog"><summary>' + esc(p.title) + " \u00b7 " + '<a class="ph" ' + 'href="#/' + p.run + '">' + esc(p.run) + "</a></summary>" + programFlow(i, "") + "</details>";
+    }).join("") + "</section>";
+  }
   // A section of a page made from the library's pages: a case study (its problem, then how its project works) or a
   // task statement (its problem and fix, its program's steps, each a link to its lines, and the course's lectures on it).
   function lecture(l) {
@@ -550,14 +598,14 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       return typeof b === "string" ? "<p>" + esc(b) + "</p>"
         : b.list ? "<ul>" + b.list.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>"
         : '<pre class="quote">' + esc(b.code.join("\n")) + "</pre>"; }).join("");
-    if (s.fix) body += "<h3>Developer steps to fix</h3>" + '<ol class="fix">' + s.fix.map(function (f) {
-      return "<li><b>" + inline(f.do, s.base) + "</b><br>" + inline(f.where, s.base) + "</li>"; }).join("") + "</ol>";
+    if (s.fix) body += "<h3>How the developer fixes it</h3>" + '<ol class="wf">' + s.fix.map(function (f) {
+      return "<li><b>" + inline(f.do, s.base) + '</b><p class="wf-where">' + inline(f.where, s.base) + "</p>" +
+        (f.steps.length ? '<ol class="run">' + f.steps.map(function (n) { return "<li>" + stepBody(s.page, n, s.base) + "</li>"; }).join("") + "</ol>" : "") + "</li>"; }).join("") + "</ol>";
     if (s.explain) body += "<h3>A typical case: the problem</h3><p>" + esc(s.explain.problem) + "</p><h3>A typical case: how it's solved</h3><p>" + esc(s.explain.solution) + "</p>";
-    if (s.covers) { // the program's own steps, each a link to its lines, with the case study of the task it shows
-      var steps = PAGES[s.page].steps;
-      body += "<h3>Developer steps, in this project's code</h3>" + '<ol class="fix">' + Object.keys(steps).map(function (n) {
-        var shows = s.covers.filter(function (c) { return String(c.step) === n; }).map(function (c) { return esc(c.name); }).join("; ");
-        return "<li>" + (shows ? "<b>" + shows + "</b><br>" : "") + esc(steps[n].text) + '<br><a class="ph" ' + 'href="#/' + steps[n].file + '" data-page="' + s.page + '" data-step="' + n + '" title="Show step ' + n + ' in the code">' + esc(steps[n].file) + ", step " + n + "</a></li>"; }).join("") + "</ol>";
+    if (s.covers) { // the program's own steps, in run order; the sheet's heading that a step shows is its small tag
+      var tags = {};
+      s.covers.forEach(function (c) { tags[c.step] = (tags[c.step] ? tags[c.step] + "; " : "From the sheet: ") + c.name; });
+      body += "<h3>How the developer fixes it</h3>" + programFlow(s.page, "", tags);
     }
     if (s.lectures && s.lectures.length) body += "<h3>From the course: " + s.lectures.length + (s.lectures.length > 1 ? " lectures" : " lecture") + "</h3>" + s.lectures.map(lecture).join("");
     return '<details class="sec"' + (i ? "" : " open") + '><summary><span class="sec-k">' + esc(s.kicker) + '</span><span class="sec-t">' + esc(s.title) + "</span></summary>" +
@@ -572,7 +620,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
     : "<p>" + words(DATA.brief.text[0]) + '</p><ol class="points">' + DATA.brief.text.slice(1).map(function (s) { return "<li>" + words(s) + "</li>"; }).join("") + "</ol>") +
     (DATA.kind === "domains" ? "" : "<p" + (SECTIONS.length ? ' class="lead"' : "") + "><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>") +
-    SECTIONS.map(section).join("") + about(DATA.about);
+    SECTIONS.map(section).join("") + about(DATA.about) + (SECTIONS.length ? "" : programs());
   var secEls = briefEl.querySelectorAll("details.sec"), secAt = -1;
   // A page of several projects shows all of them on its first page (the README beside them). With one open, the tree and
   // this pane show only that project; the buttons above the tree switch to another one, or back to all.

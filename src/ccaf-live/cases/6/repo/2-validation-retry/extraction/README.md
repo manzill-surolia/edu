@@ -1,9 +1,9 @@
 # extraction · One report in, a checked record out
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `pipeline.py` | C6.2 | The program: the request to Claude, the retry loop, and the four reports before and after |
-| `prompts.py` | C6.2 | The system prompt, the first request, and `feedback()`, the text of the error |
+| File | What it does |
+| --- | --- |
+| `pipeline.py` | The program: the request to Claude, the retry loop, and the four reports before and after |
+| `prompts.py` | The system prompt, the first request, and `feedback()`, the text of the error |
 
 What the second request holds:
 

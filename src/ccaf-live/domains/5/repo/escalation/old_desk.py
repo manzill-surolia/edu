@@ -1,5 +1,4 @@
-"""
-D5.2 · The support desk as it was: judgement, confidence and mood decide
+"""The support desk as it was: judgement, confidence and mood decide
 
 It runs with scripted replies only. The search hands over whole records, the tools take any customer number, and two
 scores decide who gets a person: how angry the message looks, and how sure Claude says it is.

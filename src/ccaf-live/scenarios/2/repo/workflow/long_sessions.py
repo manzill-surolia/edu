@@ -1,32 +1,6 @@
-"""
-S2.6 · Long sessions: Explore, /compact, resume and fork
-Domain 5 · Context Management & Reliability (15%)
+"""Long sessions: Explore, /compact, resume and fork
 
-WHAT THE EXAM TESTS
-  - Signs of a context that got too long: inconsistent answers, and
-    "typical patterns" instead of the classes Claude found earlier.
-  - What helps: the Explore subagent keeps search output out, a
-    scratchpad file keeps findings across sessions, and /compact frees
-    space.
-  - --resume <name> continues a session. Tell it which files changed: it
-    still holds the old contents.
-  - fork_session (CLI: --fork-session) copies a session, to compare two
-    approaches from the same analysis.
-
-KEY IDEAS
-  - When most of what Claude read is out of date, a new session with a
-    written summary beats resuming.
-  - Claude Code also compacts by itself when the context fills up. Write
-    notes early: you don't always choose when a summary replaces the
-    conversation.
-  - Distractor: "resume after a merge and just carry on". Wrong: Claude
-    reasons about code that no longer exists.
-  - Distractor: "/compact keeps everything that matters". Wrong: a
-    summary loses ids, amounts and times first.
-  - Distractor: "compare two fixes one after the other in one session".
-    Wrong: the first attempt colours the second. Fork.
-
-RUN
+Run:
   python -m workflow.long_sessions   reads src/refunds/ and
                                      workflow/notes/, never calls Claude
   Then edit refunds.ts and webhook.ts, run it again, and see the advice

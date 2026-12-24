@@ -1,5 +1,5 @@
 <!--
-C3.4 · The project's memory for Claude Code: summaries in the context, full findings in files
+The project's memory for Claude Code: summaries in the context, full findings in files
 What it is for: Claude Code reads this file at the start of every session in this folder, and each subagent in
 .claude/agents/ gets it too. That is how the format of a summary reaches them there.
 What enforces it in the program: session/compact.py (size and counts) and session/manifest.py (no search twice). In a

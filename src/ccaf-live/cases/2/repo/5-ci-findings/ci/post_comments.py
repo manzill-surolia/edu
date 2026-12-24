@@ -1,5 +1,4 @@
-"""
-C2.5 · Turns a review into GitHub comments: one per issue, on its line, and a summary
+"""Turns a review into GitHub comments: one per issue, on its line, and a summary
 
   python3 -m ci.post_comments review-findings.json pr.diff    the workflow's last step
 

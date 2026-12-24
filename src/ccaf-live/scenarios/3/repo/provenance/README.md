@@ -1,9 +1,9 @@
 # provenance · Where every claim comes from
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `claims.py` | S3.4 | The record each finding must have, and the check of its excerpt against the source |
-| `conflicts.py` | S3.4 | Finds disagreements, and sends back a draft that drops one side |
+| File | What it does |
+| --- | --- |
+| `claims.py` | The record each finding must have, and the check of its excerpt against the source |
+| `conflicts.py` | Finds disagreements, and sends back a draft that drops one side |
 
 | Two findings on the same measure | What it is | In the report |
 | --- | --- | --- |

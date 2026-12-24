@@ -1,5 +1,5 @@
 <!--
-C5.1 · The team's conventions: what a reviewer can't know from the diff
+The team's conventions: what a reviewer can't know from the diff
 What it is for: it tells people and Claude how this API works, so a normal pattern isn't reported as a bug.
 Who reads it: .claude/CLAUDE.md imports it (its last line), so it goes wherever the review standards go.
 Parts: one section per convention. Each must be true in api/: a false one would hide real bugs.

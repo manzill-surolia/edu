@@ -1,31 +1,6 @@
-"""
-C4.2 · Test conventions by path: one rule per area, not one CLAUDE.md
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Test conventions by path: one rule per area, not one CLAUDE.md
 
-WHAT THE EXAM TESTS
-  - A file in .claude/rules/ with `paths` in its frontmatter loads only
-    when Claude works on a file that matches one of its patterns.
-  - CLAUDE.md loads in every session, all of it. With three areas in it,
-    Claude has to work out which part is for the file it has open.
-  - A pattern such as src/hooks/**/*.test.ts follows the kind of file.
-    So one rule covers an area whose tests are in several folders.
-  - The field is called `paths` and holds glob patterns. A field with
-    the name `globs` is ignored: that rule loads in every session.
-
-KEY IDEAS
-  - Claude can mix up conventions when it has several sets in front of
-    it. Don't ask it to choose better. Load only the set that fits.
-  - Distractor: "give each area a clearer heading in CLAUDE.md". Wrong:
-    everything still loads, and Claude still picks the section.
-  - Distractor: "keep each area in its own file and @import the three".
-    Wrong: imports load at the start too. Tidier, but not less.
-  - Distractor: "write a CLAUDE.md into each folder that has tests".
-    Wrong here: the frontend alone would need three copies, and a new
-    folder starts without one.
-  - Distractor: "a skill for each area's tests". Wrong: it loads when
-    somebody calls it or Claude thinks of it, not every time.
-
-RUN
+Run:
   python -m checks.which_rules   reads this project's own files, never
                                  calls Claude
 """

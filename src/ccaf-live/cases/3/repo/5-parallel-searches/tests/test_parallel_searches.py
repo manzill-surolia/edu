@@ -1,4 +1,4 @@
-"""C3.5: independent searches start in one reply, and no report goes out while a gap has had no search."""
+"""Independent searches start in one reply, and no report goes out while a gap has had no search."""
 
 import json
 import threading

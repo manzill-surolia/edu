@@ -1,5 +1,4 @@
-"""
-D2.3 · The gate: which call has to wait, and for what
+"""The gate: which call has to wait, and for what
 
 must_wait() looks at a call before its tool runs, as a PreToolUse hook does in the Agent SDK. It returns "" when the call may
 go on. Otherwise the text goes back to Claude as an error that names the call to make first, and the tool doesn't run.

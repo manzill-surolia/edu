@@ -1,22 +1,6 @@
-"""
-Topic 1.4 · Task analysis and decomposition strategies
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Task analysis and decomposition strategies
 
-WHAT THE EXAM TESTS
-  - Breaking a goal into subtasks that are small, independently checkable, and have clear inputs/outputs.
-  - Decomposition styles: by step (sequential pipeline), by data (map over items), by expertise
-    (specialist roles), by dependency graph (DAG: some parallel, some ordered).
-  - Each subtask needs a success criterion, so failure is detected where it happens.
-  - Asking the model to produce the plan as STRUCTURED output (schema), not free text.
-
-KEY IDEAS
-  - Good subtasks: one responsibility, explicit dependencies, verifiable output.
-  - Over-decomposition adds coordination cost and context hand-offs; under-decomposition makes
-    each step too big to check. Aim for the coarsest split that is still verifiable.
-  - Distractor: "let the model decompose in prose and parse it". Use a JSON schema instead.
-  - Distractor: "decompose by number of tokens". Decompose by responsibility and dependency.
-
-RUN
+Run:
   python 02-planning/task_decomposition.py           # offline: validates and orders a sample plan
   python 02-planning/task_decomposition.py --live    # asks Claude for a plan with structured outputs
 """

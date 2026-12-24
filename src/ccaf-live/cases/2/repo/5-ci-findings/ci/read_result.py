@@ -1,5 +1,4 @@
-"""
-C2.5 · Reads what `claude -p --output-format json` printed: a review, or the reason why there is none
+"""Reads what `claude -p --output-format json` printed: a review, or the reason why there is none
 
   read_result(stdout)    (review, "") or (None, why this run can't be used)
   schema_errors(data)    what is wrong with a review, compared with .claude/schemas/pr-review-schema.json

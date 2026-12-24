@@ -1,4 +1,4 @@
-"""C2.2: a command reaches a teammate only from a file that git shares, and the typed words land where they should."""
+"""A command reaches a teammate only from a file that git shares, and the typed words land where they should."""
 
 import tempfile
 import unittest

@@ -1,5 +1,4 @@
-"""
-C5.4 · What each job of the workflow runs
+"""What each job of the workflow runs
 
   python -m ci.job submit --live                 send the batch of the night, one request for each pull request
   python -m ci.job wait <id> --live              wait until a batch has ended

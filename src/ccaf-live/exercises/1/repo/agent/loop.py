@@ -1,30 +1,6 @@
-"""
-E1.2 · The agentic loop: stop_reason decides what happens next
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The agentic loop: stop_reason decides what happens next
 
-WHAT THE EXAM TESTS
-  - "tool_use" means Claude is waiting: run the tools, send the results,
-    call Claude again.
-  - "end_turn" means Claude has finished: show the answer.
-  - Every tool_use block needs a tool_result with its id, all in ONE
-    user message.
-  - Any other stop_reason is not an answer, and its tool calls must not
-    run: the input may be cut off.
-
-KEY IDEAS
-  - The API remembers nothing between calls. The messages list is the
-    agent's memory, and the loop sends all of it every round.
-  - Distractor: "stop when the reply contains text, or says 'task
-    complete'". Wrong: Claude can write either and still call a tool in
-    the same reply.
-  - Distractor: "treat every reply that isn't tool_use as finished".
-    Wrong: a reply cut off by max_tokens would reach the employee as if
-    it were complete.
-  - Distractor: "end the loop after five rounds". Wrong as the way to
-    finish: a round limit is a safety net, and may stop a run that still
-    has work to do.
-
-RUN
+Run:
   python -m agent.loop          scripted replies, no key needed
   python -m agent.loop --live   real Claude (key in .env)
 """

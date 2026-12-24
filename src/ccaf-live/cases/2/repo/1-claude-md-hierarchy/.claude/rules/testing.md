@@ -1,5 +1,5 @@
 ---
-# C2.1 · Path rule: the test standards, for every test file in any folder
+# Path rule: the test standards, for every test file in any folder
 # Claude Code loads this rule when Claude reads or edits a file that matches paths, for example
 # src/components/UserCard.test.tsx. Until then it takes no room in the conversation.
 # Claude Code removes this frontmatter, comments included, before the rule reaches Claude.

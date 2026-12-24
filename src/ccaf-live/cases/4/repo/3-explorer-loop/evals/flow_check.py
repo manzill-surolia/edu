@@ -1,5 +1,4 @@
-"""
-C4.3 · How much of the login flow has a run read, and how much of it reached the engineer?
+"""How much of the login flow has a run read, and how much of it reached the engineer?
 
 login_flow.json lists the six steps of the flow, found by reading the code. The check compares them with what the run
 really did: the text that went back to Claude, and the answer that came out. It never asks Claude if it is done.

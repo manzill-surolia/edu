@@ -1,10 +1,10 @@
 # audit · Who gets each team standard?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `who_gets_it.py` | C2.1 | The program: counts who has the standards before the fix, checks the move, and counts again |
-| `memory_loader.py` | C2.1 | Works out what Claude Code loads on one machine: at the start, and when Claude opens a file |
-| `standards.py` | C2.1 | Compares the lead's old list with what each person gets: by topic, word for word |
+| File | What it does |
+| --- | --- |
+| `who_gets_it.py` | The program: counts who has the standards before the fix, checks the move, and counts again |
+| `memory_loader.py` | Works out what Claude Code loads on one machine: at the start, and when Claude opens a file |
+| `standards.py` | Compares the lead's old list with what each person gets: by topic, word for word |
 
 ```
 machines/team.py: a home folder + a copy of the repository

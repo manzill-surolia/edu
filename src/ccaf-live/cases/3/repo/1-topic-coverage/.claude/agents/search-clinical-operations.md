@@ -1,5 +1,5 @@
 ---
-# C3.1 · Subagent: from drug development to the ward
+# Subagent: from drug development to the ward
 # What it is for: one of the five specialists. It gets the domain that is about drug trials and supply.
 # Who loads it: prompts/files.py for the program. In Claude Code, the coordinator starts it
 #   when its description fits.

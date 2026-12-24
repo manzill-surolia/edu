@@ -1,5 +1,4 @@
-"""
-C3.3 · After a failure: the coordinator's decision, and the limits that code puts on it
+"""After a failure: the coordinator's decision, and the limits that code puts on it
 
 Claude reads the error and decides with one tool, handle_subagent_error. Code refuses a decision that can't help and says
 why, then carries out the others. The error itself is not an input of the tool: code has it already.

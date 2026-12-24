@@ -1,5 +1,4 @@
-"""
-C3.3 · The search of a subagent: it names a failure where it happens, and keeps what has arrived
+"""The search of a subagent: it names a failure where it happens, and keeps what has arrived
 
 run_search() always returns a Search. It holds the years that were answered, the documents, and a structured error when
 something went wrong. The format of the error is in .claude/schemas/structured_error.json.

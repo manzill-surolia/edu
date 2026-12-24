@@ -1,5 +1,4 @@
-"""
-D5.2 · The support desk's tools for a conversation in which it is not clear yet who is writing
+"""The support desk's tools for a conversation in which it is not clear yet who is writing
 
 No tool takes a customer number. Claude can't name a customer, so it can't name the wrong one: escalation/support_desk.py
 fills the number in, and only when it is certain who is writing. That file also decides whether a tool runs at all.

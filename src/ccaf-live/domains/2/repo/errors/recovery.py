@@ -1,5 +1,4 @@
-"""
-D2.2 · What happens after an error: repeat the call, let Claude explain or correct it, or pick the team that takes over
+"""What happens after an error: repeat the call, let Claude explain or correct it, or pick the team that takes over
 
 Recovery stands in front of the tools for one conversation. It decides by errorCategory and isRetryable only and never
 reads the texts. MOVES is the one list of what each category means: the system prompt and the choice of the team use it.

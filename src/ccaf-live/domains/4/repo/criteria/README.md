@@ -1,12 +1,12 @@
 # criteria · Task 4.1: what a review may report
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `review_desk.py` | D4.1 | The program. `review()` reviews one pull request by the rules, `review_all()` the whole queue; then both prompts are compared |
-| `rules.md` | D4.1 | The rules, sent as the system prompt: what to report, what to leave out, three levels, each with an example |
-| `request.py` | D4.1 | `for_claude()` reads the rules, `review_request()` builds one request, `read_findings()` reads the reply |
-| `score.py` | D4.1 | Holds every finding against the decisions of the team, and counts what was missed |
-| `old_desk.py` | D4.1 | The desk before: "be conservative", and a cut-off on confidence |
+| File | What it does |
+| --- | --- |
+| `review_desk.py` | The program. `review()` reviews one pull request by the rules, `review_all()` the whole queue; then both prompts are compared |
+| `rules.md` | The rules, sent as the system prompt: what to report, what to leave out, three levels, each with an example |
+| `request.py` | `for_claude()` reads the rules, `review_request()` builds one request, `read_findings()` reads the reply |
+| `score.py` | Holds every finding against the decisions of the team, and counts what was missed |
+| `old_desk.py` | The desk before: "be conservative", and a cut-off on confidence |
 
 ```
 rules.md --> for_claude() --> system prompt --+

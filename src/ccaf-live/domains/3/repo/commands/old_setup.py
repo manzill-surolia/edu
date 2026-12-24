@@ -1,5 +1,4 @@
-"""
-D3.2 · The set-up before: the same commands, each with one mistake
+"""The set-up before: the same commands, each with one mistake
 
 It is made from the files of today, so that a run shows what one line of frontmatter or another folder changes. No session
 of Claude Code reads it.

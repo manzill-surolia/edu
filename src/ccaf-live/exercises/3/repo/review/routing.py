@@ -1,32 +1,6 @@
-"""
-E3.5 · Confidence per field decides what a person checks
-Domain 5 · Context Management & Reliability (15%)
+"""Confidence per field decides what a person checks
 
-WHAT THE EXAM TESTS
-  - Ask for a confidence score per field, not one per document: a person
-    then checks one value, not the whole paper.
-  - A score is only the model's opinion until you compare it with
-    labelled papers. Set thresholds from that.
-  - Break accuracy down by document type AND field. A good overall
-    number can hide one segment that is often wrong.
-  - Stratified random sampling: keep checking some accepted values of
-    every document type and field, high confidence included. It measures
-    the error rate and finds new kinds of errors.
-
-KEY IDEAS
-  - Where no score separates right from wrong, a person checks that
-    segment every time.
-  - Distractor: "overall accuracy is over 90%, so accept everything from
-    0.80 up". Wrong: where the model is confidently wrong, the wrong
-    values pass straight through.
-  - Distractor: "the model says 0.98, so the value is right". Wrong: a
-    score nobody has compared with labels says nothing about how often
-    it is right.
-  - Distractor: "send the whole paper to a person if one field is
-    doubtful". Wrong: people then re-check values that were fine, and
-    the queue grows.
-
-RUN
+Run:
   python -m review.routing          80 papers, scripted replies, no key
   python -m review.routing --live   real Claude, 40 papers: 40 calls
 """

@@ -1,33 +1,6 @@
-"""
-D4.6 · The pass desk: one question at a time, so that nothing hides
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""The pass desk: one question at a time, so that nothing hides
 
-WHAT THE EXAM TESTS
-  - Many files in one pass get uneven attention: some a close look,
-    some a quick one, and the same line two verdicts. Review each file
-    alone, then in a pass of its own how the files work together.
-  - The session that wrote the code still has its reasons in view, so it
-    seldom questions them. An independent instance gets only the code.
-  - The pass across the files gets no findings of the first pass. Code
-    joins the lists afterwards.
-  - A check gives a verdict and a confidence for each finding. Labelled
-    work shows from which confidence on it can be trusted.
-  - One accuracy for everything hides a weak kind of document or field.
-    Measure each one, and go on reading samples of the sure ones.
-
-KEY IDEAS
-  - Confidence is not severity. The level decides where a finding goes,
-    the confidence only if a person looks first.
-  - Distractor: "use a larger context window". Wrong: the files fit
-    already. The attention is what gets thin.
-  - Distractor: "tell the same session to be critical, or let it think
-    longer". Wrong: its earlier reasons stay in the conversation.
-  - Distractor: "let the pass across the files run the tests". Wrong:
-    they need a bank and a database, which a review doesn't have.
-  - Distractor: "errors jumped, so raise the limit". Wrong: these were
-    the sure ones. First find out what has changed.
-
-RUN
+Run:
   python -m review.pass_desk          scripted replies, no key needed
   python -m review.pass_desk --live   real Claude: 13 requests
 """

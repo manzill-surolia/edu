@@ -1,4 +1,4 @@
-# C5.3 · Refine the prompt on 5 pull requests before a batch of 200
+# Refine the prompt on 5 pull requests before a batch of 200
 # What it is for: it sends the batch for all pull requests without tests, and brings the results back later.
 #   submit    no batch_id given: tries the sample again, and sends the batch only if that passes. The log has the id
 #   collect   batch_id given: checks every result and keeps the good test files for a person to read

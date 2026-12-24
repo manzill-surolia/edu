@@ -1,5 +1,4 @@
-"""
-D1.5 · The PostToolUse hooks: each one turns the answer of one system into the desk's format
+"""The PostToolUse hooks: each one turns the answer of one system into the desk's format
 
 A day is written YYYY-MM-DD and a status is a word. The payout register knows no time of day, so the other two are cut to
 the day as well: adding 00:00 would make up a time that nobody wrote down.

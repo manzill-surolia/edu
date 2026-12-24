@@ -1,5 +1,4 @@
-"""
-C6.4 · The path a claim takes: does a person wait for it?
+"""The path a claim takes: does a person wait for it?
 
 path_for() decides once per claim. path_again() decides for the requests that failed, when time has passed.
 """

@@ -1,5 +1,4 @@
-"""
-D5.6 · One paper into findings: each claim keeps its source, its exact words and its dates
+"""One paper into findings: each claim keeps its source, its exact words and its dates
 
 Claude finds the figure and copies its sentence. Code checks the sentence against the paper, and code writes down the paper's
 name, address and day, because it knows which paper it has just sent.

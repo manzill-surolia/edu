@@ -1,36 +1,6 @@
-"""
-S5.4 · A pass per file, a pass across files, an independent reviewer
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""A pass per file, a pass across files, an independent reviewer
 
-WHAT THE EXAM TESTS
-  - Many files in one prompt means uneven attention: detailed notes on
-    some, bugs missed in others, and contradictions. Review each file
-    alone, then review how they fit together.
-  - That is prompt chaining: fixed steps, for work you can predict. An
-    open-ended task ("add tests to a legacy codebase") needs a plan that
-    adapts to what each step finds.
-  - The session that wrote the code, or the review, is a poor judge of
-    it: it still holds the reasoning that led there. A fresh session has
-    only the code.
-  - A confidence next to each verdict lets you send the doubtful ones to
-    a person.
-
-KEY IDEAS
-  - Each plain `claude -p` is a new session. Only --continue or --resume
-    would carry the first reviewer's reasoning over.
-  - Distractor: "use a model with a larger context window". Wrong: the
-    files already fit. The problem is attention, not space.
-  - Distractor: "add 'now check your own work' to the same session".
-    Wrong: it tends to agree with itself. Independence needs a new
-    session.
-  - Distractor: "give the pass across files the earlier findings, so it
-    doesn't repeat them". Wrong: it leans on what was already found.
-    Send only the code, and remove repeats afterwards.
-  - Distractor: "review everything three times and keep what two runs
-    agree on". Wrong: that drops real bugs that only one of the runs
-    noticed.
-
-RUN
+Run:
   python -m review.multi_pass          saved replies, no key needed
   python -m review.multi_pass --live   five real `claude -p` runs
 """

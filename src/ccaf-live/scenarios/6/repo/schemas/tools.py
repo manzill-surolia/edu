@@ -1,5 +1,4 @@
-"""
-S6.1 · The strict tools Claude records a document with
+"""The strict tools Claude records a document with
 
 Nothing "runs" when Claude calls one of these. The schema describes the record we want, and the call's input is that
 record. Both designs are common, and to_record() gives both the same shape:

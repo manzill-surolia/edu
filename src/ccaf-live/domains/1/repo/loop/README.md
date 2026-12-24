@@ -1,10 +1,10 @@
 # loop · Task 1.1: the agent loop
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `agent_loop.py` | D1.1 | The program. `run_agent()` is the loop, `process_claim()` runs one claim through it |
-| `old_loops.py` | D1.1 | The desk's earlier loops, each with one mistake, run on the same claims |
-| `prompts.py` | | The system prompt: the goal, and no order of steps |
+| File | What it does |
+| --- | --- |
+| `agent_loop.py` | The program. `run_agent()` is the loop, `process_claim()` runs one claim through it |
+| `old_loops.py` | The desk's earlier loops, each with one mistake, run on the same claims |
+| `prompts.py` | The system prompt: the goal, and no order of steps |
 
 ```
 messages = [request]

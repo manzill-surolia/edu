@@ -1,4 +1,4 @@
-"""S2.5: the tests decide, and every failure goes back with its case."""
+"""The tests decide, and every failure goes back with its case."""
 
 import contextlib
 import io

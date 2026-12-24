@@ -1,4 +1,4 @@
-"""S6.4: retry what a retry can fix, and nothing else."""
+"""Retry what a retry can fix, and nothing else."""
 
 import unittest
 

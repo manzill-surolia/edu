@@ -1,5 +1,4 @@
-"""
-C4.1 · The three tool definitions Claude reads: BEFORE (one line each) and AFTER (in full)
+"""The three tool definitions Claude reads: BEFORE (one line each) and AFTER (in full)
 
 BEFORE and AFTER have the same names and the same inputs, and the same code runs behind them. Only the descriptions
 differ. mcp_server/server.py offers AFTER to Claude Code, agent/explore.py compares the two.

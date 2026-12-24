@@ -1,24 +1,6 @@
-"""
-Topic 1.1 · Defining agentic systems — autonomy, tool use, and the action loop
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Defining agentic systems — autonomy, tool use, and the action loop
 
-WHAT THE EXAM TESTS
-  - An agent = a model that chooses its own next action (tool call) in a loop until the goal is met.
-  - The loop is driven by stop_reason: keep going while it is "tool_use", stop on "end_turn".
-  - Every tool_use block must be answered with a tool_result carrying the same tool_use_id,
-    all results for one turn in ONE user message.
-  - A loop needs a hard stop (max iterations / budget) that code enforces, not the prompt.
-
-KEY IDEAS
-  - Autonomy is the model deciding WHICH tool and WHEN. Code still owns execution, limits and safety.
-  - The four parts of the action loop: perceive (read goal + results), decide (pick a tool or answer),
-    act (code runs the tool), observe (the result goes back into the conversation).
-  - Distractor: "parse the model's text for 'DONE' to know when to stop". Wrong: stop_reason is the
-    contract; text matching is brittle.
-  - Distractor: "send each tool result in its own user message". Wrong: one message with all results,
-    or Claude learns to stop calling tools in parallel.
-
-RUN
+Run:
   python 01-foundations/action_loop.py            # offline: a scripted model drives the same loop
   python 01-foundations/action_loop.py --live     # real Claude (needs ANTHROPIC_API_KEY or `ant auth login`)
 """

@@ -1,4 +1,4 @@
-"""C1.3: exact values stay with Claude however short the recap is, and the last reply has to agree with them.
+"""Exact values stay with Claude however short the recap is, and the last reply has to agree with them.
 
 The replies are scripted, so these tests hold the code: what is sent, what is saved, and what may go out."""
 

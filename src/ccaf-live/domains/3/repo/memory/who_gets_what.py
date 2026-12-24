@@ -1,34 +1,6 @@
-"""
-D3.1 · Team standards go in git, so a new developer's Claude gets them
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Team standards go in git, so a new developer's Claude gets them
 
-WHAT THE EXAM TESTS
-  - Three levels. User: ~/.claude/CLAUDE.md, one person, all projects.
-    Project: CLAUDE.md or .claude/CLAUDE.md, in git, everybody. Folder:
-    a CLAUDE.md that loads when Claude works with a file in there.
-  - The levels add up. None replaces another, so two lines that disagree
-    leave Claude to pick one.
-  - Two ways to split a long file. @path imports a page and loads with
-    the file that names it. A rule in .claude/rules/ covers one topic,
-    and with paths: it waits for a matching file.
-  - Claude knows the standards for one developer and not for another?
-    Compare what loaded. The exam's answer is /memory. Today
-    `/context all` lists what loaded at the start; /memory also lists
-    places that have no file yet.
-
-KEY IDEAS
-  - Ask two questions about a standard: who needs it, and for which
-    files? The answers name its place.
-  - Distractor: "put a line in the shared CLAUDE.md that imports the
-    file from ~/.claude/". Wrong: ~ is a different folder on every
-    laptop, and a new one has no such file.
-  - Distractor: "give each folder with tests its own CLAUDE.md". Wrong:
-    the text is copied from folder to folder, and the next new folder
-    has none.
-  - Distractor: "cut the long CLAUDE.md into imports to save context".
-    Wrong: an import loads at the start too. A rule with paths waits.
-
-RUN
+Run:
   python -m memory.who_gets_what   works it out from the files, never
                                    calls Claude
   For the real thing: start claude in this folder, type /context all

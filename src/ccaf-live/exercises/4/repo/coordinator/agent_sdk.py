@@ -1,5 +1,4 @@
-"""
-E4.1 · The same team on the Claude Agent SDK
+"""The same team on the Claude Agent SDK
 
   python -m coordinator.agent_sdk          prints what the SDK is given, no key needed
   python -m coordinator.agent_sdk --live   real Claude runs the team

@@ -1,36 +1,6 @@
-"""
-S5.1 · claude -p with a JSON schema: a review a script can read
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Claude -p with a JSON schema: a review a script can read
 
-WHAT THE EXAM TESTS
-  - -p (or --print) runs Claude Code without a person: one prompt in,
-    one result out, exit. A job that waits for input needs it.
-  - --output-format json with --json-schema makes the result data that a
-    script can post as inline pull request comments.
-  - --max-turns and --max-budget-usd make Claude Code itself stop a run
-    that would go on, or spend, without end. There is no limit by
-    default, and both work only with -p.
-  - --append-system-prompt adds to Claude Code's own system prompt.
-    --system-prompt replaces all of it.
-  - Claude Code loads CLAUDE.md in CI too, so it carries the project's
-    context: testing standards, fixtures, review criteria. A --bare
-    run (as in the workflow) skips it: pass it with
-    --append-system-prompt. REVIEW.md holds rules for reviews only:
-    /code-review reads it by itself; with your own -p prompt, pass it.
-
-KEY IDEAS
-  - The output is an envelope around your data. Check subtype and
-    is_error first, then read structured_output. It is missing when the
-    run failed, so an empty default turns a crash into "no findings".
-  - Distractor: "the job hangs, so set CLAUDE_HEADLESS=true, add --batch
-    or redirect stdin from /dev/null". Wrong: the first two don't exist,
-    and the third is a workaround. The fix is -p.
-  - Distractor: "write 'stop after 15 steps' in the prompt". Wrong: that
-    is a request. Claude Code itself enforces the two limits.
-  - Distractor: "ask for JSON in the prompt and parse the reply". Wrong:
-    the wording changes from run to run. The schema fixes the shape.
-
-RUN
+Run:
   python -m review.headless          saved replies, no key needed
   python -m review.headless --live   runs the real `claude` command
 """

@@ -1,31 +1,6 @@
-"""
-S2.5 · Iterate with an interview, examples and tests
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Iterate with an interview, examples and tests
 
-WHAT THE EXAM TESTS
-  - Two or three input/output examples say more than prose when a
-    description can be read in several ways.
-  - Test-driven iteration: write the tests first, then send the failures
-    back until they pass.
-  - The interview pattern: let Claude ask questions before it builds
-    something you haven't thought through.
-  - Problems that affect each other go in ONE message; independent
-    problems can go one at a time.
-
-KEY IDEAS
-  - In Claude Code you type these messages in one session, and Claude
-    runs the test file itself. Here the page sends them through the API,
-    so you can see each one.
-  - Distractor: "describe the wanted result again, in more detail".
-    Wrong: prose that was misread once is misread again. Show the pair
-    (input, output).
-  - Distractor: "say: it still gets some weights wrong, please fix it".
-    Wrong: it names no case. Send the input, the result and the expected
-    value.
-  - Distractor: "ask Claude whether the code is right now". Wrong: the
-    tests decide.
-
-RUN
+Run:
   python -m workflow.iterate          scripted replies, no key needed
   python -m workflow.iterate --live   real Claude; asks you before it
                                       runs the code Claude wrote

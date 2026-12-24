@@ -1,30 +1,6 @@
-"""
-C5.1 · Explicit review criteria: report this, leave that out
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Explicit review criteria: report this, leave that out
 
-WHAT THE EXAM TESTS
-  - Vague words ("bugs, errors, and potential issues") let Claude
-    decide what an issue is. Name the categories to report and the
-    patterns to leave out.
-  - Code examples show where a team pattern falls: the same await is
-    fine in an Express route and a bug in a nightly job.
-  - False positives in one category cost trust in all of them. People
-    stop reading the comments about real bugs too.
-  - In CI, `claude -p` gets the team's conventions from CLAUDE.md. A
-    --bare run skips that file, so pass the text in.
-
-KEY IDEAS
-  - Measure on labelled pull requests, and count missed bugs too. A
-    review that says nothing has no false positives either.
-  - Distractor: "tell it to be careful and report only what is surely
-    a bug". Wrong: it is sure of the wrong finding too. It doesn't
-    know your middleware.
-  - Distractor: "a JSON schema with a severity stops the noise".
-    Wrong: it fixes the shape of a finding, not what counts as one.
-  - Distractor: "let another review confirm every comment first".
-    Wrong as the first fix: it would use the same vague words.
-
-RUN
+Run:
   python -m evals.compare          scripted replies, no key needed
   python -m evals.compare --live   12 real `claude -p` runs
 """

@@ -1,4 +1,4 @@
-"""D3.3: a rule loads for its kind of file and for nothing else, and the check sees every pattern that doesn't."""
+"""A rule loads for its kind of file and for nothing else, and the check sees every pattern that doesn't."""
 
 import json
 import re

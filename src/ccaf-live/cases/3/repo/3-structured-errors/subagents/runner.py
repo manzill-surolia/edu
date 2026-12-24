@@ -1,5 +1,4 @@
-"""
-C3.3 · The loop that runs one subagent, and what the coordinator gets from it
+"""The loop that runs one subagent, and what the coordinator gets from it
 
 Claude searches and writes down what the documents say. Everything about a failure comes from the recorded searches, so a
 subagent can't forget to mention one, and can't turn one into "nothing found".

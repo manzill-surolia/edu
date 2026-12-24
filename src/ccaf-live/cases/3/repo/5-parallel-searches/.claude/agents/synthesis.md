@@ -1,5 +1,5 @@
 ---
-# C3.5 · Subagent: writes the report, and names what is missing in a list
+# Subagent: writes the report, and names what is missing in a list
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: subagents/runner.py for the program, which adds all findings to its prompt. In
 #   Claude Code, the coordinator starts it with the findings in its prompt.

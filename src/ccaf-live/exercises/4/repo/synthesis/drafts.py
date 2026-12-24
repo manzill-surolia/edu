@@ -1,5 +1,4 @@
-"""
-E4.3 · Asks the synthesis subagent for a draft, checks it, and asks once more
+"""Asks the synthesis subagent for a draft, checks it, and asks once more
 
 What counts as wrong is up to the caller: findings/attribution.py checks the links
 to the sources, synthesis/conflicts.py adds its rules about disagreement.

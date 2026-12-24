@@ -1,27 +1,6 @@
-"""
-S5.2 · Explicit criteria, with false positives measured
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Explicit criteria, with false positives measured
 
-WHAT THE EXAM TESTS
-  - "Be conservative" or "only report what you are sure of" does not cut
-    false positives. Naming what to report and what to skip does.
-  - "Flag a comment only when it contradicts the code" is a criterion.
-    "Check that comments are accurate" is not.
-  - One noisy category makes developers ignore the accurate ones too.
-    Switch it off for now, fix its prompt, then bring it back.
-
-KEY IDEAS
-  - Measure on findings that people have judged. Without labels, "fewer
-    comments" could just as well mean fewer real bugs found.
-  - Distractor: "tell Claude to report only high-confidence findings".
-    Wrong: that doesn't say where your team draws the line.
-  - Distractor: "leave every category on while the prompts are being
-    fixed". Wrong: the noise costs trust in every category, the accurate
-    ones too.
-  - Distractor: "switch to a stronger model". Wrong: it doesn't know
-    what your team wants to hear about either.
-
-RUN
+Run:
   python -m review.criteria          saved replies, no key needed
   python -m review.criteria --live   two real `claude -p` runs
 """

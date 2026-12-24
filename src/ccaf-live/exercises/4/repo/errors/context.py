@@ -1,5 +1,4 @@
-"""
-E4.4 · What the coordinator is told about a failed subagent
+"""What the coordinator is told about a failed subagent
 
 It goes back as the content of the tool_result, with is_error set, in the place
 where the report would have been.

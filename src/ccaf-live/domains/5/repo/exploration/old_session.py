@@ -1,5 +1,4 @@
-"""
-D5.4 · The exploration as it was: one long session that reads everything itself
+"""The exploration as it was: one long session that reads everything itself
 
 It runs with scripted replies only. The tools are the same as today. But every file and every search stays in the
 conversation, the findings stand nowhere else, and nobody looks at what has changed since.

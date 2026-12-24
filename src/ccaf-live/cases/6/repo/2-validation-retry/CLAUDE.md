@@ -1,5 +1,5 @@
 <!--
-C6.2 · The project's memory for Claude Code: when an extraction is retried, and when a person gets it
+The project's memory for Claude Code: when an extraction is retried, and when a person gets it
 What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the checks or
 the prompts keeps these rules. The program never sends it to Claude; in the program the rules are validation/decide.py.
 Parts: how to run, retry or escalate, the error feedback template, where each thing goes.

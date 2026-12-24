@@ -1,4 +1,4 @@
-"""D1.7: code looks at what was replaced, then a session is resumed, started fresh or forked, and old texts never decide."""
+"""Code looks at what was replaced, then a session is resumed, started fresh or forked, and old texts never decide."""
 
 import json
 import unittest

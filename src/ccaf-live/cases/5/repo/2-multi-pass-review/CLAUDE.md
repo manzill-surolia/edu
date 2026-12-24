@@ -1,5 +1,5 @@
 <!--
-C5.2 · The project's memory for Claude Code: what each pass may see, and what may never get lost
+The project's memory for Claude Code: what each pass may see, and what may never get lost
 What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the review
 keeps the split. The review itself doesn't read it: its runs start with --bare, which skips CLAUDE.md.
 Parts: how to run, the rules of the two passes, the merge, the bugs that are there on purpose.

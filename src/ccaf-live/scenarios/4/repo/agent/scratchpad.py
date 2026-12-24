@@ -1,5 +1,4 @@
-"""
-S4.5 · The scratchpad: the plan, the findings, and a fingerprint of every file Claude has read, in NOTES.md
+"""The scratchpad: the plan, the findings, and a fingerprint of every file Claude has read, in NOTES.md
 
 The agent writes it through two tools of its own, write_plan and note. A later session loads it again.
 """

@@ -1,9 +1,9 @@
 # validation · What code checks after Claude
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `figures.py` | C6.2 | Compares a record with its report, and sorts the errors into `fixable` and `absent` |
-| `decide.py` | C6.2 | The next step: save, retry, or a person |
+| File | What it does |
+| --- | --- |
+| `figures.py` | Compares a record with its report, and sorts the errors into `fixable` and `absent` |
+| `decide.py` | The next step: save, retry, or a person |
 
 | What is wrong | Example | List | Next step |
 | --- | --- | --- | --- |

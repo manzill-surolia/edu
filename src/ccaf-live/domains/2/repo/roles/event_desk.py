@@ -1,34 +1,6 @@
-"""
-D2.3 · The event desk: each agent has only the tools of its own job
-Domain 2 · Tool Design & MCP Integration (18%)
+"""The event desk: each agent has only the tools of its own job
 
-WHAT THE EXAM TESTS
-  - Every tool on the list makes the choice harder. The exam's
-    numbers: 4 or 5 tools are fine for one agent, 18 are too many.
-  - An agent with tools of another job uses them: a writer that can
-    open web pages does the research again. So each agent gets the
-    tools of its own job.
-  - A small need that comes up all the time gets one narrow tool, such
-    as verify_fact. Anything bigger goes through the coordinator.
-  - tool_choice "auto" also allows an answer in text, "any" makes
-    Claude call some tool, {"type": "tool", "name": ...} this one.
-
-KEY IDEAS
-  - Force only the first request and use auto after it. Opus 5.6 and
-    other new models refuse to be forced: there, ask for the tool by
-    name and check the reply.
-  - Distractor: "tell the writer in its prompt not to search". Less
-    likely, not impossible. A tool that isn't on its list can't be
-    chosen.
-  - Distractor: "give the writer the web tools, so that it can check
-    for itself". It needs one figure from one page, not the web.
-  - Distractor: "force verify_fact, then the report is right". Wrong:
-    that makes sure the check runs, not what it finds. A gate in code
-    reads the result before the report goes out.
-  - Distractor: "any makes sure that the facts come first". Wrong: any
-    allows every tool on the list. Only a named tool or a gate does it.
-
-RUN
+Run:
   python -m roles.event_desk          scripted replies, no key
   python -m roles.event_desk --live   real Claude (key in .env)
 """

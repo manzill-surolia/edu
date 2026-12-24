@@ -1,5 +1,4 @@
-"""
-D3.5 · Runs the code that Claude wrote on every case, and says exactly what differs
+"""Runs the code that Claude wrote on every case, and says exactly what differs
 
   python -m refine.check slug      also: record, refund, stock
 

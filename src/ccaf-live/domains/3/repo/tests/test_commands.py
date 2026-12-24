@@ -1,4 +1,4 @@
-"""D3.2: a team command reaches everybody, a fork keeps what it reads to itself, and a lock holds whatever else is allowed."""
+"""A team command reaches everybody, a fork keeps what it reads to itself, and a lock holds whatever else is allowed."""
 
 import itertools
 import json

@@ -1,5 +1,5 @@
 ---
-# C4.2 · Test conventions by path: one rule per area, not one CLAUDE.md
+# Test conventions by path: one rule per area, not one CLAUDE.md
 # The conventions for tests of routes and middleware. Claude Code loads this rule when Claude reads, writes or edits a
 # file that matches a pattern in `paths`, for example src/api/routes/users.test.js, and not before.
 # Three patterns, because this old app has its API code in three folders. One rule covers them all.

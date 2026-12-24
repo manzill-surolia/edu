@@ -1,4 +1,4 @@
-# C5.3 · Refine the prompt on 5 pull requests before a batch of 200
+# Refine the prompt on 5 pull requests before a batch of 200
 # What it is for: it tries the test standards on the sample, whenever a pull request changes them. The job is red when
 # fewer than 90% of the sample get good tests, so a standard that makes things worse is seen before it is merged.
 #   pull_request        the files that make up the prompt or the checks have changed

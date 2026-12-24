@@ -1,5 +1,4 @@
-"""
-C2.1 · Who gets each team standard, and did the move out of the home folder lose any?
+"""Who gets each team standard, and did the move out of the home folder lose any?
 
   who_gets(standards, machines)    for each topic: the people who get it, and which files bring it in
   check_move(standards, machines)  lost, written twice, still in somebody's home folder, or hidden from git

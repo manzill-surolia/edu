@@ -19,17 +19,17 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 3-explorer-loop/
 ├── .claude/
 │   ├── rules/
-│   │   └── codebase-exploration.md  C4.3  how to explore: the agent's prompt, and a rule
+│   │   └── codebase-exploration.md        how to explore: the agent's prompt, and a rule
 │   └── settings.json          Claude Code: tests and the scripted run don't ask; no Read of .env
 ├── agent/                     the exploring agent
-│   ├── explorer.py      C4.3  the program: the new loop, ended by stop_reason
-│   ├── normalizer.py    C4.3  cuts long results, and says what is missing
-│   ├── prompts.py       C4.3  reads the system prompt from .claude/rules/
-│   ├── sdk_agent.py     C4.3  the same agent in the Claude Agent SDK, only with --live
-│   ├── tools.py         C4.3  Grep, Glob and Read: definitions and code
+│   ├── explorer.py            the program: the new loop, ended by stop_reason
+│   ├── normalizer.py          cuts long results, and says what is missing
+│   ├── prompts.py             reads the system prompt from .claude/rules/
+│   ├── sdk_agent.py           the same agent in the Claude Agent SDK, only with --live
+│   ├── tools.py               Grep, Glob and Read: definitions and code
 │   └── README.md
 ├── before/
-│   ├── explorer.py      C4.3  the two old loops, with their four bugs
+│   ├── explorer.py            the two old loops, with their four bugs
 │   └── README.md
 ├── codebase/                  the code that the agent explores; this project never runs it
 │   ├── boxoffice/             a theatre's web app: 15 Python files, its README and schema.sql
@@ -38,7 +38,7 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 │   ├── scripted_claude.py     a stand-in for Claude: one exploration in three wordings
 │   └── README.md
 ├── evals/                     how much of the login flow did a run find?
-│   ├── flow_check.py    C4.3  compares a run with the six steps of the flow
+│   ├── flow_check.py          compares a run with the six steps of the flow
 │   ├── login_flow.json        the six steps, found by reading the code
 │   └── README.md
 ├── tests/
@@ -48,7 +48,7 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C4.3  Claude Code reads it first: the rules for whoever edits the loop
+├── CLAUDE.md                  Claude Code reads it first: the rules for whoever edits the loop
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the two packages for --live

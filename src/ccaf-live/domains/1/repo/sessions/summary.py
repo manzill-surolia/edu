@@ -1,5 +1,4 @@
-"""
-D1.7 · The summary that a fresh session starts from: what still holds, what is open again, the replaced documents as they are now
+"""The summary that a fresh session starts from: what still holds, what is open again, the replaced documents as they are now
 
 It is built from the saved findings, not by asking Claude to retell the old conversation. An old number that is no longer
 true is left out, so it can't stand beside the new one.

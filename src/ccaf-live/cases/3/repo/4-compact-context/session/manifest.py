@@ -1,5 +1,4 @@
-"""
-C3.4 · The session folder: a file with full findings for each subagent, and the manifest that knows what is done
+"""The session folder: a file with full findings for each subagent, and the manifest that knows what is done
 
 projects/<session>/
   web-search-1_findings_full.json     everything one subagent saved

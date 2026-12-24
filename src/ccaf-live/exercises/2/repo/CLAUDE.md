@@ -1,5 +1,5 @@
 <!--
-E2.1 · A project CLAUDE.md that reaches the whole team
+A project CLAUDE.md that reaches the whole team
 The team's shared memory. It is committed, so everyone who clones Pinewood has it, and Claude Code reads it
 at the start of every session, after each person's own ~/.claude/CLAUDE.md. Neither replaces the other.
 Commands: how to test and typecheck. Coding standards and Testing: the rules every change follows.

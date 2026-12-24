@@ -1,12 +1,12 @@
 # review · The passes and the merge
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `multi_pass.py` | C5.2 | The program: the old single pass, pass 1 (one request per file), pass 2 (all files, one question) |
-| `prompts.py` | C5.2 | The three prompts. Each new one says what the other pass takes care of |
-| `command.py` | C5.2 | Builds the `claude -p` command, starts it, and checks that the run finished |
-| `merge.py` | C5.2 | One list from both passes: tagged, without repeats; finds one line with two verdicts; writes the comment |
-| `diff.py` | | Cuts the diff into one piece per file and puts a number before every line |
+| File | What it does |
+| --- | --- |
+| `multi_pass.py` | The program: the old single pass, pass 1 (one request per file), pass 2 (all files, one question) |
+| `prompts.py` | The three prompts. Each new one says what the other pass takes care of |
+| `command.py` | Builds the `claude -p` command, starts it, and checks that the run finished |
+| `merge.py` | One list from both passes: tagged, without repeats; finds one line with two verdicts; writes the comment |
+| `diff.py` | Cuts the diff into one piece per file and puts a number before every line |
 
 ```
 pr.diff --> diff.py --> one file   --> pass 1 --+

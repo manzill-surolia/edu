@@ -1,5 +1,5 @@
 <!--
-C6.3 · The project's memory for Claude Code: measure each claim type on its own before anything is automatic
+The project's memory for Claude Code: measure each claim type on its own before anything is automatic
 What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the prompt or
 the routing keeps the measuring honest. The program never sends it to Claude: that prompt is in extraction/prompt.py.
 Parts: how to run, the rules of measuring, where each thing goes. More on vehicle claims: .claude/rules/vehicle-claims.md.

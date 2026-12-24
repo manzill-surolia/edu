@@ -1,5 +1,4 @@
-"""
-C3.4 · The team before the fix: everything a subagent read and thought goes to the coordinator
+"""The team before the fix: everything a subagent read and thought goes to the coordinator
 
 Kept to compare. The subagents, their work and the coordinator's loop are the same. Only the hand-over is different, and
 nobody looks into a manifest. It runs with scripted replies only: --live starts with the team after the fix.

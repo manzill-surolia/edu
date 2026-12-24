@@ -1,5 +1,4 @@
-"""
-S6.3 · Which field is wrong, in which format? Two prompts scored against the labels
+"""Which field is wrong, in which format? Two prompts scored against the labels
 """
 
 from __future__ import annotations

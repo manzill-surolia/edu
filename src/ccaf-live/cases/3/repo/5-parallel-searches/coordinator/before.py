@@ -1,5 +1,4 @@
-"""
-C3.5 · The team before the fix: one search per reply, and the report goes out as soon as it is written
+"""The team before the fix: one search per reply, and the report goes out as soon as it is written
 
 Kept to compare. The subagents, the sources and the clock are the same. Only the coordinator's instructions are the old
 ones, and nobody checks its replies. It runs with scripted replies only: --live starts with the team after the fix.

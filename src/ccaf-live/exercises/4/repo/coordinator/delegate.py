@@ -1,41 +1,6 @@
-"""
-E4.1 · A coordinator that delegates, and briefs that stand alone
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""A coordinator that delegates, and briefs that stand alone
 
-WHAT THE EXAM TESTS
-  - The coordinator starts subagents through one tool. The exam calls it
-    Task and wants "Task" in allowedTools. Today it is called Agent
-    ("Task" still works as an alias), and allowed_tools only means
-    "don't ask for permission".
-  - A subagent starts without the coordinator's conversation. It gets
-    its own system prompt, its tools and the prompt it is given. (Claude
-    Code and the Agent SDK can also load CLAUDE.md. The findings are not
-    in there.)
-  - So the synthesis subagent knows the findings only if the coordinator
-    writes them, complete, into its prompt.
-  - All communication goes through the coordinator. The subagents never
-    talk to each other here.
-  - The coordinator's prompt states the goal and what a good answer
-    needs, not a fixed list of steps. So it can pick only the subagents
-    a question needs.
-
-KEY IDEAS
-  - Each subagent has one job and only the tools that job needs. The
-    synthesis subagent has none, so it can't fill a gap by searching on
-    its own.
-  - Distractor: "synthesis runs last, so it can see the earlier
-    reports". Wrong: the order changes nothing. A fresh context has no
-    "findings above".
-  - Distractor: "defining the subagents is enough". Wrong: the
-    coordinator also needs the tool that starts them, so the exam wants
-    Task in its allowedTools. (Today Agent is a default tool and
-    starting a subagent asks no permission. It is missing only when
-    tools= or a deny rule leaves it out; agent_sdk.py lists it in
-    tools=.)
-  - Distractor: "a subagent that is called again still knows its first
-    task". Wrong: every new call starts with an empty conversation.
-
-RUN
+Run:
   python -m coordinator.delegate         scripted replies, no key needed
   python -m coordinator.delegate --live  real Claude in every role
 

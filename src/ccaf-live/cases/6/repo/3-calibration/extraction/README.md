@@ -1,10 +1,10 @@
 # extraction · One vehicle claim in, one record out
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `prompt.py` | C6.3 | The instructions and the four examples, each with its reason |
-| `extract.py` | C6.3 | The call to Claude, and the check that the reply holds a record |
-| `schema.py` | | The fields of each claim type, and the JSON schema of a vehicle record |
+| File | What it does |
+| --- | --- |
+| `prompt.py` | The instructions and the four examples, each with its reason |
+| `extract.py` | The call to Claude, and the check that the reply holds a record |
+| `schema.py` | The fields of each claim type, and the JSON schema of a vehicle record |
 
 | Example | What it shows | Which mistake it answers |
 | --- | --- | --- |

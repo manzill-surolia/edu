@@ -1,5 +1,4 @@
-"""
-D4.5 · The plan: now or in a batch, what it costs, and when a batch has to leave
+"""The plan: now or in a batch, what it costs, and when a batch has to leave
 
 way() decides for one kind of work, and once more for what failed, when time has passed. slack() is the sum behind both
 questions of time: when does a batch have to go out, and how often, if new work comes in all day?

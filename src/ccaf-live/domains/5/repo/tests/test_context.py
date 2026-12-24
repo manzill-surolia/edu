@@ -1,4 +1,4 @@
-"""D5.1: look-ups are cut, exact facts stand next to the question, findings are short and checked, notes know their page."""
+"""Look-ups are cut, exact facts stand next to the question, findings are short and checked, notes know their page."""
 
 import json
 import unittest

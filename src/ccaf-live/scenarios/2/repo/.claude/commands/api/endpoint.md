@@ -1,5 +1,5 @@
 ---
-# S2.3 · Slash commands and forked skills
+# Slash commands and forked skills
 # /api:endpoint: add one endpoint to the API the way the team builds them. A team command: git shares it.
 # The file is in a sub-folder, so the folder becomes a prefix: commands/api/endpoint.md is /api:endpoint.
 # Commands for other areas can sit next to it (commands/web/, commands/jobs/) without names that clash.

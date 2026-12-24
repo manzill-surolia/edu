@@ -1,4 +1,4 @@
-"""S6.3: one example per format, none of them a test document, and a score per field."""
+"""One example per format, none of them a test document, and a score per field."""
 
 import unittest
 

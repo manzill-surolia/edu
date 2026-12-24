@@ -1,5 +1,4 @@
-"""
-E4.1 · The document analysis subagent: reads the internal files
+"""The document analysis subagent: reads the internal files
 
 It is called document-analyst in the Agent tool. Its description lists the files, so
 the coordinator knows what to ask for.

@@ -1,33 +1,6 @@
-"""
-E3.4 · 100 papers in a batch, failures resubmitted by id
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""100 papers in a batch, failures resubmitted by id
 
-WHAT THE EXAM TESTS
-  - The Message Batches API costs half as much and ends within 24 hours,
-    with no promise of being faster. Use it when nobody is waiting.
-  - Results come back in any order. custom_id is what ties a result to
-    its document.
-  - Resubmit only the failures, and change what made them fail: split a
-    document that was too long.
-  - The SLA sets how often you submit: 30 hours - 24 for the batch = at
-    most 6 hours apart. Every 4 hours leaves 2 for retries.
-  - Nobody can run YOUR tools in the middle of a batch request, so a
-    tool loop needs a later request. (Anthropic's server tools do run
-    inside one.) That is fine here: the tool call is the answer.
-
-KEY IDEAS
-  - Get the prompt right on a few papers first, as E3.3 does. A paper
-    that works the first time is one you don't pay for twice.
-  - Distractor: "most batches end within an hour, so promise the results
-    in two". Wrong: that is the usual time, not a limit. Only 24 hours
-    is safe in an SLA.
-  - Distractor: "some requests failed, so submit the whole batch again".
-    Wrong: you pay again for every paper that already worked.
-  - Distractor: "send a document that was too long once more,
-    unchanged". Wrong: it fails the same way every time. Expired and
-    server errors do go again as they are.
-
-RUN
+Run:
   python -m batch.pipeline                scripted, 100 papers, no key
   python -m batch.pipeline --live         a real batch of 10 papers: may
                                           take up to 24 hours

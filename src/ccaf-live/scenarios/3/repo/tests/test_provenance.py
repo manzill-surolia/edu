@@ -1,4 +1,4 @@
-"""S3.4: a claim must match its source, and a conflict must survive synthesis."""
+"""A claim must match its source, and a conflict must survive synthesis."""
 
 import unittest
 

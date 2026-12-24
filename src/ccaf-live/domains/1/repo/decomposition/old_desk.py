@@ -1,5 +1,4 @@
-"""
-D1.6 · The audit desk as it was: two versions, each with the wrong way to split a job
+"""The audit desk as it was: two versions, each with the wrong way to split a job
 
 Kept to compare with decomposition/audit_desk.py on the same jobs; the tests hold what each one does wrong. No real job runs
 through them. Each files its result under the same name as today's desk, so the two can be compared in the backend.

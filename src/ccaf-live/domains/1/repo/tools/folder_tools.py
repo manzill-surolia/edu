@@ -1,5 +1,4 @@
-"""
-D1.7 · The three tools of a long investigation: read a document, keep the findings, work out a settlement
+"""The three tools of a long investigation: read a document, keep the findings, work out a settlement
 
 Every session gets the same three, also a resumed one and a fork: what a saved conversation says about its tools has to
 stay true. Which version a session has read, and what a finding rests on, is noted in sessions/long_claim.py.

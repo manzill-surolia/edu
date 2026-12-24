@@ -31,12 +31,12 @@ ccaf-live-domain2/
 │   ├── outages.py            what goes wrong next: a run plans it here
 │   └── README.md
 ├── builtin/                  Task 2.5: Claude Code's own tools, used on the insurer's software
-│   ├── portal_desk.py  D2.5  the program: a question, an issue and a wish, old and new rules
-│   ├── rules.py        D2.5  the prompt: how to look, how to change, how to find out if it works
-│   ├── old_rules.py    D2.5  "open every file", and "search once, then change it"
-│   ├── toolbox.py      D2.5  small versions of Grep, Glob, Read, Edit, Write and Bash
-│   ├── working_copy.py D2.5  the portal's code as a copy in memory: its changes, its tests
-│   ├── story.py        D2.5  prints the calls of a run in short
+│   ├── portal_desk.py        the program: a question, an issue and a wish, old and new rules
+│   ├── rules.py              the prompt: how to look, how to change, how to find out if it works
+│   ├── old_rules.py          "open every file", and "search once, then change it"
+│   ├── toolbox.py            small versions of Grep, Glob, Read, Edit, Write and Bash
+│   ├── working_copy.py       the portal's code as a copy in memory: its changes, its tests
+│   ├── story.py              prints the calls of a run in short
 │   ├── claims-portal/        the code to work on: the website where the team pays claims
 │   │   ├── portal/           16 modules: payouts, letters, statements, search, the log-in
 │   │   ├── forms/            a page with three slips to print
@@ -53,34 +53,34 @@ ccaf-live-domain2/
 │   └── README.md
 ├── descriptions/             Task 2.1: descriptions that let Claude tell tools apart
 │   ├── document_desk.py D2.1 the program: the same questions with old and new texts
-│   ├── contracts.py    D2.1  the six tools as Claude reads them: a contract each
-│   ├── check.py        D2.1  runs every example; finds a word in the prompt that pulls
-│   ├── prompts.py      D2.1  the system prompt, and the sentence that spoiled the choice
-│   ├── old_tools.py    D2.1  the same tools before, with one short sentence each
-│   ├── lookups.py      D2.1  the code behind the tools
+│   ├── contracts.py          the six tools as Claude reads them: a contract each
+│   ├── check.py              runs every example; finds a word in the prompt that pulls
+│   ├── prompts.py            the system prompt, and the sentence that spoiled the choice
+│   ├── old_tools.py          the same tools before, with one short sentence each
+│   ├── lookups.py            the code behind the tools
 │   └── README.md
 ├── errors/                   Task 2.2: errors that say what kind of failure it was
-│   ├── payout_desk.py  D2.2  the program: the same four messages, old error and new errors
-│   ├── failures.py     D2.2  the one form of every error, and the categories
-│   ├── payout_tools.py D2.2  three tools; each failure is named where it happens
-│   ├── recovery.py     D2.2  repeats a call, or picks the team that takes over
-│   ├── old_payout.py   D2.2  the same tools before: "Operation failed" for everything
+│   ├── payout_desk.py        the program: the same four messages, old error and new errors
+│   ├── failures.py           the one form of every error, and the categories
+│   ├── payout_tools.py       three tools; each failure is named where it happens
+│   ├── recovery.py           repeats a call, or picks the team that takes over
+│   ├── old_payout.py         the same tools before: "Operation failed" for everything
 │   └── README.md
 ├── roles/                    Task 2.3: each agent has only the tools of its own job
-│   ├── event_desk.py   D2.3  the program: a team of three writes a report on one event
-│   ├── team.py         D2.3  who is in the team, each with a prompt and a short list of tools
-│   ├── team_tools.py   D2.3  four new tools, among them the narrow verify_fact
-│   ├── first_call.py   D2.3  what each tool_choice allows; the first call without forcing it
-│   ├── gate.py         D2.3  which call has to wait, and for what
-│   ├── old_team.py     D2.3  the writer before: ten tools, no check of its report
+│   ├── event_desk.py         the program: a team of three writes a report on one event
+│   ├── team.py               who is in the team, each with a prompt and a short list of tools
+│   ├── team_tools.py         four new tools, among them the narrow verify_fact
+│   ├── first_call.py         what each tool_choice allows; the first call without forcing it
+│   ├── gate.py               which call has to wait, and for what
+│   ├── old_team.py           the writer before: ten tools, no check of its report
 │   └── README.md
 ├── servers/                  Task 2.4: the team's MCP servers, shared and personal
-│   ├── server_desk.py  D2.4  the program: who has which server; a catalog; GitHub's own server
-│   ├── scopes.py       D2.4  puts the two files together, fills in ${VAR}, looks for secrets
-│   ├── session.py      D2.4  connects to every server: all their tools on one list
+│   ├── server_desk.py        the program: who has which server; a catalog; GitHub's own server
+│   ├── scopes.py             puts the two files together, fills in ${VAR}, looks for secrets
+│   ├── session.py            connects to every server: all their tools on one list
 │   ├── claims_server.py D2.4 our own MCP server: the six tools, and all policies as a resource
-│   ├── old_setup.py    D2.4  three lists in three home folders; an issue search we had built
-│   ├── try_server.py   D2.4  starts the real servers and asks for their tools, no key
+│   ├── old_setup.py          three lists in three home folders; an issue search we had built
+│   ├── try_server.py         starts the real servers and asks for their tools, no key
 │   ├── variables.example     which variables .mcp.json needs, and where their values come from
 │   ├── home-example/         stands for a developer's home folder
 │   │   ├── .claude.json D2.4 her own list, with the one server that only she uses
@@ -98,7 +98,7 @@ ccaf-live-domain2/
 │   └── README.md
 ├── .env.example              copy to .env and paste your key (only for --live)
 ├── .gitignore                keeps .env out of git
-├── .mcp.json           D2.4  the team's MCP servers: our claims server and GitHub's
+├── .mcp.json                 the team's MCP servers: our claims server and GitHub's
 ├── CLAUDE.md                 Claude Code reads it first: how to run, test and extend
 ├── claude_env.py             scripted replies or real Claude (--live); reads .env
 ├── explain.py                prints the # lines above each step of a run

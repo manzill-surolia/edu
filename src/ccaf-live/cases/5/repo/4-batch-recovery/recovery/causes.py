@@ -1,5 +1,4 @@
-"""
-C5.4 · Why a request gave no tests, and what the next batch gets instead
+"""Why a request gave no tests, and what the next batch gets instead
 
   cause                                       the next batch gets
   too long: the input is over the window      chunks of the file

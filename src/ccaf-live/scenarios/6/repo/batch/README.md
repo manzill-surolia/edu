@@ -1,10 +1,10 @@
 # batch · Many documents overnight, at half the price
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `nightly.py` | S6.5 | Sends a batch, reads the results by `custom_id`, builds the next batch from the failures, then hands every record to `review/routing.py` |
-| `failures.py` | S6.5 | Why a request failed, and the change that fixes it |
-| `split.py` | S6.5 | Splits a document that is too long, and joins the records of its pages again |
+| File | What it does |
+| --- | --- |
+| `nightly.py` | Sends a batch, reads the results by `custom_id`, builds the next batch from the failures, then hands every record to `review/routing.py` |
+| `failures.py` | Why a request failed, and the change that fixes it |
+| `split.py` | Splits a document that is too long, and joins the records of its pages again |
 
 | | Ordinary call | Batch |
 | --- | --- | --- |

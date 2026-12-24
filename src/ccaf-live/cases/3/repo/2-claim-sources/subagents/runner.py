@@ -1,5 +1,4 @@
-"""
-C3.2 · The loop that runs one subagent, and sends work that breaks a rule back to it
+"""The loop that runs one subagent, and sends work that breaks a rule back to it
 
 A subagent gets its system prompt and one message. It uses its tool until it has something to hand over. `check` reads
 that hand-over. What it finds goes back to the same subagent, which still has its sources in front of it.

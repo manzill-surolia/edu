@@ -1,4 +1,4 @@
-"""C5.1: every category is defined with code, every dismissed pattern has a rule, and all of it reaches Claude."""
+"""Every category is defined with code, every dismissed pattern has a rule, and all of it reaches Claude."""
 
 import json
 import re

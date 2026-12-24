@@ -1,5 +1,4 @@
-"""
-D2.4 · The set-up as it was: every developer keeps a list of servers at home, and one server does what GitHub's does already
+"""The set-up as it was: every developer keeps a list of servers at home, and one server does what GitHub's does already
 
 Kept to compare with .mcp.json on the same questions; nothing else uses it. OLD_HOMES is what stood in three ~/.claude.json
 files. find_issue is the one tool of the "issues" server that the team had built for itself.

@@ -1,5 +1,4 @@
-"""
-C3.1 · What the report covers: traced per domain by code, written under the report, and measured by label
+"""What the report covers: traced per domain by code, written under the report, and measured by label
 
 The states of a domain, from the results and from the sources the report cites. The report's own words don't count: a
 report about two domains can sound complete.

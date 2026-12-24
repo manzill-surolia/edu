@@ -1,30 +1,6 @@
-"""
-D5.3 · Errors go up with the results, and the report names its gaps
-Domain 5 · Context Management & Reliability (15%)
+"""Errors go up with the results, and the report names its gaps
 
-WHAT THE EXAM TESTS
-  - An error that goes up names its category, what was tried, whether
-    the same call can help, partial results and alternatives.
-  - "The source gave no answer" is an error. "The source answered, and
-    there is nothing" is a result. They must never look the same.
-  - Subagents repair transient errors themselves. Only what they can't
-    solve goes to the coordinator, together with what they did find.
-  - The final text says which areas are well covered and which have
-    gaps because a source could not be read.
-
-KEY IDEAS
-  - The coordinator can only choose well if it knows what happened:
-    split a long document, correct a query, or ask a person.
-  - Distractor: "return an empty list as a success, so the report can
-    go on". Wrong: the report then says that nothing exists.
-  - Distractor: "stop everything when one subagent fails". Wrong: the
-    results of all the others are thrown away.
-  - Distractor: "repeat every failed call with longer and longer
-    waits". Wrong: a missing permission doesn't come with time.
-  - Distractor: "write the error to a log, and send only the results
-    on". Wrong: whoever reads the report doesn't read the log.
-
-RUN
+Run:
   python -m errors.market_report          scripted replies, no key
   python -m errors.market_report --live   real Claude (key in .env)
 """

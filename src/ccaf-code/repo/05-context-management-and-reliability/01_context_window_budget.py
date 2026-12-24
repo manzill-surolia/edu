@@ -1,25 +1,6 @@
-"""
-Topic 5.1 · Context window architecture — tokens, limits, and cost tradeoffs
-Domain 5 · Context Management & Reliability (15%)
+"""Context window architecture — tokens, limits, and cost tradeoffs
 
-WHAT THE EXAM TESTS
-  - Everything in a request counts toward the input window: tools, the system prompt, the whole message history,
-    documents, images and tool results. Thinking and the reply count toward output (max_tokens).
-  - Input and output are billed separately, and output tokens cost several times more than input tokens.
-  - Measure, don't guess: count tokens with the token-counting endpoint before an expensive call.
-  - What to do when content won't fit or costs too much: retrieve (RAG), summarise or compact, trim tool results,
-    cache the stable prefix, or batch.
-
-KEY IDEAS
-  - Current models have a 1M-token context window, but "fits" is not the same as "is a good idea". Cost and latency
-    grow with input size, and recall of facts buried mid-context drops (5.2).
-  - A rough rule for English is about 4 characters per token. Use it for quick estimates, but bill from the API's
-    count, because tokenizers differ between model generations.
-  - max_tokens caps only the output. Set it too low and the answer is cut off (stop_reason == "max_tokens").
-  - Distractor: "silently truncate a long document to make it fit". Wrong. You lose content without knowing what.
-    Chunk and retrieve, or summarise, and say what was left out.
-
-RUN
+Run:
   python 01_context_window_budget.py          offline: estimate + budget plan
   python 01_context_window_budget.py --live   exact count via messages.count_tokens
 """

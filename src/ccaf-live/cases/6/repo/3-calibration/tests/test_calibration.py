@@ -1,4 +1,4 @@
-"""C6.3: every claim type is measured on its own, and a threshold comes from labelled claims or not at all."""
+"""Every claim type is measured on its own, and a threshold comes from labelled claims or not at all."""
 
 import unittest
 

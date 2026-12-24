@@ -1,5 +1,4 @@
-"""
-D3.2 · Commands and skills: who has which, what Claude reads of them, and what a run may do
+"""Commands and skills: who has which, what Claude reads of them, and what a run may do
 
 It works out from the files what Claude Code does with them, by the skills docs (https://code.claude.com/docs/en/skills).
 A command is one file in .claude/commands/. A skill is a folder in .claude/skills/ with a SKILL.md. Today the two are one

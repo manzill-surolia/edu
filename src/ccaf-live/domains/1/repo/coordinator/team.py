@@ -1,5 +1,4 @@
-"""
-D1.2 · The three subagents: what each one is for, what it can use, and the run that keeps it apart
+"""The three subagents: what each one is for, what it can use, and the run that keeps it apart
 
 The coordinator reads `description` to decide whether a claim needs the subagent. The subagent itself reads `prompt`
 and its brief, and nothing else. Each has the tools of its own job only.

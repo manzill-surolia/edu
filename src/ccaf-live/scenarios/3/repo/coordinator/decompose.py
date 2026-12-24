@@ -1,34 +1,6 @@
-"""
-S3.2 · Cover the whole question, then research it in parallel
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Cover the whole question, then research it in parallel
 
-WHAT THE EXAM TESTS
-  - A broad question needs subtopics that cover all of it. If the
-    coordinator only thinks of trees, every subagent can succeed and the
-    report still misses roofs, people and cost.
-  - Each subagent gets a different slice, so they don't repeat each
-    other's searches.
-  - Several Agent calls (the exam says Task calls) in ONE reply run side
-    by side. One call per turn runs them in a row.
-  - The coordinator picks subagents by what the question needs. "What
-    does one street tree cost?" needs one subagent, not the full
-    pipeline.
-
-KEY IDEAS
-  - A missing area in the report? Look at the coordinator's list of
-    subtopics first.
-  - Distractor: "the search subagent should use broader queries". Wrong:
-    it did the job it was given. The gap was in the plan.
-  - Distractor: "tell synthesis to look for gaps instead". Wrong as the
-    fix: it can name a gap, but the cause is still the narrow plan.
-  - Distractor: "start one subagent per turn, to keep control". Wrong
-    for independent work: the waiting times add up. (That is the exam
-    answer. In today's Agent SDK and Claude Code a subagent starts in
-    the background by default, so calls from separate turns can
-    overlap; sdk_team.py sets CLAUDE_CODE_DISABLE_BACKGROUND_TASKS so
-    the coordinator waits for each report.)
-
-RUN
+Run:
   python -m coordinator.decompose          scripted, simulated times
   python -m coordinator.decompose --live   real Claude, measured times
 """

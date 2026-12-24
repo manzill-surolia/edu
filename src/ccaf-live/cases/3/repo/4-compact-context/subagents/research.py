@@ -1,5 +1,4 @@
-"""
-C3.4 · A research subagent: reads whole pages, saves every finding in a file, hands over a summary
+"""A research subagent: reads whole pages, saves every finding in a file, hands over a summary
 
 web-search and document-analysis both work like this, each with its own sources (backend/library.py). While one works,
 code records what it searched and what it saved. The compact hand-over is made from that record.

@@ -1,4 +1,4 @@
-"""S3.2: the plan is checked before the work, and coverage is counted from finished work."""
+"""The plan is checked before the work, and coverage is counted from finished work."""
 
 import unittest
 

@@ -1,5 +1,4 @@
-"""
-S1.2 · Tool results Claude can act on: ok(), and fail() with a category, isRetryable and a next move
+"""Tool results Claude can act on: ok(), and fail() with a category, isRetryable and a next move
 
   errorCategory   example                              what the agent should do
   transient       the order system timed out           send the same call once more

@@ -1,34 +1,6 @@
-"""
-D4.5 · The batch desk: half the price for work that can wait a day
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""The batch desk: half the price for work that can wait a day
 
-WHAT THE EXAM TESTS
-  - The Message Batches API works at half the price (50% off). It has 24
-    hours for each batch, and it promises nothing sooner.
-  - So a batch is for work that nobody waits for: a night's documents, a
-    weekly report. A check before a merge stays on the Messages API.
-  - Results come back in any order. custom_id ties each result to its
-    request.
-  - Send again only what failed, and change what made it fail: a
-    document that is too long goes out in parts.
-  - Count back from the deadline with the full 24 hours. For a promise
-    of 30 hours, a batch every 4 hours leaves 2 for what failed.
-  - Nobody runs your tools in the middle of a batch request. Work with
-    several turns stays on the Messages API.
-
-KEY IDEAS
-  - "succeeded" means that Claude answered. The record can still be
-    wrong, so it gets the same checks as after an ordinary call.
-  - Try the prompt on a few documents first. A mistake in it costs one
-    more batch, and with it up to a day.
-  - Distractor: "a batch with one request is quick". Wrong: it has the
-    same 24 hours as a large one.
-  - Distractor: "most batches end within an hour, so send at the last
-    moment". Wrong: that is what usually happens, not a promise.
-  - Distractor: "some failed, so send the whole batch again". Wrong: you
-    pay twice for good answers, and too long stays too long.
-
-RUN
+Run:
   python -m batches.batch_desk          scripted, no key needed
   python -m batches.batch_desk --live   real Claude: 1 review now, and
                                         a real batch of 8 documents

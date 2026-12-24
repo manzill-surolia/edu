@@ -1,5 +1,5 @@
 ---
-# S2.3 · Slash commands and forked skills
+# Slash commands and forked skills
 # /changelog: draft the changelog entry for the next release from the recent commits, for you to read.
 # Type /changelog, or /changelog 1.4.0 for a version in the heading. The text has no placeholder, so Claude
 # Code adds what you type at the end, as ARGUMENTS: 1.4.0.

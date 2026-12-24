@@ -1,5 +1,5 @@
 ---
-# C3.4 · Subagent: searches the web, saves everything in a file, hands over a summary
+# Subagent: searches the web, saves everything in a file, hands over a summary
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: subagents/runner.py for the program. In Claude Code, the coordinator starts it
 #   when its description fits; the format of the summary reaches it through CLAUDE.md.

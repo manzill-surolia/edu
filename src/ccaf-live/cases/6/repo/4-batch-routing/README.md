@@ -32,19 +32,19 @@ An insurer extracts 50,000 claims a day with the Messages API and pays $500 a da
 │   ├── pretend_api.py         a stand-in for both APIs, with a clock of its own
 │   └── README.md
 ├── extraction/
-│   ├── request.py       C6.4  the strict tool and the request: the same body for both APIs
+│   ├── request.py             the strict tool and the request: the same body for both APIs
 │   └── README.md
 ├── recovery/
-│   ├── next_step.py     C6.4  why a request gave no record, and what is sent instead
-│   ├── parts.py         C6.4  cuts a long document, joins the records of its parts
+│   ├── next_step.py           why a request gave no record, and what is sent instead
+│   ├── parts.py               cuts a long document, joins the records of its parts
 │   └── README.md
 ├── routing/
-│   ├── day.py           C6.4  the program: one morning's claims, before and after
-│   ├── router.py        C6.4  who waits? and does a second batch still fit?
-│   ├── costs.py         C6.4  what each plan costs a day
+│   ├── day.py                 the program: one morning's claims, before and after
+│   ├── router.py              who waits? and does a second batch still fit?
+│   ├── costs.py               what each plan costs a day
 │   └── README.md
 ├── sending/
-│   ├── send.py          C6.4  one by one now, or together in a batch; results by custom_id
+│   ├── send.py                one by one now, or together in a batch; results by custom_id
 │   └── README.md
 ├── tests/
 │   ├── test_paths.py          nine tests of the paths, the costs and the deadline
@@ -52,7 +52,7 @@ An insurer extracts 50,000 claims a day with the Messages API and pays $500 a da
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C6.4  Claude Code reads it first: when to use a batch, what a failure needs
+├── CLAUDE.md                  Claude Code reads it first: when to use a batch, what a failure needs
 ├── claude_env.py              scripted replies or real Claude (--live); reads .env and the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the package for --live

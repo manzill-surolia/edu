@@ -1,5 +1,4 @@
-"""
-E4.1 · Runs one subagent on one brief, in a conversation of its own
+"""Runs one subagent on one brief, in a conversation of its own
 
 The coordinator uses it for every Agent call (coordinator/), and the later pages for
 their research and synthesis runs.

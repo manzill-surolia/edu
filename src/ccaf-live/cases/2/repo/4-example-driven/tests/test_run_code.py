@@ -1,4 +1,4 @@
-"""C2.4: only an exact result passes, and code that can't be used is a failure, never a crash."""
+"""Only an exact result passes, and code that can't be used is a failure, never a crash."""
 
 import contextlib
 import copy

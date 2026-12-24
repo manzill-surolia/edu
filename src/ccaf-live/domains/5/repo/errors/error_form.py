@@ -1,5 +1,4 @@
-"""
-D5.3 · One form for every error, before Claude reads it
+"""One form for every error, before Claude reads it
 
 after_tool() stands behind every call to a source. Each source has its own reader here, which knows how that source says
 "no". CATEGORIES is the one list of what a category means: the code and the coordinator's prompt both use it.

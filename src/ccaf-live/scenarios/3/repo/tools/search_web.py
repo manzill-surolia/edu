@@ -1,4 +1,4 @@
-"""S3.5 · search_web: "nothing matched" is an answer, "no answer" is an error with details"""
+"""Search_web: "nothing matched" is an answer, "no answer" is an error with details"""
 
 from __future__ import annotations
 

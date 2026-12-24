@@ -1,4 +1,4 @@
-"""C4.2: the reader follows the memory docs of Claude Code: patterns, `paths`, and when a rule arrives."""
+"""The reader follows the memory docs of Claude Code: patterns, `paths`, and when a rule arrives."""
 
 import unittest
 

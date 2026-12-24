@@ -1,5 +1,4 @@
-"""
-C6.3 · How sure Claude must be, worked out per claim type from the labelled claims
+"""How sure Claude must be, worked out per claim type from the labelled claims
 
 Nobody types a threshold in. It belongs to one prompt, one model and one kind of document. When one of them changes, the
 labelled claims are extracted again and the threshold is worked out again.

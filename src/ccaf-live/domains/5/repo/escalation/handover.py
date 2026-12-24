@@ -1,5 +1,4 @@
-"""
-D5.2 · The note for the person who takes over
+"""The note for the person who takes over
 
 That person can't see the conversation. Code writes what it knows for certain, the same way for every case. Claude adds two
 sentences, and they are marked as Claude's.

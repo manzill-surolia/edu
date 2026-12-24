@@ -1,33 +1,6 @@
-"""
-E2.5 · Plan mode or direct execution: three tasks, both ways
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Plan mode or direct execution: three tasks, both ways
 
-WHAT THE EXAM TESTS
-  - Plan mode: Claude explores and proposes, and its file edits are
-    blocked until you approve the plan.
-  - Use it for changes across many files, or when there are several
-    valid approaches to choose between.
-  - Use direct execution when the change is small and clear, such as a
-    one-file fix.
-  - Combine them: plan a migration first, then let Claude carry out the
-    approved plan directly.
-  - The Explore subagent does a search with a lot of output in its own
-    context and returns a summary, so planning doesn't fill the main
-    conversation.
-
-KEY IDEAS
-  - The ticket already says how big the task is. Decide before the first
-    edit, when changing your mind is still free.
-  - Distractor: "start directly, switch to plan mode if it gets
-    complicated". Wrong for a library migration: that it covers many
-    files is known at the start.
-  - Distractor: "plan every change, to be safe". Wrong for a one-line
-    fix: you approve a plan that is longer than the change.
-  - Distractor: "start directly, with very detailed instructions". Wrong
-    for the feature: nobody has explored the code yet, so the details
-    are guesses.
-
-RUN
+Run:
   python -m workflow.plan_or_direct          scripted replies on a copy
                                              of the app in memory, no
                                              key needed

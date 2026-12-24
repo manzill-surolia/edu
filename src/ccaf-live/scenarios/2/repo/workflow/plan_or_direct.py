@@ -1,32 +1,6 @@
-"""
-S2.4 · Plan mode or direct execution
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Plan mode or direct execution
 
-WHAT THE EXAM TESTS
-  - Plan mode: large changes, several valid approaches, architecture
-    decisions, many files. Claude reads and proposes; you approve before
-    it edits.
-  - Direct execution: a small change with a clear scope, such as one
-    check in one function.
-  - Explore subagent: a search that produces a lot of output, so that
-    only the summary reaches your conversation.
-
-KEY IDEAS
-  - The number of files is one sign, not the rule: PAR-103 is one file
-    and still needs a plan, because two decisions are open.
-  - Plan mode blocks Claude's edits until you approve, but it is not a
-    sandbox: Claude still runs shell commands to explore. Protect files
-    that must never change with a deny rule or a hook.
-  - Distractor: "start directly and switch to plan mode if it gets
-    complicated". Wrong when the ticket already says it is complicated:
-    that means rework.
-  - Distractor: "direct execution with long, detailed instructions".
-    Wrong: you would have to know the right structure before anyone has
-    read the code.
-  - Distractor: "always plan first, to be safe". Wrong: for one clear
-    change the plan only repeats the ticket.
-
-RUN
+Run:
   python -m workflow.plan_or_direct   searches src/ and legacy/ for four
                                       tickets and never calls Claude
 """

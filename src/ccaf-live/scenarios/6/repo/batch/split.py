@@ -1,5 +1,4 @@
-"""
-S6.5 · Split a document that is too long, and join the records of its pages again
+"""Split a document that is too long, and join the records of its pages again
 """
 
 from __future__ import annotations

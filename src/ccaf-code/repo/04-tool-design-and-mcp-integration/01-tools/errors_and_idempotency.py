@@ -1,23 +1,6 @@
-"""
-Topic 4.3 · Tool error handling, idempotency, and partial success
-Domain 4 · Tool Design & MCP Integration (18%)
+"""Tool error handling, idempotency, and partial success
 
-WHAT THE EXAM TESTS
-  - A failing tool returns a tool_result with is_error: true and a message Claude can act on (what went
-    wrong, whether retrying helps, what to do instead). It never raises out of the agent loop or returns "".
-  - Errors are classified: retryable (timeout, 429, 503) vs. not (bad input, not found, permission denied).
-  - Side-effecting tools take an idempotency key, so a retried call (by the SDK, the agent or a human) can't
-    charge, email or create twice.
-  - Batch tools report partial success per item, so Claude retries only the failures.
-
-KEY IDEAS
-  - Every tool_use gets a tool_result, including failures; with parallel calls, all results go back in ONE
-    user message. Dropping a failed result breaks the conversation.
-  - Error text is a prompt: "Order ORD-1 not found. Check the number with the user." beats "Error 404".
-  - Distractor: "retry everything 5 times". Retrying a validation error wastes turns; retrying a
-    non-idempotent charge double-bills.
-
-RUN
+Run:
   python errors_and_idempotency.py    offline: simulated payment API with flaky failures
 """
 import hashlib

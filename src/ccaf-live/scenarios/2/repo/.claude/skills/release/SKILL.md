@@ -1,5 +1,5 @@
 ---
-# S2.3 · Slash commands and forked skills
+# Slash commands and forked skills
 # /release: write the changelog entry, then tag the version and push the tag, so that CI publishes it.
 # Type /release 1.4.0 when main is ready; $ARGUMENTS is the version, in the entry and in the tag v1.4.0.
 # disable-model-invocation: only you can start it. A push can't be taken back, so Claude never starts a release

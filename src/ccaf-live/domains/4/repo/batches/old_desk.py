@@ -1,5 +1,4 @@
-"""
-D4.5 · The desk before: one batch for everything, results by their position, and all of it again
+"""The desk before: one batch for everything, results by their position, and all of it again
 
 It sends the same request bodies as the new desk, so only what is around them differs. The API wants a custom_id, and it
 gets one: a number that nobody looks at. No real work goes through this desk. Even with --live it runs on the stand-in of

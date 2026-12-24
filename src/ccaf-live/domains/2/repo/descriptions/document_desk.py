@@ -1,34 +1,6 @@
-"""
-D2.1 · The document desk: six tools that Claude can tell apart
-Domain 2 · Tool Design & MCP Integration (18%)
+"""The document desk: six tools that Claude can tell apart
 
-WHAT THE EXAM TESTS
-  - Claude picks a tool mainly by its description. When two tools are
-    described alike, it can only guess between them.
-  - A good description gives the input and its form, what comes back,
-    example questions, and the limits: when another tool is right.
-  - Names and tools that overlap are renamed or split, so that each
-    tool has one job, one input and one kind of result.
-  - The system prompt counts too. A word in it that is also part of a
-    tool's name can pull Claude there, against a good description.
-
-KEY IDEAS
-  - Start with the descriptions: it is little work, and every agent
-    that uses the tools gets the better text.
-  - Distractor: "merge the look-ups into one tool that finds out by
-    itself what it was given". Too much for a first fix: the choice is
-    only moved into the tool, and its description is still thin.
-  - Distractor: "let each tool refuse what isn't its own and name the
-    right one". Good as a second line. On its own, every wrong pick
-    still costs a call, and the reason for it stays.
-  - Distractor: "put many example questions into the system prompt".
-    A later step: they are sent with every request, and the
-    descriptions still say the same thing.
-  - Distractor: "the prompt got worse, so add a rule for every tool".
-    Wrong: take out the word that pulls. More rules bring more words
-    that can work against the descriptions.
-
-RUN
+Run:
   python -m descriptions.document_desk          scripted, no key
   python -m descriptions.document_desk --live   real Claude picks
 """

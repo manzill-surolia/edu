@@ -1,5 +1,4 @@
-"""
-C3.5 · The coordinator's two tools, and which Agent calls of one reply may start
+"""The coordinator's two tools, and which Agent calls of one reply may start
 
 Claude Code and the Agent SDK have the Agent tool built in (the exam calls it Task), without `covers`: that field is ours,
 so that code can tell what a search is for. publish_report belongs to this project.

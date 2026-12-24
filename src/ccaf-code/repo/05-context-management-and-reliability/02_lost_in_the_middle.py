@@ -1,25 +1,6 @@
-"""
-Topic 5.2 · The lost-in-the-middle effect — evidence and mitigation
-Domain 5 · Context Management & Reliability (15%)
+"""The lost-in-the-middle effect — evidence and mitigation
 
-WHAT THE EXAM TESTS
-  - The evidence: in long contexts, models use information at the start and end more reliably than information
-    in the middle. Accuracy plotted against position makes a U-shaped curve (Liu et al., "Lost in the Middle", 2023).
-  - Mitigations: put long documents at the top and the question at the bottom; send fewer, more relevant chunks;
-    put the most relevant chunk at an edge; ask Claude to quote the relevant passages first; repeat key
-    constraints near the end.
-  - How to measure it on your own data: a "needle in a haystack" test that moves one fact through every position.
-
-KEY IDEAS
-  - Newer models are much better at long-context recall than the 2023 models in the paper, but position effects
-    and dilution still show up, especially with many similar-looking documents. Design as if they matter.
-  - Anthropic's long-context guidance: put long documents (20K+ tokens) at the top, above the instructions and the
-    query. Putting the query at the end can improve answer quality noticeably.
-  - Distractor: "a bigger context window fixes it". No. A bigger window lets you put in more middle to get lost in.
-  - Distractor: "sort retrieved chunks by relevance, best first, all the way down". A slightly better order: best
-    chunks at both edges, weakest in the middle.
-
-RUN
+Run:
   python 02_lost_in_the_middle.py          offline: shows the orderings and builds the probe prompts
   python 02_lost_in_the_middle.py --live   runs a small needle test against the API
 """

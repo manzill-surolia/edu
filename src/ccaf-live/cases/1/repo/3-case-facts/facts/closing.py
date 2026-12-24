@@ -1,5 +1,4 @@
-"""
-C1.3 · The last reply, checked against the case facts, and a summary made from the facts when it fails
+"""The last reply, checked against the case facts, and a summary made from the facts when it fails
 
 The customer keeps this reply, so it has to hold the specifics. The check compares values, not meaning: it finds a missing
 amount or a made-up reference, not a rude sentence.

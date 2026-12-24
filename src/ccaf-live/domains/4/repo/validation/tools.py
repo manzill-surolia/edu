@@ -1,5 +1,4 @@
-"""
-D4.4 · The tools of the check desk: a place for two values that disagree, and ids for what belongs together
+"""The tools of the check desk: a place for two values that disagree, and ids for what belongs together
 
 PAPER is the tool of Task 4.3 with three more fields: the due date, and two for a document that disagrees with itself.
 DELIVERIES and CREDITS are for an invoice that is read page by page. All three are strict, so a wrong shape can't come

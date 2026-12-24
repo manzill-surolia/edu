@@ -1,33 +1,6 @@
-"""
-S2.3 · Slash commands and forked skills
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Slash commands and forked skills
 
-WHAT THE EXAM TESTS
-  - A project command is a file in .claude/commands/, a project skill a
-    folder with a SKILL.md in .claude/skills/: git shares both. Personal
-    ones are in ~/.claude/.
-  - Frontmatter: argument-hint, allowed-tools, and context: fork, which
-    runs the skill in a subagent and returns only its answer.
-  - Skill or CLAUDE.md? A task you start now and then is a skill. A
-    standard that always holds goes in CLAUDE.md.
-
-KEY IDEAS
-  - Exam answer: allowed-tools restricts a skill's tools. Today it only
-    skips the permission question for them; disallowed-tools takes a
-    tool away.
-  - Good to know: commands and skills are now one feature, and command
-    files still work; a sub-folder adds a prefix (/api:endpoint). $0 is
-    the first word you type. Your own review.md runs as /review; without
-    one, /review starts Claude Code's built-in code review.
-  - Distractor: "put the command in ~/.claude/commands/ so the team gets
-    it". Wrong: that folder is personal. Git shares only what is in the
-    project.
-  - Distractor: "run a long exploration skill without context: fork".
-    Wrong: all it reads stays in the main conversation.
-  - Distractor: "change the team's skill to try your own version".
-    Wrong: make a personal skill, with another name.
-
-RUN
+Run:
   python -m checks.commands_and_skills   reads the files in .claude/,
                                          never calls Claude
 """

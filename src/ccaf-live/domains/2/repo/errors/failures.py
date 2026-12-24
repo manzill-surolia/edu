@@ -1,5 +1,4 @@
-"""
-D2.2 · The one form of every error: a category, may the same call be repeated, and what to do now
+"""The one form of every error: a category, may the same call be repeated, and what to do now
 
 MCP itself knows one thing about a failed tool: isError on the result. Which kind of failure it was and what may help is
 for the tool to say, inside the result. The names of these fields are an agreement between our tools and our agent.

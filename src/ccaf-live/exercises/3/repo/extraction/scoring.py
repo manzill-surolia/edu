@@ -1,5 +1,4 @@
-"""
-E3.3 · Compare a record with its label, field by field
+"""Compare a record with its label, field by field
 
 E3.5 uses the same comparison to measure accuracy by document type and field.
 """

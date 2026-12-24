@@ -1,5 +1,4 @@
-"""
-C6.1 · The claim record as a tool: the rigid schema that rejects valid claims, and the flexible one
+"""The claim record as a tool: the rigid schema that rejects valid claims, and the flexible one
 
 Nothing runs when Claude calls one of these tools. The schema describes the record, and the call's input is that
 record. schema_errors() is the check the old system used to reject claims; both schemas go through it here.

@@ -1,5 +1,4 @@
-"""
-C4.1 · What each match of a text search really is: a use in code, a comment, a text in quotes, a longer name
+"""What each match of a text search really is: a use in code, a comment, a text in quotes, a longer name
 
 grep_files returns lines that hold some letters. Python's own tokenizer splits a file into names, strings and comments,
 so it can say what those letters are in each line. This check needs no Claude and doesn't ask find_references. (On Python

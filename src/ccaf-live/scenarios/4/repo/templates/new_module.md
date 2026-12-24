@@ -1,4 +1,4 @@
-<!-- S4.6 · A boilerplate agent that hooks keep in bounds
+<!-- A boilerplate agent that hooks keep in bounds
 The team's request for one more Depot module and its command. Two things fill in its blanks:
 agent/boilerplate.py, whose request() takes the values from demo/boilerplate_replies.py and stops when one is
 missing, and the /new-module skill in Claude Code, from the words typed after the command.

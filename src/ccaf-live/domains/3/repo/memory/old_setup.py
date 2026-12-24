@@ -1,5 +1,4 @@
-"""
-D3.1 · The set-up before: the same standards, in four kinds of places
+"""The set-up before: the same standards, in four kinds of places
 
 It is kept to compare with the files of this project, and the tests hold what each part does wrong. No session of
 Claude Code reads it. REPO is what the repository had, HOMES what two of the developers had on their own laptops.

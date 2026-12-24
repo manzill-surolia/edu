@@ -1,5 +1,5 @@
 ---
-# C3.1 · Subagent: patient data
+# Subagent: patient data
 # What it is for: one of the five specialists. It gets the domain that is about records, sharing and privacy.
 # Who loads it: prompts/files.py for the program. In Claude Code, the coordinator starts it
 #   when its description fits.

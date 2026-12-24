@@ -1,5 +1,4 @@
-"""
-C1.1 · Where the hook is registered: which tools pass through it
+"""Where the hook is registered: which tools pass through it
 
   python -m agent.options          prints what the Agent SDK is given, no key needed
   python -m agent.options --live   real Claude works through the request in the Claude Agent SDK

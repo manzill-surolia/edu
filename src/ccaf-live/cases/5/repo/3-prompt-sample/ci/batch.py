@@ -1,5 +1,4 @@
-"""
-C5.3 · The batch of 200: build it, send it only after the sample has passed, and collect it by id
+"""The batch of 200: build it, send it only after the sample has passed, and collect it by id
 
   python -m ci.batch sample --live         one round on the five, with .claude/CLAUDE.md as it is now
   python -m ci.batch submit --live         the same round; if it passes, send the batch and print its id

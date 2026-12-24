@@ -1,30 +1,6 @@
-"""
-C3.1 · Map the whole topic before you split it: no domain goes missing
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Map the whole topic before you split it: no domain goes missing
 
-WHAT THE EXAM TESTS
-  - The coordinator decides how a topic is split. A domain that is in no
-    subtask is in no result, even if every subagent does its job.
-  - A good split covers the whole topic, and each subagent has a part
-    that no other subagent has.
-  - When a report misses whole areas, read the coordinator's list of
-    subtasks first, then the subagents.
-  - Several Task calls in one reply start the subagents side by side.
-    (Today the tool is named Agent; Task still works as an alias.)
-  - The coordinator checks coverage before it reports, and the report
-    says what is missing.
-
-KEY IDEAS
-  - First the map, then the split: name the topic's domains, then give
-    each one a subagent. Code can check a map. It can't check a thought.
-  - Distractor: "ask for at least five subagents". Wrong on its own:
-    five narrow subtasks leave the same domains out.
-  - Distractor: "give the whole topic to every subagent". Wrong: they
-    repeat each other, and still nobody owns the missing domain.
-  - Distractor: "let the last step fill the holes". Wrong: it has only
-    what was found, so it would write from memory.
-
-RUN
+Run:
   python -m coordinator.research          scripted replies, no key
   python -m coordinator.research --live   real Claude (key in .env)
 """

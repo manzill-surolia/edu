@@ -1,5 +1,4 @@
-"""
-D5.6 · The report in a fixed shape, and a check of what stands in it
+"""The report in a fixed shape, and a check of what stands in it
 
 The shape has a part for each kind of knowledge, so a conflict or a gap can't be left out unnoticed. It guarantees that the
 fields are there. Whether they are right is checked by problems().

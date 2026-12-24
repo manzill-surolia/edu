@@ -1,4 +1,4 @@
-"""S5.3: the levels are tested on new code, and stable is not the same as right."""
+"""The levels are tested on new code, and stable is not the same as right."""
 
 import re
 import unittest

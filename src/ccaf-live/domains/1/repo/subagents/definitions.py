@@ -1,5 +1,4 @@
-"""
-D1.3 · The four subagents of the approval note: what each one is for, how it works, what it may use
+"""The four subagents of the approval note: what each one is for, how it works, what it may use
 
 A definition has the parts of the Agent SDK's AgentDefinition (subagents/sdk_team.py hands them over as they are) and of a
 file in .claude/agents/. The coordinator reads `description` and nothing else. The subagent reads `prompt`, and then the

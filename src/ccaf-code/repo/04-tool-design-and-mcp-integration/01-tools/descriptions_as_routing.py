@@ -1,22 +1,6 @@
-"""
-Topic 4.1 · Tool descriptions as routing mechanisms
-Domain 4 · Tool Design & MCP Integration (18%)
+"""Tool descriptions as routing mechanisms
 
-WHAT THE EXAM TESTS
-  - The model picks a tool by reading its name and description; the description IS the routing logic.
-  - Overlapping tools ("search_docs" vs "search_kb") get confused unless each description says when to
-    use it AND when not to (naming the sibling tool).
-  - The first fix for misrouting is a better description, not few-shot examples, a classifier or fine-tuning.
-  - Too many similar tools hurt selection: merge near-duplicates or split by clear, disjoint purpose.
-
-KEY IDEAS
-  - A good description answers: what it does, when to use it, when NOT to use it (and what to use instead),
-    what the inputs mean, and what comes back. 3-4 sentences is normal; one line is too little.
-  - Distractor: "rename the tool to something clearer" helps a little, but the description carries the weight.
-  - Distractor: "force the tool with tool_choice". It hides the routing problem, and forced tool_choice
-    (any/tool) is rejected on current models anyway: use tool_choice auto + a clear instruction.
-
-RUN
+Run:
   python descriptions_as_routing.py          offline: lint both tool sets, then route sample requests
   python descriptions_as_routing.py --live   ask Claude which tool it picks (needs anthropic + credentials)
 """

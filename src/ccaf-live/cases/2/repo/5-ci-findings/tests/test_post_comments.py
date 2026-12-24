@@ -1,4 +1,4 @@
-"""C2.5: each issue lands on its own line, no issue gets lost, and a second push doesn't repeat a comment."""
+"""Each issue lands on its own line, no issue gets lost, and a second push doesn't repeat a comment."""
 
 import json
 import unittest

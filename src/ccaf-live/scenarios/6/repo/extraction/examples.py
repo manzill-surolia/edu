@@ -1,5 +1,4 @@
-"""
-S6.3 · The few-shot examples: one per document format, with the reason behind each answer
+"""The few-shot examples: one per document format, with the reason behind each answer
 
 These go into the prompt (extraction/few_shot.py). None of them is a document from documents/inbox/: an example that
 is also a test document would make the score in evals/ meaningless.

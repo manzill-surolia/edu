@@ -1,33 +1,6 @@
-"""
-S1.6 · The full agent, its hand-over note, and a score against 80%
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The full agent, its hand-over note, and a score against 80%
 
-WHAT THE EXAM TESTS
-  - Hooks for the hard rules, a prompt with criteria for the judgement
-    calls, case facts for exact values: one agent uses all three.
-  - The person who takes over does not see the chat. The hand-over needs
-    the customer id, the root cause, the refund amount and a recommended
-    action.
-  - A message with several concerns is split into items, each is looked
-    into with the same shared context, and the customer gets one answer.
-  - The rate is too low and easy cases go to a person? First make the
-    escalation criteria in the prompt explicit, with examples of both
-    sides.
-
-KEY IDEAS
-  - Judge by the state of the backend, not by what the agent says it
-    did.
-  - A right hand-over is good work, but not a first-contact resolution.
-    It stays in the total, so the rate is honest.
-  - Distractor: "count every closed chat as resolved". Wrong: a customer
-    who gave up also closes the chat.
-  - Distractor: "escalate less to reach 80%". Wrong: only needless
-    hand-overs should go. A missed one isn't a solved case: the customer
-    got an answer nobody was allowed to give.
-  - Distractor: "hand over the whole transcript". Wrong: the person has
-    to find the case in it. Send a structured note.
-
-RUN
+Run:
   python -m evals.score          scripted: shows how scoring works
   python -m evals.score --live   real Claude, ten tickets; read the
                                  answers marked "wrong"

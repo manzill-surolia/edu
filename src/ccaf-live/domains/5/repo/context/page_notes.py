@@ -1,5 +1,4 @@
-"""
-D5.1 · A long contract, read page by page with notes
+"""A long contract, read page by page with notes
 
 Every page gets a request of its own: the notes so far, then this page. Claude says which clause matters and copies its
 words. Code compares the words with the page and writes the page number down, so a note can't name the wrong page.

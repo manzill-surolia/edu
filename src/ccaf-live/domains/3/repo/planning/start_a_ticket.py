@@ -1,30 +1,6 @@
-"""
-D3.4 · Plan first or edit now: what a ticket touches decides
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Plan first or edit now: what a ticket touches decides
 
-WHAT THE EXAM TESTS
-  - Plan mode: many files, several good ways, files that depend on each
-    other, or a change that went wrong before. One sign is enough.
-  - Direct execution: a small, clear change, such as one check in the
-    function that the stack trace names.
-  - Both belong together: a plan first, then direct execution that
-    follows it.
-  - The Explore subagent does a search with a lot of output, and only
-    its summary comes back.
-
-KEY IDEAS
-  - Ask what a wrong start costs. A plan is corrected with a sentence.
-    Six changed files are not.
-  - Distractor: "start with the riskiest file and plan when a test
-    fails". Wrong: the ticket already says that it went wrong twice.
-  - Distractor: "edit at once, with very exact instructions". Wrong:
-    for those you would have to know the design, and nobody does yet.
-  - Distractor: "plan mode keeps a big search out of the conversation".
-    Wrong: it decides when files change. The subagent keeps it out.
-  - Distractor: "plan everything, to be safe". Wrong: for one clear
-    line, the plan only repeats the ticket.
-
-RUN
+Run:
   python -m planning.start_a_ticket          scripted replies, no key
   python -m planning.start_a_ticket --live   real Claude does all four
                                              tickets, on a copy in

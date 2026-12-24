@@ -1,5 +1,4 @@
-"""
-C5.4 · What the night ends with: how many pull requests have their tests, and what is still open
+"""What the night ends with: how many pull requests have their tests, and what is still open
 
   report(night)      the numbers and the open list, as data. ci/job.py saves it beside the tests
   lines(done)        the same for a person to read

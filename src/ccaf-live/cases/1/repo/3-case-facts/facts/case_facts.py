@@ -1,5 +1,4 @@
-"""
-C1.3 · The case facts: exact amounts, statuses and actions, copied by code from tool results
+"""The case facts: exact amounts, statuses and actions, copied by code from tool results
 
 after_tool() runs after every tool call and copies the values the case needs. It takes the event of a PostToolUse or
 PostToolUseFailure hook, in the Claude Agent SDK's own shape. block() is the text that goes with the requests.

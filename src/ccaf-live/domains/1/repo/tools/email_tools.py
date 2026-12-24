@@ -1,5 +1,4 @@
-"""
-D1.4 · The seven tools of the email desk: one check, three look-ups, one plan, and two ways to end
+"""The seven tools of the email desk: one check, three look-ups, one plan, and two ways to end
 
 The descriptions tell Claude the usual order. They only make it likely; workflow/gate.py makes it certain. No tool takes a
 sender or a claim number: the desk adds both from the email, so a call can't name another customer's claim.

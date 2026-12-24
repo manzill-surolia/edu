@@ -1,5 +1,4 @@
-"""
-C4.3 · The system prompt: how to explore, read from .claude/rules/codebase-exploration.md
+"""The system prompt: how to explore, read from .claude/rules/codebase-exploration.md
 
 The Claude API reads no file of yours, so this code sends the text itself. Claude Code loads the same file as a rule.
 The prompt doesn't say when to stop, and no word of the answer ends the loop: agent/explorer.py reads stop_reason.

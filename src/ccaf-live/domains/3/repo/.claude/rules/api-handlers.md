@@ -1,5 +1,5 @@
 ---
-# D3.1 · The team's standards for the API, in Python
+# The team's standards for the API, in Python
 # Claude Code loads this rule when Claude reads or edits a Python file below src/api/: a handler, a webhook, a client or
 # a test of one. Before, each of these folders had a part of it in a CLAUDE.md of its own.
 # Parts: how a handler is built, what it returns, how it is tested. The last two lines help whoever writes a test: Claude in

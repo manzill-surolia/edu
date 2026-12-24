@@ -1,30 +1,6 @@
-"""
-E2.4 · A shared MCP server and a personal one, side by side
-Domain 2 · Tool Design & MCP Integration (18%)
+"""A shared MCP server and a personal one, side by side
 
-WHAT THE EXAM TESTS
-  - .mcp.json in the project root is committed: the whole team gets the
-    server.
-  - ${VAR} in it is filled in from each person's environment, so the
-    file never holds a secret.
-  - For a standard tool such as Jira, use an existing server. Write your
-    own only for what is special to your team.
-  - ~/.claude.json is personal. Servers from both files are available in
-    the same session, and Claude sees the tools of all of them.
-
-KEY IDEAS
-  - Share what the team needs, keep an experiment to yourself. When it
-    is ready, move its entry from ~/.claude.json to .mcp.json.
-  - Distractor: "add your experiment to .mcp.json". Wrong: that file is
-    committed, so everyone gets it.
-  - Distractor: "the repository is private, so the token can go in
-    .mcp.json". Wrong: every clone has it, and it stays in the history
-    after you delete it.
-  - Distractor: "a personal server switches the team's servers off".
-    Wrong: they are added together. Only a server with the same name
-    takes the other's place.
-
-RUN
+Run:
   python -m checks.server_scopes          works out who gets which
                                           server, no key
   python -m checks.server_scopes --live   real Claude Code starts both

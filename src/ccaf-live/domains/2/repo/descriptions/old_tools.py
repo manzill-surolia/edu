@@ -1,5 +1,4 @@
-"""
-D2.1 · The same six tools as they were: one short sentence each, and an input that can be any text
+"""The same six tools as they were: one short sentence each, and an input that can be any text
 
 Kept to compare with descriptions/contracts.py on the same questions; nothing else uses them. The look-ups behind them are
 the same. The input is not: every field takes any text, so nothing tells Claude what belongs in it.

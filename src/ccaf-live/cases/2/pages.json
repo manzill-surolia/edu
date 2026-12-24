@@ -13,15 +13,6 @@
    "about": {
     "project": "Eight developers build a sports club's web app with Claude Code. The lead's coding standards were in a file on the lead's own laptop, so seven people never had them. This repository holds the fix, the standards in files that git shares, and an audit that works out who gets each standard, before and after.",
     "backend": "There is no server and no call to Claude. `machines/` stands in for the eight laptops: three pretend home folders, and `machines/team.py` with the eight people. `src/` is a small part of the club's app: 6 code files in 3 folders. The audit reads their names, and nothing in there runs.",
-    "flow": [
-     "`machines/lead-before/.claude/CLAUDE.md` stands for the lead's own file: 14 team standards. Claude Code loads it in the lead's sessions only.",
-     "`audit/memory_loader.py` lists what loads on each machine at the start. Ana has her own settings, and six people have no file at all.",
-     "`audit/standards.py` counts who has each standard: 1 of 8. Importing the lead's file with `~` changes nothing, because `~` is another folder on every machine.",
-     "The standards move into the repository. The React ones go to `.claude/CLAUDE.md`, which loads for everybody. `audit/standards.py` checks that none is lost or written twice.",
-     "Hugo gets a ticket. Claude opens a test file and an API file, and `.claude/rules/testing.md` and `.claude/rules/api-conventions.md` join, each when a file matches its paths.",
-     "`src/reports/CLAUDE.md` waits until Claude works in that folder, so Hugo's session never carries it.",
-     "`audit/who_gets_it.py` counts again: 8 of 8 for every topic, and a session starts with 4 of the 14 standards."
-    ],
     "structure": {
      ".claude/": "The team's Claude Code files, shared through git: the project's CLAUDE.md, two path rules and the settings.",
      "audit/": "The program: what Claude Code loads on each machine, and who gets each standard.",
@@ -49,15 +40,6 @@
    "about": {
     "project": "Four people build the loan desk app of a town library with Claude Code. Dana's /review command was in her own home folder, so the others didn't have it. This repository holds the fix, commands and a skill in files that git shares. The skill maps the codebase in a subagent, so its reading stays out of the conversation.",
     "backend": "There is no server. `laptops/` stands in for the home folders of four people; only Dana and Ivy have saved a command. `src/` is the loan desk app: 9 TypeScript files with a few faults on purpose, so that the commands find something. `checks/read_tools.py` lets the skill search and read `src/`, and nothing else.",
-    "flow": [
-     "`laptops/dana/.claude/commands/review.md` stands for the file Dana saved at home. `checks/discovery.py` looks on all four laptops: her /review reaches 1 of 4.",
-     "The command moves to `.claude/commands/review.md`. Its place gives it the name, and git gives it to everybody: 4 of 4.",
-     "Ben types /review src/api/loans.ts. `checks/typed_text.py` puts the path into the text and adds the two files with the team's standards.",
-     "Dana types /analyze-codebase loans. `.claude/skills/analyze-codebase/SKILL.md` says `context: fork`, so `checks/forked_skill.py` starts a second conversation with only the skill's text.",
-     "The subagent lists, searches and reads `src/` through `checks/read_tools.py`. All of that stays in its own conversation.",
-     "One JSON summary comes back. `checks/forked_skill.py` compares its file names and its count with the code.",
-     "`checks/team_commands.py` shows how much Dana's next message sends, with the fork and without it."
-    ],
     "structure": {
      ".claude/": "The team's Claude Code files, shared by git: three commands, one forked skill, two rules with standards, and the settings.",
      "checks/": "The program: who can type which command, what Claude gets for it, and the skill with and without a fork.",
@@ -85,16 +67,6 @@
    "about": {
     "project": "A web shop moves its API from Express to Fastify, and nobody has decided yet whether to wrap Express or replace it. Claude first edits one route file at once, and its error answers no longer match the other routes. Then the same request goes the planned way: measure, look in plan mode, review the plan, approve it, and do phase 1 with a check behind it.",
     "backend": "`src/` is the shop: 53 JavaScript files with 12 routes and 42 tests of its own. With `package.json`, 47 files are tied to Express. The Python run only reads them, and Claude works on a copy in memory. With Node.js you can run the shop's tests, before and after phase 1. `demo/requests.json` holds 7 requests to choose a mode for.",
-    "flow": [
-     "`choose/survey.py` counts what the request touches: 47 files, 12 routes, and an error handler that all routes use and none of them names.",
-     "`choose/mode.py` chooses plan mode, because a question is open and many files change together. A clear fix in one file goes to direct execution.",
-     "`session/loop.py` runs the conversation in plan mode. Claude searches and reads. Its Write is blocked by the mode.",
-     "Claude presents a plan. `checks/plan_check.py` finds five holes: a forgotten file, shared parts that move too late, phases without tests.",
-     "`session/migrate.py` plays the developer: not approved, three answers and the findings go back. The second plan has no hole and is approved, with 0 files changed.",
-     "The approval sets the mode to acceptEdits. Claude writes the 8 files of phase 1, the shared parts first.",
-     "`checks/contract.py` compares the 12 routes with what they promised before: who may call them, and who answers errors.",
-     "The next session starts with `plans/express-to-fastify.md`, does phase 2 and stops for the same check."
-    ],
     "structure": {
      ".claude/": "Claude Code's settings for this project: tests don't ask, plan files go to plans/, and Claude's file tools can't read .env.",
      "checks/": "Two checks in code: holes in a plan, and promises that a phase has broken.",
@@ -124,14 +96,6 @@
    "about": {
     "project": "A swim club needs one Python function that cleans its sign-up forms: dates, spaces, email addresses. Asked in one sentence, Claude has to guess what a bad value turns into, and \"please fix it\" moves the mistake. Here the same request gets three examples. Every version runs against the cases, and a failing case goes back to Claude with its input, expected and actual result.",
     "backend": "`examples/cases.json` holds 4 cases: three go into the request, one is held back. `signup/forms.json` holds 8 forms as people typed them, 5 of them with a bad date or address. `demo/versions/` holds the four versions of the function that the scripted Claude sends. With --live real Claude writes them, and you are asked before any of that code runs.",
-    "flow": [
-     "`refine/loop.py` sends the sentence alone. `checks/requirements.py` looks at version 1: the spaces are still there. After \"please fix it\" version 2 has no spaces, but now it accepts `invalid.email@` as a good address.",
-     "A new conversation starts. `refine/messages.py` puts three cases from `examples/cases.json` into the request, each with its input and its exact output.",
-     "Claude sends a whole function. `checks/run_code.py` looks through the source and runs all four cases: three pass.",
-     "Case 4 fails: 31/13/2023 came back as 2023-13-31. `refine/messages.py` writes the input, the expected result, the actual result and the mismatch into the next message.",
-     "Claude sends version 2. All four cases run again, also the three that passed before. Now every case passes, so `refine/loop.py` stops.",
-     "`signup/import_forms.py` runs both functions on the club's 8 forms. Before, 5 results can't be used. After, those 5 people are asked again, each with a reason."
-    ],
     "structure": {
      ".claude/": "Claude Code's settings for this project: the checks don't ask, and Claude's file tools can't edit the cases or read .env.",
      "checks/": "Is this version right? The exact check with the four cases, and a soft look for the run without examples.",
@@ -159,15 +123,6 @@
    "about": {
     "project": "A bike workshop's developers have Claude Code review every pull request in GitHub Actions. The job posted one long comment, and nobody could tell which line it meant or how serious it was. Now a JSON schema gives every issue a file, a line and a severity, and a script posts each one on its line of the pull request.",
     "backend": "There is no server. `src/` is the workshop's booking app after pull request 87, with three faults in the change and one in an older file. `demo/results/` holds 7 results in the shape that the `claude` command prints, good ones and failed ones. `ci/github_api.py` has a pretend GitHub that keeps the comments in memory and refuses a line outside the diff, like the real one.",
-    "flow": [
-     "A developer opens pull request 87. On GitHub `.github/workflows/pr-review.yml` starts; on your computer `ci/review_pr.py` does the same job.",
-     "`ci/diff_lines.py` puts the line number in front of every line of `pull_request/change.diff`, so Claude copies a number and doesn't count.",
-     "`ci/claude_cli.py` runs `claude -p` with the schema `.claude/schemas/pr-review-schema.json`. Claude Code loads `.claude/CLAUDE.md` by itself: what each level means, and what to report.",
-     "One JSON object comes back. `ci/read_result.py` checks that the run finished and takes the review from `structured_output`. A failed run stops the job, and nothing is posted.",
-     "`ci/post_comments.py` compares each issue with the diff. Three are on a line of it. The fourth is in `src/lib/db.js`, which the pull request doesn't change, so it goes into the summary.",
-     "`ci/github_api.py` posts one comment for each of the three, on its line, and one summary for the pull request.",
-     "After the next push the job runs again. `ci/post_comments.py` finds the three comments that are there and posts none of them twice."
-    ],
     "structure": {
      ".claude/": "The schema of a review, the team's CLAUDE.md with standards and severity levels, and Claude Code's settings for this project.",
      ".github/": "The GitHub Actions workflow: number the diff, run claude -p with the schema, post the comments.",

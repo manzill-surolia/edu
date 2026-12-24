@@ -1,4 +1,4 @@
-# S5.6 · The pipeline: GitHub Actions workflow, gate, sync or batch
+# The pipeline: GitHub Actions workflow, gate, sync or batch
 # The review job. GitHub runs it on every push to a pull request: it checks out the code, installs Claude Code,
 # prepares the diff and the prompt, runs `claude -p` on them into review.json, and then ci/gate.py decides.
 #

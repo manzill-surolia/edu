@@ -1,5 +1,4 @@
-"""
-D5.4 · What the exploration knows, in two files on disk
+"""What the exploration knows, in two files on disk
 
   manifest.json   the state for the program: findings, questions, and the version of every file that was read
   findings.md     the same as a short text: it stands at the start of every request, and people can read it

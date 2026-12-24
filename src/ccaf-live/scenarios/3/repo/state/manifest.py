@@ -1,4 +1,4 @@
-"""S3.6 · The manifest: a file that lists every task and its state, next to the saved findings"""
+"""The manifest: a file that lists every task and its state, next to the saved findings"""
 
 from __future__ import annotations
 

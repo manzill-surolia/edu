@@ -1,4 +1,4 @@
-"""C1.2: clear descriptions send a one-order request to the one-order tool, and the waste of a wrong pick is counted.
+"""Clear descriptions send a one-order request to the one-order tool, and the waste of a wrong pick is counted.
 
 The picks are scripted (demo/scripted_claude.py), so these tests hold the code: what is sent, run, returned and counted."""
 

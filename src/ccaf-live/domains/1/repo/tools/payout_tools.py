@@ -1,5 +1,4 @@
-"""
-D1.5 · The five tools of the payout desk: three that read, one that pays, one that calls a person
+"""The five tools of the payout desk: three that read, one that pays, one that calls a person
 
 Each of the first three passes on what its system answers, in that system's own format. No tool checks an amount or
 converts a date: hooks/ does that around them, so a tool stays the same when a rule changes.

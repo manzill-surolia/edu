@@ -1,5 +1,5 @@
 ---
-# D3.3 · The team's standards for the parts of a web page
+# The team's standards for the parts of a web page
 # Claude Code loads this rule when Claude reads or edits a .tsx file below src/, in whatever folder it is. Before, it was
 # a part of one long CLAUDE.md, and a session on the servers carried it too.
 # Parts: three standards and one example. Claude never sees these comment lines.

@@ -1,29 +1,6 @@
-"""
-D3.5 · Refine with examples, tests and questions, not with more words
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Refine with examples, tests and questions, not with more words
 
-WHAT THE EXAM TESTS
-  - Two or three pairs of input and output, when a description is read
-    in another way each time.
-  - Tests first, then code. Every failure goes back with its input, the
-    expected and the actual result.
-  - Bugs that affect each other go in one message, with the reason why.
-    An independent bug gets a message of its own.
-  - The interview pattern: Claude asks you before it builds, because you
-    know limits that neither the request nor the code names.
-
-KEY IDEAS
-  - A sentence can be read in two ways. A result can't.
-  - Distractor: "describe the rules a fourth time, as a list". Wrong: a
-    list is still a description, and three of them were misread.
-  - Distractor: "let Claude write the tests from the same sentence".
-    Wrong: they hold the same guess as its code, so they pass.
-  - Distractor: "put all three bugs in one message". Wrong: the one that
-    is independent hides which change repaired what.
-  - Distractor: "plan mode finds the missing limits". Wrong: it reads
-    the code, and how old a number may be isn't in the code.
-
-RUN
+Run:
   python -m refine.next_message          scripted replies, no key
   python -m refine.next_message --live   real Claude. It shows you each
                                          version, and asks before it

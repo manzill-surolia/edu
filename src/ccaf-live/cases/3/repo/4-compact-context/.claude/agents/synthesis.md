@@ -1,5 +1,5 @@
 ---
-# C3.4 · Subagent: opens the files with the full findings and writes the report
+# Subagent: opens the files with the full findings and writes the report
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: subagents/runner.py for the program. In Claude Code, the coordinator starts it
 #   at the end, with the summaries and the names of the files.

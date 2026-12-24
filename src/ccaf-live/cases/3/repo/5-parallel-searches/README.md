@@ -19,35 +19,35 @@ A coordinator researches "AI regulation in healthcare" with four search subagent
 5-parallel-searches/
 ├── .claude/
 │   ├── agents/                the team, one file each; the program reads the same files
-│   │   ├── research-coordinator.md  C3.5  starts all searches at once, closes the gaps
-│   │   ├── web-search.md            C3.5  finds sources for one area or one region
-│   │   └── synthesis.md             C3.5  writes the report, names the gaps; has no tools
+│   │   ├── research-coordinator.md        starts all searches at once, closes the gaps
+│   │   ├── web-search.md                  finds sources for one area or one region
+│   │   └── synthesis.md                   writes the report, names the gaps; has no tools
 │   └── settings.json          Claude Code: tests, the scripted run and web search don't ask
 ├── backend/
 │   ├── library.py             the pretend web: 13 invented sources with region and seconds
 │   ├── website.py             the pretend website: what is published, readers can see
 │   └── README.md
 ├── coordinator/
-│   ├── research.py      C3.5  the program: the coordinator's loop, from the request to the report
-│   ├── spawning.py      C3.5  the two tools, and which calls of a reply may start
-│   ├── coverage.py      C3.5  what is still open, and why a report can't go out yet
-│   ├── clock.py         C3.5  how long a reply takes when its subagents start together
-│   ├── before.py        C3.5  the team before the fix, kept to compare
+│   ├── research.py            the program: the coordinator's loop, from the request to the report
+│   ├── spawning.py            the two tools, and which calls of a reply may start
+│   ├── coverage.py            what is still open, and why a report can't go out yet
+│   ├── clock.py               how long a reply takes when its subagents start together
+│   ├── before.py              the team before the fix, kept to compare
 │   └── README.md
 ├── demo/
 │   ├── scripted_claude.py     the request, and a stand-in for Claude
 │   └── README.md
 ├── subagents/
-│   ├── search.py        C3.5  web-search: findings with their sources
-│   ├── synthesis.py     C3.5  synthesis: the report, and its gaps in a field of their own
-│   ├── runner.py        C3.5  the loop that runs one subagent
+│   ├── search.py              web-search: findings with their sources
+│   ├── synthesis.py           synthesis: the report, and its gaps in a field of their own
+│   ├── runner.py              the loop that runs one subagent
 │   └── README.md
 ├── tests/
 │   ├── test_parallel_searches.py  23 tests of the two rules: python -m unittest
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C3.5  Claude Code reads it first: the two rules for whoever edits
+├── CLAUDE.md                  Claude Code reads it first: the two rules for whoever edits
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the package for --live

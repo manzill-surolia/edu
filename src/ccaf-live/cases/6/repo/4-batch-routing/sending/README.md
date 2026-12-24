@@ -1,8 +1,8 @@
 # sending · Two ways to send the same requests
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `send.py` | C6.4 | `send_now()` for the Messages API, `send_batch()` for the Message Batches API, and the check of the ids before anything is sent |
+| File | What it does |
+| --- | --- |
+| `send.py` | `send_now()` for the Messages API, `send_batch()` for the Message Batches API, and the check of the ids before anything is sent |
 
 | | `send_now()` | `send_batch()` |
 | --- | --- | --- |

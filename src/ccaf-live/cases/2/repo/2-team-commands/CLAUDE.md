@@ -1,5 +1,5 @@
 <!--
-C2.2 · The project's memory for Claude Code: where a command belongs, for whoever adds the next one
+The project's memory for Claude Code: where a command belongs, for whoever adds the next one
 What it is for: Claude Code reads this file at the start of every session in this folder. It is guidance for a change to
 the commands or to the model in checks/. It lists no command: Claude Code finds those by their place in .claude/.
 The parts: how to run and test, where a new command goes, and what the model has to follow.

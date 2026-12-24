@@ -1,5 +1,4 @@
-"""
-D4.2 · The prompt with examples: the instruction as it was, then the worked examples in their own tags
+"""The prompt with examples: the instruction as it was, then the worked examples in their own tags
 
 with_examples() puts one of the three example files behind an instruction. read_examples() takes a file apart, so that the
 program can check and list the examples. An example without a reason or an answer stops the run. borrowed() finds lines

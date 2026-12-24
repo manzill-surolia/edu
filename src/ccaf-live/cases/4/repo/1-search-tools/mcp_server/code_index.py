@@ -1,5 +1,4 @@
-"""
-C4.1 · What the code says: where a name is defined, and every place that uses it
+"""What the code says: where a name is defined, and every place that uses it
 
 It reads Python files with `ast`, the standard library's parser. The parser drops comments and keeps a text in quotes
 apart from a name, so neither can turn up as a use. The files in codebase/ are only read, never run.

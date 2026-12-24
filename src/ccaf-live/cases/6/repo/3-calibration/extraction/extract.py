@@ -1,5 +1,4 @@
-"""
-C6.3 · One vehicle claim in, one record out: the call to Claude
+"""One vehicle claim in, one record out: the call to Claude
 """
 
 from __future__ import annotations

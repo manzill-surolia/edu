@@ -1,4 +1,4 @@
-"""S2.1: git shares the project level only, and the instructions fit the project."""
+"""Git shares the project level only, and the instructions fit the project."""
 
 import contextlib
 import io

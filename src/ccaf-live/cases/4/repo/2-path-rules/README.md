@@ -19,19 +19,19 @@ An old web app has three kinds of code, React components, Express routes and Seq
 2-path-rules/
 ├── .claude/                          the team's Claude Code files, shared by git
 │   ├── commands/
-│   │   └── generate-test.md    C4.2  /generate-test src/components/Button.tsx
+│   │   └── generate-test.md          /generate-test src/components/Button.tsx
 │   ├── rules/
-│   │   ├── testing-api.md      C4.2  for tests in src/api, src/routes, src/middleware
-│   │   ├── testing-database.md  C4.2  for tests in src/models and src/db
-│   │   └── testing-frontend.md  C4.2  for tests in src/components, src/pages, src/hooks
+│   │   ├── testing-api.md            for tests in src/api, src/routes, src/middleware
+│   │   ├── testing-database.md        for tests in src/models and src/db
+│   │   └── testing-frontend.md        for tests in src/components, src/pages, src/hooks
 │   └── settings.json                 tests and the program don't ask; no Read of .env
 ├── before/                           the old set-up
-│   ├── CLAUDE.md               C4.2  the conventions of all three areas in one file
+│   ├── CLAUDE.md                     the conventions of all three areas in one file
 │   └── README.md
 ├── checks/                           what loads for which file; never calls Claude
-│   ├── which_rules.py          C4.2  the program: before and after, for every test file
-│   ├── rule_loader.py          C4.2  what loads at the start, and with a file
-│   ├── coverage.py             C4.2  one rule per test file, and the right one?
+│   ├── which_rules.py                the program: before and after, for every test file
+│   ├── rule_loader.py                what loads at the start, and with a file
+│   ├── coverage.py                   one rule per test file, and the right one?
 │   └── README.md
 ├── demo/
 │   ├── work.py                       the files that Claude works on in the run
@@ -71,7 +71,7 @@ An old web app has three kinds of code, React components, Express routes and Seq
 │   └── README.md
 ├── .env.example                      where a key goes in other projects
 ├── .gitignore                        keeps .env and personal notes out of git
-├── CLAUDE.md                   C4.2  the new, short CLAUDE.md: no test conventions
+├── CLAUDE.md                         the new, short CLAUDE.md: no test conventions
 ├── claude_env.py                     the switch to real Claude; not used here
 ├── explain.py                        prints the # lines above each step
 ├── requirements.txt                  one package, for claude_env.py only

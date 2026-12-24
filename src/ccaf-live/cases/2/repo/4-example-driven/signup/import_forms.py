@@ -1,5 +1,4 @@
-"""
-C2.4 · The club's import: runs the function over real forms and finds results that can't be right
+"""The club's import: runs the function over real forms and finds results that can't be right
 
 For these forms nobody has written down a result, so this check uses what must be true of any result: a value that is
 gone has an error, a date is a real day made of the three numbers that were typed, an address looks like one, a name is

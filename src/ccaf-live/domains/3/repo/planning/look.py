@@ -1,5 +1,4 @@
-"""
-D3.4 · What the code says about a ticket: the files it touches, the values they share, the functions without a test
+"""What the code says about a ticket: the files it touches, the values they share, the functions without a test
 
 A title doesn't tell how big a ticket is. These functions read the shop's code and count. They run before somebody decides
 how to start, and again after a change, to see what it has broken. They look at names and imports and run nothing.

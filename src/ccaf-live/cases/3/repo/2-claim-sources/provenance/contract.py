@@ -1,5 +1,4 @@
-"""
-C3.2 · The contract for a hand-over: the format of a finding, and its check against the source
+"""The contract for a hand-over: the format of a finding, and its check against the source
 
 The format is a file of its own, .claude/schemas/structured_finding.json, because three readers share it: this check,
 Claude (as the format of its reply) and Claude Code (CLAUDE.md imports it).

@@ -20,8 +20,8 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 ├── .claude/
 │   └── settings.json          Claude Code: tests and the scripted run don't ask; no Read of .env
 ├── agent/                     the support agent
-│   ├── loop.py          C1.1  the program: the loop that runs each tool call through the hooks
-│   ├── options.py       C1.1  which hook runs for which tools; the same table for the Agent SDK
+│   ├── loop.py                the program: the loop that runs each tool call through the hooks
+│   ├── options.py             which hook runs for which tools; the same table for the Agent SDK
 │   ├── prompts.py             the system prompt: asks for the right order, cannot enforce it
 │   └── README.md
 ├── backend/
@@ -31,17 +31,17 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 │   ├── refund_request.py      one customer message and the scripted Claude replies
 │   └── README.md
 ├── hooks/
-│   ├── verify_first.py  C1.1  the hook: no look-up or refund until get_customer verified the email
+│   ├── verify_first.py        the hook: no look-up or refund until get_customer verified the email
 │   └── README.md
 ├── mcp_server/
-│   ├── tools.py         C1.1  the three tool definitions, each naming what must come first
+│   ├── tools.py               the three tool definitions, each naming what must come first
 │   └── README.md
 ├── tests/
 │   ├── test_verify_first.py   seven tests of the rule: python -m unittest
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C1.1  Claude Code reads it first: the "verify first" rule for whoever edits
+├── CLAUDE.md                  Claude Code reads it first: the "verify first" rule for whoever edits
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the two packages for --live

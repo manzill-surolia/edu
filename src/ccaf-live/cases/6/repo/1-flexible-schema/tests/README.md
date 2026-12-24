@@ -1,9 +1,9 @@
 # tests · What this project holds
 
-| File | Exam page | The rule it holds |
-| --- | --- | --- |
-| `test_dates.py` | C6.1 | Six tests of the date check: a guess is never kept, only an order printed beside the date decides, and the prompt's table and the code read every example the same way |
-| `test_claims.py` | C6.1 | Ten tests of the schemas, the routes and the call: the flexible schema accepts every true record, a guess becomes null and `unclear`, a value that isn't in the form goes to a person |
+| File | The rule it holds |
+| --- | --- |
+| `test_dates.py` | Six tests of the date check: a guess is never kept, only an order printed beside the date decides, and the prompt's table and the code read every example the same way |
+| `test_claims.py` | Ten tests of the schemas, the routes and the call: the flexible schema accepts every true record, a guess becomes null and `unclear`, a value that isn't in the form goes to a person |
 
 ```bash
 python -m unittest

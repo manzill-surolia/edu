@@ -1,5 +1,4 @@
-"""
-C6.4 · Cut a document that is too long, and make one record of its parts again
+"""Cut a document that is too long, and make one record of its parts again
 
 MAX_PART_CHARS is small, so that a short file shows the cut. For real files set it just below what your model takes in one
 request: every cut is a place where two things that belong together can be separated.

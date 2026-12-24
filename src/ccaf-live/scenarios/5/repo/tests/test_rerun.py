@@ -1,4 +1,4 @@
-"""S5.5: a finding is known by its place and kind, not by its line."""
+"""A finding is known by its place and kind, not by its line."""
 
 import unittest
 

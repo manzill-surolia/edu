@@ -1,5 +1,4 @@
-"""
-D1.7 · How to go on with a saved session: resume it, resume it and name what was replaced, start fresh, or fork it
+"""How to go on with a saved session: resume it, resume it and name what was replaced, start fresh, or fork it
 
 Claude can't make this choice. Nothing in a saved conversation shows that a document outside of it has changed. So code
 compares the versions, before the first message of the day.

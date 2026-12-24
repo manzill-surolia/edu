@@ -1,36 +1,6 @@
-"""
-S4.2 · Exploring a codebase: entry point first, then follow the names
-Domain 2 · Tool Design & MCP Integration (18%)
+"""Exploring a codebase: entry point first, then follow the names
 
-WHAT THE EXAM TESTS
-  - Build understanding step by step: Grep for the entry point, Read it,
-    follow its imports. Don't read every file up front.
-  - A function can have other names. Find every name a wrapper module
-    exports, then Grep for each of those names.
-  - Exploring needs Grep, Glob and Read. Leave out the tools that can
-    change something.
-  - In a large codebase, give a broad question to a subagent (in Claude
-    Code: Explore). Its long search output stays in its own context, and
-    only a short answer comes back.
-  - In a long session Claude gets vague and talks of "typical patterns"
-    instead of the classes it found. Keep key findings in a scratchpad
-    file (S4.5), and use /compact when search results fill up the
-    context.
-
-KEY IDEAS
-  - What a search does NOT show is a clue. Three features print prices,
-    but none of them has the word shipping_fee: something passes the
-    function on.
-  - Distractor: "one Grep for shipping_fee lists every caller". Wrong:
-    in shop/ it finds only a wrapper. The three files that depend on it
-    never contain that word.
-  - Distractor: "Grep for the first other name you find". Wrong: this
-    wrapper exports two names. Stop at get_rate and you miss the labels
-    and the nightly job.
-  - Distractor: "Read all files first, to have the full picture". Wrong:
-    it fills the context before you know which files matter.
-
-RUN
+Run:
   python -m agent.explore          scripted replies, no key needed
   python -m agent.explore --live   real Claude, with the key in .env
   python -m agent.explore --live "Where is the tax rate set?"

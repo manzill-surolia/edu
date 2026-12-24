@@ -1,5 +1,4 @@
-"""
-E4.4 · A deadline for one subagent, which keeps what was found before it
+"""A deadline for one subagent, which keeps what was found before it
 
 `took(name, args)` says how many seconds a tool call needed. This project passes
 made-up seconds, also with --live (demo/timeout_replies.py, pipeline_replies.py), so

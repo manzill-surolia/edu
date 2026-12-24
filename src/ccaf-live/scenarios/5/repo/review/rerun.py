@@ -1,30 +1,6 @@
-"""
-S5.5 · No repeated comments after a push, and tests that add something
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""No repeated comments after a push, and tests that add something
 
-WHAT THE EXAM TESTS
-  - Each CI run starts with no memory. On a re-run, give Claude the
-    earlier findings and ask only for new problems and for the ones
-    still open.
-  - For test generation, give it the existing test files, so it doesn't
-    suggest scenarios you already have.
-  - Put your testing standards and fixtures in CLAUDE.md. Claude Code
-    loads it in CI too. (A run with --bare doesn't. There, pass its text
-    with --append-system-prompt, as the workflow of page S5.6 does.)
-
-KEY IDEAS
-  - A prompt makes repeats rare. A check in code stops them: same file,
-    same function, same kind of problem.
-  - Distractor: "match repeats by line number". Wrong: the next push
-    moves the lines, so the same problem looks new.
-  - Distractor: "write 'don't repeat yourself' in the prompt". Wrong on
-    its own: a new run can't know what an earlier one posted. Send it
-    the list.
-  - Distractor: "more coverage shows that the new tests are good".
-    Wrong: a test that asserts nothing raises coverage and always
-    passes.
-
-RUN
+Run:
   python -m review.rerun          saved replies, no key needed
   python -m review.rerun --live   two real `claude -p` runs
 """

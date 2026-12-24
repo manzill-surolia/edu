@@ -1,5 +1,4 @@
-"""
-C6.3 · Where a claim goes: on without a person, to a routine review, or to a detailed one
+"""Where a claim goes: on without a person, to a routine review, or to a detailed one
 """
 
 from __future__ import annotations

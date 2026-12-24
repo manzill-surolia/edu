@@ -1,27 +1,6 @@
-"""
-Topic 5.7 · Batch API — 50% cost savings, 24-hour window, and workload design
-Domain 5 · Context Management & Reliability (15%)
+"""Batch API — 50% cost savings, 24-hour window, and workload design
 
-WHAT THE EXAM TESTS
-  - The Message Batches API processes Messages requests asynchronously at 50% of the standard price.
-  - The processing window: most batches finish within an hour, but a batch can take up to 24 hours. Requests not
-    done by then expire. Results stay available for 29 days.
-  - Limits: up to 100,000 requests or 256 MB per batch.
-  - Results come back in ANY order. Match them by custom_id, never by position.
-  - Workload fit: use it for anything nobody is waiting on, such as nightly classification, evals (3.11), bulk
-    extraction or backfills. Never use it for interactive chat or a blocking step in an agent loop.
-
-KEY IDEAS
-  - Each result has a type: succeeded, errored, canceled or expired. Retry only the failures, using a new batch
-    built from their custom_ids.
-  - Batch and prompt caching stack. A shared, cached system prompt across thousands of batch requests is cheaper
-    still, although cache hits in a batch are best-effort.
-  - A batch request can't stream (and can't use a few interactive-only options such as fast mode). Each request
-    is otherwise an ordinary Messages request: tools, structured outputs and images all work.
-  - Distractor: "batch because it is faster". No. It is cheaper, not faster.
-  - Distractor: "results[i] answers requests[i]". No. The order is not guaranteed.
-
-RUN
+Run:
   python 05_batch_api.py          offline: builds requests, cost comparison, result merge with scripted results
   python 05_batch_api.py --live   submits a small batch and polls until it ends
 """

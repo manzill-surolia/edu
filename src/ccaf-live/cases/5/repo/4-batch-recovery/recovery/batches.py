@@ -1,5 +1,4 @@
-"""
-C5.4 · The calls to the API: the first batch, waiting for its end, counting tokens
+"""The calls to the API: the first batch, waiting for its end, counting tokens
 
   first_batch(pulls)     the requests of the night, one for each pull request
   wait(client, id)       returns the batch when it has ended

@@ -1,32 +1,6 @@
-"""
-D1.5 · The payout desk: hooks fix what comes back and stop what goes out
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The payout desk: hooks fix what comes back and stop what goes out
 
-WHAT THE EXAM TESTS
-  - A PostToolUse hook runs after the tool and before Claude reads the
-    result. It is the place to bring dates, status codes and units of
-    several systems into one format.
-  - A PreToolUse hook (the exam also says "tool call interception") runs
-    before the tool. It can deny the call, so an amount above a cap is
-    never paid, and its reason sends Claude to the allowed way.
-  - A rule without exceptions goes into a hook. A rule that may bend
-    stays in the prompt, and a person looks at the doubtful cases.
-  - One hook per tool and job: a change for one system can't break
-    another, and each hook is tested alone.
-
-KEY IDEAS
-  - Pick the hook by the moment it runs: before, for what must not
-    happen; after, for what came back.
-  - Distractor: "tell Claude to convert every date first". Wrong: it
-    works most of the time, and 12/04/2026 can still become 12 April.
-  - Distractor: "check the cap when the payment comes back". Wrong: the
-    money has left. That is good enough for a log, not for a limit.
-  - Distractor: "give Claude a tool that approves the amount". Wrong:
-    Claude can skip the tool. It can't skip a hook.
-  - Distractor: "have the systems changed to one format". Good in the
-    long run, but until the last one is done the dates stay mixed.
-
-RUN
+Run:
   python -m hooks.payout_desk          scripted replies, no key needed
   python -m hooks.payout_desk --live   real Claude (key in .env)
   (the same hooks in the Agent SDK: python -m hooks.sdk_desk)

@@ -1,5 +1,4 @@
-"""
-C6.4 · Two ways to send the same requests: one by one now, or all together in a batch
+"""Two ways to send the same requests: one by one now, or all together in a batch
 
 Both take {custom_id: request} and return {custom_id: result}, in the shape a batch result has. So the code after them
 doesn't need to know which way a request went.

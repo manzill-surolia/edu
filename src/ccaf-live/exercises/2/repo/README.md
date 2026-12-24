@@ -19,21 +19,21 @@ Pinewood is a small campsite booking app with three developers: Alice, Ben, and 
 ccaf-exercise2/
 ├── .claude/                              the team's Claude Code setup, shared by git clone
 │   ├── commands/
-│   │   ├── ticket.md               E2.1  /ticket PW-31: reads the ticket, says plan mode or direct
-│   │   └── test-first.md           E2.1  /test-first: a bug fix that starts with a failing test
+│   │   ├── ticket.md                     /ticket PW-31: reads the ticket, says plan mode or direct
+│   │   └── test-first.md                 /test-first: a bug fix that starts with a failing test
 │   ├── rules/
-│   │   ├── api.md                  E2.2  API conventions; loads for files in src/api/ only
-│   │   ├── testing.md              E2.2  test conventions; loads for any *.test.* file
-│   │   └── privacy.md              E2.2  no guest details in logs; no paths: loads every session
+│   │   ├── api.md                        API conventions; loads for files in src/api/ only
+│   │   ├── testing.md                    test conventions; loads for any *.test.* file
+│   │   └── privacy.md                    no guest details in logs; no paths: loads every session
 │   ├── skills/
 │   │   └── impact/
-│   │       └── SKILL.md            E2.3  /impact: what a change affects; forked, can't edit
-│   └── settings.json               E2.1  enforced: no reading .env, a typecheck before a commit
+│   │       └── SKILL.md                  /impact: what a change affects; forked, can't edit
+│   └── settings.json                     enforced: no reading .env, a typecheck before a commit
 ├── checks/                               programs that check each part of the setup: PASS or FAIL
-│   ├── team_memory.py              E2.1  which CLAUDE.md files and commands reach each person
-│   ├── rule_loading.py             E2.2  which rules load for which file
-│   ├── skill_isolation.py          E2.3  /impact keeps its search in the fork and can't edit
-│   ├── server_scopes.py            E2.4  the team's server and Alice's at once; no secret
+│   ├── team_memory.py                    which CLAUDE.md files and commands reach each person
+│   ├── rule_loading.py                   which rules load for which file
+│   ├── skill_isolation.py                /impact keeps its search in the fork and can't edit
+│   ├── server_scopes.py                  the team's server and Alice's at once; no secret
 │   ├── team.py                           the team, the file paths, a rule's or skill's settings
 │   ├── stand_in.py                       scripted runs: a small Claude Code on a copy in memory
 │   ├── claude_code.py                    --live: real Claude Code on a copy, with a pretend home
@@ -43,20 +43,20 @@ ccaf-exercise2/
 ├── home-example/                         each person's home folder (~), not shared; Carla has none
 │   ├── alice/
 │   │   ├── .claude/
-│   │   │   ├── CLAUDE.md           E2.1  her ~/.claude/CLAUDE.md: her own preferences
+│   │   │   ├── CLAUDE.md                 her ~/.claude/CLAUDE.md: her own preferences
 │   │   │   └── commands/
-│   │   │       └── diff-first.md   E2.1  her own /diff-first command, in all her projects
+│   │   │       └── diff-first.md         her own /diff-first command, in all her projects
 │   │   ├── tools/
-│   │   │   └── forecast_server.py  E2.4  her experimental MCP server: a weather forecast
-│   │   ├── .claude.json            E2.4  her ~/.claude.json: adds her forecast server
+│   │   │   └── forecast_server.py        her experimental MCP server: a weather forecast
+│   │   ├── .claude.json                  her ~/.claude.json: adds her forecast server
 │   │   └── README.md
 │   ├── ben/
 │   │   └── .claude/
 │   │       └── CLAUDE.md                 his ~/.claude/CLAUDE.md: explain each change plainly
 │   └── README.md
 ├── mcp_servers/                          the team's MCP server, started by .mcp.json
-│   ├── tracker_server.py           E2.4  get_ticket; refuses to work without TRACKER_TOKEN
-│   ├── tickets.json                E2.5  the three tickets, PW-31 to PW-33, that get_ticket serves
+│   ├── tracker_server.py                 get_ticket; refuses to work without TRACKER_TOKEN
+│   ├── tickets.json                      the three tickets, PW-31 to PW-33, that get_ticket serves
 │   └── README.md
 ├── src/                                  the booking app in TypeScript, with its tests: npm test
 │   ├── api/
@@ -71,12 +71,12 @@ ccaf-exercise2/
 │   └── README.md
 ├── tests/                                one test file per page: python -m unittest (5 files)
 ├── workflow/                             how the team works with Claude Code: plan, or go direct
-│   ├── plan_or_direct.py           E2.5  three tickets: picks a mode, then does each both ways
+│   ├── plan_or_direct.py                 three tickets: picks a mode, then does each both ways
 │   └── README.md
 ├── .env.example                          copy to .env and paste your key (only for --live)
 ├── .gitignore                            keeps .env, node_modules/ and personal settings out of git
-├── .mcp.json                       E2.4  the team's tracker server; its token from ${TRACKER_TOKEN}
-├── CLAUDE.md                       E2.1  the team's memory: commands, coding and test standards
+├── .mcp.json                             the team's tracker server; its token from ${TRACKER_TOKEN}
+├── CLAUDE.md                             the team's memory: commands, coding and test standards
 ├── claude_env.py                         reads .env; the switch between scripted and real (--live)
 ├── explain.py                            prints the # lines above each step: a run explains itself
 ├── package.json                          the app's packages and its scripts: npm test, typecheck

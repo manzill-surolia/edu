@@ -1,8 +1,8 @@
 # escalation · The way to a person
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `workflow.py` | E1.4 | Opens a ticket with the manager, or adds to the open one for that claim |
+| File | What it does |
+| --- | --- |
+| `workflow.py` | Opens a ticket with the manager, or adds to the open one for that claim |
 
 | Who sends a claim here | When |
 | --- | --- |

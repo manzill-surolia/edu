@@ -1,32 +1,6 @@
-"""
-D1.7 · The long claim: resume it, start fresh, or fork it
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The long claim: resume it, start fresh, or fork it
 
-WHAT THE EXAM TESTS
-  - `claude --resume <name>` goes on with a saved session and all it has
-    read. That is right while what it has read is still true.
-  - Don't count on a resumed session to notice that a file has changed.
-    When a few have, name them, and Claude reads only those again.
-  - When most of it is out of date, start a new session with a
-    structured summary and the current files. Leave old tool results out.
-  - fork_session (CLI: --fork-session) copies a session. Two approaches
-    then start from the same analysis and don't see each other.
-
-KEY IDEAS
-  - Look at what has changed first, then choose. The time that has
-    passed and the length of the conversation don't decide it.
-  - Distractor: "resume, and tell Claude to read a file again if it has
-    changed". Wrong: the old text is still in the conversation, and
-    nothing there shows that it is old.
-  - Distractor: "fork the old session, then the old one is safe". Wrong
-    here: a fork copies the out-of-date texts too.
-  - Distractor: "a fresh start with a summary is always the clean way".
-    Wrong when nothing has changed: a summary drops details that are
-    still true.
-  - Distractor: "a subagent for each approach". Wrong: a subagent
-    starts with an empty history, so the analysis would be missing.
-
-RUN
+Run:
   python -m sessions.long_claim          scripted replies, no key needed
   python -m sessions.long_claim --live   real Claude (key in .env)
   (the same with the Agent SDK: python -m sessions.sdk_sessions)

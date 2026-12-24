@@ -1,5 +1,4 @@
-"""
-D1.5 · Where the hooks run in our own loop: around call_tool, before and after every tool
+"""Where the hooks run in our own loop: around call_tool, before and after every tool
 
 The Agent SDK has this part built in (hooks/sdk_desk.py hands it the same list). Here you can read it. A hook takes the
 event as a dict and returns a dict, in the SDK's shapes; {} means "no opinion". This runner knows the two answers the desk

@@ -1,5 +1,4 @@
-"""
-S4.4 · What the code-index server knows: who calls a function, and which modules exist
+"""What the code-index server knows: who calls a function, and which modules exist
 
   find_callers   who calls a function, including through old names and wrappers. The server's tool.
   modules        every module, what it is for and what it imports. The server's resource, depot://modules.

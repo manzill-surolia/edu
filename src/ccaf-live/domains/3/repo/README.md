@@ -18,7 +18,7 @@ Quillgate Books, a made-up online bookshop: web pages in React, an API in Python
 ```text
 ccaf-live-domain3/
 ├── .claude/                  the team's set-up for Claude Code, in git
-│   ├── CLAUDE.md       D3.1  standards for every file; imports two pages of docs/
+│   ├── CLAUDE.md             standards for every file; imports two pages of docs/
 │   ├── commands/             team commands: one file each, and the file's name is the command
 │   │   ├── summarize-pr.md D3.2 /summarize-pr: a branch as JSON, with an example
 │   │   ├── new-migration.md D3.2 /new-migration: only a person can start it
@@ -29,7 +29,7 @@ ccaf-live-domain3/
 │   │   ├── react-testing.md D3.1 tests of web pages, in every folder
 │   │   ├── api-handlers.md D3.1 the API: handlers, webhooks, clients
 │   │   ├── database-queries.md D3.1 where a query belongs: for the database and the API
-│   │   └── terraform.md D3.3  the files in infra/
+│   │   └── terraform.md       the files in infra/
 │   ├── skills/               team skills: one folder each, with a SKILL.md
 │   │   ├── codebase-scan/SKILL.md D3.2 context: fork, so what it reads stays out of your way
 │   │   └── refactor-imports/SKILL.md D3.2 disallowed-tools: it can't run or delete anything
@@ -43,25 +43,25 @@ ccaf-live-domain3/
 │   ├── store.py              developers, standards, tickets, bugs, facts, a log of what loaded
 │   └── README.md
 ├── ci/                       Task 3.6: Claude Code in a pipeline
-│   ├── pipeline.py     D3.6  the program: a pull request in the pipeline, before and after
-│   ├── claude_cli.py   D3.6  the two claude -p commands, and a new machine for every job
-│   ├── request.py      D3.6  what a run gets: the diff, the earlier findings, the tests there are
-│   ├── result.py       D3.6  what comes out: is it a result, which comments, is the check green
-│   ├── old_jobs.py     D3.6  the same jobs before, each with one mistake
+│   ├── pipeline.py           the program: a pull request in the pipeline, before and after
+│   ├── claude_cli.py         the two claude -p commands, and a new machine for every job
+│   ├── request.py            what a run gets: the diff, the earlier findings, the tests there are
+│   ├── result.py             what comes out: is it a result, which comments, is the check green
+│   ├── old_jobs.py           the same jobs before, each with one mistake
 │   ├── findings-schema.json D3.6 the form of a review: file, line, finding, fix, severity
 │   ├── tests-schema.json D3.6 the form of new tests: code, why, name
 │   └── README.md
 ├── claude_code/              a small model of Claude Code that follows its docs
-│   ├── session.py      D3.1  what loads at the start, and what a file brings in
+│   ├── session.py            what loads at the start, and what a file brings in
 │   ├── files.py              reads CLAUDE.md files, rules, frontmatter and @path imports
-│   ├── globs.py        D3.3  which files a pattern stands for: *, ** and {a,b}
-│   ├── print_mode.py   D3.6  claude -p as a script sees it: JSON and an exit code
-│   ├── skills.py       D3.2  who has which command, the text Claude gets, may this tool call run
-│   ├── tools.py        D3.2  Read, Grep, Edit, Bash ... on a copy of src/ in memory
+│   ├── globs.py              which files a pattern stands for: *, ** and {a,b}
+│   ├── print_mode.py         claude -p as a script sees it: JSON and an exit code
+│   ├── skills.py             who has which command, the text Claude gets, may this tool call run
+│   ├── tools.py              Read, Grep, Edit, Bash ... on a copy of src/ in memory
 │   └── README.md
 ├── commands/                 Task 3.2: slash commands and skills
 │   ├── run_a_command.py D3.2 the program: what happens after the slash, before and after
-│   ├── old_setup.py    D3.2  the same commands before, each with one mistake
+│   ├── old_setup.py          the same commands before, each with one mistake
 │   └── README.md
 ├── course/                   the course lectures' samples, one folder per course module
 ├── demo/                     sample input
@@ -77,9 +77,9 @@ ccaf-live-domain3/
 │   └── README.md
 ├── docs/                     the team's pages
 │   ├── error-contract.md D3.1 what every error says; .claude/CLAUDE.md imports it
-│   ├── commits.md      D3.1  what a commit looks like; .claude/CLAUDE.md imports it
-│   ├── migrations.md   D3.1  how the database changes; only src/database/CLAUDE.md imports it
-│   ├── onboarding.md   D3.1  the first day of a new developer: what has to load
+│   ├── commits.md            what a commit looks like; .claude/CLAUDE.md imports it
+│   ├── migrations.md         how the database changes; only src/database/CLAUDE.md imports it
+│   ├── onboarding.md         the first day of a new developer: what has to load
 │   └── README.md
 ├── home-example/             two pretend home folders; in real life outside the project
 │   ├── nadia/.claude/CLAUDE.md D3.1 how Nadia likes to work, and no standard
@@ -95,24 +95,24 @@ ccaf-live-domain3/
 │   └── README.md
 ├── memory/                   Task 3.1: where a standard has to be written
 │   ├── who_gets_what.py D3.1 the program: a new developer's Claude, before and after
-│   ├── old_setup.py    D3.1  the set-up before, with its mistakes, and a repair that fails
+│   ├── old_setup.py          the set-up before, with its mistakes, and a repair that fails
 │   └── README.md
 ├── planning/                 Task 3.4: plan mode or direct execution
 │   ├── start_a_ticket.py D3.4 the program: four tickets, and how each one starts
-│   ├── look.py         D3.4  counts in the code: files, shared values, functions without a test
-│   ├── plan_mode.py    D3.4  a conversation in plan mode: no edit before the yes
+│   ├── look.py               counts in the code: files, shared values, functions without a test
+│   ├── plan_mode.py          a conversation in plan mode: no edit before the yes
 │   ├── moment-to-date-fns.md D3.4 an approved plan in git, in three steps
 │   └── README.md
 ├── refine/                   Task 3.5: what to send when the first version isn't right
-│   ├── next_message.py D3.5  the program: examples, tests, bugs and questions, before and after
-│   ├── cases.py        D3.5  what has to come out: 40 cases of four jobs
-│   ├── check.py        D3.5  runs the new code on every case and says what differs
-│   ├── interview.py    D3.5  a conversation in which Claude can ask before it builds
+│   ├── next_message.py       the program: examples, tests, bugs and questions, before and after
+│   ├── cases.py              what has to come out: 40 cases of four jobs
+│   ├── check.py              runs the new code on every case and says what differs
+│   ├── interview.py          a conversation in which Claude can ask before it builds
 │   ├── billing-examples.md D3.5 three customer records with the exact result
 │   └── README.md
 ├── rules/                    Task 3.3: standards that load for one kind of file
 │   ├── move_to_rules.py D3.3 the program: from one long CLAUDE.md to rules, with a check
-│   ├── old_setup.py    D3.3  the long CLAUDE.md, and repairs that change nothing
+│   ├── old_setup.py          the long CLAUDE.md, and repairs that change nothing
 │   ├── log-loaded-rules.json D3.3 settings for Claude Code: write down each rule that loads
 │   └── README.md
 ├── src/                      the bookshop: the files that Claude opens
@@ -171,7 +171,7 @@ ccaf-live-domain3/
 │   ├── database/             every query of the shop
 │   │   ├── migrations/001_orders.up.sql makes the tables for books and orders
 │   │   ├── migrations/001_orders.down.sql takes them away again
-│   │   ├── CLAUDE.md   D3.1  what holds only in this folder; imports docs/migrations.md
+│   │   ├── CLAUDE.md         what holds only in this folder; imports docs/migrations.md
 │   │   ├── orders.py         the queries about orders
 │   │   ├── repository.py     the base class: a connection and transaction()
 │   │   ├── stock.py          the queries about the stock

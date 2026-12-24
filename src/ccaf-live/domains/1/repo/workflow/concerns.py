@@ -1,5 +1,4 @@
-"""
-D1.4 · One email, several concerns: the list, the shared record of what was found, and one plan for all of them
+"""One email, several concerns: the list, the shared record of what was found, and one plan for all of them
 
 An EmailCase is made new for every email. Code fills it from the results of tools, never from what Claude says about them.
 The findings are Claude's; the amounts, the check for work that stands there twice, and the limit are code.

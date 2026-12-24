@@ -1,4 +1,4 @@
-"""C2.2: with context: fork the reading stays in the subagent, and only an answer that can be checked comes back."""
+"""With context: fork the reading stays in the subagent, and only an answer that can be checked comes back."""
 
 import unittest
 from dataclasses import replace

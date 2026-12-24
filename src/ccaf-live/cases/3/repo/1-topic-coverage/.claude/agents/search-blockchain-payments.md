@@ -1,5 +1,5 @@
 ---
-# C3.1 · Subagent: money in healthcare
+# Subagent: money in healthcare
 # What it is for: one of the five specialists. It gets the domain that is about payments and claims.
 # Who loads it: prompts/files.py for the program. In Claude Code, the coordinator starts it
 #   when its description fits.

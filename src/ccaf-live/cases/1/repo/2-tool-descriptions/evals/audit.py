@@ -1,5 +1,4 @@
-"""
-C1.2 · The audit: are the tool descriptions clear enough to choose by?
+"""The audit: are the tool descriptions clear enough to choose by?
 
   python -m evals.audit     checks the new descriptions; exit code 1 if it finds something
 

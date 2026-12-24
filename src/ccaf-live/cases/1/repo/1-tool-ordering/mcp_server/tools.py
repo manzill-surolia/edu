@@ -1,5 +1,4 @@
-"""
-C1.1 · The three tool definitions Claude sees, and the code behind them
+"""The three tool definitions Claude sees, and the code behind them
 
 Each description says what comes first: lookup_order and process_refund need the customer that get_customer
 verified. That wording makes the right order likely. hooks/verify_first.py is what makes it certain.

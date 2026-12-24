@@ -19,22 +19,22 @@ A team of four builds the loan desk app of a town library. Dana wrote a good `/r
 2-team-commands/
 ├── .claude/                          the team's Claude Code files, shared by git
 │   ├── commands/                     one file, one command: the place gives the name
-│   │   ├── review.md           C2.2  /review [files]: the team's code review
-│   │   ├── commit-message.md   C2.2  /commit-message [ticket]: you start it
+│   │   ├── review.md                 /review [files]: the team's code review
+│   │   ├── commit-message.md         /commit-message [ticket]: you start it
 │   │   └── test/
-│   │       └── missing.md      C2.2  /test:missing [file] [function]
+│   │       └── missing.md            /test:missing [file] [function]
 │   ├── rules/
 │   │   ├── api-conventions.md        API standards; /review brings them along
 │   │   └── testing.md                test standards; /review brings them along
 │   ├── skills/
 │   │   └── analyze-codebase/
-│   │       └── SKILL.md        C2.2  /analyze-codebase [area]: runs in a subagent
+│   │       └── SKILL.md              /analyze-codebase [area]: runs in a subagent
 │   └── settings.json                 tests and the check don't ask; no Read of .env
 ├── checks/                           who can type what, and what a fork keeps out
-│   ├── team_commands.py        C2.2  the program: before and after, both problems
-│   ├── discovery.py            C2.2  which file runs when somebody types /review
-│   ├── typed_text.py           C2.2  what the words after the name become
-│   ├── forked_skill.py         C2.2  runs the skill with and without context: fork
+│   ├── team_commands.py              the program: before and after, both problems
+│   ├── discovery.py                  which file runs when somebody types /review
+│   ├── typed_text.py                 what the words after the name become
+│   ├── forked_skill.py               runs the skill with and without context: fork
 │   ├── read_tools.py                 Glob, Grep and Read, for src/ only
 │   ├── config_files.py               reads the --- part of a command, and .gitignore
 │   └── README.md
@@ -45,7 +45,7 @@ A team of four builds the loan desk app of a town library. Dana wrote a good `/r
 │   ├── dana/
 │   │   └── .claude/
 │   │       └── commands/
-│   │           └── review.md   C2.2  the mistake: a team command in a home folder
+│   │           └── review.md         the mistake: a team command in a home folder
 │   ├── ivy/
 │   │   └── .claude/
 │   │       └── commands/
@@ -72,7 +72,7 @@ A team of four builds the loan desk app of a town library. Dana wrote a good `/r
 │   └── README.md
 ├── .env.example                      copy to .env and paste your key (only for --live)
 ├── .gitignore                        keeps .env and personal settings out of git
-├── CLAUDE.md                   C2.2  for whoever adds a command: where it goes
+├── CLAUDE.md                         for whoever adds a command: where it goes
 ├── claude_env.py                     scripted replies or real Claude (--live)
 ├── explain.py                        prints the # lines above each step
 ├── requirements.txt                  the one package for --live

@@ -1,13 +1,13 @@
 # batches · Task 4.5: half the price for work that can wait a day
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `batch_desk.py` | D4.5 | The program. `run_night()` sends today's documents and takes them to the end, round after round |
-| `plan.py` | D4.5 | `way()` decides: now or a batch. `slack()` and `every()` say when a batch has to leave, and how often. `cost()` compares |
-| `send.py` | D4.5 | `review_now()` with its time limit, `run_batch()`, and `send_now()` for the failures when there is no time for a batch |
-| `failures.py` | D4.5 | Why a request gave no record that can be used, and what goes out instead |
-| `pages.py` | D4.5 | A document that is too long: a request for each page, and one record of all of them |
-| `old_desk.py` | D4.5 | The desk before: one batch for everything, results by their position, and all of it again |
+| File | What it does |
+| --- | --- |
+| `batch_desk.py` | The program. `run_night()` sends today's documents and takes them to the end, round after round |
+| `plan.py` | `way()` decides: now or a batch. `slack()` and `every()` say when a batch has to leave, and how often. `cost()` compares |
+| `send.py` | `review_now()` with its time limit, `run_batch()`, and `send_now()` for the failures when there is no time for a batch |
+| `failures.py` | Why a request gave no record that can be used, and what goes out instead |
+| `pages.py` | A document that is too long: a request for each page, and one record of all of them |
+| `old_desk.py` | The desk before: one batch for everything, results by their position, and all of it again |
 
 ```
 work --> way(): needed in less than 25 hours, or with our own tools on the way?

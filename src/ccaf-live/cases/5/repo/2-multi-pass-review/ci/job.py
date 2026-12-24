@@ -1,5 +1,4 @@
-"""
-C5.2 · What each job of the workflow runs: pass 1, pass 2, or the merge
+"""What each job of the workflow runs: pass 1, pass 2, or the merge
 
   python -m ci.job local pr.diff local-issues.json --live               pass 1, one claude run per file
   python -m ci.job integration pr.diff integration-issues.json --live   pass 2, one claude run

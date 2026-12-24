@@ -1,9 +1,9 @@
 # recovery · A request gave no record. What now?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `next_step.py` | C6.4 | Reads one result: a record, or the cause. The cause decides what is sent instead |
-| `parts.py` | C6.4 | Cuts a long document between paragraphs, and joins the records of its parts |
+| File | What it does |
+| --- | --- |
+| `next_step.py` | Reads one result: a record, or the cause. The cause decides what is sent instead |
+| `parts.py` | Cuts a long document between paragraphs, and joins the records of its parts |
 
 | What came back | What it means | What is sent instead |
 | --- | --- | --- |

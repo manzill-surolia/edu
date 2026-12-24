@@ -1,5 +1,4 @@
-"""
-D1.6 · The adaptive plan: map, plan, look, plan again, and stop when enough is explained
+"""The adaptive plan: map, plan, look, plan again, and stop when enough is explained
 
 Nobody can write down the steps for "why did payouts rise?" beforehand, because the second step depends on what the first
 one finds. Claude makes the plan. Code draws the map, keeps every version of the plan and decides when the work is done.

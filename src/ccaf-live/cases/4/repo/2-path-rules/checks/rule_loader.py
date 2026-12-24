@@ -1,5 +1,4 @@
-"""
-C4.2 · What Claude Code loads: at the start of a session, and when Claude works on a file
+"""What Claude Code loads: at the start of a session, and when Claude works on a file
 
   session = Session(read_setup(PROJECT))           a new session: CLAUDE.md, and the rules without paths
   session.use("Read", "src/models/User.test.js")   the rules that this brings in: ["testing-database.md"]

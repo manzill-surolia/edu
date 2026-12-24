@@ -1,5 +1,5 @@
 <!--
-S2.1 · CLAUDE.md levels and imports: what loads, in which order
+CLAUDE.md levels and imports: what loads, in which order
 The user level: ~/.claude/CLAUDE.md on Priya's laptop. It loads first, in every project she opens, only for her.
 Her taste fits here. The API error shape doesn't: it is a team standard, and Tom never gets it.
 Claude Code strips block comments like this one from CLAUDE.md files, so they cost no context.

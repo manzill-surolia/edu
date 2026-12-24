@@ -1,5 +1,4 @@
-"""
-D4.4 · The checks: what a strict schema can't see, and whether an empty field can be filled at all
+"""The checks: what a strict schema can't see, and whether an empty field can be filled at all
 
 check() holds a record against itself and against the document it came from. A finding has a pattern, always in the same
 words so that it can be counted, the field, and the sentence that goes back to Claude. evidence() looks in the document for

@@ -1,33 +1,6 @@
-"""
-D3.2 · Slash commands and skills: where they live, where they work
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Slash commands and skills: where they live, where they work
 
-WHAT THE EXAM TESTS
-  - A team command is a file in .claude/commands/, in git. A personal
-    one is in ~/.claude/commands/, on one laptop.
-  - A skill is .claude/skills/<name>/SKILL.md. Its frontmatter has
-    context: fork, allowed-tools and argument-hint.
-  - context: fork runs the skill in a subagent. What it reads stays
-    there, and only its answer comes back.
-  - A skill loads when somebody needs it. CLAUDE.md is in every session,
-    so it holds standards and not jobs.
-  - Your own version of a team skill gets another name and lives in
-    ~/.claude/skills/.
-
-KEY IDEAS
-  - Exam answer: allowed-tools limits what a skill can use. Today it
-    only saves the permission question. disallowed-tools is the lock.
-  - Distractor: "tell the skill to print a short summary". Wrong: the
-    files it reads are in your conversation all the same. Only the fork
-    keeps them out.
-  - Distractor: "describe the job in CLAUDE.md, so that everybody has
-    it". Wrong: that makes no command, and every session carries it.
-  - Distractor: "context: fork makes a skill safe". Wrong: it separates
-    what is read. It takes no tool away.
-  - Distractor: "argument-hint asks for what is missing". Wrong: it only
-    shows while you type. The text has to handle a missing word.
-
-RUN
+Run:
   python -m commands.run_a_command          scripted replies, no key
   python -m commands.run_a_command --live   real Claude does both jobs,
                                             on a copy in memory

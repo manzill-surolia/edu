@@ -1,5 +1,4 @@
-"""
-E4.3 · Runs the research subagents and checks each finding against its source
+"""Runs the research subagents and checks each finding against its source
 
 collect() takes fixed briefs, not a coordinator's, so these pages test the findings
 and nothing else. coordinator/pipeline.py uses the same parts with a coordinator.

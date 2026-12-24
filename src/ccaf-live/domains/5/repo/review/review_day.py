@@ -1,28 +1,6 @@
-"""
-D5.5 · Measure what confidence is worth, then the queue fits the day
-Domain 5 · Context Management & Reliability (15%)
+"""Measure what confidence is worth, then the queue fits the day
 
-WHAT THE EXAM TESTS
-  - One accuracy for everything can hide a bad field on one kind of
-    document. Split it by kind and field before you automate.
-  - Claude gives a confidence for each field. Labelled documents show
-    what it is worth, and the thresholds come from there.
-  - Stratified random sampling of the high-confidence values goes on
-    after that. It measures the errors and finds new kinds.
-  - People have little time. They get the values with a low confidence
-    and the unclear documents, the most risky ones first.
-
-KEY IDEAS
-  - The same 0.90 means one thing for a name and another for an income
-    in handwriting. So each field on each kind of form is measured.
-  - Distractor: "raise the one threshold for all fields". Wrong: values
-    that are wrong with 0.97 still pass, and good names queue up.
-  - Distractor: "the queue is too long, so check the least sure ones
-    and let the rest pass". Wrong: the rest was flagged for a reason.
-  - Distractor: "a random sample can take the place of the queue".
-    Wrong: it measures errors, it doesn't stop them.
-
-RUN
+Run:
   python -m review.review_day          scripted replies, no key
   python -m review.review_day --live   real Claude (key in .env)
 """

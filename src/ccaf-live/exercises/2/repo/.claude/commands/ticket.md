@@ -1,5 +1,5 @@
 ---
-# E2.1 · A project CLAUDE.md that reaches the whole team
+# A project CLAUDE.md that reaches the whole team
 # A team command: it is in git like CLAUDE.md, so Alice, Ben and Carla all have /ticket.
 # Type /ticket PW-31. Arguments count from 0, so $0 below becomes the first word after the name.
 # allowed-tools pre-approves the tracker's get_ticket tool (from .mcp.json), so it runs without asking;

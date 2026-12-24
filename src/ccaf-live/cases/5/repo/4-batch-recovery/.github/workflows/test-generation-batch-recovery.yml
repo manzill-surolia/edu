@@ -1,4 +1,4 @@
-# C5.4 · Recover a batch: only what failed, each with its own fix
+# Recover a batch: only what failed, each with its own fix
 # What it is for: every night it sends one batch for the pull requests without tests, and repairs what fails in it.
 #   generate-tests-batch    sends the batch. Its id goes to the other jobs
 #   monitor-batch           waits until the batch has ended

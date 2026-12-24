@@ -1,12 +1,12 @@
 # agent · The exploring agent
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `explorer.py` | C4.3 | The program: the loop that goes on at `tool_use`, answers at `end_turn`, and reports everything else as unfinished |
-| `normalizer.py` | C4.3 | Turns a tool's result into the text Claude gets. Cuts long ones, and names what is missing |
-| `tools.py` | C4.3 | Grep, Glob and Read: the definitions Claude reads, and the code that runs a call |
-| `prompts.py` | C4.3 | The system prompt, read from `.claude/rules/codebase-exploration.md` |
-| `sdk_agent.py` | C4.3 | The same agent in the Claude Agent SDK, which runs the loop itself |
+| File | What it does |
+| --- | --- |
+| `explorer.py` | The program: the loop that goes on at `tool_use`, answers at `end_turn`, and reports everything else as unfinished |
+| `normalizer.py` | Turns a tool's result into the text Claude gets. Cuts long ones, and names what is missing |
+| `tools.py` | Grep, Glob and Read: the definitions Claude reads, and the code that runs a call |
+| `prompts.py` | The system prompt, read from `.claude/rules/codebase-exploration.md` |
+| `sdk_agent.py` | The same agent in the Claude Agent SDK, which runs the loop itself |
 
 ```
 messages:  question

@@ -1,4 +1,4 @@
-"""C3.1: no subagent starts before the whole topic is mapped, and the report says what it covers."""
+"""No subagent starts before the whole topic is mapped, and the report says what it covers."""
 
 import copy
 import json

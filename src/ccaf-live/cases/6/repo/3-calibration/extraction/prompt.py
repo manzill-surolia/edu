@@ -1,5 +1,4 @@
-"""
-C6.3 · The prompt for vehicle claims: short instructions, and four worked examples
+"""The prompt for vehicle claims: short instructions, and four worked examples
 
 The examples are not labelled claims (claims/). An example that is also a test claim shows Claude the answer, and then the
 new accuracy means nothing. tests/test_extraction.py checks it.

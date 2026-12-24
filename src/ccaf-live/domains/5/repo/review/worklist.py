@@ -1,5 +1,4 @@
-"""
-D5.5 · The list for the people who check: as long as their day, and the most risky forms first
+"""The list for the people who check: as long as their day, and the most risky forms first
 
 Opening a form takes the time, not reading one value more. So the list counts forms, and a form stands on it once. A form that
 has no room waits for the next day. It does not go on unchecked.

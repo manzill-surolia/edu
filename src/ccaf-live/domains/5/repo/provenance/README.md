@@ -1,12 +1,12 @@
 # provenance · Task 5.6: every figure keeps its source and its date
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `board_report.py` | D5.6 | The program. `BoardReport` has the papers read, lets Claude write, and puts source and dates next to every figure |
-| `read_paper.py` | D5.6 | One paper in, findings out. `Finding` is the record that goes through all steps. A quote that isn't in the paper is not accepted |
-| `compare.py` | D5.6 | `part_of()`: do the figures agree, disagree, or come from different times? `origins()`: who only repeats somebody else? |
-| `synthesis.py` | D5.6 | The report in a fixed shape with five required parts, and the check of each entry against its findings |
-| `old_synthesis.py` | D5.6 | The report as it was: a claim and a number from each paper, and nothing about where they come from |
+| File | What it does |
+| --- | --- |
+| `board_report.py` | The program. `BoardReport` has the papers read, lets Claude write, and puts source and dates next to every figure |
+| `read_paper.py` | One paper in, findings out. `Finding` is the record that goes through all steps. A quote that isn't in the paper is not accepted |
+| `compare.py` | `part_of()`: do the figures agree, disagree, or come from different times? `origins()`: who only repeats somebody else? |
+| `synthesis.py` | The report in a fixed shape with five required parts, and the check of each entry against its findings |
+| `old_synthesis.py` | The report as it was: a claim and a number from each paper, and nothing about where they come from |
 
 The papers are in `backend/papers.py`. `backend/planning.py` is the table of another team, which loads the report's data.
 

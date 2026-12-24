@@ -1,5 +1,4 @@
-"""
-C4.3 · The same agent in the Claude Agent SDK, which runs the loop for you
+"""The same agent in the Claude Agent SDK, which runs the loop for you
 
   python -m agent.sdk_agent          prints what the SDK is given, no key needed
   python -m agent.sdk_agent --live   real Claude explores with the real Grep, Glob and Read

@@ -1,5 +1,5 @@
 ---
-# C3.3 · Subagent: reads documents for one section, and never hides a failure
+# Subagent: reads documents for one section, and never hides a failure
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: subagents/runner.py for the program. In Claude Code, the coordinator starts it
 #   when its description fits; the format of an error reaches it through CLAUDE.md.

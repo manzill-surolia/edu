@@ -1,5 +1,4 @@
-"""
-D4.6 · Measured on work that people did again: how often right, from which confidence on, and is it still so?
+"""Measured on work that people did again: how often right, from which confidence on, and is it still so?
 
 No Claude is needed here. share() counts, limits() turns the counts into a rule for each kind of document and each field,
 to_check() applies it to one record, and alarms() watches the samples that a person goes on reading.

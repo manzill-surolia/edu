@@ -1,4 +1,4 @@
-"""C2.3: plan when something is undecided or many files change together; edit one clear change at once."""
+"""Plan when something is undecided or many files change together; edit one clear change at once."""
 
 import unittest
 

@@ -1,4 +1,4 @@
-"""D4.2: a few examples with reasons go behind the same words, and what they change is counted on cases they don't contain."""
+"""A few examples with reasons go behind the same words, and what they change is counted on cases they don't contain."""
 
 import json
 import tempfile

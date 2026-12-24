@@ -1,5 +1,4 @@
-"""
-S5.6 · The nightly job: test ideas for every source file, through the Message Batches API at half the price
+"""The nightly job: test ideas for every source file, through the Message Batches API at half the price
 
   python -m ci.nightly_batch submit               send the batch, print its id  (real API, needs a key)
   python -m ci.nightly_batch collect <id>         read the results once it has ended

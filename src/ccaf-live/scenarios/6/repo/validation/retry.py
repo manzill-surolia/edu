@@ -1,34 +1,6 @@
-"""
-S6.4 · Validate and retry, and when a retry can't help
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Validate and retry, and when a retry can't help
 
-WHAT THE EXAM TESTS
-  - A strict schema removes syntax errors. It can't see semantic errors,
-    such as lines that don't add up or an impossible date: your code
-    checks those.
-  - The retry request holds the document, the failed record and the
-    exact errors.
-  - A retry fixes misread values and wrong formats. It can't fix
-    information that is not in the document.
-  - Exam answer for totals: Claude extracts stated_total and
-    calculated_total, and sets conflict_detected when the source
-    disagrees with itself.
-  - In a review tool, a detected_pattern field in each finding shows
-    which kind of finding people keep dismissing.
-
-KEY IDEAS
-  - Here code does the sum that calculated_total stands for, because
-    code is exact. The idea is the same: compare both totals and flag
-    the gap.
-  - Distractor: "retry until the PO number is there". Wrong: the
-    document never had one, so asking again fails again or pushes the
-    model to make one up.
-  - Distractor: "send the same request again". Wrong: without the
-    errors, Claude has nothing new to work with.
-  - Distractor: "strict: true makes these checks unnecessary". Wrong: a
-    total of 90 fits the schema as well as the right total of 108.
-
-RUN
+Run:
   python -m validation.retry          scripted replies, no key needed
   python -m validation.retry --live   real Claude, with your key
 """

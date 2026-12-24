@@ -1,5 +1,4 @@
-"""
-E3.4 · Send the requests and collect the results by custom_id, as a batch or one by one
+"""Send the requests and collect the results by custom_id, as a batch or one by one
 """
 
 from __future__ import annotations

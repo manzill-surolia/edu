@@ -1,4 +1,4 @@
-"""C6.1: the flexible schema rejects no valid claim, and what it lets through is what a person read in the form."""
+"""The flexible schema rejects no valid claim, and what it lets through is what a person read in the form."""
 
 import unittest
 

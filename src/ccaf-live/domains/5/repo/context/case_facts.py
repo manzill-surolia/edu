@@ -1,5 +1,4 @@
-"""
-D5.1 · Cut each look-up to the fields a case needs, and keep the exact facts in a block
+"""Cut each look-up to the fields a case needs, and keep the exact facts in a block
 
 trim() stands between a tool and the conversation. CaseFacts copies amounts and days out of the tools' results and writes
 them as a short text. Claude reads that text and never writes it, so no amount can get vague.

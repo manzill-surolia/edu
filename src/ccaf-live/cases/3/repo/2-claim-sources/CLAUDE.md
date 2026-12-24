@@ -1,5 +1,5 @@
 <!--
-C3.2 · The project's memory for Claude Code: the contract for every hand-over
+The project's memory for Claude Code: the contract for every hand-over
 What it is for: Claude Code reads this file at the start of every session in this folder, and each subagent in
 .claude/agents/ gets it too. That is how the format of a finding reaches them there.
 What enforces the contract in the program: provenance/contract.py and provenance/report.py. In a Claude Code session

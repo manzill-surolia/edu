@@ -1,4 +1,4 @@
-"""S3.3 · verify_fact: checks one value in a source the team already has, and can do nothing else"""
+"""Verify_fact: checks one value in a source the team already has, and can do nothing else"""
 
 from __future__ import annotations
 

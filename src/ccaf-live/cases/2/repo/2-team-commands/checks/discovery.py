@@ -1,5 +1,4 @@
-"""
-C2.2 · Which commands and skills one person can type, worked out from where the files are
+"""Which commands and skills one person can type, worked out from where the files are
 
   commands_on(laptop)     every command and skill file this person has, with its /name and its level
   menu(laptop)            {name: the file that runs}, when a name exists more than once

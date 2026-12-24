@@ -1,9 +1,9 @@
 # schemas · The tool whose arguments are the data
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `study_record.py` | E3.1 | The `record_study` tool, used by every step |
-| `with_confidence.py` | E3.5 | The same tool plus a score from 0 to 1 for each field |
+| File | What it does |
+| --- | --- |
+| `study_record.py` | The `record_study` tool, used by every step |
+| `with_confidence.py` | The same tool plus a score from 0 to 1 for each field |
 
 | In the paper | In the schema | Example |
 | --- | --- | --- |

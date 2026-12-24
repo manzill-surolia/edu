@@ -1,12 +1,12 @@
 # mcp_server · Depot's own MCP server, code-index
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `which_servers.py` | S4.3 | Shows which servers two developers get from `.mcp.json` and `~/.claude.json` |
-| `server.py` | S4.3 | The MCP server: `find_callers` as a tool, `depot://modules` as a resource |
-| `tool_descriptions.py` | S4.4 | Which tool gets picked with the vague and with the clear description |
-| `descriptions.py` | S4.4 | The two descriptions, and the server's `instructions` |
-| `code_index.py` | S4.4 | The answers themselves, read from the code's structure |
+| File | What it does |
+| --- | --- |
+| `which_servers.py` | Shows which servers two developers get from `.mcp.json` and `~/.claude.json` |
+| `server.py` | The MCP server: `find_callers` as a tool, `depot://modules` as a resource |
+| `tool_descriptions.py` | Which tool gets picked with the vague and with the clear description |
+| `descriptions.py` | The two descriptions, and the server's `instructions` |
+| `code_index.py` | The answers themselves, read from the code's structure |
 
 | Scope | Where it is written | Who gets it |
 | --- | --- | --- |

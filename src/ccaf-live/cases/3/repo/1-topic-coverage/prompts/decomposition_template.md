@@ -1,5 +1,5 @@
 <!--
-C3.1 · The request for one topic: go through every angle, then map, then start
+The request for one topic: go through every angle, then map, then start
 What it is for: the coordinator's first message. Its system prompt says how it works; this file
 says what to do now.
 Who loads it: coordinator/research.py. It fills in {topic}, and {angles} from ANGLES in

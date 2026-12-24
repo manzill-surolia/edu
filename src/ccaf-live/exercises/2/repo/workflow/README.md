@@ -1,8 +1,8 @@
 # workflow · Plan first, or start directly?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `plan_or_direct.py` | E2.5 | Picks a mode for three tickets, then does each one both ways and compares |
+| File | What it does |
+| --- | --- |
+| `plan_or_direct.py` | Picks a mode for three tickets, then does each one both ways and compares |
 
 | Ticket | Files | Valid approaches | Mode |
 | --- | --- | --- | --- |

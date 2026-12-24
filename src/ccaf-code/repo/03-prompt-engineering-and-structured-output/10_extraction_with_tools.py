@@ -1,30 +1,6 @@
-"""
-Topic 3.10 · Tool use for structured data extraction and validation loops
-Domain 3 · Prompt Engineering & Structured Output (20%)
+"""Tool use for structured data extraction and validation loops
 
-WHAT THE EXAM TESTS
-  - Using a tool's input_schema as the extraction format: Claude "calls"
-    record_invoice(...) and the arguments ARE the extracted data.
-  - Getting the call reliably on current models: forced tool_choice
-    ({"type": "tool"} / {"type": "any"}) returns 400 on Opus 5.6, so use
-    tool_choice auto + an explicit instruction + "strict": true.
-  - The validation loop: check the arguments in code, and if a business
-    rule fails, send a tool_result with is_error=true explaining what is
-    wrong, and let the model correct itself. Cap the retries.
-  - When to prefer plain structured outputs (3.9) instead.
-
-KEY IDEAS
-  - strict: true guarantees the arguments match the schema (types, enums,
-    required). It cannot check that line items add up to the total; your
-    code does that, and the error message tells the model exactly what to fix.
-  - Only run tool calls when stop_reason == "tool_use".
-  - Retry with the specific error, not "try again". Escalate to a human
-    after N failed rounds (topic 1.14).
-  - Distractors: "retry the same request until it passes" (no new
-    information, same mistake); "raise temperature on retry"; "drop the
-    failed field silently".
-
-RUN
+Run:
   python 10_extraction_with_tools.py --offline   # scripted model: wrong total, then fixed
   python 10_extraction_with_tools.py
 """

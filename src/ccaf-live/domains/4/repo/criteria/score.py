@@ -1,5 +1,4 @@
-"""
-D4.1 · Counts: which findings are problems, which are not, and what was missed
+"""Counts: which findings are problems, which are not, and what was missed
 
 It compares findings with backend/decisions.py, where the team wrote down what is a problem. No Claude is needed for that,
 and no finding is taken at its word. The share of the findings that are problems is the precision of a review.

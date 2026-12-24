@@ -1,5 +1,4 @@
-"""
-D1.1 · The desk's earlier loops, each with one mistake
+"""The desk's earlier loops, each with one mistake
 
 They are kept to compare with loop/agent_loop.py on the same claim, and the tests hold what each one does wrong. No
 real claim runs through them. Each returns a line that says what it did; where the claim ended up is in the backend.

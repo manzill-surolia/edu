@@ -1,4 +1,4 @@
-"""C5.2: a pass can only find what its request holds, and a pass that failed is not a clean one."""
+"""A pass can only find what its request holds, and a pass that failed is not a clean one."""
 
 import json
 import unittest

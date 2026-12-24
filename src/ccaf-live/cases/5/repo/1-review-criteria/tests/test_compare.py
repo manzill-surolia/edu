@@ -1,4 +1,4 @@
-"""C5.1: false positives and missed bugs are counted from the labels, and a review that failed is never a clean one."""
+"""False positives and missed bugs are counted from the labels, and a review that failed is never a clean one."""
 
 import re
 import unittest

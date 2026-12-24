@@ -1,5 +1,4 @@
-"""
-C6.3 · Right or wrong, field by field, and how sure Claude said it was
+"""Right or wrong, field by field, and how sure Claude said it was
 
 A claim is right only when all of its fields are right. So its confidence is the one of its weakest field, not the
 average: three sure fields must not hide a doubtful amount.

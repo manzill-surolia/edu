@@ -1,5 +1,5 @@
 <!--
-C4.3 · The project's memory for Claude Code: how this agent's loop may end
+The project's memory for Claude Code: how this agent's loop may end
 What it is for: Claude Code reads this file at the start of every session in this folder, so whoever edits the loop keeps
 the rule. The exploring agent itself calls the Claude API and never sees this file.
 Parts: how to run, the rule for the loop, what else to keep, where things go.

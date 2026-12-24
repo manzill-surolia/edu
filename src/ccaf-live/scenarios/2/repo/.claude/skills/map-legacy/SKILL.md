@@ -1,5 +1,5 @@
 ---
-# S2.3 · Slash commands and forked skills
+# Slash commands and forked skills
 # /map-legacy: map how a module in legacy/ works before anyone changes it; legacy/CLAUDE.md asks for it.
 # Type /map-legacy legacy/ ($ARGUMENTS is the folder). Claude can start it too, for a question about code in
 # legacy/, because the description says so. The answer: entry points, data flow and traps, in 12 lines or fewer.

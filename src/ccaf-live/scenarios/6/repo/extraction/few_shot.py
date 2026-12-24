@@ -1,31 +1,6 @@
-"""
-S6.3 · Few-shot examples for varied document formats
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Few-shot examples for varied document formats
 
-WHAT THE EXAM TESTS
-  - When instructions alone give uneven results across layouts, add 2-4
-    worked examples.
-  - Each example shows a different format, and why the answer is what it
-    is, so Claude can apply the same judgement to a layout it has not
-    seen.
-  - A required field comes back null although the document has it: add
-    an example that shows where it is in that layout. Examples also cut
-    down invented values.
-  - Measure: score both prompts, field by field, on documents a person
-    has labelled.
-
-KEY IDEAS
-  - Pick each example for a hard decision: amounts inside a sentence, a
-    till line with "@", a discount row.
-  - Distractor: "add more examples of the format that already works".
-    Wrong: they teach nothing new.
-  - Distractor: "write longer, more detailed instructions". Wrong when
-    detailed instructions already give uneven results: one worked
-    example shows the judgement that a rule can't put into words.
-  - Distractor: "use the test documents as the examples". Wrong: Claude
-    has then seen the answers, and the score means nothing.
-
-RUN
+Run:
   python -m extraction.few_shot          scripted replies, no key needed
   python -m extraction.few_shot --live   real Claude, with your key
 """

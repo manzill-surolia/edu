@@ -1,5 +1,4 @@
-"""
-S1.6 · The complete support agent: every part of this project working on one customer's case
+"""The complete support agent: every part of this project working on one customer's case
 
   python -m agent.support_agent                    one scripted case, no key needed
   python -m agent.support_agent --live "message"   real Claude answers your own message

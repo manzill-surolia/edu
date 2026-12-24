@@ -1,5 +1,4 @@
-"""
-D5.4 · The tools for a code base: look around in it, save a finding, send an explorer
+"""The tools for a code base: look around in it, save a finding, send an explorer
 
 CodeFolder can only read. No tool here changes the code, and none reads a file outside its folder.
 """

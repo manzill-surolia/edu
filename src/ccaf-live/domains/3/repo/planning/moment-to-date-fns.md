@@ -1,5 +1,5 @@
 <!--
-D3.4 · The approved plan for QB-253: from moment to date-fns in three steps
+The approved plan for QB-253: from moment to date-fns in three steps
 What it is for: the session in which this plan was made is over. As a file in git, the plan is there for every later
 session and for the people who review the pull requests. A step is one session:
   claude --permission-mode acceptEdits "Do step 1 of @planning/moment-to-date-fns.md"

@@ -1,5 +1,4 @@
-"""
-D1.7 · The same claim in the Claude Agent SDK, which saves, resumes and forks the conversation for you
+"""The same claim in the Claude Agent SDK, which saves, resumes and forks the conversation for you
 
   python -m sessions.sdk_sessions          prints the option for each way to go on, no key needed
   python -m sessions.sdk_sessions --live   real Claude: one session, resumed once and forked twice (needs claude-agent-sdk

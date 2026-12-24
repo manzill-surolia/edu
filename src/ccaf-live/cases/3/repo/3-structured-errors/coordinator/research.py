@@ -1,32 +1,6 @@
-"""
-C3.3 · Errors the coordinator can act on: no silent gap in the report
-Domain 5 · Context Management & Reliability (15%)
+"""Errors the coordinator can act on: no silent gap in the report
 
-WHAT THE EXAM TESTS
-  - A search that failed and a search that found nothing are different.
-    The first is an error, the second a success with an empty list.
-  - A subagent hands over a structured error: the kind of failure, what
-    it tried, partial results and what else could be tried.
-  - The coordinator chooses with that: a narrower search, another
-    source, or go on and name the gap. A bare "unavailable" or an empty
-    list leaves it nothing to choose from.
-  - Try again only where it can help. A timeout may pass, an expired
-    key doesn't: that is what is_retryable says.
-  - The report says which parts are well supported and which have gaps,
-    and why.
-
-KEY IDEAS
-  - The reason is known only where the failure happens. Name it there,
-    and pass it on with the documents that did arrive.
-  - Distractor: "let the subagent retry, and say only 'timed out' when
-    that fails too". Half right: the second try is good. The two bare
-    words hide the query, the documents and the other source.
-  - Distractor: "write the timeout to a log, and return the empty list
-    so the report can go on". Wrong: the coordinator reads no log.
-  - Distractor: "stop the whole run after a timeout". Wrong: that
-    throws away what the other subagents found.
-
-RUN
+Run:
   python -m coordinator.research          scripted replies, no key
   python -m coordinator.research --live   real Claude (key in .env)
 """

@@ -1,5 +1,4 @@
-"""
-C3.2 · The report: no claim without a finding, no finding without a place, every source written by code
+"""The report: no claim without a finding, no finding without a place, every source written by code
 
 Synthesis returns claims and the ids of the findings behind them. This file checks that draft, writes the sources under
 each claim, and counts how many claims of a report lead to a source.

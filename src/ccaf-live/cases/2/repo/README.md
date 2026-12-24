@@ -19,102 +19,102 @@ ccaf-live-case-studies2/
 ├── 1-claude-md-hierarchy/                Case study 1: standards for the whole team
 │   ├── .claude/
 │   │   ├── rules/
-│   │   │   ├── testing.md          C2.1  test standards, by file name
-│   │   │   └── api-conventions.md  C2.1  API standards, for src/api/
-│   │   ├── CLAUDE.md               C2.1  the project level: loads for everybody
+│   │   │   ├── testing.md                test standards, by file name
+│   │   │   └── api-conventions.md        API standards, for src/api/
+│   │   ├── CLAUDE.md                     the project level: loads for everybody
 │   │   └── settings.json                 Claude Code settings
 │   ├── audit/
-│   │   ├── who_gets_it.py          C2.1  python -m audit.who_gets_it
-│   │   ├── memory_loader.py        C2.1  what loads on one machine
-│   │   └── standards.py            C2.1  who gets each standard
+│   │   ├── who_gets_it.py                python -m audit.who_gets_it
+│   │   ├── memory_loader.py              what loads on one machine
+│   │   └── standards.py                  who gets each standard
 │   ├── machines/                         pretend home folders of the team
 │   │   └── lead-before/
 │   │       └── .claude/
-│   │           └── CLAUDE.md       C2.1  the mistake: team standards in here
+│   │           └── CLAUDE.md             the mistake: team standards in here
 │   ├── src/                              a small part of the team's app
 │   │   └── reports/
-│   │       └── CLAUDE.md           C2.1  the folder level: for one folder
+│   │       └── CLAUDE.md                 the folder level: for one folder
 │   ├── demo/                             a ticket, and a shortcut that is no fix
 │   ├── tests/                            python -m unittest
 │   └── README.md                         set up, structure, how it works
 ├── 2-team-commands/                      Case study 2: commands and a skill for the team
 │   ├── .claude/
 │   │   ├── commands/
-│   │   │   ├── review.md           C2.2  /review: the team's code review
-│   │   │   ├── commit-message.md   C2.2  /commit-message: only a person starts it
+│   │   │   ├── review.md                 /review: the team's code review
+│   │   │   ├── commit-message.md         /commit-message: only a person starts it
 │   │   │   └── test/
-│   │   │       └── missing.md      C2.2  /test:missing: the folder is a prefix
+│   │   │       └── missing.md            /test:missing: the folder is a prefix
 │   │   ├── rules/                        the standards that /review brings along
 │   │   ├── skills/
 │   │   │   └── analyze-codebase/
-│   │   │       └── SKILL.md        C2.2  /analyze-codebase: runs in a subagent
+│   │   │       └── SKILL.md              /analyze-codebase: runs in a subagent
 │   │   └── settings.json                 Claude Code settings
 │   ├── checks/
-│   │   ├── team_commands.py        C2.2  python -m checks.team_commands
-│   │   ├── discovery.py            C2.2  which file runs for a name
-│   │   ├── typed_text.py           C2.2  what the typed words become
-│   │   └── forked_skill.py         C2.2  the skill with and without a fork
+│   │   ├── team_commands.py              python -m checks.team_commands
+│   │   ├── discovery.py                  which file runs for a name
+│   │   ├── typed_text.py                 what the typed words become
+│   │   └── forked_skill.py               the skill with and without a fork
 │   ├── laptops/                          pretend home folders of the team
 │   │   └── dana/
 │   │       └── .claude/
 │   │           └── commands/
-│   │               └── review.md   C2.2  the mistake: a team command in here
+│   │               └── review.md         the mistake: a team command in here
 │   ├── src/                              the loan desk app, with faults to find
 │   ├── demo/                             what people type, scripted replies
 │   ├── tests/                            python -m unittest
-│   ├── CLAUDE.md                   C2.2  where the next command goes
+│   ├── CLAUDE.md                         where the next command goes
 │   └── README.md                         set up, structure, how it works
 ├── 3-plan-mode/                          Case study 3: a plan before 47 files change
 │   ├── choose/
-│   │   ├── survey.py               C2.3  counts files, finds shared parts
-│   │   └── mode.py                 C2.3  plan mode or direct execution
+│   │   ├── survey.py                     counts files, finds shared parts
+│   │   └── mode.py                       plan mode or direct execution
 │   ├── session/
-│   │   ├── migrate.py              C2.3  python -m session.migrate
-│   │   ├── loop.py                 C2.3  plan mode blocks a Write
-│   │   └── claude_code.py          C2.3  Claude Code's own plan mode
+│   │   ├── migrate.py                    python -m session.migrate
+│   │   ├── loop.py                       plan mode blocks a Write
+│   │   └── claude_code.py                Claude Code's own plan mode
 │   ├── checks/
-│   │   ├── plan_check.py           C2.3  finds the holes in a plan
-│   │   └── contract.py             C2.3  the 12 routes before and after a phase
+│   │   ├── plan_check.py                 finds the holes in a plan
+│   │   └── contract.py                   the 12 routes before and after a phase
 │   ├── plans/
-│   │   └── express-to-fastify.md   C2.3  the approved plan
+│   │   └── express-to-fastify.md         the approved plan
 │   ├── src/                              the shop on Express, with its own tests
 │   ├── demo/                             requests, scripted replies, two plans
 │   ├── tests/                            python -m unittest
 │   ├── .claude/                          Claude Code settings
-│   ├── CLAUDE.md                   C2.3  when to plan first
+│   ├── CLAUDE.md                         when to plan first
 │   └── README.md                         set up, structure, how it works
 ├── 4-example-driven/                     Case study 4: examples, then the failing case
 │   ├── refine/
-│   │   ├── loop.py                 C2.4  python -m refine.loop
-│   │   └── messages.py             C2.4  the examples and the failing case
+│   │   ├── loop.py                       python -m refine.loop
+│   │   └── messages.py                   the examples and the failing case
 │   ├── examples/
-│   │   └── cases.json              C2.4  what should come out: 4 cases
+│   │   └── cases.json                    what should come out: 4 cases
 │   ├── checks/
-│   │   ├── run_code.py             C2.4  runs a version on every case
-│   │   └── requirements.py         C2.4  a soft look, without examples
+│   │   ├── run_code.py                   runs a version on every case
+│   │   └── requirements.py               a soft look, without examples
 │   ├── signup/
-│   │   └── import_forms.py         C2.4  the function on the club's forms
+│   │   └── import_forms.py               the function on the club's forms
 │   ├── demo/                             scripted replies, four versions
 │   ├── tests/                            python -m unittest
 │   ├── .claude/                          Claude Code settings
-│   ├── CLAUDE.md                   C2.4  the cases decide
+│   ├── CLAUDE.md                         the cases decide
 │   └── README.md                         set up, structure, how it works
 ├── 5-ci-findings/                        Case study 5: review findings as data, in CI
 │   ├── ci/
-│   │   ├── review_pr.py            C2.5  python -m ci.review_pr
-│   │   ├── claude_cli.py           C2.5  the claude -p command
-│   │   ├── read_result.py          C2.5  did the run finish, is the review valid
-│   │   ├── diff_lines.py           C2.5  numbers the lines of the diff
-│   │   ├── post_comments.py        C2.5  one comment per issue, and a summary
-│   │   └── github_api.py           C2.5  the GitHub calls, and a pretend GitHub
+│   │   ├── review_pr.py                  python -m ci.review_pr
+│   │   ├── claude_cli.py                 the claude -p command
+│   │   ├── read_result.py                did the run finish, is the review valid
+│   │   ├── diff_lines.py                 numbers the lines of the diff
+│   │   ├── post_comments.py              one comment per issue, and a summary
+│   │   └── github_api.py                 the GitHub calls, and a pretend GitHub
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── pr-review-schema.json  C2.5  file, line, severity for every issue
-│   │   ├── CLAUDE.md               C2.5  what each level means, what to report
+│   │   │   └── pr-review-schema.json        file, line, severity for every issue
+│   │   ├── CLAUDE.md                     what each level means, what to report
 │   │   └── settings.json                 Claude Code settings
 │   ├── .github/
 │   │   └── workflows/
-│   │       └── pr-review.yml       C2.5  the review job on GitHub
+│   │       └── pr-review.yml             the review job on GitHub
 │   ├── pull_request/                     the diff that Claude reviews
 │   ├── src/                              the app under review, with faults to find
 │   ├── demo/                             scripted results of claude -p

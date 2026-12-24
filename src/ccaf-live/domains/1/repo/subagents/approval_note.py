@@ -1,35 +1,6 @@
-"""
-D1.3 · The approval note: subagents know only what their prompt says
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The approval note: subagents know only what their prompt says
 
-WHAT THE EXAM TESTS
-  - The coordinator starts a subagent with the Task tool, so "Task" has
-    to be in its allowedTools. Today the tool is called Agent ("Task"
-    still works as an alias); see KEY IDEAS.
-  - A subagent starts with an empty history. What the others found is
-    known to it only when it stands in the prompt of the call.
-  - An AgentDefinition says when to use a subagent (description), how
-    it works (prompt) and what it may use (tools).
-  - Several Task calls in ONE reply run side by side. One call per
-    reply means that each one waits for the last.
-  - Findings travel as fields: the claim apart from its source and its
-    date. Then the last agent can still name them.
-
-KEY IDEAS
-  - In today's Agent SDK allowed_tools only approves calls in advance,
-    and Agent needs no approval. To take it away, use disallowed_tools
-    or leave it out of tools.
-  - Distractor: "pass on a short summary, the writer can ask back".
-    Wrong: it has one message and nobody to ask. What was cut is gone.
-  - Distractor: "start the writer in the same reply, to save a round".
-    Wrong: the findings aren't there yet. Only independent work can
-    share a reply.
-  - Distractor: "leave tools out of a definition, then it has none".
-    Wrong: without the list it gets every tool a subagent can have.
-  - Distractor: "put the source in brackets after each sentence".
-    Wrong: the next retelling drops the brackets. A field stays.
-
-RUN
+Run:
   python -m subagents.approval_note          scripted replies, no key
   python -m subagents.approval_note --live   real Claude (key in .env)
   (the same team in the Agent SDK: python -m subagents.sdk_team)

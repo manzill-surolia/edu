@@ -19,29 +19,29 @@ A CI job reviews a pull request with 14 files in one request. The first files ge
 2-multi-pass-review/
 ├── .claude/
 │   ├── schemas/
-│   │   ├── integration-review.json  C5.2  an issue of pass 2: two places, from and to
-│   │   └── local-review.json        C5.2  an issue of pass 1: a file and a line
+│   │   ├── integration-review.json        an issue of pass 2: two places, from and to
+│   │   └── local-review.json              an issue of pass 1: a file and a line
 │   └── settings.json                      Claude Code: the tests don't ask first; no Read of .env
 ├── .github/
 │   └── workflows/
-│       └── review-multi-pass.yml    C5.2  the CI workflow: two jobs review, a third one joins
+│       └── review-multi-pass.yml          the CI workflow: two jobs review, a third one joins
 ├── ci/                                    what the jobs of the workflow run
-│   ├── job.py                       C5.2  one command per job: local, integration, merge
+│   ├── job.py                             one command per job: local, integration, merge
 │   └── README.md
 ├── demo/
 │   ├── stand_in.py                        a stand-in for the claude command: nine findings
 │   └── README.md
 ├── evals/                                 one pull request with known bugs
 │   ├── labels.json                        the eight bugs: six in one file, two between files
-│   ├── score.py                     C5.2  could a request see the bug, and was it found?
+│   ├── score.py                           could a request see the bug, and was it found?
 │   ├── stock_tracking.diff                the pull request, 14 files
 │   └── README.md
 ├── review/                                the passes and the merge
-│   ├── command.py                   C5.2  the claude -p command, and the check that it finished
+│   ├── command.py                         the claude -p command, and the check that it finished
 │   ├── diff.py                            cuts the diff into files and numbers the lines
-│   ├── merge.py                     C5.2  one comment from both passes, without repeats
-│   ├── multi_pass.py                C5.2  the program: the old single pass, then pass 1 and pass 2
-│   ├── prompts.py                   C5.2  the three prompts
+│   ├── merge.py                           one comment from both passes, without repeats
+│   ├── multi_pass.py                      the program: the old single pass, then pass 1 and pass 2
+│   ├── prompts.py                         the three prompts
 │   └── README.md
 ├── stock/                                 the code under review: 14 small files, bugs included
 │   ├── adjustments.py                     corrections after a count
@@ -66,7 +66,7 @@ A CI job reviews a pull request with 14 files in one request. The first files ge
 │   └── README.md
 ├── .env.example                           copy to .env and paste your key (only for --live)
 ├── .gitignore                             keeps .env out of git
-├── CLAUDE.md                        C5.2  Claude Code reads it first: what each pass may see
+├── CLAUDE.md                              Claude Code reads it first: what each pass may see
 ├── claude_env.py                          reads .env and sets the model; the switch for --live
 ├── explain.py                             prints the # lines above each step of a run
 ├── requirements.txt                       the one package that claude_env.py can use

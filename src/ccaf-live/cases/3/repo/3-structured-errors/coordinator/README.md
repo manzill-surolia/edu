@@ -1,11 +1,11 @@
 # coordinator · Decides after an error, and names every gap
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `research.py` | C3.3 | The program: the coordinator's loop, its decisions, and the report |
-| `recovery.py` | C3.3 | The tool `handle_subagent_error`, and the limits that code puts on a decision |
-| `gaps.py` | C3.3 | `Section`: what was read, what is missing and why. The notes under the report come from it |
-| `before.py` | C3.3 | The team before the fix, kept to compare: every failure is an empty success |
+| File | What it does |
+| --- | --- |
+| `research.py` | The program: the coordinator's loop, its decisions, and the report |
+| `recovery.py` | The tool `handle_subagent_error`, and the limits that code puts on a decision |
+| `gaps.py` | `Section`: what was read, what is missing and why. The notes under the report come from it |
+| `before.py` | The team before the fix, kept to compare: every failure is an empty success |
 
 | Decision | When | What the program does |
 | --- | --- | --- |

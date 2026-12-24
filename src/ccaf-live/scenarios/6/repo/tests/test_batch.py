@@ -1,4 +1,4 @@
-"""S6.5: results are matched by custom_id, only failures are sent again, and no record skips the checks."""
+"""Results are matched by custom_id, only failures are sent again, and no record skips the checks."""
 
 import unittest
 

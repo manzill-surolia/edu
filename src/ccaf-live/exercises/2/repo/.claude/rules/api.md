@@ -1,5 +1,5 @@
 ---
-# E2.2 · Rules that load only for matching files
+# Rules that load only for matching files
 # The team's API conventions, for handlers in src/api/ only. Claude Code adds this rule to the context the
 # first time Claude reads or edits a file there, and keeps it for the rest of the session.
 # The list below the frontmatter says how a handler checks its input, returns an error and stays thin.

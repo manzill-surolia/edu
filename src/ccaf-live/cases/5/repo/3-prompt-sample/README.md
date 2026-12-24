@@ -20,13 +20,13 @@ A CI job lets Claude write the missing tests for 200 pull requests of a billing 
 ├── .claude/
 │   ├── skills/
 │   │   └── generate-tests-ci/
-│   │       └── SKILL.md        C5.3  /generate-tests-ci: the tests for one change
-│   ├── CLAUDE.md               C5.3  the test standards: the prompt that gets refined
+│   │       └── SKILL.md              /generate-tests-ci: the tests for one change
+│   ├── CLAUDE.md                     the test standards: the prompt that gets refined
 │   └── settings.json                 Claude Code: the tests don't ask first; no Read of .env
 ├── .github/
 │   └── workflows/
-│       ├── test-generation-batch.yml       C5.3  sends the batch, and collects it later
-│       └── test-generation-refinement.yml  C5.3  tries the sample when the standards change
+│       ├── test-generation-batch.yml             sends the batch, and collects it later
+│       └── test-generation-refinement.yml        tries the sample when the standards change
 ├── billing/                          the code that needs tests, one function in a file
 │   ├── tests/
 │   │   ├── fixtures.py               create_user(), create_order(), create_invoice()
@@ -39,11 +39,11 @@ A CI job lets Claude write the missing tests for 200 pull requests of a billing 
 │   ├── reports.py                    the orders of one day
 │   └── README.md
 ├── checks/                           is a generated test any good?
-│   ├── generated.py            C5.3  the checks: own data, repeat, edge case, broken
-│   ├── runner.py               C5.3  runs a test file with the pull request and without it
+│   ├── generated.py                  the checks: own data, repeat, edge case, broken
+│   ├── runner.py                     runs a test file with the pull request and without it
 │   └── README.md
 ├── ci/
-│   ├── batch.py                C5.3  the commands of the jobs: sample, submit, collect
+│   ├── batch.py                      the commands of the jobs: sample, submit, collect
 │   └── README.md
 ├── demo/
 │   ├── stand_in.py                   a stand-in for Claude that reads the prompt it gets
@@ -52,10 +52,10 @@ A CI job lets Claude write the missing tests for 200 pull requests of a billing 
 │   ├── backlog.py                    200 pretend pull requests: five fixes for 40 clients
 │   └── README.md
 ├── refine/                           the sample and the prompt
-│   ├── loop.py                 C5.3  the program: rounds on five, then the batch of 200
-│   ├── request.py              C5.3  one request, the same for the sample and for the batch
-│   ├── sample.py               C5.3  which five, one round on them, and the gate
-│   ├── standards.py            C5.3  the old text, and .claude/CLAUDE.md section by section
+│   ├── loop.py                       the program: rounds on five, then the batch of 200
+│   ├── request.py                    one request, the same for the sample and for the batch
+│   ├── sample.py                     which five, one round on them, and the gate
+│   ├── standards.py                  the old text, and .claude/CLAUDE.md section by section
 │   └── README.md
 ├── tests/
 │   ├── helpers.py                    shared by the tests

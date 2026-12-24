@@ -1,33 +1,6 @@
-"""
-E1.4 · A hook that blocks payments over $500 and escalates them
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""A hook that blocks payments over $500 and escalates them
 
-WHAT THE EXAM TESTS
-  - A rule that must hold every time belongs in code that runs before
-    the tool. A prompt makes Claude likely to follow it, not certain.
-  - The hook does two things: it blocks the call, and it sends the case
-    to a person.
-  - The reason for the block goes back to Claude, so the agent can
-    explain it and carry on with the rest.
-  - PreToolUse hooks can block a call. PostToolUse hooks can change its
-    result before Claude reads it, for example Unix times into dates.
-  - A claim also goes to a person when the policy doesn't cover it, or
-    at once when the employee asks for one. A missing receipt is
-    explained instead.
-
-KEY IDEAS
-  - The hook reads the amount from the claim on record. The amount in
-    the call was written by Claude, so it can't be the thing you check.
-  - Distractor: "write 'never approve more than $500' in the system
-    prompt". Wrong: that makes the mistake rarer. A payment needs a
-    guarantee.
-  - Distractor: "check the amount in a PostToolUse hook". Wrong: it runs
-    after the tool, when the money is already paid.
-  - Distractor: "add few-shot examples of large claims being escalated".
-    Wrong for the same reason as the prompt: still a likelihood, and
-    someone can talk the agent out of it.
-
-RUN
+Run:
   python -m hooks.payment_limit          scripted replies, no key needed
   python -m hooks.payment_limit --live   real Claude (key in .env)
 """

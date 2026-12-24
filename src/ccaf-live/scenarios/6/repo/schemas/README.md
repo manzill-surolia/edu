@@ -1,9 +1,9 @@
 # schemas · The shape of a record
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `tools.py` | S6.1 | The strict tools: one per document type (and one for anything else), or one for every type |
-| `fields.py` | S6.2 | Every field once, with room for null, `other` and `unclear` |
+| File | What it does |
+| --- | --- |
+| `tools.py` | The strict tools: one per document type (and one for anything else), or one for every type |
+| `fields.py` | Every field once, with room for null, `other` and `unclear` |
 
 | The document ... | The record says |
 | --- | --- |

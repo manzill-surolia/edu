@@ -1,5 +1,4 @@
-"""
-C1.2 · The two tool definitions Claude reads: BEFORE (vague) and AFTER (clear)
+"""The two tool definitions Claude reads: BEFORE (vague) and AFTER (clear)
 
 A definition here has a name, a description and an input_schema. The Claude API has no field for what a call returns or
 costs, so that goes in the description, together with when the other tool is right. BEFORE and AFTER have the same names

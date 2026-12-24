@@ -1,5 +1,4 @@
-"""
-D4.3 · What is sent for one document, and how the call is read
+"""What is sent for one document, and how the call is read
 
 tool_request() builds the body of one request. read_call() gives the tool call of a reply only when Claude finished it.
 record_of() asks, and asks a second time when no usable call came. What is still missing then raises NoRecord, and a person

@@ -1,24 +1,6 @@
-"""
-Topic 4.5 · Building MCP servers — defining and exposing tools
-Domain 4 · Tool Design & MCP Integration (18%)
+"""Building MCP servers — defining and exposing tools
 
-WHAT THE EXAM TESTS
-  - With the Python SDK, a tool is a typed function: the function name becomes the tool name, the
-    docstring becomes the description, and the type hints become the input schema.
-  - So the 4.1/4.2 rules apply to docstrings and type hints: describe when to use it, constrain types
-    (Literal -> enum, Annotated Field -> min/max/pattern).
-  - Shared state (DB pools, clients) opens once in a lifespan, not per call.
-  - Over stdio, stdout IS the protocol: log to stderr only, never print().
-  - Errors: raise ToolError with an actionable message (the SDK returns it as an is_error result the model
-    reads). Other exceptions are masked as "Error executing tool", so the model can't recover.
-
-KEY IDEAS
-  - Annotations (readOnlyHint, destructiveHint, idempotentHint on the wire; read_only_hint etc. in
-    Python) tell the host which tools are safe to auto-approve. They are hints, not enforcement:
-    the host still decides.
-  - Keep tools coarse enough to be useful (lookup_order), not thin wrappers over every REST endpoint.
-
-RUN
+Run:
   python tools_server.py --offline   call the tool functions directly (no mcp package needed)
   python tools_server.py --demo      list and call the tools through the SDK's in-process Client (pip install mcp)
   python tools_server.py             serve over stdio for a host (pip install mcp)

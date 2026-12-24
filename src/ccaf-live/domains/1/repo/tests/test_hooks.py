@@ -1,4 +1,4 @@
-"""D1.5: Claude reads one format whichever system answered, no payout over the cap goes out, and each hook has one job."""
+"""Claude reads one format whichever system answered, no payout over the cap goes out, and each hook has one job."""
 
 import json
 import unittest

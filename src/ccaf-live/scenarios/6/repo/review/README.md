@@ -1,10 +1,10 @@
 # review · Who looks at which record
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `routing.py` | S6.6 | `process()`: the one path every document takes. The router sends each checked record to the ledger or to a person, and keeps a sample |
-| `calibration.py` | S6.6 | Works out a threshold for each document type and field |
-| `review_log.csv` | | Values people have checked: confidence given, right or wrong (invented) |
+| File | What it does |
+| --- | --- |
+| `routing.py` | `process()`: the one path every document takes. The router sends each checked record to the ledger or to a person, and keeps a sample |
+| `calibration.py` | Works out a threshold for each document type and field |
+| `review_log.csv` | Values people have checked: confidence given, right or wrong (invented) |
 
 | Goes to a person | Goes to the ledger |
 | --- | --- |

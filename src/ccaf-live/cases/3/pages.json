@@ -14,15 +14,6 @@
    "about": {
     "project": "A research team of Claude agents writes reports on broad topics. A coordinator splits the topic, search subagents research the parts, and the coordinator writes the report. The split was too narrow, so whole domains were missing although every subagent did its job. This project makes the coordinator map the topic first and checks that map in code.",
     "backend": "`backend/library.py` stands in for the web: 12 invented sources on blockchain in healthcare, in memory, with a small keyword search. Each source has a hidden label for its domain, 5 in all, so the run can measure what a report covers. It has nothing on telemedicine or genomic data. A subagent reaches it through `subagents/tools.py`.",
-    "flow": [
-     "`coordinator/research.py` first runs the coordinator before the fix. It splits \"emerging blockchain applications in healthcare\" into three subtasks. All three subagents bring findings back, but the report covers 2 of 5 domains.",
-     "The same topic again, after the fix: `prompts/decomposition_template.md` asks Claude to go through six angles, such as money, rules and what only this industry does, and to hand in a map.",
-     "Claude hands in the same three subtasks as its map. `coordinator/topic_map.py` finds three angles without an answer, and two subjects that are in more than one domain. The map goes back, and nothing starts.",
-     "The next map has six domains. Claude starts six subagents in one reply, and `coordinator/topic_map.py` checks that no domain is forgotten and none is there twice.",
-     "`subagents/runner.py` runs each subagent with its definition, for example `.claude/agents/search-clinical-operations.md`, and one prompt. Clinical decision support has no specialist, so `.claude/agents/search-any-domain.md` takes it.",
-     "`coordinator/research.py` keeps each result under its domain. Five domains have findings. The search for telemedicine and genomic data finds nothing.",
-     "Claude writes the report, and `coordinator/coverage.py` adds what it covers: 5 of 6 domains, and the one without findings by name."
-    ],
     "structure": {
      ".claude/": "The coordinator and the six search subagents as agent files, which the program reads too, and Claude Code's settings for this project.",
      "backend/": "The invented library behind the search tools: 12 sources with hidden labels.",
@@ -51,15 +42,6 @@
    "about": {
     "project": "A research team of Claude subagents writes a report on blockchain in clinical trials. Three of them read sources, and a fourth, synthesis, combines what they found. They handed over summaries, so the report made claims that nobody could trace. This project makes them hand over findings, each with its claim and its source in one record, and code checks every one.",
     "backend": "`backend/library.py` stands in for the web and the files: 5 invented sources, in memory. A journal and a start-up's advert say that enrollment gets faster, and an older study says that it doesn't. An industry survey and a regulator's note are about trial data. The advert has no date. `subagents/tools.py` gives each research subagent one tool to read its part.",
-    "flow": [
-     "`coordinator/pipeline.py` first runs the team before the fix. Three subagents read the 5 sources and hand over summaries without a single url. The report has 4 claims, and none leads to a source.",
-     "The same topic again, after the fix. `prompts/coordinator_subagent_context.md` tells each subagent the topic, the domains and the fields of a finding. `.claude/schemas/structured_finding.json` is the format of its reply.",
-     "web-search hands over two findings. `provenance/contract.py` finds a reworded excerpt in one and an empty url in the other, so it accepts neither.",
-     "`subagents/runner.py` sends them back to web-search, which still has both pages. Its second hand-over is accepted. The other two subagents bring three more findings.",
-     "`coordinator/pipeline.py` numbers the findings F1 to F5 and gives them to synthesis, whole. Synthesis returns claims with the ids of their findings.",
-     "`provenance/report.py` checks that draft. \"Trials finish sooner and cost less\" has no finding behind it, and F3, the study that disagrees, is in no claim. Synthesis corrects both.",
-     "`provenance/report.py` writes each source under its claim, with excerpt, type, date and url, and marks the conflict with both dates. All 3 claims lead to a source."
-    ],
     "structure": {
      ".claude/": "The four subagents as agent files, which the program reads too, the format of a finding as a JSON schema, and Claude Code's settings for this project.",
      "backend/": "Five invented sources: two web pages, two documents and a regulator's note.",
@@ -89,15 +71,6 @@
    "about": {
     "project": "A research team of Claude agents reports what regulators ask of clinical trials that keep their records on a blockchain. When a search failed, its subagent handed over an empty list marked as a success, so the report said that there are no rules. This project turns each failure into a structured error, lets the coordinator decide what to do next, and names every gap in the report.",
     "backend": "`backend/sources.py` holds two invented sources, in memory. The register has 5 documents on guidance, none on payments, and 3 on inspections. Its guidance of 2022 takes 45 seconds, and our key for inspections has expired. The portal has summaries of inspections until 2023. Nobody waits: the seconds are numbers, and `subagents/search.py` stops at 30.",
-    "flow": [
-     "`coordinator/before.py` first runs the team before the fix. Three subagents search for guidance, payments and inspections. Two searches fail and one finds nothing, but all three results are the same: success, 0 documents.",
-     "The same question again, after the fix. `subagents/search.py` stops the slow search for guidance after 30 seconds. It keeps 2 documents and builds an error in the format of `.claude/schemas/structured_error.json`: timeout, retryable, 2022-2024 missing.",
-     "`subagents/runner.py` puts that error next to the subagent's findings and hands both over. Payments has no error: the register answered, and nothing was ever published.",
-     "Claude, as the coordinator, reads the error and calls `handle_subagent_error`: search the register again, for 2023-2024 only. That search gets through. Only 2022 is still missing.",
-     "For inspections Claude asks the register again too. `coordinator/recovery.py` refuses: the key has expired, so the register will say no again. Claude then takes the portal, which has nothing for 2024 yet.",
-     "Claude goes on without 2022, and leaves 2024 to a person. Now every section is finished or decided, and `coordinator/research.py` asks synthesis for the texts.",
-     "`coordinator/gaps.py` writes under each text which years were answered, and each gap with its reason. When somebody finds the document of 2022 later, the records say why it was missed: a timeout."
-    ],
     "structure": {
      ".claude/": "The coordinator and its two subagents as agent files, which the program reads too, the format of an error as a JSON schema, and Claude Code's settings.",
      "backend/": "Two invented sources: one year is slow, one key has expired, one file doesn't exist.",
@@ -125,15 +98,6 @@
    "about": {
     "project": "A research team of Claude agents works for hours on quantum computing in finance. Every subagent handed over all that it had read and thought, so the coordinator's context filled up. It asked for the same search twice and told synthesis the wrong things about what was missing. This project gives the coordinator short summaries, keeps the full findings in files, and lets a manifest remember what is covered.",
     "backend": "`backend/library.py` stands in for the web and the documents: 17 invented pages and papers on 7 of 8 domains, in memory. Nothing is there on hybrid protocols. A search returns whole pages, with menu and cookie notice, as a real one does. The library also keeps a list of every page it sent, so the run can show which ones were read twice.",
-    "flow": [
-     "`coordinator/before.py` first runs the team before the fix. Three subagents hand over their whole conversations, and the coordinator's context is 84% full. It asks for error correction again and tells synthesis that two covered domains are open.",
-     "The same topic again, after the fix. `subagents/research.py` runs web-search-1 on three domains. It reads 8 pages and saves 24 findings in a file while it works.",
-     "`session/compact.py` makes the hand-over: the counts, what is covered, what isn't, four key findings and the name of the file. It never gets longer than 500 tokens.",
-     "`session/manifest.py` writes down who covered what. When the coordinator asks for error correction a second time, it refuses and says where the 6 findings are.",
-     "`coordinator/research.py` adds only the summaries to the coordinator's context. After three hand-overs and a refusal it is less than a quarter full.",
-     "The program is closed, and the conversation is gone. A new coordinator starts from the manifest. One domain is open, hybrid protocols. Both kinds of subagent search it and find nothing.",
-     "`subagents/synthesis.py` opens the files itself and reads all 51 findings. The coordinator has seen 12 of them. The report names hybrid protocols as searched, with no findings."
-    ],
     "structure": {
      ".claude/": "The coordinator and its three subagents as agent files, which the program reads too, the format of a summary as a JSON schema, and Claude Code's settings.",
      "backend/": "The invented web pages and papers, and the list of what was really read.",
@@ -162,15 +126,6 @@
    "about": {
     "project": "A research team of Claude agents reports on AI regulation in healthcare. Its coordinator started one search at a time, so every search waited for the one before. Then it published the report, although synthesis had noted that EU sources are missing. This project starts independent searches together, and lets no report out while a gap has had no search of its own.",
     "backend": "`backend/library.py` stands in for the web: 13 invented sources from the US, the UK and the EU, in memory. The EU sources use other words, so only a search that names the EU finds them. Each source has the seconds it takes to read. Nobody waits: `coordinator/clock.py` only counts. `backend/website.py` keeps what was published.",
-    "flow": [
-     "`coordinator/before.py` first runs the team before the fix. Four searches start in four replies and take 8 minutes. Synthesis notes that there are no EU sources, and the report goes out at 9:00.",
-     "The same request again, after the fix. The coordinator sends one search. `coordinator/spawning.py` holds it back and names the three others that don't need to wait.",
-     "Now all four come in one reply. `coordinator/research.py` starts them together, and `coordinator/clock.py` moves on by the slowest one: 2:30.",
-     "`subagents/synthesis.py` hands over the report and its gaps in a field of their own. `coordinator/coverage.py` also counts the sources: none from the EU.",
-     "The coordinator wants to publish. `coordinator/coverage.py` says not yet: nobody has searched for the EU.",
-     "One targeted search goes to `subagents/search.py`. It finds three EU sources. The first ten findings are kept, and synthesis writes a second draft from all of them.",
-     "No gap is left, so `coordinator/research.py` publishes the report at 6:00, with EU sources in it."
-    ],
     "structure": {
      ".claude/": "The coordinator and its two subagents as agent files, which the program reads too, and Claude Code's settings for this project.",
      "backend/": "The invented web with a region and a reading time for each source, and the website with the published reports.",

@@ -1,5 +1,4 @@
-"""
-C3.3 · What each section has, what it lacks and why: the notes under the report, and the answer to a later question
+"""What each section has, what it lacks and why: the notes under the report, and the answer to a later question
 
 A Section collects every search that was made for it. The gap is worked out from them: the years that no source answered.
 Nobody has to remember it, and no sentence in the report can hide it.

@@ -1,5 +1,4 @@
-"""
-C2.1 · What Claude Code loads, worked out from the files: at the start, and when a file is opened
+"""What Claude Code loads, worked out from the files: at the start, and when a file is opened
 
   at_launch(machine)                    before the first message: the user level, then the project level
   on_open(machine, "src/api/users.js")  when Claude reads or edits a file: folder files and path rules

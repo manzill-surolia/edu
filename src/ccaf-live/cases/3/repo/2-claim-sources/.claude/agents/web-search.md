@@ -1,5 +1,5 @@
 ---
-# C3.2 · Subagent: searches the web and hands over findings, never prose
+# Subagent: searches the web and hands over findings, never prose
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: prompts/files.py for the program. In Claude Code, the session starts this
 #   subagent when its description fits; the format reaches it through CLAUDE.md.

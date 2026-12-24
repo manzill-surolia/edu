@@ -1,5 +1,4 @@
-"""
-D5.1 · Investigators that hand over findings in short fields, not a report
+"""Investigators that hand over findings in short fields, not a report
 
 A complaint has several issues, and each one gets an investigator with its own log. What it hands over is checked by code:
 at most three findings, short texts, and an entry number that is really in the log. overview() puts them in one text.

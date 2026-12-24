@@ -1,5 +1,5 @@
 ---
-# S4.6 · A boilerplate agent that hooks keep in bounds
+# A boilerplate agent that hooks keep in bounds
 # A project skill: Claude Code loads it from .claude/skills/, and you call it as a slash command, for example
 #   /new-module shop/return_labels.py "price_line(weight, zone)" "the price line for a RETURN parcel" return-label
 # $ARGUMENTS in the text below becomes the words after the command; argument-hint shows which words to type, and

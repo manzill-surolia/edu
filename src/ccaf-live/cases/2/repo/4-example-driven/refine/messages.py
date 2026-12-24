@@ -1,5 +1,4 @@
-"""
-C2.4 · The messages to Claude: the sentence, the examples, "please fix it" and the failing case
+"""The messages to Claude: the sentence, the examples, "please fix it" and the failing case
 
 The words are the whole difference between the two runs. The model, the system prompt and the first sentence are the same.
 """

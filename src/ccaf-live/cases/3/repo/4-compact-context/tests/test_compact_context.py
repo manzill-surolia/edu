@@ -1,4 +1,4 @@
-"""C3.4: the coordinator sees summaries, the files hold everything, and the manifest knows what is done.
+"""The coordinator sees summaries, the files hold everything, and the manifest knows what is done.
 
 The replies are scripted, so these tests hold the code: what is sent, what is saved, and what is refused."""
 

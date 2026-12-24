@@ -1,5 +1,4 @@
-"""
-C5.2 · The three prompts: the old one that asks for everything, and one for each pass
+"""The three prompts: the old one that asks for everything, and one for each pass
 
 ONE_PROMPT is the old job: one request for the whole pull request. LOCAL_PROMPT goes out once per changed file, always
 with the same words, so every file is judged in the same way. INTEGRATION_PROMPT goes out once, with all the files.

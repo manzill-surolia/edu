@@ -1,5 +1,4 @@
-"""
-C1.1 · The hook: no order look-up and no refund until get_customer has verified who is writing
+"""The hook: no order look-up and no refund until get_customer has verified who is writing
 
 before_tool() is a PreToolUse hook and after_tool() a PostToolUse hook, in the Agent SDK's own shapes:
 each takes the event as a dict and returns a dict. {} means "no opinion, go ahead".

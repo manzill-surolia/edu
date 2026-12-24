@@ -19,13 +19,13 @@ An insurer lets Claude extract claims, and a claim with a high confidence goes o
 3-calibration/
 ├── .claude/
 │   ├── rules/
-│   │   └── vehicle-claims.md  C6.3  the team's rule; loads when Claude opens a file it is about
+│   │   └── vehicle-claims.md        the team's rule; loads when Claude opens a file it is about
 │   └── settings.json                tests and the run don't ask; .env and the labels are safe
 ├── calibration/                     how good is each claim type?
-│   ├── report.py              C6.3  the program: measure, repair, measure again, route
-│   ├── sample.py              C6.3  a fixed number of claims from every type
-│   ├── accuracy.py            C6.3  right or wrong per field, and how sure Claude said it was
-│   ├── thresholds.py          C6.3  how sure must Claude be? From labelled claims, or none
+│   ├── report.py                    the program: measure, repair, measure again, route
+│   ├── sample.py                    a fixed number of claims from every type
+│   ├── accuracy.py                  right or wrong per field, and how sure Claude said it was
+│   ├── thresholds.py                how sure must Claude be? From labelled claims, or none
 │   └── README.md
 ├── claims/
 │   ├── labelled.jsonl               125 checked claims: Claude's record, its confidence, the truth
@@ -38,12 +38,12 @@ An insurer lets Claude extract claims, and a claim with a high confidence goes o
 │   ├── scripted_claude.py           the stand-in for Claude: its answer depends on the prompt
 │   └── README.md
 ├── extraction/
-│   ├── prompt.py              C6.3  the instructions and four examples, each with its reason
-│   ├── extract.py             C6.3  one claim in, one record out
+│   ├── prompt.py                    the instructions and four examples, each with its reason
+│   ├── extract.py                   one claim in, one record out
 │   ├── schema.py                    the fields per type, and the JSON schema of a record
 │   └── README.md
 ├── review/
-│   ├── routing.py             C6.3  automatic, routine review or detailed review, and why
+│   ├── routing.py                   automatic, routine review or detailed review, and why
 │   └── README.md
 ├── tests/
 │   ├── test_calibration.py          fourteen tests of the measuring
@@ -51,7 +51,7 @@ An insurer lets Claude extract claims, and a claim with a high confidence goes o
 │   └── README.md
 ├── .env.example                     copy to .env and paste your key (only for --live)
 ├── .gitignore                       keeps .env out of git
-├── CLAUDE.md                  C6.3  Claude Code reads it first: the rules of measuring
+├── CLAUDE.md                        Claude Code reads it first: the rules of measuring
 ├── claude_env.py                    scripted replies or real Claude (--live); reads .env, the model
 ├── explain.py                       prints the # lines above each step, so a run explains itself
 ├── requirements.txt                 the package for --live

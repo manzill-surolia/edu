@@ -1,5 +1,4 @@
-"""
-D2.3 · The writer as it was: every tool of the company on its list, and nothing between a draft and the folder
+"""The writer as it was: every tool of the company on its list, and nothing between a draft and the folder
 
 Kept to compare with roles/event_desk.py on the same findings; nothing else uses it. The writer's job, the findings and the
 code behind the tools are the same. Only the list is different, and that there is no narrow tool for a small check.

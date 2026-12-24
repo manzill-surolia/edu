@@ -1,33 +1,6 @@
-"""
-S6.2 · Null, other and unclear: room for an honest answer
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Null, other and unclear: room for an honest answer
 
-WHAT THE EXAM TESTS
-  - A field the document may not have must be optional (nullable). If it
-    has to be a string, Claude has to put something there.
-  - An enum needs "other" plus a detail field, so a new kind of document
-    is not forced into the wrong box.
-  - "unclear" is for a value that is there but can't be settled. null is
-    for a value that is not there.
-  - Sources write dates and amounts in many ways. Put format rules
-    (dates as YYYY-MM-DD) in the prompt, next to the strict schema.
-
-KEY IDEAS
-  - Here every key is listed in "required", so a gap is a visible null
-    and not a missing key. The type is what lets the value be null:
-    ["string", "null"].
-  - What to use now: a strict schema can also hold a date to YYYY-MM-DD
-    with "format": "date". The rule in the prompt still helps, and code
-    still checks what a format can't (validation/rules.py).
-  - Distractor: "make every field a required string, so nothing gets
-    missed". Wrong: that is what makes a model invent a due date.
-  - Distractor: "keep the schema and write 'never invent values' in the
-    prompt". Wrong: the schema still leaves no true answer that fits.
-  - Distractor: "a longer list of document types covers it". Wrong: the
-    next new type is still forced into a wrong box. "other" plus a
-    detail catches it.
-
-RUN
+Run:
   python -m extraction.missing_values          scripted, no key needed
   python -m extraction.missing_values --live   real Claude, your key
 """

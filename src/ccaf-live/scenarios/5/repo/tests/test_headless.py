@@ -1,4 +1,4 @@
-"""S5.1: the review can be read by a script, and a failed run is never read as a clean one."""
+"""The review can be read by a script, and a failed run is never read as a clean one."""
 
 import json
 import unittest

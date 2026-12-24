@@ -1,29 +1,7 @@
 <!--
-Topic 2.1 · Claude Code architecture — tool system and execution model
-Domain 2 · Claude Code Configuration & Workflows (20%)
+Claude Code architecture — tool system and execution model
 
-WHAT THE EXAM TESTS
-  - Claude Code is an agent loop: the model decides, the harness executes tools and
-    feeds results back, until the model ends the turn.
-  - Which built-in tools exist (Read, Write, Edit, Glob, Grep, Bash, WebFetch,
-    WebSearch, Task/Agent, TodoWrite, MCP tools) and that tools are the ONLY way the
-    model touches the machine.
-  - The order a tool call passes through the permission layers, and which layer wins.
-  - What is loaded into context at session start vs. on demand.
-  - The difference between guidance (CLAUDE.md, prompts) and enforcement (settings,
-    hooks): only enforcement is guaranteed.
-
-KEY IDEAS
-  - The model never "runs" anything. It emits a tool_use request; the harness decides
-    whether to run it and returns a tool_result.
-  - Deny rules beat allow rules. A PreToolUse hook runs before the permission rules and
-    can block a call even in bypassPermissions mode.
-  - Distractor: "Put 'never delete files' in CLAUDE.md to prevent deletion." Wrong: that
-    is guidance. Use a deny rule or a PreToolUse hook.
-  - Distractor: "Claude Code reads the whole repository at start-up." Wrong: it loads
-    CLAUDE.md files and settings; it reads code on demand with Glob/Grep/Read.
-
-RUN
+Run:
   Reference file, not executable.
 -->
 

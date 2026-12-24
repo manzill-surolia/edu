@@ -26,8 +26,8 @@ An extraction system reads three figures out of financial reports: total revenue
 │   ├── scripted_reports.py      the scripted Claude replies: a first try, and after the error
 │   └── README.md
 ├── extraction/
-│   ├── pipeline.py        C6.2  the program: the request, the retry loop, before and after
-│   ├── prompts.py         C6.2  the system prompt, the first request, the text of the error
+│   ├── pipeline.py              the program: the request, the retry loop, before and after
+│   ├── prompts.py               the system prompt, the first request, the text of the error
 │   └── README.md
 ├── reports/                     four invented financial reports as text
 │   ├── FR-101.txt               the case study's figures, with the year before in the next column
@@ -38,19 +38,19 @@ An extraction system reads three figures out of financial reports: total revenue
 │   ├── reader.py                reads the reports as text, and the labels
 │   └── README.md
 ├── schemas/
-│   ├── financial_tool.py  C6.2  the record as a strict tool, and the check against its schema
+│   ├── financial_tool.py        the record as a strict tool, and the check against its schema
 │   └── README.md
 ├── tests/
 │   ├── test_figures.py          fifteen tests of the check
 │   ├── test_retry.py            thirteen tests of the loop
 │   └── README.md
 ├── validation/
-│   ├── figures.py         C6.2  is each figure in the report, and do the three belong together?
-│   ├── decide.py          C6.2  save, retry, or a person
+│   ├── figures.py               is each figure in the report, and do the three belong together?
+│   ├── decide.py                save, retry, or a person
 │   └── README.md
 ├── .env.example                 copy to .env and paste your key (only for --live)
 ├── .gitignore                   keeps .env out of git
-├── CLAUDE.md              C6.2  Claude Code reads it first: when to retry, when to escalate
+├── CLAUDE.md                    Claude Code reads it first: when to retry, when to escalate
 ├── claude_env.py                scripted replies or real Claude (--live); reads .env and the model
 ├── explain.py                   prints the # lines above each step, so a run explains itself
 ├── requirements.txt             jsonschema, and anthropic for --live

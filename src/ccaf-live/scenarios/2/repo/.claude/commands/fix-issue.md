@@ -1,5 +1,5 @@
 ---
-# S2.3 · Slash commands and forked skills
+# Slash commands and forked skills
 # /fix-issue: fix one GitHub issue, test first, on its own branch. A team command: git shares it.
 # Type the issue number, then its priority: /fix-issue 412 high. Words are split like a shell splits them,
 # so "very high" in quotes is one word. Positions count from 0: $0 is the first word (412), $1 the second

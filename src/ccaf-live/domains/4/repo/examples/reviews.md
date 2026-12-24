@@ -1,5 +1,5 @@
 <!--
-D4.2 · The worked examples for reviews: who hears of an error?
+The worked examples for reviews: who hears of an error?
 What it is for: criteria/rules.md says "something fails, and nobody hears about it". Whether somebody does can stand in
 another function. These examples show how to follow an error there, and code that is fine as it is.
 Who reads it: examples/prompt.py takes out these notes and puts the rest behind the review rules. Nothing else loads it.

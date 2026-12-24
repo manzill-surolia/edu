@@ -1,31 +1,6 @@
-"""
-Topic 3.6 · Prefilling, output steering, and format anchoring
-Domain 3 · Prompt Engineering & Structured Output (20%)
+"""Prefilling, output steering, and format anchoring
 
-WHAT THE EXAM TESTS
-  - What prefill is: ending the request with a partial assistant message
-    (for example "{") so the model continues from it, skipping preamble and
-    locking the format.
-  - Why prefill no longer works on current models, and what replaces it.
-  - Other steering tools: format anchors in the instructions, stop
-    sequences, tagged output, and structured outputs.
-
-KEY IDEAS
-  - IMPORTANT, CURRENT API: a last-turn assistant prefill returns HTTP 400
-    on current models (Opus 5.6 / 5.5 / 5, Sonnet 5.x, Haiku 5.5, Fable).
-    The exam may still describe prefill; know what it did, and know the
-    modern replacement:
-      * strict JSON        -> structured outputs (output_config.format or
-                              client.messages.parse, topic 3.9)
-      * "no preamble"      -> say so in the system prompt, with the reason
-      * a fixed skeleton   -> show the exact template to fill in (anchor)
-      * stop after a part  -> ask for tags, or set stop_sequences
-  - Format anchoring: the model mirrors the shape you show it. A literal
-    template with placeholders anchors better than a prose description.
-  - Distractors: "prefill { to guarantee valid JSON" (rejected today, and it
-    never guaranteed validity); "raise temperature to vary the format".
-
-RUN
+Run:
   python 06_output_steering.py --offline   # shows the requests, tests the anchor parser
   python 06_output_steering.py
 """

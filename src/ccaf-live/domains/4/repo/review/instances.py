@@ -1,5 +1,4 @@
-"""
-D4.6 · What each instance is sent: one file, all files, or the claims to judge
+"""What each instance is sent: one file, all files, or the claims to judge
 
 The API keeps nothing between two requests. So an instance is what you send it: a request without the earlier messages has
 no memory of who wrote the code or what another pass has found. Every function here builds one such request, with one

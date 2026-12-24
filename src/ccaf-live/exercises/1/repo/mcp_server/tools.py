@@ -1,31 +1,6 @@
-"""
-E1.1 · Four MCP tools, two of them easy to confuse
-Domain 2 · Tool Design & MCP Integration (18%)
+"""Four MCP tools, two of them easy to confuse
 
-WHAT THE EXAM TESTS
-  - Claude picks a tool by its description, so that is where a wrong
-    choice gets fixed.
-  - A good description gives the purpose, input formats, example
-    queries, edge cases, what comes back, and when to use the other
-    tool.
-  - Two similar tools each name the other one: "for the status or
-    receipt of a claim use get_expense".
-
-KEY IDEAS
-  - Rewriting two descriptions is the cheapest fix, and it removes the
-    cause: with near-identical descriptions the choice is unreliable.
-  - Distractor: "add a routing layer that picks the tool from keywords".
-    Wrong as the first fix: it is more code to maintain, and it takes
-    the choice away from Claude, which understands the message better
-    than a keyword list.
-  - Distractor: "add 5-8 few-shot examples of the right choice to the
-    prompt". Wrong as the first fix: more tokens in every request, and
-    the descriptions stay vague.
-  - Distractor: "merge both into one lookup tool". Wrong as the first
-    fix: it can work, but it takes far more effort than two better
-    descriptions.
-
-RUN
+Run:
   python -m mcp_server.tools          scripted choices, no key needed
   python -m mcp_server.tools --live   real Claude picks
 """

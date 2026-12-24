@@ -1,5 +1,4 @@
-"""
-C6.4 · What each plan costs a day, worked out from the number of claims
+"""What each plan costs a day, worked out from the number of claims
 
 The case study gives 50,000 claims, $500 a day and "50% cheaper". It doesn't say how many claims are same-day. SAME_DAY is
 our assumption: change it and run the program again.

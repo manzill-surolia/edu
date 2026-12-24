@@ -1,5 +1,5 @@
 ---
-# C5.3 · The skill that writes the tests for one change: for a developer, or for a CI job
+# The skill that writes the tests for one change: for a developer, or for a CI job
 # Type /generate-tests-ci billing/reports.py, or let a job run: claude -p "/generate-tests-ci billing/reports.py"
 # (not with --bare, which finds no skills). $ARGUMENTS in the text below becomes what stands after the name.
 # context: fork starts a fresh subagent. It gets this text and .claude/CLAUDE.md, not your conversation, and only its

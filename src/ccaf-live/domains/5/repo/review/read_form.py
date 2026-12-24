@@ -1,5 +1,4 @@
-"""
-D5.5 · Read one loan form into fields, with a confidence for each field
+"""Read one loan form into fields, with a confidence for each field
 
 The confidence is what Claude says about its own reading. Here it is only written down. What it is worth is measured in
 calibration.py, with forms that people have read.

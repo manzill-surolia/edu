@@ -1,5 +1,5 @@
 <!--
-C6.1 · The prompt after the change: how to turn every date format into one, and when to leave it null
+The prompt after the change: how to turn every date format into one, and when to leave it null
 What it is for: extraction/extract.py sends it as the system prompt, together with the flexible schema.
 Who loads it: load() in prompts/load.py, which cuts these comments off first, so they never reach Claude.
 Parts: which date is the claim date, the date rules with a reason for each, and what null means.

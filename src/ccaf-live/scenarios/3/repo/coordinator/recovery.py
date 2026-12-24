@@ -1,4 +1,4 @@
-"""S3.5 · What the coordinator does with a failure: read it, try another source, and list what stays open"""
+"""What the coordinator does with a failure: read it, try another source, and list what stays open"""
 
 from __future__ import annotations
 

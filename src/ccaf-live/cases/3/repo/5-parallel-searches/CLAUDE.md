@@ -1,5 +1,5 @@
 <!--
-C3.5 · The project's memory for Claude Code: start together, close the gaps, then publish
+The project's memory for Claude Code: start together, close the gaps, then publish
 What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the project keeps
 the two rules. It is guidance for the person or model who edits the files; it enforces nothing.
 What enforces the rules at run time: coordinator/spawning.py and coordinator/coverage.py. Parts: how to run, the two rules,

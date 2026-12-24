@@ -1,4 +1,4 @@
-<!-- S5.3 · Few-shot examples and severity levels that stay put
+<!-- Few-shot examples and severity levels that stay put
 Rules for code reviews only. Claude Code's /code-review and the managed Code Review read this file by themselves;
 a claude -p run with a prompt of its own doesn't, so review/ and the workflow pass it in with --append-system-prompt,
 without these notes. Parts: what to report, what to skip, one line of code per level, and examples of hard cases. -->

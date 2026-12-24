@@ -1,5 +1,5 @@
 <!--
-C5.3 · The team's test standards: the prompt that the sample of five pull requests improves
+The team's test standards: the prompt that the sample of five pull requests improves
 What it is for: it says what a good test is in this project. Claude Code loads .claude/CLAUDE.md by itself, for
 example when somebody types /generate-tests-ci. A batch request loads no file, so refine/standards.py puts this
 text into every request, without the notes for people.

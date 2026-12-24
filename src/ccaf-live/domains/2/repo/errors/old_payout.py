@@ -1,5 +1,4 @@
-"""
-D2.2 · The payout desk as it was: the same tools, and one error for everything
+"""The payout desk as it was: the same tools, and one error for everything
 
 Kept to compare with errors/recovery.py on the same requests; nothing else uses it. The tools do the same work and keep to
 the same rules. Only what comes back after a failure is different, and what can be done with it.

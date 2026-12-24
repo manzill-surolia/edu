@@ -1,5 +1,4 @@
-"""
-E1.4 · The escalation workflow: a claim goes to the manager as a ticket
+"""The escalation workflow: a claim goes to the manager as a ticket
 
 Two ways lead here, and both end in the same ticket:
   the hook          hooks/payment_limit.py blocks a payment over $500 and opens the ticket itself

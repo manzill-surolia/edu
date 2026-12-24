@@ -1,5 +1,4 @@
-"""
-D2.2 · The payout desk's three tools: what Claude reads about them, and the code that names a failure where it happens
+"""The payout desk's three tools: what Claude reads about them, and the code that names a failure where it happens
 
   run_tool()   returns the tool's data, or raises a Failure with its category
   call_tool()  turns both into an MCP tool result, so nothing ever crashes in front of Claude

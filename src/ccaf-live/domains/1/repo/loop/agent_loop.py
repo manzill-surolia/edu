@@ -1,30 +1,6 @@
-"""
-D1.1 · The claims loop: stop_reason ends it, not a word or a count
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The claims loop: stop_reason ends it, not a word or a count
 
-WHAT THE EXAM TESTS
-  - stop_reason controls the loop: go on while it is "tool_use", stop
-    when it is "end_turn".
-  - The API keeps nothing between calls. Claude's reply and the tool
-    results both go into messages before the next call.
-  - Claude picks the next tool from what the last result showed. An
-    order fixed in code can't react to what it finds.
-  - A limit on the rounds is a safety net, set far above what a normal
-    run needs. It is not the way to finish.
-
-KEY IDEAS
-  - Wording changes from run to run. stop_reason is a field with a fixed
-    set of values, so code can rely on it.
-  - Distractor: "ask Claude to close with a fixed word and look for it".
-    Wrong: the word can be missing, or stand next to a tool call.
-  - Distractor: "keep the messages short: send a summary of each tool
-    result". Wrong: the next tool needs the exact amount and number.
-  - Distractor: "let the payment tool ignore a second call". Wrong: the
-    claim is still worked twice; it hides the loop's mistake.
-  - Distractor: "five rounds are too few, so allow ten". Wrong: a number
-    still decides, and a longer claim is cut off again.
-
-RUN
+Run:
   python -m loop.agent_loop          scripted replies, no key needed
   python -m loop.agent_loop --live   real Claude (key in .env)
 """

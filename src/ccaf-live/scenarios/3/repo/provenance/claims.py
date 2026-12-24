@@ -1,32 +1,6 @@
-"""
-S3.4 · Keep the source on every claim, and both sides of a conflict
-Domain 5 · Context Management & Reliability (15%)
+"""Keep the source on every claim, and both sides of a conflict
 
-WHAT THE EXAM TESTS
-  - Subagents return findings as records: claim, exact excerpt, source
-    name, url, date. Prose summaries lose track of which source said
-    what.
-  - When credible sources disagree, the report keeps both values with
-    their sources and says how each was measured.
-  - Dates matter: two different numbers from 2022 and 2024 may be a
-    change over time, not a contradiction.
-  - A synthesis report should give each kind of content its own shape
-    (costs in a table, news as prose, technical findings as a list),
-    not one format for all. The reports here are only sentences with
-    their sources.
-
-KEY IDEAS
-  - Provenance has to be in every hand-off. What the first step drops,
-    no later step can bring back.
-  - Distractor: "average the two numbers". Wrong: the result is a number
-    that no source measured.
-  - Distractor: "keep the newer or more reliable one". Wrong: that hides
-    the disagreement from the reader. Mark it and explain the difference
-    in method.
-  - Distractor: "add a list of sources at the end of each summary".
-    Wrong: it shows what was read, not which claim came from where.
-
-RUN
+Run:
   python -m provenance.claims          scripted replies, no key needed
   python -m provenance.claims --live   real Claude (key in .env)
 """

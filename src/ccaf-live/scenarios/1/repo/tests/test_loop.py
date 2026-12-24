@@ -1,4 +1,4 @@
-"""S1.1: the loop follows stop_reason and answers every tool call."""
+"""The loop follows stop_reason and answers every tool call."""
 
 import unittest
 

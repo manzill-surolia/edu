@@ -1,5 +1,4 @@
-"""
-E3.4 · What to do with each failed paper, and how to split one that is too long and put it back together
+"""What to do with each failed paper, and how to split one that is too long and put it back together
 """
 
 from __future__ import annotations

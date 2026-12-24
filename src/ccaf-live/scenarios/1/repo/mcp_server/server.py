@@ -1,34 +1,6 @@
-"""
-S1.2 · An MCP server whose tools say when to use them, and why they failed
-Domain 2 · Tool Design & MCP Integration (18%)
+"""An MCP server whose tools say when to use them, and why they failed
 
-WHAT THE EXAM TESTS
-  - Claude picks a tool by its description: say what it does, what it
-    takes and returns, show an example question, and say when to use
-    another tool.
-  - A failed call returns isError: true plus errorCategory (transient,
-    validation, business, permission), isRetryable, and a message that
-    says what to do next.
-  - A search that worked and matched nobody (get_customer) is a
-    successful result: an empty list. As an error it starts retries.
-
-KEY IDEAS
-  - The category decides the next move: retry a transient error, correct
-    a validation error, explain a business rule.
-  - Distractor: "return one generic error such as Operation failed".
-    Wrong: Claude can't tell a timeout, which a retry fixes, from a
-    refund rule, which no retry will ever fix.
-  - Distractor: "retry every failed call a few times inside the tool".
-    Wrong for all but transient errors: the same bad order number fails
-    every time.
-  - Distractor: "merge both look-ups into one lookup_entity tool". A
-    valid design, but too much work for a first step: thin descriptions
-    are the cause, so fix those first.
-  - Distractor: "add few-shot examples, or a router that picks the tool
-    by keyword". Wrong as a first step: neither repairs the descriptions
-    Claude chooses by.
-
-RUN
+Run:
   python -m mcp_server.server          scripted replies, no key needed
   python -m mcp_server.server --live   real Claude handles the timeout
   python -m mcp_server.server --serve  a real MCP server with these tools,

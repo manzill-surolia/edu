@@ -1,5 +1,4 @@
-"""
-D5.5 · The rule as it was: one average for everything, and one threshold for every field
+"""The rule as it was: one average for everything, and one threshold for every field
 
 It runs with scripted replies only. It gets the same readings as the new one, so nothing but the rule differs. What people have no
 time for goes on unchecked.

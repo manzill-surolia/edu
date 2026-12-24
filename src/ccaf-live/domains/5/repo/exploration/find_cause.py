@@ -1,31 +1,6 @@
-"""
-D5.4 · Exploring a code base: notes in a file, the reading in subagents
-Domain 5 · Context Management & Reliability (15%)
+"""Exploring a code base: notes in a file, the reading in subagents
 
-WHAT THE EXAM TESTS
-  - In a long session the answers get vague: "typical patterns" instead
-    of the classes that Claude found an hour ago.
-  - A scratchpad file keeps the key findings. Later questions start
-    with it.
-  - Subagents read for one narrow question each. The main agent gets a
-    summary and keeps its view of the whole.
-  - Each agent writes its state to a known place. After a crash the
-    coordinator loads that manifest and goes on.
-  - /compact makes room when search output has filled the context.
-
-KEY IDEAS
-  - What was found has to live outside the conversation. Then a long
-    history, a crash or a new day can't take it away.
-  - Distractor: "take a larger context window". Wrong: there was room.
-    More raw output only pushes the findings further into the middle.
-  - Distractor: "read the files again before each answer". Wrong: that
-    adds more raw output, and brings back code, not conclusions.
-  - Distractor: "resume, and mention the changed file". Wrong when much
-    of the session is the old file. Start fresh from the notes.
-  - Distractor: "after a crash, explore again to be safe". Wrong: the
-    manifest has the findings, so ask only what has no answer yet.
-
-RUN
+Run:
   python -m exploration.find_cause          scripted replies, no key
   python -m exploration.find_cause --live   real Claude (key in .env)
 """

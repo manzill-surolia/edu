@@ -1,5 +1,5 @@
 ---
-# S2.3 · Slash commands and forked skills
+# Slash commands and forked skills
 # /pr-check: the team's check before a pull request. Git shares .claude/commands/, so everyone who clones has it.
 # Type it before you open the pull request: /pr-check [path] [focus], for example /pr-check src/api security.
 # The ! line runs git diff before Claude sees the text, and its output takes the line's place. It must pass your

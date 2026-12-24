@@ -1,12 +1,12 @@
 # refine · Task 3.5: iterative refinement
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `next_message.py` | D3.5 | The program. Four jobs, first with words only, then each with the message that fits |
-| `cases.py` | D3.5 | What has to come out: 10 customer records, 11 titles, 13 refunds, 6 stories about the stock |
-| `check.py` | D3.5 | Runs the code that Claude wrote on every case, and writes the message about the ones that fail |
-| `interview.py` | D3.5 | A conversation in which Claude can ask you something before it builds |
-| `billing-examples.md` | D3.5 | Three customer records with the exact result, for a request |
+| File | What it does |
+| --- | --- |
+| `next_message.py` | The program. Four jobs, first with words only, then each with the message that fits |
+| `cases.py` | What has to come out: 10 customer records, 11 titles, 13 refunds, 6 stories about the stock |
+| `check.py` | Runs the code that Claude wrote on every case, and writes the message about the ones that fail |
+| `interview.py` | A conversation in which Claude can ask you something before it builds |
+| `billing-examples.md` | Three customer records with the exact result, for a request |
 
 The bugs and the facts about the stock are in `backend/store.py`. What Ines and Kofi type, and the scripted Claude, are in
 `demo/four_requests.py`. The code that this Claude writes is in `demo/api_code.py`.

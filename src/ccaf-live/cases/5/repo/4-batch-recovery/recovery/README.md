@@ -1,14 +1,14 @@
 # recovery · What failed, why, and what goes out again
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `run.py` | C5.4 | The program: the whole batch again (the wrong way), then the recovery |
-| `batches.py` | C5.4 | `first_batch()`, one request for each pull request; `wait()`; `counter()`, which counts tokens |
-| `request.py` | C5.4 | One request, `custom_id()` and the way back `read_id()`, `read_tests()` |
-| `causes.py` | C5.4 | `judge()` finds the cause of a failure, `FIX` has the fix for it |
-| `chunks.py` | C5.4 | `chunks()` cuts a file between its functions, `split()` finds the number of chunks |
-| `night.py` | C5.4 | `Night`: takes in the results of all batches, plans the next one, puts the chunks together |
-| `report.py` | C5.4 | What is done and what is open, as data and as text |
+| File | What it does |
+| --- | --- |
+| `run.py` | The program: the whole batch again (the wrong way), then the recovery |
+| `batches.py` | `first_batch()`, one request for each pull request; `wait()`; `counter()`, which counts tokens |
+| `request.py` | One request, `custom_id()` and the way back `read_id()`, `read_tests()` |
+| `causes.py` | `judge()` finds the cause of a failure, `FIX` has the fix for it |
+| `chunks.py` | `chunks()` cuts a file between its functions, `split()` finds the number of chunks |
+| `night.py` | `Night`: takes in the results of all batches, plans the next one, puts the chunks together |
+| `report.py` | What is done and what is open, as data and as text |
 
 | What came back | Cause | The next batch gets |
 | --- | --- | --- |

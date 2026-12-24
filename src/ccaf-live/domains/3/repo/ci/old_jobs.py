@@ -1,5 +1,4 @@
-"""
-D3.6 · The pipeline before: the same jobs, each with one mistake
+"""The pipeline before: the same jobs, each with one mistake
 
 ci/pipeline.py runs them first, to show what each mistake does. No workflow uses them.
 """

@@ -1,5 +1,5 @@
 ---
-# S2.3 · Slash commands and forked skills
+# Slash commands and forked skills
 # /standup: Priya's own command, in ~/.claude/commands/standup.md on her laptop (here: home-example/priya/).
 # A personal command is in every project she opens and in nobody else's: git never sees it, Tom doesn't have it.
 # She types /standup before the daily meeting. Words after it go at the end as ARGUMENTS: ..., because the text

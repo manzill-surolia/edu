@@ -1,38 +1,6 @@
-"""
-S1.5 · Keep the case facts, drop the rest
-Domain 5 · Context Management & Reliability (15%)
+"""Keep the case facts, drop the rest
 
-WHAT THE EXAM TESTS
-  - Tool results pile up in the context. A PostToolUse hook can cut each
-    one to the few fields the case needs, before Claude reads it.
-  - The same hook brings different formats into one: a Unix time becomes
-    an ISO date and a status number becomes a word.
-  - Summaries turn "$47.50 on 15 December" into "a recent refund". Keep
-    amounts, dates, ids and statuses in a separate block of case facts.
-    Send it with every request, at the start: the middle of a long input
-    is where details get lost.
-  - The API keeps nothing. Send the complete history, or replace the old
-    part on purpose with facts and a recap, as here. Dropping it
-    silently loses the thread.
-  - Tool definitions take context too, used or not. (Today the Agent
-    SDK's tool search, on by default, loads them only when needed.)
-
-KEY IDEAS
-  - Code copies the facts from tool results; Claude never rewrites them,
-    so they can't drift.
-  - Distractor: "summarise the whole conversation as it grows". Wrong on
-    its own: amounts, dates and references are the first thing a summary
-    loses. Summarise the talk, but keep the exact values outside the
-    summary.
-  - Distractor: "send only the last ten messages" (a sliding window).
-    Wrong on its own: the order number from the first message slides out
-    of view.
-  - Distractor: "a bigger context window solves it". Wrong: the noise
-    still buries what matters, and is paid for again in every round.
-  - Distractor: "look everything up again for each message". Wrong:
-    slow, and it fills the context a second time.
-
-RUN
+Run:
   python -m agent.case_facts          scripted replies, no key needed
   python -m agent.case_facts --live   real Claude, the same messages
 """

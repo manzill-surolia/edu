@@ -1,5 +1,4 @@
-"""
-D2.5 · Two sentences that stood in the prompt before, each in place of builtin/rules.py
+"""Two sentences that stood in the prompt before, each in place of builtin/rules.py
 
 Both sound sensible, and they go wrong in opposite directions: the first one looks at too much, the second one at too
 little. The tools and the code behind them are the same as today. Kept to compare; nothing else uses them.

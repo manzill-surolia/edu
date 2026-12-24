@@ -1,5 +1,4 @@
-"""
-D3.3 · The set-up before: one long CLAUDE.md, and the quick repairs that change nothing
+"""The set-up before: one long CLAUDE.md, and the quick repairs that change nothing
 
 It is made from the rules of today, so that a run compares the same text in another place. No session of Claude Code reads
 it. (memory/old_setup.py is about another mistake: there, some developers miss a standard. Here everybody has them all.)

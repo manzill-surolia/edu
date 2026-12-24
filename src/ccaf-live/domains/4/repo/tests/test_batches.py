@@ -1,4 +1,4 @@
-"""D4.5: what can wait goes in a batch, each result finds its document by name, and only what failed goes out again."""
+"""What can wait goes in a batch, each result finds its document by name, and only what failed goes out again."""
 
 import unittest
 from datetime import timedelta

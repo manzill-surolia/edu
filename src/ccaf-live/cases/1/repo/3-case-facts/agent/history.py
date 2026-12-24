@@ -1,5 +1,4 @@
-"""
-C1.3 · The history, condensed: where exact values get lost
+"""The history, condensed: where exact values get lost
 
 A long conversation doesn't fit in the context window for ever, so older messages are replaced by a recap that Claude
 writes. Claude Code and the Claude Agent SDK do the same by themselves and call it compaction. A recap is short on

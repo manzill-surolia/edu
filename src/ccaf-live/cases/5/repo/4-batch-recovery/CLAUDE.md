@@ -1,5 +1,5 @@
 <!--
-C5.4 · The project's memory for Claude Code: what a recovery may send again, and when a pull request is done
+The project's memory for Claude Code: what a recovery may send again, and when a pull request is done
 What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the recovery
 keeps its rules. The requests to Claude don't contain it: a batch request loads no files by itself.
 Parts: how to run, the rules for the next batch, the rules for the results, what is made up.

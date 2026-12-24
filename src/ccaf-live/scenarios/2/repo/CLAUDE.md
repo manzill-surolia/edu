@@ -1,5 +1,5 @@
 <!--
-S2.1 · CLAUDE.md levels and imports: what loads, in which order
+CLAUDE.md levels and imports: what loads, in which order
 The project level. It is in git, so everyone who clones the repository has it. Claude Code reads it at the start
 of every session, together with the two files it imports from docs/. Its parts: the team's standards (Step 2),
 the imports (Step 3), and a path in backticks, which is only mentioned. Maintainers: keep it under 200 lines.

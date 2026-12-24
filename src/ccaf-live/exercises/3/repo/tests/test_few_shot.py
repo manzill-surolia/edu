@@ -1,4 +1,4 @@
-"""E3.3: the examples cover every format, say why, and are not the papers we test on."""
+"""The examples cover every format, say why, and are not the papers we test on."""
 
 import unittest
 

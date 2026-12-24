@@ -1,31 +1,6 @@
-"""
-D3.6 · A run in CI: it ends, returns data, and knows only what you send
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""A run in CI: it ends, returns data, and knows only what you send
 
-WHAT THE EXAM TESTS
-  - claude -p (or --print) runs one prompt without a person. It prints
-    the answer and ends, so a pipeline can go on.
-  - --output-format json with --json-schema gives fields. A script puts
-    each finding on its line of the pull request.
-  - CLAUDE.md tells a run in CI the standards, the fixtures and which
-    tests are worth it.
-  - A second review gets the earlier findings. A run that writes tests
-    gets the tests there are.
-  - Another session than the author's reviews the code.
-
-KEY IDEAS
-  - Exam answer: without -p the job hangs, because claude waits for a
-    person. -p is the documented way, whatever the machine is like.
-  - Distractor: "ask for JSON in the prompt". Wrong: a word before it
-    breaks the script. --json-schema has the answer checked.
-  - Distractor: "the next review goes on with --continue, so it knows
-    its findings". Wrong: a new job has no earlier session. Send them.
-  - Distractor: "tell the author's session to be strict". Wrong: its
-    reasons for the code are still there. A new session has none.
-  - Distractor: "no findings, so the check is green". Wrong: a run that
-    stopped early has none either.
-
-RUN
+Run:
   python -m ci.pipeline          scripted replies, no key
   python -m ci.pipeline --live   eight runs of the real claude -p, on a
                                  copy of this project

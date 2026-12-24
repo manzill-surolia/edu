@@ -1,4 +1,4 @@
-"""S3.4 · Finds where sources disagree, and sends back conclusions that hide it"""
+"""Finds where sources disagree, and sends back conclusions that hide it"""
 
 from __future__ import annotations
 

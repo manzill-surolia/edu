@@ -1,4 +1,4 @@
-"""S3.3 · The synthesis subagent: combines findings, checks its own numbers, hands back what it can't answer"""
+"""The synthesis subagent: combines findings, checks its own numbers, hands back what it can't answer"""
 
 from __future__ import annotations
 

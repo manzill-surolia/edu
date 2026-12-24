@@ -1,4 +1,4 @@
-"""E4.3: an excerpt must be real, and every statement keeps its source."""
+"""An excerpt must be real, and every statement keeps its source."""
 
 import unittest
 

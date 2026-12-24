@@ -1,5 +1,4 @@
-"""
-C5.3 · The request for the tests of one pull request, and what comes back
+"""The request for the tests of one pull request, and what comes back
 
   request_for(pull, standards)   the request, the same for the sample and for the batch
   read_code(message)             (the test file, "") or ("", why there is none)

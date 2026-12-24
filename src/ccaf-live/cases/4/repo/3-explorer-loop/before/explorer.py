@@ -1,5 +1,4 @@
-"""
-C4.3 · The two loops the agent had before, with their four bugs
+"""The two loops the agent had before, with their four bugs
 
 They are kept to compare with agent/explorer.py: the same prompt, tools and question, and another way to end. Both call
 whatever they return an answer, so the engineer can't tell a full trace from half of one. The numbers of the bugs are the

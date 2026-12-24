@@ -1,5 +1,4 @@
-"""
-D4.4 · The retry: one conversation per document, and the error is the result of the call that failed
+"""The retry: one conversation per document, and the error is the result of the call that failed
 
 checked_record() asks for a record, checks it, and asks once more when the check found something. The second request has
 the document, the failed record and the exact error, because the conversation goes on. Whatever is still wrong after that is

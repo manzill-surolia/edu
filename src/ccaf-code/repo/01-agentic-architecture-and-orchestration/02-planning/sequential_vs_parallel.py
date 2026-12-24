@@ -1,23 +1,6 @@
-"""
-Topic 1.5 · Sequential vs. parallel execution patterns
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Sequential vs. parallel execution patterns
 
-WHAT THE EXAM TESTS
-  - Sequential (prompt chaining): use when step N needs step N-1's output. Gates between
-    steps can validate and stop early.
-  - Parallel: use when subtasks are independent. Two flavours: sectioning (different
-    subtasks at once) and voting (same task several times, then aggregate).
-  - Parallel cuts wall-clock time, not token cost; total tokens are roughly the same or higher.
-  - Within one model turn, Claude can emit several tool_use blocks (parallel tool calls):
-    run them concurrently and return ALL results in one user message.
-
-KEY IDEAS
-  - Latency of sequential = sum of steps; latency of parallel = slowest branch.
-  - Rate limits and shared state are the usual reasons NOT to parallelise.
-  - Distractor: "parallelise to reduce cost". Parallelism reduces latency.
-  - Distractor: "run dependent steps in parallel and merge later". Dependencies force order.
-
-RUN
+Run:
   python 02-planning/sequential_vs_parallel.py     # offline; times both patterns with simulated calls
 """
 

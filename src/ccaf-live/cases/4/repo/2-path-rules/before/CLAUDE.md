@@ -1,5 +1,5 @@
 <!--
-C4.2 · The old CLAUDE.md: the test conventions of all three areas in one file
+The old CLAUDE.md: the test conventions of all three areas in one file
 What it is for: the "before" of this case study. checks/which_rules.py reads it as if it were the project's CLAUDE.md.
 Claude Code loads a project's CLAUDE.md at the start of every session, so all of this was there for every test file.
 Parts: the app, then one section per area. The sections now live in .claude/rules/, word for word.

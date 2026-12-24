@@ -1,23 +1,6 @@
-"""
-Topic 4.2 · Tool input schema design — parameters, enums, and constraints
-Domain 4 · Tool Design & MCP Integration (18%)
+"""Tool input schema design — parameters, enums, and constraints
 
-WHAT THE EXAM TESTS
-  - One fact per parameter, named for what it is (order_id, not q). No free-text "query" that the backend
-    has to parse.
-  - Closed sets become enums; formats and ranges become format / pattern / minimum / maximum.
-  - required lists what the tool cannot run without; additionalProperties: false stops invented fields.
-  - strict: true makes the model's tool input match the schema exactly (needs additionalProperties: false
-    and required). Validate anyway on your side: the schema is a contract, your code is the enforcer.
-
-KEY IDEAS
-  - Parameter descriptions are part of the prompt. Say the format and give an example value.
-  - Prefer an enum to a boolean pile: status in [open, closed, all] beats include_open + include_closed.
-  - Keep optional parameters few, and give defaults in the description ("defaults to 10").
-  - Distractor: "accept one JSON string and parse it server-side". That moves validation out of the
-    schema, where neither strict mode nor the model can see it.
-
-RUN
+Run:
   python input_schema_design.py          offline: validate good and bad inputs against both schemas
   python input_schema_design.py --live   send a request to Claude with the precise, strict tool
 """

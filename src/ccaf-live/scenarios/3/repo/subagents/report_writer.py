@@ -1,4 +1,4 @@
-"""S3.6 · The report-writer subagent, and the code that turns its finding ids into numbered sources"""
+"""The report-writer subagent, and the code that turns its finding ids into numbered sources"""
 
 from __future__ import annotations
 

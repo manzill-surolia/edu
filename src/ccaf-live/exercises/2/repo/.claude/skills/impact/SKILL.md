@@ -1,5 +1,5 @@
 ---
-# E2.3 · A skill that runs in its own context
+# A skill that runs in its own context
 # The team's impact report. Type /impact <function or library>, for example /impact moment; Claude may
 # also use it on its own when the `description` fits the task. $ARGUMENTS in the text below becomes
 # what you typed after /impact. `context: fork` with `agent: general-purpose` runs it in a fresh

@@ -1,5 +1,4 @@
-"""
-E4.3 · What the subagents must return: findings, then statements about them
+"""What the subagents must return: findings, then statements about them
 
 The small helpers at the top are used for every schema in the project. All fields
 are required and no others are allowed.

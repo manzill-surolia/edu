@@ -1,5 +1,5 @@
 <!--
-C2.1 · The lead's own CLAUDE.md before the fix: 14 team standards on one laptop
+The lead's own CLAUDE.md before the fix: 14 team standards on one laptop
 What it is for: it stands in for ~/.claude/CLAUDE.md on the team lead's machine. Claude Code reads that file in every
 project the lead opens, and for nobody else. Git never sees it. Here only the audit reads it.
 Parts: the team's standards under four headings (the mistake), and the lead's own taste under the last one.

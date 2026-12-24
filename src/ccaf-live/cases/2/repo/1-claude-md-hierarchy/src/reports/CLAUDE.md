@@ -1,5 +1,5 @@
 <!--
-C2.1 · A folder's CLAUDE.md: the standards for src/reports/ and nothing else
+A folder's CLAUDE.md: the standards for src/reports/ and nothing else
 What it is for: Claude Code loads it when Claude reads or edits another file in this folder, not at the start.
 Use one for a single folder. For a kind of file in many folders, use a rule with paths (.claude/rules/testing.md).
 -->

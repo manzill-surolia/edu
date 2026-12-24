@@ -1,5 +1,5 @@
 <!--
-C3.3 · The project's memory for Claude Code: the contract for errors
+The project's memory for Claude Code: the contract for errors
 What it is for: Claude Code reads this file at the start of every session in this folder, and each subagent in
 .claude/agents/ gets it too. That is how the format of an error reaches them there.
 What enforces the contract in the program: subagents/search.py, subagents/runner.py and coordinator/recovery.py. In a

@@ -1,4 +1,4 @@
-"""E4.5: a report can't drop one of two figures, average them, or hide that they disagree."""
+"""A report can't drop one of two figures, average them, or hide that they disagree."""
 
 import unittest
 

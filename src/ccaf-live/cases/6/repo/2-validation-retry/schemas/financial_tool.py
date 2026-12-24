@@ -1,5 +1,4 @@
-"""
-C6.2 · The financial record as a strict tool: what a JSON schema can check, and what it can't
+"""The financial record as a strict tool: what a JSON schema can check, and what it can't
 
 Nothing runs when Claude calls this tool. The schema describes the record, and the call's input is that record.
 """

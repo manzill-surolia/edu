@@ -1,5 +1,4 @@
-"""
-D2.5 · The calls of a run as lines to print: what was asked for, and what came back in short
+"""The calls of a run as lines to print: what was asked for, and what came back in short
 
   told()        every call with its line. Files that are read one after the other share a line
   tests_say()   the end of a test run: how many failed, and which

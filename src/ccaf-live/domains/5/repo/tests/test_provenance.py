@@ -1,4 +1,4 @@
-"""D5.6: a figure never travels without its source, words and date; no conflict is settled in silence; the report names every gap."""
+"""A figure never travels without its source, words and date; no conflict is settled in silence; the report names every gap."""
 
 import json
 import unittest

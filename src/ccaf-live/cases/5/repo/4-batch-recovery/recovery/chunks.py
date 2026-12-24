@@ -1,5 +1,4 @@
-"""
-C5.4 · Cut a long file into chunks: between two functions, never inside one
+"""Cut a long file into chunks: between two functions, never inside one
 
   chunks(source, 3)     the file in three chunks. The same file and number always give the same chunks
   split(source, fits)   the number of chunks to make, so that all of them fit. 0 when no cut helps

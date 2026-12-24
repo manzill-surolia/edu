@@ -1,5 +1,4 @@
-"""
-E3.1 · Two checks on a record: gaps stay null, and every value can be found in the paper
+"""Two checks on a record: gaps stay null, and every value can be found in the paper
 
 The first needs a label, so it is for testing. The second needs only the paper, so it runs on every new document too.
 It finds invented values, not wrong ones: a paper that enrolled 95 people and analysed 89 contains both numbers.

@@ -1,5 +1,4 @@
-"""
-D1.6 · The chain: one call for each document, then one call for what stands between them
+"""The chain: one call for each document, then one call for what stands between them
 
 The steps are the same for every claim file, so they are written in code and nobody has to plan them. INSIDE and BETWEEN say
 what to look for. The desk before used the same two texts in one request (old_desk.py): only the split is new.

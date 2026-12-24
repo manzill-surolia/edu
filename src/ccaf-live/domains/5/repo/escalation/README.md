@@ -1,12 +1,12 @@
 # escalation · Task 5.2: who is writing, and when a person takes over
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `support_desk.py` | D5.2 | The program. `SupportDesk` is one conversation. Every tool call goes through its `call_tool()`, where the checks stand |
-| `identify.py` | D5.2 | `Case`: what code knows of the conversation. `identify()`: how it becomes certain who is writing |
-| `triggers.py` | D5.2 | The three reasons for a hand-over in the prompt, the proof for each one, and the rule behind each action |
-| `handover.py` | D5.2 | The note for the person who takes over, and the check of the amounts in it |
-| `old_desk.py` | D5.2 | The desk as it was: Claude's judgement, its own confidence and a mood score |
+| File | What it does |
+| --- | --- |
+| `support_desk.py` | The program. `SupportDesk` is one conversation. Every tool call goes through its `call_tool()`, where the checks stand |
+| `identify.py` | `Case`: what code knows of the conversation. `identify()`: how it becomes certain who is writing |
+| `triggers.py` | The three reasons for a hand-over in the prompt, the proof for each one, and the rule behind each action |
+| `handover.py` | The note for the person who takes over, and the check of the amounts in it |
+| `old_desk.py` | The desk as it was: Claude's judgement, its own confidence and a mood score |
 
 The tools are in `tools/desk_tools.py`, the customers in `backend/customers.py` and the rules in `backend/rules.py`.
 

@@ -1,30 +1,6 @@
-"""
-C4.3 · The exploring loop: stop_reason decides when the answer is done
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The exploring loop: stop_reason decides when the answer is done
 
-WHAT THE EXAM TESTS
-  - The loop goes on while stop_reason is "tool_use" and returns the
-    answer when it is "end_turn". Nothing else decides this.
-  - Claude can write text and ask for tools in one reply. Every tool
-    runs, and every call gets a tool_result with its id.
-  - Claude's reply and all results are added to messages, so the next
-    round can reason about them.
-  - A round limit is a safety net. A run that reaches it is reported
-    as unfinished, not as an answer.
-
-KEY IDEAS
-  - Two bugs, one cause: a loop that guesses the end from the words
-    stops too early on one wording and too late on another.
-  - Distractor: "ask Claude to write DONE and look for that word".
-    Wrong: the word can stand beside a tool call, or be missing.
-  - Distractor: "a reply with no tool call is the answer". Wrong: the
-    tokens can run out in the middle of a sentence.
-  - Distractor: "a lower limit stops the repeated searches". Wrong: it
-    cuts off long, good explorations as well.
-  - Distractor: "stop when two searches look alike". Wrong: a second,
-    narrower search is a normal step.
-
-RUN
+Run:
   python -m agent.explorer          scripted replies, no key needed
   python -m agent.explorer --live   real Claude (key in .env)
   python -m agent.explorer --live "Where is a booking saved?"

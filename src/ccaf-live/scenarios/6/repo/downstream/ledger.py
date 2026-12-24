@@ -1,5 +1,4 @@
-"""
-S6.6 · The accounts payable ledger: each vendor and document number is posted once
+"""The accounts payable ledger: each vendor and document number is posted once
 
 It lives in memory here. A real project would call its accounting system at this point, with the same key.
 """

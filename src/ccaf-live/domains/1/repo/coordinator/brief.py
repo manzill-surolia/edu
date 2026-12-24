@@ -1,5 +1,4 @@
-"""
-D1.2 · What the desk knows about ONE claim, and the brief it writes from that for a subagent
+"""What the desk knows about ONE claim, and the brief it writes from that for a subagent
 
 A Case is made new for every claim. The brief is built from it by code, and the coordinator's history is not sent. The
 question is the one part the coordinator words itself, so a question that names another claim is refused.

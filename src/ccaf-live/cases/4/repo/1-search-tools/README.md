@@ -21,9 +21,9 @@ An agent helps engineers explore a codebase they don't know, with three search t
 │   ├── settings.json          Claude Code: tests and the three tools don't ask; no Read of .env
 │   └── skills/
 │       └── explore/
-│           └── SKILL.md  C4.1  /explore UserService: one question that needs all three tools
+│           └── SKILL.md        /explore UserService: one question that needs all three tools
 ├── agent/                     the exploring agent
-│   ├── explore.py       C4.1  the program: five questions, with the old and the new descriptions
+│   ├── explore.py             the program: five questions, with the old and the new descriptions
 │   ├── loop.py                the agent loop; keeps which tools were called and what came back
 │   ├── sdk_agent.py           the same agent in the Claude Agent SDK, only with --live
 │   └── README.md
@@ -34,14 +34,14 @@ An agent helps engineers explore a codebase they don't know, with three search t
 │   ├── scripted_claude.py     a stand-in for Claude that reads the descriptions it is sent
 │   └── README.md
 ├── evals/                     how good was a search?
-│   ├── noise.py         C4.1  what each match really is: a use, a comment, a text, a longer name
+│   ├── noise.py               what each match really is: a use, a comment, a text, a longer name
 │   ├── questions.json         five questions, each with its right tool and right places
 │   └── README.md
 ├── mcp_server/                the three search tools
-│   ├── tool_descriptions.py  C4.1  the three definitions, BEFORE and AFTER
-│   ├── search_tools.py  C4.1  the code behind the tools: runs a call, returns matches or an error
-│   ├── code_index.py    C4.1  reads the parsed code: definitions, imports and uses
-│   ├── server.py        C4.1  the MCP server: offers the tools with the AFTER descriptions
+│   ├── tool_descriptions.py        the three definitions, BEFORE and AFTER
+│   ├── search_tools.py        the code behind the tools: runs a call, returns matches or an error
+│   ├── code_index.py          reads the parsed code: definitions, imports and uses
+│   ├── server.py              the MCP server: offers the tools with the AFTER descriptions
 │   └── README.md
 ├── tests/
 │   ├── test_descriptions.py   nine tests of the words, the picks and the count
@@ -49,8 +49,8 @@ An agent helps engineers explore a codebase they don't know, with three search t
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── .mcp.json            C4.1  registers the MCP server for Claude Code and the Agent SDK
-├── CLAUDE.md            C4.1  Claude Code reads it first: the rule for whoever edits a description
+├── .mcp.json                  registers the MCP server for Claude Code and the Agent SDK
+├── CLAUDE.md                  Claude Code reads it first: the rule for whoever edits a description
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the three packages for real Claude

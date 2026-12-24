@@ -1,5 +1,4 @@
-"""
-S1.6 · The note for the person who takes over: Claude's explanation next to exact values from code
+"""The note for the person who takes over: Claude's explanation next to exact values from code
 
 That person can't see the chat. Without a note they start again, and the customer explains everything twice.
 """

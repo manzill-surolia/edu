@@ -1,5 +1,4 @@
-"""
-C5.3 · The sample: which five pull requests, one round on them, and the gate before the batch
+"""The sample: which five pull requests, one round on them, and the gate before the batch
 
   pick(pulls)                        one pull request of every area
   try_sample(client, sample, text)   {pull request: the problems of its tests}

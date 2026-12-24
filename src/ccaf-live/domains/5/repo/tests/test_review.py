@@ -1,4 +1,4 @@
-"""D5.5: a confidence counts only after it was measured, per field and kind of form; what has no room waits; the sample watches."""
+"""A confidence counts only after it was measured, per field and kind of form; what has no room waits; the sample watches."""
 
 import json
 import random

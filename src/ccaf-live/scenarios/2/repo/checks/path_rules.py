@@ -1,28 +1,6 @@
-"""
-S2.2 · Path rules: load conventions only for matching files
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Path rules: load conventions only for matching files
 
-WHAT THE EXAM TESTS
-  - .claude/rules/*.md splits conventions by topic, one file each.
-  - A rule with paths: in its frontmatter loads only when Claude works
-    with a matching file. A rule without it loads in every session, like
-    CLAUDE.md.
-  - Choose by where the files are: one folder can have its own
-    CLAUDE.md; a file type spread over many folders needs a glob such as
-    **/*.test.tsx.
-
-KEY IDEAS
-  - Nobody has to remember a path rule. The file that Claude opens
-    brings it in.
-  - Distractor: "a CLAUDE.md in every folder that has tests". Wrong:
-    many copies of the same text, and the next new folder has none.
-  - Distractor: "one root CLAUDE.md with a heading per area". Wrong: all
-    of it loads every time, and Claude has to work out which part
-    applies.
-  - Distractor: "a skill with the test conventions". Wrong: you call a
-    skill, or Claude chooses it. A path rule loads by itself.
-
-RUN
+Run:
   python -m checks.path_rules   reads the real rules in .claude/rules/,
                                 never calls Claude
 """

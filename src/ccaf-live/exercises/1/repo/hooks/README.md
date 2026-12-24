@@ -1,8 +1,8 @@
 # hooks · Rules that hold every time
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `payment_limit.py` | E1.4 | Blocks a payment over $500 and opens a ticket through `escalation/workflow.py` |
+| File | What it does |
+| --- | --- |
+| `payment_limit.py` | Blocks a payment over $500 and opens a ticket through `escalation/workflow.py` |
 
 ```
 approve_reimbursement -> look up the claim -> $500 or less -> the tool runs

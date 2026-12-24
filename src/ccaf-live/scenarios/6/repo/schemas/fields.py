@@ -1,5 +1,4 @@
-"""
-S6.2 · The record's fields: null, "other" and "unclear" leave room for the true answer
+"""The record's fields: null, "other" and "unclear" leave room for the true answer
 
 Each field is described once, here. schemas/tools.py builds the tools from these fields, and evals/labels.json holds
 the right answers for them.

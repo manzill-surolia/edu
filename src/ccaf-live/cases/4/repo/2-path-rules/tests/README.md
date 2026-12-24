@@ -1,9 +1,9 @@
 # tests · What this project holds
 
-| File | Exam page | The rule it holds |
-| --- | --- | --- |
-| `test_which_rules.py` | C4.2 | Every test file gets one rule, the one of its area; before, each got all three sets; the move lost no line; `/generate-test` brings the rule in before the tests are written; the check finds a gap, an overlap, a typing mistake and a test in the wrong style |
-| `test_rule_loader.py` | C4.2 | The signs in a pattern, the three ways to write `paths`, a field called `globs`, when a rule arrives, and paths that are no file of this project |
+| File | The rule it holds |
+| --- | --- |
+| `test_which_rules.py` | Every test file gets one rule, the one of its area; before, each got all three sets; the move lost no line; `/generate-test` brings the rule in before the tests are written; the check finds a gap, an overlap, a typing mistake and a test in the wrong style |
+| `test_rule_loader.py` | The signs in a pattern, the three ways to write `paths`, a field called `globs`, when a rule arrives, and paths that are no file of this project |
 
 ```bash
 python -m unittest

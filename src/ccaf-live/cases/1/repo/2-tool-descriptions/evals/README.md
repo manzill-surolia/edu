@@ -1,10 +1,10 @@
 # evals · Two checks of the tool descriptions
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `compare.py` | C1.2 | The program: sends every labelled request with the vague words, the clear words, and the clear words plus the prompt |
-| `audit.py` | C1.2 | Reads the descriptions only: what does each one lack, and are two too alike? |
-| `requests.json` | | Five customer requests. `tool` is the one that fits; `null` means call nothing and ask |
+| File | What it does |
+| --- | --- |
+| `compare.py` | The program: sends every labelled request with the vague words, the clear words, and the clear words plus the prompt |
+| `audit.py` | Reads the descriptions only: what does each one lack, and are two too alike? |
+| `requests.json` | Five customer requests. `tool` is the one that fits; `null` means call nothing and ask |
 
 | | `audit.py` | `compare.py` |
 | --- | --- | --- |

@@ -1,35 +1,6 @@
-"""
-S6.5 · Batch API: match by custom_id, resubmit only failures
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Batch API: match by custom_id, resubmit only failures
 
-WHAT THE EXAM TESTS
-  - The Batch API costs 50% less and can take up to 24 hours, with no
-    latency SLA. Use it for work nobody is waiting for, like a night's
-    invoices.
-  - How often to send a batch? For a 30-hour deadline, every 4 hours: a
-    document waits up to 4 hours to be sent and up to 24 for its result.
-  - Results come back in any order. custom_id ties each one to its
-    document.
-  - Resubmit only the failed requests, with a change where the cause
-    needs one (split a document that is too long).
-  - Nobody can run YOUR tools in the middle of a batch request, so a
-    validation retry (S6.4) is a later request. (Anthropic's own server
-    tools do run inside one.)
-
-KEY IDEAS
-  - "succeeded" means the request ran, not that the record is complete.
-    A reply cut off by max_tokens counts as succeeded too, so check
-    stop_reason here as well.
-  - Try the prompt on a few documents before you send thousands.
-  - Distractor: "a few requests failed, so resubmit the whole batch".
-    Wrong: you pay twice for every record you already have.
-  - Distractor: "results come back in the order they were sent". Wrong:
-    match by position, and one supplier gets another one's amounts.
-  - Distractor: "use a batch for a check that a clerk is waiting for, it
-    is usually fast". Wrong: it may take 24 hours. Use ordinary calls
-    when someone waits.
-
-RUN
+Run:
   python -m batch.nightly          scripted results, no key needed
   python -m batch.nightly --live   up to 3 real batches, each often
                                    minutes and at most 24 hours

@@ -1,26 +1,6 @@
-"""
-Topic 5.3 · RAG architecture — chunking, embedding, and the retrieval pipeline
-Domain 5 · Context Management & Reliability (15%)
+"""RAG architecture — chunking, embedding, and the retrieval pipeline
 
-WHAT THE EXAM TESTS
-  - The pipeline order: ingest -> chunk -> embed -> index -> (query) embed -> retrieve -> assemble prompt -> generate.
-  - Chunk size trade-off: chunks that are too big dilute relevance and waste tokens, and chunks that are too small
-    lose the surrounding context that gives a sentence its meaning.
-  - Why chunks overlap. Overlap keeps a fact that sits on a boundary whole in at least one chunk.
-  - Metadata travels with each chunk (doc_id, title, position) so the answer can cite its source and be filtered.
-  - When RAG beats "put everything in the context window": large or changing corpora, cost, and citations.
-
-KEY IDEAS
-  - Chunk on natural boundaries (sentences, paragraphs, headings) where you can. Fixed character windows are a
-    fallback.
-  - The same embedding model must embed both the documents and the query. Vectors from different models are not
-    comparable.
-  - Distractor: "a 1M-token window makes RAG obsolete". Wrong. Sending the whole corpus on every call costs more,
-    is slower, and suffers lost-in-the-middle (5.2). It also gives you no record of which source backed the answer.
-  - Distractor: "bigger chunks are always safer". Wrong. They push the relevant sentence into the middle of a long
-    block and crowd out other useful chunks.
-
-RUN
+Run:
   python chunk_and_embed.py          (offline, standard library only)
 """
 

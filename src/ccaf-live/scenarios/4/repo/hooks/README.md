@@ -1,9 +1,9 @@
 # hooks · Rules that hold on every write
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `write_guard.py` | S4.6 | Before a write: is it a new file in `shop/`? After it: is the new file up to standard? |
-| `house_rules.py` | S4.6 | The team's rules for a new module: docstring, type hints, no import of the old names |
+| File | What it does |
+| --- | --- |
+| `write_guard.py` | Before a write: is it a new file in `shop/`? After it: is the new file up to standard? |
+| `house_rules.py` | The team's rules for a new module: docstring, type hints, no import of the old names |
 
 | Hook | When it runs | What it can do |
 | --- | --- | --- |

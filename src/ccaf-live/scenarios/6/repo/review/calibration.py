@@ -1,5 +1,4 @@
-"""
-S6.6 · Thresholds from checked data: how sure must Claude be, per document type and field?
+"""Thresholds from checked data: how sure must Claude be, per document type and field?
 
 review/review_log.csv holds the values people have already checked: the confidence Claude gave, and whether the value
 was right. The rows are invented.

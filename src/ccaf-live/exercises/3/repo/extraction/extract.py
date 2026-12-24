@@ -1,35 +1,6 @@
-"""
-E3.1 · A schema that lets Claude say "not in the document"
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""A schema that lets Claude say "not in the document"
 
-WHAT THE EXAM TESTS
-  - An extraction tool's input_schema is the output format: the
-    arguments Claude sends ARE the data.
-  - A field the source may not state must be nullable. If the schema
-    demands a value, the only way to obey is to make one up.
-  - A closed list needs a way out: "other" plus a text field that says
-    what the other thing was.
-  - A strict schema stops syntax errors: broken JSON, wrong types,
-    missing keys. It doesn't stop semantic errors: a wrong value, or a
-    value in the wrong field.
-  - tool_choice "auto" may answer with text. "any" must call one of the
-    tools: for several schemas and an unknown document type. A named
-    tool is for an extraction that must run first.
-
-KEY IDEAS
-  - Most current models answer "any" and a named tool with a 400 error.
-    Now use "auto", strict: true and a clear instruction, then check
-    that the call was made.
-  - Distractor: "make every field required and non-null, so the data is
-    complete". Wrong: that is what produces invented values.
-  - Distractor: "keep the fields non-null and write 'never invent
-    values' in the prompt". Wrong: the schema still demands a value, so
-    the two contradict each other.
-  - Distractor: "with strict: true the values are correct". Wrong: it
-    holds Claude to the shape. A made-up sample size of 120 is a valid
-    integer.
-
-RUN
+Run:
   python -m extraction.extract          scripted replies, no key needed
   python -m extraction.extract --live   real Claude reads three papers:
                                         3 calls

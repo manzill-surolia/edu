@@ -1,30 +1,6 @@
-"""
-S4.3 · Sharing MCP servers: .mcp.json, personal servers, secrets, resources
-Domain 2 · Tool Design & MCP Integration (18%)
+"""Sharing MCP servers: .mcp.json, personal servers, secrets, resources
 
-WHAT THE EXAM TESTS
-  - Team servers go in .mcp.json, which is committed. Personal or trial
-    servers go in ~/.claude.json.
-  - Secrets are written as ${VAR}. Each developer's own environment
-    fills them in.
-  - The tools of all configured servers are found when Claude connects,
-    and are available at the same time.
-  - A resource is a catalogue Claude can read once, instead of finding
-    things out call by call.
-
-KEY IDEAS
-  - One name, one server: local beats project, project beats user. So
-    Asha can try her own code-index and her teammates keep the team's.
-  - Distractor: "put the token in .mcp.json, it is only config". Wrong:
-    the file is in git, so everyone who can read the repository, now or
-    later, has the token.
-  - Distractor: "let every developer add the team's servers to
-    ~/.claude.json". Wrong: that file is personal and not in git, so the
-    lists drift apart.
-  - Distractor: "write your own GitHub server". Wrong: a maintained one
-    exists. Build your own for what only your team has, like code-index.
-
-RUN
+Run:
   python -m mcp_server.which_servers          what Claude Code loads
   python -m mcp_server.which_servers --live   an agent uses code-index
 

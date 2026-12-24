@@ -1,5 +1,4 @@
-"""
-D2.1 · The desk's system prompt, and one sentence that spoiled the choice of tools
+"""The desk's system prompt, and one sentence that spoiled the choice of tools
 
 SYSTEM says what the desk is for and leaves the choice of a tool to the descriptions. The other two texts are one more
 sentence for it: the one that pulled Claude to the wrong tool, and the one that replaced it.

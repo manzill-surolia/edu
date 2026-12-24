@@ -1,31 +1,6 @@
-"""
-D4.1 · The review desk: say what to report and what to leave out
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""The review desk: say what to report and what to leave out
 
-WHAT THE EXAM TESTS
-  - Explicit criteria raise precision: name the categories to report
-    and the ones to skip, each with an example. "Be conservative" and
-    "high confidence only" don't say where the line is.
-  - A noisy category costs trust in the accurate ones too. Switch it off
-    for now, write its criteria, then bring it back.
-  - Say what makes something a finding. A weakness is open now; a text
-    that warns of it is not a weakness.
-  - Define each severity level by its impact, with code. The same line
-    is high in a payment and low in a statistic.
-
-KEY IDEAS
-  - Count the missed problems next to the false positives. A review that
-    says nothing has no false positives either.
-  - Distractor: "post only findings with a high confidence". Wrong: the
-    model is just as sure of a finding that nobody wants.
-  - Distractor: "hide findings that contain words like avoid". Wrong: a
-    real weakness can be described with the same words.
-  - Distractor: "rate it three times and take the majority". Wrong: that
-    evens out chance, it doesn't say what high means.
-  - Distractor: "train a filter on dismissed findings". Wrong as a first
-    step: it needs data and copies the unclear line.
-
-RUN
+Run:
   python -m criteria.review_desk          scripted replies, no key needed
   python -m criteria.review_desk --live   real Claude: 12 short reviews
 """

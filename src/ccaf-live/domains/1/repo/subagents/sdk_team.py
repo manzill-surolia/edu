@@ -1,5 +1,4 @@
-"""
-D1.3 · The same team in the Claude Agent SDK, which has the Agent tool and runs the subagents for you
+"""The same team in the Claude Agent SDK, which has the Agent tool and runs the subagents for you
 
   python -m subagents.sdk_team          prints the definitions the SDK is given, no key needed
   python -m subagents.sdk_team --live   real Claude writes the note (needs claude-agent-sdk and the key in .env)

@@ -1,28 +1,6 @@
-"""
-S1.3 · A hook that stops a refund the rules don't allow
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""A hook that stops a refund the rules don't allow
 
-WHAT THE EXAM TESTS
-  - A rule that must hold every time (verify before a refund, a $500
-    limit) belongs in code. A prompt makes Claude likely to follow it,
-    not certain.
-  - PreToolUse runs before the tool and can deny the call. PostToolUse
-    runs after it: too late to block, but the place to record, trim or
-    normalize a result before Claude reads it.
-  - A denial says why and what to do instead, so the agent moves on to
-    the allowed route.
-
-KEY IDEAS
-  - The more a mistake costs, the stronger the guard: money and identity
-    need a hook, tone needs a prompt.
-  - Distractor: "make the prompt stricter: ALWAYS verify first!". Wrong:
-    it lowers the rate of skipped checks, it doesn't close the hole.
-  - Distractor: "add few-shot examples of the right order of tools".
-    Wrong for the same reason: still a likelihood.
-  - Distractor: "check the limit in PostToolUse". Wrong: the money is
-    already paid when it runs.
-
-RUN
+Run:
   python -m hooks.refund_guard          scripted replies, no key needed
   python -m hooks.refund_guard --live   real Claude, in the Agent SDK
 """

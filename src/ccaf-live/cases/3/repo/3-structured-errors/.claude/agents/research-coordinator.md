@@ -1,5 +1,5 @@
 ---
-# C3.3 · The coordinator: starts the subagents, and decides what happens after an error
+# The coordinator: starts the subagents, and decides what happens after an error
 # What it is for: the text under the second --- line is the coordinator's system prompt.
 # Who loads it: coordinator/research.py sends that text to Claude. In Claude Code,
 #   `claude --agent research-coordinator` starts a session as this coordinator: ask a question.

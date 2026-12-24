@@ -1,5 +1,4 @@
-"""
-D5.6 · The report as it was: a claim and a number from each paper, and nothing about where they come from
+"""The report as it was: a claim and a number from each paper, and nothing about where they come from
 
 It runs with scripted replies only. The papers are the same as today. What differs is what goes from one step to the next: the
 readers hand over no source, and the report's data have no date.

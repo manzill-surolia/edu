@@ -1,12 +1,12 @@
 # errors · Task 5.3: errors that go up with the results
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `market_report.py` | D5.3 | The program. `MarketReport` is the coordinator: it starts subagents, reads what comes back, and starts them again where that helps |
-| `error_form.py` | D5.3 | The one form of every error, a reader for each source, and `CATEGORIES`: what each category means |
-| `subagents.py` | D5.3 | The three subagents. `Sources` repeats a call when that can help, and writes everything down |
-| `coverage.py` | D5.3 | `Area`: what one area of the question rests on, and what is missing. `write_report()` puts the gaps into the report |
-| `old_report.py` | D5.3 | The report as it was: "search failed" for every error, then an empty list |
+| File | What it does |
+| --- | --- |
+| `market_report.py` | The program. `MarketReport` is the coordinator: it starts subagents, reads what comes back, and starts them again where that helps |
+| `error_form.py` | The one form of every error, a reader for each source, and `CATEGORIES`: what each category means |
+| `subagents.py` | The three subagents. `Sources` repeats a call when that can help, and writes everything down |
+| `coverage.py` | `Area`: what one area of the question rests on, and what is missing. `write_report()` puts the gaps into the report |
+| `old_report.py` | The report as it was: "search failed" for every error, then an empty list |
 
 The tools are in `tools/market_tools.py`, the sources in `backend/market.py`.
 

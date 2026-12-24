@@ -1,10 +1,10 @@
 # agent · The support agent
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `conversation.py` | C1.3 | The program: one customer's case over several messages, with the facts in every request |
-| `history.py` | C1.3 | `condense()` replaces old messages with a recap that Claude writes |
-| `prompts.py` | | The job, the rule for the facts block, and the instructions for the recap |
+| File | What it does |
+| --- | --- |
+| `conversation.py` | The program: one customer's case over several messages, with the facts in every request |
+| `history.py` | `condense()` replaces old messages with a recap that Claude writes |
+| `prompts.py` | The job, the rule for the facts block, and the instructions for the recap |
 
 What Claude is sent for John's third message:
 

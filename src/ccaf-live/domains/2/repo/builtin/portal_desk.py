@@ -1,33 +1,6 @@
-"""
-D2.5 · The portal desk: search first, read little, change one place
-Domain 2 · Tool Design & MCP Integration (18%)
+"""The portal desk: search first, read little, change one place
 
-WHAT THE EXAM TESTS
-  - Grep searches inside files: a function's name, an error text, an
-    import. Glob finds files by their names, such as **/*.py.
-  - Read opens a file and Write replaces all of it. Edit changes one
-    piece of text, and that has to be in the file exactly once.
-  - Learn a codebase step by step: Grep for the entry point, Read it,
-    then follow its imports and calls to the next file.
-  - To find who uses a function, first collect every name that a
-    wrapper module gives it, then search for each of them.
-  - When Edit can't find a text that is there only once, Read the file
-    and Write it back.
-
-KEY IDEAS
-  - What you know already picks the tool. A word in the code: Grep. A
-    file's name: Glob. The file itself: Read.
-  - Distractor: "open all files once, then nothing is missed". Wrong:
-    their text fills the context before you know which ones matter.
-  - Distractor: "Glob for *payout* shows the payout flow". Wrong: Glob
-    never looks inside a file, and most steps of the flow are in files
-    with other names.
-  - Distractor: "one Grep for the name is the list of its callers".
-    Wrong: who uses it under another name isn't in the list.
-  - Distractor: "Edit refuses, so set replace_all". Wrong, unless every
-    place should change. First take the lines around it along.
-
-RUN
+Run:
   python -m builtin.portal_desk          scripted replies, no key
   python -m builtin.portal_desk --live   real Claude (key in .env)
 """

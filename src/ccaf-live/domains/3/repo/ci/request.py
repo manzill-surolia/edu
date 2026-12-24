@@ -1,5 +1,4 @@
-"""
-D3.6 · What a run gets on stdin: the diff, the findings from before, the tests there are
+"""What a run gets on stdin: the diff, the findings from before, the tests there are
 
   python3 -m ci.request review pr.diff comments.json          prints the request for /review-pr
   python3 -m ci.request tests <a file> <its test file>        prints the request for /missing-tests

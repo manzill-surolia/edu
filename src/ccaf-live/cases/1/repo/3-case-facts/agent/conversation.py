@@ -1,32 +1,6 @@
-"""
-C1.3 · Case facts that a condensed history can't lose
-Domain 5 · Context Management & Reliability (15%)
+"""Case facts that a condensed history can't lose
 
-WHAT THE EXAM TESTS
-  - A recap of an old conversation loses exact values first. "$47.50"
-    becomes "was overcharged", and the next recap can't bring it back.
-  - Amounts, dates, statuses and actions belong in a separate block of
-    case facts, outside the history that gets condensed.
-  - Code fills the block after every tool call (a PostToolUse hook is
-    the place for it), and the block goes with every request.
-  - Start and end of a long input are read best. Facts stand there,
-    not somewhere in the middle of old tool results.
-  - A failed call is a fact too. If it isn't written down, "could not
-    check" turns into "nothing was wrong" on the way to the customer.
-
-KEY IDEAS
-  - Code copies the values, Claude only reads them. What Claude never
-    rewrites can't get vague.
-  - Distractor: "ask for a recap that keeps every number". Wrong: that
-    makes it likely. After one slip the value can't come back.
-  - Distractor: "let Claude keep its own list of facts". Wrong: then a
-    mistake of Claude becomes a fact. Copy from the tool's result.
-  - Distractor: "send only the newest messages". Wrong: the amount was
-    found at the start of the case, so it is lost first.
-  - Distractor: "take a model with a bigger context window". Wrong: it
-    fills up later, and the few values that matter are still buried.
-
-RUN
+Run:
   python -m agent.conversation          scripted replies, no key
   python -m agent.conversation --live   real Claude (key in .env)
 """

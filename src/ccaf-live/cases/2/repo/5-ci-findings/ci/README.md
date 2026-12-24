@@ -1,13 +1,13 @@
 # ci · What the review job does
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `review_pr.py` | C2.5 | The program: the old job, then the whole new job on your computer, with a pretend GitHub |
-| `claude_cli.py` | C2.5 | The `claude -p` command, and the one place that starts it. Without `--live` it returns a scripted result |
-| `read_result.py` | C2.5 | The review out of what `claude` printed, or the reason why there is none |
-| `diff_lines.py` | C2.5 | Numbers the lines of the diff for Claude, and lists the lines that can take a comment |
-| `post_comments.py` | C2.5 | One comment per issue, on its line, and a summary. The workflow runs it as its last step |
-| `github_api.py` | C2.5 | The three GitHub calls, and `PretendGitHub`, which sends nothing |
+| File | What it does |
+| --- | --- |
+| `review_pr.py` | The program: the old job, then the whole new job on your computer, with a pretend GitHub |
+| `claude_cli.py` | The `claude -p` command, and the one place that starts it. Without `--live` it returns a scripted result |
+| `read_result.py` | The review out of what `claude` printed, or the reason why there is none |
+| `diff_lines.py` | Numbers the lines of the diff for Claude, and lists the lines that can take a comment |
+| `post_comments.py` | One comment per issue, on its line, and a summary. The workflow runs it as its last step |
+| `github_api.py` | The three GitHub calls, and `PretendGitHub`, which sends nothing |
 
 `.github/workflows/pr-review.yml` uses two of them from the command line:
 

@@ -1,5 +1,4 @@
-"""
-D2.5 · A copy of the claims portal in memory: the tools change the copy, and the copy shows afterwards what was changed
+"""A copy of the claims portal in memory: the tools change the copy, and the copy shows afterwards what was changed
 
   files        {path: text}, the paths written from the portal's own folder, such as portal/letters.py
   changes()    every line that went out or came in. That is the evidence, whatever the answer says

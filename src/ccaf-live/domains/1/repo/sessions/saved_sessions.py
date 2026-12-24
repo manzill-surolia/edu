@@ -1,5 +1,4 @@
-"""
-D1.7 · A session as it is saved: the conversation, what it has read, what it has found out
+"""A session as it is saved: the conversation, what it has read, what it has found out
 
 Every session is one JSON text under its name, as Claude Code keeps one file per session. Here the texts stay in memory. To
 keep them after the program has ended, write them to a file or a database: the rest stays the same.

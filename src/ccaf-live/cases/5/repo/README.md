@@ -19,64 +19,64 @@ ccaf-live-case-studies5/
 ├── 1-review-criteria/              Case study 1: a review that knows what to leave out
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── review-output.json  C5.1  the shape of a review
-│   │   └── CLAUDE.md         C5.1  the review standards, with code for every rule
+│   │   │   └── review-output.json        the shape of a review
+│   │   └── CLAUDE.md               the review standards, with code for every rule
 │   ├── .github/
 │   │   └── workflows/
-│   │       └── code-review.yml  C5.1  the CI job that runs claude -p
+│   │       └── code-review.yml        the CI job that runs claude -p
 │   ├── evals/
-│   │   └── compare.py        C5.1  the program: python -m evals.compare
+│   │   └── compare.py              the program: python -m evals.compare
 │   ├── review/
-│   │   ├── command.py        C5.1  the claude -p command, old and new
-│   │   ├── findings.py       C5.1  did the review finish, and what did it find
-│   │   └── standards.py      C5.1  the text that Claude gets, and what has no rule yet
+│   │   ├── command.py              the claude -p command, old and new
+│   │   ├── findings.py             did the review finish, and what did it find
+│   │   └── standards.py            the text that Claude gets, and what has no rule yet
 │   ├── api/                        the code under review: a small Express API
 │   ├── demo/                       a stand-in for the claude command
 │   ├── tests/                      python -m unittest
-│   ├── CONVENTIONS.md        C5.1  how the team writes its API
+│   ├── CONVENTIONS.md              how the team writes its API
 │   └── README.md                   set up, structure, how it works
 ├── 2-multi-pass-review/            Case study 2: a big pull request, reviewed file by file
 │   ├── .claude/
 │   │   └── schemas/
-│   │       ├── integration-review.json  C5.2  an issue between two files
-│   │       └── local-review.json  C5.2  an issue inside one file
+│   │       ├── integration-review.json        an issue between two files
+│   │       └── local-review.json        an issue inside one file
 │   ├── .github/
 │   │   └── workflows/
-│   │       └── review-multi-pass.yml  C5.2  two jobs review, a third one joins
+│   │       └── review-multi-pass.yml        two jobs review, a third one joins
 │   ├── ci/
-│   │   └── job.py            C5.2  what each job of the workflow runs
+│   │   └── job.py                  what each job of the workflow runs
 │   ├── evals/
-│   │   └── score.py          C5.2  which request could see which bug
+│   │   └── score.py                which request could see which bug
 │   ├── review/
-│   │   ├── command.py        C5.2  the claude -p command, and did it finish
-│   │   ├── merge.py          C5.2  one comment from both passes, without repeats
-│   │   ├── multi_pass.py     C5.2  the program: python -m review.multi_pass
-│   │   └── prompts.py        C5.2  the old prompt, and one for each pass
+│   │   ├── command.py              the claude -p command, and did it finish
+│   │   ├── merge.py                one comment from both passes, without repeats
+│   │   ├── multi_pass.py           the program: python -m review.multi_pass
+│   │   └── prompts.py              the old prompt, and one for each pass
 │   ├── demo/                       a stand-in for the claude command
 │   ├── stock/                      the code under review: 14 small Python files
 │   ├── tests/                      python -m unittest
-│   ├── CLAUDE.md             C5.2  what each pass may see, for whoever edits the code
+│   ├── CLAUDE.md                   what each pass may see, for whoever edits the code
 │   └── README.md                   set up, structure, how it works
 ├── 3-prompt-sample/                Case study 3: try the prompt on 5 pull requests, then on 200
 │   ├── .claude/
 │   │   ├── skills/
 │   │   │   └── generate-tests-ci/
-│   │   │       └── SKILL.md  C5.3  /generate-tests-ci: the tests for one change
-│   │   └── CLAUDE.md         C5.3  the test standards: the prompt that gets refined
+│   │   │       └── SKILL.md        /generate-tests-ci: the tests for one change
+│   │   └── CLAUDE.md               the test standards: the prompt that gets refined
 │   ├── .github/
 │   │   └── workflows/
-│   │       ├── test-generation-batch.yml  C5.3  sends the batch, and collects it later
-│   │       └── test-generation-refinement.yml  C5.3  tries the sample
+│   │       ├── test-generation-batch.yml        sends the batch, and collects it later
+│   │       └── test-generation-refinement.yml        tries the sample
 │   ├── checks/
-│   │   ├── generated.py      C5.3  what is wrong with a generated test
-│   │   └── runner.py         C5.3  runs a test with the pull request and without it
+│   │   ├── generated.py            what is wrong with a generated test
+│   │   └── runner.py               runs a test with the pull request and without it
 │   ├── ci/
-│   │   └── batch.py          C5.3  the commands: sample, submit, collect
+│   │   └── batch.py                the commands: sample, submit, collect
 │   ├── refine/
-│   │   ├── loop.py           C5.3  the program: python -m refine.loop
-│   │   ├── request.py        C5.3  one request, for the sample and for the batch
-│   │   ├── sample.py         C5.3  which five, and are they good enough
-│   │   └── standards.py      C5.3  the old text, and the new one section by section
+│   │   ├── loop.py                 the program: python -m refine.loop
+│   │   ├── request.py              one request, for the sample and for the batch
+│   │   ├── sample.py               which five, and are they good enough
+│   │   └── standards.py            the old text, and the new one section by section
 │   ├── billing/                    the code that needs tests
 │   ├── demo/                       a stand-in for Claude
 │   ├── pull_requests/              200 pretend pull requests
@@ -86,21 +86,21 @@ ccaf-live-case-studies5/
 │   ├── .claude/                    Claude Code's settings for this project
 │   ├── .github/
 │   │   └── workflows/
-│   │       └── test-generation-batch-recovery.yml  C5.4  send, wait, recover, put together
+│   │       └── test-generation-batch-recovery.yml        send, wait, recover, put together
 │   ├── ci/
-│   │   └── job.py            C5.4  the commands: submit, wait, recover, collect
+│   │   └── job.py                  the commands: submit, wait, recover, collect
 │   ├── recovery/
-│   │   ├── batches.py        C5.4  the first batch, waiting, counting tokens
-│   │   ├── causes.py         C5.4  why a request failed, and the fix for it
-│   │   ├── chunks.py         C5.4  cuts a long file between its functions
-│   │   ├── night.py          C5.4  all results, the next batch, what is done
-│   │   ├── report.py         C5.4  what is done and what is open
-│   │   ├── request.py        C5.4  one request, its custom_id, its answer
-│   │   └── run.py            C5.4  the program: python -m recovery.run
+│   │   ├── batches.py              the first batch, waiting, counting tokens
+│   │   ├── causes.py               why a request failed, and the fix for it
+│   │   ├── chunks.py               cuts a long file between its functions
+│   │   ├── night.py                all results, the next batch, what is done
+│   │   ├── report.py               what is done and what is open
+│   │   ├── request.py              one request, its custom_id, its answer
+│   │   └── run.py                  the program: python -m recovery.run
 │   ├── demo/                       a pretend Claude API
 │   ├── pull_requests/              200 pretend pull requests
 │   ├── tests/                      python -m unittest
-│   ├── CLAUDE.md             C5.4  what may go out again, for whoever edits the code
+│   ├── CLAUDE.md                   what may go out again, for whoever edits the code
 │   └── README.md                   set up, structure, how it works
 └── README.md                       this file
 ```

@@ -1,5 +1,5 @@
 ---
-# C4.1 · The /explore command: everything about one name in the Teamcal code
+# The /explore command: everything about one name in the Teamcal code
 # What it is for: one question that needs all three search tools. Claude Code loads it from .claude/skills/explore/.
 # Call it with a name, for example:  /explore UserService   or   /explore move_event
 # $ARGUMENTS in the text becomes the words after the command; argument-hint shows what to type; description tells

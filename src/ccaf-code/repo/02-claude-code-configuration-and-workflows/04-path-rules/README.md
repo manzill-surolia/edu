@@ -1,29 +1,7 @@
 <!--
-Topic 2.4 · Path-specific rules, subdirectory config, and file exclusion
-Domain 2 · Claude Code Configuration & Workflows (20%)
+Path-specific rules, subdirectory config, and file exclusion
 
-WHAT THE EXAM TESTS
-  - .claude/rules/*.md files with a `paths:` glob list load only when Claude reads a
-    matching file; rules without `paths:` load at start-up like CLAUDE.md.
-  - Subdirectory CLAUDE.md files as the other way to scope instructions to a folder.
-  - File exclusion: there is NO .claudeignore. Keep files away from Claude with
-    permissions.deny Read(...) rules in settings.json.
-  - Choosing between the three: folder-shaped conventions -> subdirectory CLAUDE.md;
-    file-type-shaped conventions spread across folders -> path-scoped rule;
-    "must never be read" -> deny rule.
-
-KEY IDEAS
-  - Rules and CLAUDE.md are guidance; a deny rule is enforcement. Secrets need the deny rule.
-  - Path-scoped rules save context: test conventions cost nothing in a session that
-    never opens a test file.
-  - A glob can cover file types anywhere in the tree (`**/*.test.ts`), which a
-    subdirectory CLAUDE.md cannot do.
-  - Distractor: "Create a .claudeignore listing .env." There is no such file. The course
-    description mentions it, but lecture 3B.04 clarifies: use Read deny rules.
-  - Distractor: ".gitignore keeps files away from Claude." It does not block Read; a
-    deny rule does.
-
-RUN
+Run:
   Reference folder. Inside Claude Code, /permissions shows the effective rules and
   /memory shows which CLAUDE.md and rule files are loaded.
 -->

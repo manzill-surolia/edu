@@ -1,5 +1,4 @@
-"""
-D1.6 · The three tools for an open question: a plan, one look-up at a time, and the cause
+"""The three tools for an open question: a plan, one look-up at a time, and the cause
 
 write_plan makes the plan a piece of data that code can read. A look-up runs only when the plan has it, so the plan always
 says what is being done, and every change to it is on record.

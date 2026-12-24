@@ -1,10 +1,10 @@
 # ci · What decides, and what can wait until morning
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `pipeline.py` | S5.6 | A dry run on your computer: the workflow, the gate, and which jobs suit a batch |
-| `gate.py` | S5.6 | Turns `review.json` into an exit code. The workflow runs it |
-| `nightly_batch.py` | S5.6 | One batch request per source file, with a `custom_id` each, so only the failed ones are sent again |
+| File | What it does |
+| --- | --- |
+| `pipeline.py` | A dry run on your computer: the workflow, the gate, and which jobs suit a batch |
+| `gate.py` | Turns `review.json` into an exit code. The workflow runs it |
+| `nightly_batch.py` | One batch request per source file, with a `custom_id` each, so only the failed ones are sent again |
 
 | | `claude -p`, now | Message Batches API |
 | --- | --- | --- |

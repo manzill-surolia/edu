@@ -1,33 +1,6 @@
-"""
-C4.1 · Three search tools Claude can tell apart: describe them in full
-Domain 2 · Tool Design & MCP Integration (18%)
+"""Three search tools Claude can tell apart: describe them in full
 
-WHAT THE EXAM TESTS
-  - Claude picks a tool mainly by its description. One line such as
-    "Finds references to a symbol" doesn't say when to use it.
-  - A full description has the purpose, the input format, the output,
-    example questions, the limits, and when another tool is right.
-  - "Where is X used?" is a question about code. A text search answers
-    it with noise: comments, texts in quotes, longer names.
-  - The descriptions live in the MCP server. The client gets them with
-    tools/list; .mcp.json only registers the server.
-
-KEY IDEAS
-  - The first fix is the one for the root cause that costs least: new
-    words, same names, same inputs, same code.
-  - Give every kind of question one owner. The boundary is written in
-    all three descriptions, not only in the tool that was missed.
-  - Distractor: "merge the three into one search tool". Wrong as a
-    first step: the choice only moves inside that tool, and it is a
-    redesign.
-  - Distractor: "put a classifier in front that picks the tool".
-    Wrong as a first step: new code to run and to maintain, while
-    the three descriptions stay unclear.
-  - Distractor: "show the right pick in a few examples in the system
-    prompt". Wrong as a first step: every request gets longer, and
-    the unclear descriptions are still in it. A good second step.
-
-RUN
+Run:
   python -m agent.explore          scripted replies, no key needed
   python -m agent.explore --live   real Claude picks (key in .env)
 """

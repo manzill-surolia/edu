@@ -1,5 +1,4 @@
-"""
-C5.1 · The claude -p command: one for the comparison and for the CI job
+"""The claude -p command: one for the comparison and for the CI job
 
   build_command(prompt, standards)   the command as a list; without standards it is the old set-up
   ci_differences(command)            how the command in .github/workflows/code-review.yml differs from it

@@ -1,36 +1,6 @@
-"""
-S4.5 · Legacy code: a plan that changes, notes on disk, picking up later
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Legacy code: a plan that changes, notes on disk, picking up later
 
-WHAT THE EXAM TESTS
-  - An open-ended task ("add tests to this legacy code") needs dynamic
-    decomposition: map the code, rank what matters, start, and change
-    the plan when you find something.
-  - A scratchpad file keeps the findings outside the conversation, so
-    they survive /compact and crashes.
-  - Resume a session when most of what it knows is still true, and name
-    the files that changed. When most of it is out of date, start a new
-    session from the notes.
-  - `claude --resume <session-name>` continues a named session. In the
-    Agent SDK it is resume="<session id>".
-  - Fork a session to try two approaches from one shared start:
-    fork_session=True in the Agent SDK.
-
-KEY IDEAS
-  - A fixed chain of prompts (prompt chaining) fits a task whose steps
-    you know. Here the third file Claude reads changes the order of the
-    work.
-  - Distractor: "resume the session, Claude will notice the edit".
-    Wrong: the old file contents are still in the history, and Claude
-    reasons about code that is gone. Name the changed files.
-  - Distractor: "always start a new session after a change". Wrong when
-    one file of three changed: you pay again to learn what was still
-    true.
-  - Distractor: "try both approaches one after the other in the same
-    session". Wrong: the first one colours the second. Two forks don't
-    see each other.
-
-RUN
+Run:
   python -m agent.legacy_session          scripted replies, no key
   python -m agent.legacy_session --live   real Claude, key in .env
 """

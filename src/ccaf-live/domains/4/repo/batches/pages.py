@@ -1,5 +1,4 @@
-"""
-D4.5 · A document that is too long for one request: a request for each page, and one record of all of them
+"""A document that is too long for one request: a request for each page, and one record of all of them
 
 Each page is read alone and knows nothing of the others. So its request says which page it is, and what stands on another
 page is null. join() puts the records together, and the check of Task 4.4 runs on the joined one: only there are all the

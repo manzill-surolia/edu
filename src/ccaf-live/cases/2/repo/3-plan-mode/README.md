@@ -21,12 +21,12 @@ A small web shop wants to move its API from Express to Fastify: 47 files, 12 rou
 ├── .claude/
 │   └── settings.json               tests don't ask; plan files go to plans/
 ├── checks/                         what code can check. No Claude in here
-│   ├── contract.py           C2.3  the 12 routes before and after a phase
-│   ├── plan_check.py         C2.3  the plan: files, order, tests
+│   ├── contract.py                 the 12 routes before and after a phase
+│   ├── plan_check.py               the plan: files, order, tests
 │   └── README.md
 ├── choose/                         plan mode or direct execution?
-│   ├── mode.py               C2.3  the decision, with its reasons
-│   ├── survey.py             C2.3  counts files, finds shared parts
+│   ├── mode.py                     the decision, with its reasons
+│   ├── survey.py                   counts files, finds shared parts
 │   └── README.md
 ├── demo/                           scripted Claude, and what it writes
 │   ├── direct/                     3 files: one route edited at once, without a plan
@@ -37,12 +37,12 @@ A small web shop wants to move its API from Express to Fastify: 47 files, 12 rou
 │   ├── requests.json               7 requests, each with the way the team chose
 │   └── README.md
 ├── plans/
-│   ├── express-to-fastify.md C2.3  the approved plan as a file, for every later session
+│   ├── express-to-fastify.md       the approved plan as a file, for every later session
 │   └── README.md
 ├── session/                        one conversation with Claude, in a permission mode
-│   ├── migrate.py            C2.3  the program: plan, review, phase 1, check
-│   ├── loop.py               C2.3  the loop: plan mode blocks a Write
-│   ├── claude_code.py        C2.3  the same request in Claude Code itself
+│   ├── migrate.py                  the program: plan, review, phase 1, check
+│   ├── loop.py                     the loop: plan mode blocks a Write
+│   ├── claude_code.py              the same request in Claude Code itself
 │   ├── tools.py                    Glob, Grep, Read, Write and present_plan, in memory
 │   ├── prompts.py                  the system prompt, with the rules from CLAUDE.md
 │   ├── plan_file.py                writes an approved plan as Markdown
@@ -67,7 +67,7 @@ A small web shop wants to move its API from Express to Fastify: 47 files, 12 rou
 │   └── README.md
 ├── .env.example                    copy to .env and paste your key (only for --live)
 ├── .gitignore                      keeps .env, out/ and node_modules/ out of git
-├── CLAUDE.md                 C2.3  when to plan first, and what stays
+├── CLAUDE.md                       when to plan first, and what stays
 ├── claude_env.py                   scripted replies or real Claude (--live)
 ├── explain.py                      prints the # lines above each step
 ├── package.json                    the shop's packages and its npm test: the 47th file
@@ -88,15 +88,15 @@ plan mode:   Claude looks -> present_plan -> plan_check.py and the developer
 acceptEdits: Claude writes phase 1 -> contract.py: same 12 promises? -> npm test -> phase 2
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| The decision: plan mode or direct execution | `choose()` in `choose/mode.py`, with the numbers of `choose/survey.py` |
-| 1. Start plan mode | `what_to_type()` in `choose/mode.py`; the mode itself in `session/loop.py` |
-| 2. Investigation phase | `session/loop.py`: reading runs, a Write is blocked |
-| 3. The design proposal | `demo/plan-1.json`, checked by `checks/plan_check.py` |
-| 4. The developer reviews the plan and answers | `Review` in `session/migrate.py`, then `demo/plan-2.json` |
-| 5. The implementation guide | `plans/express-to-fastify.md`, and `read_routes()` in `checks/contract.py` |
-| 6. Direct execution, phase by phase | `session/loop.py` in the mode `acceptEdits`, then `check_phase()` in `checks/contract.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| The decision: plan mode or direct execution | `choose()` in `choose/mode.py`, with the numbers of `choose/survey.py` | 1, 2 |
+| 1. Start plan mode | `what_to_type()` in `choose/mode.py`; the mode itself in `session/loop.py` | – |
+| 2. Investigation phase | `session/loop.py`: reading runs, a Write is blocked | 3 |
+| 3. The design proposal | `demo/plan-1.json`, checked by `checks/plan_check.py` | 4 |
+| 4. The developer reviews the plan and answers | `Review` in `session/migrate.py`, then `demo/plan-2.json` | 5 |
+| 5. The implementation guide | `plans/express-to-fastify.md`, and `read_routes()` in `checks/contract.py` | 6 |
+| 6. Direct execution, phase by phase | `session/loop.py` in the mode `acceptEdits`, then `check_phase()` in `checks/contract.py` | 7, 8 |
 
 **Remember:** plan when a wrong start is expensive. Edit at once when the change is clear and small. A big change needs both: first the plan, then direct execution that follows it.
 

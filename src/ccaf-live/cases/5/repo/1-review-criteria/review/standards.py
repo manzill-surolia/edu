@@ -1,5 +1,4 @@
-"""
-C5.1 · The review standards as Claude gets them, and what is still missing in them
+"""The review standards as Claude gets them, and what is still missing in them
 
   python -m review.standards          print the text that every review gets (the CI job saves it in a file)
   python -m review.standards --check  list the gaps; exit code 1 if there is one

@@ -1,5 +1,5 @@
 ---
-# C3.5 · Subagent: finds sources for one area or one region
+# Subagent: finds sources for one area or one region
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: subagents/runner.py for the program. In Claude Code, the coordinator starts it,
 #   several at a time.

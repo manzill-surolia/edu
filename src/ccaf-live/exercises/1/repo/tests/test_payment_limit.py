@@ -1,4 +1,4 @@
-"""E1.4: nothing over $500 is paid by the agent, and the claim goes to the manager."""
+"""Nothing over $500 is paid by the agent, and the claim goes to the manager."""
 
 import asyncio
 import importlib.util

@@ -1,4 +1,4 @@
-"""D4.4: a record is checked against its document, the exact error goes back once, and only when a second look can help."""
+"""A record is checked against its document, the exact error goes back once, and only when a second look can help."""
 
 import unittest
 

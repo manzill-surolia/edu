@@ -1,5 +1,4 @@
-"""
-D1.4 · The hand-over note: fixed fields for a person who can't see the conversation
+"""The hand-over note: fixed fields for a person who can't see the conversation
 
 Code fills every field it knows from the records. Claude fills the three that need judgement. Free text could leave out the
 amount or the reason; here a missing field has a name, and the note goes back until it is there.

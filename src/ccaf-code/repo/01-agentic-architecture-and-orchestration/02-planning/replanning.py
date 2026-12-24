@@ -1,24 +1,6 @@
-"""
-Topic 1.6 · Dynamic planning, replanning, and ambiguity handling
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Dynamic planning, replanning, and ambiguity handling
 
-WHAT THE EXAM TESTS
-  - Plans are hypotheses: re-plan when an observation invalidates an assumption (a tool
-    fails, data is missing, a step's success check fails).
-  - Re-plan the REMAINING work only; keep completed results.
-  - Cap replanning (e.g. max 2 replans) so a confused agent cannot loop forever.
-  - Ambiguity: when the request has several valid readings with different outcomes, ask a
-    clarifying question BEFORE acting; when the readings converge, state the assumption and proceed.
-
-KEY IDEAS
-  - Signals that should trigger a replan: tool error, empty result, failed check, new
-    information that changes the goal.
-  - Clarify when the cost of guessing wrong is high (irreversible, expensive, user-visible).
-  - Distractor: "restart the whole plan from scratch on any failure". Wasteful; keep done work.
-  - Distractor: "always ask the user to confirm every step". Too much friction; ask only on
-    consequential ambiguity.
-
-RUN
+Run:
   python 02-planning/replanning.py     # offline
 """
 

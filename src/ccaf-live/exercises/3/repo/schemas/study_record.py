@@ -1,5 +1,4 @@
-"""
-E3.1 · The extraction tool: its JSON schema is the output format
+"""The extraction tool: its JSON schema is the output format
 
 The whole pipeline shares this one definition: a single paper, a retry, a batch of 100 and the human review.
 """

@@ -1,32 +1,6 @@
-"""
-E4.5 · Two credible sources disagree, and the report keeps both
-Domain 5 · Context Management & Reliability (15%)
+"""Two credible sources disagree, and the report keeps both
 
-WHAT THE EXAM TESTS
-  - When credible sources give different numbers, the report shows both,
-    each with its source and date.
-  - It says what may explain the difference: another date, another group
-    of people, another way of measuring.
-  - Separate sections show which findings are well established and which
-    are contested.
-  - The subagent that finds a conflict finishes its work, reports both
-    values and marks the conflict. The coordinator decides what to do
-    before synthesis.
-  - Every finding carries its date. Two figures from different years can
-    both be right: a change over time is not a contradiction.
-
-KEY IDEAS
-  - Every statement must carry a status, so Claude has to decide whether
-    the sources agree. Code then checks that no percentage was dropped
-    or made up.
-  - Distractor: "use the newer study". Wrong: the date is a fact to
-    report with the figure. It doesn't make the older study false.
-  - Distractor: "take the average of the two". Wrong: no source measured
-    that number, and nobody can check it.
-  - Distractor: "keep the source with the better reputation". Wrong:
-    both are credible, and the reader can't tell that a choice was made.
-
-RUN
+Run:
   python -m synthesis.conflicts         scripted replies, no key needed
   python -m synthesis.conflicts --live  real Claude in every role
 """

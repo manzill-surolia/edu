@@ -1,8 +1,8 @@
 # runner · Starts `claude`, or plays back a saved reply
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `claude_cli.py` | S5.1 | `run()` starts the command and returns its JSON. Also loads prompts, schemas and `REVIEW.md`, the text files without their notes for people |
+| File | What it does |
+| --- | --- |
+| `claude_cli.py` | `run()` starts the command and returns its JSON. Also loads prompts, schemas and `REVIEW.md`, the text files without their notes for people |
 
 ```
 python -m review.headless          run() reads replays/headless/review.json

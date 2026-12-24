@@ -1,13 +1,13 @@
 # sessions · Task 1.7: resume a session, start fresh, or fork it
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `long_claim.py` | D1.7 | The program. `LongClaim` works on one claim over several days: `up_to_date()`, `ask()` and `compare()` |
-| `way_on.py` | D1.7 | `way_on()` compares the documents' versions and picks one of four ways to go on |
-| `saved_sessions.py` | D1.7 | `Session`, what is saved of a conversation, and `SavedSessions` with `save()`, `load()` and `fork()` |
-| `summary.py` | D1.7 | The first message of a fresh session: what still holds, what is open, the new texts |
-| `old_desk.py` | D1.7 | The desk as it was: three versions with one mistake each |
-| `sdk_sessions.py` | D1.7 | The same with the Claude Agent SDK, which saves, resumes and forks for you |
+| File | What it does |
+| --- | --- |
+| `long_claim.py` | The program. `LongClaim` works on one claim over several days: `up_to_date()`, `ask()` and `compare()` |
+| `way_on.py` | `way_on()` compares the documents' versions and picks one of four ways to go on |
+| `saved_sessions.py` | `Session`, what is saved of a conversation, and `SavedSessions` with `save()`, `load()` and `fork()` |
+| `summary.py` | The first message of a fresh session: what still holds, what is open, the new texts |
+| `old_desk.py` | The desk as it was: three versions with one mistake each |
+| `sdk_sessions.py` | The same with the Claude Agent SDK, which saves, resumes and forks for you |
 
 A storm soaked the printing press of a small print shop, CL-313. Dana Cole wants to know what it costs to repair the press and
 what it costs to replace it. That takes four days, and the documents change in that time.

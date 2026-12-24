@@ -1,32 +1,6 @@
-"""
-E3.2 · Validate, retry with the error, know when to stop
-Domain 4 · Prompt Engineering & Structured Output (20%)
+"""Validate, retry with the error, know when to stop
 
-WHAT THE EXAM TESTS
-  - A useful retry carries three things: the document, the failed
-    extraction and the specific validation error.
-  - A retry can fix a wrong format, because the right value is in the
-    document. It can't fix a value the document does not contain.
-  - Tracking which kind each error was tells you what to change: the
-    prompt, the schema or the source.
-
-KEY IDEAS
-  - strict: true already stops wrong types and missing keys. It also
-    accepts "pattern", so a format you know can go in the tool's schema:
-    a finished call then has that format (still check stop_reason
-    first). The patterns are kept in code here so that you can watch the
-    loop.
-  - You still need the loop for rules a strict schema can't hold:
-    minimum values and rules across fields.
-  - Distractor: "retry until validation passes". Wrong: when the
-    information is absent, each extra retry is pressure to invent it.
-  - Distractor: "send the same request again". Wrong: without the exact
-    error Claude can only guess what was wrong with its answer.
-  - Distractor: "send only the error, to save tokens". Wrong: the API
-    keeps nothing between calls, so without the document Claude can't
-    look the value up.
-
-RUN
+Run:
   python -m validation.retry          scripted replies, no key needed
   python -m validation.retry --live   real Claude repairs the draft:
                                       about 4 calls

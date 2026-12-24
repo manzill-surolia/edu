@@ -1,5 +1,5 @@
 ---
-# C3.4 · The coordinator: decides from summaries, never opens the full findings
+# The coordinator: decides from summaries, never opens the full findings
 # What it is for: the text under the second --- line is the coordinator's system prompt.
 # Who loads it: coordinator/research.py sends that text to Claude. In Claude Code,
 #   `claude --agent research-coordinator` starts a session as this coordinator: ask a question.

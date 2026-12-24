@@ -1,5 +1,5 @@
 ---
-# C3.2 · Subagent: reads given documents and hands over findings, with the page
+# Subagent: reads given documents and hands over findings, with the page
 # What it is for: the text under the second --- line is the subagent's system prompt.
 # Who loads it: prompts/files.py for the program. In Claude Code, the session starts this
 #   subagent when its description fits; the format reaches it through CLAUDE.md.

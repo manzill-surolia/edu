@@ -1,5 +1,4 @@
-"""
-D1.5 · The same hooks in the Claude Agent SDK, which runs them for you
+"""The same hooks in the Claude Agent SDK, which runs them for you
 
   python -m hooks.sdk_desk          prints the hooks the SDK is given, no key needed
   python -m hooks.sdk_desk --live   real Claude works on CL-311 (needs claude-agent-sdk and the key in .env)

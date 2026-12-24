@@ -19,15 +19,6 @@
    "about": {
     "project": "An insurer takes claims as online forms, scanned forms and photographed claim cards. Each source prints the date its own way, so a rigid schema rejected valid claims and let guessed dates through. This project gives the record room for null and unclear, keeps the date as printed beside the ISO date, and checks it in code.",
     "backend": "`documents/` holds eight invented claims as text files: 2 online forms, 4 scans and 2 old cards. One has no claim date, and two print a date that can mean two days. `documents/labels.json` has the date a person read in each form, or null. `documents/reader.py` reads both.",
-    "flow": [
-     "Claim CLM-3002 prints the date 05/06/2024. `extraction/extract.py` first sends the form with the rigid schema. The scripted reply copies the date as printed.",
-     "`schemas/claim_tool.py` checks the record. The rigid schema wants an ISO date, so a valid claim is rejected.",
-     "`extraction/extract.py` sends the same form again, now with the flexible schema and the date rules in `prompts/flexible.md`.",
-     "In this scripted run Claude guesses: 2024-05-06, certain. The record also holds the date as printed, 05/06/2024.",
-     "`validation/dates.py` reads the printed date itself. It can be May 6 or June 5, and the form prints no order, so the guess becomes null and unclear.",
-     "`validation/routing.py` sends the claim to a person, with both possible dates as the reason. Claims with one clear date go on without a person.",
-     "`extraction/extract.py` compares what was kept in both runs with `documents/labels.json`."
-    ],
     "structure": {
      ".claude/": "Claude Code's settings, and the team's extraction standards, a rule that loads when an extraction file is opened.",
      "demo/": "The scripted Claude replies for both schemas, so the program runs without a key.",
@@ -68,15 +59,6 @@
    "about": {
     "project": "A finance team collects revenue, expenses and net income from other companies' reports. A record could fit the JSON schema and still be wrong, and every report whose figures didn't add up was rejected. This project checks each record in code and sends the exact error back to Claude, so a misread figure can be corrected. What a retry can't fix goes to a person.",
     "backend": "`reports/` holds four invented reports as text: one with the case study's figures, one in thousands, one that has no expenses and net income yet, and one that doesn't add up itself. `reports/labels.json` has the figures a person read in each. `backend/store.py` keeps the saved figures and the reports that wait for a person, in memory.",
-    "flow": [
-     "Report FR-101 prints a net income of $2,000,000, and $1,500,000 for the year before. `extraction/pipeline.py` sends the report with the strict tool from `schemas/financial_tool.py`.",
-     "In this scripted run Claude takes the wrong column: 1,500,000. The record fits the schema.",
-     "`validation/figures.py` does the sum and looks for each figure in the report. 5,000,000 minus 3,000,000 is not 1,500,000.",
-     "`validation/decide.py` picks the next step. The report has an amount for each figure, so a second look can help: retry.",
-     "`extraction/prompts.py` writes the error: what is wrong, and the lines to read again. `extraction/pipeline.py` sends it back as the call's `tool_result`, marked `is_error`.",
-     "The second record says 2,000,000. All checks pass, and `backend/store.py` saves the three figures.",
-     "Report FR-103 has no expenses and no net income. `validation/decide.py` doesn't retry: `backend/store.py` puts the report in a person's queue."
-    ],
     "structure": {
      ".claude/": "Claude Code's settings for this project: tests and the scripted run don't ask, .env can't be read and the reports can't be changed.",
      "backend/": "Where a record ends up, in memory: the saved figures, or the queue of reports that wait for a person.",
@@ -112,15 +94,6 @@
    "about": {
     "project": "An insurer lets Claude extract claims, and claims with a high confidence go on without a person. The average looked fine, but vehicle claims were often wrong. This project measures each claim type on its own, compares the stated confidence with the truth, adds examples for vehicle claims, and works out a threshold per type.",
     "backend": "`claims/month.py` has the ids of last month's 5,000 automatic claims, most of them medical. `claims/labelled.jsonl` holds the 125 that people checked: Claude's old record, a confidence per field, and the truth. `claims/vehicle_texts.txt` is the text of the 50 vehicle claims among them, so they can be extracted again. All claims are invented.",
-    "flow": [
-     "`calibration/sample.py` picks 50 medical, 25 property and 50 vehicle claims from the month. One sample of 125 claims would hold only 8 vehicle claims.",
-     "`calibration/accuracy.py` compares each field with what a person read. Vehicle claims are 78% right, and Claude was 94% sure.",
-     "`calibration/accuracy.py` also counts the mistakes per field. A range became one amount, the day of the report became the day of loss, and a model name was cut short.",
-     "`calibration/thresholds.py` looks for a threshold: of the claims at or above it, 98% must be right. For vehicle claims there is none.",
-     "`extraction/prompt.py` adds four examples to the prompt, each with its reason. None of them is a labelled claim.",
-     "`extraction/extract.py` sends all 50 vehicle claims again. The new records give vehicle claims a threshold of their own: 0.94 in the scripted run.",
-     "`review/routing.py` sends each claim on. A null goes to a detailed review, a weak field to a routine review, and the rest needs no person."
-    ],
     "structure": {
      ".claude/": "Claude Code's settings, and the team's rule for vehicle claims, which loads when a file it is about is opened.",
      "calibration/": "The program and the measuring: the sample, the accuracy per type and field, and the thresholds.",
@@ -159,16 +132,6 @@
    "about": {
     "project": "An insurer extracts 50,000 claims a day at full price. A batch costs half, but it may take 24 hours. This project sends claims that a reviewer waits for through the Messages API, and claims for tomorrow's report through the Message Batches API. When requests in a batch fail, it finds the cause, changes what has to change, and sends only those again.",
     "backend": "`claims/inbox.json` lists nine invented claims: three same-day and six backlog. One is a long file and one a scan in TIFF. `claims/labels.json` has the record a person made of each. `backend/store.py` keeps the saved records, the claims a person has, and the requests that were paid for. `demo/pretend_api.py` plays both APIs, with a clock of its own.",
-    "flow": [
-     "It is 07:00, and nine claims are in the inbox. `routing/router.py` asks who waits for each one. Three go now, six go into a batch.",
-     "`routing/costs.py` shows the price of that choice: $325 a day instead of $500, if 15,000 of the 50,000 claims are same-day.",
-     "`sending/send.py` sends the same-day claims one by one. Each record is saved after seconds, so its reviewer can start.",
-     "`sending/send.py` sends the other six as one batch, each with a `custom_id`. It asks once a minute until the batch has ended, then ties every result to its claim.",
-     "`recovery/next_step.py` finds four requests without a record. The expired one goes again, the text answer gets a firmer request, and the TIFF scan goes to a person.",
-     "The long file CLM-4103 was refused. `recovery/parts.py` cuts it into three parts between paragraphs, and each part becomes a request.",
-     "The report is read in 25 hours, so `routing/router.py` allows a second batch. With less than 24 hours left, these five requests would go now.",
-     "`routing/day.py` joins the three parts to one record and counts: nine claims came in, eight are saved, one is with a person."
-    ],
     "structure": {
      ".claude/": "Claude Code's settings for this project: tests and the scripted run don't ask, .env can't be read and the claims can't be changed.",
      "backend/": "Where a claim ends up, in memory: saved or with a person. It also counts the requests that were paid for.",

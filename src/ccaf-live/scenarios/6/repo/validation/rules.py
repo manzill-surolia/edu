@@ -1,5 +1,4 @@
-"""
-S6.4 · The checks: sums, amounts and dates, and whether a gap can be filled at all
+"""The checks: sums, amounts and dates, and whether a gap can be filled at all
 
 A strict schema makes sure that total is a number. Only code like this can see that it is the wrong number.
 """

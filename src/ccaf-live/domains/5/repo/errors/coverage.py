@@ -1,5 +1,4 @@
-"""
-D5.3 · What each area of the question rests on, and what is missing
+"""What each area of the question rests on, and what is missing
 
 Code keeps this record from the calls themselves. So a subagent can't forget to mention an error, and the report can't hide
 one: write_report() puts the gaps under every section, whatever Claude has written above them.

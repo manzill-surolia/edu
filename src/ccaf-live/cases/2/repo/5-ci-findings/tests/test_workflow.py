@@ -1,4 +1,4 @@
-"""C2.5: the workflow, the program, the schema and CLAUDE.md say the same thing."""
+"""The workflow, the program, the schema and CLAUDE.md say the same thing."""
 
 import io
 import json

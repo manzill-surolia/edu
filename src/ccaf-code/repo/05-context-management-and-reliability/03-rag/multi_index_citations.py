@@ -1,27 +1,6 @@
-"""
-Topic 5.5 · Multi-index RAG, production hardening, and citation
-Domain 5 · Context Management & Reliability (15%)
+"""Multi-index RAG, production hardening, and citation
 
-WHAT THE EXAM TESTS
-  - Multi-index RAG: separate indexes per source (policies, tickets, code) with a router that decides which to
-    query. Results are merged and every chunk keeps the name of its source.
-  - Production hardening: relevance thresholds, deduplication, a token budget for the retrieved context, freshness
-    and access filters, and an honest "not found" path.
-  - Retrieved text is untrusted data. An instruction inside a document must never be followed: wrap it, label it,
-    and tell Claude to treat it as content.
-  - Citations: ask for chunk ids in the answer, then verify them in code. The Claude API's citations feature
-    (document blocks with citations enabled) returns the exact cited spans.
-
-KEY IDEAS
-  - Policy outranks anecdote. When a policy page and an old ticket disagree, the prompt says which source wins.
-  - Validate citations after generation. A cited id that was never retrieved is a hallucination signal, so reject
-    the answer or retry.
-  - Distractor: "put all sources in one big index". It works for a demo. But it loses per-source filtering,
-    access control and source priority, and one noisy source drowns out the others.
-  - Distractor: "filter injection with a keyword blocklist". That is not enough on its own. The structural defence
-    is to isolate the data, label it as data, and give the model no tools that act on what it reads.
-
-RUN
+Run:
   python multi_index_citations.py                                  (offline: routing, prompt, citation check)
   python multi_index_citations.py "How long do I have to return a laptop?" --live   (calls Claude)
 """

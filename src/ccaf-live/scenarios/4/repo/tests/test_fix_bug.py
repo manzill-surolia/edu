@@ -1,4 +1,4 @@
-"""S4.1: Edit protects you from a text that matches twice, and Bash proves the fix."""
+"""Edit protects you from a text that matches twice, and Bash proves the fix."""
 
 import unittest
 

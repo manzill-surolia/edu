@@ -1,5 +1,4 @@
-"""
-S4.6 · Two hooks around every write: one refuses it, one checks what was written
+"""Two hooks around every write: one refuses it, one checks what was written
 
   before_tool   PreToolUse    refuses a write to any file that was there before the agent started
   after_tool    PostToolUse   checks the new file against hooks/house_rules.py and tells Claude what to fix

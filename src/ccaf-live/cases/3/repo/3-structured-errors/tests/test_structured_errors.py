@@ -1,4 +1,4 @@
-"""C3.3: a failed search never looks like an empty one, and every gap in the report has its reason."""
+"""A failed search never looks like an empty one, and every gap in the report has its reason."""
 
 import json
 import unittest

@@ -1,5 +1,4 @@
-"""
-D2.1 · The code behind the six tools: the input is checked against the tool's own schema, then the look-up runs
+"""The code behind the six tools: the input is checked against the tool's own schema, then the look-up runs
 
 call_tool() returns {"content": [...], "isError": bool}, the shape of an MCP tool result. A failure is a result too, so
 Claude can read what was wrong and try again.

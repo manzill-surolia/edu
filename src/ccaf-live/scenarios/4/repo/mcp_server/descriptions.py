@@ -1,5 +1,4 @@
-"""
-S4.4 · The words Claude reads about find_callers: two descriptions, the server's instructions, the tool's name
+"""The words Claude reads about find_callers: two descriptions, the server's instructions, the tool's name
 
 mcp_server/server.py loads this file, so it imports nothing: the server needs no agent and no key.
 """

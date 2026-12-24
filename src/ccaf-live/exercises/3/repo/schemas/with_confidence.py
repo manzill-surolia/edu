@@ -1,5 +1,4 @@
-"""
-E3.5 · The same tool with a confidence score per field, for the human review
+"""The same tool with a confidence score per field, for the human review
 """
 
 from __future__ import annotations

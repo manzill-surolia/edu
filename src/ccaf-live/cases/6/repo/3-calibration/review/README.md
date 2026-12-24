@@ -1,8 +1,8 @@
 # review · Who looks at which claim
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `routing.py` | C6.3 | Sends a claim on alone, to a routine review, or to a detailed one, and says why |
+| File | What it does |
+| --- | --- |
+| `routing.py` | Sends a claim on alone, to a routine review, or to a detailed one, and says why |
 
 | Way | When |
 | --- | --- |

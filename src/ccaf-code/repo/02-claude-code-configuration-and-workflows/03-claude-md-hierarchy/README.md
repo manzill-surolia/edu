@@ -1,31 +1,7 @@
 <!--
-Topic 2.3 · User, project, and team-level CLAUDE.md — hierarchy and precedence
-Domain 2 · Claude Code Configuration & Workflows (20%)
+User, project, and team-level CLAUDE.md — hierarchy and precedence
 
-WHAT THE EXAM TESTS
-  - The scopes: managed policy (organisation), user (~/.claude/CLAUDE.md), project
-    (./CLAUDE.md or ./.claude/CLAUDE.md, committed), local (./CLAUDE.local.md, personal,
-    gitignored), and subdirectory CLAUDE.md files.
-  - Which file a given instruction belongs in (who owns it, who should see it).
-  - That all files that apply are loaded together; on a conflict the more specific,
-    later-loaded file wins in practice, and managed policy cannot be excluded.
-  - @path imports to split a long CLAUDE.md into modules.
-  - Subdirectory CLAUDE.md files load on demand, when Claude reads files in that folder.
-
-KEY IDEAS
-  - Files are concatenated, not merged key by key. Nothing "overrides" in the sense of
-    deleting another file's text; conflicting text confuses the model, so avoid it.
-    When text does conflict, the more specific scope (and the one read later) is the one
-    the model is told to prefer.
-  - Upward: Claude Code walks from the working directory up to the root and loads every
-    CLAUDE.md / CLAUDE.local.md it finds. Downward: files below the working directory are
-    loaded only when Claude reads something in that subtree.
-  - Distractor: "Put your personal editor preferences in ./CLAUDE.md." Wrong: that file is
-    committed and every teammate gets them. Use ~/.claude/CLAUDE.md or CLAUDE.local.md.
-  - Distractor: "Put a company-wide security rule in every repo's CLAUDE.md." Better:
-    managed policy CLAUDE.md, plus a managed permission rule if it must be enforced.
-
-RUN
+Run:
   Reference folder. Run /memory inside Claude Code to see which files are loaded.
 -->
 

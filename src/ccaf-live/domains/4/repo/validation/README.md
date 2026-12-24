@@ -1,13 +1,13 @@
 # validation · Task 4.4: the exact error goes back, and only when it can help
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `check_desk.py` | D4.4 | The program. `read_post()` records and checks today's documents, `file_checked()` says where each one goes |
-| `checks.py` | D4.4 | `check()` holds a record against itself and against its document, `evidence()` looks for a missing value there |
-| `retry.py` | D4.4 | One conversation per document. The error goes back as the result of the failed call, once |
-| `tools.py` | D4.4 | The tool of Task 4.3 with `due_date`, `conflict_detected` and `conflicting_values`, and two tools for an invoice read by page |
-| `passes.py` | D4.4 | An invoice read page by page: code gives each delivery an id, and each credit names one |
-| `old_desk.py` | D4.4 | The desk before: any error, and the same question again |
+| File | What it does |
+| --- | --- |
+| `check_desk.py` | The program. `read_post()` records and checks today's documents, `file_checked()` says where each one goes |
+| `checks.py` | `check()` holds a record against itself and against its document, `evidence()` looks for a missing value there |
+| `retry.py` | One conversation per document. The error goes back as the result of the failed call, once |
+| `tools.py` | The tool of Task 4.3 with `due_date`, `conflict_detected` and `conflicting_values`, and two tools for an invoice read by page |
+| `passes.py` | An invoice read page by page: code gives each delivery an id, and each credit names one |
+| `old_desk.py` | The desk before: any error, and the same question again |
 
 ```
 record --> check()

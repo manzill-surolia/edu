@@ -1,8 +1,8 @@
 # state · What is done, in files
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `manifest.py` | S3.6 | Keeps the list of tasks, and saves each task's findings before it is marked done |
+| File | What it does |
+| --- | --- |
+| `manifest.py` | Keeps the list of tasks, and saves each task's findings before it is marked done |
 
 A live run writes the folder `research-run/`:
 

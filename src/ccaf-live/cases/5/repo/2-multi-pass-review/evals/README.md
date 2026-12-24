@@ -1,10 +1,10 @@
 # evals · One pull request with eight known bugs
 
-| File | Exam page | What it holds |
-| --- | --- | --- |
-| `score.py` | C5.2 | For every bug: could a request see it, and was it found? |
-| `stock_tracking.diff` | | The pull request: 14 files, as `git diff -U20` prints them. It leads to the code in `stock/` |
-| `labels.json` | | The eight bugs, each with its file and lines. The bugs between files have two places |
+| File | What it holds |
+| --- | --- |
+| `score.py` | For every bug: could a request see it, and was it found? |
+| `stock_tracking.diff` | The pull request: 14 files, as `git diff -U20` prints them. It leads to the code in `stock/` |
+| `labels.json` | The eight bugs, each with its file and lines. The bugs between files have two places |
 
 | Verdict | What it means |
 | --- | --- |

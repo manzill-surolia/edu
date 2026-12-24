@@ -1,5 +1,4 @@
-"""
-C6.1 · The date check: code reads the printed text by itself and accepts a date only when there is one reading
+"""The date check: code reads the printed text by itself and accepts a date only when there is one reading
 
 Claude finds the date in any layout and converts it. This file reads the same few characters again, by fixed rules.
 Both must arrive at the same date. If they don't, no date is kept and a person looks at the form.

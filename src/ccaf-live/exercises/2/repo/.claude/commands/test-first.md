@@ -1,5 +1,5 @@
 ---
-# E2.1 · A project CLAUDE.md that reaches the whole team
+# A project CLAUDE.md that reaches the whole team
 # A team command for a rule in CLAUDE.md: every bug fix starts with a test that fails without the fix.
 # Type /test-first src/lib/nights.ts "one night too many". $0 is the file and $1 the bug: arguments
 # count from 0, and quotes keep words together. $ARGUMENTS would be everything typed after the name.

@@ -1,5 +1,4 @@
-"""
-D1.5 · The payout desk as it was: four versions, each with one mistake
+"""The payout desk as it was: four versions, each with one mistake
 
 Kept to compare with hooks/payout_desk.py on the same claims; the tests hold what each one does wrong. No real claim runs
 through them. Each returns a line that says what it did; where the claim ended up is in the backend.

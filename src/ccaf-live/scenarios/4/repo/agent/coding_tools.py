@@ -1,5 +1,4 @@
-"""
-S4.1 · Grep, Glob, Read, Edit, Write and Bash: small versions of Claude Code's built-in tools
+"""Grep, Glob, Read, Edit, Write and Bash: small versions of Claude Code's built-in tools
 
 Same names, same main arguments, same rules. With the Agent SDK you get the real ones and write none of this
 (agent/sdk_agent.py); here you can read what each one does, and why it refuses.

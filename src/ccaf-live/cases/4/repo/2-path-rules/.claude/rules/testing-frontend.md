@@ -1,5 +1,5 @@
 ---
-# C4.2 · Test conventions by path: one rule per area, not one CLAUDE.md
+# Test conventions by path: one rule per area, not one CLAUDE.md
 # The conventions for tests of components, pages and hooks. Claude Code loads this rule when Claude reads, writes or
 # edits a file that matches a pattern in `paths`, for example src/components/Button.test.tsx, and not before.
 # Claude Code removes this frontmatter, comments included, before the rule reaches Claude.

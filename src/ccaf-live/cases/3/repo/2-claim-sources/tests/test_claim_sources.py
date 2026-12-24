@@ -1,4 +1,4 @@
-"""C3.2: a claim and its source travel together, from the subagent that read the source to the report."""
+"""A claim and its source travel together, from the subagent that read the source to the report."""
 
 import copy
 import json

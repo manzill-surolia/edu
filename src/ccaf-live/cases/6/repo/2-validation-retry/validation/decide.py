@@ -1,5 +1,4 @@
-"""
-C6.2 · After the check: save the record, send it back once more, or give it to a person
+"""After the check: save the record, send it back once more, or give it to a person
 
 The case study's rule "when to retry, when to escalate" as one function. The program does what it returns.
 """

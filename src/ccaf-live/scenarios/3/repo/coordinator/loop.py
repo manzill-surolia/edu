@@ -1,39 +1,6 @@
-"""
-S3.1 · Coordinator and subagents: nothing is shared by itself
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Coordinator and subagents: nothing is shared by itself
 
-WHAT THE EXAM TESTS
-  - Hub and spoke: the coordinator delegates, collects and answers.
-    Subagents never talk to each other.
-  - A subagent starts with an empty conversation. All it knows is its
-    system prompt and the prompt the coordinator wrote, so findings for
-    synthesis must be IN it.
-  - Exam answer: a coordinator can only start subagents if its
-    allowedTools includes "Task". Today: the tool is named "Agent"
-    ("Task" still works as an alias), and allowedTools pre-approves it.
-  - Only a subagent's last message comes back. The pages it read stay
-    behind.
-  - A good prompt for a subagent gives the goal and what a good answer
-    needs, not a list of steps, so it can adapt to what it finds.
-
-KEY IDEAS
-  - One exception today: a subagent of type "fork" does copy the
-    conversation, and gets the coordinator's tools; sdk_team.py denies
-    it with Agent(fork). The others start empty; in the Agent SDK they
-    can also load the project's CLAUDE.md.
-  - Distractor: "synthesis can see what the other subagents found".
-    Wrong: if the findings aren't passed on, it has nothing to work with
-    and may fill the hole from memory.
-  - Distractor: "subagents share one memory between calls". Wrong: every
-    call starts a new conversation, also for the same subagent. (Exam
-    answer. Today Claude Code can resume a finished subagent with
-    SendMessage, history included, or give it a lasting folder with the
-    memory field. The code here uses neither.)
-  - Distractor: "let subagents message each other to save a step". Wrong
-    here: then no one sees the whole run or handles its errors in one
-    place.
-
-RUN
+Run:
   python -m coordinator.loop          scripted replies, no key needed
   python -m coordinator.loop --live   real Claude (key in .env)
   (the same team on the Agent SDK: python -m coordinator.sdk_team)

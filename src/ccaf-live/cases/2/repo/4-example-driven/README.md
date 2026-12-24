@@ -20,22 +20,22 @@ A swim club wants one Python function that cleans its sign-up forms: dates, spac
 ├── .claude/
 │   └── settings.json            Claude Code: checks run without a question
 ├── checks/                      is this version right?
-│   ├── run_code.py        C2.4  runs a version on every case, says what differs
-│   ├── requirements.py    C2.4  a soft look, for the run without examples
+│   ├── run_code.py              runs a version on every case, says what differs
+│   ├── requirements.py          a soft look, for the run without examples
 │   └── README.md
 ├── demo/                        scripted Claude, and what it writes
 │   ├── versions/                4 files: the four versions of the function
 │   ├── signup_session.py        the replies of both runs
 │   └── README.md
 ├── examples/
-│   ├── cases.json         C2.4  4 cases: 3 go into the request, 1 is held back
+│   ├── cases.json               4 cases: 3 go into the request, 1 is held back
 │   └── README.md
 ├── refine/                      the conversation with Claude
-│   ├── loop.py            C2.4  the program: ask, run, send back
-│   ├── messages.py        C2.4  the examples, the failing case
+│   ├── loop.py                  the program: ask, run, send back
+│   ├── messages.py              the examples, the failing case
 │   └── README.md
 ├── signup/                      the club's import, where the function is used
-│   ├── import_forms.py    C2.4  runs it on the club's forms
+│   ├── import_forms.py          runs it on the club's forms
 │   ├── forms.json               8 sign-up forms as people typed them
 │   └── README.md
 ├── tests/
@@ -45,7 +45,7 @@ A swim club wants one Python function that cleans its sign-up forms: dates, spac
 │   └── README.md
 ├── .env.example                 copy to .env, paste your key (for --live)
 ├── .gitignore                   keeps .env and out/ out of git
-├── CLAUDE.md              C2.4  the cases decide, and Claude doesn't change them
+├── CLAUDE.md                    the cases decide, and Claude doesn't change them
 ├── claude_env.py                scripted replies or real Claude (--live)
 ├── explain.py                   prints the # lines above each step
 ├── requirements.txt             the one package for --live

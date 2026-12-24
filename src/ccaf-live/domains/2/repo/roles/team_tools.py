@@ -1,5 +1,4 @@
-"""
-D2.3 · The team's own four tools: the facts of the event for the researcher, and three narrow ones for the writer
+"""The team's own four tools: the facts of the event for the researcher, and three narrow ones for the writer
 
 Work is one event report while the team works on it. Only code writes into it, from what the tools really returned. So
 verify_fact and the gate (roles/gate.py) never have to believe a sentence of an agent.

@@ -1,5 +1,4 @@
-"""
-D4.3 · The desk before: JSON on request, then a schema without room for the truth
+"""The desk before: JSON on request, then a schema without room for the truth
 
 Both are kept to compare with the new tools on the same documents, and the tests hold what each one does wrong. No real
 document goes through them. The closed tool gets the same words as the new ones: only the schema differs.

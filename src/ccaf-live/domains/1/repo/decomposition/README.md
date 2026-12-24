@@ -1,11 +1,11 @@
 # decomposition · Task 1.6: how a big job is split
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `audit_desk.py` | D1.6 | The program. `shape_of()` picks the shape of a job, `handle()` takes one job from start to end |
-| `file_review.py` | D1.6 | The chain: one call per document, the links between them, one call across, and the dollars that wait |
-| `open_question.py` | D1.6 | The adaptive plan: the map, every version of the plan, one look-up at a time, and the goal that ends the work |
-| `old_desk.py` | D1.6 | The desk as it was: all documents in one request, and three steps written down beforehand |
+| File | What it does |
+| --- | --- |
+| `audit_desk.py` | The program. `shape_of()` picks the shape of a job, `handle()` takes one job from start to end |
+| `file_review.py` | The chain: one call per document, the links between them, one call across, and the dollars that wait |
+| `open_question.py` | The adaptive plan: the map, every version of the plan, one look-up at a time, and the goal that ends the work |
+| `old_desk.py` | The desk as it was: all documents in one request, and three steps written down beforehand |
 
 The audit desk checks claims before Dana Cole decides about them, and it answers questions such as "why did payouts rise?".
 It pays nothing. What it finds out goes to `AUDITS` in `backend/store.py`.

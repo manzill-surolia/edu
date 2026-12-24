@@ -1,5 +1,5 @@
 <!--
-C2.5 · The project's memory for Claude Code: what a review in CI reports, and how serious each issue is
+The project's memory for Claude Code: what a review in CI reports, and how serious each issue is
 What it is for: Claude Code loads this file at the start of every session in this repository. The `claude -p` run of
 .github/workflows/pr-review.yml is such a session, so the reviewer gets the team's rules without a word in the prompt.
 Parts: the project, the team's standards, and the rules for a review (levels, what to report, two examples). The shape

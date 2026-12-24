@@ -1,4 +1,4 @@
-"""C2.5: a run is a review only when it finished and its result is what the schema says."""
+"""A run is a review only when it finished and its result is what the schema says."""
 
 import json
 import unittest

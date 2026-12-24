@@ -1,5 +1,4 @@
-"""
-D3.5 · What has to come out: the cases of four jobs, written by the team before Claude writes the code
+"""What has to come out: the cases of four jobs, written by the team before Claude writes the code
 
 A case is an input and the one right result. The same cases are the request, the test after each version, and the message
 when one fails. `shows` says what a case settles. Claude never changes this file: a test that the author of the code can

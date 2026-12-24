@@ -21,9 +21,9 @@ Every night a CI job sends one batch to Claude: write the missing tests for 200 
 │   └── settings.json              Claude Code: the tests don't ask first; no Read of .env
 ├── .github/
 │   └── workflows/
-│       └── test-generation-batch-recovery.yml  C5.4  four jobs: send, wait, recover, put together
+│       └── test-generation-batch-recovery.yml        four jobs: send, wait, recover, put together
 ├── ci/
-│   ├── job.py               C5.4  the commands of the jobs: submit, wait, recover, collect
+│   ├── job.py                     the commands of the jobs: submit, wait, recover, collect
 │   └── README.md
 ├── demo/
 │   ├── pretend_api.py             a pretend Claude API, and which requests go wrong on it
@@ -32,13 +32,13 @@ Every night a CI job sends one batch to Claude: write the missing tests for 200 
 │   ├── backlog.py                 200 pretend pull requests: price lists for 40 countries
 │   └── README.md
 ├── recovery/                      the recovery itself
-│   ├── batches.py           C5.4  the first batch, waiting for its end, counting tokens
-│   ├── causes.py            C5.4  why a request failed, and the fix for each cause
-│   ├── chunks.py            C5.4  cuts a long file between its functions
-│   ├── night.py             C5.4  all results of a night, the next batch, what is done
-│   ├── report.py            C5.4  how many pull requests are done, and what is open
-│   ├── request.py           C5.4  one request, its custom_id, the reading of its answer
-│   ├── run.py               C5.4  the program: the wrong way, then the recovery
+│   ├── batches.py                 the first batch, waiting for its end, counting tokens
+│   ├── causes.py                  why a request failed, and the fix for each cause
+│   ├── chunks.py                  cuts a long file between its functions
+│   ├── night.py                   all results of a night, the next batch, what is done
+│   ├── report.py                  how many pull requests are done, and what is open
+│   ├── request.py                 one request, its custom_id, the reading of its answer
+│   ├── run.py                     the program: the wrong way, then the recovery
 │   └── README.md
 ├── tests/
 │   ├── helpers.py                 shared by the tests
@@ -49,7 +49,7 @@ Every night a CI job sends one batch to Claude: write the missing tests for 200 
 │   └── README.md
 ├── .env.example                   copy to .env and paste your key (only for --live)
 ├── .gitignore                     keeps .env and the results of a night out of git
-├── CLAUDE.md                C5.4  Claude Code reads it first: the rules of the recovery
+├── CLAUDE.md                      Claude Code reads it first: the rules of the recovery
 ├── claude_env.py                  scripted replies or real Claude (--live); sets the model
 ├── explain.py                     prints the # lines above each step of a run
 ├── requirements.txt               the one package for --live

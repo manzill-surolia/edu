@@ -1,5 +1,4 @@
-"""
-C6.1 · Where a claim goes next: on, on with a note, or to a person. A valid claim is never rejected
+"""Where a claim goes next: on, on with a note, or to a person. A valid claim is never rejected
 
 The route follows from the record after the checks, not from Claude's word alone. A gap is a reason to ask somebody,
 not a reason to send the claim back.

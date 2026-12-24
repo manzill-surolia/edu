@@ -1,5 +1,4 @@
-"""
-E4.5 · The report: one section per status, conflicting figures side by side
+"""The report: one section per status, conflicting figures side by side
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""S3.1 · The Agent tool: the only way a coordinator starts a subagent"""
+"""The Agent tool: the only way a coordinator starts a subagent"""
 
 from __future__ import annotations
 

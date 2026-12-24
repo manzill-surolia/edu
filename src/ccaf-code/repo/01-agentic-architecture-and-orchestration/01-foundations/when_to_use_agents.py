@@ -1,23 +1,6 @@
-"""
-Topic 1.3 · When to use agentic architecture vs. simpler patterns
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""When to use agentic architecture vs. simpler patterns
 
-WHAT THE EXAM TESTS
-  - Start with the simplest tier that works: single call -> workflow -> agent.
-  - Four checks before choosing an agent: complexity (path not knowable up front), value
-    (outcome justifies cost/latency), viability (model is good at this task), cost of error
-    (mistakes can be caught and rolled back).
-  - A "no" on any check means: stay at a simpler tier, or add a human/approval step.
-  - Recognising over-engineering: a fixed 3-step extraction does not need an agent.
-
-KEY IDEAS
-  - Agents trade predictability for flexibility. Each extra turn adds tokens, latency, and a
-    chance to go wrong. Workflows are easier to test, monitor, and price.
-  - Distractor: "use an agent because the task uses tools". Tools fit inside workflows too.
-  - Distractor: "use an agent for high-volume, latency-sensitive classification". A single
-    call (possibly batched) is the right answer.
-
-RUN
+Run:
   python 01-foundations/when_to_use_agents.py     # offline; scores sample scenarios
 """
 

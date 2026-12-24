@@ -1,4 +1,4 @@
-"""S1.2: every failure says what kind it is, and an empty search is not a failure."""
+"""Every failure says what kind it is, and an empty search is not a failure."""
 
 import unittest
 

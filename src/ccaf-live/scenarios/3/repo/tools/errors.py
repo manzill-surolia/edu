@@ -1,29 +1,6 @@
-"""
-S3.5 · A timeout is not an empty result
-Domain 5 · Context Management & Reliability (15%)
+"""A timeout is not an empty result
 
-WHAT THE EXAM TESTS
-  - A search that timed out was never answered. A search that returned
-    nothing WAS answered: there is no match. The first is an error, the
-    second a valid result.
-  - A subagent retries short-lived failures itself. What it can't fix
-    goes up with details: type of failure, the query, what it did find,
-    what else could be tried.
-  - The coordinator then chooses: another source, or carry on and say in
-    the report what is missing.
-
-KEY IDEAS
-  - Partial results and failures travel together, so one failed search
-    doesn't throw away what the other searches found.
-  - Distractor: "catch the timeout and return an empty list, marked as
-    success". Wrong: the report then says that no evidence exists.
-  - Distractor: "retry in the subagent, then return a general 'search
-    unavailable'". Wrong: the retry is fine, but the coordinator learns
-    neither the query nor what else to try.
-  - Distractor: "let the exception end the whole run". Wrong: the
-    results of every other search are lost with it.
-
-RUN
+Run:
   python -m tools.errors          scripted replies, no key needed
   python -m tools.errors --live   real Claude, simulated outage
 """

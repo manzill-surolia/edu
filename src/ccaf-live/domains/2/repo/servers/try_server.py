@@ -1,5 +1,4 @@
-"""
-D2.4 · Start the real servers of Priya's list and ask each one what Claude Code would ask
+"""Start the real servers of Priya's list and ask each one what Claude Code would ask
 
   python -m servers.try_server   needs: pip install -r requirements.txt. No key: Claude has no part in it
 

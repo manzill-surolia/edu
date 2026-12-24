@@ -1,34 +1,6 @@
-"""
-D1.4 · The email desk: no payment until every check is done
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The email desk: no payment until every check is done
 
-WHAT THE EXAM TESTS
-  - A step that must come first every time, such as an identity check
-    before a payment, is enforced in code: a gate blocks the later tool
-    until the first one has returned what it needs.
-  - A prompt makes the right order likely. Some runs still skip a step,
-    and with money one is too many.
-  - An email with several concerns is split into items. They are looked
-    into in parallel, on one shared record, and combined into one plan.
-  - A hand-over is a structured summary: the customer, the root cause,
-    the amount and the recommended action. The person who gets it can't
-    see the conversation.
-
-KEY IDEAS
-  - The gate opens on the result of the check. A check that was called
-    can still have failed.
-  - Distractor: "force the identity check with tool_choice". Wrong: that
-    makes it run. It doesn't stop a payment after a check that failed.
-    (Opus 5.6, the model used here, refuses a forced call: error 400.)
-  - Distractor: "hide the check inside the payment tool". Wrong: all
-    that comes back is "not paid". The customer and the next person
-    don't learn that the identity was the reason.
-  - Distractor: "a subagent for each concern". Wrong here: two of them
-    ask for the same work, and alone neither one can see that.
-  - Distractor: "hand over the whole conversation". Wrong: the amount
-    and the reason are in it, but the person has to look for them.
-
-RUN
+Run:
   python -m workflow.email_desk          scripted replies, no key
   python -m workflow.email_desk --live   real Claude (key in .env)
 """

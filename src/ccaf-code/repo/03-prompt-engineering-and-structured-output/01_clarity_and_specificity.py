@@ -1,27 +1,6 @@
-"""
-Topic 3.1 · Clarity, specificity, and instruction design
-Domain 3 · Prompt Engineering & Structured Output (20%)
+"""Clarity, specificity, and instruction design
 
-WHAT THE EXAM TESTS
-  - Turning a vague request into one with a goal, an audience, constraints and
-    a definition of done.
-  - Explaining WHY a rule exists, so the model can generalise it to cases the
-    rule does not name.
-  - Saying what to do rather than only what not to do.
-  - Ordering: put long documents first and the question last.
-
-KEY IDEAS
-  - Treat the model as a brilliant new colleague with no context. Anything you
-    would have to explain to that colleague must be in the prompt.
-  - Specific beats emphatic. "IMPORTANT!!! be concise" is weaker than
-    "Answer in at most 3 bullet points, each under 20 words".
-  - A reason travels further than a rule: "no ellipses, because a text-to-speech
-    engine will read this aloud" also stops other unreadable symbols.
-  - Distractors: "add more capital letters / MUST", "make the prompt shorter so
-    it is clearer", "raise temperature for creativity" (and on current models
-    temperature is not even accepted).
-
-RUN
+Run:
   python 01_clarity_and_specificity.py --offline   # prints both prompts, scores them
   python 01_clarity_and_specificity.py             # calls the API with both
 """

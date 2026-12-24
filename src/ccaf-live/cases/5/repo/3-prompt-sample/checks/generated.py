@@ -1,5 +1,4 @@
-"""
-C5.3 · The checks of a generated test file: code finds what is wrong with it
+"""The checks of a generated test file: code finds what is wrong with it
 
   problems(pull, code)   a list of Problem, empty when the file is good
 

@@ -1,5 +1,4 @@
-"""
-D1.4 · The gate around the desk's tools: a call runs only when the steps before it are done
+"""The gate around the desk's tools: a call runs only when the steps before it are done
 
 It is wrapped around call_tool, the one place where run_agent() runs a tool, so no call can go past it. why_closed() is the
 whole workflow, from top to bottom. In the Agent SDK the same check is a PreToolUse hook, and record() a PostToolUse hook.

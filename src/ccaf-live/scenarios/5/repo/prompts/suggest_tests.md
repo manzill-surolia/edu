@@ -1,4 +1,4 @@
-<!-- S5.5 · No repeated comments after a push, and tests that add something
+<!-- No repeated comments after a push, and tests that add something
 Test ideas for one file. review/suggest_tests.py adds the file's path after "File to test:" and sends the code and the
 existing tests on stdin. ci/nightly_batch.py also puts shop/CLAUDE.md, the tests and the code in the prompt, because a
 batch request loads no CLAUDE.md. Its lines: the standards, only what is untested, what the docstrings promise. -->

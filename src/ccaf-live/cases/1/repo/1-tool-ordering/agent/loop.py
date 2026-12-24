@@ -1,29 +1,6 @@
-"""
-C1.1 · Verify the customer before any refund: a hook, not a prompt
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Verify the customer before any refund: a hook, not a prompt
 
-WHAT THE EXAM TESTS
-  - An order of tools that must hold every time (get_customer before
-    lookup_order and process_refund) is enforced in code, with a
-    PreToolUse hook that blocks the call.
-  - A prompt, a tool description or an example makes the right order
-    likely. Likely still leaves refunds paid to the wrong customer.
-  - A blocked call goes back to Claude as a tool_result marked
-    is_error, with the reason and the call to make first.
-  - The hook learns who is verified from the tool's result
-    (PostToolUse), not from what Claude says.
-
-KEY IDEAS
-  - The cost of one mistake picks the guard: money and identity need
-    code, wording and tone need a prompt.
-  - Distractor: "strengthen the system prompt: ALWAYS verify first".
-    Wrong: it can lower the 12%, it cannot make it 0%.
-  - Distractor: "add few-shot examples that show the right order".
-    Wrong for the same reason: examples steer, they don't enforce.
-  - Distractor: "check after the refund and reverse wrong ones".
-    Wrong: the money has left; block before the tool runs.
-
-RUN
+Run:
   python -m agent.loop          scripted replies, no key needed
   python -m agent.loop --live   real Claude (key in .env)
 """

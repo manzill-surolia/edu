@@ -1,5 +1,4 @@
-"""
-C3.1 · The map of the topic: the tool Claude hands it in with, and the two checks before a subagent starts
+"""The map of the topic: the tool Claude hands it in with, and the two checks before a subagent starts
 
 read_map()     is every angle answered, and is no subject in two domains?
 check_calls()  does this reply start one subagent for each domain of the map?

@@ -1,28 +1,6 @@
-"""
-C2.5 · From one block of prose to a comment on the right line
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""From one block of prose to a comment on the right line
 
-WHAT THE EXAM TESTS
-  - -p (or --print) runs Claude Code once, without a person, and
-    exits. That is what a CI job needs.
-  - --output-format json with --json-schema gives data in the shape
-    of your schema. It is in the field structured_output.
-  - CLAUDE.md gives the run in CI the project's context: standards,
-    what to report, what each severity level means.
-  - After a new push, pass the earlier findings into the prompt and ask
-    only for new or still-open issues, so no comment comes twice.
-
-KEY IDEAS
-  - A schema fixes the shape, not the truth. The line can still be
-    wrong or outside the diff, so code checks it before it posts.
-  - Distractor: "the job hangs, so give it a longer timeout". Wrong:
-    without -p Claude Code waits for a person. No time is enough.
-  - Distractor: "find file and line in the prose with a pattern".
-    Wrong: the next review words it differently, or gives no line.
-  - Distractor: "no issues in the result, so the code is clean".
-    Wrong when the run failed. First check that it finished.
-
-RUN
+Run:
   python -m ci.review_pr          scripted results, no key needed
   python -m ci.review_pr --live   runs the real `claude` command
 """

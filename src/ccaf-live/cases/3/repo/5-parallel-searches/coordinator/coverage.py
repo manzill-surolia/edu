@@ -1,5 +1,4 @@
-"""
-C3.5 · What the report has to cover, what is still open, and the check before it is published
+"""What the report has to cover, what is still open, and the check before it is published
 
 `open` holds the names that need a search now: at the start every area, later every gap. The state comes from the sources
 that were found and from the ones the report uses. What the coordinator says about the report doesn't count.

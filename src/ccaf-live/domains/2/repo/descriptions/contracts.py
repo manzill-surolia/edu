@@ -1,5 +1,4 @@
-"""
-D2.1 · The six tools of the document desk as Claude reads them: each description is a contract in six parts
+"""The six tools of the document desk as Claude reads them: each description is a contract in six parts
 
   PURPOSE    what the tool does, in one sentence
   INPUT      every field, with a value that shows its form

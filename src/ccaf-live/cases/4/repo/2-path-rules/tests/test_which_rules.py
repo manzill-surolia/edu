@@ -1,4 +1,4 @@
-"""C4.2: every test file gets the conventions of its own area, and of no other. The first test guards the project."""
+"""Every test file gets the conventions of its own area, and of no other. The first test guards the project."""
 
 import unittest
 

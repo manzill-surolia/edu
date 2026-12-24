@@ -1,4 +1,4 @@
-# C2.5 · Claude's review as data: a comment on the right line of a pull request
+# Claude's review as data: a comment on the right line of a pull request
 # The review job. GitHub runs it when a pull request is opened and after every push to it. It numbers the lines of the
 # diff, runs Claude Code on them with a JSON schema, and ci/post_comments.py turns the result into comments.
 #

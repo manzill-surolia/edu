@@ -1,4 +1,4 @@
-"""S3.1 · The loop that runs one subagent, in a conversation of its own"""
+"""The loop that runs one subagent, in a conversation of its own"""
 
 from __future__ import annotations
 

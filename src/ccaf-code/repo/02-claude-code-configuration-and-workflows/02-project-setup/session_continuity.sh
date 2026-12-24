@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Topic 2.2 · Project setup, context management, and session continuity
+# Project setup, context management, and session continuity
 # Domain 2 · Claude Code Configuration & Workflows (20%)
 #
 # WHAT THE EXAM TESTS

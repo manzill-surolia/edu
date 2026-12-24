@@ -1,5 +1,4 @@
-"""
-C1.2 · The agent's system prompt: the decision tree and three examples, added after the descriptions are clear
+"""The agent's system prompt: the decision tree and three examples, added after the descriptions are clear
 
 The descriptions tell the two tools apart. This text adds the case they leave open: what to do when neither fits.
 It goes in the system prompt because this agent calls the Claude API. A CLAUDE.md is read by Claude Code only.

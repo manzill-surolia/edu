@@ -1,5 +1,4 @@
-"""
-D4.6 · The review before: every file and every question in one request, and an author who checks its own work
+"""The review before: every file and every question in one request, and an author who checks its own work
 
 Both get the same rules as the passes, for one file and for two, so the rules can't be what makes the difference. They are
 kept to compare on the same pull request, and the tests hold what each one does wrong. No real review runs through them.

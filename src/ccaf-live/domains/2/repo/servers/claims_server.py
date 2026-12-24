@@ -1,5 +1,4 @@
-"""
-D2.4 · Larkway's own MCP server: the six tools of the document desk, and all policies as one resource
+"""Larkway's own MCP server: the six tools of the document desk, and all policies as one resource
 
   python -m servers.claims_server   waits for an MCP client on stdin. Needs: pip install -r requirements.txt
 

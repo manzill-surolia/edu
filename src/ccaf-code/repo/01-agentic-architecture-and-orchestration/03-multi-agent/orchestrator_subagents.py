@@ -1,25 +1,6 @@
-"""
-Topic 1.7 · Orchestrator–subagent model — roles, scope, and context isolation
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Orchestrator–subagent model — roles, scope, and context isolation
 
-WHAT THE EXAM TESTS
-  - The orchestrator owns the goal, splits work, delegates, and synthesises. Subagents do one
-    scoped job and return a compact result.
-  - Context isolation: each subagent starts with a FRESH context holding only its brief.
-    It does not see the orchestrator's history, and the orchestrator does not see the
-    subagent's intermediate reading, only its summary.
-  - Least privilege: each subagent gets only the tools its job needs.
-  - The brief must be self-contained (goal, inputs, constraints, output format), because the
-    subagent has nothing else to go on.
-
-KEY IDEAS
-  - Why isolate: keeps the orchestrator's context small (only summaries come back), stops one
-    subagent's mistakes or prompt-injected content from leaking into others, enables parallelism.
-  - Cost: briefs and summaries lose detail; multi-agent runs use several times more tokens.
-  - Distractor: "pass the full conversation history to every subagent". Defeats isolation and cost.
-  - Distractor: "give every subagent all tools for flexibility". Violates least privilege.
-
-RUN
+Run:
   python 03-multi-agent/orchestrator_subagents.py           # offline
   python 03-multi-agent/orchestrator_subagents.py --live    # subagents call Claude
 """

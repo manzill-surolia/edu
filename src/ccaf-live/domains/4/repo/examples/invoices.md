@@ -1,5 +1,5 @@
 <!--
-D4.2 · The worked examples for invoices: three layouts in which a field is easy to get wrong
+The worked examples for invoices: three layouts in which a field is easy to get wrong
 What it is for: "the dates come in many formats" doesn't say which date, or how to read one. These examples show it.
 Who reads it: examples/prompt.py takes out these notes and puts the rest behind the instruction of every invoice request.
 Nothing else loads it. After a change run python -m examples.example_desk, which compares it with what a person read.

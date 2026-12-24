@@ -1,4 +1,4 @@
-"""S2.3: the team's commands and skills are set up the way the page says, and typed words land where they should."""
+"""The team's commands and skills are set up the way the page says, and typed words land where they should."""
 
 import unittest
 

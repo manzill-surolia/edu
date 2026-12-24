@@ -1,8 +1,8 @@
 # ci · What the jobs of the workflow run
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `job.py` | C5.2 | One command per job: `local`, `integration`, `merge` |
+| File | What it does |
+| --- | --- |
+| `job.py` | One command per job: `local`, `integration`, `merge` |
 
 | Job in `.github/workflows/review-multi-pass.yml` | Command | Result |
 | --- | --- | --- |

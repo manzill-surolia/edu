@@ -1,31 +1,6 @@
-"""
-Topic 3.9 · JSON mode and schema-constrained output
-Domain 3 · Prompt Engineering & Structured Output (20%)
+"""JSON mode and schema-constrained output
 
-WHAT THE EXAM TESTS
-  - The difference between ASKING for JSON in the prompt (best effort; needs
-    defensive parsing) and CONSTRAINING the output to a JSON schema.
-  - The current API: output_config={"format": {"type": "json_schema", ...}}
-    on messages.create, or client.messages.parse(output_format=Model) which
-    also validates into a pydantic object.
-  - Schema design: required fields, enums for closed sets, nullable values
-    for "not present" (null beats a guessed value), additionalProperties false.
-  - Always check stop_reason before trusting the output.
-
-KEY IDEAS
-  - Constrained decoding guarantees the SHAPE, not the TRUTH. An enum field
-    will always hold an allowed value, but it can still be the wrong one;
-    that is what evals (3.11) and validation loops (3.10) are for.
-  - stop_reason values to handle: "end_turn" (use it), "max_tokens" (cut-off
-    JSON), "refusal", and on current models "schema_enforcement_failed"
-    (discard and retry).
-  - The old top-level output_format parameter on messages.create is
-    deprecated; use output_config.format. Prefill "{" is rejected (3.6).
-  - Distractors: "JSON mode guarantees correct values"; "ask for JSON and
-    json.loads the reply" as the production answer; "use a free-text field
-    for a category".
-
-RUN
+Run:
   python 09_structured_outputs.py --offline   # validates scripted replies against the schema
   python 09_structured_outputs.py
 """

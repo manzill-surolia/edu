@@ -1,4 +1,4 @@
-"""S3.2 · The research brief: the question, the areas an answer has to cover, and what can be compared"""
+"""The research brief: the question, the areas an answer has to cover, and what can be compared"""
 
 from __future__ import annotations
 

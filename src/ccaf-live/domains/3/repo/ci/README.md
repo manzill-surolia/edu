@@ -1,14 +1,14 @@
 # ci · Task 3.6: Claude Code in a pipeline
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `pipeline.py` | D3.6 | The program. Pull request QB-271 goes through the pipeline, first with four mistakes, then without them |
-| `claude_cli.py` | D3.6 | The two `claude -p` commands, and `Job`: a new machine for every job |
-| `request.py` | D3.6 | What a run gets on stdin: the diff with line numbers, the earlier findings, the tests there are |
-| `result.py` | D3.6 | What comes out: is it a result, which comments, is the check green |
-| `old_jobs.py` | D3.6 | The same jobs before, each with one mistake |
-| `findings-schema.json` | D3.6 | The form of a review: `earlier` (open or fixed) and `findings` (file, line, finding, fix, severity) |
-| `tests-schema.json` | D3.6 | The form of new tests: code, why, name |
+| File | What it does |
+| --- | --- |
+| `pipeline.py` | The program. Pull request QB-271 goes through the pipeline, first with four mistakes, then without them |
+| `claude_cli.py` | The two `claude -p` commands, and `Job`: a new machine for every job |
+| `request.py` | What a run gets on stdin: the diff with line numbers, the earlier findings, the tests there are |
+| `result.py` | What comes out: is it a result, which comments, is the check green |
+| `old_jobs.py` | The same jobs before, each with one mistake |
+| `findings-schema.json` | The form of a review: `earlier` (open or fixed) and `findings` (file, line, finding, fix, severity) |
+| `tests-schema.json` | The form of new tests: code, why, name |
 
 The two files that GitHub reads are `.github/workflows/claude-review.yml` and `.github/workflows/claude-tests.yml`. The two commands that
 they run are `.claude/commands/review-pr.md` and `.claude/commands/missing-tests.md`. The pull request and the scripted Claude are in

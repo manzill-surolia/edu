@@ -1,4 +1,4 @@
-"""S4.2: one search is not the full list, and the answer is checked in both directions."""
+"""One search is not the full list, and the answer is checked in both directions."""
 
 import unittest
 from contextlib import redirect_stdout

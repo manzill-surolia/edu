@@ -1,33 +1,6 @@
-"""
-S1.4 · When to hand a case to a person, and when not to
-Domain 5 · Context Management & Reliability (15%)
+"""When to hand a case to a person, and when not to
 
-WHAT THE EXAM TESTS
-  - Good reasons to escalate: the customer asks for a person, policy
-    doesn't cover the request, or the agent makes no progress.
-  - Asked for a person: hand over at once, without investigating first.
-    Frustrated, but the problem is simple: acknowledge it, offer the
-    fix, and hand over if the customer still wants a person.
-  - Several customers match: ask for another detail. Don't guess, and
-    don't escalate for it.
-  - Put the criteria in the system prompt, with examples that show both
-    sides.
-
-KEY IDEAS
-  - A trigger must be something that can be checked: words the customer
-    wrote, a line in the policy, a count of failures.
-  - Distractor: "escalate when the customer sounds angry". Wrong: an
-    angry customer can have a two-minute problem.
-  - Distractor: "ask Claude for a confidence score from 1 to 10 and
-    escalate below 7". Wrong: a model can be sure and wrong, and the
-    score says nothing about how hard the case is.
-  - Distractor: "train a classifier on old tickets to predict who needs
-    a person". Over-engineered: write clear criteria with examples in
-    the prompt first.
-  - Distractor: "several matches: take the most recent customer". Wrong:
-    it can show or refund a stranger's order.
-
-RUN
+Run:
   python -m policies.escalation          scripted replies, no key needed
   python -m policies.escalation --live   real Claude decides each case
 """

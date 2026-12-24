@@ -1,5 +1,4 @@
-"""
-S5.5 · Ideas for tests that the project doesn't have yet, checked before a person reads them
+"""Ideas for tests that the project doesn't have yet, checked before a person reads them
 
   python -m review.suggest_tests          saved reply, no key needed
   python -m review.suggest_tests --live   one real `claude -p` run

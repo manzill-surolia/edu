@@ -1,5 +1,5 @@
 ---
-# C3.1 · Subagent: any domain that has no specialist
+# Subagent: any domain that has no specialist
 # What it is for: the map decides which domains there are, not this folder. A domain without a
 #   specialist comes here, so it can't get lost because nobody fits.
 # Who loads it: prompts/files.py for the program. In Claude Code, the coordinator starts it

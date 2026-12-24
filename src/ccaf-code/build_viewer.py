@@ -12,11 +12,13 @@ Writes:
     site/ccaf-examples.zip   repo/ as a zip, for opening in an editor
 
 build.py (repo root) runs this and copies site/ to _site/ccaf-code/. Standard library only.
-Exits 1 if a topic points at a path that doesn't exist, or the syllabus doesn't have 55 topics.
+Exits 1 if a topic points at a path that doesn't exist, the syllabus doesn't have 55 topics, or a file
+holds exam notes (WHAT THE EXAM TESTS, KEY IDEAS, a Distractor) or a topic id: the examples are real code.
 """
 from __future__ import annotations
 
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -28,6 +30,8 @@ TOPICS = 55
 TEXT_TYPES = {".py", ".md", ".json", ".jsonl", ".yml", ".yaml", ".sh", ".txt", ".toml", ".cfg", ".ini", ""}
 SKIP_DIRS = {"__pycache__", ".pytest_cache", ".mypy_cache"}
 ZIP_ROOT = "ccaf-examples"
+# The examples are real code: the exam's notes and topic ids live in the library (cheat sheets, assessments), once.
+EXAM_TEXT = re.compile(r"WHAT THE EXAM TESTS|KEY IDEAS|Distractor:|^\s*Topic \d\.\d+ \u00b7 |^\s*Domain \d \u00b7 .*\(\d+%\)", re.M)
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)  # fixed, so the zip only changes when a file does
 
 
@@ -72,6 +76,8 @@ def main() -> int:
         rel = f.relative_to(REPO).as_posix()
         if f.suffix.lower() in TEXT_TYPES:
             embedded[rel] = f.read_text(encoding="utf-8")
+            if m := EXAM_TEXT.search(embedded[rel]):
+                problems.append(f"repo/{rel}:{embedded[rel].count(chr(10), 0, m.start()) + 1}: exam text or a topic id in the code ({m[0].strip()!r})")
         else:
             embedded[rel] = f"(binary file, {f.stat().st_size} bytes: download the repo to open it)"
 

@@ -1,4 +1,4 @@
-"""C2.1: a team standard reaches a teammate only from a file that is in git and that loads for the work at hand."""
+"""A team standard reaches a teammate only from a file that is in git and that loads for the work at hand."""
 
 import tempfile
 import unittest

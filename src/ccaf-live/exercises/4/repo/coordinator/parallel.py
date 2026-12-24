@@ -1,32 +1,6 @@
-"""
-E4.2 · Two subagents at once, and the time it saves
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""Two subagents at once, and the time it saves
 
-WHAT THE EXAM TESTS
-  - Parallel subagents come from ONE coordinator response that holds
-    several Agent (exam: Task) calls.
-  - One call per response is sequential, however fast your code is:
-    Claude writes the next call only after it has read the last result.
-  - All results go back together, in one user message, each with its own
-    tool_use_id.
-  - The research then takes as long as the slowest subagent, not as long
-    as all of them added up.
-
-KEY IDEAS
-  - Asking for two calls at once is Claude's part. Running them at once
-    is your code's part (the Agent SDK does it for you).
-  - Distractor: "emit the Task calls in separate turns, the SDK overlaps
-    them". Wrong on the exam: each call waits for the last result.
-    (Today the SDK runs subagents in the background by default, so there
-    they can overlap.)
-  - Distractor: "start synthesis in the same response, to save another
-    turn". Wrong: it needs the findings, and they are not there yet.
-    Only independent work can run in parallel.
-  - Distractor: "give the subagents a faster model to cut the total
-    time". Wrong: each step gets shorter, but they still run one after
-    the other.
-
-RUN
+Run:
   python -m coordinator.parallel         scripted, simulated clock
   python -m coordinator.parallel --live  real Claude, real seconds
 """

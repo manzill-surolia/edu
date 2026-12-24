@@ -1,5 +1,4 @@
-"""
-S5.1 · Starts `claude -p`, the non-interactive Claude Code that a CI job uses
+"""Starts `claude -p`, the non-interactive Claude Code that a CI job uses
 
   load_prompt(name)    a prompt from prompts/, without its notes for people
   load_rules()         REVIEW.md the same way: what every review here gets

@@ -1,28 +1,6 @@
-"""
-C3.2 · Findings, not prose: every claim in the report leads to its source
-Domain 5 · Context Management & Reliability (15%)
+"""Findings, not prose: every claim in the report leads to its source
 
-WHAT THE EXAM TESTS
-  - A source gets lost when findings become a summary. Each research
-    subagent returns claim, excerpt, url, document and date together.
-  - Synthesis merges findings by claim and keeps every source. It
-    doesn't write the findings again in its own words.
-  - Sources that disagree both stay in the report, with their dates and
-    kinds. A missing date can make a change look like a conflict.
-  - A subagent knows only its prompt. The coordinator passes complete
-    findings on, content and source in separate fields.
-
-KEY IDEAS
-  - Find the step where the source gets lost, and fix that one. What a
-    hand-over drops, no later step can bring back.
-  - Distractor: "tell synthesis to cite a url for every claim". Wrong on
-    its own: the prose it gets has no url, so it could only guess.
-  - Distractor: "send synthesis all the full pages". Wrong: long, and
-    still nothing says which sentence came from which page.
-  - Distractor: "find the sources again after the report is written".
-    Wrong: matching new words to old pages is guesswork.
-
-RUN
+Run:
   python -m coordinator.pipeline          scripted replies, no key
   python -m coordinator.pipeline --live   real Claude (key in .env)
 """

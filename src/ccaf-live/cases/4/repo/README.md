@@ -18,61 +18,61 @@ Scenario 4's three case studies, each as a project of its own that you can run. 
 ccaf-live-case-studies4/
 ├── 1-search-tools/            Case study 1: three search tools Claude can tell apart
 │   ├── agent/
-│   │   └── explore.py   C4.1  the program: python -m agent.explore
+│   │   └── explore.py         the program: python -m agent.explore
 │   ├── mcp_server/
-│   │   ├── tool_descriptions.py  C4.1  the three definitions, before and after
-│   │   ├── search_tools.py  C4.1  the code behind the three tools
-│   │   ├── code_index.py  C4.1  who defines and who uses a name, from the parsed code
-│   │   └── server.py    C4.1  the MCP server that offers the tools
+│   │   ├── tool_descriptions.py        the three definitions, before and after
+│   │   ├── search_tools.py        the code behind the three tools
+│   │   ├── code_index.py        who defines and who uses a name, from the parsed code
+│   │   └── server.py          the MCP server that offers the tools
 │   ├── evals/
-│   │   └── noise.py     C4.1  what each match of a text search really is
+│   │   └── noise.py           what each match of a text search really is
 │   ├── codebase/              a small team calendar to search in
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
 │   ├── .claude/
 │   │   └── skills/
 │   │       └── explore/
-│   │           └── SKILL.md  C4.1  /explore UserService, in Claude Code
-│   ├── .mcp.json        C4.1  registers the MCP server
-│   ├── CLAUDE.md        C4.1  the rule for whoever edits a description
+│   │           └── SKILL.md        /explore UserService, in Claude Code
+│   ├── .mcp.json              registers the MCP server
+│   ├── CLAUDE.md              the rule for whoever edits a description
 │   └── README.md              set up, structure, how it works
 ├── 2-path-rules/              Case study 2: test conventions that load by the file's path
 │   ├── checks/
-│   │   ├── which_rules.py  C4.2  the program: python -m checks.which_rules
-│   │   ├── rule_loader.py  C4.2  what Claude Code loads at the start, and with a file
-│   │   └── coverage.py  C4.2  one rule per test file, and the right one?
+│   │   ├── which_rules.py        the program: python -m checks.which_rules
+│   │   ├── rule_loader.py        what Claude Code loads at the start, and with a file
+│   │   └── coverage.py        one rule per test file, and the right one?
 │   ├── before/
-│   │   └── CLAUDE.md    C4.2  the old file: the conventions of all three areas
+│   │   └── CLAUDE.md          the old file: the conventions of all three areas
 │   ├── src/                   part of a gym's old web app, 8 test files in 8 folders
 │   ├── demo/                  the files that Claude works on in the run
 │   ├── tests/                 python -m unittest
 │   ├── .claude/
 │   │   ├── commands/
-│   │   │   └── generate-test.md  C4.2  /generate-test src/components/Button.tsx
+│   │   │   └── generate-test.md        /generate-test src/components/Button.tsx
 │   │   └── rules/
-│   │       ├── testing-api.md  C4.2  for tests of routes and middleware
-│   │       ├── testing-database.md  C4.2  for tests of models and database code
-│   │       └── testing-frontend.md  C4.2  for tests of components, pages and hooks
-│   ├── CLAUDE.md        C4.2  the new, short CLAUDE.md
+│   │       ├── testing-api.md        for tests of routes and middleware
+│   │       ├── testing-database.md        for tests of models and database code
+│   │       └── testing-frontend.md        for tests of components, pages and hooks
+│   ├── CLAUDE.md              the new, short CLAUDE.md
 │   └── README.md              set up, structure, how it works
 ├── 3-explorer-loop/           Case study 3: an exploring agent whose loop knows when it is done
 │   ├── agent/
-│   │   ├── explorer.py  C4.3  the program: python -m agent.explorer
-│   │   ├── normalizer.py  C4.3  cuts long results, and says what is missing
-│   │   ├── prompts.py   C4.3  reads the system prompt from .claude/rules/
-│   │   ├── sdk_agent.py  C4.3  the same agent in the Claude Agent SDK
-│   │   └── tools.py     C4.3  Grep, Glob and Read
+│   │   ├── explorer.py        the program: python -m agent.explorer
+│   │   ├── normalizer.py        cuts long results, and says what is missing
+│   │   ├── prompts.py         reads the system prompt from .claude/rules/
+│   │   ├── sdk_agent.py        the same agent in the Claude Agent SDK
+│   │   └── tools.py           Grep, Glob and Read
 │   ├── before/
-│   │   └── explorer.py  C4.3  the two old loops, with their four bugs
+│   │   └── explorer.py        the two old loops, with their four bugs
 │   ├── evals/
-│   │   └── flow_check.py  C4.3  how much of the login flow did a run find?
+│   │   └── flow_check.py        how much of the login flow did a run find?
 │   ├── codebase/              the web app of a small theatre, to explore
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
 │   ├── .claude/
 │   │   └── rules/
-│   │       └── codebase-exploration.md  C4.3  how to explore: the agent's prompt, and a rule
-│   ├── CLAUDE.md        C4.3  the rules for whoever edits the loop
+│   │       └── codebase-exploration.md        how to explore: the agent's prompt, and a rule
+│   ├── CLAUDE.md              the rules for whoever edits the loop
 │   └── README.md              set up, structure, how it works
 └── README.md                  this file
 ```

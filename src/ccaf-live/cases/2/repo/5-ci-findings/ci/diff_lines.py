@@ -1,5 +1,4 @@
-"""
-C2.5 · Reads the pull request's diff: numbers its lines for Claude, and says which lines can take a comment
+"""Reads the pull request's diff: numbers its lines for Claude, and says which lines can take a comment
 
   python -m ci.diff_lines pull_request/change.diff    print the diff with line numbers (the workflow does this)
 

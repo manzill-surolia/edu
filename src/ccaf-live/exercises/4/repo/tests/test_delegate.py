@@ -1,4 +1,4 @@
-"""E4.1: a subagent sees its brief and nothing else, and no synthesis runs without the findings."""
+"""A subagent sees its brief and nothing else, and no synthesis runs without the findings."""
 
 import unittest
 

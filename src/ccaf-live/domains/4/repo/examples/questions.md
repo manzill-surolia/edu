@@ -1,5 +1,5 @@
 <!--
-D4.2 · The worked examples for questions: which tool first, and why not the other two
+The worked examples for questions: which tool first, and why not the other two
 What it is for: the descriptions of the three tools are clear, but a question like "Is it paid?" can still fit two of them.
 Who reads it: examples/prompt.py takes out these notes and puts the rest behind the instruction. Nothing else loads it.
 After a change run python -m examples.example_desk, which compares it with the choices in backend/questions.py.

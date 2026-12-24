@@ -42,11 +42,11 @@ ccaf-live-domain5/
 │   ├── rules.py              what the support desk may decide, with gaps
 │   └── README.md
 ├── context/                  Task 5.1: long work that keeps its facts
-│   ├── long_case.py    D5.1  the program: one customer's case over many messages and days
-│   ├── case_facts.py   D5.1  cuts each look-up; copies exact values into a block
-│   ├── findings.py     D5.1  investigators that return short, checked fields
-│   ├── page_notes.py   D5.1  a contract read page by page, with notes
-│   ├── old_case.py     D5.1  the same jobs before, each in one long request
+│   ├── long_case.py          the program: one customer's case over many messages and days
+│   ├── case_facts.py         cuts each look-up; copies exact values into a block
+│   ├── findings.py           investigators that return short, checked fields
+│   ├── page_notes.py         a contract read page by page, with notes
+│   ├── old_case.py           the same jobs before, each in one long request
 │   └── README.md
 ├── course/                   the course lectures' samples, one folder per course module
 ├── demo/                     scripted Claude, so everything runs without a key
@@ -59,37 +59,37 @@ ccaf-live-domain5/
 │   └── README.md
 ├── errors/                   Task 5.3: errors that go up with the results
 │   ├── market_report.py D5.3 the program: a coordinator, three subagents, a report with its gaps
-│   ├── error_form.py   D5.3  one form for every error; what each category means
-│   ├── subagents.py    D5.3  what a subagent repairs itself before it reports
-│   ├── coverage.py     D5.3  what each area rests on, and what is missing
-│   ├── old_report.py   D5.3  the report before: "search failed", then an empty list
+│   ├── error_form.py         one form for every error; what each category means
+│   ├── subagents.py          what a subagent repairs itself before it reports
+│   ├── coverage.py           what each area rests on, and what is missing
+│   ├── old_report.py         the report before: "search failed", then an empty list
 │   └── README.md
 ├── escalation/               Task 5.2: who is writing, and when a person takes over
-│   ├── support_desk.py D5.2  the program: one conversation; every tool call is checked
-│   ├── identify.py     D5.2  several customers with one name: ask, never choose
-│   ├── triggers.py     D5.2  three reasons for a hand-over, each with a proof
-│   ├── handover.py     D5.2  the note for the person: facts from code, two sentences from Claude
-│   ├── old_desk.py     D5.2  the desk before: judgement, confidence and a mood score
+│   ├── support_desk.py       the program: one conversation; every tool call is checked
+│   ├── identify.py           several customers with one name: ask, never choose
+│   ├── triggers.py           three reasons for a hand-over, each with a proof
+│   ├── handover.py           the note for the person: facts from code, two sentences from Claude
+│   ├── old_desk.py           the desk before: judgement, confidence and a mood score
 │   └── README.md
 ├── exploration/              Task 5.4: a code base, explored with notes on disk
-│   ├── find_cause.py   D5.4  the program: a coordinator that sends explorers into the code
-│   ├── explorer.py     D5.4  a subagent for one question; its findings need a line as proof
-│   ├── manifest.py     D5.4  the notes on disk: they outlive a crash and notice changed files
-│   ├── old_session.py  D5.4  the exploration before: one session that reads everything
+│   ├── find_cause.py         the program: a coordinator that sends explorers into the code
+│   ├── explorer.py           a subagent for one question; its findings need a line as proof
+│   ├── manifest.py           the notes on disk: they outlive a crash and notice changed files
+│   ├── old_session.py        the exploration before: one session that reads everything
 │   └── README.md
 ├── provenance/               Task 5.6: where each figure comes from
-│   ├── board_report.py D5.6  the program: seven papers, and a report with sources and dates
-│   ├── read_paper.py   D5.6  one paper into findings; each quote has to stand in the paper
-│   ├── compare.py      D5.6  figures that agree, disagree, or come from different years
-│   ├── synthesis.py    D5.6  the report in fixed parts, checked against its findings
+│   ├── board_report.py       the program: seven papers, and a report with sources and dates
+│   ├── read_paper.py         one paper into findings; each quote has to stand in the paper
+│   ├── compare.py            figures that agree, disagree, or come from different years
+│   ├── synthesis.py          the report in fixed parts, checked against its findings
 │   ├── old_synthesis.py D5.6 the report before: numbers without a source or a date
 │   └── README.md
 ├── review/                   Task 5.5: which values a person checks
-│   ├── review_day.py   D5.5  the program: one day of loan forms, from reading to the list
-│   ├── read_form.py    D5.5  one form into four values, each with its own confidence
-│   ├── calibration.py  D5.5  how often Claude was right; a threshold per field and kind of form
-│   ├── worklist.py     D5.5  the list for people: it fits the day, the most risky forms first
-│   ├── old_rule.py     D5.5  the rule before: one average and one threshold for everything
+│   ├── review_day.py         the program: one day of loan forms, from reading to the list
+│   ├── read_form.py          one form into four values, each with its own confidence
+│   ├── calibration.py        how often Claude was right; a threshold per field and kind of form
+│   ├── worklist.py           the list for people: it fits the day, the most risky forms first
+│   ├── old_rule.py           the rule before: one average and one threshold for everything
 │   └── README.md
 ├── tests/
 │   ├── test_context.py       the rules of Task 5.1
@@ -101,9 +101,9 @@ ccaf-live-domain5/
 │   └── README.md
 ├── tools/                    the tools Claude can call
 │   ├── bank_tools.py         five tools for a customer who is known
-│   ├── code_tools.py   D5.4  look around in a folder of code, save a finding, send an explorer
-│   ├── desk_tools.py   D5.2  six tools for a conversation with somebody who isn't known yet
-│   ├── market_tools.py D5.3  three tools for research, one for each source
+│   ├── code_tools.py         look around in a folder of code, save a finding, send an explorer
+│   ├── desk_tools.py         six tools for a conversation with somebody who isn't known yet
+│   ├── market_tools.py       three tools for research, one for each source
 │   └── README.md
 ├── .env.example              copy to .env and paste your key (only for --live)
 ├── .gitignore                keeps .env out of git

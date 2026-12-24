@@ -1,9 +1,9 @@
 # subagents · One subagent at work
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `search.py` | C3.3 | The search tool: it names each failure, keeps what has arrived, and builds the structured error |
-| `runner.py` | C3.3 | Runs one subagent in a conversation of its own, and writes the error into its hand-over |
+| File | What it does |
+| --- | --- |
+| `search.py` | The search tool: it names each failure, keeps what has arrived, and builds the structured error |
+| `runner.py` | Runs one subagent in a conversation of its own, and writes the error into its hand-over |
 
 | What happened | `error_type` | `is_retryable` |
 | --- | --- | --- |

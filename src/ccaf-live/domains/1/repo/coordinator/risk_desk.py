@@ -1,36 +1,6 @@
-"""
-D1.2 · The risk coordinator: judge the claim, then choose the subagents
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""The risk coordinator: judge the claim, then choose the subagents
 
-WHAT THE EXAM TESTS
-  - Hub and spoke: the coordinator starts every subagent, gets every
-    result and handles every error. Subagents don't call each other.
-  - It judges the request first and starts only the subagents that this
-    request needs.
-  - A subagent has its own empty context. Its prompt carries what it
-    needs for the current task, never the coordinator's history.
-  - A failed subagent returns what failed, whether a retry can help,
-    what it tried and what it did find. Then the coordinator can go on
-    with less, or stop.
-  - The coordinator reads the result for gaps and asks one subagent a
-    narrow question, instead of starting everything again.
-
-KEY IDEAS
-  - Starting everybody is a decision made before the claim was read.
-    That is the mistake, not the speed of the subagents.
-  - Distractor: "run all three at the same time". Wrong: the wait gets
-    shorter, but a routine claim still pays for a search it doesn't
-    need.
-  - Distractor: "tell the subagent to ignore the earlier claims".
-    Wrong: they are still in its prompt, so they can still change the
-    rating.
-  - Distractor: "count a timeout as nothing found". Wrong: nobody
-    looked, and the report would say that there were no incidents.
-  - Distractor: "retry in the subagent, then say it is unavailable".
-    Wrong: the retry is fine, but the coordinator still learns nothing
-    it could decide with.
-
-RUN
+Run:
   python -m coordinator.risk_desk          scripted replies, no key
   python -m coordinator.risk_desk --live   real Claude (key in .env)
 """

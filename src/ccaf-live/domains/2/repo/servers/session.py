@@ -1,5 +1,4 @@
-"""
-D2.4 · One session: connect to every server on the list, and put all their tools side by side
+"""One session: connect to every server on the list, and put all their tools side by side
 
   tools()       what Claude is sent: the tools of every server that answered, as mcp__<server>__<tool>
   call_tool()   goes to the server whose tool it is

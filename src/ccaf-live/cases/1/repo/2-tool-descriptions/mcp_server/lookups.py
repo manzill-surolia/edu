@@ -1,5 +1,4 @@
-"""
-C1.2 · The code behind the two tools: one small record, or the whole list
+"""The code behind the two tools: one small record, or the whole list
 
 The code is the same whichever descriptions Claude read. A wrong pick doesn't fail: the history tool
 answers with 25 orders nobody asked for. So this mistake shows in the size of the results, not in an error log.
