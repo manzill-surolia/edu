@@ -10,7 +10,7 @@ Website for **AI Education**, served at [edu.manzill.com](https://edu.manzill.co
 
 | URL | What it is | Source |
 | --- | --- | --- |
-| `/` | The homepage: three panes, no header bar: left empty, the middle a section per library (CCAF · AZ-305 · AZ-700), the right an animated arrow rising through a neural lattice | `index.html` |
+| `/` | The homepage: three panes, no header bar: left empty, the middle the three libraries as a rising staircase (CCAF · AZ-305 · AZ-700), the right the "Singularity Rubric" animation (an arrow climbs Bloom's levels into a singularity) | `index.html` |
 | `/CCAF/` | Claude Certified Architect — Foundations: exam-task library merged with the course guide | `src/ccaf/` (+ `src/ccaf/course/`) |
 | `/AZ-305/` | AZ-305 Azure architect design study library | `src/az-305/` |
 | `/AZ-700/` | AZ-700 Azure networking study guide | `src/az-700/` |
