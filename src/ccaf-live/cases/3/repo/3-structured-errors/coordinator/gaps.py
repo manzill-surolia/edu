@@ -64,23 +64,36 @@ class Section:
 
 #   Bad practice: leaving gaps for synthesis to mention: it writes from what it got, so a source that timed out turns into a confident claim that nothing was published.
 
+# We define notes(): it writes the lines under the text of one section, as a list (-> list[str]); code writes them, not the model.
 def notes(section: Section, text: str) -> list[str]:
-    """The lines under the text of one section. Code writes them, not Claude."""
     # Step 7:
 
+    # read lists the years of YEARS that some source answered (not in section.missing).
     read = [year for year in YEARS if year not in section.missing]
+
+    # names lists the id of every document the section has, each once.
     names = [d["id"] for d in section.documents]
-    # section.answered_by(read) names only the sources that answered, so "nothing published" is said only of them.
+
+    # lines starts with "Answered: no year"; the if below replaces it when some years were read.
     lines = ["Answered: no year"]
+
+    # If years were read, section.answered_by(read) names only the sources that answered, so "nothing published" is said only of them; spans() writes the years as ranges.
     if read:
         lines = [f"Answered by the {section.answered_by(read)}: {spans(read)} ({', '.join(names) or 'nothing published'})"]
-    # A document that was read but is not in synthesis's text is named, so it isn't lost without a word.
+
+    # A document that was read but is not in synthesis's text is named (`:=` keeps them in unused), so it isn't lost without a word.
     if unused := [name for name in names if name not in text]:
         lines.append(f"Read, but not in the text: {', '.join(unused)}")
-    # gaps(section) groups the missing years by the searches that failed; each GAP line gives reason(search), the decision and to_do(failures).
+
+    # gaps(section) groups the missing years by the searches that failed for them.
     for years, failures in gaps(section):
+        # Each GAP line gives the years and reason(search) for each failure, or "nobody searched".
         lines.append(f"GAP {spans(years)}: {'; '.join(reason(s) for s in failures) or 'nobody searched'}")
+
+        # The next line gives the coordinator's decision and to_do(failures): what a person can do about it.
         lines.append(f"  decision: {section.decision or 'none'}. To do: {to_do(failures)}")
+
+    # We return the lines, to go under the section's text.
     return lines
 
 
@@ -109,13 +122,20 @@ def to_do(failures: list[Search]) -> str:
 
 #   Bad practice: logging only each subagent's final status: when a missing document turns up later, nobody can tell a timeout from a search that found nothing.
 
+# We define why(): when somebody finds a document later, it says why its year is not in the report, as text (-> str): not reached, or what was read there.
 def why(section: Section, year: int) -> str:
-    """Somebody finds a document later: why is this year not in the report?"""
     # Step 8:
 
+    # If the year is missing, no source answered it.
     if year in section.missing:
+        # We take the failure_description of each search that failed for that year (section.failures).
         reasons = [s.error["failure_description"] for s in section.failures(year)]
+
+        # We say it was not reached and why, or that nobody searched.
         return f"not reached: {'; '.join(reasons) or 'nobody searched'}"
-    # A year that was answered lists its documents, or says nothing was published, naming the sources that answered.
+
+    # A year that was answered lists the ids of its documents (those "published" that year).
     names = [d["id"] for d in section.documents if d["published"] == year]
+
+    # We name its documents, or say nothing was published, naming the sources that answered (section.answered_by).
     return f"read: {', '.join(names)}" if names else f"nothing published, says the {section.answered_by([year])}"

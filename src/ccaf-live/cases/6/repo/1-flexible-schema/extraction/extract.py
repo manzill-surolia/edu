@@ -31,29 +31,44 @@ class NoRecord(RuntimeError):
     """Claude gave no usable record. The message says why."""
 
 
+# We define extract(): it returns one claim form's record (-> dict), the input of the model's tool call, and raises NoRecord when there is none.
 def extract(client, form: str, tool: dict, system: str) -> dict:
-    """The record of one claim form: the input of Claude's tool call. Raises NoRecord when there is none."""
+    # We write the request as an f-string: the form inside <claim_form> tags, and the ask to call the tool (tool['name']) once.
     ask = f"<claim_form>\n{form}\n</claim_form>\nRecord this claim by calling the {tool['name']} tool once."
-    why = ""
-    for _ in range(MAX_TRIES):
-        #   Good practice: take structured output from a tool_use block's input, and check the reply holds one before using it, because with tool_choice "auto" Claude may answer in text.
 
-        #   Bad practice: asking for JSON in plain text and cutting it out of the reply: it breaks when Claude adds a sentence, and nothing holds the record to a schema.
+    # why keeps the reason of the last failed try; it starts as an empty text.
+    why = ""
+
+    # We try at most MAX_TRIES (2) times; the _ means we don't need the try's number.
+    for _ in range(MAX_TRIES):
+        #   Good practice: take structured output from a tool_use block's input, and check the reply holds one before using it, because with tool_choice "auto" the model may answer in text.
+
+        #   Bad practice: asking for JSON in plain text and cutting it out of the reply: it breaks when the model adds a sentence, and nothing holds the record to a schema.
 
         # Step 4:
 
+        # We send the system prompt, the one tool and the request to the model with client.messages.create(); TOOL_CHOICE is "auto" with one tool call at most.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=[tool],
                                           tool_choice=TOOL_CHOICE, messages=[{"role": "user", "content": ask}])
-        # The record is the input of a tool_use block in response.content.
+
+        # The record is the input of a tool_use block, so we keep only the tool_use blocks of response.content (the brackets are a short for loop).
         calls = [block for block in response.content if block.type == "tool_use"]
-        # Only a reply that stopped for tool_use and holds a call counts; otherwise the lines below ask once more or give up.
+
+        # Only a reply that stopped for tool_use and holds a call counts: we return the first call's input, or an empty dict when it has none.
         if response.stop_reason == "tool_use" and calls:
             return calls[0].input or {}
 
+        # Otherwise we note why: "no tool call" when the reply ended (end_turn) or stopped for tool_use without a call, else the stop_reason itself (if ... else).
         why = "no tool call" if response.stop_reason in ("end_turn", "tool_use") else response.stop_reason
+
+        # On a refusal, a max_tokens stop or a full context window, the same request would most likely stop the same way, so break ends the tries.
         if why in ("refusal", "max_tokens", "model_context_window_exceeded"):
-            break  # the same request would most likely stop the same way
+            break
+
+        # Otherwise we add FIRMER to the request ("Your whole reply must be one tool call. No text.") and try again.
         ask += FIRMER
+
+    # No try gave a record: we raise NoRecord with the reason in why.
     raise NoRecord(why)
 
 
@@ -70,9 +85,11 @@ def try_rigid(client, form: str, system: str) -> tuple[dict, list[str]]:
 
 #   Bad practice: counting every accepted record as right: the rigid run accepted a guessed 2024-03-04 for a date that can mean two days, and the count called it a success.
 
+# We define outcome(): it says what happened to one claim's date, as text (-> str), against the date a person read (label).
 def outcome(day: str | None, label: str | None, stopped: str = "") -> str:
     # Step 7:
 
+    # A stopped claim (rejected or waiting) keeps that outcome (`or` takes the first value that isn't empty); otherwise the date is RIGHT when it equals the label and WRONG when not.
     return stopped or (RIGHT if day == label else WRONG)
 
 

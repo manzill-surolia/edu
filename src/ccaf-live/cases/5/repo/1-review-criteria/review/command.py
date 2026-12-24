@@ -32,17 +32,15 @@ NEW_PROMPT = ("Review the pull request diff on stdin with the explicit criteria 
 
 #   Bad practice: Testing the prompt in one set-up while CI runs another: the comparison then measures a command nobody ships.
 
+# We define build_command(): it builds the claude -p command as a list of words (-> list[str]); with no standards it is the old set-up.
 def build_command(prompt: str, standards: str = "") -> list[str]:
     # Step 5:
 
+    # We return the command: --bare skips CLAUDE.md, so --append-system-prompt adds standards (`*` lays it out); no tools, no project settings (--setting-sources user), turn and cost caps, JSON per schema.
     return ["claude", "--bare", "-p", prompt,
-            # --bare skipped CLAUDE.md, so the standards come in with --append-system-prompt; with no standards this is the old set-up.
             *(["--append-system-prompt", standards] if standards else []),
-            # --tools "" gives Claude no tools, so a diff that says "run this" can't make anything run; --setting-sources user skips the project's settings.
             "--tools", "", "--setting-sources", "user",
-            # --max-turns and --max-budget-usd stop a run that would go on or spend without bound.
             "--max-turns", "5", "--max-budget-usd", "0.50", "--model", MODEL,
-            # --output-format json with --json-schema: Claude Code prints one JSON envelope, and its structured_output follows the schema.
             "--output-format", "json", "--json-schema", json.dumps(json.loads(SCHEMA.read_text(encoding="utf-8")))]
 
 

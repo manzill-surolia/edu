@@ -33,9 +33,12 @@ def as_text(messages: list[dict], facts: bool = True) -> str:
     return "\n".join(lines)
 
 
+# We define condense(): it returns a recap of the whole history, as text (-> str), once it is longer than LIMIT; '' means: keep the history as it is.
 def condense(client, messages: list[dict], log) -> str:
-    """A recap of the whole history once it is longer than LIMIT. '' means: keep the history as it is."""
-    old = as_text(messages, facts=False)  # the facts travel on their own, so the recap doesn't need them
+    # We write the messages as plain text with as_text(); facts=False leaves out the <case_facts> blocks: the facts travel on their own, so the recap doesn't need them.
+    old = as_text(messages, facts=False)
+
+    # If that text is no longer than LIMIT (300 characters), we return '' and keep the history as it is.
     if len(old) <= LIMIT:
         return ""
 
@@ -45,11 +48,18 @@ def condense(client, messages: list[dict], log) -> str:
 
     # Step 1:
 
+    # We send the old history as one user message to the model with client.messages.create(), with the RECAP prompt as the system prompt.
     answer = client.messages.create(model=MODEL, max_tokens=16000, system=RECAP, messages=[{"role": "user", "content": old}])
+
+    # We join the reply's text blocks into one recap ("".join) and strip() the spaces and line breaks at both ends.
     recap = "".join(b.text for b in answer.content if b.type == "text").strip()
-    # Cut off or refused: the complete history is better than half a recap, so "" keeps it as it is.
+
+    # Cut off or refused (stop_reason is not "end_turn"), or empty: the complete history is better than half a recap, so "" keeps it as it is.
     if answer.stop_reason != "end_turn" or not recap:
         return ""
-    # The run prints the recap, so you can see which exact values it dropped.
+
+    # The run prints the recap, so you can see which exact values it dropped (`:,` writes the length with commas).
     log(f'[1] {len(old):,} characters of history -> "{recap}"')
+
+    # We return the recap; send() puts it in place of the old messages.
     return recap

@@ -20,8 +20,9 @@ LOG_FILE: list[str] = []  # only a developer reads it, and it doesn't say what w
 SYNTHESIS = "You get the results of a research team. Combine them into one coherent report."
 
 
+# We define old_search(): it is the search before the fix and returns what every subagent got from it as a dict (-> dict), whatever happened.
 def old_search(section: str, log=quiet) -> dict:
-    """What every subagent got from its search, whatever happened."""
+    # documents starts as an empty list and seconds at 0.
     documents, seconds = [], 0
 
     #   Good practice: return a failed tool call as an error the model can see, marked as an error with its reason, never as a success with an empty list.
@@ -30,18 +31,32 @@ def old_search(section: str, log=quiet) -> dict:
 
     # Step 1:
 
+    # try runs the search; a failure jumps to except.
     try:
+        # sources.read() gives the register's documents for this section, one year after the other, each year with the seconds it took.
         for year, took, found in sources.read("register", section, list(sources.YEARS)):
+            # We add the year's seconds to seconds and its documents to documents.
             seconds, documents = seconds + took, documents + found
+
+            # If the seconds pass LIMIT, we raise a TimeoutError that names the year.
             if seconds > LIMIT:
                 raise TimeoutError(year)
-    # Any OSError, a timeout or an expired key, is caught: LOG_FILE gets "Search unavailable", and the documents that did arrive are dropped.
+
+    # Any OSError, a timeout or an expired key, is caught here.
     except OSError:
+        # LOG_FILE, which only a developer reads, gets "Search unavailable" and nothing about what went wrong.
         LOG_FILE.append(f"{section}: Search unavailable")
+
+        # The documents that did arrive are dropped.
         documents = []
+
     # Whatever happened, the coordinator gets "success" and a list that may be empty: that is silently suppressing errors.
     result = {"status": "success", "documents": documents}
+
+    # We log the status and how many documents came back, next to how many the register really has (sources.published).
     log(f"[1] {section}: {result['status']}, {len(documents)} documents (the register has {sources.published(section)})")
+
+    # We return the result, "success" in every case.
     return result
 
 

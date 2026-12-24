@@ -62,30 +62,41 @@ class Reviewer:
 
     #   Bad practice: Sending all 14 files in one request, as one_pass() does with ONE_PROMPT, gives the middle files vague remarks like "Consider more error handling".
 
+    # We define one_pass(): the old way, one request that holds every file of the pull request; it returns the issues found (-> list[dict]).
     def one_pass(self, files: dict) -> list[dict]:
         # Step 1:
 
+        # We log that one request goes out, with the number of files in it.
         self.log(f"[1] one request with {len(files)} files")
-        # as_text(files) puts every file in one text under the name TOGETHER, and ask(prompt, schema, requests) sends it once.
+
+        # as_text(files) puts every file in one text under the name TOGETHER, ask(prompt, schema, requests) sends it once, and get() gives [] when that run did not finish.
         return self.ask(ONE_PROMPT, "local-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
 
     #   Good practice: Review each file in a request of its own, with the same prompt, so the last file gets the attention of the first and equal code gets equal verdicts.
 
     #   Bad practice: Packing every file into one request lets the verdict on a line depend on where its file stands in the list.
 
+    # We define local_pass(): pass 1, one request per changed file, all with LOCAL_PROMPT; it returns the issues of every file in one list (-> list[dict]).
     def local_pass(self, files: dict) -> list[dict]:
         # Step 3:
 
+        # We make one request per file: its path -> the text of that file alone, by as_text() (the braces are a short for loop that makes a dict).
         requests = {path: as_text({path: rows}) for path, rows in files.items()}
-        # ask(prompt, schema, requests) runs one claude -p per request and keeps the answers of the runs that finished.
+
+        # ask(prompt, schema, requests) runs one claude -p per request and keeps the answers of the runs that finished, path -> issues.
         answers = self.ask(LOCAL_PROMPT, "local-review", requests)
+
+        # We log how many requests went out, one file in each.
         self.log(f"[3] {len(requests)} requests, one file in each")
-        # The code sets "file" itself: it knows which file it sent, so Claude can't name the wrong one.
+
+        # We copy each issue and set "file" ourselves (`**issue` copies its keys): the code knows which file it sent, so the model can't name the wrong one.
         return [{**issue, "file": path} for path, issues in answers.items() for issue in issues]
 
+    # We define integration_pass(): pass 2, one request with all the files and one question, what breaks between them; it returns the issues (-> list[dict]).
     def integration_pass(self, files: dict) -> list[dict]:
+        # One file alone has nothing it could disagree with, so with fewer than two files we return an empty list.
         if len(files) < 2:
-            return []  # one file alone has nothing it could disagree with
+            return []
 
         #   Good practice: Give the cross-file pass all the files and one question, what breaks between them, and not pass 1's list, which would steer it to known places.
 
@@ -93,8 +104,10 @@ class Reviewer:
 
         # Step 5:
 
+        # We log that one request goes out, with all the files and one question.
         self.log(f"[5] one request with {len(files)} files, one question")
-        # ask(prompt, schema, requests) sends the one request; a run that didn't finish gives no issues and is kept in self.failed.
+
+        # ask(prompt, schema, requests) sends the one request with INTEGRATION_PROMPT; a run that didn't finish gives no issues (get() gives []) and is kept in self.failed.
         return self.ask(INTEGRATION_PROMPT, "integration-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
 
 

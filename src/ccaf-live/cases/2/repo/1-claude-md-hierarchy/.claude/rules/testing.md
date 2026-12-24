@@ -5,7 +5,7 @@
 #   - Until then it takes no room in the conversation.
 #   - Claude Code removes this frontmatter, comments too, before Claude.
 
-#   Good practice: put a convention for one kind of file in .claude/rules/ with paths such as **/*.test.tsx, so Claude gets it when it opens a matching file in any folder.
+#   Good practice: put a convention for one kind of file in .claude/rules/ with paths such as **/*.test.tsx, so the model gets it when it opens a matching file in any folder.
 
 #   Bad practice: copying the same rules into a CLAUDE.md in every test folder: the copies drift apart, and a new test folder gets none.
 

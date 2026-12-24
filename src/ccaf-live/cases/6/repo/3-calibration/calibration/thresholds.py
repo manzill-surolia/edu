@@ -25,16 +25,23 @@ def complete(claim: Labelled) -> bool:
 
 #   Bad practice: typing in one threshold for every type, as OLD_THRESHOLD (0.90) does: where higher confidence isn't right more often, wrong results go through.
 
+# We define threshold(): it works out the confidence from which a claim of one type may go on alone (-> float), or None when there is none.
 def threshold(claims: list[Labelled]) -> float | None:
     # Step 5:
 
+    # For each complete claim (no null) we keep a pair: the confidence of its weakest field, and True when no field is wrong (the brackets are a short for loop).
     rows = [(weakest(claim.record, claim.truth)[0], not wrong_fields(claim)) for claim in claims if complete(claim)]
+
+    # We try each confidence that occurs as a limit, from the lowest up (sorted on a set, so each value once).
     for limit in sorted({sure for sure, _ in rows}):
-        # From the lowest confidence up: the first limit with at least MIN_CLAIMS (20) claims at or above it, and TARGET (98%) of them right.
+        # We keep, for the claims at or above the limit, whether each is right.
         above = [right for sure, right in rows if sure >= limit]
+
+        # The first limit with at least MIN_CLAIMS (20) claims at or above it, and TARGET (98%) of them right, is returned (sum counts the True values).
         if len(above) >= MIN_CLAIMS and sum(above) / len(above) >= TARGET:
             return limit
-    # No limit works, with too few claims or sure ones wrong too, so no claim of this type goes on alone.
+
+    # No limit works, with too few claims or sure ones wrong too, so we return None: no claim of this type goes on alone.
     return None
 
 

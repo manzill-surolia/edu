@@ -35,27 +35,50 @@ class Review:
     def __init__(self, shop: dict[str, str], answers: str, say=print):
         self.shop, self.before, self.answers, self.say, self.plans = shop, dict(shop), answers, say, 0
 
+    # We define __call__(): Python runs it when the session calls the Review object with a plan; it returns (approved?, the answer that goes back).
     def __call__(self, plan: dict) -> tuple[bool, str]:
+        # We count this plan.
         self.plans += 1
+
+        # check_plan(plan, self.shop) lists what is wrong with the plan: a forgotten file, a wrong order, a phase without tests.
         findings = check_plan(plan, self.shop)
+
+        # We show the plan in one line, from in_short(plan).
         self.say(f"[4] plan {self.plans}: {in_short(plan)}")
+
+        # We show each finding on a line of its own, or, when the list is empty (`or`), that the check finds nothing wrong.
         self.say("\n".join(f"[4]   - {finding}" for finding in findings) or "[4]   the check finds nothing wrong")
 
-        #   Good practice: correct Claude's plan at the approval step, while no file has changed yet: one sentence now replaces fixing many files later.
+        #   Good practice: correct the model's plan at the approval step, while no file has changed yet: one sentence now replaces fixing many files later.
 
         #   Bad practice: approving the first plan as it is (demo/plan-1.json): it forgets package.json and moves the error handler too late, and both surface mid-migration.
 
         # Step 5:
 
+        # A plan with findings is not approved, and neither is the first plan, which always gets the developer's answers.
         if findings or self.plans == 1:
+            # We show how many findings go back, and the 3 answers for the first plan.
             self.say(f"[5] not approved: {count(len(findings), 'finding')} back to Claude" + (", and 3 answers" if self.plans == 1 else ""))
-            # The answers and the findings of check_plan(plan, shop) go back to Claude as the result of its call, with a request for a better plan, or to stop after MAX_PLANS.
+
+            # The reply starts with "Not approved yet.", and for the first plan the developer's answers (self.answers).
             parts = ["Not approved yet."] + ([self.answers] if self.plans == 1 else [])
+
+            # The findings of check_plan(plan, shop) follow, one per line, if there are any.
             parts += ["A check of the plan found:\n- " + "\n- ".join(findings)] if findings else []
+
+            # Last comes a request for a better plan, or to stop after MAX_PLANS plans.
             parts += ["Stop here and end your turn." if self.plans >= MAX_PLANS else "Present a better plan."]
+
+            # We return False (not approved) and the parts joined with empty lines; it goes back to the model as the result of its call.
             return False, "\n\n".join(parts)
+
+        # We list the files that differ from the shop as it was before (self.before): none should have changed while planning.
         changed = [name for name in self.shop if self.shop[name] != self.before.get(name)]
+
+        # We show that the plan is approved, how many files changed so far, and the plan's reason (plan['why']).
         self.say(f"[5] plan {self.plans} is approved. Files changed so far: {len(changed)}\n[5]   {plan['why']}")
+
+        # We return True (approved) and the message that starts phase 1, from phase_order(plan, 1, ...).
         return True, phase_order(plan, 1, self.shop, self.say)
 
 

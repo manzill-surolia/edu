@@ -53,33 +53,51 @@ class Reach:
     brought_by: list[str]  # the files of src/ that bring it in; empty when everybody has it from the start
 
 
+# We define who_gets(): for each topic of the team's standards it returns a Reach: who gets every line of it, and which files of src/ bring it in.
 def who_gets(standards: dict[str, list[str]], machines: list[Machine]) -> list[Reach]:
+    # We make one empty Reach per topic (the brackets are a short for loop): no people and no files yet.
     reached = [Reach(topic, [], []) for topic in standards]
+
+    # We go through every person's machine, one by one.
     for machine in machines:
+        # bullets(at_launch(machine)) gives the set of standard lines this person has at the start of a session.
         start = bullets(at_launch(machine))
+
+        # We list the code files in this person's copy of src/, leaving out Markdown files (the ones that don't end in ".md").
         code = [name for name in machine.repo.files("src") if not name.endswith(".md")]
+
+        # For each code file we keep the start lines plus the lines on_open() adds when it is opened (`|` joins two sets; the braces are a short for loop that builds a dict).
         opened = {name: start | bullets(on_open(machine, name)) for name in code}
+
+        # We go through every topic's Reach.
         for one in reached:
-            #   Good practice: when Claude follows a rule for some people and not others, check which memory files load on each machine (/memory lists them) before you reword the rule.
+            #   Good practice: when the model follows a rule for some people and not others, check which memory files load on each machine (/memory lists them) before you reword the rule.
 
             #   Bad practice: blaming the model and repeating the rule louder: a line that never loads on that laptop can't be followed, however it is worded.
 
             # Step 2:
 
+            # We keep the topic's lines as a set in want, so we can test whether all of them are present.
             want = set(standards[one.topic])
+
+            # We keep the code files whose opening brings in every line of the topic (`want <= lines` means all of want is in lines).
             files = [name for name, lines in opened.items() if want <= lines]
-            # A person counts when the lines are there at the start, from at_launch(machine), or once Claude opens one of those files.
+
+            # A person counts when the lines are there at the start, from at_launch(machine), or once the model opens one of those files; we append their name to one.people.
             if want <= start or files:
                 one.people.append(machine.name)
 
-            #   Good practice: remember that a rule with paths reaches Claude only once it reads a matching file; check which files bring each rule in before you count on it.
+            #   Good practice: remember that a rule with paths reaches the model only once it reads a matching file; check which files bring each rule in before you count on it.
 
-            #   Bad practice: assuming a path rule is always loaded: until Claude reads a matching file it is not, so a request that opens no test file gets no test standards.
+            #   Bad practice: assuming a path rule is always loaded: until the model reads a matching file it is not, so a request that opens no test file gets no test standards.
 
             # Step 7:
 
+            # If the lines come only when a file is opened (some files, but not all of want at the start), we keep those files in one.brought_by.
             if files and not want <= start:
                 one.brought_by = files
+
+    # We return one Reach per topic.
     return reached
 
 

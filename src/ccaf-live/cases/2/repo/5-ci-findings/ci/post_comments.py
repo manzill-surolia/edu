@@ -45,52 +45,70 @@ def comment_text(issue: dict) -> str:
     return f"[{issue['severity']}] {issue['category']}: {issue['message']}{fix}"
 
 
-#   Good practice: check each finding's file and line against the diff before posting it inline, since Claude may report on files the pull request didn't change.
+#   Good practice: check each finding's file and line against the diff before posting it inline, since the model may report on files the pull request didn't change.
 
 #   Bad practice: posting every finding as an inline comment: GitHub refuses a line outside the diff, and that finding is lost unless it goes in the summary.
 
+# We define takes_comment(): it answers True when the issue's file and line are in the diff, the only places GitHub takes an inline comment.
 def takes_comment(issue: dict, shown: set[tuple[str, int]]) -> bool:
     # Step 5:
 
+    # We look the pair (path, line) up in shown, the set of lines the diff shows.
     return (issue["path"], issue["line"]) in shown
 
 
-#   Good practice: before posting, skip a finding that already has a comment on the same file, line and category; don't compare wording, as Claude words an issue differently each run.
+#   Good practice: before posting, skip a finding that already has a comment on the same file, line and category; don't compare wording, as the model words an issue differently each run.
 
 #   Bad practice: posting every finding again after each push: the same SQL injection gets a new comment every time, and comparing comment text won't catch it.
 
+# We define has_comment(): it answers True when a comment from an earlier push is on the same file, line and category as this issue.
 def has_comment(issue: dict, comments: list[dict]) -> bool:
     # Step 7:
 
+    # re.escape makes the category safe to put in a pattern: a sign such as "." or "(" in it is then taken as itself.
     category = re.escape(issue["category"])
-    # GitHub moves a comment's line when lines above it change, and drops it when that line changed: then no comment matches, and a new one is due.
+
+    # A comment matches when its path and line are the issue's and its body starts with "[LEVEL] category: " (re.match); GitHub moves or drops a comment whose line changed, and then a new one is due.
     return any((c.get("path"), c.get("line")) == (issue["path"], issue["line"])
                and re.match(rf"\[[A-Z]+\] {category}: ", c.get("body") or "") for c in comments)
 
 
+# We define post(): it posts what is new and returns a Posted that says what went where: on a line, already there, or in the summary.
 def post(review: dict, shown: set[tuple[str, int]], github: GitHub) -> Posted:
-    """Post what is new. Returns what went where."""
+    # We start an empty Posted, and github.comments() gives the comments the pull request has already.
     done, there = Posted(), github.comments()
+
+    # We go through every issue, the most serious first (issues_of sorts them by level).
     for issue in issues_of(review):
+        # If the issue's line is not in the diff (takes_comment() says False), it goes in the summary.
         if not takes_comment(issue, shown):
             done.in_summary.append(issue)
+
+        # If has_comment() finds a comment for it from an earlier push, we note it in done.already and post nothing new.
         elif has_comment(issue, there):
             done.already.append(issue)
 
-        #   Good practice: post one inline comment per finding, on its file and line, most serious first, so the developer sees each of Claude's issues right where the code is.
+        #   Good practice: post one inline comment per finding, on its file and line, most serious first, so the developer sees each of the model's issues right where the code is.
 
         #   Bad practice: posting the whole review as one long comment: the developer must match each issue to its line by hand, and minor ones bury the serious ones.
 
         # Step 6:
 
+        # Otherwise github.comment_on_line() posts comment_text(issue) on its file and line; when GitHub takes it (True), we note it in done.on_line.
         elif github.comment_on_line(issue["path"], issue["line"], comment_text(issue)):
             done.on_line.append(issue)
+
         # A refused line puts the issue in the summary, so no issue gets lost on the way.
         else:
             done.in_summary.append(issue)
-    # summary_text(review, done) counts the levels and lists what is not on a line; github.comment(body) posts it once.
+
+    # summary_text(review, done) counts the levels and lists what is not on a line.
     done.summary = summary_text(review, done)
+
+    # github.comment(body) posts the summary once, as a comment on the pull request.
     github.comment(done.summary)
+
+    # We return what went where.
     return done
 
 

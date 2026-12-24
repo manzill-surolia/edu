@@ -33,9 +33,11 @@ GENERATED = Path(__file__).resolve().parents[1] / "generated"
 
 #   Bad practice: Editing the standards between the sample and the batch: the batch then sends a prompt nobody tested, and the sample's result says nothing about it.
 
+# We define batch_requests(): it builds one batch request per pull request, each with its own custom_id, as a list (-> list[dict]).
 def batch_requests(pulls: list[Pull], text: str) -> list[dict]:
     # Step 7:
 
+    # Each request gets the custom_id "pr-" and its number, and as params the same request_for(pull, text) that the sample sent (the brackets are a short for loop).
     return [{"custom_id": f"pr-{pull.number}", "params": request_for(pull, text)} for pull in pulls]
 
 
@@ -43,16 +45,22 @@ def batch_requests(pulls: list[Pull], text: str) -> list[dict]:
 
 #   Bad practice: Iterating on the full batch pays for all 200 requests each round and can wait up to 24 hours per round for the results.
 
+# We define cost(): it compares, as text (-> str), the cost of refining on the sample with the cost of refining on full batches.
 def cost(rounds: list[dict[int, list[Problem]]], everything: int) -> str:
     # Step 8:
 
+    # direct is the cost of the sample rounds at 2 per direct request (sum() adds them up); batches starts empty; left starts as every pull request.
     direct, batches, left = sum(len(found) * 2 for found in rounds), [], everything
+
+    # We go through the sample rounds in order.
     for found in rounds:
-        # Without a sample, this round would be a batch of everything that is left.
+        # Without a sample, this round would be a batch of everything that is left, so we add left to batches (nothing when left is 0).
         batches += [left] if left else []
-        # The share that failed on the sample is the share that would go into the next batch.
+
+        # The share that failed on the sample (all minus good()) is the share that would go into the next batch (`//` divides and drops the rest).
         left = left * (len(found) - good(found)) // len(found)
-    # The text compares both sums, at 1 per batch request.
+
+    # We return the text that compares both sums, at 1 per batch request (`' + '.join(map(str, batches))` writes the batches as 200 + 120 + ...).
     return (f"a batch request costs 1, a direct request 2\n"
             f"    {len(rounds)} x {len(rounds[0])} direct, then the batch: {direct} + {everything} = {direct + everything}\n"
             f"    the same rounds on all {everything}: {' + '.join(map(str, batches))} = {sum(batches)}\n"

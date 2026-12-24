@@ -35,17 +35,21 @@ class Outcome:
     missed: list[str]  # places on the hand-made list that no call sent back
 
 
-#   Good practice: Test a description change by changing nothing else, and judge it by which tool Claude called, not by how sure its answer sounds.
+#   Good practice: Test a description change by changing nothing else, and judge it by which tool the model called, not by how sure its answer sounds.
 
 #   Bad practice: Changing the prompt and the descriptions at once, or reading only the answer text, hides which change worked and lets a wrong tool call pass.
 
+# We define explore(): it asks one question with one set of tool descriptions and judges the run by what was called and what came back (-> Outcome).
 def explore(client, item: dict, tools: list[dict]) -> Outcome:
     # Step 4:
 
+    # We run the agent loop with run_agent(): the question from item, the descriptions in tools, and call_tool, which runs each call the model asks for.
     run = run_agent(client, item["question"], tools=tools, call_tool=call_tool)
-    # found keeps every match that came back from all calls together, by file and line, as matches_in(result) reads them.
+
+    # We keep every match from all calls together in the dict found, keyed by "file:line"; matches_in(result) reads them out of each result (the braces are a short for loop).
     found = {f"{match['file']}:{match['line']}": match for result in run.results for match in matches_in(result)}
-    # right_tool: Claude finished and its first call was the tool in evals/questions.json; missed: right places no call sent back.
+
+    # We return an Outcome: right_tool is True when the model finished and its first call is the tool in evals/questions.json; missed lists the right places no call sent back.
     return Outcome(run, right_tool=run.finished and bool(run.calls) and run.calls[0][0] == item["tool"],
                    found=found, missed=[place for place in item["places"] if place not in found])
 
@@ -54,12 +58,17 @@ def explore(client, item: dict, tools: list[dict]) -> Outcome:
 
 #   Bad practice: Testing only the question that failed: a description that now grabs too much can quietly take other questions away from the right tool.
 
+# We define score(): it sums up the outcomes of one set of descriptions in one line of text (-> str): right tools, places found, and noise.
 def score(outcomes: list[Outcome]) -> str:
     # Step 6:
 
+    # We count the right places on the hand-made lists of all QUESTIONS (places) and those no call sent back (missed); sum adds them up over every question.
     places, missed = sum(len(item["places"]) for item in QUESTIONS), sum(len(o.missed) for o in outcomes)
-    # matches counts all that came back, so the noise is every match beyond the right places found.
+
+    # We count every match that came back, in all outcomes together, so the noise is every match beyond the right places found.
     matches = sum(len(o.found) for o in outcomes)
+
+    # We return one line: the right first tools (sum counts the True values), the places found (places - missed), and the noise (matches - places + missed).
     return (f"right tool {sum(o.right_tool for o in outcomes)} of {len(outcomes)}, places {places - missed} of {places}, "
             f"noise {matches - places + missed}")
 

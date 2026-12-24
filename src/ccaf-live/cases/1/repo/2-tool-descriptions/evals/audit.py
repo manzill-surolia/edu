@@ -49,26 +49,36 @@ def shared(a: dict, b: dict) -> tuple[int, int]:
     return len(first & second), len(first | second)
 
 
-#   Good practice: Before rewriting tool descriptions, list what each lacks (input, result, when to use it, which tool instead) and which two read alike, because Claude picks by them.
+#   Good practice: Before rewriting tool descriptions, list what each lacks (input, result, when to use it, which tool instead) and which two read alike, because the model picks by them.
 
-#   Bad practice: Rewriting descriptions by feel, with no written list of what is missing: the new words can still read alike, and Claude keeps picking the wrong tool.
+#   Bad practice: Rewriting descriptions by feel, with no written list of what is missing: the new words can still read alike, and the model keeps picking the wrong tool.
 
+# We define audit(): it returns every finding, in words, as a list (-> list[str]); an empty list means the descriptions passed.
 def audit(tools: list[dict]) -> list[str]:
-    """Every finding, in words. An empty list means the descriptions passed."""
     # Step 1:
 
+    # We start with an empty list of findings.
     findings = []
+
+    # We check the description of each tool in turn.
     for tool in tools:
-        # The names of the other tools: a good description says when one of them is right instead.
+        # The names of the other tools: a good description says when one of them is right instead (the brackets are a short for loop; `is not` skips this tool).
         others = [t["name"] for t in tools if t is not tool]
-        # Each check in PARTS gets (tool, others) and says whether that part is in the description.
+
+        # Each check in PARTS gets (tool, others); the walrus operator `:=` keeps the parts not there in missing, and if any are missing we append one finding naming them.
         if missing := [part for part, is_there in PARTS.items() if not is_there(tool, others)]:
             findings.append(f"{tool['name']} lacks: {', '.join(missing)}")
-    # shared(a, b) counts the words two descriptions have in common; ALIKE (0.4) of all their words is too many.
+
+    # We compare every pair of tools once: combinations(tools, 2) gives each pair (a, b).
     for a, b in combinations(tools, 2):
+        # shared(a, b) counts the words the two descriptions have in common (same) and all the different words they use together (total).
         same, total = shared(a, b)
+
+        # ALIKE (0.4) of all their words is too many: then we append a finding that says how many words they share.
         if same >= ALIKE * total:
             findings.append(f"{a['name']} and {b['name']} are too alike: they share {same} of {total} words")
+
+    # We return the list of findings.
     return findings
 
 

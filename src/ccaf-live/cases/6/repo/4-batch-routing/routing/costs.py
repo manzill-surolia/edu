@@ -26,11 +26,11 @@ def cost_a_day(in_batches: int) -> float:
 
 #   Bad practice: choosing the cheapest plan on price alone: all in batches saves the most on paper, and the cost moves to reviewers who wait a day for their claims.
 
+# We define plans(): it returns the three plans as a list of (plan, dollars a day, when a reviewer has a same-day claim).
 def plans(same_day: int = SAME_DAY) -> list[tuple[str, float, str]]:
-    """(plan, dollars a day, when a reviewer has a same-day claim)."""
     # Step 2:
 
+    # cost_a_day() prices each plan: none in batches, all in batches, or only the backlog (CLAIMS_A_DAY - same_day claims), so the same-day claims still come back in seconds.
     return [("all now", cost_a_day(0), "in seconds"),
             ("all in batches", cost_a_day(CLAIMS_A_DAY), "within 24 hours"),
-            # Only the backlog, CLAIMS_A_DAY - same_day claims, gets the discount; the same-day claims still come back in seconds.
             ("backlog in batches", cost_a_day(CLAIMS_A_DAY - same_day), "in seconds")]

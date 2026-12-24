@@ -20,9 +20,11 @@ from recovery.request import custom_id, request_for
 
 #   Bad practice: A custom_id like req-17 needs a lookup table to find its pull request; lose it, and a failure hours later can't be traced back.
 
+# We define first_batch(): it builds the night's requests, one for each pull request, as a list (-> list[dict]).
 def first_batch(pulls: list[Pull]) -> list[dict]:
     # Step 1:
 
+    # Each request gets custom_id(number), e.g. "pr-1064", which leads back to its pull request, and as params request_for() with the whole file (the brackets are a short for loop).
     return [{"custom_id": custom_id(pull.number), "params": request_for(pull, pull.source)} for pull in pulls]
 
 

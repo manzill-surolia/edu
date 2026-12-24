@@ -92,13 +92,22 @@ def visible(path: Path) -> str:
     return re.sub(r"(^```.*?^```)|^<!--.*?-->\n?", lambda m: m[1] or "", text, flags=re.S | re.M)
 
 
+# We define load(): it returns one memory file and every file it imports, as a list of Loaded; a file this machine doesn't have loads nothing.
 def load(machine: Machine, path: Path, hops: int = 0) -> list[Loaded]:
-    """One memory file and the files it imports. A file this machine doesn't have loads nothing."""
+    # We ask name_on() for the file's name as this person sees it; it gives None when this machine doesn't have the file.
     name = name_on(machine, path)
+
+    # If the machine doesn't have the file (name is None), we return an empty list: it loads nothing.
     if name is None:
         return []
+
+    # We start the list with this file: its name and its text as the model gets it, from visible(path).
     found = [Loaded(name, visible(path))]
-    prose = re.sub(r"^```.*?^```|`[^`\n]*`", "", found[0].text, flags=re.S | re.M)  # in code, @path is only text
+
+    # We use re.sub to cut out code blocks and `inline code` from the text, because inside code an @path is only text, not an import.
+    prose = re.sub(r"^```.*?^```|`[^`\n]*`", "", found[0].text, flags=re.S | re.M)
+
+    # We go through every @path that IMPORT.findall finds in the text; once hops reaches MAX_HOPS we go through none (`if ... else []`).
     for target in IMPORT.findall(prose) if hops < MAX_HOPS else []:
         #   Good practice: in a shared CLAUDE.md, import team standards only from files in the repository; an @~/ path reads each reader's own home, so keep it for personal notes.
 
@@ -106,9 +115,13 @@ def load(machine: Machine, path: Path, hops: int = 0) -> list[Loaded]:
 
         # Step 3:
 
+        # A path that starts with ~/ points into this person's own home (machine.home); any other path is read from the importing file's folder (path.parent).
         source = machine.home / target[2:] if target.startswith("~/") else path.parent / target
+
         # load(machine, source.resolve(), hops + 1) reads the imported file, which may import again up to MAX_HOPS deep; a file this laptop lacks adds nothing.
         found += load(machine, source.resolve(), hops + 1)
+
+    # We return this file followed by everything it imported.
     return found
 
 
@@ -153,19 +166,24 @@ def once(found: list[Loaded]) -> list[Loaded]:
     return list({one.name: one for one in found}.values())
 
 
+# We define at_launch(): it returns what is in the conversation before the first message, in order; the files add up and none replaces another.
 def at_launch(machine: Machine) -> list[Loaded]:
-    """What is in the conversation before the first message, in order. The files add up; none replaces another."""
+    # We keep the project's folder in root, as a short name for machine.repo.root.
     root = machine.repo.root
-    always = [rule for paths, rule in rules(machine) if not paths]  # a rule without paths loads like a CLAUDE.md
 
-    #   Good practice: put only your own preferences in ~/.claude/CLAUDE.md: it lives on your machine alone, so a teammate's Claude never reads a line of it.
+    # From rules(machine) we keep only the rules without paths (the brackets are a short for loop): such a rule loads at the start, like a CLAUDE.md.
+    always = [rule for paths, rule in rules(machine) if not paths]
 
-    #   Bad practice: writing team standards in your ~/.claude/CLAUDE.md: Claude follows them on your laptop only, and git never copies the file to anyone else.
+    #   Good practice: put only your own preferences in ~/.claude/CLAUDE.md: it lives on your machine alone, so a teammate's Claude Code never reads a line of it.
+
+    #   Bad practice: writing team standards in your ~/.claude/CLAUDE.md: the model follows them on your laptop only, and git never copies the file to anyone else.
 
     # Step 1:
 
+    # The person's own ~/.claude/CLAUDE.md comes first: load() reads it from machine.home with all it imports, or nothing if this machine has none.
     found = load(machine, machine.home / ".claude" / "CLAUDE.md")
-    # A rule in ~/.claude/rules/ without paths loads at the start too, and it is just as private to this one machine.
+
+    # A rule in ~/.claude/rules/ without paths (its name starts with "~/") loads at the start too, and it is just as private to this one machine.
     found += [rule for rule in always if rule.name.startswith("~/")]
 
     #   Good practice: after moving instructions into the repository, check them from a teammate's fresh clone, not from your machine, which still loads your home files.
@@ -174,11 +192,16 @@ def at_launch(machine: Machine) -> list[Loaded]:
 
     # Step 5:
 
+    # We load the project's CLAUDE.md and .claude/CLAUDE.md from this person's copy of the repository (root), each with what it imports.
     for name in ("CLAUDE.md", ".claude/CLAUDE.md"):
         found += load(machine, root / name)
-    # The project's rules without paths come next, then CLAUDE.local.md, a person's own notes for this project that .gitignore should list.
+
+    # The project's rules without paths come next (their names don't start with "~/").
     found += [rule for rule in always if not rule.name.startswith("~/")]
+
+    # Then CLAUDE.local.md, a person's own notes for this project that .gitignore should list; load() adds nothing if this copy lacks it.
     found += load(machine, root / "CLAUDE.local.md")
+
     # once(found) keeps each file once, so a file that is imported twice is not counted twice; none of the files replaces another.
     return once(found)
 

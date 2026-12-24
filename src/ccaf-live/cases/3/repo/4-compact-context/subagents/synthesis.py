@@ -32,46 +32,83 @@ def report_format(domains: list[str]) -> dict:
             "required": ["sections"], "additionalProperties": False}
 
 
+# We define write_report(): synthesis opens the files of full findings and writes the report, as a dict of domain -> its section (-> dict[str, str]); report.md is saved in the session folder too.
 def write_report(client, manifest: Manifest, log=quiet) -> dict[str, str]:
-    """domain -> its section. The report is saved as report.md in the session folder too."""
+    # covered lists the domains with findings in the manifest (manifest.count); opened will hold the files synthesis reads.
     covered, opened = [d for d in manifest.domains if manifest.count(d)], {}
+
+    # If no domain has findings, save() writes the report with no texts at once.
     if not covered:
         return save(manifest, {}, opened)
+
+    # outputs takes every subagent's summary (compact_output) from the manifest.
     outputs = {who: entry["compact_output"] for who, entry in manifest.outputs.items()}
+
+    # summaries keeps only those with at least one finding (total_findings).
     summaries = {who: output for who, output in outputs.items() if output["summary"]["total_findings"]}
+
+    # The task names the topic and the covered domains, gives the summaries as JSON (json.dumps) and asks synthesis to read the files first.
     task = (f"Write a report on {manifest.topic}, one section for each of these domains: {', '.join(covered)}.\n"
             f"The summaries of the subagents:\n{json.dumps(summaries, ensure_ascii=False)}\n"
             "Read the full findings in the files at storage_location before you write.")
+
+    # needed lists the file of every summary (its storage_location): the files synthesis has to read.
     needed = [summary["external_reference"]["storage_location"] for summary in summaries.values()]
 
     #   Good practice: let synthesis read the full findings from files with a tool, in its own conversation, and let that tool open only the files your record lists.
 
     #   Bad practice: routing every finding through the coordinator to synthesis: they stay in its context and are sent again with each of its later requests.
 
+    # We define call(): it runs synthesis's read_findings call and returns the tool's result as a dict (-> dict).
     def call(name: str, args: dict) -> dict:
         # Step 8:
 
+        # try reads the file; a wrong path jumps to except.
         try:
+            # manifest.read_findings() reads all findings of the file, but only a file the manifest names; opened keeps them under its path.
             opened[args.get("storage_location")] = findings = manifest.read_findings(args.get("storage_location"))
+
         # A wrong path comes back as an error that lists the files there are, so synthesis can ask again.
         except (OSError, ValueError) as problem:
             return {"isError": True, "error": str(problem)}
+
         # All findings of the file go to synthesis only; the coordinator's context doesn't grow by one.
         return {"findings": findings}
 
+    # We define unfinished(): it says which files synthesis has not read yet when it wants to end, as text (-> str); "" means none.
     def unfinished() -> str:
+        # left lists the needed files that are not in opened.
         left = [location for location in needed if location not in opened]
+
+        # If any are left, we name them and ask synthesis to read them; otherwise an empty text.
         return f"Not read yet: {', '.join(left)}. Read them, then write the whole report." if left else ""
 
+    # run_subagent() runs synthesis with the task and READ_TOOL; call= runs its tool, and report_format(covered) asks for one text per covered domain.
     done = run_subagent(client, "synthesis", task, tools=[READ_TOOL], call=call, schema=report_format(covered),
                         unfinished=unfinished)
+
+    # We take the sections of its last reply.
     sections = done.reply.get("sections")
+
+    # We keep only the sections that are dicts; if sections is not a list, there are none.
     sections = [s for s in sections if isinstance(s, dict)] if isinstance(sections, list) else []
+
+    # texts maps each covered domain to its text, as a string ("" when it has none).
     texts = {s["domain"]: str(s.get("text") or "") for s in sections if s.get("domain") in covered}
+
+    # shown is the findings the coordinator saw in the summaries (findings_compact), as JSON text.
     shown = json.dumps([output["findings_compact"] for output in summaries.values()], ensure_ascii=False)
+
+    # everything lists every finding of every file synthesis opened (the brackets are a short for loop).
     everything = [finding for findings in opened.values() for finding in findings]
+
+    # We log how many files synthesis read and how many findings they hold.
     log(f"[8] synthesis reads {len(opened)} files: {len(everything)} findings")
+
+    # We log how many of those findings' claims were also in the summaries (each claim found in shown counts 1).
     log(f"[8]   {sum(json.dumps(f['claim'], ensure_ascii=False) in shown for f in everything)} of them were in the summaries")
+
+    # save() puts the state of each domain under its text and writes report.md.
     return save(manifest, texts, opened)
 
 

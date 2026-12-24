@@ -63,22 +63,33 @@ def doubts(form: dict, record: object) -> list[str]:
     return found
 
 
-#   Good practice: try Claude's code on real data too, and add each wrong result as a new test case, so every later version is checked against it.
+#   Good practice: try the model's code on real data too, and add each wrong result as a new test case, so every later version is checked against it.
 
 #   Bad practice: trusting the code because the few examples pass: real input such as 31/02/2010 was never tested, and the same bug can come back in a later version.
 
+# We define import_forms(): it runs the function over the club's real forms and sorts each person into "clean", "ask again" or "wrong".
 def import_forms(function, forms: list[dict]) -> dict[str, list[str]]:
     # Step 7:
 
+    # We start a dict with three empty lists, one per outcome.
     done: dict[str, list[str]] = {"clean": [], "ask again": [], "wrong": []}
-    # call(function, form) runs the function on one form, and doubts(form, record) finds what can't be right in the result.
+
+    # We go through every real form.
     for form in forms:
+        # call(function, form) runs the function on one form; we also keep the name that was typed, without spaces around it ("" if there is none).
         record, name = call(function, form), str(form.get("name") or "").strip()
-        # A doubt makes the form wrong; an error that the function gave itself means the club asks that person again.
+
+        # doubts(form, record) finds what can't be right in the result; a doubt makes the form wrong, with the doubts joined by "; ".
         if wrong := doubts(form, record):
             done["wrong"].append(f"{name}: {'; '.join(wrong)}")
+
+        # An error that the function gave itself means the club asks that person again.
         elif record.get("errors"):
             done["ask again"].append(f"{name}: {'; '.join(record['errors'])}")
+
+        # Everything else is clean, and we keep the person's name.
         else:
             done["clean"].append(name)
+
+    # We return the three lists.
     return done

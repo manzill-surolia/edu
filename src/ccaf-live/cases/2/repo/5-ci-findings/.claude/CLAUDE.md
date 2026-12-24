@@ -22,7 +22,7 @@ pull request (`.github/workflows/pr-review.yml`, `ci/`).
 
 These rules are for a review of a pull request, in GitHub Actions (`claude -p`) or on a developer's computer.
 
-<!-- Good practice: write in CLAUDE.md what each severity level means for your team; a schema only lists the names, so without the meanings Claude has to guess them. -->
+<!-- Good practice: write in CLAUDE.md what each severity level means for your team; a schema only lists the names, so without the meanings the model has to guess them. -->
 <!-- Bad practice: leaving the levels undefined: the same bug can be HIGH in one run and LOW in the next, so nobody can sort or block on them. -->
 <!-- Step 2: -->
 <!-- Each level is one line that starts with its name, the same four names as in .claude/schemas/pr-review-schema.json. -->

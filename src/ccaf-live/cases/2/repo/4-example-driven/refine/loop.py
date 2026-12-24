@@ -60,71 +60,127 @@ def ask_for_code(client, messages: list, message: str) -> str:
     return code
 
 
+# We define without_examples(): it shows the problem, asking with the sentence and then "please fix it", and returns the last version of the function.
 def without_examples(client, cases: list[dict], say=quiet, approve=None):
-    """The problem: the sentence, and then "please fix it". Returns the last version."""
+    # We start an empty conversation (messages), and the first message is the sentence alone (SENTENCE).
     messages, message = [], SENTENCE
-    for version in (1, 2):
-        #   Good practice: when Claude's code is wrong, send examples of the exact result you expect instead of asking again; the same sentence leaves it guessing.
 
-        #   Bad practice: replying 'please fix it' (demo/versions/sentence_1.py, sentence_2.py): one thing gets fixed and another breaks, because Claude still has to guess.
+    # We ask for at most two versions, numbered 1 and 2.
+    for version in (1, 2):
+        #   Good practice: when the model's code is wrong, send examples of the exact result you expect instead of asking again; the same sentence leaves it guessing.
+
+        #   Bad practice: replying 'please fix it' (demo/versions/sentence_1.py, sentence_2.py): one thing gets fixed and another breaks, because the model still has to guess.
 
         # Step 1:
 
+        # ask_for_code() sends the message in the same conversation and returns the code; load(code, approve) turns it into a function we can call.
         function = load(ask_for_code(client, messages, message), approve)
-        # look(function, cases) only takes a soft look at dates, spaces and addresses: Claude never saw an exact result, so any refusal of a bad address counts.
+
+        # look(function, cases) only takes a soft look at dates, spaces and addresses: the model never saw an exact result, so any refusal of a bad address counts.
         met, bad_address = look(function, cases)
+
+        # We show which of the three topics are ok and which are WRONG, from in_words(met).
         say(f"[1] version {version}: {in_words(met)}")
+
+        # We show what this version made of the bad address in the second case (cases[1]).
         say(f"[1]   {cases[1]['input']['email'].strip()} -> {shown(bad_address)}")
+
+        # We keep the names of the topics that are not met (the brackets are a short for loop).
         wrong = [what for what, ok in met.items() if not ok]
+
+        # If nothing is wrong, or this was the second version, we stop asking.
         if not wrong or version == 2:
             break
+
         # please_fix(wrong) names only the wrong topic and shows no case, so the next version is one more guess.
         message = please_fix(wrong)
+
+        # We show the message we send.
         say(f"[1] we write: {message}")
+
+    # We return the last version of the function.
     return function
 
 
+# We define with_cases(): it shows the fix: examples in the request, every case run after every version, and the failing case in the next message; it returns a Work.
 def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
-    """The fix: examples in the request, every case after every version, and the failing case in the next message."""
+    # We keep the cases marked "in_request": only they go into the request as examples.
     examples = [c for c in cases if c["in_request"]]
-    messages, message, passed = [], with_examples(examples), set()
-    say(f"[2] {len(cases)} cases are written down. {len(examples)} go into the request, for example:")
-    say(textwrap.indent(as_example(2, cases[1]), "      "))
-    held_back = [f"case {number}" for number, case in enumerate(cases, 1) if not case["in_request"]]
-    say(f"[2] held back: {', '.join(held_back) or 'none'}. Did Claude get the rule, or only the examples?")
-    for version in range(1, MAX_VERSIONS + 1):
-        #   Good practice: let Claude write the whole function from the examples, and ask for each later version in the same conversation, so it keeps the examples and its last try.
 
-        #   Bad practice: starting a new chat for each fix: Claude no longer has the examples or its last version, so every repair starts from a guess again.
+    # We start an empty conversation; the first message is with_examples(examples), and no case has passed yet (an empty set).
+    messages, message, passed = [], with_examples(examples), set()
+
+    # We show how many cases are written down and how many go into the request.
+    say(f"[2] {len(cases)} cases are written down. {len(examples)} go into the request, for example:")
+
+    # We show the second case as it reads in the request, from as_example(), indented with textwrap.indent.
+    say(textwrap.indent(as_example(2, cases[1]), "      "))
+
+    # We list the cases that are not in the request, by their number from 1.
+    held_back = [f"case {number}" for number, case in enumerate(cases, 1) if not case["in_request"]]
+
+    # We show the held-back cases, or "none" when the list is empty (`or 'none'`).
+    say(f"[2] held back: {', '.join(held_back) or 'none'}. Did Claude get the rule, or only the examples?")
+
+    # We ask for at most MAX_VERSIONS versions, numbered from 1.
+    for version in range(1, MAX_VERSIONS + 1):
+        #   Good practice: let the model write the whole function from the examples, and ask for each later version in the same conversation, so it keeps the examples and its last try.
+
+        #   Bad practice: starting a new chat for each fix: the model no longer has the examples or its last version, so every repair starts from a guess again.
 
         # Step 3:
 
+        # ask_for_code() sends the message in the same conversation (messages), so the model keeps the examples and its last try, and returns the code.
         code = ask_for_code(client, messages, message)
+
         # load(code, approve) reads the code for imports it may not use before it runs; with --live, approve lets a person read it first.
         function = load(code, approve)
+
+        # We show how many lines of Python this version has.
         say(f"[3] version {version}: {len(code.splitlines())} lines of Python")
 
+        # run_cases(function, cases) runs every case, also the ones that passed before.
         results = run_cases(function, cases)
+
+        # We keep the results that differ from the expected output: the failed cases.
         failed = [r for r in results if r.differs]
+
+        # We show how many cases pass, and each failed case, marked "(it passed before)" when its number is in passed.
         say(f"[4]   {len(results) - len(failed)} of {len(results)} cases pass"
             + "".join(f"; case {r.number} FAILED" + (" (it passed before)" if r.number in passed else "") for r in failed))
 
-        #   Good practice: stop iterating when every test passes, not when Claude says 'it works now'; if it still fails after a few versions, read the code yourself.
+        #   Good practice: stop iterating when every test passes, not when the model says 'it works now'; if it still fails after a few versions, read the code yourself.
 
-        #   Bad practice: ending on Claude's word, or asking for one more try forever: the code may still fail a case, and the same message again won't change that.
+        #   Bad practice: ending on the model's word, or asking for one more try forever: the code may still fail a case, and the same message again won't change that.
 
         # Step 6:
 
+        # The cases end the loop: when no case failed, we stop.
         if not failed:
+            # We show that every case passes with this version.
             say(f"[6] every case passes with version {version}: the loop ends")
+
+            # break leaves the for loop.
             break
+
         # After MAX_VERSIONS versions the loop stops unfinished, and Work.failed still holds the cases that fail.
         if version == MAX_VERSIONS:
+            # We show that the loop stopped and that a person should read the code.
             say(f"[6] stopped after {version} versions, not finished: read the code yourself")
+
+            # break leaves the for loop.
             break
+
+        # failing_cases(results, passed) writes the next message: each failing case with its input, expected and actual result.
         message = failing_cases(results, passed)
+
+        # We show the message that goes back, indented.
         say("[5] sent back:\n" + textwrap.indent(message, "      "))
+
+        # We keep the numbers of the cases that pass now, so the next round can mark a case that passed before.
         passed = {r.number for r in results if not r.differs}
+
+    # We return the last version, its code, how many versions it took, and the cases that still fail.
     return Work(function, code, version, failed)
 
 

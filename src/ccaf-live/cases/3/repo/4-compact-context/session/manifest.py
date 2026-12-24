@@ -66,16 +66,20 @@ class Manifest:
     def next_id(self, kind: str) -> str:
         return next(who for n in range(1, len(self.outputs) + 2) if (who := f"{kind}-{n}") not in self.outputs)
 
-    #   Good practice: record each subagent's coverage in a file the moment it hands over, because in a long session Claude can misremember what is already done.
+    #   Good practice: record each subagent's coverage in a file the moment it hands over, because in a long session the model can misremember what is already done.
 
     #   Bad practice: relying on the coordinator's memory of a long session: it can call a domain uncovered that already has findings, and send the work out twice.
 
+    # We define record(): it writes one subagent's hand-over into the manifest the moment it hands over, and saves the file (-> None, it returns nothing).
     def record(self, who: str, compact_output: dict, findings_by_domain: dict[str, int]) -> None:
         # Step 4:
 
+        # self.outputs keeps the subagent's summary (compact_output) and its number of findings per domain, under its name (who).
         self.outputs[who] = {"compact_output": compact_output, "findings_by_domain": findings_by_domain}
+
         # last_decision says which subagent was started for which domains, for whoever reads the manifest next.
         self.last_decision = f"start {who} for: {', '.join(findings_by_domain)}"
+
         # Manifest.save() writes the file at once, with coverage_status: the domains covered, those with nothing found, those still open.
         self.save()
 
@@ -144,16 +148,23 @@ class Manifest:
 
     #   Bad practice: trusting the coordinator not to repeat itself: late in a long session it restarts a finished search, and the same pages are read and paid for twice.
 
+    # We define refusal(): it says why this subagent would only repeat work, as text (-> str); "" means go ahead.
     def refusal(self, kind: str, domains: list[str]) -> str:
-        """Why this subagent would only repeat work. "" means: go ahead."""
         # Step 6:
 
+        # done lists each (subagent, domain) pair where a subagent of the same kind (kind_of(who)) has already finished one of these domains (self.finished_by).
         done = [(who, domain) for domain in domains for who in self.finished_by(domain) if kind_of(who) == kind]
+
         # With no such subagent, the start goes ahead.
         if not done:
             return ""
-        # The answer gives each one's number of findings and self.location(who), and what is still open.
+
+        # found gives each pair its number of findings, from findings_by_domain in the manifest.
         found = {pair: self.outputs[pair[0]]["findings_by_domain"][pair[1]] for pair in done}
+
+        # For each pair we write who finished the domain and either its number of findings with self.location(who), the file they are in, or that it found nothing.
         there = [f"{who} has finished {domain}: " + (f"{n} findings in {self.location(who)}" if n else "it found nothing")
                  for (who, domain), n in found.items()]
+
+        # The answer joins those lines with "; " and adds what is still open (self.open()).
         return f"{'; '.join(there)}. Still open: {', '.join(self.open()) or 'nothing'}"

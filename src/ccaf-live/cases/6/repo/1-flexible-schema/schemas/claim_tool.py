@@ -14,12 +14,13 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 TOOL_NAME = "extract_claim"
 
-#   Good practice: require only the fields every document really has, and offer an "unclear" value for what can be read two ways, so Claude never has to force a value to fit.
+#   Good practice: require only the fields every document really has, and offer an "unclear" value for what can be read two ways, so the model never has to force a value to fit.
 
 #   Bad practice: requiring every field and one strict format, as RIGID_TOOL does: valid claims are rejected, and a form with no date gets a made-up one so the record passes.
 
 # Step 1:
 
+# RIGID_TOOL, the old schema: all four fields required, none may be null, no "unclear" value, and "format": "date" lets only an ISO date such as 2024-01-15 through (01/15/2024 is refused).
 RIGID_TOOL = {
     "name": TOOL_NAME,
     "description": "Record the data of one insurance claim form.",
@@ -27,54 +28,47 @@ RIGID_TOOL = {
         "type": "object",
         "properties": {
             "claimId": {"type": "string", "description": "Unique claim identifier"},
-            # "format": "date" lets only an ISO date such as 2024-01-15 through, so 01/15/2024 or Jan 15, 2024 is refused.
             "claimDate": {"type": "string", "format": "date", "description": "Date claim was filed"},
-            # No field allows null: a claim card that gives no amount yet fails on claimAmount.
             "claimAmount": {"type": "number", "description": "Amount claimed"},
             "policyNumber": {"type": "string"},
         },
-        # All four fields are required, and there is no "unclear" value, so a date nobody can settle still has to be a date.
         "required": ["claimId", "claimDate", "claimAmount", "policyNumber"],
     },
 }
 
-# null is written as a type.
-# For a value with a format or an enum, null is the 2nd branch of an anyOf.
+# TEXT_OR_NULL: a text or null, where null is simply written as a second type.
 TEXT_OR_NULL = {"type": ["string", "null"]}
+
+# DATE_OR_NULL: for a value with a format, null is written as the 2nd branch of an anyOf, beside the ISO date.
 DATE_OR_NULL = {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]}
+
+# CONFIDENCE_OR_NULL: the enum certain, probable, unclear, with null again as the 2nd branch of an anyOf.
 CONFIDENCE_OR_NULL = {"anyOf": [{"type": "string", "enum": ["certain", "probable", "unclear"]}, {"type": "null"}]}
 
-#   Good practice: allow null for any field the source may lack, and ask Claude to copy the raw text beside each converted value, so code can check the conversion.
+#   Good practice: allow null for any field the source may lack, and ask the model to copy the raw text beside each converted value, so code can check the conversion.
 
 #   Bad practice: asking only for the converted value: when it is wrong nothing shows what the form printed, and a field the form lacks gets a likely value instead of null.
 
 # Step 2:
 
+# FIELDS: only claimId is a plain string; raw date, ISO date, confidence ("unclear" for two readings), dateNote, amount, currency and policy may be null (`a | b` merges a type with its description).
 FIELDS = {
-    # claimId is the one value every claim has, so it stays a plain string that can't be null.
     "claimId": {"type": "string", "description": "The claim's id as the form prints it, for example CLM-0042."},
-    # TEXT_OR_NULL: claimDateRaw is the date copied exactly as printed, such as "Jan 15, 2024", or null when there is none.
     "claimDateRaw": TEXT_OR_NULL | {
         "description": "The date the claim was filed, copied exactly as printed. null when the form gives none."},
-    # DATE_OR_NULL: the same date as YYYY-MM-DD, or null when it can mean two days, such as 03/04/2024.
     "claimDateNormalized": DATE_OR_NULL | {
         "description": "The same date as YYYY-MM-DD. null when claimDateRaw is null or can mean two dates."},
-    # CONFIDENCE_OR_NULL gives the "unclear" option for ambiguous values, beside certain and probable.
     "dateConfidence": CONFIDENCE_OR_NULL | {
         "description": "How sure the conversion is, by the date rules. null only when claimDateRaw is null."},
-    # An unclear or missing date comes with a reason in dateNote, which a person reads.
     "dateNote": TEXT_OR_NULL | {
         "description": "Why the date is unclear or missing, in a few words. null when it is neither."},
-    # The amount, the currency and the policy number may be null too, so a card with no amount yet is kept.
     "claimAmount": {"type": ["number", "null"], "description": "The amount claimed, not converted. null when not stated."},
     "currencyCode": TEXT_OR_NULL | {
         "description": "The three-letter code the form prints with the amount, for example EUR. null when it prints none."},
     "policyNumber": TEXT_OR_NULL | {"description": "As printed. null when the form gives none."},
 }
 
-# Every key is in "required": a gap is a null everyone can see, never a
-# missing key. The type is what allows the null.
-# strict: true makes the API hold Claude's call to this schema.
+# Every key of FIELDS is in "required", so a gap is a null everyone can see, never a missing key; strict: True makes the API hold the model's call to this schema.
 FLEXIBLE_TOOL = {
     "name": TOOL_NAME,
     "description": "Record the data of one insurance claim form. Use null for anything the form doesn't state.",

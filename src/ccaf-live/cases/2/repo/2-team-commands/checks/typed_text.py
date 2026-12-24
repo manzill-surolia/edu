@@ -34,40 +34,72 @@ def words_of(typed: str) -> list[str]:
         return typed.split()
 
 
+# We define prompt_for(): it returns the text of the command file with the typed words put in place of its placeholders.
 def prompt_for(command: Command, typed: str) -> str:
-    """The text of the command file with the typed words in it."""
+    # words_of(typed) splits the typed text into words as a shell does; received stays False until a placeholder takes the words.
     words, received = words_of(typed), False
+
+    # We take the names of the command's arguments from its `arguments` field, or an empty list if it has none.
     names = command.fields.get("arguments") or []
+
+    # A field written as one text, such as "file focus", is split into its words; a list stays as it is.
     names = names.split() if isinstance(names, str) else names
 
+    # We define fill(): re.sub calls it for each placeholder found, and the text it returns takes the placeholder's place.
     def fill(found: re.Match) -> str:
+        # `nonlocal received` lets fill change the received flag of prompt_for.
         nonlocal received
+
+        # found.groups() gives the backslashes in front of the $ and the placeholder's name after it.
         backslashes, token = found.groups()
+
+        # A $word that is not a number, not ARGUMENTS and not one of this command's names, such as $HOME, is no argument: we return it as it is (found[0]).
         if not token[0].isdigit() and not token.startswith("ARGUMENTS") and token not in names:
-            return found[0]  # a $word that is no argument of this command, such as $HOME
+            return found[0]
+
+        # One backslash in front keeps the dollar sign: we return the placeholder without the backslash, not filled in.
         if backslashes == "\\":
             return f"${token}"
+
+        # A number followed by a letter or by .digits (NO_PLACE.match right after it), such as $1.00, is a price, so it stays as it is.
         if token.isdigit() and NO_PLACE.match(found.string, found.end()):
             return found[0]
+
+        # $ARGUMENTS takes everything that was typed.
         if token == "ARGUMENTS":
+            # We note that the words were received, so they are not added again at the end.
             received = True
+
+            # We return the backslashes, if any, followed by the whole typed text.
             return backslashes + typed
+
+        # A named argument's place is its index in names; otherwise it is the number in $1 or $ARGUMENTS[1] (strip removes the letters and brackets).
         place = names.index(token) if token in names else int(token.strip("ARGUMENTS[]"))
+
+        # No word there: a number stays as it is; a name goes on below, becomes empty and still counts as filled in.
         if place >= len(words) and token not in names:
-            return found[0]  # no word there: a number stays as it is, a name becomes empty and still counts as filled in
+            return found[0]
+
+        # We note that the words were received.
         received = True
+
+        # We return the word at that place (counting from 0), or an empty text when nothing was typed there.
         return backslashes + (words[place] if place < len(words) else "")
 
     #   Good practice: turn a prompt you keep retyping into a command file with $ARGUMENTS where the file name goes; then /review path/to/file asks the same way every time.
 
-    #   Bad practice: retyping the review prompt by hand each time: it costs minutes, and each person's wording asks Claude for something slightly different.
+    #   Bad practice: retyping the review prompt by hand each time: it costs minutes, and each person's wording asks the model for something slightly different.
 
     # Step 5:
 
+    # PLACEHOLDER.sub(fill, command.text) goes over the command's text once and replaces every placeholder with what fill() returns.
     prompt = PLACEHOLDER.sub(fill, command.text)
+
     # When no placeholder took the words, they go at the end after ARGUMENTS:, as Ivy's /plain-words shows.
     if typed and not received:
         prompt += f"\n\nARGUMENTS: {typed}"
+
+    # We return the prompt the model gets.
     return prompt
 
 
