@@ -43,7 +43,7 @@ class Outcome:
 
 def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
     # Step 5: Send one labelled request through the agent loop.
-    #   Why: only the tools, the prompt and the request change between runs.
+    #   Why: one loop for every set-up, so a difference comes from the words.
     #   - Right means: the run ended normally,
     #     and it called the labelled tool and no other.
     run = run_agent(client, item["request"], system=system, tools=tools, call_tool=call_tool)

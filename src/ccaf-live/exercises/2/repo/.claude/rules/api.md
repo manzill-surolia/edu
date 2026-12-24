@@ -5,7 +5,7 @@
 #   - Parts: how a handler checks its input, returns an error, stays thin.
 #   - Claude Code removes the frontmatter, these comments included.
 # Step 1: Scope the rule with `paths` to the files in src/api.
-#   Why: it then loads only once Claude works on a handler there.
+#   Why: a session that never touches a handler doesn't carry these lines.
 #   - privacy.md has no paths, so it loads at the start of every
 #     session, like CLAUDE.md.
 paths: ["src/api/**/*"]

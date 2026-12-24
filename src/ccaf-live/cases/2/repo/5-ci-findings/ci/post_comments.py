@@ -56,7 +56,7 @@ def takes_comment(issue: dict, shown: set[tuple[str, int]]) -> bool:
 
 def has_comment(issue: dict, comments: list[dict]) -> bool:
     # Step 7: Skip an issue that already has its comment.
-    #   Why: the job runs again after every push.
+    #   Why: the job runs after every push, and a comment must not come twice.
     #   - Same file, line and category: same issue, however Claude words it.
     #   - GitHub moves a comment's line when lines above it change,
     #     and drops it when that line changed: then a new comment is due.

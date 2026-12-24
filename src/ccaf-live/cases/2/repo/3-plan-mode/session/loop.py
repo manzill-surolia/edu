@@ -45,9 +45,9 @@ class Session:
         approved, answer = self.review(block.input)
         if not approved:
             return answer, True
-        # Step 7: Switch to acceptEdits once the plan is approved.
+        # Step 7: Approve the plan by changing the mode, and nothing else.
         #   Why: the same conversation goes on, so Claude keeps what it learned.
-        #   - Only the mode changes; nothing else is reset.
+        #   - The mode becomes acceptEdits; nothing else is reset.
         #   - From here on, edits go through without a question for each.
         self.plan, self.mode = block.input, "acceptEdits"
         return answer, False

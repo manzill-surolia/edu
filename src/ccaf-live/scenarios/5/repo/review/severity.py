@@ -37,7 +37,7 @@ def rate(with_rules: bool, replay: str, cases: list[dict]) -> dict[str, str]:
 
 
 def rate_twice(with_rules: bool, name: str, cases: list[dict]) -> list[dict[str, str]]:
-    # Step 3: Rate the same new snippets twice, without and with REVIEW.md.
+    # Step 3: Rate new snippets twice without REVIEW.md and twice with it.
     #   Why: one run can't show a stable level; one answer always looks fine.
     return [rate(with_rules, f"severity/{name}_{n}", cases) for n in ("first", "second")]
 

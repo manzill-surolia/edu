@@ -31,7 +31,7 @@ or findings in the text: the program writes the source and the dates next to eve
 
 def report_shape(questions) -> dict:
     # Step 5: Make every part a required list.
-    #   Why: no conflicts or gaps must be said, with an empty list.
+    #   Why: an answer without conflicts or gaps must say so, with [].
     #   - An entry names its findings by number.
     #   - The sources stay in the code; nobody types them again.
     question = {"type": "string", "enum": [*questions]}

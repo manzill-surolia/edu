@@ -19,11 +19,11 @@ ccaf-live-case-studies5/
 ├── 1-review-criteria/              Case study 1: a review that knows what to leave out
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── review-output.json        the shape of a review
+│   │   │   └── review-output.json  the shape of a review
 │   │   └── CLAUDE.md               the review standards, with code for every rule
 │   ├── .github/
 │   │   └── workflows/
-│   │       └── code-review.yml        the CI job that runs claude -p
+│   │       └── code-review.yml     the CI job that runs claude -p
 │   ├── evals/
 │   │   └── compare.py              the program: python -m evals.compare
 │   ├── review/
@@ -38,11 +38,11 @@ ccaf-live-case-studies5/
 ├── 2-multi-pass-review/            Case study 2: a big pull request, reviewed file by file
 │   ├── .claude/
 │   │   └── schemas/
-│   │       ├── integration-review.json        an issue between two files
-│   │       └── local-review.json        an issue inside one file
+│   │       ├── integration-review.json  an issue between two files
+│   │       └── local-review.json   an issue inside one file
 │   ├── .github/
 │   │   └── workflows/
-│   │       └── review-multi-pass.yml        two jobs review, a third one joins
+│   │       └── review-multi-pass.yml  two jobs review, a third one joins
 │   ├── ci/
 │   │   └── job.py                  what each job of the workflow runs
 │   ├── evals/
@@ -65,8 +65,8 @@ ccaf-live-case-studies5/
 │   │   └── CLAUDE.md               the test standards: the prompt that gets refined
 │   ├── .github/
 │   │   └── workflows/
-│   │       ├── test-generation-batch.yml        sends the batch, and collects it later
-│   │       └── test-generation-refinement.yml        tries the sample
+│   │       ├── test-generation-batch.yml  sends the batch, and collects it later
+│   │       └── test-generation-refinement.yml  tries the sample
 │   ├── checks/
 │   │   ├── generated.py            what is wrong with a generated test
 │   │   └── runner.py               runs a test with the pull request and without it
@@ -86,7 +86,7 @@ ccaf-live-case-studies5/
 │   ├── .claude/                    Claude Code's settings for this project
 │   ├── .github/
 │   │   └── workflows/
-│   │       └── test-generation-batch-recovery.yml        send, wait, recover, put together
+│   │       └── test-generation-batch-recovery.yml  send, wait, recover, put together
 │   ├── ci/
 │   │   └── job.py                  the commands: submit, wait, recover, collect
 │   ├── recovery/

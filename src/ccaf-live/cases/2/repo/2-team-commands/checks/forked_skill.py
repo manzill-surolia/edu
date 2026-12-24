@@ -72,8 +72,8 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
     """Type /skill in `conversation`. The skill file's `context` field decides where the work happens."""
     prompt = prompt_for(skill, typed)
     if skill.fields.get("context") != "fork":
-        # Step 6: Without context: fork, add the skill to your conversation.
-        #   Why: this is the problem; every file it reads lands there too.
+        # Step 6: Don't add the skill to your conversation (no context: fork).
+        #   Why: every file it reads lands in your conversation too.
         #   - Claude gets all of it again with every later message you send.
         conversation.append({"role": "user", "content": prompt})
         run = Run(forked=False, conversation=conversation)

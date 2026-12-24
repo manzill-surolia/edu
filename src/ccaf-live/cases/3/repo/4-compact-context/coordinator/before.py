@@ -27,9 +27,9 @@ class Before(Coordinator):
 
     def hand_over(self, done: HandOver) -> dict:
         # Step 1: Show the problem: the whole conversation becomes the result.
-        #   Why: this is the old hand-over, kept to compare with the fix.
+        #   Why: the coordinator then carries all of it in each later request.
         #   - Pages with menus and cookie notices, thoughts, every finding.
-        #   - The coordinator carries it along in each later request.
+        #   - This is the old hand-over, kept to compare with the fix.
         everything = {"output": json.loads(json.dumps(done.conversation.messages, default=vars))}
         self.report(f"[1] {done.who} hands over {tokens(everything):,} tokens")
         if library.read_again() > self.read_again:

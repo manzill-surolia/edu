@@ -22,9 +22,9 @@ def definitions(words: dict[str, str]) -> list[dict]:
             for name, text in words.items()]
 
 
-# Step 1: Keep the old one-line descriptions, as production had them.
-#   Why: they show why Claude picks the wrong tool.
-#   - "Searches", "Greps" and "Finds" all fit "find where X is used".
+# Step 1: Show the old one-line descriptions, as production had them.
+#   Why: all three fit "find where X is used", so Claude may pick wrongly.
+#   - "Searches", "Greps" and "Finds" all sound right for it.
 #   - No line says what comes back, or when another tool is right.
 BEFORE = definitions({
     DEFINED: "Searches for symbols in the codebase",

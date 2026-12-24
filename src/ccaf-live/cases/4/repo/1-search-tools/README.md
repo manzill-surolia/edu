@@ -21,7 +21,7 @@ An agent helps engineers explore a codebase they don't know, with three search t
 │   ├── settings.json          Claude Code: tests and the three tools don't ask; no Read of .env
 │   └── skills/
 │       └── explore/
-│           └── SKILL.md        /explore UserService: one question that needs all three tools
+│           └── SKILL.md       /explore UserService: one question that needs all three tools
 ├── agent/                     the exploring agent
 │   ├── explore.py             the program: five questions, with the old and the new descriptions
 │   ├── loop.py                the agent loop; keeps which tools were called and what came back
@@ -38,7 +38,7 @@ An agent helps engineers explore a codebase they don't know, with three search t
 │   ├── questions.json         five questions, each with its right tool and right places
 │   └── README.md
 ├── mcp_server/                the three search tools
-│   ├── tool_descriptions.py        the three definitions, BEFORE and AFTER
+│   ├── tool_descriptions.py   the three definitions, BEFORE and AFTER
 │   ├── search_tools.py        the code behind the tools: runs a call, returns matches or an error
 │   ├── code_index.py          reads the parsed code: definitions, imports and uses
 │   ├── server.py              the MCP server: offers the tools with the AFTER descriptions
@@ -81,7 +81,7 @@ agent/explore.py -> agent/loop.py -> Claude picks a tool by mcp_server/tool_desc
 | Before: minimal tool descriptions | `BEFORE` in `mcp_server/tool_descriptions.py` | 1 |
 | The problem: noisy results with false positives | `evals/noise.py` says what each match is | 2 |
 | After: detailed tool descriptions | `AFTER` in `mcp_server/tool_descriptions.py` | 3 |
-| Improvements: purpose, input and output, examples, boundaries | The same five labels in every new description; `tests/test_descriptions.py` checks them | 3 |
+| Improvements: purpose, input and output, examples, boundaries | The same five labels in every new description; `tests/test_descriptions.py` checks them | – |
 | Result: the question goes to `find_references` | `agent/explore.py`, with `mcp_server/code_index.py` for the search itself | 4, 5, 6 |
 | File structure: what registers, describes and uses the tools | `.mcp.json`, `mcp_server/server.py`, `.claude/skills/explore/SKILL.md` | – |
 

@@ -22,8 +22,8 @@ An old web app has three kinds of code, React components, Express routes and Seq
 │   │   └── generate-test.md          /generate-test src/components/Button.tsx
 │   ├── rules/
 │   │   ├── testing-api.md            for tests in src/api, src/routes, src/middleware
-│   │   ├── testing-database.md        for tests in src/models and src/db
-│   │   └── testing-frontend.md        for tests in src/components, src/pages, src/hooks
+│   │   ├── testing-database.md       for tests in src/models and src/db
+│   │   └── testing-frontend.md       for tests in src/components, src/pages, src/hooks
 │   └── settings.json                 tests and the program don't ask; no Read of .env
 ├── before/                           the old set-up
 │   ├── CLAUDE.md                     the conventions of all three areas in one file
@@ -95,7 +95,7 @@ AFTER    CLAUDE.md                            every session: no test conventions
 
 | The case study's step | Where it is in this project | Steps in the run |
 | --- | --- | --- |
-| Before: one `CLAUDE.md` with all test conventions | `before/CLAUDE.md`; steps 1 and 2 in `checks/which_rules.py` | 1, 2 |
+| Before: one `CLAUDE.md` with all test conventions | `before/CLAUDE.md`, loaded by `Session` in `checks/rule_loader.py` and opened in `checks/which_rules.py` | 1, 2 |
 | After: path-specific rules with glob patterns | `.claude/rules/testing-frontend.md`, `testing-api.md` and `testing-database.md` beside it | 3 |
 | Result: one rule loads for each test file | `Session` in `checks/rule_loader.py`; the check in `checks/coverage.py` | 4, 6 |
 | File structure: `CLAUDE.md` without test conventions | `CLAUDE.md` | 7 |

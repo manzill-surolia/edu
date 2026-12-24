@@ -21,7 +21,7 @@ class Gate:
 
     def call_tool(self, name: str, args: dict) -> dict:
         # Step 2: Stop any call whose earlier steps are not done.
-        #   Why: a tool must never run before the steps it depends on.
+        #   Why: a prompt makes the order likely; with money, one skip is too many.
         #   - Every call passes here before its tool runs.
         #   - The reason goes back as the result and says what to do first.
         if reason := self.why_closed(name, args):

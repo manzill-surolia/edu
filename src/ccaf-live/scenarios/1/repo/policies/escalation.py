@@ -3,7 +3,7 @@ When to hand a case to a person, and when not to.
 
 criteria() writes the triggers and examples for the system prompt.
   - StuckCheck counts failed calls in code, for the "stuck" trigger.
-  - The run tries one case per trigger and per example.
+  - The run tries one customer message for each of steps 2 to 6.
 
 Run:
   python -m policies.escalation          scripted replies, no key needed
@@ -51,7 +51,7 @@ EXAMPLES = [
 
 def criteria() -> str:
     # Step 1: Write the triggers as checks Claude can make, with examples.
-    #   Why: a trigger Claude can check is applied the same way every time.
+    #   Why: words, a policy line or a count can be checked; a mood can't.
     #   - An example shows each side of the line.
     #   - The last line rules out the two bad signals by name.
     rules = "\n".join(f"{n}. {rule}" for n, rule in enumerate(HAND_OVER, 1))

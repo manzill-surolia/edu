@@ -29,11 +29,10 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
         if closed:
             continue
         answer = ask_in_shape(client, OLD_READ, f"{json.dumps(questions)}\n\n{text}", shape(findings=list_of(shape(claim=TEXT, **FIGURE))))
-        # Step 1: Pile all findings together, the old way.
-        #   Why: it shows where the source is lost.
+        # Step 1: Show the old way: all findings go on one pile.
+        #   Why: the synthesis then gets numbers without a source.
         #   - Here it is still known which paper said this.
-        #   - The synthesis then gets numbers without a source;
-        #     no prompt can make it name what it never got.
+        #   - No prompt can make it name what it never got.
         everything += answer["findings"] if answer else []
     for question in questions:
         figures = [f"{f['value']:g}%" for f in everything if f["question"] == question]

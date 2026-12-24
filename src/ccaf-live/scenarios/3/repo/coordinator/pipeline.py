@@ -119,7 +119,7 @@ def research_until_covered(client, manifest: Manifest, log=quiet) -> tuple[list,
             return result["points"], result["gaps"]
 
         # Step 4: Turn each gap into a new, narrow task, and go round again.
-        #   Why: only the gap is researched; finished tasks are not repeated.
+        #   Why: only the gap needs work, so finished tasks are not run again.
         #   - A gap still open after the last round is stated in the report.
         manifest.data["follow_ups"] += 1
         manifest.add(result["gaps"])

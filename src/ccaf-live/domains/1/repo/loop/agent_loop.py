@@ -90,7 +90,7 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         if response.stop_reason == "tool_use":
             results = run_tools(response, call_tool, log, run_calls)
             run.calls += [b.name for b in response.content if b.type == "tool_use"]
-            # Step 4: Add Claude's reply unchanged, then all results in ONE message.
+            # Step 4: Add Claude's reply unchanged, then all results in one user message.
             #   Why: the next round sends them too, so Claude decides from what it learned.
             messages.append({"role": "assistant", "content": response.content})
             messages.append({"role": "user", "content": results})
@@ -98,9 +98,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             continue
 
         # Step 5: End normally only on "end_turn", whatever the text says.
-        #   Why: a cut-off tool call can look complete.
+        #   Why: only end_turn says that Claude has finished its reply.
         #   - max_tokens, refusal and the rest are reported as unfinished.
-        #   - No tool of such a reply runs.
+        #   - No tool of such a reply runs: a cut-off call can look complete.
         run.finished = response.stop_reason == "end_turn"
         run.answer = words(response) if run.finished else f"[stopped early: {response.stop_reason}]"
         if run.finished and response.content:  # the answer is part of the history, for a run that goes on from here

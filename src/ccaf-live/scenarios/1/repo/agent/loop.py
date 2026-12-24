@@ -2,7 +2,7 @@
 The agent loop: stop_reason decides what the support agent does next.
 
 Claude asks for tools; this loop runs them and sends the results back.
-  - It stops when Claude ends its turn, or says why it didn't finish.
+  - It stops when Claude ends its turn; any other stop is reported.
   - The hooks around each tool take the Agent SDK's PreToolUse and
     PostToolUse dicts, so one hook works in both.
 
@@ -75,7 +75,8 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             continue
 
         # Step 2: Read stop_reason, not the text, to see what Claude wants.
-        #   Why: "tool_use" means Claude is waiting for tool results.
+        #   Why: one reply often holds a sentence and a tool call at once.
+        #   - "tool_use" means Claude is waiting for tool results.
         #   - The assistant turn goes back into the history unchanged,
         #     tool_use blocks included.
         messages.append({"role": "assistant", "content": response.content})

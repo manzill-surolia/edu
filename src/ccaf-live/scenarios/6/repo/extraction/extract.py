@@ -67,8 +67,8 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
         #   Why: with "auto" the reply can be plain text, and some replies
         #   hold nothing to save.
         #   - Cut off, refused, or schema_enforcement_failed: no record.
-        #   - Cut off by max_tokens goes to a person here; twice the room
-        #     needs streaming, which batch/nightly.py has.
+        #   - Cut off by max_tokens goes to a person here: twice the room
+        #     would need streaming; batch/nightly.py gives it without.
         #   - More room can't help model_context_window_exceeded.
         call, why = read_call(response)
         if why:

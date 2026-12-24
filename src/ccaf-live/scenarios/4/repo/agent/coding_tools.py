@@ -22,7 +22,7 @@ class CodingTools(Workspace):
     def Grep(self, pattern: str, path: str = ".", output_mode: str = "files_with_matches") -> str:
         """Which file CONTENTS match a regular expression?"""
         # Step 1: Search file contents with Grep when you know a word, not a file.
-        #   Why: a word in the code is a content search, not a name search.
+        #   Why: Grep looks inside files; Glob only matches their names.
         #   - By default it returns only file names,
         #     which keeps a broad search cheap.
         try:

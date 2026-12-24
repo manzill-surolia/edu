@@ -6,9 +6,9 @@ Two descriptions, the server's instructions, and the tool's name.
   - The server needs no agent and no key.
 """
 
-# Step 3: Start from the vague description the tool first had.
-#   Why: it shows why Claude picks Grep instead.
-#   - "Searches code" is what Grep does too: no reason to try a new tool.
+# Step 3: Show the vague description the tool started with.
+#   Why: "Searches code" is what Grep does too, so Claude picks Grep.
+#   - It gives no reason to prefer an unknown tool.
 #   - It says nothing about aliases, the input or the result.
 VAGUE = "Searches code for a function."
 

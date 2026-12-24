@@ -15,7 +15,7 @@ MAX_CHARS = 12_000  # a rejected paper longer than this is split. Set low for th
 def next_step(result, document: str) -> str:
     """"done", "split", "more room", "same again", or "review" for a person."""
     # Step 3: Pick the next move from the kind of outcome.
-    #   Why: each outcome needs its own answer.
+    #   Why: some failures are not the paper's fault; others need a change.
     #   - Expired, server error, or text without a record: send it again.
     #   - An invalid request fails every time unless it changes.
     #   - A refusal or a canceled request goes to a person.

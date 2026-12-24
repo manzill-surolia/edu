@@ -74,8 +74,9 @@ class Coverage:
     def not_yet(self) -> str:
         """Why the report can't go out now. "" means: publish it."""
         # Step 6: Publish nothing while a gap still needs a search.
-        #   Why: the search for the gap and the second draft come first.
+        #   Why: one more search may close the gap, so publishing now is too early.
         #   - Nor while the report is older than a finding.
+        #   - So the gap's search and the second draft come first.
         if self.open:
             return f"a search is still needed for: {', '.join(self.open)}"
         if not self.findings:

@@ -79,8 +79,9 @@ def both_values(record: dict) -> str:
 
 def log_findings(document: str, got: Checked) -> None:
     # Step 7: Log what each first answer got wrong, and whether a retry fixed it.
-    #   Why: a retry repairs one record and costs a request every time.
-    #   - A mistake that keeps coming back is worth an example in the prompt.
+    #   Why: the count shows which mistake keeps coming back.
+    #   - A retry repairs one record, and costs a request every time.
+    #   - The mistake that comes back is worth an example in the prompt.
     #   - A conflict no retry ends is most likely the supplier's mistake;
     #     no prompt can help there.
     left = {f.field for f in got.left}

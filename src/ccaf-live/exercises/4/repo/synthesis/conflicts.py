@@ -40,7 +40,7 @@ def report_problems(statements: list[dict], findings: dict, conflicts: list[dict
     #   Why: they show a quiet choice between two sources.
     #   - A finding nobody cites, or a missing percentage, is such a choice;
     #     a percentage from no source is an average.
-    #   - Two sources marked as conflicting share one contested statement.
+    #   - Sources marked as conflicting must share one contested statement.
     #   - A conflict nobody marked is left to Claude's judgement.
     problems = citation_problems(statements, findings)
     contested = [{findings[i]["metadata"]["source"] for i in s["finding_ids"] if i in findings}

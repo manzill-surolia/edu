@@ -12,7 +12,7 @@ from __future__ import annotations
 from backend import issue_tracker
 from descriptions.contracts import schema
 
-# Step 1: Look at who has which server.
+# Step 1: Don't let each developer keep a server list at home.
 #   Why: nobody shares anything, so the copies grow apart.
 #   - Each developer hears of a server, copies it and names it.
 #   - A new colleague has nothing at all.
@@ -31,7 +31,7 @@ ISSUE_TOOLS = [{"name": "find_issue", "description": "Finds an issue in our repo
 
 
 def find_issue(words: str) -> dict:
-    # Step 7: Use the server that exists for a standard tool.
+    # Step 7: Don't build your own server for a standard tool.
     #   Why: GitHub's own server knows the details, and GitHub keeps it current.
     #   - This one was quick to write and looks right.
     #   - But the list comes in pages of 30 and has pull requests in it.

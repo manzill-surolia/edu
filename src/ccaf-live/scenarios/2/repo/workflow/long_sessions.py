@@ -79,7 +79,8 @@ def fork_commands(session: str, fixes: dict[str, str]) -> list[str]:
     #   - A fork copies the conversation under a new id; the original stays.
     #   - It doesn't copy files: give each fork a git worktree (own folder,
     #     own branch), or they overwrite each other's fix.
-    #   - A fork starts where you launch it, so cd there; run pnpm install.
+    #   - A fork starts where you launch it, so cd there; a new worktree is
+    #     a fresh checkout, so run pnpm install in it.
     return [f"git worktree add ../{branch} -b {branch}\n"
             f'cd ../{branch} && claude --resume {session} --fork-session "Try {fix}."' for branch, fix in fixes.items()]
 

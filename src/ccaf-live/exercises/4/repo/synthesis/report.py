@@ -1,5 +1,5 @@
 """
-Prints the report: one section per status, conflicting figures together.
+Builds the report: one section per status, conflicting figures together.
 """
 
 from __future__ import annotations

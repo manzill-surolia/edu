@@ -28,8 +28,8 @@ OLD_THRESHOLD = 0.90  # the old rule: from here on a claim is automatic, whateve
 
 
 def overall(month: dict[str, list[str]], scores: dict[str, Score]) -> float:
-    # Step 1: Work out the one accuracy for all claims, as it was reported.
-    #   Why: it shows how a small, weak type hides in the average.
+    # Step 1: Show the one accuracy for all claims, as it was reported.
+    #   Why: a small type can be bad without moving the average.
     #   - Each type counts as much as it has claims in the month.
     #   - So the big type decides the average.
     return sum(len(ids) * scores[kind].accuracy for kind, ids in month.items()) / sum(map(len, month.values()))

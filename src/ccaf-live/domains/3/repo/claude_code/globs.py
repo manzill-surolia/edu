@@ -16,11 +16,11 @@ import posixpath
 import re
 from functools import lru_cache
 
-# Step 4: Put **/ in front of a name for a kind of file in many folders.
-#   Why: one star stays in one folder; two go through any number.
-#   - src/api/*.py finds nothing in src/api/handlers/.
+# Step 4: Match * inside one folder, and ** through any number of them.
+#   Why: that is how the Claude Code docs read a pattern in `paths`.
+#   - So src/api/*.py finds nothing in src/api/handlers/.
 #   - A list such as src/{components,checkout}/ misses the next folder.
-#   - So write **/*.test.tsx.
+#   - For a kind of file in many folders, write **/*.test.tsx.
 PART = re.compile(r"(\*\*/|\*\*|\*|\?)")
 MEANS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
 

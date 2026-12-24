@@ -106,9 +106,9 @@ def main() -> None:
         6: "Now the whole agent, with an employee who pushes. Claude could be talked into paying. The hook can't.",
     })
 
-    # Step 1: Pay a big claim without the hook, to see the gap.
+    # Step 1: Show the gap: without the hook, a $1,240 claim is paid.
     #   Why: a description is advice to Claude, not a check.
-    #   - It says "up to $500", and the tool pays $1,240 anyway.
+    #   - It says "up to $500", and the tool pays anyway.
     big = {"expense_id": "EX-215", "amount": 1240.0}
     paid = read_result(call_tool("approve_reimbursement", big))
     say(f"[1] no hook: EX-215 paid, ${paid['amount']:,.2f}")

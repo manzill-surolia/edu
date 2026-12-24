@@ -34,10 +34,10 @@ def old_session(client, code: CodeFolder, questions: list[str], marks: dict[str,
     session = OldSession(client, code)
     for question in questions:
         answer = session.ask(question)
-    # Step 1: Measure where the lines that explain the case now stand.
-    #   Why: all that was read stays in front of the last question.
-    #   - The three lines were all read, but stand in the middle now,
-    #     the part a model reads least well.
+    # Step 1: Show where the lines that explain the case now stand.
+    #   Why: they sit in the middle, the part a model reads least well.
+    #   - All that was read stays in front of the last question.
+    #   - The three lines were all read, yet they stand there now.
     sent = as_text(session.history[:-1])
     log(f"[1] the last request holds {len(sent):,} characters")
     log(f"[1] the lines that explain it stand at character {', '.join(f'{sent.index(line):,}' for line in marks if line in sent)}")

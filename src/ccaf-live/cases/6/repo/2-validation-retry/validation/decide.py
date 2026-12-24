@@ -27,9 +27,10 @@ def decide(record: dict, found: Findings, before: dict | None, retries: int, max
     if found.absent:
         return PERSON, "a figure is not in the report, so no retry can find it"
 
-    # Step 5: End the loop when nothing is left to fix, or at the limit.
-    #   Why: more retries can't fix what Claude stands by.
-    #   - The same figures again: the report itself may be wrong.
+    # Step 5: End the loop: all fixed, the same figures back, or the limit.
+    #   Why: a retry helps only while a figure is left to fix.
+    #   - The same figures again: Claude stands by them, so the report
+    #     itself may be wrong.
     #   - Claude's own doubts go to a person too.
     if not found.fixable:
         if record["extractionConfidence"] == "low" or record["flags"]:

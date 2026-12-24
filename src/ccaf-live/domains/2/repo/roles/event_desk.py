@@ -103,9 +103,9 @@ class EventDesk:
 
     def find_out(self, question: str) -> dict:
         # Step 6: Send new research the long way, through the coordinator.
-        #   Why: the writer never gets the research tools, however useful they look.
-        #   - The coordinator starts the researcher.
-        #   - Only the answer and its sources come back.
+        #   Why: a writer with research tools would do the research again.
+        #   - It never gets them, however useful they look.
+        #   - The coordinator starts the researcher; only answer and sources return.
         if self.questions == MOST_QUESTIONS:
             return fail(f"{MOST_QUESTIONS} questions were the limit. Say in the report what is still open")
         self.questions += 1

@@ -9,13 +9,13 @@ Kept to compare; nothing else uses them.
 
 from __future__ import annotations
 
-# Step 1: See what "open every file" costs.
+# Step 1: Don't tell Claude to open every file so that nothing is missed.
 #   Why: all files' text goes to Claude, most of it beside the question.
 #   - The answer can be right.
 #   - This project is small; a real one has hundreds of files.
 READ_ALL = "Before you answer, open every file of the project with Read, so that nothing is missed."
 
-# Step 3: See what taking the first search as the full list misses.
+# Step 3: Don't take the first search for the full list of callers.
 #   Why: a function can have a second name in a wrapper module.
 #   - Who uses that name is not in the result.
 #   - Without a run of the tests nobody notices.

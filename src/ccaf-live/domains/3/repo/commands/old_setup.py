@@ -30,7 +30,7 @@ def set_up(repo: dict[str, str]) -> tuple[dict, dict]:
     # WRONG: a skill that reads many files works in the conversation
     # of whoever types it.
     old[SCAN] = without(repo[SCAN], "context", "agent")
-    # Step 4: Don't take `allowed-tools: Edit` for a lock. (WRONG)
+    # Step 4: Don't take `allowed-tools: Edit` for a lock.
     #   Why: it only saves the permission question for Edit.
     #   - Every other tool is still there and goes by your permission mode.
     #   - "Don't delete a file" in the text is a request, not a limit.

@@ -59,10 +59,9 @@ class Reviewer:
         return [text for name, text in self.sent.items() if name not in self.failed]
 
     def one_pass(self, files: dict) -> list[dict]:
-        # Step 1: Send every file and every question in one request first.
-        #   Why: this is the old job, to see where it gets shallow.
+        # Step 1: Show the old job: every file and question in one request.
+        #   Why: one answer must cover 14 files, and covers them unevenly.
         #   - Nothing is cut off: all of it is there.
-        #   - But one answer must cover 14 files, and covers them unevenly.
         self.log(f"[1] one request with {len(files)} files")
         return self.ask(ONE_PROMPT, "local-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
 

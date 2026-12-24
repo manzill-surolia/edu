@@ -1,4 +1,4 @@
-"""Stop_reason ends the loop, results stay in the history, Claude picks the tools, the limit is a safety net."""
+"""The loop ends on stop_reason, results stay in the history, Claude picks the tools, the limit is a safety net."""
 
 import unittest
 

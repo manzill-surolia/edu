@@ -21,7 +21,7 @@ ccaf-live-case-studies1/
 │   │   ├── loop.py            the program: python -m agent.loop
 │   │   └── options.py         which hook runs for which tools
 │   ├── hooks/
-│   │   └── verify_first.py        the hook that blocks the call
+│   │   └── verify_first.py    the hook that blocks the call
 │   ├── mcp_server/
 │   │   └── tools.py           the three tools
 │   ├── backend/               pretend shop data
@@ -35,7 +35,7 @@ ccaf-live-case-studies1/
 │   │   ├── compare.py         the program: python -m evals.compare
 │   │   └── audit.py           what a description lacks, and which two are too alike
 │   ├── mcp_server/
-│   │   ├── order_tools.py        the two tool definitions, before and after
+│   │   ├── order_tools.py     the two tool definitions, before and after
 │   │   └── lookups.py         the code behind both tools
 │   ├── agent/
 │   │   └── prompts.py         the decision tree and three examples
@@ -47,10 +47,10 @@ ccaf-live-case-studies1/
 │   └── README.md              set up, structure, how it works
 ├── 3-case-facts/              Case study 3: exact values that a condensed history can't lose
 │   ├── agent/
-│   │   ├── conversation.py        the program: python -m agent.conversation
+│   │   ├── conversation.py    the program: python -m agent.conversation
 │   │   └── history.py         replaces old messages with a recap
 │   ├── facts/
-│   │   ├── case_facts.py        copies exact values from each tool result
+│   │   ├── case_facts.py      copies exact values from each tool result
 │   │   └── closing.py         checks the last reply against the facts
 │   ├── mcp_server/
 │   │   └── tools.py           the five tools

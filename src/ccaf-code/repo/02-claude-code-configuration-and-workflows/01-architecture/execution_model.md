@@ -38,7 +38,8 @@ Run:
     take action     (Edit, Write, Bash, MCP tools)
     verify results  (run tests, linters, re-read the diff)
   The loop is the same one you would write yourself against the Messages API
-  (see 01-agentic-architecture-and-orchestration/01-foundations/action_loop.py). Claude Code adds the tool implementations, the
+  (see 01-agentic-architecture-and-orchestration/01-foundations/
+  action_loop.py). Claude Code adds the tool implementations, the
   permission system, context management (auto-compaction) and session storage.
 -->
 

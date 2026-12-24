@@ -18,10 +18,10 @@ from extraction.extract import NoRecord, as_document, extract
 from schemas.fields import TEXT
 from schemas.tools import RECORD_TOOL, strict_tool
 
-# Step 1: Build a closed schema, only to compare with.
-#   Why: it shows how a schema can leave no true answer that fits.
+# Step 1: Show the closed schema, kept only to compare with.
+#   Why: with no due date in a document, Claude has no true answer to give.
 #   - Every field must hold a string; each enum lists only what we knew.
-#   - A document with no due date has no valid true answer.
+#   - So Claude has to put something there, true or not.
 CLOSED_TOOL = strict_tool("record_document", "Record one purchase document.",
                           doc_type={"type": "string", "enum": ["invoice", "receipt"]}, due_date=TEXT, po_number=TEXT,
                           currency={"type": "string", "enum": ["GBP", "EUR", "USD"]})

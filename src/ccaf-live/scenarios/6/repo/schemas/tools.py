@@ -28,7 +28,7 @@ def without(*names: str) -> dict[str, dict]:
 #   Why: Claude chooses a tool by its description, so the choice is the type.
 #   - record_other keeps a pro forma out of the first two.
 #   - It is short: a person takes that document, and Claude 5.5 and
-#     earlier allow 16 nullable fields across all strict tools.
+#     earlier allow 16 nullable fields per request; the first two use all.
 BY_TYPE = [
     strict_tool("record_invoice", "Record a supplier invoice: a request for payment.",
                 **without("doc_type", "doc_type_detail")),

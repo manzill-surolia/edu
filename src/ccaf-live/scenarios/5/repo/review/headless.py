@@ -28,8 +28,10 @@ def build_command(prompt: str, schema: dict, tools: str = "", max_turns: int = 5
     #   Why: a CI job never waits for a person and must not run forever.
     #   - --tools, --strict-mcp-config and dontAsk limit what it may use.
     #   - --max-turns and --max-budget-usd stop a run that goes in circles.
-    #   - --json-schema takes the schema's TEXT. --append-system-prompt
-    #     adds REVIEW.md; --system-prompt would replace Claude Code's own.
+    #     Spend is an estimate, so a run can end a little above its budget.
+    #   - --json-schema takes the schema's text, not a file name.
+    #     --append-system-prompt adds REVIEW.md; --system-prompt would replace
+    #     Claude Code's own.
     return ["claude", "-p", prompt,
             "--output-format", "json", "--json-schema", json.dumps(schema),
             "--tools", tools, "--permission-mode", "dontAsk",

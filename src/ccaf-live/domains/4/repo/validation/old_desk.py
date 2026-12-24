@@ -24,7 +24,7 @@ AGAIN = "\nThe last record failed our check. Fill in every value."
 
 def read_blind(client, document: str) -> tuple[dict | None, str, int]:
     """(the last record, what is wrong with it, how many requests it took)"""
-    # Step 1: Don't just ask again, and again, when something is wrong. (WRONG)
+    # Step 1: Don't ask the same question again when something is wrong.
     #   Why: "failed our check" doesn't say what to change.
     #   - The same answer can come back each time.
     #   - "Fill in every value" asks for what the document doesn't have:

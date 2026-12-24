@@ -11,14 +11,14 @@
 #   that item 2 makes.
 description: Fix a GitHub issue, test first, on its own branch
 # Step 6: Pre-approve only the command that would ask: git switch -c.
-#   Why: allowed-tools only skips the permission question.
-#   - It lasts only until your next message.
+#   Why: git switch -c would stop the command to ask for permission.
+#   - allowed-tools only skips that question, until your next message.
 #   - Other calls, such as gh issue view, follow your permission rules.
 allowed-tools: Bash(git switch -c fix-*)
 # Step 4: Use $0 and $1 for the first and the second word typed.
-#   Why: each word has a number, counted from 0.
-#   - A number with no word stays as it is: /fix-issue 412 leaves "$1".
-#   - So give both words.
+#   Why: each typed word can then go to its own place in the text.
+#   - Words are numbered from 0: $0 is the issue, $1 its priority.
+#   - A number with no word stays: /fix-issue 412 leaves "$1", so give both.
 argument-hint: "[issue] [priority]"
 ---
 Fix GitHub issue #$0. Its priority is $1.

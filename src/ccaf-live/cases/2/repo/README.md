@@ -109,7 +109,7 @@ ccaf-live-case-studies2/
 │   │   └── github_api.py                 the GitHub calls, and a pretend GitHub
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── pr-review-schema.json        file, line, severity for every issue
+│   │   │   └── pr-review-schema.json     file, line, severity for every issue
 │   │   ├── CLAUDE.md                     what each level means, what to report
 │   │   └── settings.json                 Claude Code settings
 │   ├── .github/

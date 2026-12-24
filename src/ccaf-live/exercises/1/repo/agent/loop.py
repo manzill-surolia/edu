@@ -1,7 +1,7 @@
 """The agentic loop: stop_reason decides what happens next.
 
 Claude asks for tools, the loop runs them and sends the results back.
-  - It ends only on end_turn, with Claude's answer.
+  - It returns an answer only on end_turn.
   - Any other stop_reason ends it with no answer and no tool run.
 
 Run:

@@ -117,9 +117,9 @@ class Recovery:
 
     def open_ticket(self, about: str, claim_id: str, note: str) -> dict:
         # Step 7: Send each request to the team that can solve it.
-        #   Why: the error's category says which team that is, in code.
-        #   - The ticket brings the error's facts along.
-        #   - So nobody has to read the conversation first.
+        #   Why: it then reaches people who can act on it, not one shared queue.
+        #   - The error's category picks the team, in code.
+        #   - Its ticket has the error's facts: nobody reads the conversation first.
         error = self.unsolved.get(about, {})
         team = MOVES[Category(error["errorCategory"])].team if error else NO_ERROR
         if about not in self.tickets:

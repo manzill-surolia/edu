@@ -3,11 +3,13 @@
 #   - A team command in git: everybody who clones can type /summarize-pr.
 #   - Type it on your branch before you open the pull request.
 #     A new file counts after `git add`.
-#   - Words after the name go to the end: /summarize-pr live on Friday.
+#   - Words after the name go to the end:
+#     /summarize-pr it goes live on Friday.
 #   - The !`...` line runs git diff first; its output takes its place.
 #   - The example at the end shows the answer's form best.
 #   - allowed-tools: the git diff would need your permission, and a !
 #     line can't ask. Without the entry the whole command stops.
+#     Only in auto mode does Claude get to run the line itself.
 #   - The entry names one exact command, not every git diff.
 description: Summarize a branch for its pull request as JSON. What changed, the risk, the missing test.
 allowed-tools: Bash(git diff --merge-base main)

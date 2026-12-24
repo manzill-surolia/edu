@@ -47,8 +47,8 @@ class Night:
     def read(self, results) -> list[str]:
         """Take the results of one batch in. Returns their custom_ids in the order they came."""
         # Step 2: Read every result by its custom_id, never by its position.
-        #   Why: "ended" says each request is finished, not that it worked.
-        #   - Results come in any order.
+        #   Why: results come in any order; custom_id is the one way back.
+        #   - "ended" says each request is finished, not that it worked.
         #   - Keep the answer of a request that worked: nobody pays twice.
         came = []
         for entry in results:

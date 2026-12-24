@@ -81,9 +81,10 @@ class Coordinator:
                 self.messages.append({"role": "assistant", "content": response.content})
             if response.stop_reason == "tool_use":
                 results = [self.run_call(block) for block in response.content if block.type == "tool_use"]
-                # Step 5: Add only the compact results to the coordinator's context.
+                # Step 5: Add the hand-overs, nothing else, to the coordinator's context.
                 #   Why: every later request sends them again.
                 #   - One long result is paid for, and read past, all session long.
+                #   - After the fix a hand-over is a compact summary; before, everything.
                 self.messages.append({"role": "user", "content": results})
                 self.report_size()
                 continue

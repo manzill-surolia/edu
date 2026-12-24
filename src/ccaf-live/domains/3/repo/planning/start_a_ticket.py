@@ -47,7 +47,7 @@ def choose(ticket: dict, files: dict[str, str]) -> Start:
     # Step 2: Look at the ticket and the code for signs before the first edit.
     #   Why: each sign means a wrong start is expensive; one is enough to plan.
     #   - Signs: many files that belong together, values they share,
-    #     a package used in two ways, or ways with none chosen.
+    #     a package used two ways, ways with none chosen, a failed try.
     #   - Without a sign, a plan would only repeat the ticket.
     paths = touched(ticket, files)
     use = Counter(needs_package(files, ticket["imports"]).values()) if "imports" in ticket else {}

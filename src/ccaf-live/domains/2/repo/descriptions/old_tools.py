@@ -16,7 +16,7 @@ from descriptions.lookups import call_tool, fail, ok, read_result
 
 TEXT = {"type": "string"}
 
-# Step 1: Look at what Claude can choose by.
+# Step 1: Show what Claude had to choose by: one short sentence per tool.
 #   Why: five of the six sentences say only "document" or "content".
 #   - None says what goes in or what comes back.
 #   - None says when another tool is the right one.

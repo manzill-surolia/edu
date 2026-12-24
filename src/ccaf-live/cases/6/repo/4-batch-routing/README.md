@@ -83,8 +83,7 @@ claim --> does a person wait for it?
 | The case study's step | Where it is in this project | Steps in the run |
 | --- | --- | --- |
 | Urgent or overnight: which API? | `path_for()` in `routing/router.py` | 1, 2, 3 |
-| The batch: one request for each claim, with a `custom_id` | `for_claim()` in `extraction/request.py`, `send_batch()` in `sending/send.py` | 4 |
-| Poll until the batch has ended | `send_batch()` in `sending/send.py` | – |
+| The batch: one request for each claim, with a `custom_id`, polled until it has ended | `for_claim()` in `extraction/request.py`, `send_batch()` in `sending/send.py` | 4 |
 | Separate succeeded and failed results | `read_result()` in `recovery/next_step.py` | 5 |
 | Find the type of the error, then retry | `next_requests()` in `recovery/next_step.py` | 6 |
 | Cut a document that is too long | `split()` in `recovery/parts.py` | 7 |

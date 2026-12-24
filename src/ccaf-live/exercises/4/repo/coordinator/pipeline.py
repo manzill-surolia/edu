@@ -7,6 +7,7 @@ The whole research pipeline in one run. Its parts:
   a failure costs one part, the gap is named      errors/
   sources that disagree are both kept             synthesis/
 
+Run:
   python -m coordinator.pipeline         scripted replies, no key needed
   python -m coordinator.pipeline --live  real Claude in every role; the
                                          slow search is simulated

@@ -15,10 +15,10 @@ SYSTEM = """You help the claims team of Larkway Travel Insurance with questions 
 Pick the tool whose description fits the question. If none of them fits, say so. Take every figure from a tool's result, and \
 say which document it comes from."""
 
-# Step 6: Spot the careful-sounding sentence that pulls to one tool.
-#   Why: "Analyze" is also the first word of analyze_document.
-#   - So the prompt pulls every document question to that tool,
-#     whatever its description says it is not for.
+# Step 6: Don't put a word that starts a tool's name into the prompt.
+#   Why: the prompt then pulls every document question to analyze_document.
+#   - "Analyze" is also the first word of that tool's name.
+#   - This holds whatever its description says it is not for.
 PULLING = "Always analyze the document first, so that nothing is missed."
 
 # The same wish without the name of a tool in it.

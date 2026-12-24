@@ -11,7 +11,7 @@ description: List every place that uses a function or library and what a change 
 argument-hint: "[function or library name]"
 context: fork
 agent: general-purpose
-# Step 1: Pre-approve the test run, and block every tool that edits.
+# Step 1: Pre-approve the test run; block Edit, Write and NotebookEdit.
 #   Why: the report must never change a file.
 #   - allowed-tools saves a question: these run without asking you.
 #   - disallowed-tools blocks: these can't run while the skill works.

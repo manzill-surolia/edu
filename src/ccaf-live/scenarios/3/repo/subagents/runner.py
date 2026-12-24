@@ -53,8 +53,9 @@ def run_subagent(client, who: Subagent, prompt: str, output: dict | None = None,
     if output:
         request["output_config"] = output
     for _ in range(MAX_ROUNDS):
-        # Step 4: Let the subagent work in its own loop, with its own prompt and tools.
+        # Step 4: Let the subagent work in its own loop, with its own tools.
         #   Why: what it reads on the way is added to this list only.
+        #   - It has its own system prompt too, not the coordinator's.
         response = client.messages.create(**request, messages=messages)
         messages.append({"role": "assistant", "content": response.content})
         if response.stop_reason == "tool_use":

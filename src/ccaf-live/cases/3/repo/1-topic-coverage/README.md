@@ -39,7 +39,7 @@ A coordinator researches "emerging blockchain applications in healthcare" with a
 │   ├── scripted_claude.py     the topic, the narrow and the complete split, a stand-in for Claude
 │   └── README.md
 ├── prompts/
-│   ├── decomposition_template.md        the first message: the topic and the angles to go through
+│   ├── decomposition_template.md  the first message: the topic and the angles to go through
 │   ├── coordinator_before.md  the system prompt before the fix
 │   ├── files.py               reads the prompt files and the agent files, without their comments
 │   └── README.md
@@ -81,7 +81,7 @@ after:   topic + 6 angles
 
 | The case study's step | Where it is in this project | Steps in the run |
 | --- | --- | --- |
-| 1. The coordinator's system prompt: name all major domains, no overlap | `.claude/agents/research-coordinator.md`, the text below its fields | 1 |
+| 1. The coordinator's system prompt: name all major domains, no overlap | `.claude/agents/research-coordinator.md`, the text below its fields | – |
 | 2. The coordinator's definition, and the tool `think_about_decomposition` | The fields of the same file; the tool is `think_tool()` in `coordinator/topic_map.py` | 2 |
 | 3. The prompt template: go through the angles, then assign the domains | `prompts/decomposition_template.md` | 1 |
 | 4. The subagent definitions | `.claude/agents/search-*.md`, run by `subagents/runner.py` | 4 |

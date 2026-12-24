@@ -54,9 +54,9 @@ def read_rules() -> list[dict]:
 
 
 def at_launch(rules: list[dict]) -> list[dict]:
-    # Step 2: Leave paths out only for a rule that holds everywhere.
-    #   Why: a rule without paths is in context from the start of every session.
-    #   - It costs context like CLAUDE.md. security.md is such a rule.
+    # Step 2: List the rules without paths: they load at launch.
+    #   Why: such a rule costs context in every session, like CLAUDE.md.
+    #   - Keep that for rules that hold everywhere, such as security.md.
     return [r for r in rules if not r["paths"]]
 
 

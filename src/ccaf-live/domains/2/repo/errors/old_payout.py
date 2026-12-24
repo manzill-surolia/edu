@@ -15,7 +15,7 @@ from errors.payout_tools import run_tool
 
 
 def old_call_tool(name: str, args: dict, customer_id: str) -> dict:
-    # Step 1: See how every failure ends in the same two words.
+    # Step 1: Don't end every failure in the same two words.
     #   Why: the reason, known one line earlier, is thrown away here.
     #   - A slow bank, a rule and a locked account all look alike.
     #   - Even "no claims found" counts as a failure.

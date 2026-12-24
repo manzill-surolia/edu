@@ -21,9 +21,9 @@ def tool(name: str, description: str, **props: dict) -> dict:
                             "additionalProperties": False}}
 
 
-# Step 1: Keep the vague descriptions to compare with.
-#   Why: both say "gets expense information", so Claude's pick is a guess.
-#   - Only the names and inputs hint at the difference.
+# Step 1: Don't describe both look-up tools as "gets expense information".
+#   Why: then only names and inputs differ, so Claude's pick is unreliable.
+#   - Kept here to compare with the clear version.
 VAGUE = {"get_expense": "Gets expense information.", "search_expenses": "Gets expense information for an employee."}
 
 # Step 2: Describe each similar tool fully, and name the other one.

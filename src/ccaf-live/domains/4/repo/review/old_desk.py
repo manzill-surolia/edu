@@ -22,7 +22,7 @@ def all_rules() -> str:
 
 
 def one_pass(client, pr: str) -> list[dict]:
-    # Step 1: Don't review a large change in one request. (WRONG)
+    # Step 1: Don't review a large change in one request.
     #   Why: one answer has to cover every file and every pair of files.
     #   - Some get a close look, others a quick one.
     #   - The same line can be a problem in one file and pass in the next.
@@ -36,10 +36,11 @@ def whole_request(pr: str) -> dict:
 
 
 def by_author(client, pr: str) -> list[dict]:
-    # Step 2: Don't let the session that wrote the change review it. (WRONG)
+    # Step 2: Don't let the session that wrote the change review it.
     #   Why: its own reasons are still there, so its decisions look right.
     #   - It doesn't ask again about what it has explained once.
     #   - "Now be critical" adds a sentence and takes nothing away.
+    #   - More thinking happens with the same reasons in view.
     task, report = AUTHOR[pr]
     request = whole_request(pr)
     written = [{"role": "user", "content": task}, {"role": "assistant", "content": report}]

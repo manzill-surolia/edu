@@ -36,7 +36,8 @@ def closing_reply(draft: str, facts: CaseFacts, log=quiet) -> str:
     #   Why: the customer keeps this reply, so its values must be exact.
     #   - Nothing that matters may be missing.
     #   - No amount, id or date may be in it that the facts don't have.
-    #   - An open failure always counts as left out: code can't see it said.
+    #   - An open failure always counts as left out:
+    #     code can't tell whether the reply admits it.
     gone = missing(draft, facts) + [f"{tool} failed" for tool, _ in facts.failed]
     unknown = sorted(values(draft) - values(facts.block()))
     log(f"[7] the reply leaves out: {', '.join(gone) or 'nothing'}; not in the facts: {', '.join(unknown) or 'nothing'}")

@@ -14,8 +14,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 TOOL_NAME = "extract_claim"
 
-# Step 1: Start from the rigid schema: every field required, ISO dates.
-#   Why: it shows why valid claims were rejected.
+# Step 1: Show the rigid schema: every field required, ISO dates only.
+#   Why: it rejects valid claims, and lets an unsettled ISO date through.
 #   - A date copied in another format is refused, and so is null.
 #   - An ISO date gets through, even when the form gives no date
 #     or doesn't settle it.

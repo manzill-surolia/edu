@@ -29,8 +29,8 @@ Write each clause as "clause 7 (page 2)", with a few words about it."""
 
 
 def old_conversation(client, messages: list[str], log=quiet) -> str:
-    # Step 1: Keep every look-up in the history, with all its fields.
-    #   Why: the old desk worked this way; it shows how facts get lost.
+    # Step 1: Show the old desk: every look-up stays whole in the history.
+    #   Why: the few facts that count end up where a model reads least well.
     #   - Nothing marks the few facts that count.
     #   - Newer look-ups push them into the middle of the request.
     history, answer = [], ""

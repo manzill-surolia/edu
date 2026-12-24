@@ -52,10 +52,10 @@ HOMES = {
 def with_import_from_home() -> tuple[dict, dict]:
     """The first repair. Nadia moves her React standards to a file of their own, and the shared CLAUDE.md imports it."""
     taste, *react = HOMES["nadia"]["~/.claude/CLAUDE.md"].splitlines(keepends=True)
-    # Step 4: Import a file from ~ in the shared CLAUDE.md. (WRONG)
-    #   Why: this is the quick repair we compare against.
-    #   - The line is in git, but ~ is the home of whoever starts claude.
-    #   - On Nadia's laptop it finds her file; on any other, nothing.
+    # Step 4: Don't import a file from ~ in the shared CLAUDE.md.
+    #   Why: ~ is the home of whoever starts claude, not of the author.
+    #   - The line is in git, but only Nadia's laptop has the file.
+    #   - On any other laptop the import leads to nothing.
     #   - Claude Code also asks before it follows an import out of a project.
     repo = REPO | {"CLAUDE.md": REPO["CLAUDE.md"] + "\n@~/.claude/react-testing.md\n"}
     homes = HOMES | {"nadia": {"~/.claude/CLAUDE.md": taste, "~/.claude/react-testing.md": "".join(react)}}

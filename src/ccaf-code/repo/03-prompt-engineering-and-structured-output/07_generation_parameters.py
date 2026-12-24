@@ -4,6 +4,7 @@ Simulates temperature, top_p and top_k on a toy next-token distribution.
   - Low temperature suits extraction; higher suits brainstorming.
   - Change temperature or top_p, not both.
   - Temperature 0 is close to deterministic, not guaranteed identical.
+  - Current models reject all three with a 400: don't send them.
 
 Run:
   python 07_generation_parameters.py   offline: simulates sampling on a

@@ -39,7 +39,7 @@ def old_report(client, questions: dict[str, str], log) -> str:
     for area, question in questions.items():
         agent = TEAM[WHO[area]]
         run = run_agent(client, f"{question}\nTask: Find out.", system=agent.system, tools=[TOOLS[agent.tool]], call_tool=old_ask)
-        # Step 1: Pass errors on the old way, to see them lost twice.
+        # Step 1: Show the old way: each error is lost twice on its way up.
         #   Why: an empty list can't be told from "nothing found".
         #   - First it becomes "search failed": the same for a source that
         #     is down, a wrong query, a long text and a missing right.

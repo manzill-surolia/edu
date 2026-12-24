@@ -23,7 +23,7 @@ A research team writes a report on what regulators ask of clinical trials that k
 │   │   ├── document-analysis.md           reads documents, never hides a failure
 │   │   └── synthesis.md                   writes the report; has no tools
 │   ├── schemas/
-│   │   └── structured_error.json          the format of an error: 9 fields, 7 required
+│   │   └── structured_error.json  the format of an error: 9 fields, 7 required
 │   └── settings.json          Claude Code: tests, the scripted run and web search don't ask
 ├── backend/
 │   ├── sources.py             two invented sources: a slow year, an expired key, a missing file

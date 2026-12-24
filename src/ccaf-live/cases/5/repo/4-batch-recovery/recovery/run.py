@@ -2,7 +2,8 @@
 Recover a batch: only what failed, each with its own fix.
 
 One night's batch of test requests, then a retry batch.
-  - Code finds the cause of every failure from the result itself.
+  - Code finds the cause of every failure: the result, and a token
+    count where the result can't tell.
   - Only the failures go out again, each with the fix for its cause.
   - A pull request is done when all of its parts have tests.
 

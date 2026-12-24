@@ -89,7 +89,7 @@ def load_together(repo: dict[str, str], files: list[str]) -> dict[tuple[str, ...
 
 def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
     # Step 7: Count the standards in context for a file, and those meant for it.
-    #   Why: with rules the two numbers should be close.
+    #   Why: the gap shows what a session carries that this file doesn't need.
     #   - A session starts with what every file needs.
     #   - The file Claude opens brings the rest.
     session = Session(repo)

@@ -53,10 +53,11 @@ class CaseFacts:
             self.log(f"[1] lookup_order {short['order_id']}: {len(json.dumps(data))} -> {len(json.dumps(short))} characters")
             return new_output(short)
 
-        # Step 2: Save exact values as they arrive, in one format per kind.
+        # Step 2: Save exact values as they arrive, by kind, in one format.
         #   Why: Claude never has to guess what "status 2" is.
-        #   - Refunds come with a status number and a Unix time.
-        #   - Orders use words and ISO dates (an order was saved above, short).
+        #   - Refunds come with a status number and a Unix time; they are
+        #     turned into the orders' words and ISO dates.
+        #   - An order was saved above, in its short form.
         if name == "process_refund":
             word = REFUND_STATUS.get(data["status"], "unknown")
             day = datetime.fromtimestamp(data["created"], timezone.utc).date().isoformat()
@@ -91,8 +92,8 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     earlier = "<earlier_messages>\n" + "\n".join(recap) + "\n</earlier_messages>"
 
     # Step 4: Build the next request: facts, then the recap, then the message.
-    #   Why: a new customer message starts a new request.
-    #   - The new question goes at the end.
+    #   Why: details get lost in the middle of a long input, so facts go first.
+    #   - A new customer message starts a new request; its question goes last.
     #   - Old tool results are not sent again; the system prompt stays.
     facts.log(f"[4] sent: facts {len(facts.block())} + recap {len(earlier)} + message {len(message)} characters")
     return f"{facts.block()}\n\n{earlier}\n\n{message}"

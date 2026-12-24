@@ -109,8 +109,7 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
 
         # Step 7: Accept only "end_turn" with a text as an answer.
         #   Why: anything else is cut off, refused, or an empty reply.
-        #   - No tool of such a reply runs.
-        #   - A call that was cut off (max_tokens) can look whole.
+        #   - None of its tools runs: a call cut off (max_tokens) can look whole.
         run.finished = response.stop_reason == "end_turn" and bool(run.answer)
         if response.stop_reason == "end_turn" and not run.answer:
             run.stopped_by = "end_turn without a text"

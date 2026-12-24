@@ -48,8 +48,8 @@ def mood(message: str) -> int:
 
 def old_send(client, message: str) -> str:
     """One message at the old desk. Returns what was done, or why a person got it."""
-    # Step 1: Run the old desk, where nothing can be checked.
-    #   Why: it shows what goes wrong without a proof.
+    # Step 1: Show the old desk, where nothing can be checked.
+    #   Why: scores nobody can check decide who gets a person.
     #   - The mood sends a case to a person before anyone looks at it.
     #   - Claude then picks a customer, makes up a rule, and says itself
     #     how sure it is.

@@ -73,8 +73,9 @@ after:   tool result -> facts/case_facts.py (code copies the exact values)
 
 | The case study's step | Where it is in this project | Steps in the run |
 | --- | --- | --- |
+| Where exact values get lost: the recap | `condense()` in `agent/history.py` | 1 |
 | 1. The structure of the case facts | `KEEP`, `Fact` and `Action` in `facts/case_facts.py` | 5 |
-| 2. Facts taken out of each result inside the loop | `after_tool()` in `facts/case_facts.py`, called by `use_tool()` in `agent/conversation.py`; `new_facts()` there sends the block | 1, 2, 3, 4, 6 |
+| 2. Facts taken out of each result inside the loop | `after_tool()` in `facts/case_facts.py`, called by `use_tool()` in `agent/conversation.py`; `new_facts()` there sends the block | 2, 3, 4, 6 |
 | 3. The last summary, with the facts in it | `facts/closing.py` | 7, 8 |
 
 **Remember:** condense the talk, never the values. Code copies them from tool results, and they go with every request.

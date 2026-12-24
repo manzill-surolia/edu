@@ -16,7 +16,7 @@ CLAUDE_MD = ".claude/CLAUDE.md"
 
 def one_long_file(now: dict[str, str]) -> dict[str, str]:
     rules = [name for name in now if is_rule(name)]
-    # Step 1: Don't keep every part in one long CLAUDE.md. (WRONG)
+    # Step 1: Don't keep every part in one long CLAUDE.md.
     #   Why: it loads in every session, whatever file Claude opens.
     #   - Components, tests, API, queries and Terraform are all in it.
     #   - It reaches everybody, but nothing says which part fits a file.
@@ -27,11 +27,12 @@ def one_long_file(now: dict[str, str]) -> dict[str, str]:
 def quick_repairs(now: dict[str, str]) -> dict[str, dict]:
     """Each has a file per area in .claude/rules/, and one mistake."""
     rules = {name: text for name, text in now.items() if is_rule(name)}
-    # Step 2: Don't drop `paths`, rename it, or @import a rule. (all WRONG)
+    # Step 2: Don't drop `paths`, rename it, or @import a rule.
     #   Why: only `paths` makes a rule wait for its files.
     #   - Without it, the rule loads at the start like a CLAUDE.md.
     #   - Claude Code ignores a field with another name, and says nothing.
-    #   - An import loads at the start, whatever its paths say.
+    #   - An import loads at the start, whatever its paths say. And no
+    #     rule needs one: Claude Code finds .claude/rules/*.md by itself.
     return {
         "without paths": now | {name: split_frontmatter(text)[1] for name, text in rules.items()},
         "globs: instead of paths:": now | {name: text.replace("\npaths:", "\nglobs:") for name, text in rules.items()},
@@ -41,7 +42,7 @@ def quick_repairs(now: dict[str, str]) -> dict[str, dict]:
 
 def with_a_copy(moved: dict[str, str], before: dict[str, str]) -> dict[str, str]:
     """The rule is new, and its text also stays in CLAUDE.md, "until we know that the rule works"."""
-    # Step 5: Don't keep the moved part in CLAUDE.md as well. (WRONG)
+    # Step 5: Don't keep the moved part in CLAUDE.md as well.
     #   Why: nobody can then find out whether the rule works.
     #   - A pattern that matches nothing goes unseen: CLAUDE.md has it all.
     #   - When the pattern is right, a session carries the text twice.

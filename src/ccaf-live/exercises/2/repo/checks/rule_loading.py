@@ -53,7 +53,7 @@ def run_session(actions: list[tuple[str, str]], rules: dict = RULES, log=print) 
     log(f"[3] launch: {len(memory_at_launch('carla'))} CLAUDE.md + {', '.join(context) or 'no rule'}")
     for tool, file in actions:
         # Step 3: Load a rule once, when Claude reads or edits a matching file.
-        #   Why: that is when Claude Code brings a scoped rule in.
+        #   Why: a scoped rule costs context only once its files are in play.
         #   - Viewing one file with `cat` or `head` in Bash does too
         #     (left out here).
         #   - A shell change such as sed -i doesn't: a rule that must
@@ -64,7 +64,7 @@ def run_session(actions: list[tuple[str, str]], rules: dict = RULES, log=print) 
     return context
 
 
-# Step 4: List each test file with the rules that must load for it.
+# Step 4: List each file to try, with the rules that must load for it.
 #   Why: the last two prove the most: no rule may load for them.
 EXPECTED = {
     "src/api/bookings.ts": ["api.md"],

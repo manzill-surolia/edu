@@ -37,8 +37,8 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
         outcome = answer["message"] if result["is_error"] else "found" if answer["found"] else "NOT in the source"
         log(f"[3]   {block.name} {block.input.get('value')}: {outcome}")
 
-    # Step 3: Let synthesis check its own numbers.
-    #   Why: it needs neither the coordinator nor to leave its own loop.
+    # Step 3: Let synthesis check its own numbers, inside its own loop.
+    #   Why: a small check needs no round trip through the coordinator.
     prompt = (f"{question} Check the numbers, then conclude.\n"
               f"<findings>{json.dumps(findings, ensure_ascii=False)}</findings>")
     result = run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call)

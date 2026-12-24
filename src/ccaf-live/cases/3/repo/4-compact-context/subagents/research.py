@@ -75,8 +75,8 @@ def research(client, manifest: Manifest, kind: str, prompt: str, domains: list[s
     def save(new: object) -> dict:
         # Step 2: Save the findings to a file while the subagent works.
         #   Why: they never have to pass through the coordinator.
-        #   - Date and kind come from a page that code has seen.
-        #   - A page code has not seen gives nothing.
+        #   - Date and kind come only from a page that code has seen.
+        #   - A finding from a page code has not seen is refused.
         ids, refused = [], []
         for item in new if isinstance(new, list) else [None]:
             claim, url = (item.get("claim"), item.get("source_url")) if isinstance(item, dict) else (None, None)

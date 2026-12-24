@@ -77,10 +77,11 @@ def expand(value, env: dict[str, str], missing: set[str]):
 
 
 def agent_options(entry: dict) -> dict:
-    # Step 6: Give an Agent SDK agent the same server, and only its tool.
+    # Step 6: Give an Agent SDK agent the same server, and nothing more.
     #   Why: an agent should run with the tools it needs and no others.
     #   - Its tools are called mcp__<server>__<tool>, beside all others.
-    #   - allowed_tools approves this one by name; dontAsk refuses the rest.
+    #   - allowed_tools approves find_callers and the two resource tools;
+    #     dontAsk refuses the rest.
     #   - strict_mcp_config keeps every other server out of the run.
     return {"mcp_servers": {"code-index": entry}, "strict_mcp_config": True, "permission_mode": "dontAsk",
             "tools": ["ListMcpResourcesTool", "ReadMcpResourceTool"],

@@ -2,8 +2,8 @@
 # /refactor-imports: change one import path everywhere, nothing else.
 #   - A team skill, for when a Python module gets a new place:
 #     /refactor-imports src.api.middleware.error_reply src.api.errors
-#   - The ! line searches before Claude starts. Claude searches with grep
-#     in Bash, and this skill takes Bash away: the result must be here.
+#   - The ! line searches before Claude starts. On Mac and Linux Claude
+#     greps in Bash, and this skill takes Bash away: the result is here.
 #   - allowed-tools: Edit only saves the question for each file.
 #     It is no list of what the skill may use.
 name: refactor-imports

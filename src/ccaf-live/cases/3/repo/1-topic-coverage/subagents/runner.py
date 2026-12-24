@@ -38,9 +38,8 @@ class Result:
 
 def run_subagent(client, who: Definition, prompt: str) -> Result:
     # Step 4: Start each subagent with one definition, one prompt, no history.
-    #   Why: it can do its own task well, without the rest of the team.
+    #   Why: it does its own task well, but can't see a domain given to nobody.
     #   - It sees neither the map nor the other subagents.
-    #   - So it can't know which domain was given to nobody.
     messages = [{"role": "user", "content": prompt}]
     request = {"model": MODEL, "max_tokens": 16000, "system": who.prompt,
                "tools": [FOR[name] for name in who.tools], "output_config": FINDINGS}

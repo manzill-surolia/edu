@@ -4,7 +4,7 @@ Who waits decides: the Messages API now, or a batch at half price.
 One day of insurance claims, each on the path its reader needs.
   - A claim a person waits for goes now; the backlog goes in a batch.
   - What fails is sent again with the fix for its cause.
-  - Every claim is counted at the end, so none gets lost.
+  - Every claim that came in is counted at the end, so a lost one shows.
 
 Run:
   python -m routing.day          scripted replies, no key needed

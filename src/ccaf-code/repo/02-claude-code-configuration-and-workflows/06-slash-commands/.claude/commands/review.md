@@ -8,7 +8,8 @@ model: claude-opus-5-6
 /review: reviews a file or the current diff, and reports without editing.
 
   - $0 is the target path, $1 the focus; $ARGUMENTS holds both.
-  - allowed-tools limits it to reading and git diff and git log.
+  - allowed-tools pre-approves reading, git diff and git log;
+    an edit is not listed, so it still needs approval.
 
 Run:
   Copy .claude/commands/review.md into a repository, start claude, type:

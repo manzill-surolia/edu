@@ -26,7 +26,7 @@ def review(client, pr: str) -> list[dict]:
 
 
 def cut_off(reviews: dict[str, list[dict]], least: float) -> dict[str, list[dict]]:
-    # Step 2: Don't keep only the findings with a high confidence. (WRONG)
+    # Step 2: Don't keep only the findings with a high confidence.
     #   Why: the number is how sure Claude is, under the same unclear prompt.
     #   - It can be sure a name is badly chosen, and be right about it.
     #   - Nobody has told it that names don't matter here.

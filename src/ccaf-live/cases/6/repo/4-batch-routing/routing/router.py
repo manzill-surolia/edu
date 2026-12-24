@@ -27,8 +27,8 @@ def path_for(claim: Claim) -> str:
 
 
 def path_again(path: str, now: datetime, read_at: datetime) -> str:
-    # Step 8: Send only the failures again, by batch only if time is left.
-    #   Why: a claim that has its record would be paid for twice.
-    #   - A second batch may take 24 hours again.
+    # Step 8: Retry the failures in a batch only if 24 hours are left.
+    #   Why: a second batch may take 24 hours again, past the report.
+    #   - Only the failures go: a claim with its record would be paid twice.
     #   - If less is left, these few go now, at the full price.
     return BATCH if path == BATCH and read_at - now >= BATCH_LIMIT else NOW

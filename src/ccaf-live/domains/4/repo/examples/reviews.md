@@ -4,7 +4,7 @@ The worked examples for reviews: who hears of an error?
     nobody hears about it". The one who hears can be in another
     function. These show how to follow an error, and fine code.
   - Who reads it: examples/prompt.py takes out these notes and puts
-    the rest behind the review rules.
+    the rest behind the review rules. Nothing else loads it.
   - After a change, run python -m examples.example_desk: it counts
     the findings on PR-67 as criteria/score.py does.
   - Parts of an example: shows, then <change>, <why> and <answer>,

@@ -64,9 +64,8 @@ def without_examples(client, cases: list[dict], say=quiet, approve=None):
     """The problem: the sentence, and then "please fix it". Returns the last version."""
     messages, message = [], SENTENCE
     for version in (1, 2):
-        # Step 1: Send only the sentence, then only the topic that is wrong.
-        #   Why: this is the problem: Claude never sees what should come out.
-        #   - So each version is a new guess.
+        # Step 1: Don't send only the sentence, then only the wrong topic.
+        #   Why: Claude never sees what should come out, so each version guesses.
         #   - And a guess can change a place that was right before.
         function = load(ask_for_code(client, messages, message), approve)
         met, bad_address = look(function, cases)

@@ -20,7 +20,7 @@ ccaf-live-case-studies6/
 │   ├── extraction/
 │   │   └── extract.py         the program: python -m extraction.extract
 │   ├── schemas/
-│   │   └── claim_tool.py        the rigid and the flexible schema
+│   │   └── claim_tool.py      the rigid and the flexible schema
 │   ├── prompts/
 │   │   └── flexible.md        the date rules, each with a reason
 │   ├── validation/
@@ -31,7 +31,7 @@ ccaf-live-case-studies6/
 │   ├── tests/                 python -m unittest
 │   ├── .claude/
 │   │   ├── rules/
-│   │   │   └── extraction.md        the team's standards for extraction files
+│   │   │   └── extraction.md  the team's standards for extraction files
 │   │   └── settings.json      Claude Code settings
 │   ├── CLAUDE.md              the two promises, for whoever edits the code
 │   └── README.md              set up, structure, how it works
@@ -43,7 +43,7 @@ ccaf-live-case-studies6/
 │   │   ├── figures.py         is each figure in the report, and does the sum hold?
 │   │   └── decide.py          save, retry, or a person
 │   ├── schemas/
-│   │   └── financial_tool.py        the financial record as a strict tool
+│   │   └── financial_tool.py  the financial record as a strict tool
 │   ├── reports/               four invented financial reports
 │   ├── backend/               saved figures, and reports that wait for a person
 │   ├── demo/                  scripted Claude replies
@@ -56,7 +56,7 @@ ccaf-live-case-studies6/
 │   │   ├── report.py          the program: python -m calibration.report
 │   │   ├── sample.py          a fixed number of claims from every type
 │   │   ├── accuracy.py        right or wrong per field, and how sure Claude said it was
-│   │   └── thresholds.py        how sure must Claude be? From labelled claims
+│   │   └── thresholds.py      how sure must Claude be? From labelled claims
 │   ├── extraction/
 │   │   ├── prompt.py          the instructions and four examples
 │   │   └── extract.py         one claim in, one record out
@@ -67,8 +67,8 @@ ccaf-live-case-studies6/
 │   ├── tests/                 python -m unittest
 │   ├── .claude/
 │   │   ├── rules/
-│   │   │   └── vehicle-claims.md        the team's rule for vehicle claims
-│   │   └── settings.json          Claude Code settings
+│   │   │   └── vehicle-claims.md  the team's rule for vehicle claims
+│   │   └── settings.json      Claude Code settings
 │   ├── CLAUDE.md              the rules of measuring, for whoever edits the code
 │   └── README.md              set up, structure, how it works
 ├── 4-batch-routing/           Case study 4: an answer now, or a batch at half the price
@@ -79,7 +79,7 @@ ccaf-live-case-studies6/
 │   ├── sending/
 │   │   └── send.py            one by one now, or together in a batch
 │   ├── recovery/
-│   │   ├── next_step.py        why a request gave no record, and what is sent instead
+│   │   ├── next_step.py       why a request gave no record, and what is sent instead
 │   │   └── parts.py           cuts a long document, joins the records of its parts
 │   ├── extraction/
 │   │   └── request.py         the strict tool and the request, the same for both APIs

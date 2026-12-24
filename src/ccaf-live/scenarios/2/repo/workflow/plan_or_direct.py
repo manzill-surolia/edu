@@ -57,10 +57,10 @@ def choose(ticket: dict, files: list[str]) -> tuple[str, str]:
 
 def what_to_type(mode: str, ticket: dict) -> str:
     # Step 5: Write down the command that starts the session.
-    #   Why: there is no --plan flag; plan mode is --permission-mode plan.
-    #   - In most sessions Shift+Tab or /plan works too. In a wide fullscreen
-    #     terminal, newer versions open a plan sidebar for /plan instead,
-    #     and there Claude can still edit.
+    #   Why: it is easy to get wrong: there is no --plan flag.
+    #   - Plan mode is --permission-mode plan, or Shift+Tab or /plan in most
+    #     sessions. In a wide fullscreen terminal, newer versions open a
+    #     plan sidebar for /plan instead, and there Claude can still edit.
     #   - The flag always gives you plan mode; the status bar confirms it.
     title = f"{ticket['id']}: {ticket['title']}"
     if mode == "plan":

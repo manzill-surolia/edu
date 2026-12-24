@@ -24,7 +24,8 @@ def schema_errors(data: object) -> list[str]:
     # Step 1: Check the review against the JSON schema, once more.
     #   Why: the schema is the contract between Claude and our script.
     #   - It fixes an issue's fields, and the lists for severity and category.
-    #   - Claude Code checks it too, but here it is only a file again.
+    #   - Claude Code checks it and asks Claude again when it doesn't fit.
+    #   - We check once more: by the time it gets here, it is only a file.
     schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
     errors = Draft7Validator(schema).iter_errors(data)
     return sorted(f"{'/'.join(map(str, e.absolute_path)) or 'review'}: {e.message}" for e in errors)

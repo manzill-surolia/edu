@@ -16,7 +16,7 @@ ONE_THRESHOLD = 0.90
 
 def old_day(readings: dict[str, list[Value]], labels: Labels, person, room: int, log=quiet) -> tuple[int, dict[str, dict]]:
     """(forms with a value for a person, what the loan system gets at the end of the day: form -> field -> value)"""
-    # Step 1: Flag by one threshold for every field, the old way.
+    # Step 1: Show the old rule: one threshold for every field.
     #   Why: a good average hides where Claude is sure and wrong.
     #   - The same threshold for a name and a handwritten income.
     #   - It asks people where Claude is only careful.

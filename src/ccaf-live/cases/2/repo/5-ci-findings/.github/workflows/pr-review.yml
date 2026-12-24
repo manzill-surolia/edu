@@ -10,7 +10,7 @@
 #      .claude/CLAUDE.md into your own CLAUDE.md, with your team's levels.
 #   2. Add the secret ANTHROPIC_API_KEY (repository Settings,
 #      Secrets and variables, Actions). If you use Dependabot, add it
-#      there too: its pull requests can't read the secrets for Actions.
+#      under Dependabot too: its pull requests can't read Actions secrets.
 #   3. Who can push a branch can change this file and .claude/,
 #      so have an owner review changes to them (CODEOWNERS).
 name: Claude Code Review
@@ -55,7 +55,7 @@ jobs:
           python3 -m ci.diff_lines pr.diff > numbered.diff
 
       # Step 3: Run Claude Code once with -p, and get JSON checked by the schema.
-      #   Why: the job must never wait for a person, and a script reads the result.
+      #   Why: the job must not wait for a person, and a script reads the result.
       #   - --output-format json with --json-schema: data checked against it.
       #   - --json-schema takes the schema's text, not a file name.
       #   - "|| true" leaves a failed run to the next step, which reads why.

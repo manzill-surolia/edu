@@ -19,16 +19,16 @@ ccaf-live-case-studies3/
 ├── 1-topic-coverage/          Case study 1: no domain of the topic is forgotten
 │   ├── coordinator/
 │   │   ├── research.py        the program: python -m coordinator.research
-│   │   ├── topic_map.py        the map of the topic, and the checks before a subagent starts
+│   │   ├── topic_map.py       the map of the topic, and the checks before a subagent starts
 │   │   └── coverage.py        what the report covers, by domain
 │   ├── subagents/
 │   │   └── runner.py          the loop that runs one subagent
 │   ├── prompts/
-│   │   └── decomposition_template.md        the request: go through every angle of the topic
+│   │   └── decomposition_template.md  the request: go through every angle of the topic
 │   ├── .claude/
 │   │   └── agents/            the coordinator and six search subagents
 │   │       ├── research-coordinator.md        the coordinator's system prompt
-│   │       └── search-clinical-operations.md        one of the subagents
+│   │       └── search-clinical-operations.md  one of the subagents
 │   ├── backend/               12 invented sources
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
@@ -43,14 +43,14 @@ ccaf-live-case-studies3/
 │   ├── subagents/
 │   │   └── runner.py          runs one subagent, sends broken work back to it
 │   ├── prompts/
-│   │   └── coordinator_subagent_context.md        what each subagent is told
+│   │   └── coordinator_subagent_context.md  what each subagent is told
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── structured_finding.json        the format of a finding
+│   │   │   └── structured_finding.json  the format of a finding
 │   │   └── agents/            three research subagents and synthesis
-│   │       ├── web-search.md        searches the web, hands over findings
-│   │       ├── document-analysis.md        reads documents, findings with the page
-│   │       └── synthesis.md         merges findings by claim
+│   │       ├── web-search.md         searches the web, hands over findings
+│   │       ├── document-analysis.md  reads documents, findings with the page
+│   │       └── synthesis.md          merges findings by claim
 │   ├── backend/               5 invented sources
 │   ├── demo/                  scripted Claude replies
 │   ├── tests/                 python -m unittest
@@ -67,11 +67,11 @@ ccaf-live-case-studies3/
 │   │   └── runner.py          runs one subagent, adds the error to its hand-over
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── structured_error.json        the format of an error
+│   │   │   └── structured_error.json  the format of an error
 │   │   └── agents/            the coordinator and two subagents
-│   │       ├── research-coordinator.md        decides after an error
-│   │       ├── document-analysis.md        reads documents, hides no failure
-│   │       └── synthesis.md         writes the report
+│   │       ├── research-coordinator.md  decides after an error
+│   │       ├── document-analysis.md     reads documents, hides no failure
+│   │       └── synthesis.md             writes the report
 │   ├── backend/               two invented sources that fail in different ways
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
@@ -87,14 +87,14 @@ ccaf-live-case-studies3/
 │   ├── subagents/
 │   │   ├── research.py        one research subagent: search, save, hand over a summary
 │   │   ├── runner.py          the loop that runs one subagent
-│   │   └── synthesis.py        opens the files itself and writes the report
+│   │   └── synthesis.py       opens the files itself and writes the report
 │   ├── .claude/
 │   │   ├── schemas/
-│   │   │   └── subagent_output_compact.json        the format of a summary
+│   │   │   └── subagent_output_compact.json  the format of a summary
 │   │   └── agents/            the coordinator and three subagents
-│   │       ├── research-coordinator.md        decides from summaries
-│   │       ├── web-search.md        saves all findings, returns a summary
-│   │       └── synthesis.md         reads the files, writes the report
+│   │       ├── research-coordinator.md  decides from summaries
+│   │       ├── web-search.md            saves all findings, returns a summary
+│   │       └── synthesis.md             reads the files, writes the report
 │   ├── backend/               17 invented web pages and papers
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
@@ -109,13 +109,13 @@ ccaf-live-case-studies3/
 │   │   └── before.py          the team before the fix
 │   ├── subagents/
 │   │   ├── search.py          finds sources for one area or one region
-│   │   ├── synthesis.py        writes the report, names its gaps in a list
+│   │   ├── synthesis.py       writes the report, names its gaps in a list
 │   │   └── runner.py          the loop that runs one subagent
 │   ├── .claude/
 │   │   └── agents/            the coordinator and two subagents
-│   │       ├── research-coordinator.md        starts together, closes the gaps
-│   │       ├── web-search.md        finds sources
-│   │       └── synthesis.md         writes the report; has no tools
+│   │       ├── research-coordinator.md  starts together, closes the gaps
+│   │       ├── web-search.md            finds sources
+│   │       └── synthesis.md             writes the report; has no tools
 │   ├── backend/               13 invented sources, and the published reports
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest

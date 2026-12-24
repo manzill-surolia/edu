@@ -4,6 +4,7 @@ The worked examples for invoices: three layouts where a field goes wrong.
     which date, or how to read one. These examples show it.
   - Who reads it: examples/prompt.py takes out these notes and puts
     the rest behind the instruction of every invoice request.
+    Nothing else loads it.
   - After a change, run python -m examples.example_desk: it compares
     the answers with what a person read.
   - Parts of an example: layout and shows (what it is about),

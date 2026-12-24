@@ -4,7 +4,8 @@ The same request in Claude Code's own plan mode, via the Agent SDK.
 session/loop.py is a small copy of plan mode; this is the real one.
   - permission_mode "plan" lets Claude read.
   - Anything that needs a yes comes to decide(): a Write, ExitPlanMode.
-  - The run stops at the second plan; work is on a copy in out/plan-mode/.
+  - The run stops at the second plan, so no file of the shop changes;
+    the work is on a copy in out/plan-mode/.
 
 Run:
   python -m session.claude_code          what the SDK is given, no key

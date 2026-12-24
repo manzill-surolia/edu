@@ -35,8 +35,8 @@ STANDARDS = {
 
 def memory_at_launch(person: str) -> list[tuple[str, Path, str]]:
     """The CLAUDE.md files Claude Code reads when `person` starts it in the project folder."""
-    # Step 2: Load the personal file first, then the project file.
-    #   Why: both are kept and nothing is overridden.
+    # Step 2: Load the personal file, then the project file, and keep both.
+    #   Why: neither overrides the other, so Claude sees every line of both.
     #   - Two files that disagree leave Claude to pick one.
     #   - HTML comments are notes for people, taken out first.
     places = [("user", HOMES / person / ".claude" / "CLAUDE.md"), ("project", PROJECT / "CLAUDE.md")]
@@ -64,8 +64,9 @@ def enforced() -> tuple[list[str], dict[str, tuple[str, str]]]:
     #   - "Never read .env": a deny rule for Claude's file tools.
     #   - "Typecheck before a commit": a hook; exit code 2 stops the
     #     commit and sends its stderr to Claude.
-    #   - A handler per shell: Bash, and PowerShell with "shell":
-    #     "powershell", where bash syntax would fail on every commit.
+    #   - On Windows Claude can commit with PowerShell too: one handler
+    #     per tool, that one with "shell": "powershell"; bash syntax
+    #     wouldn't parse there, so it would fail on every commit.
     settings = json.loads((PROJECT / ".claude" / "settings.json").read_text(encoding="utf-8"))
     before = {hook.get("if", group.get("matcher", "any tool")): (hook.get("shell", "default shell"), hook.get("command", ""))
               for group in settings.get("hooks", {}).get("PreToolUse", []) for hook in group["hooks"]}

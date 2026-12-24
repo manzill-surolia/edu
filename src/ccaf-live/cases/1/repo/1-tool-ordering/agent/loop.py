@@ -80,8 +80,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             continue
 
         # Step 7: Leave the loop normally only on "end_turn".
-        #   Why: the agent's own words are no proof of who was paid.
-        #   - main() then reads the backend to see who really got the money.
+        #   Why: any other stop_reason means Claude did not finish its turn.
+        #   - The agent's words are no proof: main() reads the backend
+        #     to see who really got the money.
         run.finished = response.stop_reason == "end_turn"
         run.answer = ("".join(b.text for b in response.content if b.type == "text") if run.finished
                       else f"[stopped early: {response.stop_reason}]")

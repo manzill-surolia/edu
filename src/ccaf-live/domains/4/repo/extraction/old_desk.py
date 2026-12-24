@@ -22,7 +22,7 @@ IN_WORDS = INVOICE_TASK + "\nAnswer only with JSON: supplier, invoice_number, in
 
 
 def read_by_words(client, document: str) -> tuple[dict | None, str]:
-    # Step 1: Don't ask for JSON in the prompt alone. (WRONG)
+    # Step 1: Don't ask for JSON in the prompt alone.
     #   Why: nothing holds Claude to it, and the program behind it stops.
     #   - One friendly sentence, one missing comma, one number as text.
     #   - Repairing such texts in code never ends.
@@ -38,7 +38,7 @@ def read_by_words(client, document: str) -> tuple[dict | None, str]:
     return (None, wrong[0]) if wrong else (record, "")
 
 
-# Step 3: Don't leave a strict schema without room for the truth. (WRONG)
+# Step 3: Don't leave a strict schema without room for the truth.
 #   Why: with no true answer that fits, Claude must make one up.
 #   - Every field must hold a text, and the enum knows two kinds.
 #   - A document without an order number has no answer that fits.

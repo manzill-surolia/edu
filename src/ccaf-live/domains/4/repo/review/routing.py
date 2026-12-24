@@ -56,7 +56,7 @@ def by_id(judged: list[dict], claims: list[dict]) -> dict[str, dict]:
 def route(finding: dict, verdict: dict | None, limits: dict[str, float | None]) -> tuple[str, str]:
     # Step 5: Route a finding by its level; use confidence only to call a person.
     #   Why: the level says how bad it is, confidence how sure the check is.
-    #   - WRONG: "post it from 0.85 on, else hide it".
+    #   - Not: "post it from 0.85 on, else hide it".
     #   - That hides a serious problem because it is hard to prove,
     #     and posts a small one because it is easy to see.
     limit = limits.get(takes(finding))

@@ -3,7 +3,7 @@ The worked examples for questions: which tool first, and why not the others.
   - What it is for: the three tool descriptions are clear, but
     "Is it paid?" can still fit two of them.
   - Who reads it: examples/prompt.py takes out these notes and puts
-    the rest behind the instruction.
+    the rest behind the instruction. Nothing else loads it.
   - After a change, run python -m examples.example_desk: it compares
     the choices with backend/questions.py.
   - Parts of an example: shows, then <question>, <why> and <answer>,

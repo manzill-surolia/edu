@@ -24,8 +24,8 @@ def old_search(section: str, log=quiet) -> dict:
     """What every subagent got from its search, whatever happened."""
     documents, seconds = [], 0
     # Step 1: Show the problem: a failed search looks like "nothing published".
-    #   Why: this is the old code, kept to compare with the fix.
-    #   - The failure is caught; a vague line goes to a log nobody reads.
+    #   Why: the coordinator can't tell it from a section with no documents.
+    #   - It is caught; a vague line goes to a log the coordinator never reads.
     #   - The documents that did arrive are thrown away.
     try:
         for year, took, found in sources.read("register", section, list(sources.YEARS)):

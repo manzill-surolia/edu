@@ -5,6 +5,7 @@ The rules of the pass across files: only what takes two files to see.
   - Who reads it: across_rules() in review/instances.py takes out
     these notes, adds the levels of criteria/rules.md, and sends it
     as the system prompt of one request, with all files of a change.
+    Nothing else loads it.
   - Parts: "Report" (its ### names are the schema's categories)
     and "Leave out".
   - After a change, run python -m review.pass_desk.

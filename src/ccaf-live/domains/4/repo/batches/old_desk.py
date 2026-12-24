@@ -37,7 +37,7 @@ def send_everything(client, pr: str, documents: list[str]) -> Everything:
 
 
 def by_position(names: list[str], came: list) -> dict[str, object]:
-    # Step 1: Don't match results to documents by their position. (WRONG)
+    # Step 1: Don't match results to documents by their position.
     #   Why: results come back in any order.
     #   - A document gets another one's record.
     #   - Nothing about that record looks wrong.

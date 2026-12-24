@@ -35,7 +35,7 @@ class Answer:
 def delegate(client, call, log=quiet) -> dict:
     """Run the subagent of one Agent call. One that stops early says so; it doesn't sink the others."""
     # Step 2: Run each Agent call as a subagent, with the coordinator's prompt.
-    #   Why: the prompt the coordinator wrote is all the subagent gets.
+    #   Why: besides its own system prompt, this prompt is all it gets.
     #   - The call names the subagent and carries the full prompt.
     #   - The subagent's answer comes back as an ordinary tool result.
     who, prompt = TEAM[call.input["subagent_type"]], call.input["prompt"]
@@ -73,9 +73,10 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
         messages.append({"role": "user", "content": run_calls(calls)})  # all results in one message
         delegated += len(calls)
 
-    # Step 6: Write the answer from the messages the subagents sent back.
+    # Step 6: Take the coordinator's answer; warn if nothing was delegated.
     #   Why: nothing forces the coordinator to delegate.
-    #   - So an answer without any research behind it gets a warning.
+    #   - It writes the answer from what the subagents sent back.
+    #   - An answer without any research behind it gets a warning.
     finished = response.stop_reason == "end_turn"
     why = "round limit" if response.stop_reason == "tool_use" else response.stop_reason
     text = "".join(b.text for b in response.content if b.type == "text")

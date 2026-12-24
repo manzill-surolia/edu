@@ -15,7 +15,7 @@ from errors.recovery import Recovery
 from roles.team import TOOLBOX, fitted
 from roles.team_tools import Work, file_report
 
-# Step 1: Look at what the writer could choose from.
+# Step 1: Don't give the writer every tool of the company.
 #   Why: its job needs only one of these tools.
 #   - The others belong to its colleagues, or to the payout desk.
 #   - None checks a single figure, so it has to redo their work for that.

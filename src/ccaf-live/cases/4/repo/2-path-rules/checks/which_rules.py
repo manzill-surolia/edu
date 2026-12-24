@@ -70,9 +70,8 @@ def main() -> None:
     say("[1] sets of conventions when a session starts:")
     for area, text in conventions(Session(before).context).items():
         print(f"      {area:<9}{len(text):>4} characters")
-    # Step 2: Open one test file with the old CLAUDE.md.
-    #   Why: it shows all three sets in context, two of them at odds.
-    #   - Two sets say the opposite about the same thing.
+    # Step 2: Show the problem: open one test file with the old CLAUDE.md.
+    #   Why: all three sets are in context, and two say the opposite.
     #   - For a new test, Claude has little more than the path to go by.
     session = after_opening(before, MODEL_TEST)
     say(f"\n[2] Claude opens {MODEL_TEST}\n      in context: {names(session)}")

@@ -67,7 +67,8 @@ after:   the sentence + 3 examples --> Claude writes a version <---------------+
 
 | The case study's step | Where it is in this project | Steps in the run |
 | --- | --- | --- |
-| 1. Define the expected behaviour with examples | `examples/cases.json`, sent by `with_examples()` in `refine/messages.py` | 1, 2 |
+| The problem: a sentence, then "please fix it" | `without_examples()` in `refine/loop.py` | 1 |
+| 1. Define the expected behaviour with examples | `examples/cases.json`, sent by `with_examples()` in `refine/messages.py` | 2 |
 | 2. Claude writes the function from the examples | `with_cases()` in `refine/loop.py`; what comes back is `demo/versions/examples_1.py` | 3 |
 | 3. Test against the examples and share the failures | `run_cases()` in `checks/run_code.py`, then `failing_cases()` in `refine/messages.py` | 4, 5 |
 | The fourth test case, which fails | Case 4 in `examples/cases.json`. The repair is `demo/versions/examples_2.py` | 6 |

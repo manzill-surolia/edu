@@ -39,8 +39,8 @@ class PretendClock:
 
     def together(self, jobs: list[tuple]) -> list:
         """Run the subagents of ONE reply. A job is a name and a function; the function returns a result with .seconds."""
-        # Step 4: Start all subagents of one reply at the same moment.
-        #   Why: the reply then takes as long as its slowest search.
+        # Step 4: Move the clock on by the slowest subagent of the reply.
+        #   Why: a reply's subagents start together, so the slowest sets the time.
         #   - With one search per reply, this same line adds them all up.
         #   - Nothing else in the code makes the run faster.
         results = [work() for _, work in jobs]

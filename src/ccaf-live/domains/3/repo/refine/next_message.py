@@ -55,7 +55,7 @@ class Work:
 
 
 def only_words(work: Work, messages: list[str]) -> None:
-    # Step 1: Don't refine with more words alone. (WRONG)
+    # Step 1: Don't refine with more words alone.
     #   Why: what can be read two ways, or isn't said, stays a guess.
     #   - Each message only describes what is wanted, or what looks wrong.
     #   - One more message fixes one thing, and the guess stays.

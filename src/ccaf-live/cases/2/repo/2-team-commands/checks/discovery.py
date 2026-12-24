@@ -84,7 +84,7 @@ def commands_on(laptop: Laptop) -> list[Command]:
 def menu(laptop: Laptop) -> dict[str, Command]:
     """{name: the file that runs}. One name can be in two places; only one of them runs."""
     found = commands_on(laptop)
-    # Step 4: Pick the file that runs: a skill first, then personal first.
+    # Step 4: Pick what runs: skill over command, personal over project.
     #   Why: one name can be in two places, and only one of them runs.
     #   - So an old copy in ~/.claude/ hides the team's file,
     #     on that laptop only: move a file, don't copy it.

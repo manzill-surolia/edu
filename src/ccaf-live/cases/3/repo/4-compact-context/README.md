@@ -24,7 +24,7 @@ A coordinator researches "quantum computing in finance" for hours with a team of
 │   │   ├── document-analysis.md           the same for papers and official documents
 │   │   └── synthesis.md                   reads the files, writes the report
 │   ├── schemas/
-│   │   └── subagent_output_compact.json        the format of a summary
+│   │   └── subagent_output_compact.json  the format of a summary
 │   └── settings.json          Claude Code: tests, web search and files in projects/ don't ask
 ├── backend/
 │   ├── library.py             17 invented web pages and papers, and which ones were read

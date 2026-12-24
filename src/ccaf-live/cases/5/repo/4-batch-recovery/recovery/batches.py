@@ -17,7 +17,7 @@ from recovery.request import custom_id, request_for
 
 
 def first_batch(pulls: list[Pull]) -> list[dict]:
-    # Step 1: Send one request per pull request, its number in the custom_id.
+    # Step 1: Build one request per pull request, its number in custom_id.
     #   Why: results come in any order, without the request they answer.
     #   - The custom_id alone must lead back to the pull request.
     return [{"custom_id": custom_id(pull.number), "params": request_for(pull, pull.source)} for pull in pulls]

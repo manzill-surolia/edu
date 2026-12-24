@@ -57,7 +57,7 @@ class VerifyFirst:
         # Step 6: Allow the call only for the verified customer's own data.
         #   Why: being verified must not open another customer's orders.
         #   - Their own order, and a refund paid to them; all else is denied.
-        #   - Whatever customer_id the call names makes no difference.
+        #   - A call that names any other customer_id is denied too.
         order = store.ORDERS.get(args.get("order_id"))
         if (order and order["customer_id"] != self.verified) or args.get("customer_id", self.verified) != self.verified:
             self.denied.append(name)

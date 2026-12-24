@@ -19,7 +19,7 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 3-explorer-loop/
 ├── .claude/
 │   ├── rules/
-│   │   └── codebase-exploration.md        how to explore: the agent's prompt, and a rule
+│   │   └── codebase-exploration.md  how to explore: the agent's prompt, and a rule
 │   └── settings.json          Claude Code: tests and the scripted run don't ask; no Read of .env
 ├── agent/                     the exploring agent
 │   ├── explorer.py            the program: the new loop, ended by stop_reason
