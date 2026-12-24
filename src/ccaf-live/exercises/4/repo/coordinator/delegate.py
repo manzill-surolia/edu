@@ -24,7 +24,10 @@ from subagents.team import AGENTS, RESEARCHERS
 #
 #   The coordinator is the manager of the research team: it hands each part of the question to a teammate and does not search itself. If it had search_web as well as Agent, it could skip its team and answer "what does working from home change?" from one quick search of its own.
 #
-#   So the coordinator's list of allowed tools holds one name, Agent, the tool that starts a subagent and was once called Task, and coordinate(client, question, run_calls) gives Claude only the tools on that list.
+#   Good practice: give the coordinator only the Agent tool, so the only way it can answer is through its subagents.
+#   Bad practice: in the Agent SDK, listing tools in allowed_tools and thinking that limits them: it only skips the permission prompt; the tools option decides what Claude has.
+#
+#   So the coordinator's list holds one name, Agent, the tool that starts a subagent and was once called Task, and coordinate(client, question, run_calls) sends Claude only the tools on that list; coordinator/agent_sdk.py does the same with tools= and allowed_tools=.
 # ALLOWED_TOOLS is the coordinator's whole tool list. ALL_TOOLS below turns the name Agent into AGENT_TOOL, the tool's definition for the API.
 ALLOWED_TOOLS = ["Agent"]
 

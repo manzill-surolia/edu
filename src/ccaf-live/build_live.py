@@ -97,6 +97,9 @@ def embed(data: object) -> str:
     return s.replace("<", "\\u003c").replace(">", "\\u003e").replace("'", "\\u0027").replace("&", "\\u0026")
 
 
+PRACTICE = re.compile(r"(Good|Bad) practice:(.*)")
+
+
 def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
     """Where each step happens: {n: {file, from, to, action, means, fix, how, comment, text}}. A step's block is its
     comment and the code under it, up to the first blank line. The comment tells the step as a short story: the guide's
@@ -140,6 +143,15 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
                     inline.append(code[len(mark):].replace("-->", "").strip())
                 j += 1
             said = [x.replace("-->", "").strip() for x in said]
+            practice: dict[str, str] = {}  # "Good practice:" and "Bad practice:" lines are for the reader of the code only
+            kept: list[str] = []
+            for x in said:
+                rule = PRACTICE.match(x)
+                if rule:
+                    practice[rule.group(1).lower()] = rule.group(2).strip()
+                elif x or (kept and kept[-1]):
+                    kept.append(x)
+            said = kept
             paras: list[list[str]] = [[]]  # the action (it may run on), then the paragraphs, split by empty lines
             for k, x in enumerate(said):
                 if len(paras) == 3 and paras[2]:  # the fix is one line: what follows it is the code's first comment
@@ -154,7 +166,8 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
             steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], "means": told.get("means", ""),
                         "fix": told.get("fix", ""), "how": [x for x in inline if x], "paragraphs": len(texts) - 1,
                         "lines": [len(x) for x in paras if x][1:],
-                        "said": said, "comment": " ".join(texts + inline),
+                        "said": said, "good": practice.get("good", ""), "bad": practice.get("bad", ""),
+                        "comment": " ".join(texts + inline),
                         "text": texts[0] + (" " + SENTENCE.split(told["means"])[0] if told.get("means") else "")}
     return steps, problems
 
@@ -243,6 +256,11 @@ def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None
         problems.append(f"{where}: say how the code does it inside the code: a comment line above each part of it")
     elif files is not None and not names_code(" ".join([step["fix"], *step["how"]]), step["file"], files):
         problems.append(f"{where}: the comments in the code name no function (with its parameters), class or file of the project")
+    for side in ("good", "bad"):
+        rule = step.pop(side)
+        if not rule or len(rule) > 220:
+            problems.append(f"{where}: end the comment with a '{side.title()} practice:' line about working with Claude, "
+                            f"at most 220 characters ({len(rule)})")
     step.pop("said")
     problems += [f"{where}: a comment in the code is one sentence or two, at most 200 characters: {x[:50]!r}"
                  for x in step["how"] if len(x) > 200][:1]

@@ -70,7 +70,10 @@ def run_calls(response, run: Exploration, log=quiet) -> list[dict]:
     results = []
     # Step 4: Run all requested tools (not partial): every call of the reply, also when it has text beside them.
     #
-    #   In round 4 Claude asks to read three helper files in one reply, and writes a sentence beside the calls. Claude waits for a result of every call, so a loop that runs only some, or none because of the text, leaves holes in what Claude knows.
+    #   In round 4 Claude asks to read three helper files in one reply, and writes a sentence beside the calls. The API expects a tool_result for every tool_use in the very next message: a loop that runs only some, or none because of the text, gets its next request refused ("tool_use ids were found without tool_result blocks").
+    #
+    #   Good practice: answer every tool call of a reply, in one message, each result tied to its call's id, failures included.
+    #   Bad practice: running only the first call, or skipping the calls because Claude also wrote text: the next request is refused.
     #
     #   Each call runs and gets one result with its own id, and a failed call is answered too, with is_error, so Claude can correct it: run_calls(response, run, log) does it for one reply.
     # calls_in(response) gives every tool_use block of the reply, in order.

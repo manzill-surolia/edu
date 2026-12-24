@@ -53,7 +53,10 @@ class ParallelResearch:
 
         # Step 3: Start every call of the complete set now, partitioning research scope across subagents.
         #
-        #   With five calls for five areas, the subagent on reflective roofs and the one on cooling centres each have a slice of their own: neither needs the other's findings, and no two search for the same thing.
+        #   With five calls for five areas, the subagent on reflective roofs and the one on cooling centres each have a slice of their own, named in their call's area field: neither needs the other's findings, so neither has to wait. Only the prompt asks Claude not to give two subagents the same slice; code does not check it.
+        #
+        #   Good practice: give each subagent its own clearly named slice of the topic, and start the subagents that don't depend on each other at the same time.
+        #   Bad practice: vague briefs such as "research cooling" for every subagent: they search the same pages twice, and the run takes as long as all of them one after another.
         #
         #   So once the plan is complete, each call is logged with its area and subagent, and all of them go to side_by_side(calls) at once.
         # Each call names its area, its subagent_type and a short description, so the log shows who covers what.
