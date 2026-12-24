@@ -30,6 +30,9 @@ from tools import folder_tools
 from tools.folder_tools import WAYS
 
 
+# Turns a way to go on into ClaudeAgentOptions fields: resume=session_id, plus fork_session=True for a fork.
+# Called as ask(desk, branch, settle(way), **sdk_options(FORK, first)) in work() below.
+# In Claude Code the same fork is claude --resume cl-313 --fork-session.
 def sdk_options(way: str, session_id: str) -> dict:
     """What a way to go on is in ClaudeAgentOptions. A fork is a resume that gets an id of its own."""
     if way == FRESH:

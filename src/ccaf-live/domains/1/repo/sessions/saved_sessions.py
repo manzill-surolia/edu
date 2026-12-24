@@ -62,6 +62,8 @@ class SavedSessions:
         """This name, or one with a number behind it when there is such a session already: a new one never replaces it."""
         return next(n for n in (name, *(f"{name}-{i}" for i in range(2, len(self.texts) + 3))) if n not in self.texts)
 
+    # Called as self.saved.fork(session.name, f"{session.name}-{way}") in sessions/long_claim.py,
+    # once for each way to settle; in Claude Code: claude --resume cl-313 --fork-session.
     def fork(self, name: str, new_name: str) -> Session:
         # Step 6: Use fork_session to create parallel exploration branches: copy the session under a name of its own.
         #

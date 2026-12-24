@@ -32,6 +32,9 @@ class Subagent:
 
 RULES = " Work on the claim in your message and on nothing else. Your last message is all that is read, so put the findings in it."
 
+# The three subagents, each with its own source types and only its own tools, so no two read the same thing.
+# Read by RiskDesk in coordinator/risk_desk.py: coordinator_tools(TEAM), then TEAM[subagent] in start().
+# In the Agent SDK: agents={name: AgentDefinition(description, prompt, tools)} in ClaudeAgentOptions.
 TEAM = {who.name: who for who in [
     Subagent("incident-search",
              "finds incidents like this one in the same area. For an unusual claim. Skip it for a routine one: the search is "

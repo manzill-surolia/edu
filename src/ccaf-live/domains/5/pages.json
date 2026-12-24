@@ -38,13 +38,13 @@
    "guide": {
     "k1": {"step": 3, "words": ["Progressive summarization risks", "numerical values", "vague summaries"], "why": "Code copies amounts and days out of the tool result, so no summary can turn them into vague summaries"},
     "k2": {"step": 1, "words": ["lost in the middle", "beginning and end of long inputs", "omit findings from middle sections"], "why": "Old desk: whole look-ups pile up and push the disputes into the middle of the request"},
-    "k3": {"file": "context/case_facts.py", "words": ["tool results accumulate in context", "consume tokens disproportionately to their relevance"], "why": "A look-up has 40 fields and the desk needs 8: NEEDED keeps those, trim() says how many it left out"},
-    "k4": {"file": "agent/loop.py", "words": ["complete conversation history", "subsequent API requests"], "why": "run_agent() passes the complete conversation history with every request and only ever appends to it"},
+    "k3": {"file": "context/case_facts.py", "at": "trim", "words": ["tool results accumulate in context", "consume tokens disproportionately to their relevance"], "why": "A look-up has 40 fields and the desk needs 8: NEEDED keeps those, trim() says how many it left out"},
+    "k4": {"file": "agent/loop.py", "at": "run_agent", "words": ["complete conversation history", "subsequent API requests"], "why": "run_agent() passes the complete conversation history with every request and only ever appends to it"},
     "k5": {"step": 8, "words": ["the context that tool definitions consume"], "why": "Measures the context that tool definitions consume: 18 tools against the job's 5, and sends 5"},
     "s1": {"step": 4, "words": ["transactional facts", "included in each prompt"], "why": "The <case_facts> block, written fresh by code from CaseFacts, is included in each prompt, right above the question"},
     "s2": {"step": 3, "words": ["structured issue data", "separate context layer", "multi-issue sessions"], "why": "CaseFacts keeps each dispute's number, amount, due date and status in a separate context layer"},
     "s3": {"step": 2, "words": ["verbose tool outputs to only relevant fields", "before they accumulate in context"], "why": "trim() keeps only relevant fields of a look-up before it first enters the conversation"},
-    "s4": {"file": "context/findings.py", "words": ["key findings summaries", "at the beginning of aggregated inputs", "explicit section headers"], "why": "overview() opens with the counts, most urgent first, then explicit section headers (## severity: issue)"},
+    "s4": {"file": "context/findings.py", "at": "overview", "words": ["key findings summaries", "at the beginning of aggregated inputs", "explicit section headers"], "why": "overview() opens with the counts, most urgent first, then explicit section headers (## severity: issue)"},
     "s5": {"step": 7, "words": ["source locations", "structured outputs", "accurate downstream synthesis"], "why": "Each note keeps its source location: the page number, written by code, and the exact quote of the clause"},
     "s6": {"step": 6, "words": ["return structured data", "instead of verbose content", "limited context budgets"], "why": "Investigators return structured data (cause, evidence, action, source, severity) instead of verbose content"}
    },
@@ -62,12 +62,12 @@
    "tasks": ["5.2"],
    "guide": {
     "k1": {"step": 4, "words": ["escalation triggers", "customer requests for a human", "policy exceptions/gaps", "inability to make meaningful progress"], "why": "Three escalation triggers only: a request for a human, a gap in the rules, no meaningful progress"},
-    "k2": {"file": "escalation/triggers.py", "words": ["escalating immediately when a customer explicitly demands it", "offering to resolve when the issue is straightforward"], "why": "EXAMPLES: 'speak to somebody' is handed over at once; an upset fee question is straightforward, so it is solved"},
+    "k2": {"file": "escalation/triggers.py", "at": "EXAMPLES", "words": ["escalating immediately when a customer explicitly demands it", "offering to resolve when the issue is straightforward"], "why": "EXAMPLES: 'speak to somebody' is handed over at once; an upset fee question is straightforward, so it is solved"},
     "k3": {"step": 1, "words": ["sentiment-based escalation", "self-reported confidence scores", "unreliable proxies for actual case complexity"], "why": "Old desk: a mood score and Claude's own 'sure: 9 of 10' decide who gets a person"},
     "k4": {"step": 2, "words": ["multiple customer matches require clarification", "additional identifiers", "heuristic selection"], "why": "find_customer returns only how many fit and asks for additional identifiers, never a record to pick"},
-    "s1": {"file": "escalation/triggers.py", "words": ["explicit escalation criteria with few-shot examples", "when to escalate versus resolve autonomously"], "why": "criteria() puts the three reasons and four few-shot examples into the system prompt"},
+    "s1": {"file": "escalation/triggers.py", "at": "criteria", "words": ["explicit escalation criteria with few-shot examples", "when to escalate versus resolve autonomously"], "why": "criteria() puts the three reasons and four few-shot examples into the system prompt"},
     "s2": {"step": 4, "words": ["Honoring explicit customer requests for human agents immediately", "without first attempting investigation"], "why": "'asked for a person' needs only the customer's own words: no look-up comes first"},
-    "s3": {"file": "demo/morning_queue.py", "words": ["Acknowledging frustration while offering resolution", "within the agent's capability"], "why": "Angry message: the desk says it understands and gives the dispute's status; her later ask goes to a person"},
+    "s3": {"file": "demo/morning_queue.py", "at": "about_the_dispute", "words": ["Acknowledging frustration while offering resolution", "within the agent's capability"], "why": "Angry message: the desk says it understands and gives the dispute's status; her later ask goes to a person"},
     "s4": {"step": 6, "words": ["policy is ambiguous or silent", "competitor price matching"], "why": "R-4 is silent on competitor price matching, so matching 3.4% is handed over as 'not decided by the rules'"},
     "s5": {"step": 2, "words": ["ask for additional identifiers", "multiple matches", "rather than selecting based on heuristics"], "why": "Two Elena Marsh: Claude gets a count and is told to ask for an email, phone or account number"}
    },
@@ -111,14 +111,14 @@
    "tasks": ["5.4"],
    "guide": {
     "k1": {"step": 1, "words": ["Context degradation in extended sessions", "typical patterns", "specific classes discovered earlier"], "why": "Context degradation: all reading stays, and the answer speaks of typical patterns, not the files it read"},
-    "k2": {"file": "exploration/manifest.py", "words": ["scratchpad files", "persisting key findings across context boundaries"], "why": "manifest.json and findings.md on disk: scratchpad files, rewritten after every change"},
+    "k2": {"file": "exploration/manifest.py", "at": "save", "words": ["scratchpad files", "persisting key findings across context boundaries"], "why": "manifest.json and findings.md on disk: scratchpad files, rewritten after every change"},
     "k3": {"step": 4, "words": ["Subagent delegation", "isolating verbose exploration output", "main agent coordinates high-level understanding"], "why": "Subagent delegation: an explorer reads thousands of characters but hands up only its answer and findings"},
     "k4": {"step": 5, "words": ["Structured state persistence for crash recovery", "loads a manifest on resume"], "why": "Crash recovery: a new process loads manifest.json, with the questions, answers and findings of the one that crashed"},
-    "s1": {"file": "tools/code_tools.py", "words": ["Spawning subagents to investigate specific questions", "high-level coordination"], "why": "The explore tool: send an explorer with one narrow question; the coordinator reads no code"},
+    "s1": {"file": "tools/code_tools.py", "at": "EXPLORE", "words": ["Spawning subagents to investigate specific questions", "high-level coordination"], "why": "The explore tool: send an explorer with one narrow question; the coordinator reads no code"},
     "s2": {"step": 3, "words": ["maintain scratchpad files recording key findings"], "why": "save_finding writes a proven finding into the scratchpad files the moment it is made"},
     "s3": {"step": 2, "words": ["key findings from one exploration phase", "injecting summaries into initial context"], "why": "Each new explorer gets the notes so far in its initial context, in front of its question"},
-    "s4": {"file": "exploration/find_cause.py", "words": ["structured agent state exports", "the coordinator loads on resume", "injects into agent prompts"], "why": "ask() starts from the manifest the coordinator loads on resume and puts its notes at the start of every prompt"},
-    "s5": {"file": "exploration/README.md", "words": ["reduce context usage", "verbose discovery output"], "why": "'The same in Claude Code': /compact keep the file and function of every finding, to reduce context usage"}
+    "s4": {"file": "exploration/find_cause.py", "at": "ask", "words": ["structured agent state exports", "the coordinator loads on resume", "injects into agent prompts"], "why": "ask() starts from the manifest the coordinator loads on resume and puts its notes at the start of every prompt"},
+    "s5": {"file": "exploration/README.md", "at": "The same in Claude Code", "words": ["reduce context usage", "verbose discovery output"], "why": "'The same in Claude Code': /compact keep the file and function of every finding, to reduce context usage"}
    },
    "say": {"counteract context degradation": 6, "across context boundaries": 7},
    "files": ["exploration/find_cause.py", "exploration/explorer.py", "exploration/manifest.py", "exploration/old_session.py", "tools/code_tools.py"],

@@ -131,8 +131,9 @@ class Session:
         #   Good practice: Let the file's path choose which conventions load, with paths in a rule's frontmatter, instead of asking Claude to work out the area itself.
         #   Bad practice: Writing "for model tests, use the database set" in CLAUDE.md leaves Claude to infer the area from the file name, and it can pick the wrong set.
         #
-        #   A rule arrives once per session, and only with Claude's own file tools: use(tool, path) returns the rules that one tool call on one file brings in.
-        # Only Read, Write and Edit bring a rule in (a change made with a shell command such as sed -i brings nothing), and only once.
+        #   Here a rule arrives once, with a Read, Write or Edit of a matching file: use(tool, path) returns the rules that one tool call on one file brings in.
+        # Read, Write and Edit bring a rule in (so does cat or head of that one file, left out here); sed -i brings nothing.
+        # A rule comes once; after /compact, Claude Code loads it again when Claude next works with a matching file.
         new = [rule for rule in found if tool in ("Read", "Write", "Edit") and rule.name not in self.context]
         # The new rules join self.context and stay there for the rest of the session; their names go back to the caller.
         self.context |= {rule.name: rule.text for rule in new}

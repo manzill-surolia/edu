@@ -87,7 +87,8 @@ hold a comment: its folder README and the page's program explain it. The build c
   page's task statements in `tasks.json`) and in that step's comment; every step's first line holds one of its
   phrases. On a domain page a bullet's `words` (below) tie its step, and `say` ties the steps no bullet leads to.
 - `links` (scenarios): a phrase that leads to a page id must be said in a step comment of that page (the link lights
-  that step); one that leads to a file must be in that file or its folder's README.
+  that step); one that leads to a file must be in that file or its folder's README, and names the place that shows
+  it, `"backend/store.py#Store"` (a function, class, heading or key, as a bullet's `at`), whose lines the link lights.
 - `tasks` are the 1-2 task statements of the exam guide (`tasks.json`) that the
   page practises, the main one first.
 - `about`: "How this project works", shown under the exam's text, in plain words for someone who has not opened a file yet.
@@ -220,9 +221,13 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   folder at least once (the build checks it). The task's problem, fix and lectures are in the library, not here.
 - **Every bullet links to its code.** Each page has `guide`: for every Knowledge (`k1`, `k2`, …) and Skills (`s1`, …)
   bullet of its task, in `tasks.json` order, where it shows: a step of this program, `{"step": 2, "words": ["access
-  failures", "valid empty results"], "why": "…"}`, or a file of the project, `{"file": "loop/old_loops.py", "words":
-  […], "why": "…"}` (an anti-pattern's "before" file, a README). `words` are the bullet's own words, word for word,
-  that the step's comment (or the file's header or folder README) says too.
+  failures", "valid empty results"], "why": "…"}`, or a place in a file of the project, `{"file": "loop/old_loops.py",
+  "at": "loop_by_text", "words": […], "why": "…"}` (an anti-pattern's "before" file, a README). `at` names the function,
+  class or `NAME =` (Python), heading (Markdown) or key (YAML, JSON) that shows the bullet: the link lights those lines,
+  the comment above them included, and the build fails a file link without one (a folder needs none). That comment
+  says in plain English what the code is for and who calls it (`# Called as self.saved.fork(name, new_name) in
+  sessions/long_claim.py.`), with the Claude Code or Agent SDK equivalent where there is one. `words` are the bullet's
+  own words, word for word, that the step's comment (or the file's header or folder README) says too.
   The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it; `why` is its
   tooltip. The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
 - **One page per task** is written beside the domain's, at the task's own address from the CCAF library's

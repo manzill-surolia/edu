@@ -31,6 +31,9 @@ def sdk_hooks(hooks: Hooks) -> dict:
             "PostToolUse": [HookMatcher(matcher=hooks.matcher, hooks=[as_sdk_hook(hooks.after)])]}
 
 
+# Runs one task on the Claude Agent SDK: query() with ClaudeAgentOptions, and our hooks if given.
+# Called through ask() below: ask(task, hooks=hooks, cwd=ws.root, ...) in agent/boilerplate.py,
+# and ask(QUESTION, cwd=ROOT, max_turns=10, **options) in mcp_server/which_servers.py.
 async def _ask(prompt: str, hooks: Hooks | None, options: dict) -> str:
     from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, ToolUseBlock, query
 

@@ -25,6 +25,9 @@ def deny(reason: str) -> dict:
                                    "permissionDecisionReason": reason}}
 
 
+# The deterministic guarantee: a PreToolUse hook that denies any pay_out over PAYOUT_CAP.
+# Listed in desk_hooks() of hooks/payout_desk.py: Hook("PreToolUse", "pay_out", ..., PayoutCap(log)).
+# In Claude Code: a PreToolUse hook that returns permissionDecision "deny" (HookMatcher in the SDK).
 class PayoutCap:
     """PreToolUse on pay_out."""
 

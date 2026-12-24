@@ -59,6 +59,9 @@ class Manifest:
             except (KeyError, TypeError, ValueError) as problem:
                 raise ValueError(f"{self.path} can't be read ({problem}). Delete it to start again") from None
 
+    # Writes the scratchpad files manifest.json and findings.md. start, opened, add, answer,
+    # drop_changed and finish all call self.save(), so the notes on disk are never behind.
+    # In Claude Code, a line @exploration-state/findings.md in CLAUDE.md loads such notes.
     def save(self) -> None:
         write(self.path, json.dumps({key: getattr(self, key) for key in KEYS}, indent=1))
         write(self.path.with_name("findings.md"), self.text() + "\n")

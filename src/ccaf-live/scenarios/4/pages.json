@@ -26,11 +26,11 @@
  },
  "links": {
   "developer productivity tools": "S4.4",
-  "Claude Agent SDK": "agent/sdk_agent.py",
+  "Claude Agent SDK": "agent/sdk_agent.py#_ask",
   "explore unfamiliar codebases": "S4.2",
   "understand legacy systems": "S4.5",
   "generate boilerplate code": "S4.6",
-  "automate repetitive tasks": ".claude/skills/new-module/SKILL.md",
+  "automate repetitive tasks": "agent/boilerplate.py#request",
   "built-in tools (Read, Write, Bash, Grep, Glob)": "S4.1",
   "integrates with Model Context Protocol (MCP) servers": "S4.3"
  },

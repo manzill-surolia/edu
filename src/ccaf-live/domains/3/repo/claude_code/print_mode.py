@@ -107,7 +107,7 @@ class PrintSession(Conversation):
             # self.context.open_file(path) returns what this file brings into context: a folder's CLAUDE.md, or a rule whose paths fit.
             for event in self.context.open_file(block.input["file_path"]):
                 name = event["file_path"]
-                # Each one is added to the tool result as a system-reminder, as visible_text(name, text) gives it: no comments, no frontmatter.
+                # Each one is added to the tool result as a system-reminder (context Claude Code adds, not words of the user), as visible_text(name, text) gives it: no comments, no frontmatter.
                 text += f"\n<system-reminder>\nContents of {name}:\n\n{visible_text(name, self.disk[name])}</system-reminder>"
         return text, failed
 

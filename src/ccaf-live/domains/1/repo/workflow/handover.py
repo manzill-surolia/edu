@@ -20,6 +20,9 @@ from workflow.concerns import EmailCase
 FROM_CLAUDE = ("root_cause", "recommended", "rationale")  # the other fields come from the desk's records
 
 
+# The fixed fields of the note a person gets when the desk hands an email over mid-process.
+# Built by write_note(case, said) below. workflow/email_desk.py calls it when Claude calls hand_to_person,
+# and when a run ends unfinished.
 @dataclass
 class HandOver:
     # from the desk's records

@@ -59,6 +59,8 @@ class Exploration:
         unknown = sorted(name[1:] for name in named if not any(file.endswith(name) or name.endswith(file) for file in noted))
         return f"no finding about {', '.join(unknown)}" if unknown else "" if named else "it names no file"
 
+    # Called as exploration.ask(WHY) in main(), and again by a new process after the lost connection.
+    # In Claude Code: a new session that loads findings.md (see the table in exploration/README.md).
     def ask(self, question: str) -> str:
         """One question of ours, in a new conversation that starts with the notes.
 

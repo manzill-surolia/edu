@@ -50,6 +50,9 @@ def ask(client, request: dict) -> list[dict]:
     return read_findings(client.messages.create(**request))
 
 
+# Makes each review pass a fresh instance: the request keeps only this message, no history.
+# Used by file_request(), across_request() and check_request(); pass_desk.py sends them.
+# Agent SDK: a new query() without resume. Claude Code: a new subagent or claude -p session.
 def alone(request: dict, message: str) -> dict:
     """The request of Task 4.1 with another message. It is the only one, so nothing from an earlier pass comes along."""
     return request | {"messages": [{"role": "user", "content": message}]}

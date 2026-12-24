@@ -58,6 +58,9 @@ def as_text(messages: list[dict]) -> str:
     return "\n".join(parts)
 
 
+# The one agent loop of this project. LongCase.send calls it in context/long_case.py as
+# run_agent(self.client, request, ..., history=self.messages), so each request carries the whole talk.
+# In Claude Code, claude --continue goes on with the history; in the Agent SDK, ClaudeSDKClient does.
 def run_agent(client, request, *, system: str, tools: list[dict], call_tool, history=(), max_rounds: int = MAX_ROUNDS) -> Run:
     """Loop until Claude ends its turn.
     request: the new message, as a text or as a list of text blocks.

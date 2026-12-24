@@ -33,6 +33,8 @@ def dates_in_the_prompt(client, claim_id: str) -> str:
     return f"Claude's reason: \"{said}\"\n    but {raw} is {day_from_month_first(raw)}, after the damage: this claim may be paid twice"
 
 
+# An old version: "NEVER pay more than $2,500" stands only in the prompt; the PreToolUse cap is left out.
+# Called as old_hooks.cap_in_the_prompt(client, "CL-311") in hooks/payout_desk.py and tests/test_hooks.py.
 def cap_in_the_prompt(client, claim_id: str) -> str:
     """WRONG: the cap is a request, and no code looks at the amount before it goes out."""
     run = handle(client, claim_id, system=JOB + RULES, hooks=[h for h in desk_hooks() if h.matcher != "pay_out"])

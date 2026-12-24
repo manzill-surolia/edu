@@ -46,7 +46,7 @@ def worked(run: Run, name: str) -> bool:
 def run_first(client, request: str, first: str, *, log, first_choice: dict | None = None, **agent) -> Run:
     # Step 3: Ensure a specific tool is called first: forced tool selection where allowed, else auto and a check.
     #
-    #   There are three tool_choice configuration options: "auto" lets Claude call a tool or answer in text, "any" makes it call some tool, and forced tool selection, {"type": "tool", "name": "record_event"}, makes it call that one. The researcher has to begin with record_event, but many current models, such as Claude Opus 5.5, answer "any" and a named tool with a 400 error: the API refuses the whole request.
+    #   Three tool_choice configuration options matter here (a fourth, "none", turns tools off): "auto" lets Claude call a tool or answer in text, "any" makes it call some tool, and forced tool selection, {"type": "tool", "name": "record_event"}, makes it call that one. The researcher has to begin with record_event, but many current models, such as Claude Opus 5.5, answer "any" and a named tool with a 400 error: the API refuses the whole request.
     #
     #   Good practice: To make one tool run first, force it with tool_choice {"type": "tool", "name": ...} where the model accepts it; else ask for it by name and check in code it ran.
     #   Bad practice: Only writing "begin with record_event" in the request and trusting it: with auto, Claude may answer in text or call another tool first, and nothing notices.
@@ -80,7 +80,7 @@ def must_call_a_tool(client, request: str, *, system: str, tools: list[dict], mo
     #   Good practice: Use tool_choice "any" when a reply must be a tool call, not text; Claude still picks which tool, and the API doesn't allow it with extended thinking on.
     #   Bad practice: Leaving tool_choice on auto where a step must call a tool: Claude may reply with text alone, as the researcher's first reply to the claim form does here.
     #
-    #   The API doesn't take "any" together with extended thinking (thinking "enabled", with a budget of tokens to think in), so thinking is set to "disabled", and a model that refuses "any" or "disabled" is swapped for FORCING_MODEL, Haiku 5.5: must_call_a_tool(client, request, system=system, tools=tools, model=model) sends it.
+    #   The API doesn't take "any" together with extended thinking (thinking "enabled", with a budget of tokens to think in), and a forced reply skips thinking anyway, so thinking is set to "disabled"; a model that refuses "any" or "disabled" is swapped for FORCING_MODEL, Haiku 5.5, and the model that answered is returned, so the run prints it: must_call_a_tool(client, request, system=system, tools=tools, model=model) sends it.
     # taken: the model takes thinking "disabled" and isn't in NO_FORCING, the models that answer "any" with a 400 error.
     taken = model.startswith(THINKING_OFF) and not model.startswith(NO_FORCING)  # claude-opus-5-6 starts like claude-opus-5
     # Any other model is swapped for FORCING_MODEL, which takes both.

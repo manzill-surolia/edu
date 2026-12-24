@@ -18,6 +18,9 @@ from datetime import timedelta
 from backend.workloads import Work
 
 NOW, BATCH = "now", "batch"
+# The Message Batches API in numbers: a batch ends within 24 hours, at half price (BATCH_PRICE),
+# and no guaranteed latency SLA. way() and slack() always count with the full 24 hours.
+# Sent in batches/send.py as client.messages.batches.create(requests=[...]), one custom_id each.
 BATCH_LIMIT = timedelta(hours=24)  # a batch has ended by then. Most end within an hour, but nobody promises that
 REPAIR = timedelta(hours=1)  # kept free behind it: ordinary calls for what failed, and a person's look
 PRICE_IN, PRICE_OUT = 4.00, 20.00  # dollars for a million tokens: Claude Opus 5.6 in December 2026

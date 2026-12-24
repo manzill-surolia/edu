@@ -31,10 +31,10 @@
   "extracts information": "S6.1",
   "unstructured documents": "S6.3",
   "validates the output": "S6.4",
-  "JavaScript Object Notation (JSON) schemas": "schemas/tools.py",
+  "JavaScript Object Notation (JSON) schemas": "schemas/tools.py#BY_TYPE",
   "maintains high accuracy": "S6.6",
   "handle edge cases gracefully": "S6.2",
-  "integrate with downstream systems": "downstream/ledger.py"
+  "integrate with downstream systems": "downstream/ledger.py#Ledger"
  },
  "moved": {
   "01_tool_with_schema.py": "extraction/extract.py",

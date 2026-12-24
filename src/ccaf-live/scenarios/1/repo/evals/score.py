@@ -19,9 +19,14 @@ from pathlib import Path
 from agent.loop import Run
 from backend import store
 
+# The goal: 80%+ first-contact resolution, counted as resolved tickets out of ALL tickets.
+# main() below checks rate >= TARGET; run it as python -m evals.score (add --live for real Claude).
 TARGET = 0.80
 
 
+# One test ticket from evals/tickets.json: returns (T01 lamp refund), billing disputes
+# (T09 charged twice) and account issues (T08 membership tier), each with its right outcome.
+# Built by load_tickets() as Ticket(**t); main() works each one and judges it with verdict().
 @dataclass
 class Ticket:
     """A test case and its label: what a good support agent would have done."""

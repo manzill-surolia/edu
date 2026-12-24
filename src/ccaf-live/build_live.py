@@ -35,6 +35,7 @@ AUTHORING.md has the rules for the project's folders, READMEs and exam headers, 
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
@@ -173,45 +174,79 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
 
 
 def find_anchor(files: dict[str, str], path: str, at: str) -> tuple[int, int] | None:
-    """The lines a link lights in a file (1-based, inclusive): the comment right above a Python def, class or
-    NAME = and its whole body; a Markdown heading and its section; a YAML or JSON key and what sits under it."""
-    lines = files.get(path, "").splitlines()
+    """The lines a link lights in a file (1-based, inclusive), the comment right above them included: a Python def,
+    class or NAME = ("Manifest.save" for a method), whole; a Markdown heading and its section, or a key of its
+    frontmatter; a YAML or JSON key, or a list item by its first line ("name: The run"), with what sits under it."""
+    text = files.get(path, "")
+    lines = text.splitlines()
     ext = path.rsplit(".", 1)[-1]
+
+    def with_comment(first: int, mark: str = "#") -> int:  # 0-based first line, moved up over the comment above it
+        while first > 0 and lines[first - 1].strip().startswith(mark) and not lines[first - 1].strip().startswith("---"):
+            first -= 1
+        return first
+
     if ext == "py":
-        head = re.compile(rf"^(\s*)(?:async\s+def|def|class)\s+{re.escape(at)}\b|^(\s*){re.escape(at)}\s*(?::[^=]*)?=")
-    elif ext == "md":
-        head = re.compile(rf"^(#+)\s+{re.escape(at)}\s*$")
-    else:
-        head = re.compile(rf"^(\s*)(?:-\s+)?\"?{re.escape(at)}\"?\s*:")
-    for i, line in enumerate(lines):
-        m = head.match(line)
-        if not m:
-            continue
-        first = i
-        while first > 0 and (lines[first - 1].strip().startswith(("#", "@")) and ext != "md"):
-            first -= 1  # the comment and decorators above it are part of what it is
-        if ext == "md":
-            level = len(m.group(1))
-            end = next((j for j in range(i + 1, len(lines)) if re.match(rf"^#{{1,{level}}}\s", lines[j])), len(lines))
-        else:
-            indent = len(line) - len(line.lstrip())
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            return None
+        *outer, name = at.split(".")
+        scope = tree.body
+        for part in outer:  # "Manifest.save": the method save of the class Manifest
+            scope = next((n.body for n in scope if isinstance(n, ast.ClassDef) and n.name == part), [])
+        for node in ast.walk(ast.Module(body=scope, type_ignores=[])) if not outer else scope:
+            hit = (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == name) or \
+                  (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets)) or \
+                  (isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name)
+            if hit:
+                first = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])]) - 1
+                return with_comment(first) + 1, node.end_lineno
+        return None
+
+    def keyed(lo: int, hi: int) -> tuple[int, int] | None:  # a YAML-like key or list item between lines lo and hi
+        for i in range(lo, hi):
+            body = lines[i].strip()
+            item = body[2:] if body.startswith("- ") else body
+            if not (item == at or item.startswith((at + ":", f'"{at}":', at + " ")) or (":" in at and item.startswith(at))):
+                continue
+            indent = len(lines[i]) - len(lines[i].lstrip())
             end = i + 1
-            for j in range(i + 1, len(lines)):
-                text = lines[j]
-                if text.strip() and len(text) - len(text.lstrip()) <= indent and not text.strip().startswith((")", "]", "}")):
+            for j in range(i + 1, hi):
+                if lines[j].strip() and len(lines[j]) - len(lines[j].lstrip()) <= indent and not lines[j].strip().startswith(("]", "}")):
                     break
                 end = j + 1
-            if ext != "py" and end == i + 1:
-                end = i + 1
-            if ext == "py" and end > i + 1 and lines[end - 1].strip() == "" :
+            while end > i + 1 and not lines[end - 1].strip():
+                end -= 1
+            return with_comment(i) + 1, end
+        return None
+
+    if ext == "md":
+        top = 0
+        if lines and lines[0].strip() == "---":  # frontmatter: its keys can be named too
+            top = next((j for j in range(1, len(lines)) if lines[j].strip() == "---"), 0)
+            span = keyed(1, top)
+            if span:
+                return span
+            top += 1
+        fence = False
+        for i in range(top, len(lines)):
+            if lines[i].lstrip().startswith("```"):
+                fence = not fence
+            m = None if fence else re.match(r"^(#+)\s+(.*?)\s*$", lines[i])
+            if m and m.group(2) == at:
+                level, end, inner = len(m.group(1)), len(lines), False
+                for j in range(i + 1, len(lines)):
+                    if lines[j].lstrip().startswith("```"):
+                        inner = not inner
+                    if not inner and re.match(rf"^#{{1,{level}}}\s", lines[j]):
+                        end = j
+                        break
                 while end > i + 1 and not lines[end - 1].strip():
                     end -= 1
-            if ext == "py" and end < len(lines) and lines[end].strip().startswith((")", "]", "}")):
-                end += 1
-        while end > i + 1 and not lines[end - 1].strip():
-            end -= 1
-        return first + 1, end
-    return None
+                return i + 1, end
+        return None
+    return keyed(0, len(lines))
 
 
 def names_code(how: str, here: str, files: dict[str, str]) -> bool:

@@ -11,6 +11,8 @@
 | `middleware/error_reply.py` | What every error says: `kind`, `tried`, `next_step` |
 | `requirements.txt` | The packages of the API and its tests |
 
+## One rule instead of three CLAUDE.md files
+
 The folders `handlers/`, `clients/` and `middleware/` had a CLAUDE.md each, with a part of the API's standards. `webhooks/` and
 `refunds/` came later and had none. Now one rule, `.claude/rules/api-handlers.md`, holds for all of them: a path-specific rule
 beats subdirectory CLAUDE.md files when the same standards must reach files in many folders, new ones too.

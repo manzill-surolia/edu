@@ -155,6 +155,9 @@ class Toolbox:
         found = [line for _, line in lines] if output_mode == "content" else dict.fromkeys(name for name, _ in lines)
         return "\n".join(found) or "No matches found"
 
+    # Runs when Claude calls Glob: call_tool() above sends the call here, and
+    # builtin/portal_desk.py hands that call_tool to run_agent().
+    # It stands in for Claude Code's built-in Glob tool.
     # Glob is file path pattern matching: finding files by name or extension patterns, with fits(pattern, name); it opens no file.
     def Glob(self, pattern: str) -> str:
         return "\n".join(name for name in self.copy.files if fits(pattern, name)) or "No files found"

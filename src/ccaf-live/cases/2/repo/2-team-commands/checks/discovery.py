@@ -19,8 +19,9 @@ from pathlib import Path
 from checks import config_files
 
 PROJECT = Path(__file__).resolve().parents[1]
-# Claude Code has a /review of its own: another name for /code-review.
-# Your file with that name comes first.
+# Claude Code has a /review of its own: an alias of its /code-review skill.
+# Here a file of yours named review comes first; the docs don't say so
+# outright for an alias, so look in /skills to see that yours loaded.
 BUILT_IN = {"review": "code-review", "code-review": "code-review"}
 
 

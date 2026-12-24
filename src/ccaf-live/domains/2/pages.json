@@ -57,7 +57,7 @@
    "title": "The payout desk: errors that say what to do next",
    "tasks": ["2.2"],
    "guide": {
-    "k1": {"file": "errors/failures.py", "words": ["MCP isError flag pattern", "communicating tool failures back to the agent"], "why": "as_result(): the MCP isError flag on the result, the error's fields as JSON inside it"},
+    "k1": {"file": "errors/failures.py", "at": "as_result", "words": ["MCP isError flag pattern", "communicating tool failures back to the agent"], "why": "as_result(): the MCP isError flag on the result, the error's fields as JSON inside it"},
     "k2": {"step": 3, "words": ["transient errors", "validation errors", "business errors", "permission errors"], "why": "run_tool names validation and permission errors where they happen; the rules and the bank name business and transient errors"},
     "k3": {"step": 1, "words": ["uniform error responses", "appropriate recovery decisions"], "why": "The old desk's uniform error response: every failure, even \"no claims\", is \"Operation failed\""},
     "k4": {"step": 5, "words": ["retryable and non-retryable errors", "prevents wasted retry attempts"], "why": "Only isRetryable errors are repeated, up to three times; then the final error goes up, not retryable, with \"Tried 3 times\""},
@@ -134,7 +134,7 @@
    "tasks": ["2.5"],
    "guide": {
     "k1": {"step": 2, "words": ["Grep for content search", "searching file contents for patterns like function names"], "why": "Grep for content search finds a function by its name inside the files, without opening any"},
-    "k2": {"file": "builtin/toolbox.py", "words": ["file path pattern matching", "finding files by name or extension patterns"], "why": "Glob: file path pattern matching, finding files by name; it never looks inside one"},
+    "k2": {"file": "builtin/toolbox.py", "at": "Glob", "words": ["file path pattern matching", "finding files by name or extension patterns"], "why": "Glob: file path pattern matching, finding files by name; it never looks inside one"},
     "k3": {"step": 6, "words": ["Edit for targeted modifications using unique text matching"], "why": "Edit swaps one uniquely-found piece; the rest of the file is never resent"},
     "k4": {"step": 5, "words": ["When Edit fails due to non-unique text matches", "Read + Write as a fallback"], "why": "When Edit fails due to non-unique text matches, it changes nothing and names the ways on; its NOT FOR names Read + Write as a fallback"},
     "s1": {"step": 4, "words": ["finding all callers of a function"], "why": "Grep in the program's folder, finding all callers of a function before changing it"},

@@ -48,7 +48,7 @@
     "s1": {"step": 8, "words": ["configuration hierarchy issues", "a new team member not receiving instructions"], "why": "A new team member not receiving instructions: the React standards sat in Nadia's home folder"},
     "s2": {"step": 7, "words": ["selectively include relevant standards files", "maintainer domain knowledge"], "why": "src/database/CLAUDE.md imports docs/migrations.md, so only that folder's work loads it"},
     "s3": {"step": 6, "words": ["large CLAUDE.md files", "focused topic-specific"], "why": "Large CLAUDE.md files split into focused topic-specific rule files with paths"},
-    "s4": {"file": "memory/README.md", "words": ["memory files"], "why": "How to check a real session: /context all and /memory list the memory files loaded"},
+    "s4": {"file": "memory/README.md", "at": "How to look at a real session", "words": ["memory files"], "why": "How to check a real session: /context all and /memory list the memory files loaded"},
     "s5": {"step": 8, "words": ["settings permission rules", "an action that must run every time"], "why": "A preference goes in CLAUDE.md, a prohibition in settings permission rules, an action that must run every time in a hook"}
    },
    "say": {"project-level (.claude/CLAUDE.md or root CLAUDE.md)": 2, "directory-level (subdirectory CLAUDE.md files)": 3, "user-level rather than project-level configuration": 4, "verify which memory files are loaded": 9},
@@ -69,8 +69,8 @@
     "k1": {"step": 1, "words": ["Project-scoped commands", "shared via version control", "user-scoped commands"], "why": "Project-scoped commands in .claude/ are shared via version control; user-scoped commands in ~/.claude/ are one laptop's"},
     "k2": {"step": 5, "words": ["SKILL.md files", "frontmatter configuration"], "why": "The frontmatter configuration of /refactor-imports: allowed-tools, argument-hint and arguments"},
     "k3": {"step": 6, "words": ["context: fork", "isolated sub-agent context", "polluting the main conversation"], "why": "context: fork runs /codebase-scan in an isolated sub-agent context; only its answer returns"},
-    "k4": {"file": "home-example/ines/.claude/skills/scan-and-draw/SKILL.md", "words": ["Personal skill customization", "personal variants"], "why": "Ines's personal variant of /codebase-scan, given its own name so the team's skill stays as it is"},
-    "s1": {"file": ".claude/commands/summarize-pr.md", "words": ["project-scoped slash command", "team-wide availability via version control"], "why": "A project-scoped slash command in .claude/commands/: everybody who clones can type /summarize-pr"},
+    "k4": {"file": "home-example/ines/.claude/skills/scan-and-draw/SKILL.md", "at": "name", "words": ["Personal skill customization", "personal variants"], "why": "Ines's personal variant of /codebase-scan, given its own name so the team's skill stays as it is"},
+    "s1": {"file": ".claude/commands/summarize-pr.md", "at": "description", "words": ["project-scoped slash command", "team-wide availability via version control"], "why": "A project-scoped slash command in .claude/commands/: everybody who clones can type /summarize-pr"},
     "s2": {"step": 6, "words": ["verbose output", "codebase analysis"], "why": "The codebase analysis reads every file of a folder in a fork, keeping that verbose output out of your session"},
     "s3": {"step": 4, "words": ["allowed-tools in skill frontmatter", "restrict tool access", "prevent destructive actions"], "why": "allowed-tools in skill frontmatter grants and never takes away; Step 7's disallowed-tools is what restricts tool access"},
     "s4": {"step": 5, "words": ["argument-hint frontmatter", "prompt developers for required parameters", "without arguments"], "why": "argument-hint shows [old module] [new module]; the text says what to do when the skill is invoked without arguments"},
@@ -93,10 +93,10 @@
    "guide": {
     "k1": {"step": 2, "words": ["YAML frontmatter paths fields", "conditional rule activation"], "why": "Only YAML frontmatter paths fields make a rule wait; drop or rename them and it loads at the start"},
     "k2": {"step": 7, "words": ["path-scoped rules load only when editing matching files", "reducing irrelevant context and token usage"], "why": "Counts standards in context per file: a file brings only its own rules, on top of those for every file"},
-    "k3": {"file": ".claude/rules/react-testing.md", "words": ["glob-pattern rules", "span multiple directories", "test files spread throughout a codebase"], "why": "Test files spread throughout a codebase; **/*.test.tsx reaches all of them, a folder's CLAUDE.md only one"},
+    "k3": {"file": ".claude/rules/react-testing.md", "at": "paths", "words": ["glob-pattern rules", "span multiple directories", "test files spread throughout a codebase"], "why": "Test files spread throughout a codebase; **/*.test.tsx reaches all of them, a folder's CLAUDE.md only one"},
     "s1": {"step": 3, "words": ["YAML frontmatter path scoping", "rules load only when editing matching files"], "why": "move_and_check() writes a rule with a paths: list, then opens every file to check who gets it"},
     "s2": {"step": 4, "words": ["glob patterns in path-specific rules", "regardless of directory location"], "why": "* stays in one folder, ** crosses any number, so a pattern by type works regardless of directory location"},
-    "s3": {"file": "src/api/README.md", "words": ["path-specific rule", "subdirectory CLAUDE.md files"], "why": "Three subdirectory CLAUDE.md files missed the new webhooks/ and refunds/; one path-specific rule now covers all"}
+    "s3": {"file": "src/api/README.md", "at": "One rule instead of three CLAUDE.md files", "words": ["path-specific rule", "subdirectory CLAUDE.md files"], "why": "Three subdirectory CLAUDE.md files missed the new webhooks/ and refunds/; one path-specific rule now covers all"}
    },
    "say": {"irrelevant context": 1, "conditional convention loading": 5, "path-scoped rules": 6},
    "files": ["rules/move_to_rules.py", "claude_code/globs.py", "rules/old_setup.py", ".claude/rules/react-components.md", ".claude/rules/terraform.md", "rules/log-loaded-rules.json"],
@@ -163,7 +163,7 @@
    "tasks": ["3.6"],
    "guide": {
     "k1": {"step": 1, "words": ["-p (or --print) flag", "non-interactive mode in automated pipelines"], "why": "command() builds claude -p: one prompt, print the answer, end; nobody waits to type"},
-    "k2": {"file": ".github/workflows/claude-review.yml", "words": ["--output-format json and --json-schema", "structured output in CI contexts"], "why": "The real job runs claude -p with --output-format json and --json-schema from findings-schema.json"},
+    "k2": {"file": ".github/workflows/claude-review.yml", "at": "name: The run", "words": ["--output-format json and --json-schema", "structured output in CI contexts"], "why": "The real job runs claude -p with --output-format json and --json-schema from findings-schema.json"},
     "k3": {"step": 3, "words": ["providing project context", "CI-invoked Claude Code"], "why": "CLAUDE.md and the rules load for CI-invoked Claude Code as for a person, so the request repeats no standard"},
     "k4": {"step": 6, "words": ["Session context isolation", "independent review instance"], "why": "Each job starts on a new machine with no session to resume: an independent review instance"},
     "k5": {"step": 1, "words": ["--max-turns and --max-budget-usd", "capping the number of agentic turns"], "why": "The pipeline command ends with --max-turns 20 --max-budget-usd 1"},
@@ -173,9 +173,9 @@
     "s2": {"step": 2, "words": ["machine-parseable structured findings", "inline PR comments"], "why": "Schema fields file, line, severity let a script post each finding as an inline PR comment"},
     "s3": {"step": 4, "words": ["prior review findings", "report only new or still-unaddressed issues", "avoid duplicate comments"], "why": "The request carries prior review findings with ids; Claude marks each fixed and reports only new ones"},
     "s4": {"step": 5, "words": ["existing test files in context", "duplicate scenarios"], "why": "The request lists each existing test and the fixtures, so new tests don't repeat them"},
-    "s5": {"file": ".claude/rules/api-handlers.md", "words": ["testing standards", "valuable test criteria", "available fixtures"], "why": "Testing standards, which tests are worth it, and where the fixtures are"},
+    "s5": {"file": ".claude/rules/api-handlers.md", "at": "API", "words": ["testing standards", "valuable test criteria", "available fixtures"], "why": "Testing standards, which tests are worth it, and where the fixtures are"},
     "s6": {"step": 1, "words": ["turn and budget limits", "iterate or spend without bound"], "why": "--max-turns 20 --max-budget-usd 1 stop a run that would iterate or spend without bound; Step 7 then turns the gate red"},
-    "s7": {"file": "REVIEW.md", "words": ["repository review instructions", "what automated code review flags and skips"], "why": "Says what the review reports (wrong results, lost money) and skips (style, names)"}
+    "s7": {"file": "REVIEW.md", "at": "Review instructions", "words": ["repository review instructions", "what automated code review flags and skips"], "why": "Says what the review reports (wrong results, lost money) and skips (style, names)"}
    },
    "say": {"Claude Code itself stops a run": 7},
    "files": ["ci/pipeline.py", "ci/claude_cli.py", "ci/request.py", "ci/result.py", "ci/old_jobs.py", ".github/workflows/claude-review.yml", ".github/workflows/claude-tests.yml", ".claude/commands/review-pr.md", "REVIEW.md", ".claude/commands/missing-tests.md", "ci/findings-schema.json", "ci/tests-schema.json", "claude_code/print_mode.py"],

@@ -28,6 +28,9 @@ TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "new_module.md"
 TOOLS = ["Read", "Grep", "Glob", "Write", "Edit"]
 
 
+# Turns the team's template into the task for one more module: only its blanks change, which is
+# how the team uses the agent to automate repetitive tasks. Called as request(**BLANKS) in main().
+# In Claude Code the same job is the skill: /new-module shop/return_labels.py ... (SKILL.md).
 def request(**blanks: str) -> str:
     """The task for one new module: the team's template, filled in. A blank without a value is an error."""
     # The <!-- --> note at the top of the template is for people. Cut it off

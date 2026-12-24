@@ -23,6 +23,9 @@ from workflow.concerns import EmailCase, split
 from workflow.email_desk import SYSTEM, EmailDesk, request_for
 
 
+# An old version: "ALWAYS verify the sender" stands only in the prompt; no code checks it before a payment.
+# Called as old_desk.only_a_prompt(client, STRANGER) in workflow/email_desk.py and tests/test_workflow.py.
+# Today every call passes Gate (workflow/gate.py) first; in Claude Code a PreToolUse hook can do that.
 def only_a_prompt(client, email: dict) -> str:
     """The same prompt, tools and request as today. The prompt says "ALWAYS verify the sender"."""
     case = EmailCase(email, claims_in(email["text"])[0], split(client, email["text"]))
