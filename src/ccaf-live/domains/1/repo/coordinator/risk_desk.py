@@ -34,10 +34,16 @@ When the report is filed or a person has the claim, say so in one sentence."""
 class RiskDesk:
     """The coordinator. Its history goes on from claim to claim; what it knows about one claim is a Case of its own."""
 
+    # We define __init__(): it sets up a new RiskDesk with its client, its log and an empty history.
     def __init__(self, client, log=quiet):
+        # We keep the API client and the log function on the desk (self), to use in every method.
         self.client, self.log = client, log
-        self.history: list[dict] = []  # the coordinator's conversation, all claims of the day
-        self.remembers: list[str] = []  # the claims in that history
+
+        # We start the coordinator's conversation as an empty list: it will hold all the claims of the day.
+        self.history: list[dict] = []
+
+        # We start an empty list of the claims that history holds.
+        self.remembers: list[str] = []
 
         #   Good practice: give the coordinator only the tools to delegate and decide, no search or read tools, so the work and every result must pass through its subagents.
 
@@ -45,7 +51,10 @@ class RiskDesk:
 
         # Step 1:
 
+        # We give the coordinator its tools with risk_tools.coordinator_tools(TEAM): judge_claim, start_subagent and hand_to_person, and nothing that searches or reads.
         self.tools = risk_tools.coordinator_tools(TEAM)
+
+        # We log the names of those tools, joined with ", ".
         log(f"[1] its tools: {', '.join(t['name'] for t in self.tools)}")
 
     def assess(self, claim_id: str) -> Case:
@@ -79,43 +88,85 @@ class RiskDesk:
 
     #   Bad practice: running every subagent on every request: slow searches that add nothing to a simple case, and more for the synthesis to sort through.
 
+    # We define judge(): it records how much work a claim needs (routine or unusual) in its Case, and returns a tool result (-> dict).
     def judge(self, case: Case, kind: str, reason: str) -> dict:
         # Step 2:
 
+        # If kind is not one of risk_tools.KINDS ("routine", "unusual"), we raise a ValueError that names the allowed kinds.
         if kind not in risk_tools.KINDS:
             raise ValueError(f"a claim is {' or '.join(risk_tools.KINDS)}, not {kind}")
-        # The Case keeps the kind and the reason; start(case, subagent, question) checks case.kind before anyone runs.
+
+        # We keep the kind and the reason in the Case; start(case, subagent, question) checks case.kind before any subagent runs.
         case.kind, case.why = kind, reason
+
+        # We log the claim and how it was judged, with the reason.
         self.log(f"[2] {case.claim_id} is {kind}: {reason}")
-        # ok({"judged": kind}) tells the coordinator that the judgement is recorded, so now it chooses the subagents.
+
+        # We return ok({"judged": kind}): it tells the coordinator that the judgement is recorded, so now it chooses the subagents.
         return ok({"judged": kind})
 
+    # We define start(): it runs one subagent on this claim and returns, as a tool result (-> dict), what it found or how it failed.
     def start(self, case: Case, subagent: str, question: str) -> dict:
-        """Run one subagent on this claim, and send back what it found or how it failed."""
+        # If the claim has no kind yet (judge() was never called), we return fail() with a message that says to use judge_claim first.
         if not case.kind:
             return fail("No subagent starts before the claim is judged. Use judge_claim first.")
+
+        # We look up the subagent in TEAM, and build its brief with write_brief(case, subagent, question).
         who, brief = TEAM[subagent], write_brief(case, subagent, question)
+
+        # We append the subagent's name to case.started, the list of subagents in the order they started.
         case.started.append(subagent)
+
+        # We keep the claims of the day (self.remembers) that the brief doesn't name, found with claims_in(): the ones kept out (the brackets are a short for loop).
         kept_out = [c for c in self.remembers if c not in claims_in(brief)]
+
+        # We log which claims the subagent gets and, with `if ... else`, which ones it doesn't.
         self.log(f"[3] {subagent} gets {', '.join(claims_in(brief))}" + (f" (not {', '.join(kept_out)})" if kept_out else ""))
 
+        # We clear case.report, so a report found after this run can only be one filed in this run.
         case.report = None
+
+        # We run the subagent with run_subagent(); partial() fixes case as the first argument of self.subagent_tool. We get back its result and the tools it used.
         result, used = run_subagent(self.client, who, brief, partial(self.subagent_tool, case))
+
+        # If synthesis filed a report or didn't fail, we take the result from self.filed(case): the report itself, whatever synthesis says about it, or when it says nothing.
         if subagent == "synthesis" and (case.report or not result["isError"]):
-            result = self.filed(case)  # the report itself, whatever synthesis says about it, or when it says nothing
+            result = self.filed(case)
+
+        # We read the JSON object inside the result's content with claim_tools.read_result().
         data = claim_tools.read_result(result["content"])
+
+        # We name what comes back with two `if ... else` in a row: an error, the report, or one message.
         back = "an error" if result["isError"] else "the report" if "report" in data else "one message"
+
+        # We count how often each tool was used, with used.count(name), in a dict (the braces are a short for loop).
         times = {name: used.count(name) for name in used}
+
+        # We join the tool names with ", " and add "(n times)" to a tool used more than once.
         tools = ", ".join(name + (f" ({n} times)" if n > 1 else "") for name, n in times.items())
+
+        # We log the tools used (or 'no tool') and what comes back.
         self.log(f"[4]   used {tools or 'no tool'}; {back} comes back")
 
+        # If the subagent failed, we keep its error and log it, then return the result to the coordinator.
         if result["isError"]:
+            # We keep the error in case.failures under the subagent's name.
             case.failures[subagent] = data
+
+            # We log the error's kind (errorCategory) and its description.
             self.log(f"[6]   {data['errorCategory']}: {data['description']}")
+
+            # We log the query it tried, the number of tries and how many partial results it had, using get() with a default when a key is missing.
             self.log(f"[6]   query: {data.get('attempted_query', 'none')}; tries: {data.get('attempts', 1)}; "
                      f"partial: {len(data['partial_results']) or 'none'}")
+
+            # We return the error result as it is, so the coordinator decides.
             return result
+
+        # The subagent worked, so we remove any earlier failure of it from case.failures (pop with None doesn't fail when it isn't there).
         case.failures.pop(subagent, None)
+
+        # If the data has findings, we append them to the subagent's list in case.findings (setdefault starts an empty list the first time).
         if "findings" in data:
             case.findings.setdefault(subagent, []).append(data["findings"])
 
@@ -125,9 +176,11 @@ class RiskDesk:
 
         # Step 5:
 
+        # For each gap the report names (get() gives an empty dict or list when there is no report or no gaps), we log it.
         for gap in data.get("report", {}).get("gaps", []):
             self.log(f"[5] gap in the report: {gap}")
-        # The result goes back to the coordinator whole, gaps included, so it decides whom to ask and what.
+
+        # We return the result to the coordinator whole, gaps included, so it decides whom to ask and what.
         return result
 
     @staticmethod

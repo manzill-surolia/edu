@@ -36,9 +36,9 @@ def whole_request(pr: str) -> dict:
     return review_request(pr, rules, two_places(list(parts(rules)[REPORT])))
 
 
-#   Good practice: review Claude's work with a fresh call or a separate session that sees only the change and the rules, never the author's task or reasoning.
+#   Good practice: review the model's work with a fresh call or a separate session that sees only the change and the rules, never the author's task or reasoning.
 
-#   Bad practice: reviewing in the session that wrote the code, as by_author does: Claude has already justified each choice there, so its review mostly agrees with itself.
+#   Bad practice: reviewing in the session that wrote the code, as by_author does: the model has already justified each choice there, so its review mostly agrees with itself.
 
 def by_author(client, pr: str) -> list[dict]:
     # Step 2:

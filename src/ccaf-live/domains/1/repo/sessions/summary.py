@@ -19,21 +19,27 @@ from tools.folder_tools import SUBJECTS
 
 #   Bad practice: resuming with stale tool results: old and new numbers both sit in the history, and conclusions drawn from the old ones still stand there.
 
+# We define fresh_from(): it returns (-> tuple) a new session without messages, and the first message for it: a summary built from the saved findings.
 def fresh_from(old: Session, name: str, replaced: list[str]) -> tuple[Session, str]:
-    """A new session without messages, and the first message for it."""
     # Step 4:
 
+    # We make a new Session with no messages, and copies (dict()) of the old one's versions and findings.
     new = Session(name, versions=dict(old.versions), findings=dict(old.findings))
-    # has_read(document, version) notes each new version, and drops the findings that rested on the old one.
+
+    # For each replaced document, has_read(document, version) notes its new version and drops the findings that rested on the old one.
     for document in replaced:
         new.has_read(document, claim_folder.version(document))
-    # holds lists each finding that still stands, with the documents it rests on.
+
+    # We list each finding that still stands, with the documents it rests on (the brackets are a short for loop).
     holds = [f"- {about}: {f['says']} [{', '.join(f['documents'])}]" for about, f in new.findings.items()]
-    # still_open lists each subject of SUBJECTS that has no finding now.
+
+    # We list each subject of SUBJECTS that has no finding now.
     still_open = [f"- {about}: {what}" for about, what in SUBJECTS.items() if about not in new.findings]
-    # texts are the replaced documents as they are now, from claim_folder.as_text(document).
+
+    # We take the replaced documents as they are now, from claim_folder.as_text(document).
     texts = [claim_folder.as_text(document) for document in replaced]
-    # The first message puts these together; an old number that is no longer true is not in it.
+
+    # We return the new session and the first message, the parts joined line by line (`*` lays each list out item by item); an old number that is no longer true is not in it.
     return new, "\n".join([
         f"Claim {claim_folder.CLAIM_ID}. An earlier session, {old.name}, has worked on it. This is a summary. Its conversation is not here.",
         "", "What it found out, and what still holds:", *(holds or ["- nothing"]),

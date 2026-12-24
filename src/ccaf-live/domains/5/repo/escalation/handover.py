@@ -16,15 +16,18 @@ from escalation.identify import Case
 AMOUNT = re.compile(r"\$\s?\d+(?:,\d{3})*(?:\.\d+)?|\b\d[\d,.]*\s?(?:dollars?|USD)\b", re.IGNORECASE)
 
 
-#   Good practice: fill a hand-over note's facts (amounts, dates, ids) in code, and let Claude add only a short marked comment, because a retelling can blur exact values.
+#   Good practice: fill a hand-over note's facts (amounts, dates, ids) in code, and let the model add only a short marked comment, because a retelling can blur exact values.
 
-#   Bad practice: asking Claude to retell the case for the person taking over: exact amounts and dates get rounded or lost, and they must call the customer back.
+#   Bad practice: asking the model to retell the case for the person taking over: exact amounts and dates get rounded or lost, and they must call the customer back.
 
+# We define write_note(): it writes the hand-over note for the person who takes over, as a dict of fields, from what code knows of the case.
 def write_note(case: Case, reason: str, shown: str, words: str = "", request: str = "", suggestion: str = "") -> dict:
     # Step 5:
 
+    # We copy the dispute lines word for word from the facts block (the lines that start with "D-" or "NOT OPENED"; the brackets are a short for loop).
     facts = [line for line in case.facts.block().splitlines() if line.startswith(("D-", "NOT OPENED"))]
-    # Code fills in the other fields: today's date, the reason with its proof, and from the Case the customer, the rules read, what was done, what a rule stopped and the customer's words.
+
+    # Code fills in every field: date, reason and proof, customer (or NOT CERTAIN), facts, rules read, done, stopped, the customer's words (not twice); the model's words go under its own name.
     note = {
         "date": bank.today(),
         "why": f"{reason}, {plain(shown)}",
@@ -33,11 +36,11 @@ def write_note(case: Case, reason: str, shown: str, words: str = "", request: st
         "rules": [f"{number}: {text}" for number, text in case.rules_read.items()],
         "done": case.done,
         "stopped": case.stopped,
-        "customer wrote": "" if words and words in shown else plain(words or case.said[-1]),  # not twice
-        # Claude's request and suggestion are its only words in the note, under its own name.
+        "customer wrote": "" if words and words in shown else plain(words or case.said[-1]),
         "Claude": plain(f"{request} {suggestion}"),
     }
-    # Empty fields are left out, so the person reads only what there is.
+
+    # Empty fields are left out, so the person reads only what there is (the braces are a short for loop that builds a dict).
     return {name: value for name, value in note.items() if value}
 
 

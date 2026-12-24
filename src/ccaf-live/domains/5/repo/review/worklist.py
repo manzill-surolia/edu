@@ -35,13 +35,15 @@ class Check:
 
 #   Good practice: when reviewers can't check everything, order the doubtful items by priority and let the rest wait; never lower a threshold to make the list fit.
 
-#   Bad practice: sending on unchecked what doesn't fit today, as old_rule.py does, or lowering the threshold: Claude's doubtful values go on with nobody looking.
+#   Bad practice: sending on unchecked what doesn't fit today, as old_rule.py does, or lowering the threshold: the model's doubtful values go on with nobody looking.
 
+# We define worklist(): it orders the forms to check and splits them into today's list and those that wait, returned as a pair (today, waiting).
 def worklist(checks: list[Check], room: int) -> tuple[list[Check], list[Check]]:
-    """(today, waiting)"""
     # Step 7:
 
+    # sorted() puts the sampled forms first, then the oldest, then the riskiest (-check.risk sorts high risk first), then by form number (the lambda gives each form its sort key).
     order = sorted(checks, key=lambda check: (not check.sampled, check.came_on, -check.risk, check.form_id))
+
     # order[:room] is today's list, as long as the reviewers' day; order[room:] waits, and is not sent on unchecked.
     return order[:room], order[room:]
 

@@ -40,17 +40,25 @@ def count_tokens(client, **request) -> tuple[int, bool]:
 
 #   Good practice: give each job only the tools it needs, because every tool definition is sent with every request and takes context, used or not.
 
-#   Bad practice: giving every job the full list of tools: the unused definitions take room in every request, and Claude has more wrong tools to choose from.
+#   Bad practice: giving every job the full list of tools: the unused definitions take room in every request, and the model has more wrong tools to choose from.
 
+# We define fit_tools(): it measures what the tool definitions take of a request, logs it, and returns the job's tools (a list of dicts).
 def fit_tools(client, job: str, system: str, messages: list[dict], log=quiet) -> list[dict]:
-    """Measure what the tools take of a request; return the job's tools."""
     # Step 8:
 
+    # count_tokens() gives the input tokens of the request with no tools (bare), and whether the API counted them or they were guessed.
     bare, counted = count_tokens(client, system=system, messages=messages)
+
+    # An `if … else` on one line picks the word "counted" or "guessed" for the log.
     how = "counted" if counted else "guessed"
+
     # The same request with every tool, then with the job's tools; what it has more than bare is what the tools take.
     for name, tools in (("every tool", EVERY_TOOL), (job, JOBS[job])):
+        # count_tokens(..., tools=tools) counts the request with these tools; we keep the total and drop the second value (_).
         whole, _ = count_tokens(client, system=system, messages=messages, tools=tools)
+
+        # We log how many tools, and how many of the tokens are tools (whole - bare; `:,` writes 1,234).
         log(f"[8] {name}, {len(tools)}: {whole - bare:,} of {whole:,} tokens are tools ({how})")
+
     # Only the job's tools go back. LongCase picks them once: tools open every request, so with prompt caching on (it is off here) a new list would void the cache.
     return JOBS[job]

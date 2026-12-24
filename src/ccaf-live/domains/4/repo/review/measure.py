@@ -32,13 +32,15 @@ def limit(rows: list[Rows], target: float, enough: int = ENOUGH) -> float | None
     return None
 
 
-#   Good practice: measure how often Claude's confidence is right on answers a person has checked, per document kind and per field, before letting any value skip review.
+#   Good practice: measure how often the model's confidence is right on answers a person has checked, per document kind and per field, before letting any value skip review.
 
 #   Bad practice: trusting one overall accuracy figure, or one 0.80 limit everywhere: a rare kind, like scans, can be wrong half the time behind a good average.
 
+# We define limits(): it turns the counts into a rule, the lowest confidence that meets the target for each kind and field, or None (-> dict).
 def limits(values: dict[str, dict[str, list[Rows]]], target: float) -> dict[Segment, float | None]:
     # Step 6:
 
+    # For every kind of document and every field in it, limit(rows, target) measures its own limit (the braces are two short for loops that make a dict).
     return {(kind, field): limit(rows, target) for kind, fields in values.items() for field, rows in fields.items()}
 
 
@@ -67,13 +69,15 @@ def as_share(confidence: object) -> float:
     return float(confidence) if fits else 0.0
 
 
-#   Good practice: keep a person checking a small sample of the values Claude now handles alone, and stop automating a field as soon as its errors jump.
+#   Good practice: keep a person checking a small sample of the values the model now handles alone, and stop automating a field as soon as its errors jump.
 
-#   Bad practice: stopping all checks once a field looks safe: a new supplier, form or model can break it, and Claude's confidence stays high while it is wrong.
+#   Bad practice: stopping all checks once a field looks safe: a new supplier, form or model can break it, and the model's confidence stays high while it is wrong.
 
+# We define alarms(): it returns the kinds and fields whose wrong values in the sample a person reads have jumped this month (-> list).
 def alarms(samples: dict[Segment, tuple[int, ...]]) -> list[Segment]:
     # Step 7:
 
+    # We keep a segment when its last count, wrong[-1], is at least AT_LEAST (3) and over JUMP (3) times the average of the months before (max() avoids dividing by 0).
     return [segment for segment, wrong in samples.items()
             if wrong[-1] >= AT_LEAST and wrong[-1] > JUMP * sum(wrong[:-1]) / max(len(wrong) - 1, 1)]
 

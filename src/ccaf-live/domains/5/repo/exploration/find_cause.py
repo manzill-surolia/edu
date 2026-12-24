@@ -59,44 +59,67 @@ class Exploration:
         unknown = sorted(name[1:] for name in named if not any(file.endswith(name) or name.endswith(file) for file in noted))
         return f"no finding about {', '.join(unknown)}" if unknown else "" if named else "it names no file"
 
-    # Called as exploration.ask(WHY) in main(), and again by a new process after the lost connection.
-    # In Claude Code: a new session that loads findings.md (see the table in exploration/README.md).
+    # We define ask(): it asks one question of ours in a new conversation that starts with the notes of manifest.json, and returns the answer; main() and a new process after a lost connection call it.
     def ask(self, question: str) -> str:
-        """One question of ours, in a new conversation that starts with the notes.
-
-        The structured agent state exports are manifest.json and, as text, findings.md. manifest.json is what the
-        coordinator loads on resume (Manifest(folder, code) in __init__ reads it), and it injects into agent prompts what
-        it holds: its own request starts with manifest.text(), and explore() puts the same notes in front of each
-        explorer's question."""
+        # We give self.manifest a short name, and set the count of explorers for this question to 0 (two names set on one line).
         manifest, self.sent = self.manifest, 0
+
+        # If manifest.json is there, an earlier run left notes, which the coordinator loads on resume: Manifest() has read them (manifest.json and findings.md are the structured agent state exports).
         if manifest.path.is_file():
+            # We count the questions that have an answer (bool() is 1 for an answer, 0 for '').
             answered = sum(bool(q["answer"]) for q in manifest.questions)
+
+            # We log how many questions are answered and not, and how many findings there are.
             self.log(f"[5] manifest.json: {answered} answered, {len(manifest.questions) - answered} not, {len(manifest.findings)} findings")
+
+            # We remember how many findings there were before.
             before = len(manifest.findings)
+
+            # manifest.drop_changed() (Step 7) takes out what rests on changed files, and returns the files and how many findings and answers went.
             changed, findings, answers = manifest.drop_changed()
+
+            # If any file changed, we log which, and what was taken out.
             if changed:
                 self.log(f"[7] changed: {', '.join(changed)}. Taken out: {findings} of {before} findings, {answers} of {answered} answers")
+
+        # The first message is the notes (manifest.text()), then the case: code injects into agent prompts what the manifest holds; the history starts empty.
         message, history = f"{manifest.text()}\n\nTHE CASE\n{question}", []
+
+        # The coordinator gets two tries at most (`_` because the count itself is not needed).
         for _ in range(2):
+            # run_agent(...) runs the coordinator with the one tool EXPLORE; every call goes through self.call_tool, which sends an explorer.
             run = run_agent(self.client, message, system=COORDINATOR, tools=[EXPLORE], call_tool=self.call_tool, history=history)
+
+            # We keep in self.longest the size of the longest request the coordinator was sent (as_text() of the messages, without its answer when it finished).
             self.longest = max(self.longest, len(as_text(run.messages[:-1] if run.finished else run.messages)))
+
+            # If the run broke off, we return what it says (its answer says why).
             if not run.finished:
                 return run.answer
 
-            #   Good practice: check Claude's final answer in code against the saved findings, and send it back once with the reason when a file it names has no proof.
+            #   Good practice: check the model's final answer in code against the saved findings, and send it back once with the reason when a file it names has no proof.
 
             #   Bad practice: accepting a fluent general answer as the cause: it may describe how such systems usually work rather than this code, and nothing proves it.
 
             # Step 6:
 
+            # self.problem() checks that every file the answer names has a finding in the notes; it returns what is wrong, or ''.
             wrong = self.problem(run.answer)
+
+            # We log whether the answer was accepted, and if not, why.
             self.log(f"[6] answer {'NOT accepted: ' + wrong if wrong else 'accepted: every file it names has a finding'}")
+
             # An accepted answer ends the question: manifest.finish() drops what is still open, since it was not needed.
             if not wrong:
+                # manifest.finish() drops the questions still open and saves the notes.
                 manifest.finish()
+
+                # We return the accepted answer.
                 return run.answer
+
             # A rejected answer goes back in the same conversation with the reason: use only the findings, or send another explorer.
             message, history = f"Your answer was not accepted: {wrong}. Use only the findings, or send another explorer.", run.messages
+
         # Not accepted twice: the answer comes back marked [not proved], so the reader knows.
         return f"[not proved: {wrong}] {run.answer}"
 

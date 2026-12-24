@@ -54,8 +54,9 @@ class Command:
         return re.findall(r"\w+(?:\([^)]*\))?", " ".join(value) if isinstance(value, list) else value)
 
 
+# We define find(): it gives every command and skill that one person can type, by its name (-> dict[str, Command]); `disk` is what that person's laptop has.
 def find(disk: dict[str, str]) -> dict[str, Command]:
-    """Every command and skill that one person can type, by its name. `disk` is what that person's laptop has."""
+    # We start with an empty dict, found, for the commands by name.
     found = {}
 
     #   Good practice: put the team's commands and skills in the project's .claude/commands/ and .claude/skills/ and commit them, so every teammate can type them.
@@ -64,29 +65,39 @@ def find(disk: dict[str, str]) -> dict[str, Command]:
 
     # Step 1:
 
+    # We go through the places in PLACES in their order, each with its kind: the project's commands, the home commands, the project's skills, the home skills.
     for folder, kind in PLACES:
-        # `disk` is what this person's laptop has, so a file in somebody else's home folder is never found here.
+        # We go through every file under that folder, in sorted order; `disk` is what this person's laptop has, so a file in somebody else's home folder is never found here.
         for place in sorted(p for p in disk if p.startswith(folder)):
+            # removeprefix takes the folder off the front, so path is the name inside it, such as api/endpoint.md.
             path = place.removeprefix(folder)
-            # A skill is a folder with a SKILL.md; another file in that folder belongs to the skill and is no command.
+
+            # A skill is a folder with a SKILL.md; another file in that folder belongs to the skill and is no command, so we skip it (continue).
             if kind == "skill" and not re.fullmatch(r"[^/]+/SKILL\.md", path):
                 continue
-            # split_frontmatter(text) gives the fields between the --- lines, and the text that Claude gets.
+
+            # split_frontmatter(text) gives the fields between the --- lines, and the text that the model gets.
             fields, body = split_frontmatter(disk[place])
-            # commands/api/endpoint.md is /api:endpoint; a skill has the name of its folder, or the one in `name`.
+
+            # commands/api/endpoint.md is /api:endpoint; a skill has the name of its folder, or the one in `name` (if ... else picks the rule by kind).
             name = path.removesuffix(".md").replace("/", ":") if kind == "command" else fields.get("name") or path.split("/")[0]
+
             # A later place with the same name replaces an earlier one: a personal skill named like the team's hides it, for that person only.
             found[name] = Command(name, kind, place, fields, body)
+
+    # We return the commands sorted by name, as a dict.
     return dict(sorted(found.items()))
 
 
-#   Good practice: keep always-true standards in CLAUDE.md and task workflows in skills, because Claude sees only a skill's name and description until it is used.
+#   Good practice: keep always-true standards in CLAUDE.md and task workflows in skills, because the model sees only a skill's name and description until it is used.
 
 #   Bad practice: pasting every workflow into CLAUDE.md: each session carries all of it whether it needs it or not, and still nobody can type it as a slash command.
 
+# We define at_start(): it gives the lines about commands and skills that are in context when a session starts (-> list[str]).
 def at_start(commands: dict[str, Command]) -> list[str]:
     # Step 2:
 
+    # We write one line per command, only its name and its description, and leave out each one with disable-model-invocation on (the brackets are a short for loop).
     return [f"- {c.name}: {c.description}" for c in commands.values() if not c.is_on("disable-model-invocation")]
 
 

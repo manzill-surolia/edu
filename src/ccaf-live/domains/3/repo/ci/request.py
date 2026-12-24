@@ -65,11 +65,14 @@ def earlier_findings(comments: list[dict]) -> list[dict]:
 
 #   Bad practice: rerunning the review on the diff alone: it reports the old problems again, and the pull request gets two comments for one issue.
 
+# We define review_request(): it writes what the review run gets on stdin, as text (-> str): the earlier findings and the numbered diff.
 def review_request(diff: str, comments: list[dict]) -> str:
     # Step 4:
 
+    # earlier_findings(comments) keeps this pipeline's own comments with their id, file, line and text; json.dumps writes them as JSON text.
     earlier = json.dumps(earlier_findings(comments), indent=1, ensure_ascii=False)
-    # numbered(diff) puts each line's number in the new file in front of it, because code counts better than a model.
+
+    # We return one f-string: the earlier findings, then the diff, where numbered(diff) puts each line's number in the new file in front of it, because code counts better than a model.
     return f"Findings from earlier pushes:\n{earlier}\n\nThe diff. The number in front is the line in the new file:\n\n{numbered(diff)}\n"
 
 
@@ -103,17 +106,21 @@ def helpers_in(test_code: str) -> list[str]:
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith("test")]
 
 
+# We define tests_request(): it writes what the /missing-tests run gets on stdin, as text (-> str): the file, its test file, the tests there are and the helpers.
 def tests_request(path: str, test_path: str, files: dict[str, str]) -> str:
+    # We take the code of the file and of its test file from files; with get, a test file that doesn't exist yet is an empty text.
     code, test_code = files[path], files.get(test_path, "")
 
-    #   Good practice: show Claude what each existing test covers and which fixtures exist before it writes tests, so it adds new cases and reuses the helpers.
+    #   Good practice: show the model what each existing test covers and which fixtures exist before it writes tests, so it adds new cases and reuses the helpers.
 
-    #   Bad practice: giving only the test file's path: Claude knows tests exist but not what they cover; in the old pipeline three of six new tests copied an existing one.
+    #   Bad practice: giving only the test file's path: the model knows tests exist but not what they cover; in the old pipeline three of six new tests copied an existing one.
 
     # Step 5:
 
+    # tests_in() gives each test's name, its docstring's first line ('says') and what it does ('does'); we write one line per test, the parts joined with "; " (filter drops empty ones).
     tests = [f"- {t['name']}: {'; '.join(filter(None, [t['says'], *t['does']]))}" for t in tests_in(test_code, functions_of(code))]
-    # helpers_in(test_code) names the fixtures and helpers with their arguments, as a new test would call them.
+
+    # We return the lines joined with "\n": the file, its test file, the tests (or "none"), and helpers_in(test_code), the fixtures and helpers with their arguments, as a new test would call them.
     return "\n".join([f"The code: {path}", f"Its test file: {test_path}", "", "Tests that exist:", *(tests or ["none"]), "",
                       f"Fixtures and helpers: {', '.join(helpers_in(test_code)) or 'none'}"]) + "\n"
 

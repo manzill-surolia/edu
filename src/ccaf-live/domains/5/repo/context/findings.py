@@ -46,8 +46,9 @@ def problems(answer: dict | None, issue: str) -> list[str]:
     return wrong
 
 
+# We define investigate(): it asks one investigator for the findings of one issue and returns them as a list of dicts, or [] when two answers in a row can't be used.
 def investigate(client, issue: str, log=quiet) -> list[dict]:
-    """The findings for one issue. [] when two answers in a row can't be used."""
+    # We build the first message as an f-string: the issue, then the issue's log entries as text from case_files.as_text(issue).
     message = f"Issue: {issue}\n\n{case_files.as_text(issue)}"
 
     #   Good practice: have subagents return short fixed fields (cause, evidence, source), not long reports, and check them in code before the next agent reads them.
@@ -56,16 +57,24 @@ def investigate(client, issue: str, log=quiet) -> list[dict]:
 
     # Step 6:
 
+    # We give the investigator two tries at most (range(2) counts 0 and 1 as attempt).
     for attempt in range(2):
-        # ask_in_shape(client, INVESTIGATE, message, FINDINGS) makes Claude fill in the fixed fields, not write a report.
+        # ask_in_shape(client, INVESTIGATE, message, FINDINGS) has the model fill in the fixed fields, not write a report; it returns None if nothing usable came back.
         answer = ask_in_shape(client, INVESTIGATE, message, FINDINGS)
-        # problems(answer, issue) checks 1 to 3 findings, texts of at most 160 characters, and a source that is an entry of this log.
+
+        # problems(answer, issue) checks 1 to 3 findings, texts of at most 160 characters, and a source that is an entry of this log; it returns what is wrong.
         wrong = problems(answer, issue)
+
+        # If nothing is wrong, we return each finding with the issue added in front (`**finding` lays the dict out; the brackets are a short for loop).
         if not wrong:
             return [{"issue": issue, **finding} for finding in answer["findings"]]
+
+        # We log that this attempt was not accepted, with the reasons joined by "; ".
         log(f"[6] {issue}, answer {attempt + 1} not accepted: {'; '.join(wrong)}")
-        # The reasons go into the next request, so the investigator can correct its answer.
+
+        # The reasons go at the end of the next request (+=), so the investigator can correct its answer.
         message += f"\n\nYour last answer was not accepted: {'; '.join(wrong)}."
+
     # Still not usable: [] makes overview() list the issue as NOT EXPLAINED for a person, so it is never left out.
     return []
 

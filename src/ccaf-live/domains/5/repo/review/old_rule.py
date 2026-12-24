@@ -14,7 +14,7 @@ from review.read_form import Value
 ONE_THRESHOLD = 0.90
 
 
-#   Good practice: check Claude's accuracy for each field and each kind of document, not one overall average, because a good average can hide a field that is often wrong.
+#   Good practice: check the model's accuracy for each field and each kind of document, not one overall average, because a good average can hide a field that is often wrong.
 
 #   Bad practice: one average and one cut-off for every field, as ONE_THRESHOLD does: reviewers spend time on fields that are always right, and the weak field slips through.
 

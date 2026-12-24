@@ -22,9 +22,9 @@ TRIES = 3
 AGAIN = "\nThe last record failed our check. Fill in every value."
 
 
-#   Good practice: when a check fails, send Claude the exact error (which field, which values clash); "try again" gives it nothing to change.
+#   Good practice: when a check fails, send the model the exact error (which field, which values clash); "try again" gives it nothing to change.
 
-#   Bad practice: retrying blind or adding "fill in every value", as read_blind does: the same wrong date comes back, or Claude invents values the document lacks.
+#   Bad practice: retrying blind or adding "fill in every value", as read_blind does: the same wrong date comes back, or the model invents values the document lacks.
 
 def read_blind(client, document: str) -> tuple[dict | None, str, int]:
     """(the last record, what is wrong with it, how many requests it took)"""

@@ -31,13 +31,15 @@ class Session:
 
     #   Good practice: keep only your personal habits in ~/.claude/CLAUDE.md: it is on your machine alone, and Claude Code loads it in every project you open.
 
-    #   Bad practice: putting team standards in your ~/.claude/CLAUDE.md: your Claude follows them, a new teammate's Claude never sees them, and nobody notices the gap.
+    #   Bad practice: putting team standards in your ~/.claude/CLAUDE.md: your Claude Code follows them, a new teammate's Claude Code never sees them, and nobody notices the gap.
 
+    # We define start(): it loads what is in context before the first message, broadest level first; the files add up, none replaces another.
     def start(self) -> None:
-        """What is in context before the first message, broadest level first. The files add up: none replaces another."""
         # Step 1:
 
+        # self.load() loads the person's own ~/.claude/CLAUDE.md, at level "User", with the reason "session_start" (only if this laptop has it).
         self.load("~/.claude/CLAUDE.md", "User", "session_start")
+
         # load_rules("~/.claude/rules/", "User") adds the person's own rules that have no paths: they load at launch too.
         self.load_rules("~/.claude/rules/", "User")
 
@@ -47,18 +49,24 @@ class Session:
 
         # Step 2:
 
+        # We load the project's two CLAUDE.md places, CLAUDE.md and .claude/CLAUDE.md, at level "Project", each one that is there.
         for name in ("CLAUDE.md", ".claude/CLAUDE.md"):
             self.load(name, "Project", "session_start")
+
         # load_rules(".claude/rules/", "Project") loads the team's rules without paths now; a rule with paths waits for a matching file.
         self.load_rules(".claude/rules/", "Project")
-        # CLAUDE.local.md holds your own notes on this project; .gitignore names it, so it stays on your laptop.
+
+        # CLAUDE.local.md holds your own notes on this project, at level "Local"; .gitignore names it, so it stays on your laptop.
         self.load("CLAUDE.local.md", "Local", "session_start")
 
+    # We define open_file(): the model reads, writes or edits a file of the project, and it returns the events of what this brings into context (-> list[dict]).
     def open_file(self, path: str) -> list[dict]:
-        """Claude reads, writes or edits a file of the project. Returns what this brings into context."""
+        # project_path(path) gives the path one spelling, and before counts the files loaded so far (len), so we can return only the new ones.
         path, before = project_path(path), len(self.loaded)
+
+        # If the file is outside the project (outside()), we return an empty list: neither the folder files nor the rules of this project are about it.
         if outside(path):
-            return []  # neither the folder files nor the rules of this project are about it
+            return []
 
         #   Good practice: put instructions for one folder in that folder's CLAUDE.md, so Claude Code reads them only when it works on files there.
 
@@ -66,17 +74,24 @@ class Session:
 
         # Step 3:
 
+        # folders_above(path) gives the folders on the way to the file, from the top down; we go through them.
         for folder in folders_above(path):
             # Each folder can have a shared CLAUDE.md (Project) and a CLAUDE.local.md of your own (Local).
             for leaf, level in (("CLAUDE.md", "Project"), ("CLAUDE.local.md", "Local")):
-                # It loads, with the reason "nested_traversal", when Claude works with any other file in that folder or below it.
+                # It loads, with the reason "nested_traversal", when the model works with any other file in that folder or below it.
                 if f"{folder}/{leaf}" != path:
                     self.load(f"{folder}/{leaf}", level, "nested_traversal", trigger_file_path=path)
 
+        # We go through every rule on the disk (filter keeps the names that is_rule() accepts), in sorted order.
         for name in sorted(filter(is_rule, self.disk)):
+            # rule_paths() reads the patterns in the rule's paths field.
             globs = rule_paths(self.disk[name])
+
+            # If a pattern fits the file (fits()), the rule loads with the reason "path_glob_match": "User" for one in the home folder (~), "Project" otherwise.
             if fits(globs, path):
                 self.load(name, "User" if name.startswith("~") else "Project", "path_glob_match", trigger_file_path=path, globs=globs)
+
+        # We return only the events added by this file: the list from position before onwards (self.loaded[before:]).
         return self.loaded[before:]
 
     def load_rules(self, folder: str, level: str) -> None:

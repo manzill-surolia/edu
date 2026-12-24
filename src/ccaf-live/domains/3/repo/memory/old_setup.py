@@ -55,7 +55,7 @@ def with_import_from_home() -> tuple[dict, dict]:
 
     #   Good practice: import only files that are in the repository from a shared CLAUDE.md, because ~ is each reader's own home folder, not the author's.
 
-    #   Bad practice: adding @~/.claude/... to the shared CLAUDE.md: it works on your laptop and leads nowhere on a teammate's, so their Claude never gets those standards.
+    #   Bad practice: adding @~/.claude/... to the shared CLAUDE.md: it works on your laptop and leads nowhere on a teammate's, so their Claude Code never gets those standards.
 
     # Step 4:
 

@@ -17,7 +17,7 @@ CLAUDE_MD = ".claude/CLAUDE.md"
 def one_long_file(now: dict[str, str]) -> dict[str, str]:
     rules = [name for name in now if is_rule(name)]
 
-    #   Good practice: keep CLAUDE.md to what holds for every file, and move file-specific standards into path-scoped rules, so Claude carries only what applies.
+    #   Good practice: keep CLAUDE.md to what holds for every file, and move file-specific standards into path-scoped rules, so the model carries only what applies.
 
     #   Bad practice: one long CLAUDE.md with every area's standards: a Terraform edit still carries the React test rules, using context on text that doesn't apply.
 
@@ -50,7 +50,7 @@ def quick_repairs(now: dict[str, str]) -> dict[str, dict]:
 
 #   Good practice: delete the text from CLAUDE.md in the same change that moves it into a rule, so a check can show whether the rule really loads.
 
-#   Bad practice: keeping a copy in CLAUDE.md "until the rule works": the copy hides a rule that loads for no file, and with a right rule Claude carries the text twice.
+#   Bad practice: keeping a copy in CLAUDE.md "until the rule works": the copy hides a rule that loads for no file, and with a right rule the model carries the text twice.
 
 def with_a_copy(moved: dict[str, str], before: dict[str, str]) -> dict[str, str]:
     """The rule is new, and its text also stays in CLAUDE.md, "until we know that the rule works"."""

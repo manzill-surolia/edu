@@ -14,9 +14,9 @@ from descriptions.lookups import fail, ok
 from errors.payout_tools import run_tool
 
 
-#   Good practice: Have every tool failure say what went wrong and what can help, because Claude decides to retry, explain or escalate only from what the tool sends back.
+#   Good practice: Have every tool failure say what went wrong and what can help, because the model decides to retry, explain or escalate only from what the tool sends back.
 
-#   Bad practice: Catching every exception and sending "Operation failed", as old_call_tool does: Claude can't tell a slow bank from a rule, and "no claims" looks like a failure.
+#   Bad practice: Catching every exception and sending "Operation failed", as old_call_tool does: the model can't tell a slow bank from a rule, and "no claims" looks like a failure.
 
 def old_call_tool(name: str, args: dict, customer_id: str) -> dict:
     # Step 1:

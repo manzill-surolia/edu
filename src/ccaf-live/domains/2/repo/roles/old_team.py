@@ -15,7 +15,7 @@ from errors.recovery import Recovery
 from roles.team import TOOLBOX, fitted
 from roles.team_tools import Work, file_report
 
-#   Good practice: Give one agent only the handful of tools its job needs, because every extra tool is one more choice Claude has to weigh on every call.
+#   Good practice: Give one agent only the handful of tools its job needs, because every extra tool is one more choice the model has to weigh on every call.
 
 #   Bad practice: Handing one agent every tool, as ALL_TOOLS does: the writer does the research again and writes $2,000 and $200, figures no colleague had found.
 

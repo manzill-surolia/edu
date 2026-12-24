@@ -37,19 +37,27 @@ class Sent(NamedTuple):
 
 #   Bad practice: putting a check people wait on in a batch to save half the price, or posting an empty review when the call fails: they wait a day, or merge unchecked.
 
+# We define review_now(): it returns True when the review is done and its comments are posted, False when there is no review, whatever an earlier one said (-> bool).
 def review_now(client, pr: str) -> bool:
-    """True: reviewed, and the comments are posted. False: no review, whatever an earlier one of this pull request said."""
     # Step 3:
 
+    # We try the review as an ordinary call; an error inside it jumps to the except lines below.
     try:
-        # client.with_options(timeout=ONE_TRY, max_retries=1) gives review(client, pr) 140 seconds and one more try.
+        # client.with_options(timeout=ONE_TRY, max_retries=1) gives review(client, pr) 140 seconds and one more try; store.post() posts its findings.
         store.post(pr, review(client.with_options(timeout=ONE_TRY, max_retries=1), pr))
+
+        # The review is posted, so we return True.
         return True
-    # A review that broke off, or an API error, goes to a person with store.hand_over(pr, reason), and nothing is posted.
+
+    # A review that broke off (NotReviewed) goes to a person with store.hand_over(pr, reason), and nothing is posted.
     except NotReviewed as why:
         store.hand_over(pr, f"not reviewed: {why}")
+
+    # An API error goes to a person too, named by api_error(); an error that didn't come from the API is raised again there.
     except Exception as error:
         store.hand_over(pr, f"not reviewed: {api_error(error)}")
+
+    # No review was posted, so we return False.
     return False
 
 
@@ -65,16 +73,21 @@ def check_names(documents: list[str]) -> None:
 
 #   Bad practice: numbers like request-3 as custom_id: the result is tied to a request, but nothing says which document it was, so a mix-up is hard to find.
 
+# We define run_batch(): it sends one batch, waits for its end, and returns it with its results in the order they came (-> tuple).
 def run_batch(client, requests: dict[str, dict], sleep: Callable[[float], None], log=lambda line: None) -> tuple[object, list]:
-    """Send one batch and wait for its end. Returns it, and its results in the order in which they came."""
     # Step 4:
 
+    # client.messages.batches.create() sends every request with its custom_id, named after its document, and its params (the brackets are a short for loop).
     batch = client.messages.batches.create(requests=[{"custom_id": i, "params": params} for i, params in requests.items()])
+
     # The batch's id is logged: if this program stops, the batch goes on, and its results can still be read.
     log(f"{batch.id}, {len(requests)} requests")
-    # "ended" means every request is finished, not that each worked; sleep(LOOK_EVERY) waits 60 seconds between looks.
+
+    # We fetch the batch with retrieve() (`:=` keeps it in `batch`) until it is "ended" (all finished, not all worked), and sleep(LOOK_EVERY) waits 60 seconds between looks.
     while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
         sleep(LOOK_EVERY)
+
+    # We return the batch and its results from client.messages.batches.results(), made into a list.
     return batch, list(client.messages.batches.results(batch.id))
 
 

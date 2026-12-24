@@ -26,21 +26,29 @@ Your last message is JSON and nothing else, with one entry per fact:
 
 #   Bad practice: accepting findings as sentences with the source in brackets: the next agent retells the fact and drops the source, as the third old version's writer did.
 
+# We define read_findings(): it turns a researcher's last message into data (-> dict), and raises ValueError with the reason when it is not in the FORMAT.
 def read_findings(last_message: str) -> dict:
-    """The researcher's last message as data. Raises ValueError with the reason when it is not in the FORMAT."""
     # Step 5:
 
+    # We try to read the message as JSON; anything that isn't in the format raises an error.
     try:
+        # We read with json.loads the text from the first "{" (find) to the last "}" (rfind), so words around the JSON don't matter.
         report = json.loads(last_message[last_message.find("{"):last_message.rfind("}") + 1])
-        # Each finding is rebuilt from the FIELDS alone; one that lacks a field raises KeyError.
+
+        # We rebuild each finding from the FIELDS alone (the braces and brackets are short for loops); one that lacks a field raises KeyError.
         findings = [{field: entry[field] for field in FIELDS} for entry in report["findings"]]
-    # Anything that isn't JSON in the format becomes a ValueError, which as_fields(name, last_message) sends back as an error.
     except (KeyError, TypeError, ValueError) as problem:
+        # We raise one ValueError with the reason, which as_fields(name, last_message) sends back as an error (`from None` hides the first error).
         raise ValueError(f"the last message is not JSON in the format asked for ({type(problem).__name__}: {problem})") from None
 
+    # We take each finding's claim, source and date, with "no date" for a date that is null.
     texts = [(f["claim"], f["source"], f["date"] or "no date") for f in findings]
+
+    # If any of them is not a text or is empty (`:=` names the list as it tests it), we raise a ValueError that says how many findings have no claim or no source.
     if bad := [t for t in texts if not all(isinstance(value, str) and value for value in t)]:
         raise ValueError(f"{len(bad)} of {len(findings)} findings have no claim or no source")
+
+    # We return the findings, and what was not covered, or an empty text.
     return {"findings": findings, "not_covered": report.get("not_covered") or ""}
 
 

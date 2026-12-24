@@ -36,12 +36,13 @@ FIRST_MODEL = os.environ.get("CLAUDE_FIRST_MODEL") or "claude-haiku-5-5"  # smal
 NO_FORCING = ("claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-fable-5-2",
               "claude-fable-5-1", "claude-mythos-5-2", "claude-mythos-5-1")  # a 400 error for "any" and for a named tool
 
-#   Good practice: give each document type its own tool with a clear description, let Claude choose, and check that exactly one tool call came back before reading it.
+#   Good practice: give each document type its own tool with a clear description, let the model choose, and check that exactly one tool call came back before reading it.
 
-#   Bad practice: assuming tool_choice "auto" always brings a tool call: Claude may answer in words instead, and the document gets no record unless you ask again.
+#   Bad practice: assuming tool_choice "auto" always brings a tool call: the model may answer in words instead, and the document gets no record unless you ask again.
 
 # Step 5:
 
+# The tool_choice of every request: "auto" lets the model pick the tool that fits, and disable_parallel_tool_use allows one call at most.
 TOOL_CHOICE = {"type": "auto", "disable_parallel_tool_use": True}
 
 
@@ -61,13 +62,18 @@ def tool_request(document: str, tools: list[dict], ask: str = ASK) -> dict:
 
 #   Bad practice: cutting JSON out of the reply text, or reading a call after max_tokens or a refusal: a half-written or missing record is filed as real data.
 
+# We define read_call(): it returns (the tool call, "") from a finished reply, or (None, why there is none) (-> tuple).
 def read_call(response) -> tuple:
     # Step 2:
 
+    # If the reply didn't stop for a tool call, there is no call: "no tool call" for words (end_turn), else the stop_reason itself, e.g. "max_tokens".
     if response.stop_reason != "tool_use":
         return None, "no tool call" if response.stop_reason == "end_turn" else response.stop_reason
-    # The tool_use block's input is the record; one document must give exactly one call.
+
+    # We keep the tool_use blocks of the reply's content, whose input is the record (the brackets are a short for loop).
     calls = [block for block in response.content if block.type == "tool_use"]
+
+    # One document must give exactly one call: with one we return it, with any other number we return None and how many came.
     return (calls[0], "") if len(calls) == 1 else (None, f"{len(calls)} tool calls for one document")
 
 
@@ -87,14 +93,18 @@ def record_of(client, document: str, tools: list[dict]) -> Recorded:
 
 #   Bad practice: forcing a tool (tool_choice "any" or a named tool) together with manual extended thinking (a thinking budget): the API returns an error, so no record comes.
 
+# We define choice_for(): it returns the tool_choice for this model and these tools, forcing a tool only where the model takes it (-> dict).
 def choice_for(model: str, tools: list[dict]) -> dict:
     # Step 8:
 
+    # Every choice allows one tool call at most (disable_parallel_tool_use).
     one = {"disable_parallel_tool_use": True}
-    # The models in NO_FORCING answer "any" and a named tool with a 400 error: there "auto", with only this tool offered.
+
+    # The models in NO_FORCING answer "any" and a named tool with a 400 error (startswith() with a tuple checks every name in it): there we return "auto", with only this tool offered.
     if model.startswith(NO_FORCING):
         return {"type": "auto"} | one
-    # One tool: {"type": "tool", "name": "extract_metadata"}; several tools: {"type": "any"}.
+
+    # One tool: we name it, e.g. {"type": "tool", "name": "extract_metadata"}; several tools: {"type": "any"}; `| one` adds the one-call rule (`a | b` merges two dicts).
     return ({"type": "tool", "name": tools[0]["name"]} if len(tools) == 1 else {"type": "any"}) | one
 
 

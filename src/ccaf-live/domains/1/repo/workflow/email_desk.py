@@ -67,24 +67,36 @@ class EmailDesk:
             store.review(case.claim_id, "paid, but the customer got no answer")
         return case
 
-    #   Good practice: collect every look-up of one request into one shared record, so you and Claude can see where separate concerns overlap before anything is paid.
+    #   Good practice: collect every look-up of one request into one shared record, so you and the model can see where separate concerns overlap before anything is paid.
 
     #   Bad practice: looking into each concern in a context of its own: each finding looks right alone, and the same work found under two concerns goes unnoticed.
 
+    # We define run_calls(): it runs the calls of one reply in their order and returns (-> list) their results; the gate has to know the result of one before it judges the next.
     def run_calls(self, case: EmailCase, call_tool, calls: list) -> list[dict]:
-        """The calls of one reply, in their order: the gate has to know the result of one before it judges the next."""
         # Step 4:
 
+        # We run the calls one after the other with one_by_one(call_tool, calls).
         results = one_by_one(call_tool, calls)
-        # read lists the look-ups of this reply that worked.
+
+        # We list the look-ups of this reply that worked: zip() pairs each call with its result (the brackets are a short for loop).
         read = [c.name for c, r in zip(calls, results) if c.name in LOOK_UPS.values() and not r["isError"]]
+
+        # If any look-up worked, we log them and what each concern's look-up found to pay.
         if read:
+            # We log how many look-ups the reply had (`'s' * (n > 1)` adds the s only for more than one) and their names.
             self.log(f"[4] one reply, {len(read)} look-up{'s' * (len(read) > 1)}: {', '.join(read)}")
-            # For each concern, the log shows what its look-up found to pay, from case.to_pay(n).
+
+            # We go through the concerns, numbered from 1 by enumerate().
             for n, concern in enumerate(case.concerns, 1):
+                # If this concern's look-up is among those read, we log what it found to pay.
                 if LOOK_UPS.get(concern["kind"]) in read:
+                    # We write each piece of open work from case.to_pay(n) with its amount in dollars.
                     work = [f"{name} ${amount:,.2f}" for name, amount in case.to_pay(n).items()]
+
+                    # We log the concern's number, its kind and the work to pay, or 'nothing'.
                     self.log(f"[4]   {n}. {concern['kind']}, to pay: {', '.join(work) or 'nothing'}")
+
+        # We return the results, in the order of the calls.
         return results
 
     def run_tool(self, case: EmailCase, name: str, args: dict) -> dict:

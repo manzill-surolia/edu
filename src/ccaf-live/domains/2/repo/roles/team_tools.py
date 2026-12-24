@@ -122,20 +122,29 @@ def record_event(work: Work, flight: str, date: str, place: str, cause: str) -> 
 
 #   Bad practice: Letting the writer check one figure with a general web or document look-up: it can open any page and start the research again, outside its job.
 
+# We define verify_fact(): the writer's narrow tool; it checks that one figure stands in one source of the findings, and returns the answer as a dict (-> dict).
 def verify_fact(work: Work, source: str, words: str) -> dict:
     # Step 5:
 
+    # If the source is not one of the findings' sources (work.sources), we raise a LookupError that names them and sends anything new to ask_coordinator.
     if source not in work.sources:
         raise LookupError(f"{source} is not a source of these findings. They are: {', '.join(work.sources)}. For anything new use ask_coordinator")
-    # A bare number such as 90 could stand for anything, so the figure needs its unit, as the report will say it.
+
+    # A bare number such as 90 (only digits, spaces, dots and commas, by re.fullmatch) could stand for anything, so we raise a ValueError: the figure needs its unit.
     if re.fullmatch(r"[\d\s.,]+", words):
         raise ValueError(f"{words} alone can stand for anything. Give the figure with its unit, as the report will say it")
-    # plain(text) makes $1,180.00 and $1180 the same; whole(words) finds $90 but not $900, and in_full() refuses half of a figure.
+
+    # plain() writes the source's figures one way, so $1,180.00 and $1180 are the same.
     text = plain(work.sources[source])
+
+    # whole(words) finds $90 but not $900 (finditer goes through every match), and in_full() refuses half of a figure; any() is True as soon as one match passes in_full().
     found = any(in_full(text, match) for match in whole(words).finditer(text))
+
     # Only a figure that was found goes into work.verified, which must_wait() reads before file_report.
     if found:
         work.verified.add((source, plain(words).strip()))
+
+    # We return the source, the words, is_verified, and what the source says, as a note.
     return {"source": source, "words": words, "is_verified": found, "note": f"The source says: {text}"}
 
 

@@ -57,21 +57,29 @@ class Investigation:
         """The share of the rise that the look-ups explain so far. A look-up counts once, however often it runs."""
         return sum(result["explains"] for result in self.found.values()) / self.rise
 
-    #   Good practice: before Claude plans an open investigation, give it a measured map of the problem, such as the change per category, so its plan starts where the impact is.
+    #   Good practice: before the model plans an open investigation, give it a measured map of the problem, such as the change per category, so its plan starts where the impact is.
 
     #   Bad practice: asking for a plan before looking at any data, as the old way did: its three guessed steps explained only 14% of the rise.
 
+    # We define run(): it draws the map, lets the model plan and look things up, and returns (-> dict) what was filed for the question.
     def run(self) -> dict:
         # Step 5:
 
+        # We draw the map: each kind of damage with how much it rose, written by dollars() with a plus sign, joined with ", ".
         the_map = ", ".join(f"{kind} {dollars(rise, plus='+')}" for kind, rise in self.rises.items())
+
+        # We log the map.
         self.log(f"[5] map: {the_map}")
-        # The request holds the question and the map; Claude's first write_plan starts from them.
+
+        # We run the loop with run_agent(): the request holds the question and the map, so the model's first write_plan starts from them; self.call_tool runs its tools.
         run = run_agent(self.client, f"{question()}\nThe map, how much each kind of damage has changed: {the_map}",
                         system=SYSTEM, tools=audit_tools.TOOLS, call_tool=self.call_tool)
 
-        if not self.filed:  # it ended without a cause: a person goes on from what was found
+        # If the run ended without a cause filed, we file None, so a person goes on from what was found.
+        if not self.filed:
             self.file(None)
+
+        # We return what store.AUDITS holds for the question, with the number of rounds added as "calls" (`a | b` merges two dicts).
         return store.AUDITS[QUESTION_ID] | {"calls": run.rounds}
 
     def call_tool(self, name: str, args: dict) -> dict:
@@ -88,28 +96,44 @@ class Investigation:
         except (AttributeError, TypeError, ValueError) as problem:
             return fail(f"the input is not usable: {problem}")
 
+    # We define plan(): it keeps a new version of the plan and returns (-> dict) the plan's number and the look-ups still to do.
     def plan(self, steps: list[tuple[str, str]], because: str) -> dict:
+        # If any step names a kind not in audit_files.MONTHS or a look-up not in audit_files.LOOK_UPS (`:=` names the list as it tests it), we raise a ValueError naming the first one.
         if unknown := [s for s in steps if s[0] not in audit_files.MONTHS or s[1] not in audit_files.LOOK_UPS]:
             raise ValueError(f"no look-up called {unknown[0]}")
+
+        # If the reason is empty (strip() removes the spaces), we raise a ValueError.
         if not because.strip():
             raise ValueError("because is empty")
 
-        #   Good practice: let Claude rewrite its plan whenever a result changes what is worth doing, and keep every version in code, so you can see why each new step was added.
+        #   Good practice: let the model rewrite its plan whenever a result changes what is worth doing, and keep every version in code, so you can see why each new step was added.
 
-        #   Bad practice: holding Claude to its first plan: a look-up nobody listed at the start, such as finding claims paid twice, never gets done.
+        #   Bad practice: holding the model to its first plan: a look-up nobody listed at the start, such as finding claims paid twice, never gets done.
 
         # Step 6:
 
+        # We collect every step of the earlier plans in a set (the braces are a short for loop); for the first plan, its own steps count as known.
         known = {step for plan in self.plans for step in plan} if self.plans else set(steps)
-        # Every version of the plan is kept, not only the latest one.
+
+        # We append the new plan to self.plans: every version is kept, not only the latest one.
         self.plans.append(steps)
-        # open holds this plan's steps that are not done yet; look(step) runs only a step that is on it.
+
+        # We keep in self.open this plan's steps not done yet, each once (dict.fromkeys drops repeats); look(step) runs only a step that is on it.
         self.open = [step for step in dict.fromkeys(steps) if step not in self.found]
+
+        # We join the open steps' names with ", ", marking "(new)" each step no earlier plan had.
         listed = ", ".join(step_name(step) + (" (new)" if step not in known else "") for step in self.open)
+
+        # We pick the log's number with `if ... else`: [5] for the first plan, [6] for a later one.
         number = "[5]" if len(self.plans) == 1 else "[6]"
+
+        # We log the plan's number and its open steps, or 'nothing left'.
         self.log(f"{number} plan {len(self.plans)}: {listed or 'nothing left'}")
+
+        # We log the reason the model gave for the plan.
         self.log(f"{number}   because {because}")
-        # ok(...) tells Claude the plan's number and what is still to do.
+
+        # We return ok(...): it tells the model the plan's number and what is still to do, as a list of kind and what.
         return ok({"plan": len(self.plans), "to_do": [{"kind": kind, "what": what} for kind, what in self.open]})
 
     def look(self, step: tuple[str, str]) -> dict:
@@ -123,9 +147,13 @@ class Investigation:
                  f"explains {dollars(found['explains'])} of {dollars(self.rise)}")
         return ok(found | {"explained_so_far": f"{self.explained():.0%}", "enough": f"{ENOUGH:.0%}"})
 
+    # We define report(): it files the cause only when the look-ups explain enough, and returns (-> dict) a tool result that says so or refuses.
     def report(self, cause: str) -> dict:
+        # If the cause is empty (strip() removes the spaces), we raise a ValueError.
         if not cause.strip():
             raise ValueError("cause is empty")
+
+        # If a cause is filed already in this run, we return fail() with a message that only the last sentence is left.
         if self.filed:
             return fail("The cause is filed already. Only your last sentence is left.")
 
@@ -135,16 +163,27 @@ class Investigation:
 
         # Step 7:
 
+        # We measure with self.explained() the share of the rise the look-ups explain so far.
         share = self.explained()
-        # Below ENOUGH the cause is refused with fail(message), and Claude is told to go on with the plan.
+
+        # If the share is below ENOUGH, we log it and refuse the cause.
         if share < ENOUGH:
+            # We log that the cause is refused, with the share as a percentage (`:.0%`).
             self.log(f"[7] cause refused: only {share:.0%} is explained")
+
+            # We return fail(message): the cause is not filed, and the model is told to go on with the plan.
             return fail(f"Not filed: the look-ups explain {share:.0%} of the rise, and {ENOUGH:.0%} is needed. Go on with the plan.")
-        # From the goal on, the log names the steps still on the plan that are no longer needed.
+
+        # The goal is reached, so we log the share explained and the share that is enough.
         self.log(f"[7] {share:.0%} is explained, {ENOUGH:.0%} is enough")
+
+        # We log the steps still on the plan that are no longer needed (map() runs step_name on each), or 'nothing'.
         self.log(f"[7] still on the plan, not needed: {', '.join(map(step_name, self.open)) or 'nothing'}")
-        # file(cause) stores the cause, with the look-ups' own results as its evidence.
+
+        # We call file(cause): it stores the cause, with the look-ups' own results as its evidence.
         self.file(cause)
+
+        # We return ok() with the question that was filed.
         return ok({"filed": QUESTION_ID})
 
     def file(self, cause: str | None) -> None:

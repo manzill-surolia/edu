@@ -30,37 +30,45 @@ class Found(NamedTuple):
     says: str
 
 
+# We define check(): it returns what is wrong with the record of an invoice (-> list of Found); [] says that it passed.
 def check(record: dict, text: str) -> list[Found]:
-    """What is wrong with the record of an invoice. [] says that it passed. Other papers go to a person anyway."""
+    # A paper that is not an invoice (casefold() ignores capitals) gets no checks: other papers go to a person anyway.
     if record["kind"].casefold() != "invoice":
         return []
 
     #   Good practice: before retrying on an empty field, check that the document shows a value is there; when it is simply missing, empty is the right answer.
 
-    #   Bad practice: asking Claude again about every empty field: for a value that was never printed, the only new answer it can give is a made-up one.
+    #   Bad practice: asking the model again about every empty field: for a value that was never printed, the only new answer it can give is a made-up one.
 
     # Step 3:
 
+    # For each empty field, evidence() looks in the document for a sign that the value is there (`:=` keeps the reason in `why`); only then is it an "overlooked" finding.
     found = [Found("overlooked", field, f"{field} is {'empty' if field == 'lines' else 'null'}, but {why}")
              for field in empty(record) if (why := evidence(field, record, text))]
 
-    # The other way round: a value the document doesn't have
-    # was misread, made up, or changed to end an error.
+    # The other way round: unprinted() finds a value the document doesn't have, so it was misread, made up, or changed to end an error ("not_printed").
     found += [Found("not_printed", field, f"{field}: {value} is not in the document") for field, value in unprinted(record, text)]
 
-    #   Good practice: check Claude's record in code by comparing its values with each other (dates, sums), and name both values in every finding.
+    #   Good practice: check the model's record in code by comparing its values with each other (dates, sums), and name both values in every finding.
 
-    #   Bad practice: stopping at schema validation, or reporting only "invalid record": a due date before the invoice date passes, or Claude can't tell what to fix.
+    #   Bad practice: stopping at schema validation, or reporting only "invalid record": a due date before the invoice date passes, or the model can't tell what to fix.
 
     # Step 2:
 
+    # dates_disagree(record) gives both dates when the invoice is due before it was written; then we append a "date_order" finding that names them.
     if why := dates_disagree(record):
         found.append(Found("date_order", "invoice_date", f"invoice_date and due_date can't both be right: {why}"))
-    # sums_disagree(record) holds stated_total against the lines added up; unread(record, text) adds the amounts the record left out.
+
+    # sums_disagree(record) holds stated_total against the lines added up, and says why they can't all be right.
     if why := sums_disagree(record):
+        # unread(record, text) finds the amounts the document prints and the record left out.
         rest = unread(record, text)
+
+        # We append a "sum_differs" finding with the reason, and the amounts left out when there are any (`if ... else`).
         found.append(Found("sum_differs", "stated_total", f"the amounts can't all be right: {why}"
                            + (f". Not in the record: {listed(rest)}" if rest else "")))
+
+    # We return every finding; an empty list means the record passed.
     return found
 
 

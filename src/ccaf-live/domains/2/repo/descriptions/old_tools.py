@@ -16,9 +16,9 @@ from descriptions.lookups import call_tool, fail, ok, read_result
 
 TEXT = {"type": "string"}
 
-#   Good practice: Write each tool's description as Claude's only manual, because Claude picks a tool by its name, description and input fields alone, never by its code.
+#   Good practice: Write each tool's description as the model's only manual, because it picks a tool by its name, description and input fields alone, never by its code.
 
-#   Bad practice: One short sentence per tool, as OLD_TOOLS has: tools that all say "document" look alike, and Claude picks one that returns no figure for the question.
+#   Bad practice: One short sentence per tool, as OLD_TOOLS has: tools that all say "document" look alike, and the model picks one that returns no figure for the question.
 
 # Step 1:
 
@@ -27,7 +27,7 @@ OLD_TOOLS = [
     {"name": "analyze_content", "description": "Analyzes document content and returns findings", "input_schema": schema(content=TEXT)},
     {"name": "extract_coverage_terms", "description": "Extracts coverage terms from documents", "input_schema": schema(content=TEXT)},
     {"name": "verify_claim_against_policy", "description": "Verifies claims", "input_schema": schema(claim_data=TEXT, policy_data=TEXT)},
-    # The three look-ups say only "get", and schema(url=TEXT) and the rest take any text, so a web address can go to load_document.
+    # These three tools only say they fetch something and take any text, so a web address could go to load_document.
     {"name": "fetch_url", "description": "Retrieves content from URLs", "input_schema": schema(url=TEXT)},
     {"name": "load_document", "description": "Loads documents from storage", "input_schema": schema(path=TEXT)},
     {"name": "search_documents", "description": "Searches document database", "input_schema": schema(query=TEXT)},

@@ -23,20 +23,32 @@ class Gate:
 
     #   Bad practice: relying on the prompt alone for the order, as the first old version did: an unknown sender asked for $250, and the payment ran with no check at all.
 
+    # We define call_tool(): it checks every call against the workflow before it runs, and returns (-> dict) the tool's result or the reason it was blocked.
     def call_tool(self, name: str, args: dict) -> dict:
         # Step 2:
 
+        # If why_closed(name, args) gives a reason (`:=` names it as it tests it), something is missing first, so we block the call.
         if reason := self.why_closed(name, args):
-            # The blocked call is noted in case.calls, so the record shows that it was asked for and stopped.
+            # We note the blocked call in case.calls, so the record shows that it was asked for and stopped.
             self.case.calls.append(f"{name} (blocked)")
+
+            # We log the block with the reason's first sentence (partition('. ') cuts at the first full stop).
             self.log(f"[2] {name} BLOCKED: {reason.partition('. ')[0]}")
-            # fail(reason) goes back to Claude as the tool's result, so it learns what to do first; the tool never runs.
+
+            # We return fail(reason) as the tool's result, so the model learns what to do first; the tool never runs.
             return fail(reason)
 
+        # The way is open, so we run the tool with self.run_tool(name, args).
         result = self.run_tool(name, args)
+
+        # We note the call in case.calls.
         self.case.calls.append(name)
+
+        # If the tool worked, record() reads its result (read_result) and notes what it changes for the calls after it.
         if not result["isError"]:
             self.record(name, read_result(result["content"]))
+
+        # We return the tool's result.
         return result
 
     def why_closed(self, name: str, args: dict) -> str:
@@ -69,27 +81,38 @@ class Gate:
             return f"The plan's total is ${total:,.2f}. Pay exactly that, or nothing when it is $0.00."
         return "" if total else "The plan has nothing to pay. Answer the customer."
 
+    # We define record(): it notes in the case what a tool's result changes for the calls after it.
     def record(self, name: str, data: dict) -> None:
-        """What a tool's result changes for the calls after it."""
+        # We take the email's case, a shorter name for self.case.
         case = self.case
+
+        # If the tool was verify_customer, we note the check and its own result.
         if name == "verify_customer":
-            #   Good practice: open the next step only from the check's own result (verified true), never from Claude's words or from the check merely having been called.
+            #   Good practice: open the next step only from the check's own result (verified true), never from the model's words or from the check merely having been called.
 
             #   Bad practice: opening the gate once verify_customer was called: a check that failed still lets an unverified sender's request through to payment.
 
             # Step 3:
 
+            # We note that the check has answered, one way or the other.
             case.checked = True
-            # Only verified_status true, read from the tool's result, sets case.customer and opens the next steps.
+
+            # Only verified_status true (`is True`), read from the tool's result, sets case.customer and opens the next steps.
             if data.get("verified_status") is True:
                 case.customer = data
-            # Otherwise the check's reason is kept, and why_closed() then allows hand_to_person only.
+
+            # Otherwise we keep the check's reason (or "the check gave no reason"), and why_closed() then allows hand_to_person only.
             case.not_verified = "" if case.customer else data.get("reason", "the check gave no reason")
+
+            # We log verified_status in small letters (lower()) and, with `if ... else`, the customer or the reason it failed.
             self.log(f"[3] verified_status {str(data.get('verified_status')).lower()}: "
                      + (f"{case.customer['customer_id']} {case.customer['name']}" if case.customer else case.not_verified))
-        # A look-up's result goes into case.looked_up, the record that combine(case, findings) takes the amounts from.
+
+        # If the tool was a look-up, its result goes into case.looked_up, the record that combine(case, findings) takes the amounts from.
         elif name in LOOK_UPS.values():
             case.looked_up[name] = data
-        # A payment or a hand-over settles the email, so the gate lets no second one through.
+
+        # If it was a payment or a hand-over, we note how the email settled, so the gate lets no second one through.
         elif name in ("pay_claim", "hand_to_person"):
+            # We write "paid" with the payment_id, or "with a person" with the handover_id (`if ... else`).
             case.settled = f"paid, {data['payment_id']}" if name == "pay_claim" else f"with a person, {data['handover_id']}"

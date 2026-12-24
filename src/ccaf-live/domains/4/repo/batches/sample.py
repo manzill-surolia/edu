@@ -27,11 +27,14 @@ TOMORROW = f"{SYSTEM}\n{DAY_FIRST}"  # today's prompt with one rule more
 
 #   Bad practice: trusting a changed prompt because it reads well and batching every document with it: a new mistake repeats in every answer you paid for.
 
+# We define try_on_sample(): it sends a new prompt to a few documents as ordinary calls and returns each first answer (-> dict of Answer).
 def try_on_sample(client, system: str, sample: list[str] = SAMPLE) -> dict[str, Answer]:
     # Step 8:
 
+    # send_now() sends each document's request, with the new prompt put in as "system" (`a | b` merges two dicts), one call after the other.
     sent = send_now(client, {d: document_request(d) | {"system": system} for d in sample})
-    # read_result(result, check) gives each first answer with what check() of validation/ found wrong in it.
+
+    # We return, per document, read_result(): its first answer and what check() of validation/ found in it (partial() fills in the document's text).
     return {d: read_result(sent.results.get(d), partial(check, text=text_of(d))) for d in sample}
 
 

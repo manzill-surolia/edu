@@ -71,12 +71,13 @@ HELD_BACK = [
     customer(110, "no address, and the rest is there", "2024-02-29", "0305550190", None, "2024-02-29", "0305550190", None),
 ]
 
-#   Good practice: decide the expected results yourself and write them as tests before Claude writes the code, and deny it edits to them, so the tests judge each version.
+#   Good practice: decide the expected results yourself and write them as tests before the model writes the code, and deny it edits to them, so the tests judge each version.
 
-#   Bad practice: letting Claude write the tests from the same vague request: they hold its own guess, so the code passes them and can still be wrong.
+#   Bad practice: letting the model write the tests from the same vague request: they hold its own guess, so the code passes them and can still be wrong.
 
 # Step 3:
 
+# SLUGS holds the cases for a book's web address (slug): what each settles, a title, the one right address; C# and C++ are other books than C, so each gets its own: a decision the team writes here.
 SLUGS = [
     Case("a plain title", "Tide Tables", "tide-tables"),
     Case("no title, no address", "  ", ""),
@@ -87,7 +88,6 @@ SLUGS = [
     Case("a letter with an accent stays a letter", "Café Crème", "cafe-creme"),
     Case("the point in a version number", "Python 3.10 by Heart", "python-3-10-by-heart"),
     Case("& is a word", "Salt & Smoke", "salt-and-smoke"),
-    # C# and C++ are other books than C, so each gets an address of its own: a decision the team writes down here.
     Case("C# is not C", "C# for Gardeners", "csharp-for-gardeners"),
     Case("C++ is not C: two books, two addresses", "C++ for Gardeners", "cplusplus-for-gardeners"),
 ]

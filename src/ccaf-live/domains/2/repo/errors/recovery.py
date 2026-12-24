@@ -87,28 +87,43 @@ class Recovery:
         self.final[call], self.unsolved[about] = result, error
         return result
 
-    #   Good practice: Retry in code only the errors marked retryable, a few times with growing waits, then give Claude the last error and how many tries were made.
+    #   Good practice: Retry in code only the errors marked retryable, a few times with growing waits, then give the model the last error and how many tries were made.
 
     #   Bad practice: Retrying every error: a wrong claim number or a weekly limit fails again each time, and a payment sent again without the same transfer key could pay twice.
 
+    # We define repeat(): it calls a tool up to TRIES (3) times while its error is retryable, and returns the last result (-> dict).
     def repeat(self, name: str, args: dict) -> dict:
         # Step 5:
 
+        # We try at most TRIES times, counting attempt from 1 with range().
         for attempt in range(1, TRIES + 1):
+            # We call the tool through call_tool() of errors/payout_tools.py, for this customer.
             result = call_tool(name, args, self.customer_id)
+
+            # If the result is an error, read_result() reads its fields from the JSON; a result without an error gives an empty dict (`if … else`).
             error = read_result(result) if result["isError"] else {}
+
+            # We log every error, and a later try that worked, with the error's system_message or "worked".
             if error or attempt > 1:
                 self.log(f"[5] {name}, try {attempt}: {error.get('system_message', 'worked')}")
+
             # A result, or an error that isn't retryable, goes back at once: asking again can't help.
             if not error.get("isRetryable"):
                 return result
-            # self.wait() waits 1 s, then 2 s; the transfer key stays the same, so the bank can't pay twice.
+
+            # If another try is left, we wait; the transfer key stays the same, so the bank can't pay twice.
             if attempt < TRIES:
+                # We log the category and how long we wait before the same call again.
                 self.log(f"[5]   {error['errorCategory']}, isRetryable: wait {2 ** (attempt - 1)} s, same call again")
+
+                # self.wait() waits 1 s, then 2 s (2 ** (attempt - 1)).
                 self.wait(2 ** (attempt - 1))
 
+        # After the last try we mark the error not retryable, add how many tries were made, and suggest escalate_request (`|=` writes these keys into the dict).
         error |= {"isRetryable": False, "system_message": f"{error['system_message']} Tried {TRIES} times.",
                   "suggested_alternatives": ["escalate_request"]}
+
+        # We return that last error in the MCP shape, with isError True.
         return {"content": [{"type": "text", "text": json.dumps(error)}], "isError": True}
 
     def escalate(self, args: dict) -> dict:
@@ -123,17 +138,23 @@ class Recovery:
 
     #   Bad practice: Sending every escalation to one shared queue, as the old desk does: each ticket waits until somebody reads the conversation to learn who should act.
 
+    # We define open_ticket(): it opens one ticket for a claim (or "none") with the team its last error needs, and returns it (-> dict).
     def open_ticket(self, about: str, claim_id: str, note: str) -> dict:
         # Step 7:
 
+        # We take the last unsolved error about this claim from self.unsolved, or an empty dict when there is none.
         error = self.unsolved.get(about, {})
-        # MOVES[category].team picks the team; with no error, NO_ERROR (the claims team) gets the request.
+
+        # MOVES[category].team picks the team; with no error, NO_ERROR (the claims team) gets the request (`if … else`).
         team = MOVES[Category(error["errorCategory"])].team if error else NO_ERROR
-        # payouts.open_ticket(...) gets the category, what happened and the attempted action, so nobody has to read the conversation.
+
+        # If the claim has no ticket yet, payouts.open_ticket() gets the category, what happened and the attempted action, so nobody has to read the conversation.
         if about not in self.tickets:
             self.tickets[about] = payouts.open_ticket(
                 team=team, customer_id=self.customer_id, claim_id=claim_id, category=error.get("errorCategory", "no error"),
                 what_happened=error.get("system_message", ""), attempted_action=error.get("attempted_action", ""), note=note)
+
+        # We return the claim's ticket, the new one or the one it already had.
         return self.tickets[about]
 
     def close(self, finished: bool) -> None:

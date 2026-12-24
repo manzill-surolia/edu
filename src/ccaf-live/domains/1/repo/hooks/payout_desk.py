@@ -38,22 +38,19 @@ give that claim to a person. A call can be refused. Then nothing has happened, a
 
 #   Bad practice: one hook for the results of every tool, as in the old version: it also turned the reference number 1204004417 into the date 2008-02-26.
 
+# We define desk_hooks(): it lists the desk's five hooks (-> list[Hook]), each with one job and a matcher that names its tool.
 def desk_hooks(log=quiet) -> list[Hook]:
     # Step 1:
 
+    # We return five Hook(event, tool, job, run) objects: PayoutCap before pay_out (on_failure="block": a crash stops the payout), a DeskFormat after each of the three reads, ReasonCheck after pay_out.
     return [
-        # PayoutCap(log) runs before pay_out; on_failure="block" means a crash in it stops the payout instead of letting it through.
         Hook("PreToolUse", "pay_out", "no payout over the cap", PayoutCap(log), on_failure="block"),
-        # DeskFormat(date_field, read_day, words, log) knows one system: the policy system writes Unix seconds and number codes.
         Hook("PostToolUse", "get_policy", "seconds to a day",
              DeskFormat("starts", day_from_seconds, {1: "active", 2: "on hold", 3: "ended"}, log)),
-        # The claims system writes an ISO 8601 time in UTC, and codes in capitals.
         Hook("PostToolUse", "get_claim", "a UTC time to a day",
              DeskFormat("damage_date", day_from_iso, {"OPEN": "open", "PAID": "paid"}, log)),
-        # The payout register writes the month first; may_be_none=True, because null there means that no payout was made.
         Hook("PostToolUse", "get_last_payout", "month first to a day",
              DeskFormat("last_payout", day_from_month_first, {"PD": "paid", "RV": "taken back"}, log, may_be_none=True)),
-        # ReasonCheck(log) runs after pay_out and changes nothing; it only puts a poor reason on a list.
         Hook("PostToolUse", "pay_out", "a poor reason to a list", ReasonCheck(log)),
     ]
 

@@ -28,24 +28,22 @@ class Role:
     tools: tuple[str, ...]
 
 
-#   Good practice: Send each subagent only the tools its role needs, because Claude can't call a tool it was never given, so no prompt has to forbid it.
+#   Good practice: Send each subagent only the tools its role needs, because the model can't call a tool it was never given, so no prompt has to forbid it.
 
 #   Bad practice: Giving every agent the full list and writing "don't search" in its prompt: the tools are still there, and an agent may use them anyway.
 
 # Step 2:
 
+# We build TEAM, role name to Role (a short for loop): the researcher gets record_event and the look-ups, the claims checker two claim tools, the writer verify_fact, ask_coordinator and file_report.
 TEAM = {role.name: role for role in [
-    # The researcher: record_event and the three look-ups, to find out what happened and where it is written.
     Role("researcher", """You are the researcher of a small team at Larkway Travel Insurance. You find out what happened at an \
 event: a strike, a storm, a late flight. Answer in short lines, one fact per line, and end each line with its source in square \
 brackets, such as [DOC-35] or a web address. Write figures exactly as the source does. Say what you could not find.""",
          ("record_event", "retrieve_external_url", "retrieve_internal_document", "query_document_index")),
-    # The claims checker: verify_claim_against_policy and extract_coverage_terms, and nothing that opens a page.
     Role("claims checker", """You are the claims checker of a small team at Larkway Travel Insurance. You say for each claim you \
 are given if our policy covers it, and how much can be paid. Answer in short lines, one claim per line, and end each line with \
 the claim number in square brackets, such as [TC-125]. Take every amount from a tool's result.""",
          ("verify_claim_against_policy", "extract_coverage_terms")),
-    # The writer: verify_fact, ask_coordinator and file_report; no look-up, so it can't do the research again.
     Role("writer", """You are the writer of a small team at Larkway Travel Insurance. From the findings of your colleagues you make \
 a short report for the claims team: one fact per line, and at the end of each line its source in square brackets, as in the \
 findings. Figures must be right, because money is paid by them: check each one first, and write it as its source does. Add no \

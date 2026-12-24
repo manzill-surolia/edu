@@ -46,75 +46,94 @@ def one_by_one(call_tool, calls: list) -> list[dict]:
     return [call_tool(call.name, call.input) for call in calls]
 
 
+# We define run_tools(): it runs every tool the model asked for in one reply, and returns (-> list) one tool_result for each call.
 def run_tools(response, call_tool, log=quiet, run_calls=one_by_one) -> list[dict]:
-    """Run every tool Claude asked for in one reply, and return one tool_result for each call."""
+    # We start an empty list of tool_results.
     results = []
+
+    # We keep the reply's tool_use blocks, the calls the model asked for (the brackets are a short for loop).
     calls = [b for b in response.content if b.type == "tool_use"]
 
-    #   Good practice: run every tool_use Claude asks for and answer each with a tool_result carrying its id, failures marked is_error, so Claude can match and react to each one.
+    #   Good practice: run every tool_use the model asks for and answer each with a tool_result carrying its id, failures marked is_error, so the model can match and react to each one.
 
     #   Bad practice: skipping a call, or dropping one that failed: every tool_use needs its tool_result in the very next message, or the API refuses the request.
 
     # Step 3:
 
+    # We run all the calls with run_calls(call_tool, calls), and zip() pairs each call with its result, in the same order.
     for block, result in zip(calls, run_calls(call_tool, calls)):
-        # tool_use_id=block.id ties the result to its call; is_error is True when call_tool(name, input) failed, so Claude can react.
+        # We append a tool_result: tool_use_id=block.id ties it to its call, and is_error is True when call_tool(name, input) failed, so the model can react.
         results.append({"type": "tool_result", "tool_use_id": block.id,
                         "content": result["content"], "is_error": result["isError"]})
-        # The log line shows the tool, the start of its input, and whether it worked.
+
+        # We join the values of the call's input into one text, for the log.
         given = " ".join(str(v) for v in block.input.values())
+
+        # We log the tool, the first 60 characters of its input ([:60]), and whether it worked.
         log(f"[3]   {block.name} {given[:60]} -> {'error' if result['isError'] else 'ok'}")
+
+    # We return one tool_result for each call.
     return results
 
 
 #   Good practice: keep the whole message list in your own code and send all of it with every request: each call knows only what that request carries.
 
-#   Bad practice: sending only the newest message each round: Claude has lost the request and everything found so far, and starts over or guesses.
+#   Bad practice: sending only the newest message each round: the model has lost the request and everything found so far, and starts over or guesses.
 
+# We define run_agent(): it loops until the model ends its turn and returns a Run (-> Run); call_tool(name, input) is the one place a tool runs, and `history` is an earlier run's messages to go on from.
 def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool, history: list[dict] | None = None,
               max_rounds: int = MAX_ROUNDS, log=quiet, run_calls=one_by_one) -> Run:
-    """Loop until Claude ends its turn.
-
-    call_tool(name, input) returns {"content": [...], "isError": bool}.
-      - It is the one place where a tool runs, so a check before a call
-        or a change to its result can be wrapped around it.
-    `history`: the messages of an earlier run to go on from (not changed).
-    `run_calls`: runs all calls of one reply; results in the same order.
-    """
     # Step 1:
 
+    # We build a new message list: the earlier history, if any (`*` lays the list out item by item), then the request as a user message; the history passed in is not changed.
     messages = [*(history or []), {"role": "user", "content": request}]
+
     # Run(messages=messages) holds that same list, so the record of the run always shows the whole history.
     run = Run(messages=messages)
+
+    # We log the request.
     log(f"[1] request: {request}")
 
+    # We go round at most max_rounds times; round_no counts from 1.
     for round_no in range(1, max_rounds + 1):
+        # We send the whole message list, the system prompt and the tools to the model with client.messages.create().
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
 
-        #   Good practice: branch your loop on stop_reason only, and treat the reply's text as something to show, never as a sign of whether Claude is done.
+        #   Good practice: branch your loop on stop_reason only, and treat the reply's text as something to show, never as a sign of whether the model is done.
 
         #   Bad practice: checking the text for words like "done" or "I'll check": a reply can sound finished while it asks for a tool, or the other way round.
 
         # Step 2:
 
+        # We note the round's number and its stop_reason in the run.
         run.rounds, run.stopped_by = round_no, response.stop_reason
-        # words(response) is used only to note in the log that the reply had text too; it decides nothing.
+
+        # We log the stop_reason; words(response) is used only to note that the reply had text too, and decides nothing.
         log(f"[2] round {round_no}: {response.stop_reason}{', with text' if words(response) else ''}")
 
+        # If stop_reason is "tool_use", the model waits for tool results: we run the tools and send the results back.
         if response.stop_reason == "tool_use":
+            # We run every tool the reply asks for with run_tools(response, call_tool, log, run_calls).
             results = run_tools(response, call_tool, log, run_calls)
+
+            # We add the names of the tools asked for to run.calls (the brackets are a short for loop).
             run.calls += [b.name for b in response.content if b.type == "tool_use"]
 
-            #   Good practice: after each tool round, append Claude's reply unchanged, then one user message with all its tool_results, before you call the API again.
+            #   Good practice: after each tool round, append the model's reply unchanged, then one user message with all its tool_results, before you call the API again.
 
-            #   Bad practice: leaving the results out of the history, as forgets_results does: each round looks like the first, and Claude asks for the same tool again and again.
+            #   Bad practice: leaving the results out of the history, as forgets_results does: each round looks like the first, and the model asks for the same tool again and again.
 
             # Step 4:
 
+            # We append the model's reply unchanged, as an assistant message.
             messages.append({"role": "assistant", "content": response.content})
-            # Then one user message that holds every tool_result from run_tools(response, call_tool, log, run_calls).
+
+            # Then we append one user message that holds every tool_result from run_tools(response, call_tool, log, run_calls).
             messages.append({"role": "user", "content": results})
+
+            # We log how many messages the history holds now.
             log(f"[4]   history: {len(messages)} messages")
+
             # continue starts the next round, which sends the longer history.
             continue
 
@@ -124,14 +143,20 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
         # Step 5:
 
+        # The run is finished only when stop_reason is "end_turn"; max_tokens, refusal and any other value leave it unfinished.
         run.finished = response.stop_reason == "end_turn"
-        # words(response) becomes the answer only for a finished reply; any other gets "[stopped early: ...]" instead.
+
+        # words(response) becomes the answer only for a finished reply; any other gets "[stopped early: ...]" instead (`if ... else`).
         run.answer = words(response) if run.finished else f"[stopped early: {response.stop_reason}]"
-        # A finished answer joins the history as well, so a later run that goes on from here sees it.
+
+        # If the run finished with content, we append the reply to the history as well, so a later run that goes on from here sees it.
         if run.finished and response.content:
             messages.append({"role": "assistant", "content": response.content})
+
+        # We log the stop_reason and the answer.
         log(f"[5] {response.stop_reason}: {run.answer}")
-        # Returning here ends the loop; process_claim(client, claim_id) then gives an unfinished claim to a person.
+
+        # We return the run, which ends the loop; process_claim(client, claim_id) then gives an unfinished claim to a person.
         return run
 
     #   Good practice: let end_turn end the loop, and set the round limit far above any real run, only as a safety net; mark a run that hits it as unfinished.
@@ -140,9 +165,13 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
     # Step 7:
 
+    # The loop used all max_rounds without an end, so we note "round limit" as what stopped it.
     run.stopped_by = "round limit"
+
     # run.finished stays False and the answer says so, so process_claim(client, claim_id) hands the claim to a person.
     run.answer = f"[stopped: {max_rounds} rounds without an end]"
+
+    # We return the unfinished run.
     return run
 
 

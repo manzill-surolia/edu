@@ -43,26 +43,38 @@ class PageNotes:
         self.notes: list[str] = []
         self.longest = 0  # characters in the longest request
 
+    # We define read(): it sends one page of the contract with the notes so far, and adds a note for each clause the answer names; it returns nothing (-> None).
     def read(self, number: int) -> None:
+        # loan_contract.page(number) gives the text of this page.
         page = loan_contract.page(number)
+
+        # The message is one f-string: the notes so far (self.text()), then this page, then the QUESTION.
         message = f"NOTES SO FAR\n{self.text()}\n\n{page}\n\n{QUESTION}"
+
+        # max() keeps in self.longest the length of the longest request sent so far.
         self.longest = max(self.longest, len(message))
+
+        # ask_in_shape(client, READ_PAGE, message, CLAUSES) has the model return the page's clauses in fixed fields, or None if nothing usable came back.
         answer = ask_in_shape(self.client, READ_PAGE, message, CLAUSES)
 
-        #   Good practice: have Claude quote its source for each note and let code add the page or location, so a note can't name the wrong place.
+        #   Good practice: have the model quote its source for each note and let code add the page or location, so a note can't name the wrong place.
 
-        #   Bad practice: sending the whole document at once and trusting the page numbers Claude writes: a note can name the wrong page, and the reader looks in the wrong place.
+        #   Bad practice: sending the whole document at once and trusting the page numbers the model writes: a note can name the wrong page, and the reader looks in the wrong place.
 
         # Step 7:
 
+        # If no usable answer came back (None), we append a note that a person has to check this page, so it is never left out.
         if answer is None:
             self.notes.append(f"page {number}: NOT READ, a person has to check this page")
-        # Each clause Claude names: its quote on one line, its summary made plain(...) so it can't break the notes.
+
+        # We go through each clause the model names (none when there is no answer: `if answer else []`).
         for c in answer["clauses"] if answer else []:
+            # We put the quote on one line (split() and " ".join drop extra spaces), and make the summary plain(...) so it can't break the notes.
             quote, summary = " ".join(c["quote"].split()), plain(c["summary"])
-            # clause_text(page, clause) is that clause's words on this page; a quote of 4 words or more must stand in them.
+
+            # clause_text(page, clause) is that clause's words on this page; a quote of 4 words or more must stand in them (`in` checks it is part of the text).
             if len(quote.split()) >= 4 and quote in clause_text(page, c["clause"]):
-                # The page number comes from code, which knows which page it sent; Claude gave only the clause.
+                # The page number comes from code, which knows which page it sent; the model gave only the clause.
                 self.notes.append(f"page {number}, clause {c['clause']}: {summary} (\"{quote}\")")
             else:
                 # A quote that isn't in its clause becomes a note for a person to check, never a fact.

@@ -62,12 +62,17 @@ def alone(request: dict, message: str) -> dict:
 
 #   Bad practice: reviewing every file in one long conversation: each pass sees the last one's findings, so it judges the file by what came before, not on its own.
 
+# We define file_request(): it builds the request that reviews one file of a change, as a fresh instance (-> dict).
 def file_request(pr: str, file: str) -> dict:
     # Step 3:
 
+    # for_claude() reads the rules of criteria/rules.md without the notes for people.
     rules = for_claude()
+
+    # review_request() builds the same request as a whole review, with the rules as system prompt and a findings_schema() whose categories are the names under "Report".
     request = review_request(pr, rules, findings_schema(list(parts(rules)[REPORT])))
-    # alone(request, message) makes ONE_FILE, with only this file, the one message: nothing from another pass comes along.
+
+    # alone() replaces the messages with one: ONE_FILE, filled in with only this file (numbered(pr, only=file)), so nothing from another pass comes along.
     return alone(request, ONE_FILE.format(change=numbered(pr, only=file)))
 
 
@@ -75,10 +80,14 @@ def file_request(pr: str, file: str) -> dict:
 
 #   Bad practice: relying on per-file passes alone: a value sent in dollars and read as cents in another file looks right in each file, so nobody reports it.
 
+# We define across_request(): it builds the one request that gets all the files and asks only about what crosses between them (-> dict).
 def across_request(pr: str) -> dict:
     # Step 4:
 
+    # across_rules() puts the rules of review/across.md together with the levels of criteria/rules.md.
     rules = across_rules()
+
+    # alone() replaces the messages with one, ALL_FILES with every numbered file; two_places() adds a second file and line to each finding of the schema.
     return alone(review_request(pr, rules, two_places(list(parts(rules)[REPORT]))), ALL_FILES.format(change=numbered(pr)))
 
 

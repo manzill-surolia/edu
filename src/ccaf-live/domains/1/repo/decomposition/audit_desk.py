@@ -34,20 +34,23 @@ class Job:
     checks: tuple[str, ...] = ()  # the different kinds of check it needs
 
 
-#   Good practice: before you write a prompt, ask whether you could list every step now: if yes, build a fixed pipeline; if each result changes the next step, let Claude plan.
+#   Good practice: before you write a prompt, ask whether you could list every step now: if yes, build a fixed pipeline; if each result changes the next step, let the model plan.
 
-#   Bad practice: forcing an open question into a fixed pipeline, or letting Claude plan a routine check: the first misses what turns up, the second varies from run to run.
+#   Bad practice: forcing an open question into a fixed pipeline, or letting the model plan a routine check: the first misses what turns up, the second varies from run to run.
 
+# We define shape_of(): it picks the shape of a job's work before any call, and returns (-> tuple) the shape and why.
 def shape_of(job: Job) -> tuple[str, str]:
-    """The shape of the work, and why."""
     # Step 1:
 
+    # If the steps can't be listed now (job.steps_known is False), we return an adaptive plan, because each finding can change the next step.
     if not job.steps_known:
         return "adaptive plan", "each finding can change the next step"
-    # Known steps with two kinds of check, inside and between documents, become a chain: a pass for each kind.
+
+    # If the steps are known and there is more than one kind of check (len(job.checks) > 1), inside and between documents, we return a chain: a pass for each kind.
     if len(job.checks) > 1:
         return "chain", f"known steps, {len(job.checks)} kinds of check"
-    # Known steps with one kind of check need one pass only, as for the one document of CL-304.
+
+    # Otherwise the steps are known with one kind of check, so we return a single pass, as for the one document of CL-304.
     return "single pass", "known steps, one kind of check"
 
 

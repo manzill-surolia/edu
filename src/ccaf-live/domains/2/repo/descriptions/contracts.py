@@ -26,11 +26,12 @@ def schema(**fields: dict) -> dict:
 
 DOCUMENT_ID = {"type": "string", "pattern": r"^(DOC|LT)-\d+$", "description": "A document number such as DOC-31, or a policy number such as LT-204"}
 
+# We list the six tools as dicts of name, description and input_schema; the patterns in the schemas refuse an input of the wrong form, e.g. a policy number for claim_id.
 TOOLS = [
 
     #   Good practice: Give each tool's description its purpose, its inputs with examples, what it returns, when to use it, and when not, naming the tool to use instead.
 
-    #   Bad practice: A description that promises results on anything, like the old "returns findings": it seems to fit every question, so Claude picks it for the wrong ones.
+    #   Bad practice: A description that promises results on anything, like the old "returns findings": it seems to fit every question, so the model picks it for the wrong ones.
 
     # Step 2:
 
@@ -44,7 +45,6 @@ EXAMPLE: "How much does LT-207 pay if I have to cancel?" -> {"policy_id": "LT-20
      "input_schema": schema(policy_id={"type": "string", "pattern": r"^LT-\d+$", "description": "A policy number such as LT-204"},
                             cover={"type": "string", "enum": ["medical", "baggage", "cancellation", "delay"],
                                    "description": "The kind of cover"})},
-    # analyze_document only summarises: its RETURNS says the summary has no limits or amounts, so a question about a figure goes elsewhere.
     {"name": "analyze_document",
      "description": """PURPOSE: Says in a few sentences what one of our documents is about.
 INPUT: document_id, such as DOC-31, or a policy number such as LT-204.
@@ -53,7 +53,6 @@ USE WHEN: someone wants a short overview of a document that they haven't read.
 NOT FOR: a limit or a deductible: use extract_coverage_terms. The exact words: use retrieve_internal_document.
 EXAMPLE: "What is DOC-35 about?" -> {"document_id": "DOC-35"}""",
      "input_schema": schema(document_id=DOCUMENT_ID)},
-    # verify_claim_against_policy takes only a claim_id that matches ^TC-\d+$, so a policy number given to it is refused.
     {"name": "verify_claim_against_policy",
      "description": """PURPOSE: Checks one claim against the customer's policy and works out what can be paid. It pays nothing itself.
 INPUT: claim_id, such as TC-118. The tool finds the policy by itself.
@@ -63,9 +62,9 @@ NOT FOR: a policy in general, as in "What does LT-204 pay for baggage?": use ext
 EXAMPLE: "Can we accept TC-125?" -> {"claim_id": "TC-125"}""",
      "input_schema": schema(claim_id={"type": "string", "pattern": r"^TC-\d+$", "description": "A claim number such as TC-118"})},
 
-    #   Good practice: Name look-alike tools after the input each one takes, and check each input's form in code, so Claude can tell them apart and a wrong input is refused.
+    #   Good practice: Name look-alike tools after the input each one takes, and check each input's form in code, so the model can tell them apart and a wrong input is refused.
 
-    #   Bad practice: Three tools named for "get" that take any text: to Claude their jobs look the same, and in the run a web address went to load_document.
+    #   Bad practice: Three tools named for "get" that take any text: to the model their jobs look the same, and in the run a web address went to load_document.
 
     # Step 3:
 
@@ -77,7 +76,6 @@ USE WHEN: the question gives a web address (https://...).
 NOT FOR: our own documents, which have a number and no address: use retrieve_internal_document.
 EXAMPLE: "Was it raining? https://weather.example/porto/2026-11-12" -> {"url": "https://weather.example/porto/2026-11-12"}""",
      "input_schema": schema(url={"type": "string", "pattern": r"^https://\S+$", "description": "The full address, starting with https://"})},
-    # retrieve_internal_document: one of our own documents by its number (DOCUMENT_ID), and every word of it comes back.
     {"name": "retrieve_internal_document",
      "description": """PURPOSE: Opens one of our own documents and gives back every word of it.
 INPUT: document_id, such as DOC-31, or a policy number such as LT-204.
@@ -86,7 +84,6 @@ USE WHEN: the question names a document and needs its full text or its exact wor
 NOT FOR: a short overview: use analyze_document. A web address: use retrieve_external_url. No number given: use query_document_index.
 EXAMPLE: "Read me the notice DOC-35." -> {"document_id": "DOC-35"}""",
      "input_schema": schema(document_id=DOCUMENT_ID)},
-    # query_document_index: one to three words when nobody gave a number; total 0 means that no document holds them.
     {"name": "query_document_index",
      "description": """PURPOSE: Finds out which of our documents mention something.
 INPUT: query, one to three words. A document is found when it holds all of them.

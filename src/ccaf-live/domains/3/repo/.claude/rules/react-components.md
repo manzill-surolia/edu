@@ -9,7 +9,7 @@
 
 #   Good practice: read side by side every rule that can load for the same file, and remove any disagreement, because all matching rules load and none wins.
 
-#   Bad practice: assuming the narrower pattern takes priority: both rules load, and with two instructions that conflict, Claude may follow either one.
+#   Bad practice: assuming the narrower pattern takes priority: both rules load, and with two instructions that conflict, the model may follow either one.
 
 # Step 6:
 

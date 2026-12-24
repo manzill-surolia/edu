@@ -78,36 +78,51 @@ class Sources:
         self.room -= data.get("tokens", 0) if isinstance(data, dict) else 0
         return result
 
-    #   Good practice: retry only transient failures (timeouts, busy servers) in code, with a short wait, and pass any other error up to Claude with what was tried.
+    #   Good practice: retry only transient failures (timeouts, busy servers) in code, with a short wait, and pass any other error up to the model with what was tried.
 
     #   Bad practice: retrying every error the same way: a wrong input or a missing right to read fails again each time, and only wastes time and tokens.
 
+    # We define ask(): it makes one call to the source, makes it again only when that can help, and returns the tool result as a dict.
     def ask(self, name: str, args: dict) -> dict:
-        """One call, made again only when that can help."""
         # Step 3:
 
+        # We try at most TRIES times; attempt counts 1, 2, 3 (range stops before TRIES + 1).
         for attempt in range(1, TRIES + 1):
+            # We ask the source with ask_source(name, args, self.room), inside try, because a source that doesn't answer raises TimeoutError.
             try:
                 raw = ask_source(name, args, self.room)
             except TimeoutError as slow:
-                # A timeout is a reply too: Step 2 reads it as an access failure.
+                # A timeout is a reply too: we keep the TimeoutError itself as raw, and Step 2 reads it as an access failure.
                 raw = slow
-            # after_tool(...) from Step 2 says what the reply was: a result, or an error with its category.
+
+            # after_tool(...) from Step 2 says what the reply was: a result, or an error with its category; it also gets the try's number and what we have so far.
             result = after_tool(name, args, raw, attempt, self.got)
+
+            # If the result is an error, read_result() turns it into its dict (category, is_retryable, ...); otherwise problem is an empty dict.
             problem = read_result(result) if result["isError"] else {}
+
+            # On the first try only, we log the error's words and the category they were given.
             if problem and attempt == 1:
                 self.log(f"[2] {self.area.name}: {problem['raw_error']} -> {problem['category']}")
-            # Only a transient error is worth another try; any other error ends the loop at once and goes up.
+
+            # Only a transient error is worth another try; an answer, or any other error, ends the loop at once with break (get() gives None if the key is missing).
             if not problem.get("is_retryable"):
                 break
+
+            # If tries are left, we wait 1 second, then 2 (2 ** (attempt - 1)), or longer if the source asked for it with retry_after, and call again.
             if attempt < TRIES:
-                # Wait 1 second, then 2 (longer if the source asked for it with retry_after), and call again.
                 self.wait(max(2 ** (attempt - 1), raw.get("retry_after", 0) if isinstance(raw, dict) else 0))
+
+        # If the call was made more than once, we note how it ended.
         if attempt > 1:
+            # We log whether the source answered in the end, and at which try.
             self.log(f"[3] {self.area.name}, the same call again: {'still no answer' if problem else 'answered'} at try {attempt}")
-            if not problem:  # solved, but on record: a source that is often down should not stay unnoticed
+
+            # Solved, but on record: a source that is often down should not stay unnoticed, so we append it to area.repaired.
+            if not problem:
                 self.area.repaired.append(f"{as_call(name, args)}: transient, answered at try {attempt}")
-        # Back to Claude goes an answer, or an error the subagent cannot resolve; a wrong input can be corrected there.
+
+        # Back to the model goes an answer, or an error the subagent cannot resolve; a wrong input can be corrected there.
         return result
 
 

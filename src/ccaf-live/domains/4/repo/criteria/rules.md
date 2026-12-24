@@ -71,7 +71,7 @@ A comment that is clumsy or missing. (A comment that says something else than th
 run_export()                                 # leave it out: clumsy, but not wrong
 ```
 
-<!-- Good practice: when a rule depends on meaning, show Claude short examples from both sides of the line, so it judges what a sentence says, not which words it uses. -->
+<!-- Good practice: when a rule depends on meaning, show the model short examples from both sides of the line, so it judges what a sentence says, not which words it uses. -->
 <!-- Bad practice: a keyword rule, such as "report every mention of a password": advice and a real open hole use the same words, so one of them is always wrong. -->
 <!-- Step 5: -->
 ### talk_about_a_risk
@@ -86,8 +86,8 @@ defence that is in place. Go by what the sentence says, not by its words.
 "Every upload is checked for viruses."                     leave it out: a defence that is in place
 ```
 
-<!-- Good practice: define each severity level by a question asked in a fixed order, with one code example per level, so Claude rates the same line the same way each time. -->
-<!-- Bad practice: asking Claude to rate "by how much it matters": with no fixed test, the same kind of line is high in one file and low in the next. -->
+<!-- Good practice: define each severity level by a question asked in a fixed order, with one code example per level, so the model rates the same line the same way each time. -->
+<!-- Bad practice: asking the model to rate "by how much it matters": with no fixed test, the same kind of line is high in one file and low in the next. -->
 <!-- Step 6: -->
 ## Level
 <!-- The ### names under this heading must be the LEVELS of criteria/request.py, high, medium and low, the enum of every finding's "level". -->

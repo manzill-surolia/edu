@@ -27,19 +27,19 @@ TOOLS = [
                     "shop, amount and date. Use it first: every other tool needs something it returns.",
      "input_schema": schema(claim_id=CLAIM_ID)},
 
-    #   Good practice: write in each tool's description when to use it, when to skip it and what its answer means, because Claude chooses the next tool from those words.
+    #   Good practice: write in each tool's description when to use it, when to skip it and what its answer means, because the model chooses the next tool from those words.
 
     #   Bad practice: hard-coding the order of tools, like fixed_order's read, check, pay: no step can react to an answer, so it pays a claim whose policy isn't on file.
 
     # Step 6:
 
     {"name": "check_policy",
-     # The description is the rule: after read_claim for $250 or more, skipped below that, and on_file false means hand_to_person.
+     # We write the rule into the description: use it after read_claim for $250 or more, skip it below that, and on_file false means hand_to_person.
      "description": "Check a claim against the customer's policy: is this damage covered, up to which amount, and which "
                     "fund pays? Use it after read_claim for every claim of $250 or more. Skip it for a smaller claim: "
                     "the desk pays those without a check. on_file false means that the policy could not be checked, so "
                     "the claim can't be paid: use hand_to_person.",
-     # schema(**fields) makes policy_id, damage and amount required; call_tool(name, args) runs whichever tool Claude picks.
+     # We use schema(**fields) to make policy_id, damage and amount required; call_tool(name, args) runs whichever tool the model picks.
      "input_schema": schema(policy_id={"type": "string"}, damage={"type": "string", "description": "From read_claim"}, amount=AMOUNT)},
 
     {"name": "check_fund",

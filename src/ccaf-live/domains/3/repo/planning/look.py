@@ -86,23 +86,32 @@ def short(paths) -> str:
     return ", ".join(sorted(map(posixpath.basename, paths)))
 
 
-#   Good practice: check a change by reading the files it touched and the files that still read each shared value, not by Claude's summary of what it did.
+#   Good practice: check a change by reading the files it touched and the files that still read each shared value, not by the model's summary of what it did.
 
 #   Bad practice: starting a change that spans files with one file "for now": that file looks right, while files reading its old values break, and the type check can miss it.
 
+# We define loose_ends(): it compares the files before and after a change and gives each loose end it left as a line of text (-> list[str]).
 def loose_ends(before: dict[str, str], after: dict[str, str]) -> list[str]:
     # Step 1:
 
+    # shared_values(before) gives, for each shared value, the files that wrote and read it before the change; found starts as an empty list.
     old, found = shared_values(before), []
-    # A value that is still read, and that a file wrote before but doesn't any more, is a loose end.
+
+    # We go through each shared value after the change, with the files that write it and the files that read it.
     for name, (writers, readers) in shared_values(after).items():
+        # A value that is still read, and that a file wrote before but doesn't any more (old writers minus writers, kept in gone with :=), is a loose end.
         if readers and (gone := old.get(name, (set(), set()))[0] - writers):
             found.append(f"{name} is still read in {short(readers)}, and {short(gone)} no longer writes it")
-    # An import of a file that isn't there any more is a loose end too: imported_file(after, path, name) says where it leads.
+
+    # We go through every file after the change.
     for path, text in after.items():
+        # IMPORTED.findall() gives each name the file imports, in its code without comments (code_of).
         for name in IMPORTED.findall(code_of(text)):
+            # An import of a file that isn't there any more is a loose end too: imported_file(after, path, name) says where it leads.
             if (target := imported_file(after, path, name)) and target not in after:
                 found.append(f"{short([path])} imports {name}, and there is no such file")
+
+    # We return the loose ends; an empty list means the change left none.
     return found
 
 

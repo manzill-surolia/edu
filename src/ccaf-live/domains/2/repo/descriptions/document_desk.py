@@ -31,20 +31,24 @@ class Outcome:
     answered: bool  # what the question asks for is in the results
 
 
-#   Good practice: Measure Claude's tool choice with test questions, each labelled with the right tool, and score the first tool called, not only how the answer reads.
+#   Good practice: Measure the model's tool choice with test questions, each labelled with the right tool, and score the first tool called, not only how the answer reads.
 
 #   Bad practice: Judging only the final answer: a wrong tool often returns a neat result, such as a summary without the limit asked for, and the mistake goes unseen.
 
+# We define ask(): it puts one labelled question to the model in a conversation of its own, and judges the run as an Outcome.
 def ask(client, item: dict, *, tools: list[dict], run_tool, system: str = SYSTEM) -> Outcome:
-    """One labelled question in a conversation of its own."""
     # Step 5:
 
+    # We run the question (item["ask"]) through run_agent(), with this set of tools and run_tool behind them.
     run = run_agent(client, item["ask"], system=system, tools=tools, call_tool=run_tool)
-    # The tool Claude called first, by the name it had in that set; "" when it called none.
+
+    # We take the name of the first tool the model called, by the name it had in that set, or "" when it called none (`if … else`).
     first = run.calls[0].name if run.calls else ""
-    # Everything that came back without an error, as one text to look for the needed words in.
+
+    # We join into one text every block of every result that came back without an error, to look for the needed words in.
     came_back = " ".join(part["text"] for c in run.calls if not c.result["isError"] for part in c.result["content"])
-    # RENAMED turns an old name into the new one, so both sets meet the same label; answered needs every word in item["needs"].
+
+    # We return the Outcome: right if RENAMED.get() (old name to new) gives the labelled tool, answered if every item["needs"] is in came_back, commas taken out.
     return Outcome(run, first, right=RENAMED.get(first, first) == item["tool"],
                    answered=all(words in came_back.replace(",", "") for words in item["needs"]))
 

@@ -61,23 +61,33 @@ TEAM = {who.name: who for who in [
 ]}
 
 
+# We define run_subagent(): it runs one subagent on its brief and returns (-> tuple) the tool result for the coordinator and the tools it used; `toolbox` holds the tool definitions that who.tools names.
 def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = SUBAGENT_TOOLS) -> tuple[dict, list[str]]:
-    """Run one subagent on its brief.
-
-    Returns the tool result for the coordinator, and the tools it used.
-    `toolbox` holds the tool definitions that who.tools names.
-    """
+    # We start an empty list for the results of the calls that worked.
     worked: list[dict] = []
-    failed: dict[str, dict] = {}  # call -> its last error, until the same call works
 
+    # We start an empty dict from each call to its last error, kept until the same call works.
+    failed: dict[str, dict] = {}
+
+    # We define watched(): it runs one tool with call_tool() and notes whether it worked, so the subagent's failures can be reported in code.
     def watched(name: str, args: dict) -> dict:
+        # We run the tool with call_tool(name, args).
         result = call_tool(name, args)
+
+        # We read the JSON inside the result with read_result(), and name the call by its tool name plus its input as JSON text (sort_keys keeps the same input the same text).
         data, call = read_result(result["content"]), name + json.dumps(args, sort_keys=True)
+
+        # If the tool failed, we keep its error under the call, with attempts counted up by one (`a | b` merges two dicts).
         if result["isError"]:
             failed[call] = data | {"attempts": failed.get(call, {}).get("attempts", 0) + 1}
         else:
+            # It worked, so we remove any earlier error of the same call (pop with None doesn't fail when it isn't there).
             failed.pop(call, None)
+
+            # We append what it found to worked.
             worked.append(data)
+
+        # We return the result unchanged, so the subagent's loop sees it as it is.
         return result
 
     #   Good practice: treat every subagent as a fresh conversation: it knows only its brief and its system prompt, and only its last message comes back to you.
@@ -86,6 +96,7 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
 
     # Step 4:
 
+    # We run the subagent's own loop with run_agent(): the brief as its only message, its own prompt as system, only the tools who.tools names, and watched() to run them.
     run = run_agent(client, brief, system=who.prompt, tools=[toolbox[t] for t in who.tools], call_tool=watched)
 
     #   Good practice: build each subagent failure in code from the tool's own error, in one fixed shape (kind, query, tries, partial results), so the coordinator can decide.
@@ -94,18 +105,25 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
 
     # Step 6:
 
+    # We go through the errors that were never followed by a working call.
     for error in failed.values():
-        # A transient error, such as an archive that never answered, keeps its own details: attempted_query and attempts.
+        # If an error is transient, such as an archive that never answered, we return it in one fixed shape.
         if error.get("errorCategory") == "transient":
+            # We keep the error's own details, such as attempted_query and attempts, leaving out the three keys failure() writes itself (the braces are a short for loop).
             details = {k: v for k, v in error.items() if k not in ("errorCategory", "description", "isRetryable")}
-            # failure(category, description, retryable, ...) adds the results that did work, and who.if_it_fails: what is still possible.
+
+            # We return failure(category, description, retryable, ...) with those details (`**` passes a dict as named arguments), the results that did work and who.if_it_fails, plus run.calls.
             return failure("transient", error["description"], retryable=error["isRetryable"], subagent=who.name, **details,
                            partial_results=worked, recovery_suggestion=who.if_it_fails), run.calls
 
-    # A run cut off, or one that ends without a word, has no answer.
-    # Passed on as a finding, an empty message would read "nothing found".
+    # If the run was cut off or ended without a word, it has no answer (passed on as a finding, an empty message would read "nothing found"), so we report it as unfinished.
     if not run.finished or not run.answer.strip():
+        # We say how it ended with `if ... else`: without an answer, or stopped early with its run.stopped_by.
         how = "ended without an answer" if run.finished else f"stopped early: {run.stopped_by}"
+
+        # We return failure("unfinished", ...) with the results that did work and who.if_it_fails, plus run.calls.
         return failure("unfinished", f"{who.name} {how}", retryable=True, subagent=who.name,
                        partial_results=worked, recovery_suggestion=who.if_it_fails), run.calls
+
+    # The run finished with an answer, so we return ok() with the subagent's name and its findings, plus run.calls.
     return ok({"subagent": who.name, "findings": run.answer}), run.calls

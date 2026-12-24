@@ -29,24 +29,31 @@ class NoResult(Exception):
     """The run ended without data. Its text says why."""
 
 
-#   Good practice: check that an automated Claude run finished with a result (subtype success, structured output present) before reading its findings.
+#   Good practice: check that an automated run finished with a result (subtype success, structured output present) before reading its findings.
 
 #   Bad practice: counting findings without checking how the run ended: a run stopped by its turn or budget limit has no findings, so a broken review looks clean.
 
+# We define data_of(): it gives the data (-> dict) of a run that has finished its work, from what claude printed (stdout), or raises NoResult.
 def data_of(stdout: str) -> dict:
-    """The data of a run that has finished its work."""
     # Step 7:
 
+    # We try to read what claude printed as JSON with json.loads.
     try:
         run = json.loads(stdout)
+
+    # If it is no JSON at all (ValueError), we raise NoResult; "from None" drops the JSON error from the traceback.
     except ValueError:
         raise NoResult("claude printed no JSON") from None
-    # is_error, or a subtype other than success (such as error_max_turns), means the run stopped early; why(run) says how.
+
+    # If it is no dict, has is_error, or a subtype other than success (such as error_max_turns), the run stopped early: we raise NoResult, with why(run) saying how when it is a dict.
     if not isinstance(run, dict) or run.get("is_error") or run.get("subtype") != "success":
         raise NoResult(why(run) if isinstance(run, dict) else "claude printed another kind of JSON")
-    # Claude may write a text and no data, and the exit code is 0 all the same: that is no result either.
+
+    # The model may write a text and no data, and the exit code is 0 all the same: with no dict in structured_output, we raise NoResult too.
     if not isinstance(run.get("structured_output"), dict):
         raise NoResult("no structured_output")
+
+    # Only now do we return the data, the dict in structured_output.
     return run["structured_output"]
 
 
@@ -66,23 +73,30 @@ def comment_text(finding: dict) -> str:
     return f"{finding['severity']}: {finding['finding']}\n\nFix: {finding['fix']}"
 
 
-#   Good practice: ask Claude for findings as data with file and line fields (--json-schema), and let code decide which ones can be inline comments on the diff.
+#   Good practice: ask for findings as data with file and line fields (--json-schema), and let code decide which ones can be inline comments on the diff.
 
 #   Bad practice: posting each finding straight on its line: one line the diff doesn't show and GitHub refuses the whole review; findings in prose can't be placed at all.
 
+# We define github_review(): it builds the body for POST /repos/{owner}/{repo}/pulls/{number}/reviews, as a dict (-> dict), from the run's data, the diff and the earlier comments.
 def github_review(data: dict, diff: str, comments: list[dict]) -> dict:
-    """The body for POST /repos/{owner}/{repo}/pulls/{number}/reviews."""
     # Step 2:
 
+    # diff_lines(diff) gives every line of the diff; we keep each (file, line number) pair that has a number in the new file, in a set.
     shown = {(path, number) for path, number, _ in diff_lines(diff) if number}
-    # A finding whose file and line the diff shows goes on that line.
+
+    # A finding whose file and line the diff shows goes on that line: we keep those in on_line (the brackets are a short for loop).
     on_line = [f for f in data["findings"] if (f["file"], f["line"]) in shown]
-    # Any other finding goes into the review's text, so GitHub doesn't refuse the whole review for it.
+
+    # Any other finding goes into the review's text, as "file:line" and comment_text(f), so GitHub doesn't refuse the whole review for it.
     elsewhere = [f"- {f['file']}:{f['line']} {comment_text(f)}" for f in data["findings"] if f not in on_line]
-    # by_status(data, comments) sorts the earlier findings into still open and fixed, by what Claude said of each id.
+
+    # by_status(data, comments) sorts the earlier findings into still open and fixed, by what the model said of each id.
     still_open, fixed = by_status(data, comments)
+
+    # An f-string writes the three counts, with len(): new findings, still open and fixed.
     counts = f"New: {len(data['findings'])}. Still open: {len(still_open)}. Fixed: {len(fixed)}."
-    # One review: the counts and the other findings in its body, and one inline comment per finding on its line.
+
+    # We return one review: the counts and the other findings in its body, and one inline comment per finding on its line, on the new side of the diff ("RIGHT").
     return {"event": "COMMENT", "body": "\n".join([counts, *elsewhere]),
             "comments": [{"path": f["file"], "line": f["line"], "side": "RIGHT", "body": comment_text(f)} for f in on_line]}
 

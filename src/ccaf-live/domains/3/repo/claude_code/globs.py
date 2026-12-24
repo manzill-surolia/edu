@@ -22,8 +22,10 @@ from functools import lru_cache
 
 # Step 4:
 
+# PART is a regular expression (re.compile) that finds the special parts of a pattern: **/, **, * and ?; the round brackets make a group, so PART.split() keeps them.
 PART = re.compile(r"(\*\*/|\*\*|\*|\?)")
-# MEANS says what each one stands for: **/ any folders or none, ** anything, * a name inside one folder, ? one character.
+
+# MEANS says, as a piece of regular expression, what each one stands for: **/ any folders or none, ** anything, * a name inside one folder, ? one character.
 MEANS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
 
 

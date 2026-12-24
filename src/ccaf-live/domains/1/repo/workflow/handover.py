@@ -38,22 +38,24 @@ class HandOver:
     rationale: str = ""
 
 
+# We define write_note(): it builds the hand-over note for one email (-> HandOver); `said` is the input of hand_to_person, and without it (a run that broke off) the model's three fields stay empty.
 def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
-    """The note for one email.
-
-    `said` is the input of hand_to_person.
-    Without it (a run that broke off), Claude's three fields stay empty.
-    """
+    # We read the claim with store.claim(), and use an empty dict for a plan or a said that is missing (`or {}`).
     claim, plan, said = store.claim(case.claim_id), case.plan or {}, said or {}
+
+    # We get the days of the customer's earlier emails about this claim, or an empty list (get() with a default).
     earlier = accounts.EARLIER_EMAILS.get(case.claim_id, [])
+
+    # We write who the customer is when verified, else "NOT VERIFIED" (`if ... else`).
     who = f"{case.customer['name']}, {case.customer['customer_id']}, verified" if case.customer else "NOT VERIFIED"
 
-    #   Good practice: fill a handoff note's facts from the records in code, and let Claude write only the judgement fields, because the person taking over can't see the conversation.
+    #   Good practice: fill a handoff note's facts from the records in code, and let the model write only the judgement fields, because the person taking over can't see the conversation.
 
-    #   Bad practice: a free-text note written by Claude, as in the third old version: it left out who wrote, which claim, how much was paid and why a person has it.
+    #   Bad practice: a free-text note written by the model, as in the third old version: it left out who wrote, which claim, how much was paid and why a person has it.
 
     # Step 7:
 
+    # We fill the HandOver's facts in code from the records; root_cause and rationale are the model's, from hand_to_person's input: they can be wrong, so they stand beside the facts.
     note = HandOver(
         customer=f"{who}, wrote from {case.email['from']}",
         claim=f"{claim['claim_id']}, {claim['what']}, invoice ${claim['amount']:,.2f}, {claim['date']}",
@@ -61,13 +63,14 @@ def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
         findings=plan.get("findings") or ["none: the desk got no further"],
         why_a_person=why(case),
         earlier_emails=f"{len(earlier)}, first on {earlier[0]}" if earlier else "none",
-        # root_cause and rationale are Claude's, from hand_to_person's input; they can be wrong, so they stand beside the facts.
         root_cause=str(said.get("root_cause") or "").strip(),
         rationale=str(said.get("rationale") or "").strip())
-    # The recommended range is Claude's too, written as "$250.00 to $620.00".
+
+    # If the model gave both ends of a range, we write the recommended range, which is the model's too, as "$250.00 to $620.00".
     if "recommended_min" in said and "recommended_max" in said:
         note.recommended = f"${said['recommended_min']:,.2f} to ${said['recommended_max']:,.2f}"
-    # When Claude hands over, not_ready(case, note, said) then refuses a note with any field left empty.
+
+    # We return the note; when the model hands over, not_ready(case, note, said) then refuses a note with any field left empty.
     return note
 
 

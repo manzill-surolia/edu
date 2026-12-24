@@ -47,9 +47,11 @@ def review_all(client, reviewer=review) -> tuple[dict[str, list[dict]], list[dic
 
 #   Bad practice: switching a noisy category off and forgetting it: its real problems stay hidden too, so turn it back on once its rules are written.
 
+# We define switch_off(): it returns the categories to switch off for now (-> list of names).
 def switch_off(reviews: dict[str, list[dict]]) -> list[str]:
     # Step 3:
 
+    # by_category() counts each category's posted and dismissed comments; we keep one with at least MIN_JUDGED (3) posted and over half dismissed (the brackets are a short for loop).
     return [category for category, (posted, noise) in by_category(reviews).items() if posted >= MIN_JUDGED and noise * 2 > posted]
 
 
@@ -57,10 +59,11 @@ def switch_off(reviews: dict[str, list[dict]]) -> list[str]:
 
 #   Bad practice: comparing runs on different pull requests, or with some categories still off: the numbers change for reasons other than the prompt.
 
+# We define compare(): it returns, for each pull request, its score before and its score after (-> list of tuples).
 def compare(before: dict[str, list[dict]], after: dict[str, list[dict]]) -> list[tuple[str, Score, Score]]:
-    """[(pull request, its score before, its score after)]"""
     # Step 7:
 
+    # We go through QUEUE in its order, skip a pull request that one of the runs didn't finish, and score() each run of it alone (the brackets are a short for loop).
     return [(pr, score({pr: before[pr]}), score({pr: after[pr]})) for pr in QUEUE if pr in before and pr in after]
 
 

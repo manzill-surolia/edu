@@ -43,19 +43,24 @@ def origins(findings: list[Finding]) -> set[str]:
     return found
 
 
-#   Good practice: when sources disagree, keep every figure with its source and date, and let code use the dates to tell a conflict from a change; never let Claude pick or average.
+#   Good practice: when sources disagree, keep every figure with its source and date, and let code use the dates to tell a conflict from a change; never let the model pick or average.
 
-#   Bad practice: asking Claude for one answer: it may take the newest or average 3.1% and 2.4%, and the reader never learns that the sources disagree.
+#   Bad practice: asking the model for one answer: it may take the newest or average 3.1% and 2.4%, and the reader never learns that the sources disagree.
 
+# We define part_of(): it returns the part of the report in which a question belongs, from its findings, as one of the names in PARTS.
 def part_of(findings: list[Finding]) -> str:
-    """The part of the report in which a question belongs."""
     # Step 4:
 
+    # No findings: no paper that was read answers the question, so it is a coverage gap.
     if not findings:
         return "coverage_gaps"
-    # Equal figures are well established only with two sources of their own: origins(findings) counts a paper that repeats another as no second one.
+
+    # Equal figures (a set of the values has one member) are well established only with two sources of their own: origins(findings) counts a paper that repeats another as no second one.
     if len({f.value for f in findings}) == 1:
         return "well_established" if len(origins(findings)) > 1 else "one_source"
-    # Different figures less than SAME_TIME (12) months apart, by months(f), are about the same time: contested; otherwise they changed over time.
+
+    # Different figures less than SAME_TIME (12) months apart, by months(f), are about the same time; combinations(findings, 2) gives every pair once.
     same_time = any(a.value != b.value and abs(months(a) - months(b)) < SAME_TIME for a, b in combinations(findings, 2))
+
+    # Figures for the same time are contested; otherwise they changed over time.
     return "contested" if same_time else "changed_over_time"

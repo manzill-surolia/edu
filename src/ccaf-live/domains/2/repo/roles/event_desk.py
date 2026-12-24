@@ -108,25 +108,42 @@ class EventDesk:
 
     #   Bad practice: Giving the writer search tools just in case: like the old writer in Step 1, it redoes the research itself and writes figures nobody found.
 
+    # We define find_out(): the code behind the tool ask_coordinator; it gives the writer's question to the researcher and returns the answer with its sources (-> dict).
     def find_out(self, question: str) -> dict:
         # Step 6:
 
+        # If the writer has asked MOST_QUESTIONS (3) already, we return an error with fail(): the rest goes into the report as still open.
         if self.questions == MOST_QUESTIONS:
             return fail(f"{MOST_QUESTIONS} questions were the limit. Say in the report what is still open")
+
+        # We count this question in self.questions (+= 1).
         self.questions += 1
+
+        # We log the writer's question.
         self.log(f'[6] the writer asks: "{question}"')
-        # self.start("researcher", ...) runs the researcher with its own tools, and tells it that the event is recorded already.
+
+        # self.start("researcher", ...) runs the researcher with its own tools, and tells it that the event is recorded already (json.dumps of self.work.event).
         run = self.start("researcher", f"{question}\n\nThe event is recorded already: {json.dumps(self.work.event)}")
 
-        # sources_in(call.name, ...) names the sources in each good result; a dict keeps each one once, in order.
+        # We start an empty dict for the sources; a dict keeps each one once, in the order found.
         sources = {}
+
+        # We go through every call the researcher made.
         for call in run.calls:
+            # We look only at results that came back without an error.
             if not call.result["isError"]:
+                # sources_in(call.name, ...) names the sources in the result, and each goes into the dict as a key.
                 for source in sources_in(call.name, read_result(call.result)):
                     sources[source] = None
-        if not (run.finished and sources):  # an answer without a source is only an opinion
+
+        # If the researcher didn't finish or named no source, we return an error with fail(): an answer without a source is only an opinion.
+        if not (run.finished and sources):
             return fail("The researcher found no source for that. Say in the report that it is still open")
+
+        # We log the researcher's answer.
         self.log(f"    the researcher: {run.answer}")
+
+        # We return with ok() the question, the answer and the sources as a list.
         return ok({"question": question, "answer": run.answer, "sources": list(sources)})
 
     def give_up(self, why: str) -> str:

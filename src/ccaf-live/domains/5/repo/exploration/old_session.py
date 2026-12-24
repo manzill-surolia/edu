@@ -35,7 +35,7 @@ def old_session(client, code: CodeFolder, questions: list[str], marks: dict[str,
     for question in questions:
         answer = session.ask(question)
 
-    #   Good practice: split a long code investigation into short subagent tasks, because in one long conversation key lines get buried and Claude falls back on typical patterns.
+    #   Good practice: split a long code investigation into short subagent tasks, because in one long conversation key lines get buried and the model falls back on typical patterns.
 
     #   Bad practice: one long session that reads every file itself, as old_session.py does: the lines that explain the bug end up deep in the middle of a huge request.
 

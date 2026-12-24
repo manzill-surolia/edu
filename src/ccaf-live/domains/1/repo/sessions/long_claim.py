@@ -105,57 +105,96 @@ class LongClaim:
         self.log(f"[1] saved as {session.name}: {len(session.messages)} messages, {len(session.versions)} documents, {len(session.findings)} findings")
         return session
 
+    # We define up_to_date(): it returns the session to go on with (-> Session), after code has looked at what was replaced since it was saved.
     def up_to_date(self, name: str, compare: bool = False) -> Session:
-        """The session to go on with, after code has looked at what was replaced since it was saved."""
+        # We load a new copy of the saved session with self.saved.load(name).
         session = self.saved.load(name)
+
+        # We let way_on(session, compare) choose in code how to go on, from the documents replaced since.
         way = way_on(session, compare)
+
+        # If documents were replaced, an f-string says how many findings rest on them ('it' or 'them' by `if ... else`); otherwise rest is an empty text.
         rest = f", {len(way.shaky)} of {len(session.findings)} findings rest on {'it' if len(way.replaced) == 1 else 'them'}" if way.replaced else ""
+
+        # We log how many documents were replaced, the findings that rest on them, and the way chosen.
         self.log(f"[2] {len(way.replaced)} of {len(session.versions)} documents replaced{rest}: {way.way}")
+
+        # We log the same choice as a Claude Code command, written by in_claude_code(way, name).
         self.log(f"    Claude Code: {in_claude_code(way, name)}")
+
+        # We keep the findings as they are now, to show later what changed.
         before = session.findings
 
+        # If the way is FRESH, we start a new session from a summary and run it.
         if way.way == FRESH:
+            # fresh_from() gives a new session, under a name no session has yet (free_name), and its first message: the summary.
             session, message = fresh_from(session, self.saved.free_name(f"{name}-fresh"), way.replaced)
+
+            # We log that the new session has no old message but a summary, how many findings hold, how many are open and how many new texts it gets.
             self.log(f"[4] {session.name}: no old message, but a summary. {len(session.findings)} findings hold, "
                      f"{len(SUBJECTS) - len(session.findings)} are open, {len(way.replaced)} new texts")
+
+            # We run the new session on the summary with run(session, message).
             self.run(session, message)
+
+            # We log which documents the model read by itself, or 'nothing'.
             self.log(f"[4] read by itself: {', '.join(self.read) or 'nothing'}")
+
+        # If the way is NAME_CHANGES, we resume the session and name what was replaced.
         elif way.way == NAME_CHANGES:
             #   Good practice: when you resume after files changed, name the changed files in your next message, because the resumed conversation still holds what they said before.
 
-            #   Bad practice: a vague "read it again if anything has changed": Claude isn't told which files changed, and the second old version read nothing again.
+            #   Bad practice: a vague "read it again if anything has changed": the model isn't told which files changed, and the second old version read nothing again.
 
             # Step 5:
 
+            # We resume the session with a message from replaced_note() that names every replaced document.
             self.run(session, replaced_note(way.replaced))
-            # The log shows what was named and what Claude read again.
+
+            # We log what was named and what the model read again.
             self.log(f"[5] named: {', '.join(way.replaced)}; read again: {', '.join(self.read) or 'nothing'}")
 
+        # We go through every subject the claim needs a finding on.
         for about in SUBJECTS:
+            # We read what the finding said before and says now, or "open" when there is none (get() with a default).
             was, now = (found.get(about, {}).get("says", "open") for found in (before, session.findings))
+
+            # If it changed, we log the subject with its old and new finding.
             if was != now:
                 self.log(f"      {about}: {was} -> {now}")
-        if left := replaced_since(session):  # Claude has not read it again: its word that it has would not count
+
+        # If replaced_since(session) still lists documents (`:=` names the list as it tests it), the model has not read them again, so we raise Unfinished: its word that it has would not count.
+        if left := replaced_since(session):
             raise Unfinished(f"{', '.join(left)} not read again")
+
+        # We return the session, now up to date.
         return session
 
+    # We define ask(): it answers a question about the claim, as text (-> str); most of the time nothing has changed, and the answer is in the conversation.
     def ask(self, name: str, question: str) -> str:
-        """A question about the claim. Most of the time nothing has changed, and the answer is in the conversation."""
+        # We get the session to go on with from up_to_date(name), which looks at the replaced documents first.
         session = self.up_to_date(name)
 
         #   Good practice: resume a named session (claude --resume <name>) when nothing it read has changed, so every detail comes back, even ones never saved as findings.
 
-        #   Bad practice: starting a new session for every follow-up question: Claude has to read everything again, and details never saved as findings are lost.
+        #   Bad practice: starting a new session for every follow-up question: the model has to read everything again, and details never saved as findings are lost.
 
         # Step 3:
 
+        # We count the saved messages that were loaded.
         loaded = len(session.messages)
+
         # run(session, message) sends the saved messages with the question as the next one, then saves the session again.
         run = self.run(session, question)
+
+        # We log how many messages were loaded, that one question was added, and what was read again.
         self.log(f"[3] {loaded} messages loaded, 1 question added, read again: {', '.join(self.read) or 'nothing'}")
-        # A run that ends with no answer raises Unfinished, so a person goes on.
+
+        # If the run ends with no answer (strip() removes the spaces), we raise Unfinished, so a person goes on.
         if not run.answer.strip():
             raise Unfinished("no answer")
+
+        # We return the answer.
         return run.answer
 
     def compare(self, name: str) -> list[dict]:

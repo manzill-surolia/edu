@@ -45,11 +45,14 @@ def read_post(client, system: str) -> dict[str, dict]:
 
 #   Bad practice: filling an empty field with a default or a guess to keep work moving: the made-up value looks real, so the record gets through unchecked.
 
+# We define file_record(): it puts a complete record on the pay list, or hands the document to a person with the reason.
 def file_record(document: str, record: dict) -> None:
     # Step 2:
 
+    # gap(record) says why the record can't go on the list, or "" (`:=` keeps it in `reason`); with a reason, store.hand_over() gives it to a person.
     if reason := gap(record):
         store.hand_over(document, reason)
+
     # store.put_on_list(record) adds an invoice once; "differs" means the same invoice with another value, which a person must settle.
     elif store.put_on_list(record) == "differs":
         store.hand_over(document, "differs from the list")
@@ -66,30 +69,41 @@ def gap(record: dict) -> str:
     return "" if written == record["invoice_date"] else f"{record['invoice_date']} is no date in the form YYYY-MM-DD"
 
 
-#   Good practice: before adding examples to a prompt, count Claude's mistakes field by field and layout by layout, so you know which example is missing.
+#   Good practice: before adding examples to a prompt, count the model's mistakes field by field and layout by layout, so you know which example is missing.
 
 #   Bad practice: judging the prompt by one overall score: it hides that the date is wrong only on scans and mails, so you add examples where none are needed.
 
+# We define wrong_fields(): it returns every (document, field) whose value differs from what a person read (-> list of tuples).
 def wrong_fields(records: dict[str, dict]) -> list[tuple[str, str]]:
     # Step 1:
 
+    # We start with an empty list of wrong fields.
     wrong = []
+
+    # We go through each document and its record (items() gives both).
     for document, record in records.items():
+        # We go through the fields the pay list needs (FIELDS: supplier, invoice_number, invoice_date, total).
         for field in FIELDS:
+            # store.as_compared() ignores capitals and extra spaces; if the value still differs from the person's ("right"), we append (document, field).
             if store.as_compared(record[field]) != store.as_compared(INVOICES[document]["right"][field]):
                 wrong.append((document, field))
+
+    # We return the wrong fields, document by document, and field by field within each.
     return wrong
 
 
-#   Good practice: prove the examples help: rerun with the same words and schema plus the examples, and include a layout no example covers, to see if Claude generalizes.
+#   Good practice: prove the examples help: rerun with the same words and schema plus the examples, and include a layout no example covers, to see if the model generalizes.
 
-#   Bad practice: testing only on the documents the examples were copied from: Claude may just copy the answers, and you learn nothing about new layouts.
+#   Bad practice: testing only on the documents the examples were copied from: the model may just copy the answers, and you learn nothing about new layouts.
 
+# We define compare(): it returns, for each document, its layout and its wrong fields before and after the examples (-> list of tuples).
 def compare(before: dict[str, dict], after: dict[str, dict]) -> list[tuple[str, str, list[str], list[str]]]:
-    """[(document, its layout, wrong fields before, wrong fields after)]"""
     # Step 5:
 
+    # wrong_fields() lists the wrong (document, field) pairs of each run: `old` without the examples, `new` with them.
     old, new = wrong_fields(before), wrong_fields(after)
+
+    # For each document of TODAY that both runs read, we pick its layout and its own wrong fields from each run (the brackets are short for loops).
     return [(d, INVOICES[d]["layout"], [f for x, f in old if x == d], [f for x, f in new if x == d]) for d in TODAY if d in before and d in after]
 
 

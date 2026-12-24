@@ -36,12 +36,17 @@ def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+# We define expand(): it returns the settings of one server with every ${VAR} filled in, at any depth, and adds to missing each name it can't fill.
 def expand(value, env: dict[str, str], missing: list[str]):
-    """The settings of one server with every ${VAR} filled in, at any depth."""
+    # If the value is a dict, we expand each of its parts by calling expand() again, keeping the names (the braces are a short for loop).
     if isinstance(value, dict):
         return {name: expand(part, env, missing) for name, part in value.items()}
+
+    # If it is a list, we expand each item the same way (the brackets are a short for loop).
     if isinstance(value, list):
         return [expand(part, env, missing) for part in value]
+
+    # Anything that is not a text, such as a number or True, comes back as it is.
     if not isinstance(value, str):
         return value
 
@@ -49,20 +54,29 @@ def expand(value, env: dict[str, str], missing: list[str]):
 
     #   Bad practice: Assuming an unset ${VAR} stops the server: Claude Code still loads it, with a warning, and the literal ${VAR} text goes out, so the sign-in fails.
 
+    # We define fill(): it gets one ${VAR} or ${VAR:-default} that REFERENCE found, and returns the text that takes its place (-> str).
     def fill(found: re.Match) -> str:
         # Step 3:
 
+        # We take the variable's name and its default from the match's two groups (default is None when there is no :-).
         name, default = found.groups()
-        # A value in this person's env wins.
+
+        # If this person's env has a value for the name, that value wins.
         if name in env:
             return env[name]
-        # No value and no default: the reference stays as written, and missing gets the name for the warning.
+
+        # If there is no value and no default, the reference stays as written, and missing gets the name for the warning.
         if default is None:
+            # We add the name to missing with append.
             missing.append(name)
+
+            # We give back the whole match (found[0]), so the ${VAR} text stays.
             return found[0]
-        # Else the default, such as python in ${LARKWAY_PYTHON:-python}.
+
+        # Else we return the default, such as python in ${LARKWAY_PYTHON:-python}.
         return default
 
+    # REFERENCE.sub() calls fill() for every ${...} in the text and puts in what it returns.
     return REFERENCE.sub(fill, value)
 
 
@@ -70,19 +84,34 @@ def expand(value, env: dict[str, str], missing: list[str]):
 
 #   Bad practice: Adding a server you are only trying out to the team's .mcp.json: everyone who pulls the project is offered it, and its tools join their sessions.
 
+# We define servers_for(): it puts one person's servers together as Claude Code does, and returns each server's name with its Entry (-> dict[str, Entry]).
 def servers_for(team_file: dict, own_file: dict, env: dict[str, str], project_path: str = "") -> dict[str, Entry]:
     # Step 4:
 
+    # We take the local servers: those that the person's own file keeps for this project's path (each get() gives {} when a part is missing).
     local = own_file.get("projects", {}).get(project_path, {}).get("mcpServers", {})
-    # In the order user, project, local: a later scope's entry for the same name replaces the earlier one whole.
+
+    # We line the scopes up in the order user, project, local, each with its servers.
     scopes = (("user", own_file.get("mcpServers", {})), ("project", team_file.get("mcpServers", {})), ("local", local))
+
+    # We go through the scopes in that order, so a later scope's entry for the same name replaces the earlier one whole (the braces are a short for loop).
     chosen = {name: (scope, settings) for scope, servers in scopes for name, settings in servers.items()}
-    # expand(settings, env, missing) fills in the variables; each Entry keeps its scope and the variables still missing.
+
+    # We start an empty dict for the entries.
     entries = {}
+
+    # We go through the chosen servers in the order of their names (sorted).
     for name, (scope, settings) in sorted(chosen.items()):
+        # We start an empty list for the variables this server is missing.
         missing: list[str] = []
+
+        # expand(settings, env, missing) fills in the variables and notes the ones that can't be filled.
         filled = expand(settings, env, missing)
+
+        # Each Entry keeps its scope, the filled settings and the variables still missing, each once (dict.fromkeys drops repeats, in order).
         entries[name] = Entry(scope, filled, tuple(dict.fromkeys(missing)))
+
+    # We return every server's Entry.
     return entries
 
 
@@ -110,23 +139,33 @@ def named_values(settings: dict):
 
 #   Bad practice: Writing a token into .mcp.json: it reaches everyone who clones the project, and it stays in git's history even after you delete it.
 
+# We define secret_findings(): it lists every secret-looking value in the servers' settings that is plain text or has an empty default, as a list of texts (-> list[str]).
 def secret_findings(servers: dict) -> list[str]:
     # Step 2:
 
+    # We start an empty list for the findings.
     findings = []
+
+    # We go through every server with its settings.
     for server, settings in servers.items():
         # named_values(settings) yields every value that has a name: env, headers, args, and the parts of a url.
         for where, name, value in named_values(settings):
             # Only a value whose name sounds secret (SECRET_NAME) or that looks like a GitHub or Slack token (SECRET_FORM) is checked.
             if not (SECRET_NAME.search(name) or SECRET_FORM.search(value)):
                 continue
-            # Take out every ${NAME} and a leading Bearer: whatever is left was written in plain text.
+
+            # We take out every ${NAME} and a leading Bearer, Basic or token with re.sub; whatever is left was written in plain text.
             rest = re.sub(r"\$\{\w+\}|^(?:Bearer|Basic|token)\b", "", value, flags=re.I).strip()
-            # ${NAME:-} would quietly become empty, so nobody would be told that the variable is missing.
+
+            # If all that is left is a ${NAME:-}, it would quietly become empty, so nobody would be told that the variable is missing.
             if re.fullmatch(r"\$\{\w+:-\}", rest):
                 findings.append(f"{server} {where} has an empty default, so nobody is told that the variable is missing")
+
+            # Otherwise, if anything is left, it is a secret in plain text.
             elif rest:
                 findings.append(f"{server} {where} is plain text")
+
+    # We return the findings, each once and in order (dict.fromkeys drops repeats).
     return list(dict.fromkeys(findings))
 
 
