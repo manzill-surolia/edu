@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m review.multi_pass)"
+    ],
+    "ask": [
+      "Bash(* --live)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

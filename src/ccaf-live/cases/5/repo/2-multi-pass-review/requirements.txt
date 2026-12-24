@@ -1,0 +1,2 @@
+# The scripted run needs plain Python only, and --live starts the claude command (Claude Code).
+anthropic  # claude_env.py can use it for the Messages API; no program of this project does

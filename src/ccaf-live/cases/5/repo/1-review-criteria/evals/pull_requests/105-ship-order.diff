@@ -1,0 +1,15 @@
+diff --git a/api/routes/shipping.js b/api/routes/shipping.js
+new file mode 100644
+--- /dev/null
++++ b/api/routes/shipping.js
+@@ -0,0 +1,10 @@
++const db = require('../db');
++
++module.exports = (app) => {
++  app.post('/api/orders/:id/ship', async (req, res) => {
++    db.query('UPDATE orders SET status = ? WHERE id = ?', ['shipped', req.params.id]);
++    const rows = await db.query('SELECT * FROM orders WHERE id = ?', [req.params.id]);
++    if (!rows.length) return res.status(404).json({ error: 'No such order' });
++    res.json(rows[0]);
++  });
++};

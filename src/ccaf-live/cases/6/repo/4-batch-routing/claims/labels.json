@@ -1,0 +1,11 @@
+{
+  "CLM-4201": {"policy_number": "HO-41208", "loss_date": "2026-03-08", "amount_claimed": 1950.0, "loss_type": "storm"},
+  "CLM-4202": {"policy_number": "PC-20551", "loss_date": "2026-03-08", "amount_claimed": 8412.75, "loss_type": "water"},
+  "CLM-4203": {"policy_number": "MT-66120", "loss_date": "2026-03-08", "amount_claimed": 685.0, "loss_type": "glass"},
+  "CLM-4101": {"policy_number": "PC-11872", "loss_date": "2026-03-05", "amount_claimed": 6240.0, "loss_type": "storm"},
+  "CLM-4102": {"policy_number": "HO-30415", "loss_date": "2026-03-03", "amount_claimed": 2785.0, "loss_type": "water"},
+  "CLM-4103": {"policy_number": "PC-08816", "loss_date": "2026-03-02", "amount_claimed": 48210.0, "loss_type": "breakdown"},
+  "CLM-4104": {"policy_number": "HO-15593", "loss_date": "2026-03-06", "amount_claimed": 1140.0, "loss_type": "theft"},
+  "CLM-4105": {"policy_number": "HO-27760", "loss_date": "2026-03-01", "amount_claimed": 4918.5, "loss_type": "fire"},
+  "CLM-4106": {"policy_number": "PC-19034", "loss_date": "2026-03-04", "amount_claimed": 3360.0, "loss_type": "theft"}
+}

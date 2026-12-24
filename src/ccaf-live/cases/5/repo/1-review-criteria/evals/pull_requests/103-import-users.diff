@@ -1,0 +1,17 @@
+diff --git a/jobs/import_users.js b/jobs/import_users.js
+new file mode 100644
+--- /dev/null
++++ b/jobs/import_users.js
+@@ -0,0 +1,12 @@
++// Every night: node jobs/import_users.js new-users.json
++const fs = require('node:fs');
++const { User } = require('../api/models/user');
++
++async function importUsers(file) {
++  const rows = JSON.parse(fs.readFileSync(file, 'utf8'));
++  for (const r of rows) {
++    await User.create(r);
++  }
++}
++
++importUsers(process.argv[2]);

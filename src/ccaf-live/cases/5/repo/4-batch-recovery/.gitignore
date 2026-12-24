@@ -1,0 +1,12 @@
+# Your key lives in .env: never commit it.
+.env
+.venv/
+__pycache__/
+
+# What comes back from a night (python -m ci.job collect)
+generated/
+batch-metadata/
+
+# Claude Code files that are yours alone, not the team's
+CLAUDE.local.md
+.claude/settings.local.json

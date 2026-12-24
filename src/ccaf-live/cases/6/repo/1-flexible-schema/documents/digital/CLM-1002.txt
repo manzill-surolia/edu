@@ -1,0 +1,7 @@
+LARKFIELD INSURANCE   online claim form, saved as a PDF
+claimId:       CLM-1002
+claimDate:
+policyNumber:  PN-88240
+claimAmount:   USD 480.00
+incidentDate:  2024-02-02
+description:   Bicycle stolen from the garage

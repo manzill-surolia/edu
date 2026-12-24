@@ -1,0 +1,64 @@
+"""
+C5.4 · Cut a long file into chunks: between two functions, never inside one
+
+  chunks(source, 3)     the file in three chunks. The same file and number always give the same chunks
+  split(source, fits)   the number of chunks to make, so that all of them fit. 0 when no cut helps
+"""
+
+from __future__ import annotations
+
+import ast
+from collections.abc import Callable
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Chunk:
+    names: tuple[str, ...]  # the public functions in it
+    text: str
+
+
+def take_apart(source: str) -> tuple[str, list[tuple[str, str]]]:
+    """(the top, [(name, code)]): a public function or class is one piece, with the comments above it. All the rest is
+    the top: imports, constants, helpers whose name starts with _."""
+    lines = [line + "\n" for line in source.split("\n")]  # ast counts these lines; splitlines() would find more
+    top, public, start = "", [], 0
+    for node in ast.parse(source).body:
+        text, start = "".join(lines[start:node.end_lineno]), max(start, node.end_lineno)
+        named = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not node.name.startswith("_")
+        if named:
+            public.append((node.name, text))
+        else:
+            top += text
+    return top, public
+
+
+def chunks(source: str, of: int) -> list[Chunk]:
+    top, public = take_apart(source)
+    if not 1 <= of <= len(public):
+        raise ValueError(f"{len(public)} functions can't make {of} chunks")
+    # Step 5: Cut between functions. A cut after so many lines can go through the middle of one, and then no chunk
+    # has it whole. The top of the file goes into every chunk, because all the functions need it.
+    groups, total, done = [[]], sum(len(text) for _, text in public), 0
+    for i, piece in enumerate(public):
+        waiting = of - len(groups)  # chunks that are still empty: each one needs a function
+        if groups[-1] and waiting and (done >= total * len(groups) / of or len(public) - i <= waiting):
+            groups.append([])
+        groups[-1].append(piece)
+        done += len(piece[1])
+    return [Chunk(tuple(name for name, _ in group), top + "".join(text for _, text in group)) for group in groups]
+
+
+def split(source: str, fits: Callable[[str, int, int], bool], least: int = 2) -> int:
+    """`fits(text, chunk, of)` says whether one chunk is short enough. Start at `least`: fewer can't be enough. 0 means
+    that a person has to cut this file."""
+    try:
+        top, public = take_apart(source)
+    except (SyntaxError, ValueError):
+        return 0  # not Python
+    if len(public) < 2 or not fits(top + max((text for _, text in public), key=len), 1, len(public)):
+        return 0  # one function alone is too long already
+    for of in range(max(least, 2), len(public) + 1):
+        if all(fits(chunk.text, k, of) for k, chunk in enumerate(chunks(source, of), 1)):
+            return of
+    return 0

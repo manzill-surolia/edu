@@ -1,0 +1,109 @@
+# C5.4 · Recover a batch: only what failed, each with its own fix
+# What it is for: every night it sends one batch for the pull requests without tests, and repairs what fails in it.
+#   generate-tests-batch    sends the batch. Its id goes to the other jobs
+#   monitor-batch           waits until the batch has ended
+#   recover-from-failures   finds the cause of every failure and sends a retry batch with those requests only
+#   consolidate-results     waits for the retry, puts both batches together, saves the tests and what is still open
+# How to start it: by itself every night, or in the Actions tab with Run workflow. It needs the secret ANTHROPIC_API_KEY.
+# A job on GitHub's machines ends after 6 hours, a batch may take 24. A job that waits gives up in time and turns red.
+# Then choose "Re-run failed jobs": the jobs before it keep their outputs, so it waits for the same batch, and nothing
+# is sent twice.
+name: Test Generation Batch with Recovery
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  generate-tests-batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      batch_id: ${{ steps.submit.outputs.batch_id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Submit the batch
+        id: submit
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m ci.job submit --live
+
+  monitor-batch:
+    needs: generate-tests-batch
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Wait for the batch
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BATCH_ID: ${{ needs.generate-tests-batch.outputs.batch_id }}
+        run: python -m ci.job wait "$BATCH_ID" --live
+
+  # No "if: errored > 0" here. An answer that was cut off counts as succeeded, so this job always looks.
+  recover-from-failures:
+    needs: [generate-tests-batch, monitor-batch]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      retry_batch_id: ${{ steps.recover.outputs.retry_batch_id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Send only the failures again
+        id: recover
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BATCH_ID: ${{ needs.generate-tests-batch.outputs.batch_id }}
+        run: python -m ci.job recover "$BATCH_ID" --live
+
+  consolidate-results:
+    needs: [generate-tests-batch, recover-from-failures]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      BATCH_ID: ${{ needs.generate-tests-batch.outputs.batch_id }}
+      RETRY_ID: ${{ needs.recover-from-failures.outputs.retry_batch_id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Wait for the retry batch
+        if: env.RETRY_ID != ''
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m ci.job wait "$RETRY_ID" --live
+      - name: Put both batches together
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m ci.job collect "$BATCH_ID" ${RETRY_ID:+"$RETRY_ID"} --live
+      - uses: actions/upload-artifact@v7
+        with:
+          name: night
+          path: |
+            generated/
+            batch-metadata/

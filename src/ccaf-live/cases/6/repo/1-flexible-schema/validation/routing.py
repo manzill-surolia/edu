@@ -1,0 +1,56 @@
+"""
+C6.1 · Where a claim goes next: on, on with a note, or to a person. A valid claim is never rejected
+
+The route follows from the record after the checks, not from Claude's word alone. A gap is a reason to ask somebody,
+not a reason to send the claim back.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from schemas.claim_tool import FLEXIBLE_TOOL, schema_errors
+from validation.dates import printed, settle
+
+PROCESS, NOTE, REVIEW = "process", "process with a note", "human review"
+COPIED = ("claimId", "currencyCode", "policyNumber")  # must be in the form, exactly like this; claimDateRaw: see dates.py
+MONEY = re.compile(r"\d[\d,]*\.\d{2}(?!\d)")  # 1,250.00
+
+
+@dataclass
+class Routed:
+    """One claim after the checks: the record that is kept, where it goes, and why."""
+    record: dict | None
+    route: str
+    reasons: list[str] = field(default_factory=list)
+    dropped: str | None = None  # the ISO date Claude gave, when the checks didn't keep it
+
+
+def made_up(record: dict, form: str) -> list[str]:
+    """Values that are not in the form. claimId can't be null, so a form without one would invite an invented id."""
+    found = [f"{name}: {record[name]!r} is not printed in the form" for name in COPIED
+             if record[name] is not None and not printed(record[name], form)]
+    amounts = {float(text.replace(",", "")) for text in MONEY.findall(form)}
+    if record["claimAmount"] is not None and record["claimAmount"] not in amounts:
+        found.append(f"claimAmount: {record['claimAmount']} is not printed in the form")
+    return found
+
+
+def route(record: dict, form: str) -> Routed:
+    """Check one flexible record against its form and say where the claim goes."""
+    if errors := schema_errors(FLEXIBLE_TOOL, record):  # a missing key or a wrong type: strict should prevent it
+        return Routed(record | {"claimDateNormalized": None}, REVIEW, errors, dropped=record.get("claimDateNormalized"))
+    day, why = settle(record, form)
+    kept = dict(record)
+    if day is None:  # what is kept says so: no date, and a reason a person can read
+        kept |= {"claimDateNormalized": None, "dateConfidence": "unclear" if record["claimDateRaw"] else None,
+                 "dateNote": record["dateNote"] or why}
+
+    # Step 6: Three routes. No date that both readings agree on, or a value that isn't in the form: a person
+    # looks. A converted date or an open field: the claim goes on, with a note. All clear: it goes on.
+    if reasons := [why] * bool(why) + made_up(record, form):
+        return Routed(kept, REVIEW, reasons, dropped=None if day else record["claimDateNormalized"])
+    notes = [f'date converted from "{kept["claimDateRaw"]}"'] * (kept["dateConfidence"] == "probable")
+    notes += [f"{name} is null: ask the customer" for name in ("claimAmount", "policyNumber") if kept[name] is None]
+    return Routed(kept, NOTE if notes else PROCESS, notes)

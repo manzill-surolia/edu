@@ -1,0 +1,89 @@
+Claim CLM-4103 · North Quay Cold Storage
+
+Loss adjuster's file. Policy PC-08816. Building: warehouse 2, North Quay.
+
+On March 2, 2026 the compressor of cold room 2 stopped at about 01:30. The alarm went to a phone that was switched off,
+so the day shift found the fault at 06:10. By then the room had been above the allowed -18 °C for almost three hours.
+The goods in cold rooms 1 and 3 were not affected. The type of loss is a machine breakdown.
+
+The compressor is nine years old and was serviced in November. The service report names no fault. The technician found a
+burnt motor winding. There is no sign of fire, water or a break-in.
+
+Temperature log of cold room 2, from the control unit. One line every fifteen minutes. Limit: -18.0 °C.
+
+00:00   sensor A  -21.6 °C   sensor B  -21.5 °C   compressor on
+00:15   sensor A  -21.6 °C   sensor B  -21.7 °C   compressor on
+00:30   sensor A  -21.7 °C   sensor B  -21.7 °C   compressor on
+00:45   sensor A  -21.5 °C   sensor B  -21.5 °C   compressor on
+01:00   sensor A  -21.5 °C   sensor B  -21.7 °C   compressor on
+01:15   sensor A  -21.6 °C   sensor B  -21.3 °C   compressor on
+01:30   sensor A  -21.2 °C   sensor B  -21.0 °C   compressor OFF
+01:45   sensor A  -20.6 °C   sensor B  -20.6 °C   compressor OFF
+
+02:00   sensor A  -20.0 °C   sensor B  -19.8 °C   compressor OFF
+02:15   sensor A  -19.6 °C   sensor B  -19.5 °C   compressor OFF
+02:30   sensor A  -19.2 °C   sensor B  -19.0 °C   compressor OFF
+02:45   sensor A  -18.8 °C   sensor B  -18.9 °C   compressor OFF
+03:00   sensor A  -18.4 °C   sensor B  -18.3 °C   compressor OFF
+03:15   sensor A  -17.9 °C   sensor B  -17.7 °C   compressor OFF   above the limit
+03:30   sensor A  -17.4 °C   sensor B  -17.3 °C   compressor OFF   above the limit
+03:45   sensor A  -17.0 °C   sensor B  -17.0 °C   compressor OFF   above the limit
+
+04:00   sensor A  -16.4 °C   sensor B  -16.5 °C   compressor OFF   above the limit
+04:15   sensor A  -15.9 °C   sensor B  -16.1 °C   compressor OFF   above the limit
+04:30   sensor A  -15.5 °C   sensor B  -15.2 °C   compressor OFF   above the limit
+04:45   sensor A  -15.1 °C   sensor B  -14.8 °C   compressor OFF   above the limit
+05:00   sensor A  -14.7 °C   sensor B  -14.6 °C   compressor OFF   above the limit
+05:15   sensor A  -14.1 °C   sensor B  -14.2 °C   compressor OFF   above the limit
+05:30   sensor A  -13.5 °C   sensor B  -13.2 °C   compressor OFF   above the limit
+05:45   sensor A  -12.9 °C   sensor B  -12.8 °C   compressor OFF   above the limit
+
+06:00   sensor A  -12.5 °C   sensor B  -12.3 °C   compressor OFF   above the limit
+06:15   sensor A  -11.9 °C   sensor B  -11.7 °C   compressor OFF   above the limit
+06:30   sensor A  -11.4 °C   sensor B  -11.5 °C   compressor OFF   above the limit
+06:45   sensor A  -11.0 °C   sensor B  -10.7 °C   compressor OFF   above the limit
+07:00   sensor A  -10.5 °C   sensor B  -10.6 °C   compressor OFF   above the limit
+07:15   sensor A   -9.8 °C   sensor B  -10.0 °C   compressor OFF   above the limit
+07:30   sensor A   -9.4 °C   sensor B   -9.5 °C   compressor OFF   above the limit
+07:45   sensor A   -9.0 °C   sensor B   -9.3 °C   compressor OFF   above the limit
+
+Goods in cold room 2, as the adjuster found them. A pallet with a core temperature above -12 °C can't be sold.
+
+Pallet 01   Green Acre Foods     ice cream, tubs of 5 l           core temperature  -8.4 °C   to be destroyed
+Pallet 02   Polar Desserts       salmon fillet, boxes of 5 kg     core temperature  -3.6 °C   to be destroyed
+Pallet 03   Miller Poultry       prawns, boxes of 5 kg            core temperature  -9.0 °C   to be destroyed
+Pallet 04   Vela Bakery Supply   chicken breast, boxes of 10 kg   core temperature  -6.7 °C   to be destroyed
+Pallet 05   Bay Seafood          berries, bags of 10 kg           core temperature  -7.2 °C   to be destroyed
+Pallet 06   Green Acre Foods     peas, bags of 20 kg              core temperature  -5.4 °C   to be destroyed
+
+Pallet 07   Polar Desserts       puff pastry, boxes of 8 kg       core temperature  -5.2 °C   to be destroyed
+Pallet 08   Miller Poultry       frozen cod, boxes of 10 kg       core temperature  -9.1 °C   to be destroyed
+Pallet 09   Vela Bakery Supply   ice cream, tubs of 5 l           core temperature  -7.5 °C   to be destroyed
+Pallet 10   Bay Seafood          salmon fillet, boxes of 5 kg     core temperature  -3.5 °C   to be destroyed
+Pallet 11   Green Acre Foods     prawns, boxes of 5 kg            core temperature  -4.5 °C   to be destroyed
+Pallet 12   Polar Desserts       chicken breast, boxes of 10 kg   core temperature  -8.3 °C   to be destroyed
+
+Pallet 13   Miller Poultry       berries, bags of 10 kg           core temperature  -7.8 °C   to be destroyed
+Pallet 14   Vela Bakery Supply   peas, bags of 20 kg              core temperature  -5.8 °C   to be destroyed
+Pallet 15   Bay Seafood          puff pastry, boxes of 8 kg       core temperature  -8.3 °C   to be destroyed
+Pallet 16   Green Acre Foods     frozen cod, boxes of 10 kg       core temperature  -7.7 °C   to be destroyed
+Pallet 17   Polar Desserts       ice cream, tubs of 5 l           core temperature  -9.1 °C   to be destroyed
+Pallet 18   Miller Poultry       salmon fillet, boxes of 5 kg     core temperature  -8.1 °C   to be destroyed
+
+Pallet 19   Vela Bakery Supply   prawns, boxes of 5 kg            core temperature  -3.5 °C   to be destroyed
+Pallet 20   Bay Seafood          chicken breast, boxes of 10 kg   core temperature  -3.9 °C   to be destroyed
+Pallet 21   Green Acre Foods     berries, bags of 10 kg           core temperature  -6.7 °C   to be destroyed
+Pallet 22   Polar Desserts       peas, bags of 20 kg              core temperature  -8.9 °C   to be destroyed
+Pallet 23   Miller Poultry       puff pastry, boxes of 8 kg       core temperature  -6.0 °C   to be destroyed
+Pallet 24   Vela Bakery Supply   frozen cod, boxes of 10 kg       core temperature  -4.2 °C   to be destroyed
+
+The goods belong to five customers of the warehouse. Their value was taken from the purchase invoices, not from the
+sales prices. All 24 pallets were destroyed on March 4 under the eye of the food inspector. The disposal company's
+receipt is attached.
+
+The repair of the compressor is not part of this claim. The maker pays for it, because the motor is still under a
+guarantee of ten years.
+
+Amount claimed by the policyholder for the goods and their disposal: $48,210.00
+
+For the insurer: the figures were checked against 31 invoices. No objection to the amount.

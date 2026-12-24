@@ -1,0 +1,65 @@
+"""
+C5.1 · Reads one review: did it finish, and what did it find?
+
+  python -m review.findings review.json   the CI job: one comment line per finding, exit code 2 if it didn't finish
+
+`claude -p --output-format json` prints an envelope. The review is in its structured_output field.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+LEVEL = {"CRITICAL": "error", "HIGH": "warning", "MEDIUM": "notice"}  # how GitHub shows it on the diff
+
+
+def why_unfinished(envelope: object) -> str | None:
+    """A reason not to use this review, or None. An API error still says "success" in subtype, so look at is_error too."""
+    if not isinstance(envelope, dict) or not envelope:
+        return "no output"
+    if envelope.get("subtype") != "success":
+        return str(envelope.get("subtype"))  # for example error_max_turns
+    if envelope.get("is_error"):
+        return f"error: {envelope.get('result')}"
+    review = envelope.get("structured_output")
+    if not isinstance(review, dict) or not isinstance(review.get("issues"), list):
+        return "no structured_output"  # for example, Claude declined the request
+    return None
+
+
+def findings(envelope: dict) -> list[dict] | None:
+    # Step 6: Look at the run before the review. None means "it didn't finish", an empty list means "it
+    # found nothing". If the two look the same, an outage counts as a review without false positives.
+    return None if why_unfinished(envelope) else envelope["structured_output"]["issues"]
+
+
+def escape(value: object, in_property: bool = False) -> str:
+    """GitHub reads ::commands:: in the log. Escaped, the text of a review can't start another one."""
+    text = str(value).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return text.replace(":", "%3A").replace(",", "%2C") if in_property else text
+
+
+def as_comment(finding: dict) -> str:
+    """The line that makes GitHub show the finding on the diff."""
+    at = finding["location"]
+    return (f"::{LEVEL[finding['severity']]} file={escape(at['file'], True)},line={at['line']},"
+            f"title={escape(finding['severity'] + ' ' + finding['category'], True)}"
+            f"::{escape(finding['explanation'] + ' Fix: ' + finding['suggested_fix'])}")
+
+
+def main() -> None:
+    try:
+        envelope = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    except (IndexError, OSError, ValueError):  # no file, or an empty one because claude never started
+        envelope = {}
+    found = findings(envelope)
+    if found is None:
+        print(f"::error::The review did not finish ({escape(why_unfinished(envelope))}). Run the job again.")
+        sys.exit(2)
+    print("\n".join(as_comment(f) for f in found) or "No issues found.")
+
+
+if __name__ == "__main__":
+    main()

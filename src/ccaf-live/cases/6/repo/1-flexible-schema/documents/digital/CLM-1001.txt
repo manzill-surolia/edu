@@ -1,0 +1,7 @@
+LARKFIELD INSURANCE   online claim form, saved as a PDF
+claimId:       CLM-1001
+claimDate:     2024-01-15
+policyNumber:  PN-88213
+claimAmount:   USD 1,250.00
+incidentDate:  2024-01-12
+description:   Water on the kitchen floor

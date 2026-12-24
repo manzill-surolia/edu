@@ -1,0 +1,42 @@
+"""
+C6.2 · The financial record as a strict tool: what a JSON schema can check, and what it can't
+
+Nothing runs when Claude calls this tool. The schema describes the record, and the call's input is that record.
+"""
+
+from __future__ import annotations
+
+from jsonschema import Draft202012Validator
+
+FIGURES = ("totalRevenue", "totalExpenses", "netIncome")  # what the report prints, and what is saved
+NUMBER_OR_NULL = {"type": ["number", "null"]}
+FIELDS = {
+    "totalRevenue": NUMBER_OR_NULL | {
+        "description": "Total revenue as printed, in dollars. null when the report gives none."},
+    "totalExpenses": NUMBER_OR_NULL | {
+        "description": "Total expenses as printed, in dollars, as a positive number. null when the report gives none."},
+    "netIncome": NUMBER_OR_NULL | {
+        "description": "Net income as printed, in dollars. A loss is negative. Never your own sum. null when the report gives none."},
+    "calculatedTotal": NUMBER_OR_NULL | {
+        "description": "Your own sum: totalRevenue minus totalExpenses. null when one of them is null."},
+    "flags": {"type": "array", "items": {"type": "string"}, "description": (
+        "Problems of the report itself: its figures contradict each other, or one can't be read. Empty when there is none. "
+        "A figure that the report doesn't give is null and needs no flag.")},
+    "extractionConfidence": {"type": "string", "enum": ["high", "medium", "low"],
+                             "description": "How sure you are of the three figures."},
+}
+
+# Step 1: The record as a strict tool. The schema says which fields there are, and that a figure is a number or null.
+# It can't say that the figures belong together: a wrong net income is a number too, so it fits.
+TOOL = {
+    "name": "extract_financial_data",
+    "description": "Record the three figures of one financial report. Use null for a figure the report doesn't give.",
+    "strict": True,
+    "input_schema": {"type": "object", "properties": FIELDS, "required": list(FIELDS), "additionalProperties": False},
+}
+
+
+def schema_errors(record: object) -> list[str]:
+    """What the schema refuses in a record: a missing field, or text where a number belongs. [] means it fits."""
+    found = Draft202012Validator(TOOL["input_schema"]).iter_errors(record)
+    return sorted(f"{e.path[0] if e.path else 'record'}: {e.message}" for e in found)
