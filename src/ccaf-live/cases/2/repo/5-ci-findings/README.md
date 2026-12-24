@@ -86,7 +86,7 @@ after:   git diff -> ci/diff_lines.py -> the diff with line numbers
 | 1. Define a JSON schema for review findings | `.claude/schemas/pr-review-schema.json`, used by `schema_errors()` in `ci/read_result.py` |
 | 2. CI instructions in the project's CLAUDE.md | `.claude/CLAUDE.md`, "Reviewing a pull request in CI" |
 | 3. The GitHub Actions workflow | `.github/workflows/pr-review.yml`. `ci/post_comments.py` posts the inline comments and the summary |
-| 4. Test the workflow | `python -m ci.review_pr` does the whole job on your computer; `python -m unittest` tests its rules |
+| 4. Test the workflow | `ci/review_pr.py` does the whole job on your computer; `tests/` checks its rules |
 
 **Remember:** the schema fixes the shape of the answer. Whether the run finished and whether the line exists, your code has to check.
 

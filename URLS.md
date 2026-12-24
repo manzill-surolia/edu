@@ -57,6 +57,7 @@ Rules of thumb:
 | Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`; CCAF's five all cover everything → `full-syllabus/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
 | Live example for scenario N (CCAF) | `<scenario's page-name>/live-example<N>`, beside `scenario<N>` | `/CCAF/structured-data-extraction/live-example6` |
 | Case studies of scenario N in code (CCAF) | `<scenario's page-name>/live-case-studies<N>`, beside `scenario<N>` | `/CCAF/customer-support-resolution-agent/live-case-studies1` |
+| CCAF scenario N, task X.Y (no page since 24 Dec 2026: redirects to the code page) | `<page-name>/scenario<N>` → `live-case-studies<N>`, `…/task<X><letter>` → `live-domain<X>#/<its program>` | `/CCAF/multi-agent-research-system/scenario3` |
 | Domain N in code (CCAF) | `<domain name>/live-domain<N>`, in the domain's folder beside `cheat-sheet<N>` | `/CCAF/agentic-architecture-and-orchestration/live-domain1` |
 | Hands-on exercise N (CCAF) | `<page-name>/exercise<N>` | `/CCAF/build-a-structured-data-extraction-pipeline/exercise3` |
 | Mindmap | `mindmap` | `/AZ-700/mindmap` |
@@ -98,6 +99,12 @@ A builder names pages by these slugs. `sitekit` turns them into the addresses ab
 | `mindmap` | Mindmap |
 
 A builder writes ordinary links between its pages (`task-3-2.html#step-1`); `Site.rewrite()` turns them into relative links to the published addresses.
+
+## A page replaced by a code page
+
+`Site(..., moved={slug: address})` retires a page without breaking anything: it isn't published, links to it lead to `address`, and all
+its addresses, the last one included, become redirect pages. `moved_anchors` does the same for a link to one `#anchor`: in this site's pages, a link to
+a course lecture (`task-5-1.html#l-5a-04`) becomes one to its sample file (`live-domain5#/course/5A/5A.04.py`). CCAF uses it for its scenarios and task statements.
 
 ## Old addresses never break
 

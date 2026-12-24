@@ -43,12 +43,15 @@ import sys
 import tempfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from sitekit import name_slug, redirect_page  # noqa: E402
 import workbook  # noqa: E402
+sys.path.append(str(HERE.parent / "ccaf"))
+import course_merge  # noqa: E402  (which course lecture belongs to which task statement)
 
 SITE = HERE / "site"
 COMMON = HERE / "common"
@@ -496,6 +499,69 @@ def check_covers(page: dict, task: str) -> list[str]:
     return problems
 
 
+def developer_steps(readme: str, files: dict[str, str], where: str) -> tuple[list[dict], list[str]]:
+    """A case study's developer steps and the files that do them: the README's table "The case study's step -> where it is
+    in this project", which the right pane shows with links. Every step must name at least one file or folder."""
+    table = re.search(r"^\|[^\n]*step[^\n]*\|\n\|[-:| ]+\|\n((?:\|.*\|(?:\n|$))+)", readme, re.M | re.I)
+    if not table:
+        return [], [f"{where}: README.md needs the table \"The case study's step | Where it is in this project\""]
+    folders = {"/".join(f.split("/")[:i]) for f in files for i in range(1, f.count("/") + 1)}
+    steps, problems = [], []
+    for row in table[1].strip().splitlines():
+        cells = [c.strip() for c in row.strip().strip("|").split("|")]
+        if len(cells) != 2 or not any(c.rstrip("/") in files or c.rstrip("/") in folders for c in re.findall(r"`([^`]+)`", cells[1])):
+            problems.append(f"{where}: README.md: this step names no file of the project, so it can't be opened: {row[:90]!r}")
+            continue
+        steps.append({"do": re.sub(r"^\d+\.\s+", "", cells[0]), "where": cells[1]})
+    return steps, problems
+
+
+@lru_cache(maxsize=1)
+def course() -> tuple[dict[str, list[dict]], dict[str, dict]]:
+    """The course guide's lectures per task statement (task-5-1), and each task's explainer (its problem and the fix)."""
+    guide = course_merge.load()
+    specs = json.loads((course_merge.HERE / "content" / "workflows.json").read_text(encoding="utf-8"))["workflows"]
+    specs = specs.values() if isinstance(specs, dict) else specs
+    return course_merge.attachments(guide, course_merge.load_map()), {p: s for s in specs for p in s["pages"]}
+
+
+def lecture_out(lec: dict) -> dict:
+    """What the right pane shows of a lecture: its description, the problem, the solution, the flow and its sample files."""
+    show = next((b for b in lec["shown"] if b["kind"] == "explainer"), {})
+    return {"ref": lec["ref"], "title": lec["title"], "about": [x for b in lec["shown"] if b["kind"] in ("prose", "note", "list") for x in b["lines"]],
+            "problem": show.get("problem", ""), "solution": show.get("solution", ""),
+            "flow": [{"label": lane["label"], "loop": bool(lane.get("loop")), "steps": [s["text"] for s in lane["steps"]]} for lane in show.get("lanes", [])],
+            "files": course_merge.sample_paths(lec)}
+
+
+def course_folder(lectures: dict[str, list[dict]]) -> dict[str, str]:
+    """The course/ folder of a domain's project: the samples of its tasks' lectures (from ../ccaf/course/samples), a README."""
+    files, rows, needs = {}, [], set()
+    for task, lecs in lectures.items():
+        for lec in lecs:
+            paths = course_merge.sample_paths(lec)
+            for path in paths:
+                files[path] = (course_merge.COURSE / "samples" / path.removeprefix("course/")).read_text(encoding="utf-8")
+                needs |= set(re.findall(r"^\s*(?:from|import) (anthropic|claude_agent_sdk|mcp|pydantic|jsonschema)\b", files[path], re.M))
+            rows.append(f"| Task {task} | {lec['ref']} {lec['title']} | " + ", ".join(f"`{p.removeprefix('course/')}`" for p in paths) + " |")
+    pip = " ".join(sorted(x.replace("_", "-") for x in needs))
+    files["course/README.md"] = f"""# course/
+
+The samples of the course lectures that belong to this domain's tasks, one folder per course module. Each file starts
+with the problem and how the code solves it; the page's right pane has the same lectures under their task.
+
+They are separate from the project: each file runs on its own, and the Python files call real Claude.
+
+1. `pip install {pip}`
+2. Set your key in the terminal: `set ANTHROPIC_API_KEY=your-key` (Windows cmd), `export ANTHROPIC_API_KEY=your-key` (Mac/Linux)
+3. For example: `python {next(p for p in files if p.endswith('.py'))}`
+
+| Task | Lecture | Files here |
+| --- | --- | --- |
+""" + "\n".join(rows) + "\n"
+    return files
+
+
 def page_out(p: dict) -> dict:
     """What the web page needs of a program. In a page of several projects, its paths start with its project's folder."""
     base = p.get("base", "")
@@ -513,7 +579,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
     data = json.loads((src / "pages.json").read_text(encoding="utf-8"))
     paths, files, problems = read_repo(repo, where)
     one = lambda i: f"{spec['prefix']}{n}.{i}"
-    sections, tags, shown = [], {}, {}
+    sections, tags, shown, extra = [], {}, {}, {}
     if kind == "cases":  # one complete project per case study of the scenario's library page, under a short README
         brief, title = briefs[f"scenarios/{n}"], briefs[f"scenarios/{n}"]["title"]
         projects, sheet, pages = data.get("projects", []), workbook.case_studies(n), []
@@ -530,10 +596,12 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             if workbook.clean(str(proj.get("title", ""))) != case["title"]:
                 problems.append(f"{at}: title is not the case study's: {case['title']}")
             problems += check_problem(proj.get("problem"), case["lines"], at)
+            steps, bad = developer_steps(own.get("README.md", ""), own, at)
+            problems += bad
             for p in good:
                 p["base"] = folder
                 sections.append({"kicker": f"Case study {k}", "title": case["title"], "to": folder, "base": folder, "page": len(pages),
-                                 "program": f"{folder}/{p['run']}", "problem": proj.get("problem"), "about": proj.get("about")})
+                                 "program": f"{folder}/{p['run']}", "problem": proj.get("problem"), "fix": steps, "about": proj.get("about")})
                 tags[folder] = f"Case {k}"
                 pages.append(p)
         stray = sorted({f.split("/")[0] for f in files} - {str(p.get("folder")) for p in projects} - {"README.md"})
@@ -543,11 +611,13 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
         elif not problems:
             problems += [f"{where}: {p}" for p in check_readme(files["README.md"], files, [page_out(p) for p in pages])]
         shown = {"domains": brief["domains"], "text": [[{"words": x}] for x in SENTENCE.split(brief["text"])]}
-        label, library = f"Case studies \u00b7 Scenario {n}", (f"scenario{n}", f"Scenario {n} in the library")
+        label, library = f"Case studies \u00b7 Scenario {n}", (f"live-example{n}", f"Live example {n}")
     elif kind == "domains":  # one project; one program per task statement of the domain
         title, mine, pages = DOMAINS.get(n, ""), [t for t in tasks if t.split(".")[0] == str(n)], data.get("pages", [])
         ok, bad = check_programs(where, kind, repo, files, pages, data.get("about"), [one(i) for i in range(1, len(mine) + 1)], pool, tasks, weights)
         problems += bad
+        lectures, explain = course()
+        lectures = {t: lectures.get("task-" + t.replace(".", "-"), []) for t in mine}
         for page, t in zip(pages, mine):
             if (page.get("tasks") or [""])[0] != t:
                 problems.append(f"{page.get('id')}: its first task must be {t}: one program per task statement, in the exam guide's order")
@@ -557,8 +627,18 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
                 if top in tags:
                     problems.append(f"{page['id']}: {top}/ already holds the program of {tags[top]}: one top-level folder per task statement")
                 tags[top] = f"Task {t}"
-                sections.append({"kicker": f"Task {t}", "title": tasks[t]["title"], "href": tasks[t]["href"], "to": page["files"][0],
-                                 "page": pages.index(page), "program": page["run"], "covers": page["covers"]})
+                slug = t.replace(".", "-")
+                sections.append({"kicker": f"Task {t}", "title": tasks[t]["title"], "href": f"/CCAF/#nav-task-{slug}", "to": page["files"][0],
+                                 "page": pages.index(page), "program": page["run"], "covers": page["covers"],
+                                 "explain": {k: explain[f"task-{slug}"][k] for k in ("problem", "solution")},
+                                 "review": [{"name": "Cheat sheet", "href": f"/CCAF/{name_slug(title)}/cheat-sheet{n}#t-{slug}"},
+                                            {"name": "Mindmap", "href": f"/CCAF/mindmap#m-{slug}"}],
+                                 "lectures": [lecture_out(x) for x in lectures[t]]})
+        if not problems:  # after the project's own checks: the lectures' samples are not part of its programs
+            extra = course_folder(lectures)
+            files |= extra
+            data["about"]["structure"]["course/"] = "The samples of the course lectures, one folder per course module; each lecture is under its task above."
+            problems += [f"{where}: {f} has something that looks like a real API key" for f, text in extra.items() if KEY.search(text)]
         shown = {"weight": weights.get(title, 0), "tasks": len(mine)}
         label, library = f"Domain {n}", (f"cheat-sheet{n}", f"Domain {n} cheat sheet")
     else:
@@ -585,18 +665,18 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
     shown_pages = [page_out(p) for p in pages]
     live = [p["run"] for p in shown_pages if p.get("live", True) is not False]
     zip_path = f"/CCAF/{name}/{leaf}.zip"
-    to_library = f"/CCAF/{name}/{library[0]}" if library else f"/CCAF/{name}/scenario{n}" if kind == "scenarios" else "/CCAF/"
+    to_library = f"/CCAF/{name}/{library[0]}" if library else f"/CCAF/{name}/live-case-studies{n}" if kind == "scenarios" else "/CCAF/"
     shared = {"kind": kind, "title": data["title"], "label": label, "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
               "about": data.get("about"),
               "livePrograms": f"Programs that do call Claude: {', '.join(live)}." if live else "",
               "pages": shown_pages}
     if library:  # a page made from the library's own pages: its sections, and what the tree says beside a folder
         shared |= {"sections": sections, "tags": tags, "libraryLabel": library[1]}
-        if kind == "cases":  # the scenario's text page; a domain links to each task's page in its section
-            shared["studyPage"] = to_library
-    # The way back to this page's entry in the library's left menu: a study page highlights its own entry; the entries of
-    # the group Live examples have an id each (live_nav in ../ccaf/build_site.py). On a domain it follows the open task.
-    entry = to_library if kind == "cases" else sections[0]["href"] if kind == "domains" else f"/CCAF/#nav-{leaf}"
+    elif kind == "scenarios":
+        shared["libraryLabel"] = f"Case studies {n}"
+    # The way back to this page's entry in the library's left menu, where every entry of a code page has an id
+    # (render_nav and live_nav in ../ccaf/build_site.py). On a domain it follows the open task.
+    entry = f"/CCAF/#nav-scenario-{n}" if kind == "cases" else sections[0]["href"] if kind == "domains" else f"/CCAF/#nav-{leaf}"
     back = f'<a class="home-link" href="{entry}" title="Back to this page in the CCAF library\'s menu">&larr; CCAF<span class="hide-s"> library</span></a>'
     html = template
     for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": spec["word"], "__TAB__": spec.get("tab", spec["word"]), "__INTRO__": data["intro"].replace('"', "&quot;"),
@@ -611,6 +691,10 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             info.external_attr = (0o755 if p.suffix == ".sh" else 0o644) << 16
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, p.read_bytes())
+        for rel, text in extra.items():
+            info = zipfile.ZipInfo(f"ccaf-{leaf}/{rel}", ZIP_TIME)
+            info.external_attr, info.compress_type = 0o644 << 16, zipfile.ZIP_DEFLATED
+            z.writestr(info, text)
     lines = sum(t.count("\n") for t in files.values())
     made = f"{len(sections)} projects \u00b7 " if kind == "cases" else ""
     return [], f"{where}: {made}{len(pages)} programs \u00b7 {len(files)} files \u00b7 {lines} lines -> {name}/{leaf}"

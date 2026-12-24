@@ -87,7 +87,7 @@ AFTER    from git, so the same on all eight machines:
 | --- | --- |
 | 1. Find out where the standards are now | `at_launch()` in `audit/memory_loader.py`; `who_gets()` in `audit/standards.py` counts who has them |
 | 2. Move them to the project level | `.claude/CLAUDE.md`; `check_move()` in `audit/standards.py` checks that none was lost |
-| 3. Check that every teammate gets them | The same audit again, on eight machines with the new clone |
+| 3. Check that every teammate gets them | `audit/who_gets_it.py` runs the same audit again, on eight machines with the new clone |
 | Path rules for tests and API files | `.claude/rules/testing.md` and `.claude/rules/api-conventions.md`; `on_open()` in `audit/memory_loader.py` |
 
 **Remember:** `~/.claude/` is for your own taste. What the team needs goes into git, or only you have it.

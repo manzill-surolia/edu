@@ -43,6 +43,7 @@ ccaf-live-domain2/
 │   │   ├── tests/            10 tests in 4 files; one fails until issue #7 is solved
 │   │   └── README.md
 │   └── README.md
+├── course/                   the course lectures' samples, one folder per course module
 ├── demo/                     scripted Claude, so everything runs without a key
 │   ├── desk_questions.py     six labelled questions; a stand-in that reads the descriptions
 │   ├── payout_requests.py    customers' messages, labelled failures; a stand-in that reads errors
