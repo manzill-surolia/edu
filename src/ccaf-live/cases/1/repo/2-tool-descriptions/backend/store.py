@@ -22,9 +22,20 @@ def _order(customer_id: str, number: int, days_ago: int, status: str, goods: int
 
 
 # C-999: 30 orders, from O-13072 (3 days ago, still on its way) back to O-11999. C-500: one order.
-ORDERS = {o["order_id"]: o for o in [
-    *(_order("C-999", 13072 - 37 * i, 3 + 15 * i, "delivered" if i else "shipped", i) for i in range(30)),
-    _order("C-500", 13050, 9, "delivered", 1)]}
+def _all_orders() -> dict[str, dict]:
+    made = []
+    # _order() makes C-999's 30 orders: each one 37 numbers lower and 15 days older; only the newest (i == 0) is "shipped".
+    for i in range(30):
+        made.append(_order("C-999", 13072 - 37 * i, 3 + 15 * i, "delivered" if i else "shipped", i))
+    made.append(_order("C-500", 13050, 9, "delivered", 1))
+    # Key every order by its order_id, in the order they were made.
+    by_id = {}
+    for o in made:
+        by_id[o["order_id"]] = o
+    return by_id
+
+
+ORDERS = _all_orders()
 
 
 def one_order(customer_id: str, order_id: str) -> dict:
@@ -41,5 +52,14 @@ def order_history(customer_id: str, months: int) -> list[dict]:
         raise ValueError("limit_months must be 1 or more")
     year, month = divmod(TODAY.year * 12 + TODAY.month - 1 - months, 12)
     since = str(date(year, month + 1, min(TODAY.day, 28)))
-    return [{k: o[k] for k in ("order_id", "order_date", "status", "total_amount")}
-            for o in ORDERS.values() if o["customer_id"] == customer_id and o["order_date"] >= since]
+    found = []
+    # Keep this customer's orders dated on or after `since`, each with only four of its fields.
+    for o in ORDERS.values():
+        if o["customer_id"] == customer_id and o["order_date"] >= since:
+            found.append({
+                "order_id": o["order_id"],
+                "order_date": o["order_date"],
+                "status": o["status"],
+                "total_amount": o["total_amount"],
+            })
+    return found

@@ -25,9 +25,13 @@ def grep(pattern: str, root=ROOT) -> list[dict]:
     except re.error as problem:
         raise ValueError(f"{pattern!r} is not a valid regular expression ({problem}). "
                          "Put \\ before special characters.") from None
-    return [{"file": file, "line": number, "text": line.strip()}
-            for file, text in text_files(root).items()
-            for number, line in enumerate(text.splitlines(), 1) if wanted.search(line)]
+    found = []
+    # Go through every file text_files(root) reads, and its lines numbered from 1; keep each line wanted.search() finds.
+    for file, text in text_files(root).items():
+        for number, line in enumerate(text.splitlines(), 1):
+            if wanted.search(line):
+                found.append({"file": file, "line": number, "text": line.strip()})
+    return found
 
 
 def ok(matches: list[dict]) -> dict:

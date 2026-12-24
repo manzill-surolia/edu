@@ -60,9 +60,14 @@ def file_problem(file: str, text: str, rules: tuple[Rule, ...]) -> str:
 
 def pattern_problems(files: dict[str, str], rules: tuple[Rule, ...]) -> list[str]:
     """Rules that load in every session, and patterns that match no test file, for example after a folder was renamed."""
-    return [f"{rule.name}: no paths, so it loads in every session" for rule in rules if not rule.paths] + [
-        f"{rule.name}: {pattern} matches no test file"
-        for rule in rules for pattern in rule.paths if not any(matches(pattern, file) for file in files)]
+    # First each rule without paths: it loads in every session.
+    found = [f"{rule.name}: no paths, so it loads in every session" for rule in rules if not rule.paths]
+    # Then each paths pattern of each rule for which matches() is true for no file at all.
+    for rule in rules:
+        for pattern in rule.paths:
+            if not any(matches(pattern, file) for file in files):
+                found.append(f"{rule.name}: {pattern} matches no test file")
+    return found
 
 
 def problems(files: dict[str, str], rules: tuple[Rule, ...]) -> list[str]:

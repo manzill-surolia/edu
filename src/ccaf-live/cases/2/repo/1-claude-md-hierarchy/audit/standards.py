@@ -109,10 +109,19 @@ def check_move(standards: dict[str, list[str]], machines: list[Machine]) -> Move
         text = visible(clone.root / name)
         holds[name] = bullets([Loaded(name, split_rule(text)[1] if "/rules/" in name else text)])
     places = {line: [name for name in names if line in holds[name]] for lines in standards.values() for line in lines}
-    home = {m.name: bullets([one for one in at_launch(m) + [rule for _, rule in rules(m)] if one.name.startswith("~/")])
-            for m in machines}
-    return Move(now_in={topic: sorted({name for line in lines for name in places[line]})
-                        for topic, lines in standards.items()},
+    home = {}
+    # For each person's machine, keep the memory files and rules it loads from the home folder (names that start with ~/).
+    for m in machines:
+        launched = at_launch(m) + [rule for _, rule in rules(m)]
+        home[m.name] = bullets([one for one in launched if one.name.startswith("~/")])
+    now_in = {}
+    # For each topic, gather every file that holds one of its lines (places[line]), as one sorted list without repeats.
+    for topic, lines in standards.items():
+        holding = set()
+        for line in lines:
+            holding.update(places[line])
+        now_in[topic] = sorted(holding)
+    return Move(now_in=now_in,
                 lost=[line for line, found in places.items() if not found],
                 twice=[line for line, found in places.items() if len(found) > 1],
                 at_home=[person for person, lines in home.items() if lines & set(places)],

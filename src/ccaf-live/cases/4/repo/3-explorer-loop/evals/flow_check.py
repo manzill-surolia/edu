@@ -19,8 +19,13 @@ QUESTION, FLOW = LABEL["question"], LABEL["steps"]
 
 def sent_back(messages: list[dict]) -> str:
     """The text of every tool result in the conversation."""
-    return "\n".join(part["content"] for message in messages if message["role"] == "user" and isinstance(message["content"], list)
-                     for part in message["content"])
+    contents = []
+    # Take the content of every part of the user messages whose content is a list of parts (the tool results).
+    for message in messages:
+        if message["role"] == "user" and isinstance(message["content"], list):
+            for part in message["content"]:
+                contents.append(part["content"])
+    return "\n".join(contents)
 
 
 def steps_read(run) -> list[str]:

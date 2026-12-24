@@ -25,8 +25,12 @@ READ = ["src/server.ts", "src/index.tsx", "src/api/loans.ts", "src/api/reservati
 
 def summary(messages: list, **_):
     """The subagent's last reply, made from the results of its Glob (g1) and its second Grep (g3)."""
-    result = {part["tool_use_id"]: part["content"] for m in messages if m["role"] == "user" and isinstance(m["content"], list)
-              for part in m["content"]}
+    result = {}
+    # Map each tool_use_id to its tool result's content, from the user messages whose content is a list of parts.
+    for m in messages:
+        if m["role"] == "user" and isinstance(m["content"], list):
+            for part in m["content"]:
+                result[part["tool_use_id"]] = part["content"]
     files = result["g1"].splitlines()
     copies = sorted({hit.split(":")[0] for hit in result["g3"].splitlines()})
     return reply("end_turn", text(json.dumps({

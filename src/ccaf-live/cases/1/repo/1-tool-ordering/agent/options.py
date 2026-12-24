@@ -61,6 +61,13 @@ async def _ask(message: str, guard) -> str:
         return hook
 
     table = hooks_for(guard)
+    # For each hook event, turn every (matcher, function) pair of the table into the SDK's HookMatcher.
+    sdk_hooks = {}
+    for event, pairs in table.items():
+        matchers = []
+        for m, fn in pairs:
+            matchers.append(HookMatcher(matcher=m, hooks=[as_sdk_hook(fn)], on_failure="block"))
+        sdk_hooks[event] = matchers
     options = ClaudeAgentOptions(
         model=MODEL, system_prompt=SYSTEM, max_turns=12,
         tools=[], setting_sources=[],  # no built-in tools, and none of your own Claude Code settings
@@ -68,8 +75,7 @@ async def _ask(message: str, guard) -> str:
         allowed_tools=[PREFIX + t["name"] for t in TOOLS],  # these run without asking; a hook's deny still wins
         # If the guard itself crashes, on_failure="block" stops the call.
         # The default would let it through.
-        hooks={event: [HookMatcher(matcher=m, hooks=[as_sdk_hook(fn)], on_failure="block") for m, fn in pairs]
-               for event, pairs in table.items()})
+        hooks=sdk_hooks)
     answer = "[no result]"
     try:
         async for item in query(prompt=message, options=options):

@@ -33,8 +33,12 @@ SHALLOW = {6: "Consider stricter types here", 7: "Consider more error handling",
 
 def read(text: str) -> dict[str, list[tuple[int, str]]]:
     """{file: [(line, code)]}, as the request shows them."""
-    return {part.split("\n", 1)[0]: [(int(n), code) for n, code in re.findall(r"^ *(\d+) [+ ] (.*)$", part, re.M)]
-            for part in re.split(r"^=== ", text, flags=re.M)[1:]}
+    by_file = {}
+    # re.split() cuts the text at each "=== " line; a part's first line is its path, re.findall() gives its numbered lines.
+    for part in re.split(r"^=== ", text, flags=re.M)[1:]:
+        rows = [(int(n), code) for n, code in re.findall(r"^ *(\d+) [+ ] (.*)$", part, re.M)]
+        by_file[part.split("\n", 1)[0]] = rows
+    return by_file
 
 
 def stand_in(command: list[str], text: str) -> dict:
@@ -42,8 +46,13 @@ def stand_in(command: list[str], text: str) -> dict:
     files = read(text)
 
     def at(file: str, code: str) -> dict | None:
-        return next(({"file": path, "line": n} for path, lines in files.items() if path == f"stock/{file}.py"
-                     for n, line in lines if code in line), None)
+        # The first line of stock/<file>.py that holds the code, or None when no line does.
+        for path, lines in files.items():
+            if path == f"stock/{file}.py":
+                for n, line in lines:
+                    if code in line:
+                        return {"file": path, "line": n}
+        return None
 
     if '"from"' in command[-1]:  # the schema of pass 2
         issues = [{"from": at(*start), "to": at(*end), "explanation": says, "category": category, "severity": severity}

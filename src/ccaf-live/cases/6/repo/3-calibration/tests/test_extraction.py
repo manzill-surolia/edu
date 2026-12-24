@@ -99,8 +99,12 @@ class RouteTest(unittest.TestCase):
     def test_fewer_wrong_claims_go_on_without_a_person(self):
         new = LABELLED | {"vehicle": again(EXAMPLES)[0]}
         limits = thresholds(new)
-        wrong = [c.claim_id for claims in new.values() for c in claims
-                 if route(c.claim_type, c.record, limits)[0] == AUTOMATIC and wrong_fields(c)]
+        wrong = []
+        # Each claim that route() sends on automatically although wrong_fields() finds a mistake in it.
+        for claims in new.values():
+            for c in claims:
+                if route(c.claim_type, c.record, limits)[0] == AUTOMATIC and wrong_fields(c):
+                    wrong.append(c.claim_id)
         self.assertEqual(wrong, ["MED-2025"])  # before, 14 wrong claims went on: 1 medical, 2 property, 11 vehicle
 
 

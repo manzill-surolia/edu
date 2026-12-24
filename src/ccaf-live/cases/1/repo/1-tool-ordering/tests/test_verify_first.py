@@ -73,8 +73,11 @@ class VerifyFirstTest(unittest.TestCase):
         self.assertEqual([(r["customer_id"], r["order_id"]) for r in store.REFUNDS], [("C-102", "A-2002")])
         self.assertEqual(done.blocked, ["process_refund"])
         # the blocked call went back as a tool_result with the id of its request, marked is_error
-        results = [part for m in client.requests[-1]["messages"] if m["role"] == "user" and isinstance(m["content"], list)
-                   for part in m["content"]]
+        results = []
+        # Collect every part of the user messages whose content is a list, from the last request the client sent.
+        for m in client.requests[-1]["messages"]:
+            if m["role"] == "user" and isinstance(m["content"], list):
+                results.extend(m["content"])
         back = next(r for r in results if r["tool_use_id"] == "t2")
         self.assertTrue(back["is_error"])
         self.assertIn("get_customer", back["content"][0]["text"])

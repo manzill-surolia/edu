@@ -51,8 +51,10 @@ def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict,
         if len(code) < 20:
             continue
         # The same text on a line of any changed file that no issue names is the identical code that was approved.
-        found += [(issue, (path, line)) for path, rows in files.items() for line, _, text in rows
-                  if line and text.strip() == code and (path, line) not in reported]
+        for path, rows in files.items():
+            for line, _, text in rows:
+                if line and text.strip() == code and (path, line) not in reported:
+                    found.append((issue, (path, line)))
     return found
 
 
