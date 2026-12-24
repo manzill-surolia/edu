@@ -99,7 +99,8 @@ To add or move a topic, change `toc.json` and the file together, then run `pytho
 
 `src/ccaf-live/` holds one complete project for each of the exam's 6 scenarios (`scenarios/1` … `6`) and 4 hands-on
 exercises (`exercises/1` … `4`), with 56 programs in all, reached from the CCAF left menu (the group Live examples).
-In the same format it holds the library's own two workbook sections as code:
+In the same format it holds the library's own two workbook sections as code. The Scenario and Task entries of the CCAF
+left menu and home page open these pages, and each links to its study page (the text and the questions):
 
 - `cases/N`: the case studies of scenario N's library page, one complete project per case study (24 in all), all in one
   tree on one page (`live-case-studies<N>`). The right pane shows the scenario's text, then a section per case study:

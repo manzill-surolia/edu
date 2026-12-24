@@ -592,9 +592,14 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
               "pages": shown_pages}
     if library:  # a page made from the library's own pages: its sections, and what the tree says beside a folder
         shared |= {"sections": sections, "tags": tags, "libraryLabel": library[1]}
+        if kind == "cases":  # the scenario's text page; a domain links to each task's page in its section
+            shared["studyPage"] = to_library
+    # The Scenario and Task entries of the library's menu open the pages made from its own pages, so these lead back there.
+    back = ('<a class="home-link" href="/CCAF/" title="Back to the CCAF library and its menu">&larr; CCAF<span class="hide-s"> library</span></a>' if library else
+            '<a class="home-link" href="/" title="Back to the AI Education home page">&larr; <span class="hide-s">AI Education</span><span class="show-s">Home</span></a>')
     html = template
     for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": spec["word"], "__TAB__": spec.get("tab", spec["word"]), "__INTRO__": data["intro"].replace('"', "&quot;"),
-                       "__ZIP__": zip_path, "__LIBRARY__": to_library, "__DATA__": embed(shared)}.items():
+                       "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": to_library, "__DATA__": embed(shared)}.items():
         html = html.replace(key, value)
     (folder / f"{leaf}.html").write_text(html, encoding="utf-8")
     if kind == "exercises":  # the folder on its own leads to its page, as in the libraries
