@@ -76,13 +76,16 @@ class Area:
 def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     """One section for each area of the question."""
     # Step 7: Structure synthesis output with coverage annotations.
-    #   Means: the report says which findings are well-supported and which
-    #     topic areas have gaps due to unavailable sources.
-    #   Fix: Claude writes text only for areas with findings; code adds
-    #     each area's status, the calls answered and its gaps.
-    #   How: write_report(client, areas, log) asks Claude through
-    #     ask_in_shape(...), then adds area.status and area.gaps().
-    #   - An area nobody could answer is in the report as well.
+    #
+    #   A report that only says what was found can look complete when it isn't.
+    #   The reader must see which findings are well-supported, and which topic areas have gaps due to unavailable sources.
+    #
+    #   So Claude writes the text only for areas where something was found, and code adds the coverage annotations to every area itself.
+    #   No gap depends on Claude remembering to mention it.
+    #
+    #   write_report(client, areas, log) asks Claude for one text per area with findings, through ask_in_shape(client, SYNTHESIS, ..., wanted).
+    #   Then, for every area, code adds area.status, the calls that answered and area.gaps().
+    #   An area nobody could answer still gets its section, with its gaps.
     found = [area for area in areas if area.findings]
     wanted = shape(**{area.name: TEXT for area in found})
     texts = ask_in_shape(client, SYNTHESIS, json.dumps([area.as_result() | {"gaps": area.gaps()} for area in areas]), wanted) if found else None

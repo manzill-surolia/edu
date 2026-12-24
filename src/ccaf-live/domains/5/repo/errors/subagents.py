@@ -80,14 +80,19 @@ class Sources:
 
     def ask(self, name: str, args: dict) -> dict:
         """One call, made again only when that can help."""
-        # Step 3: Implement local recovery for transient failures here.
-        #   Means: a transient failure (timeout, busy server) can work if
-        #     we just ask again a little later; other errors won't.
-        #   Fix: the subagent retries only what is retryable, and will
-        #     propagate errors it cannot resolve, with what was attempted.
-        #   How: Subagent.ask(name, args) calls ask_source() up to TRIES
-        #     times, waiting 1 s then 2 s, while is_retryable is True.
-        #   - A wrong input goes back to Claude, who can correct it.
+        # Step 3: Implement local recovery for transient failures.
+        #
+        #   Some failures go away on their own: a timeout or a busy server may answer if we simply ask again a moment later.
+        #   These are transient failures.
+        #   Other failures won't change by waiting: a wrong input, a missing right to read, a text that is too long.
+        #   Retrying those only wastes time.
+        #
+        #   So the subagent repairs what it can by itself, and will only propagate errors it cannot resolve, with what was attempted and its partial results.
+        #
+        #   Subagent.ask(name, args) calls ask_source(name, args, self.room) up to TRIES (3) times.
+        #   After each try, after_tool(...) from Step 2 says what the reply was.
+        #   If the error is_retryable, the subagent waits 1 second, then 2 seconds (longer if the source asked for it with retry_after), and calls again.
+        #   Any other error ends the loop at once and goes up to the coordinator; a wrong input goes back to Claude, who can correct it.
         for attempt in range(1, TRIES + 1):
             try:
                 raw = ask_source(name, args, self.room)

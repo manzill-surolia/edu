@@ -623,11 +623,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     return (tag ? '<span class="wf-tag">' + esc(tag) + "</span><br>" : "") +
       '<a class="st-go" ' + 'href="#/' + st.file + '" data-page="' + pg + '" data-step="' + n + '" title="Show step ' + n + ' in the code (' + esc(st.file) + ')">[' + n + "]</a>" +
       "<b>" + inline(st.action, base) + "</b>" +
-      (st.means ? '<p class="why"><i>In plain English:</i>' + inline(st.means, base) + "</p>" : "") +
-      (st.fix ? '<p class="why"><i>The fix:</i>' + inline(st.fix, base) + "</p>" : "") +
-      (st.how ? '<p class="why"><i>How the code does it:</i>' + inline(st.how, base) + "</p>" : "") +
-      (st.why ? '<p class="why"><i>Why:</i>' + inline(st.why, base) + "</p>" : "") +
-      (st.more.length ? "<ul>" + st.more.map(function (m) { return "<li>" + inline(m, base) + "</li>"; }).join("") + "</ul>" : "");
+      ["means", "fix", "how"].map(function (k) { return st[k] ? '<p class="why">' + inline(st[k], base) + "</p>" : ""; }).join("");
   }
   // A program's steps in run order, as one timeline (a task's program, or one program of a scenario or an exercise).
   function programFlow(pg, base, tags) {

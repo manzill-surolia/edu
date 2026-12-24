@@ -94,7 +94,7 @@
     "s3": {"step": 3, "words": ["local recovery for transient failures", "propagate errors"], "why": "Transient errors are retried after 1 and 2 s inside the subagent; others go up at once"},
     "s4": {"step": 7, "words": ["synthesis output with coverage annotations", "topic areas have gaps due to unavailable sources"], "why": "Code adds status, the calls answered and the gaps under every section of the report"}
    },
-   "say": {"errors they cannot resolve": 5, "intelligent coordinator recovery decisions": 6},
+   "say": {"errors they cannot resolve": 5, "coordinator recovery": 6},
    "files": ["errors/market_report.py", "errors/error_form.py", "errors/subagents.py", "errors/coverage.py", "errors/old_report.py", "tools/market_tools.py"],
    "covers": [
     {"name": "Multi-Agent System Configuration", "step": 2},

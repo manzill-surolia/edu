@@ -66,9 +66,6 @@ SKIP_DIRS = {"__pycache__", ".pytest_cache", ".venv"}
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 KEY = re.compile(r"sk-ant-[A-Za-z0-9_-]{8,}")
 LEFTOVER = re.compile(r'/home/user/|/root/|/tmp/claude|"(machineID|userID|sessionId)"')  # written by a test run, not by an author
-# A step comment's parts after its first line (the guide's words): what that is in plain English, the fix, how the code
-# below does it; then up to three details. "Why:" is the older form of Means.
-LABELS = ("Why:", "Means:", "Fix:", "How:", "- ")
 STEP = re.compile(r"^\s*(#|//|<!--)\s*Step (\d+):\s*(.*)$")
 FIELDS = ("id", "title", "files", "tasks")
 SENTENCE = re.compile(r"(?<=[.!?]) (?=[A-Z])")  # where the exam's text is broken down into points
@@ -101,15 +98,19 @@ def embed(data: object) -> str:
 
 
 def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
-    """Where each step happens: {n: {file, from, to, action, means, fix, how, more, comment, text}}. A step's block is
-    its comment and the code under it, up to the first blank line. The comment is the guide's words (the action), what
-    they mean in plain English, the fix, how the code below does it, and up to three details:
+    """Where each step happens: {n: {file, from, to, action, means, fix, how, comment, text}}. A step's block is its
+    comment and the code under it, up to the first blank line. The comment tells the step as a short story: the guide's
+    words, then three paragraphs split by an empty comment line: what that means in plain English, what the fix is, and
+    how the code below does it (one sentence a line, naming the functions and their parameters):
 
         # Step 2: Tell access failures from valid empty results.
-        #   Means: a timeout is "no answer"; zero hits is a real answer.
-        #   Fix: label every error where the call returns, by its source.
-        #   How: after_tool(name, args, raw, attempts, partial_results)
-        #     reads it with READERS[name], returns ok(...) or fail(error(...)).
+        #
+        #   When a tool comes back with nothing, there are two very different stories behind it.
+        #   ...
+        #
+        #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply.
+        #
+        #   after_tool(name, args, raw, attempts, partial_results) receives the raw reply ...
     """
     steps: dict[int, dict] = {}
     problems = []
@@ -135,22 +136,18 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
             while j < len(lines) and lines[j].strip() and not STEP.match(lines[j]):
                 j += 1
             said = [x.replace("-->", "").strip() for x in said]
-            parts: list[list[str]] = [[said[0]]]  # the action, then "Why: ...", then "- ..." details; other lines go on
-            for x in said[1:]:
-                if not x:
-                    continue
-                if x.startswith(LABELS):
-                    parts.append([x])
-                else:
-                    parts[-1].append(x)
-            texts = [" ".join(p) for p in parts]
-            said_as = {k: next((t[len(k) + 2:].strip() for t in texts[1:] if t.startswith(k.capitalize() + ":")), "")
-                       for k in ("why", "means", "fix", "how")}
-            why = [said_as["why"]] if said_as["why"] else []
-            steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], **said_as,
-                        "more": [t[2:].strip() for t in texts[1:] if t.startswith("- ")], "said": said,
-                        "comment": " ".join(texts),
-                        "text": texts[0] + (f" {said_as['means']}" if said_as["means"] else f" Why: {why[0]}" if why else "")}
+            paras: list[list[str]] = [[]]  # the action (it may run on), then the paragraphs, split by empty lines
+            for x in said:
+                if x:
+                    paras[-1].append(x)
+                elif paras[-1]:
+                    paras.append([])
+            texts = [" ".join(p) for p in paras if p]
+            told = dict(zip(("means", "fix", "how"), texts[1:4]))
+            steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], "means": told.get("means", ""),
+                        "fix": told.get("fix", ""), "how": told.get("how", ""), "paragraphs": len(texts) - 1,
+                        "said": said, "comment": " ".join(texts),
+                        "text": texts[0] + (" " + SENTENCE.split(told["means"])[0] if told.get("means") else "")}
     return steps, problems
 
 
@@ -226,23 +223,19 @@ def statement_text(page: dict, tasks: dict) -> list[str]:
 
 
 def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None) -> list[str]:
-    """A step comment is the guide's words, then Means (them in plain English), Fix (what the fix is) and How (how the
-    code below does it), in short lines (see find_steps)."""
+    """A step comment is the guide's words and three paragraphs: what they mean in plain English, the fix, and how the
+    code below does it, naming real code (see find_steps)."""
     where, problems = f"{pid}: {step['file']}:{step['from']} Step {n}", []
-    if not step["action"] or len(step["action"]) > 140:
-        problems.append(f"{where}: the action is one or two lines, at most 140 characters ({len(step['action'])})")
-    for key, say in (("means", "what the guide's words mean, in plain English"), ("fix", "what the fix is"),
-                     ("how", "how the code below does it: the function with its parameters, the class or the file")):
-        if not step[key]:
-            problems.append(f"{where}: add a line '{key.capitalize()}: <{say}>' (the order is Means, Fix, How)")
-    if step["why"]:
-        problems.append(f"{where}: 'Why:' is now 'Means:' (plain English) and 'Fix:' (what the fix is)")
+    if not step["action"] or len(step["action"]) > 120:
+        problems.append(f"{where}: the first line is the guide's words, at most 120 characters ({len(step['action'])})")
+    if step["paragraphs"] != 3:
+        problems.append(f"{where}: after the first line, three paragraphs split by an empty comment line: what the guide's "
+                        f"words mean in plain English, what the fix is, how the code below does it ({step['paragraphs']} now)")
     elif files is not None and not names_code(step["how"], step["file"], files):
-        problems.append(f"{where}: How: name the function (with its parameters), class or file of the project that does it: "
-                        f"{step['how'][:60]!r}")
-    if len(step["more"]) > 3:
-        problems.append(f"{where}: at most 3 '- ' details ({len(step['more'])})")
-    problems += [f"{where}: a comment line over 76 characters: {x[:50]!r}" for x in step.pop("said") if len(x) > 76][:1]
+        problems.append(f"{where}: the third paragraph says how the code does it: name the function (with its parameters), "
+                        f"class or file of the project: {step['how'][:60]!r}")
+    problems += [f"{where}: a comment line over 160 characters (one sentence a line is enough): {x[:50]!r}"
+                 for x in step.pop("said") if len(x) > 160][:1]
     return problems
 
 

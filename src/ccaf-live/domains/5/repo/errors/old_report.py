@@ -40,12 +40,17 @@ def old_report(client, questions: dict[str, str], log) -> str:
         agent = TEAM[WHO[area]]
         run = run_agent(client, f"{question}\nTask: Find out.", system=agent.system, tools=[TOOLS[agent.tool]], call_tool=old_ask)
         # Step 1: The old way: generic error statuses hide valuable context.
-        #   Means: every failure comes back as the same "search failed", so
-        #     a source that is down looks like a wrong query or no right.
-        #   Fix: none here. This is the "before"; Steps 2-7 are the fix.
-        #   How: old_ask(name, args) returns {"error": "search failed"};
-        #     old_report() then reads .get("results", []): an empty list.
-        #   - So the error is lost twice: no reason, then no error at all.
+        #
+        #   This is the "before" picture, kept so you can see what goes wrong.
+        #   Every failure comes back as the same "search failed".
+        #   A source that is down, a wrong query, a text that is too long and a missing right to read all look alike.
+        #   So the coordinator has no clue what happened, and can't choose a sensible next move.
+        #
+        #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix.
+        #
+        #   old_ask(name, args) asks the source and, on any failure, returns fail({"error": "search failed"}).
+        #   old_report(client, questions, log) then reads last.get("results", []), so the error even turns into an empty list.
+        #   The error is lost twice: first its reason, then the fact that there was an error at all.
         last = read_result(run.calls[-1].result) if run.calls else {}
         results[area] = last.get("results", [])
         log(f"[1] {area}: {last.get('error', 'answered')}, goes on as {len(results[area])} results")
