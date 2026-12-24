@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI Education</title>
-<meta name="description" content="AI Education study libraries: CCAF (Claude Certified Architect: Foundations), AZ-305 and AZ-700.">
+<meta name="description" content="AI education free for all">
 <link rel="canonical" href="https://edu.manzill.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AI Education">
-<meta property="og:title" content="AI Education">
+<meta property="og:title" content="AI Education · Climb to be certified">
 <meta property="og:description" content="Study libraries for CCAF, AZ-305 and AZ-700.">
 <meta property="og:url" content="https://edu.manzill.com/">
-<meta name="theme-color" content="#1a2049">
+<meta name="theme-color" content="#07090f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a2049'/%3E%3Cpath d='M16 6 26 16 16 26 6 16Z' fill='none' stroke='%234fd1c0' stroke-width='2'/%3E%3Ccircle cx='16' cy='6' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='26' cy='16' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='16' cy='26' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='6' cy='16' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffffff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500&family=Source+Sans+3:wght@400;600&display=swap">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -34,51 +34,47 @@
 }
 </script>
 <style>
-/* Layout: three panes and no header bar.
-   Left: empty. Middle: one section per study library.
-   Right: a rising arrow climbing through a neural lattice. */
+/* Three panes, no header bar, no animation.
+   Left and right: empty. Middle: the three exams as a
+   staircase rising left to right. */
 :root {
-  --bg: #f6f7fb;
-  --surface: #ffffff;
-  --ink: #171d36;
-  --ink-2: #2f3756;
-  --line: #d6dbe8;
-  --accent: #0d7a70;
-  --accent-soft: #e2f2ef;
-  --band: #1a2049;
-  --lattice: #4fd1c0;
+  --bg: #f3f4f9;
+  --ink: #12162b;
+  --ink-2: #39405c;
+  --line: #d9dded;
+  --glass: rgba(255, 255, 255, .74);
+  --glass-edge: rgba(18, 22, 43, .10);
+  --glow-a: rgba(76, 179, 255, .16);
+  --glow-b: rgba(245, 165, 36, .12);
 
   --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --font-body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   color-scheme: light;
 }
+.s1 { --c: #f5a524; --ct: #8f4c00; }
+.s2 { --c: #4cb3ff; --ct: #0b5cad; }
+.s3 { --c: #a98bff; --ct: #5a3bc8; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d1120;
-    --surface: #151a2e;
-    --ink: #f3f5f8;
-    --ink-2: #c9cfe0;
-    --line: #2a3356;
-    --accent: #3cc2b2;
-    --accent-soft: #12302e;
-    --band: #111634;
-    --lattice: #3cc2b2;
+    --bg: #07090f; --ink: #f3f5f8; --ink-2: #c3cad4; --line: rgba(255, 255, 255, .12);
+    --glass: rgba(255, 255, 255, .035); --glass-edge: rgba(255, 255, 255, .09);
+    --glow-a: rgba(76, 179, 255, .10); --glow-b: rgba(245, 165, 36, .07);
     color-scheme: dark;
   }
+  :root:not([data-theme="light"]) .s1 { --ct: #f5a524; }
+  :root:not([data-theme="light"]) .s2 { --ct: #4cb3ff; }
+  :root:not([data-theme="light"]) .s3 { --ct: #a98bff; }
 }
 :root[data-theme="dark"] {
-  --bg: #0d1120;
-  --surface: #151a2e;
-  --ink: #f3f5f8;
-  --ink-2: #c9cfe0;
-  --line: #2a3356;
-  --accent: #3cc2b2;
-  --accent-soft: #12302e;
-  --band: #111634;
-  --lattice: #3cc2b2;
+  --bg: #07090f; --ink: #f3f5f8; --ink-2: #c3cad4; --line: rgba(255, 255, 255, .12);
+  --glass: rgba(255, 255, 255, .035); --glass-edge: rgba(255, 255, 255, .09);
+  --glow-a: rgba(76, 179, 255, .10); --glow-b: rgba(245, 165, 36, .07);
   color-scheme: dark;
 }
+:root[data-theme="dark"] .s1 { --ct: #f5a524; }
+:root[data-theme="dark"] .s2 { --ct: #4cb3ff; }
+:root[data-theme="dark"] .s3 { --ct: #a98bff; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -86,120 +82,141 @@ body {
   margin: 0;
   min-height: 100vh; min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr);
-  background: var(--bg);
+  grid-template-columns: minmax(16px, 1fr) minmax(0, 880px) minmax(16px, 1fr);
+  background:
+    radial-gradient(900px 640px at 78% -10%, var(--glow-a), transparent 62%),
+    radial-gradient(760px 560px at 20% 110%, var(--glow-b), transparent 62%),
+    var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1.0625rem;
-  line-height: 1.55;
+  line-height: 1.5;
 }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--ct, #4fd1c0); outline-offset: 3px; }
 
-/* Middle pane: the three libraries */
+/* ---------- Middle pane: intro + staircase ---------- */
 .pane-middle {
-  display: flex; flex-direction: column; justify-content: center; gap: 18px;
-  padding: clamp(28px, 6vh, 64px) clamp(18px, 4vw, 40px);
-  padding-left: max(clamp(18px, 4vw, 40px), env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: clamp(20px, 3.5vh, 36px);
+  padding: clamp(28px, 6vh, 64px) clamp(18px, 3vw, 40px) clamp(20px, 4vh, 40px);
+  min-width: 0;
 }
-.wordmark {
-  margin: 0 0 6px;
-  display: flex; align-items: center; gap: 10px;
-  font: 700 1.15rem/1.2 var(--font-display);
-  color: var(--ink);
+.eyebrow {
+  margin: 0; display: flex; align-items: center; gap: 10px;
+  font: 500 .8125rem/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2);
 }
-.wordmark svg { width: 32px; height: 32px; flex: none; }
-.exam {
-  position: relative;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px;
-  padding: clamp(20px, 3.4vh, 30px) clamp(20px, 3vw, 28px);
-  background: var(--surface);
-  border: 1.5px solid var(--line); border-radius: 14px;
+.eyebrow svg { width: 26px; height: 26px; flex: none; }
+h1 {
+  margin: 14px 0 0;
+  font: 800 clamp(2.6rem, 5.2vw, 4.6rem)/.98 var(--font-display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h1 em {
+  font-style: normal;
+  background: linear-gradient(90deg, #f5a524, #4cb3ff 55%, #a98bff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lede { margin: 14px 0 0; max-width: 34rem; font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--ink-2); }
+
+.stairs {
+  flex: 1; min-height: 500px;
+  display: flex; align-items: flex-end; gap: clamp(10px, 1.2vw, 16px);
+}
+.step {
+  position: relative; isolation: isolate; overflow: hidden;
+  flex: 1 1 0; min-width: 0; height: var(--h);
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 20px 18px 18px;
+  border-radius: 22px 22px 8px 8px;
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--glass-edge));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 15%, transparent), transparent 42%),
+    var(--glass);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 34px 60px -44px color-mix(in srgb, var(--c) 80%, transparent);
   color: var(--ink); text-decoration: none;
-  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
 }
-.exam:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--accent) 55%, transparent);
+.step::before { /* the lit edge on top of each step */
+  content: ""; position: absolute; inset: 0 0 auto; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--c), transparent);
+  opacity: .85;
 }
-.exam-code {
-  font: 700 clamp(1.9rem, 4.2vw, 2.6rem)/1 var(--font-display);
-  letter-spacing: -0.015em;
+.step { container-type: size; }
+.big { /* big step numeral: fills the free space between name and route */
+  flex: 1 1 0; min-height: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: flex-end;
+  font: 800 min(9.5rem, 42cqh)/.8 var(--font-display); letter-spacing: -0.06em;
+  color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--c) 42%, transparent);
 }
-.exam-name { grid-column: 1; font-weight: 600; font-size: 1.05rem; color: var(--ink); }
-.exam-what { grid-column: 1; font-size: 0.98rem; color: var(--ink-2); }
-.exam-go {
-  grid-column: 2; grid-row: 1 / span 3;
-  display: grid; place-items: center;
-  width: 48px; height: 48px; border-radius: 50%;
-  background: var(--accent-soft); color: var(--accent);
-  transition: background-color .18s ease, color .18s ease;
+@container (max-height: 470px) { .big { font-size: 0; } }
+.step:hover, .step:focus-visible {
+  border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  box-shadow: 0 40px 80px -36px color-mix(in srgb, var(--c) 95%, transparent);
 }
-.exam-go svg { width: 22px; height: 22px; }
-.exam:hover .exam-go { background: var(--accent); color: var(--surface); }
+.step:hover .big, .step:focus-visible .big { -webkit-text-stroke-color: color-mix(in srgb, var(--c) 78%, transparent); }
 
-/* Right pane: the rising arrow */
-.pane-right {
-  position: sticky; top: 0;
-  height: 100vh; height: 100dvh;
-  overflow: hidden;
-  background: var(--band);
-  color: var(--lattice);
-}
-.pane-right svg { display: block; width: 100%; height: 100%; }
-.grid { opacity: .18; }
-.edge { stroke: var(--lattice); stroke-width: 1.4; opacity: .16; }
-.node { fill: var(--lattice); opacity: .35; }
-.node-ring { fill: none; stroke: var(--lattice); stroke-width: 1.6; opacity: 0; }
-.trail { stroke: url(#trail-fade); stroke-width: 5; stroke-linecap: round; }
-.arrow-head { fill: #ffffff; }
-.arrow-glow { fill: var(--lattice); opacity: .35; filter: url(#blur); }
-.spark { fill: var(--lattice); opacity: 0; }
-.goal { fill: #ffffff; }
-.goal-ring { fill: none; stroke: var(--lattice); stroke-width: 2; opacity: 0; }
-.label { font: 500 12px/1 var(--font-mono); letter-spacing: .12em; fill: var(--lattice); opacity: .7; }
+.meta { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; font: 500 .75rem/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.meta b { color: var(--ct); font-weight: 500; }
+.code { margin-top: 6px; font: 800 clamp(1.9rem, 2.7vw, 2.6rem)/1 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; }
+.name { font-weight: 600; font-size: .98rem; line-height: 1.3; color: var(--ink); }
 
-/* One climb takes 4s. The head starts at y=720 and ends at y=100;
-   each layer of nodes flashes as the head passes it. */
-.arrow { transform: translateY(0); }
-@media (prefers-reduced-motion: no-preference) {
-  .arrow { animation: climb 4s linear infinite; }
-  .node.hit { animation: flash 4s ease-out infinite; }
-  .node-ring.hit { transform-box: fill-box; transform-origin: center; animation: ring 4s ease-out infinite; }
-  .edge.hit { animation: wire 4s ease-out infinite; }
-  .spark { animation: rise 5s linear infinite; }
-  .goal-ring { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-out infinite; }
+.route { display: grid; gap: 0; padding-left: 2px; }
+.route span {
+  position: relative; display: flex; justify-content: space-between; gap: 10px;
+  padding: 4px 0 4px 20px; font-size: .9rem; color: var(--ink-2);
 }
-@media (prefers-reduced-motion: reduce) {
-  .arrow { transform: translateY(-560px); }
-  .node, .edge { opacity: .7; }
+.route span::before { /* the dot */
+  content: ""; position: absolute; left: 0; top: 50%; width: 9px; height: 9px; margin-top: -4.5px;
+  border-radius: 50%; border: 1.5px solid var(--ct); background: var(--bg);
 }
-@keyframes climb {
-  0%   { transform: translateY(0);      opacity: 0; }
-  6%   { opacity: 1; }
-  90%  { opacity: 1; }
-  100% { transform: translateY(-620px); opacity: 0; }
+.route span + span::after { /* the line joining dots */
+  content: ""; position: absolute; left: 4px; top: -50%; height: 100%; width: 1.5px;
+  background: color-mix(in srgb, var(--ct) 45%, transparent); z-index: -1;
 }
-@keyframes flash { 0% { opacity: 1; } 30% { opacity: .35; } 100% { opacity: .35; } }
-@keyframes ring { 0% { opacity: .9; transform: scale(1); } 25% { opacity: 0; transform: scale(3.2); } 100% { opacity: 0; } }
-@keyframes wire { 0% { opacity: .9; } 30% { opacity: .16; } 100% { opacity: .16; } }
-@keyframes rise {
-  0%   { transform: translateY(0);      opacity: 0; }
-  15%  { opacity: .8; }
-  100% { transform: translateY(-420px); opacity: 0; }
-}
-@keyframes pulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.6); } }
+.route i { font-style: normal; font: 500 .85rem/1.4 var(--font-mono); color: var(--ct); }
+.step:hover .route span::before, .step:focus-visible .route span::before { background: var(--c); box-shadow: 0 0 10px var(--c); }
 
-/* Tablet: the empty left pane folds away */
-@media (max-width: 960px) {
-  body { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
-  .pane-left { display: none; }
+.go {
+  margin-top: 10px; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  font-weight: 600; font-size: .95rem; color: var(--ct); white-space: nowrap;
 }
-/* Phone: one column, the animation below the cards */
-@media (max-width: 640px) {
-  body { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .pane-middle { justify-content: start; gap: 14px; padding-top: max(28px, env(safe-area-inset-top, 0px)); }
-  .pane-right { position: relative; height: 260px; margin: 6px 16px max(20px, env(safe-area-inset-bottom, 0px)); border-radius: 14px; }
+.go svg { width: 18px; height: 18px; flex: none; }
+.step:hover .go, .step:focus-visible .go { background: var(--c); color: #0b0d14; }
+
+.ground {
+  margin: -8px 0 0; padding-top: 10px; border-top: 1px solid var(--line);
+  font: 500 .75rem/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2);
+}
+
+/* Narrower screens: the empty side panes fold away. */
+@media (max-width: 1100px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  .pane-left, .pane-right { display: none; }
+  .pane-middle { width: 100%; max-width: 820px; margin-inline: auto; }
+  /* Narrow panels: each step grows to fit its text; the heights only set the minimum. */
+  .stairs { min-height: 560px; }
+  .step { height: auto; min-height: var(--h); container-type: normal; padding: 18px 14px 14px; }
+  .big { display: none; }
+  .route { margin-top: auto; }
+  .meta { font-size: .6875rem; letter-spacing: .06em; }
+  .name { font-size: .92rem; }
+  .route span { font-size: .85rem; }
+  .go { padding: 0 12px; font-size: .9rem; }
+}
+/* Phone: the stairs become a stack seen from the side. */
+@media (max-width: 700px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  .pane-middle { padding-top: max(28px, env(safe-area-inset-top, 0px)); }
+  .stairs { flex-direction: column; align-items: stretch; min-height: 0; gap: 12px; }
+  .step { height: auto; min-height: 0; flex: none; container-type: normal; }
+  .big { display: none; }
+  .step:nth-child(2) { margin-left: 14px; }
+  .step:nth-child(3) { margin-left: 28px; }
+  .route { margin-top: 10px; }
+  .ground { display: none; }
 }
 </style>
 </head>
@@ -207,134 +224,67 @@ body {
 <div class="pane pane-left" aria-hidden="true"></div>
 
 <main class="pane pane-middle" id="main">
-  <p class="wordmark">
-    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="7" fill="#1a2049"/>
-      <path d="M16 6 26 16 16 26 6 16Z" fill="none" stroke="#4fd1c0" stroke-width="2"/>
-      <circle cx="16" cy="6" r="2.6" fill="#4fd1c0"/>
-      <circle cx="26" cy="16" r="2.6" fill="#4fd1c0"/>
-      <circle cx="16" cy="26" r="2.6" fill="#4fd1c0"/>
-      <circle cx="6" cy="16" r="2.6" fill="#4fd1c0"/>
-      <circle cx="16" cy="16" r="2" fill="#ffffff"/>
-    </svg>
-    AI Education
-  </p>
+  <div class="intro">
+    <p class="eyebrow">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect width="32" height="32" rx="7" fill="#1a2049"/>
+        <path d="M16 6 26 16 16 26 6 16Z" fill="none" stroke="#4fd1c0" stroke-width="2"/>
+        <circle cx="16" cy="6" r="2.6" fill="#4fd1c0"/>
+        <circle cx="26" cy="16" r="2.6" fill="#4fd1c0"/>
+        <circle cx="16" cy="26" r="2.6" fill="#4fd1c0"/>
+        <circle cx="6" cy="16" r="2.6" fill="#4fd1c0"/>
+        <circle cx="16" cy="16" r="2" fill="#ffffff"/>
+      </svg>
+      AI Education
+    </p>
+    <h1>Climb to be <em>certified.</em></h1>
+    <p class="lede">Three exams, three steps up. Pick yours and start climbing.</p>
+  </div>
 
-  <a class="exam" href="/CCAF/">
-    <span class="exam-code">CCAF</span>
-    <span class="exam-name">Claude Certified Architect: Foundations</span>
-    <span class="exam-what">Scenarios, task statements by domain, exercises and practice assessments, with live code.</span>
-    <span class="exam-go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-  </a>
-
-  <a class="exam" href="/AZ-305/">
-    <span class="exam-code">AZ-305</span>
-    <span class="exam-name">Designing Microsoft Azure Infrastructure Solutions</span>
-    <span class="exam-what">The architect design library: domains, foundations, case studies and practice assessments.</span>
-    <span class="exam-go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-  </a>
-
-  <a class="exam" href="/AZ-700/">
-    <span class="exam-code">AZ-700</span>
-    <span class="exam-name">Designing and Implementing Microsoft Azure Networking Solutions</span>
-    <span class="exam-what">The networking study guide: skills, workflows, cheat sheets, case studies and assessments.</span>
-    <span class="exam-go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-  </a>
+  <nav class="stairs" aria-label="Exams">
+    <a class="step s1" href="/CCAF/" style="--h: 70%">
+      <span class="meta"><b>Step 01</b><span>Anthropic</span></span>
+      <span class="code">CCAF</span>
+      <span class="name">Claude Certified Architect: Foundations</span>
+      <span class="big" aria-hidden="true">1</span>
+      <span class="route">
+        <span>Scenarios <i>6</i></span>
+        <span>Tasks <i>30</i></span>
+        <span>Exercises <i>4</i></span>
+        <span>Practice exams <i>6</i></span>
+      </span>
+      <span class="go">Open CCAF <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+    <a class="step s2" href="/AZ-305/" style="--h: 85%">
+      <span class="meta"><b>Step 02</b><span>Microsoft</span></span>
+      <span class="code">AZ-305</span>
+      <span class="name">Designing Microsoft Azure Infrastructure Solutions</span>
+      <span class="big" aria-hidden="true">2</span>
+      <span class="route">
+        <span>Foundations <i>6</i></span>
+        <span>Skills <i>12</i></span>
+        <span>Case studies <i>6</i></span>
+        <span>Practice exams <i>5</i></span>
+      </span>
+      <span class="go">Open AZ-305 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+    <a class="step s3" href="/AZ-700/" style="--h: 100%">
+      <span class="meta"><b>Step 03</b><span>Microsoft</span></span>
+      <span class="code">AZ-700</span>
+      <span class="name">Designing and Implementing Microsoft Azure Networking Solutions</span>
+      <span class="big" aria-hidden="true">3</span>
+      <span class="route">
+        <span>Skills <i>16</i></span>
+        <span>Case studies <i>6</i></span>
+        <span>Workflows <i>5</i></span>
+        <span>Practice exams <i>5</i></span>
+      </span>
+      <span class="go">Open AZ-700 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+  </nav>
+  <p class="ground" aria-hidden="true">You are here ↑</p>
 </main>
 
-<aside class="pane pane-right" aria-hidden="true">
-  <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" focusable="false">
-    <defs>
-      <pattern id="lattice" width="44" height="44" patternUnits="userSpaceOnUse" x="2" y="0">
-        <path d="M22 0 44 22 22 44 0 22Z" fill="none" stroke="currentColor" stroke-width="1"/>
-        <circle cx="22" cy="0" r="2" fill="currentColor"/>
-        <circle cx="0" cy="22" r="2" fill="currentColor"/>
-        <circle cx="44" cy="22" r="2" fill="currentColor"/>
-        <circle cx="22" cy="44" r="2" fill="currentColor"/>
-      </pattern>
-      <linearGradient id="trail-fade" gradientUnits="userSpaceOnUse" x1="200" y1="742" x2="200" y2="880">
-        <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
-        <stop offset=".25" stop-color="#4fd1c0" stop-opacity=".8"/>
-        <stop offset="1" stop-color="#4fd1c0" stop-opacity="0"/>
-      </linearGradient>
-      <filter id="blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="9"/></filter>
-    </defs>
-
-    <rect class="grid" x="-400" width="1200" height="800" fill="url(#lattice)"/>
-
-    <!-- Wires: each side node joins the centre node below it and the one above.
-         A wire lights when the head reaches its upper end. -->
-    <g>
-      <line class="edge hit" style="animation-delay:.52s"  x1="90"  y1="580" x2="200" y2="640"/>
-      <line class="edge hit" style="animation-delay:.52s"  x1="310" y1="580" x2="200" y2="640"/>
-      <line class="edge hit" style="animation-delay:1.29s" x1="90"  y1="580" x2="200" y2="520"/>
-      <line class="edge hit" style="animation-delay:1.29s" x1="310" y1="580" x2="200" y2="520"/>
-      <line class="edge hit" style="animation-delay:1.29s" x1="120" y1="460" x2="200" y2="520"/>
-      <line class="edge hit" style="animation-delay:1.29s" x1="280" y1="460" x2="200" y2="520"/>
-      <line class="edge hit" style="animation-delay:2.06s" x1="120" y1="460" x2="200" y2="400"/>
-      <line class="edge hit" style="animation-delay:2.06s" x1="280" y1="460" x2="200" y2="400"/>
-      <line class="edge hit" style="animation-delay:2.06s" x1="90"  y1="340" x2="200" y2="400"/>
-      <line class="edge hit" style="animation-delay:2.06s" x1="310" y1="340" x2="200" y2="400"/>
-      <line class="edge hit" style="animation-delay:2.84s" x1="90"  y1="340" x2="200" y2="280"/>
-      <line class="edge hit" style="animation-delay:2.84s" x1="310" y1="340" x2="200" y2="280"/>
-      <line class="edge hit" style="animation-delay:2.84s" x1="120" y1="220" x2="200" y2="280"/>
-      <line class="edge hit" style="animation-delay:2.84s" x1="280" y1="220" x2="200" y2="280"/>
-      <line class="edge hit" style="animation-delay:3.61s" x1="120" y1="220" x2="200" y2="160"/>
-      <line class="edge hit" style="animation-delay:3.61s" x1="280" y1="220" x2="200" y2="160"/>
-      <line class="edge" x1="200" y1="160" x2="200" y2="90"/>
-    </g>
-
-    <!-- Side nodes -->
-    <g>
-      <circle class="node" cx="90"  cy="580" r="4"/>
-      <circle class="node" cx="310" cy="580" r="4"/>
-      <circle class="node" cx="120" cy="460" r="4"/>
-      <circle class="node" cx="280" cy="460" r="4"/>
-      <circle class="node" cx="90"  cy="340" r="4"/>
-      <circle class="node" cx="310" cy="340" r="4"/>
-      <circle class="node" cx="120" cy="220" r="4"/>
-      <circle class="node" cx="280" cy="220" r="4"/>
-    </g>
-
-    <!-- Centre nodes: head at y=720 climbs 155 units a second -->
-    <g>
-      <circle class="node-ring hit" style="animation-delay:.52s"  cx="200" cy="640" r="6"/>
-      <circle class="node-ring hit" style="animation-delay:1.29s" cx="200" cy="520" r="6"/>
-      <circle class="node-ring hit" style="animation-delay:2.06s" cx="200" cy="400" r="6"/>
-      <circle class="node-ring hit" style="animation-delay:2.84s" cx="200" cy="280" r="6"/>
-      <circle class="node-ring hit" style="animation-delay:3.61s" cx="200" cy="160" r="6"/>
-      <circle class="node hit" style="animation-delay:.52s"  cx="200" cy="640" r="6"/>
-      <circle class="node hit" style="animation-delay:1.29s" cx="200" cy="520" r="6"/>
-      <circle class="node hit" style="animation-delay:2.06s" cx="200" cy="400" r="6"/>
-      <circle class="node hit" style="animation-delay:2.84s" cx="200" cy="280" r="6"/>
-      <circle class="node hit" style="animation-delay:3.61s" cx="200" cy="160" r="6"/>
-    </g>
-
-    <!-- Goal at the top -->
-    <circle class="goal-ring" cx="200" cy="72" r="10"/>
-    <circle class="goal" cx="200" cy="72" r="7"/>
-    <text class="label" x="200" y="40" text-anchor="middle">AI</text>
-
-    <!-- Sparks drifting upward -->
-    <g>
-      <circle class="spark" style="animation-delay:0s"   cx="60"  cy="760" r="2"/>
-      <circle class="spark" style="animation-delay:.7s"  cx="150" cy="790" r="1.6"/>
-      <circle class="spark" style="animation-delay:1.4s" cx="250" cy="770" r="2.2"/>
-      <circle class="spark" style="animation-delay:2.1s" cx="340" cy="790" r="1.6"/>
-      <circle class="spark" style="animation-delay:2.8s" cx="105" cy="700" r="1.8"/>
-      <circle class="spark" style="animation-delay:3.5s" cx="295" cy="720" r="2"/>
-      <circle class="spark" style="animation-delay:4.2s" cx="230" cy="800" r="1.4"/>
-      <circle class="spark" style="animation-delay:1s"   cx="20"  cy="640" r="1.6"/>
-      <circle class="spark" style="animation-delay:3s"   cx="380" cy="660" r="1.8"/>
-    </g>
-
-    <!-- The arrow: head tip at y=720, trail below it -->
-    <g class="arrow">
-      <circle class="arrow-glow" cx="200" cy="740" r="22"/>
-      <line class="trail" x1="200" y1="742" x2="200" y2="880"/>
-      <path class="arrow-head" d="M200 720 L218 752 L200 744 L182 752 Z"/>
-    </g>
-  </svg>
-</aside>
+<div class="pane pane-right" aria-hidden="true"></div>
 </body>
 </html>
