@@ -139,17 +139,24 @@ def compare(got: object, want: dict) -> list[str]:
 
 #   Good practice: rerun every example on each new version, the ones that passed too, because a fix in one place can break another.
 
-#   Bad practice: testing only the case you just asked Claude to fix: an earlier case that now fails goes unnoticed until real data hits it.
+#   Bad practice: testing only the case you just asked the model to fix: an earlier case that now fails goes unnoticed until real data hits it.
 
+# We define run_cases(): it runs one version of the function on every case and returns one Result per case, in order.
 def run_cases(function, cases: list[dict]) -> list[Result]:
     # Step 4:
 
+    # We start an empty list, results.
     results = []
-    # call(function, form) runs the version on a copy of the case's input, and gives back the exception if it stops.
+
+    # We go through every case, numbered from 1 (enumerate(cases, 1)): the ones that passed before too.
     for number, case in enumerate(cases, 1):
+        # call(function, case["input"]) runs the version on a copy of the case's input, and gives back the exception if it stops.
         got = call(function, case["input"])
-        # compare(got, want) lists every key whose value differs from the expected one, or is missing, or should not be there.
+
+        # compare(got, want) lists every key whose value differs from the expected one, or is missing, or should not be there; we append a Result with that list.
         results.append(Result(number, case, got, compare(got, case["output"])))
+
+    # We return the results of all cases.
     return results
 
 

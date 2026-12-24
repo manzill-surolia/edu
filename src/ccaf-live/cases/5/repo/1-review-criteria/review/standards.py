@@ -32,20 +32,26 @@ LEAVE_OUT = ("Depends on the place", "Never report")  # the parts whose ### name
 
 #   Bad practice: Reviewing the diff alone brings back false positives like "Missing error handling" in a route whose errors the middleware already catches.
 
+# We define for_claude(): it reads .claude/CLAUDE.md as the model gets it, without the notes for people and with CONVENTIONS.md put in, as one text (-> str).
 def for_claude(path: Path = STANDARDS) -> str:
     # Step 3:
 
+    # If the file is missing (path.is_file() is False), sys.exit() stops the program with a message: no review without the standards.
     if not path.is_file():
         sys.exit(f"The review standards are not complete: {path.name} is missing. No review without them.")
+
     # re.split() cuts the text at the ``` code examples and keeps them: the even parts are the text between, the odd parts the examples.
     parts = re.split(r"(^```.*?^```$)", path.read_text(encoding="utf-8"), flags=re.S | re.M)
-    # Only the text between the code examples is changed; the examples stay exactly as they are.
+
+    # Only the text between the code examples is changed: range(0, len(parts), 2) gives the even places 0, 2, 4 ..., so the examples stay as they are.
     for i in range(0, len(parts), 2):
-        # The <!-- --> notes for people, such as the file's header and its Step comment, are taken out: Claude needs the rules only.
+        # re.sub() takes out the <!-- --> notes for people, such as the file's header and its Step comment: the model needs the rules only.
         parts[i] = re.sub(r"<!--.*?-->\n?", "", parts[i], flags=re.S)
-        # The line @../CONVENTIONS.md is replaced by that file's text, read by for_claude(path) itself, as Claude Code follows an @ line.
+
+        # re.sub() replaces the line @../CONVENTIONS.md by that file's text, read by for_claude() itself (the lambda gets the matched name in line[1]), as Claude Code follows an @ line.
         parts[i] = re.sub(r"^@(\S+)$", lambda line: for_claude(path.parent / line[1]), parts[i], flags=re.M)
-    # Joined again, it is the one text that build_command(prompt, standards) passes in with --append-system-prompt.
+
+    # We join the parts again and strip() the blank lines at the ends: the one text that build_command() passes in with --append-system-prompt.
     return "".join(parts).strip()
 
 
@@ -68,43 +74,57 @@ def history() -> list[dict]:
     return json.loads(HISTORY.read_text(encoding="utf-8"))
 
 
-#   Good practice: Build review rules from the comments your team actually dismissed, most common first: Claude can't know what your team accepts unless you tell it.
+#   Good practice: Build review rules from the comments your team actually dismissed, most common first: the model can't know what your team accepts unless you tell it.
 
 #   Bad practice: Writing rules from a guess adds rules nobody needs and misses the patterns people wave away most, like error handling the middleware already does.
 
+# We define dismissed(): it counts the old review comments people dismissed, per pattern, most often first, as a dict pattern -> count (-> dict[str, int]).
 def dismissed(comments: list[dict]) -> dict[str, int]:
     # Step 1:
 
+    # counts starts as an empty dict: pattern name -> how many times it was dismissed.
     counts: dict[str, int] = {}
+
+    # We go through the old comments one by one.
     for item in comments:
-        # Only comments with the outcome "dismissed" count: the "fixed" ones were real bugs, which the review must keep finding.
+        # Only comments with the outcome "dismissed" count: the "fixed" ones were real bugs, which the review must keep finding; each adds one to its pattern (get() gives 0 the first time).
         if item["outcome"] == "dismissed":
-            # Each dismissed comment adds one to the pattern that was named for it, such as express_middleware.
             counts[item["pattern"]] = counts.get(item["pattern"], 0) + 1
-    # Sorted by count, so the pattern that people dismissed most often comes first.
+
+    # sorted() orders the pairs by count, highest first (the key -one[1] is minus the count), and dict() makes them a dict again.
     return dict(sorted(counts.items(), key=lambda one: -one[1]))
 
 
+# We define gaps(): it lists what the standards leave open, where the model would have to guess, one line per gap (-> list[str]).
 def gaps(text: str) -> list[str]:
-    """What the standards leave open: Claude would have to guess there."""
+    # rules() cuts the standards into their ## parts and ### rules: {part: {name: its text}}.
     parts = rules(text)
+
+    # report is the "Always report" part (REPORT), or an empty dict when it is missing (get() with a default {}).
     report = parts.get(REPORT, {})
+
+    # leave_out puts the rules of both LEAVE_OUT parts into one dict, name -> text (the braces are a short for loop that makes a dict).
     leave_out = {name: body for part in LEAVE_OUT for name, body in parts.get(part, {}).items()}
 
-    #   Good practice: Define in the prompt every category your JSON schema allows: the schema fixes the names Claude may answer with, not what each one means.
+    #   Good practice: Define in the prompt every category your JSON schema allows: the schema fixes the names the model may answer with, not what each one means.
 
-    #   Bad practice: A schema category the standards never define leaves Claude to guess what it covers, as vague as "potential issue".
+    #   Bad practice: A schema category the standards never define leaves the model to guess what it covers, as vague as "potential issue".
 
     # Step 4:
 
+    # Every category the schema allows (categories()) needs a rule under "Always report"; each one without gets a line in found (the brackets are a short for loop).
     found = [f"{name}: a category in the schema, but not defined" for name in categories() if name not in report]
-    # The other way round: a rule under "Always report" that the schema doesn't list could never be reported.
+
+    # The other way round: a rule under "Always report" that the schema doesn't list could never be reported, so we add (+=) a line for each.
     found += [f"{name}: defined, but not a category in the schema" for name in report if name not in categories()]
-    # dismissed(history()) lists the patterns people waved away; each needs a rule under "Depends on the place" or "Never report".
+
+    # dismissed(history()) lists the patterns people waved away; each needs a rule under "Depends on the place" or "Never report", else we add a line.
     found += [f"{name}: people dismiss it, but no rule leaves it out" for name in dismissed(history()) if name not in leave_out]
-    # Every rule needs a code example, a fenced block in its text, so Claude can see on which side a line falls.
+
+    # Every rule needs a code example, a ``` block in its text, so the model can see on which side a line falls (`report | leave_out` merges the two dicts).
     found += [f"{name}: no code example" for name, body in (report | leave_out).items() if "```" not in body]
-    # An empty list means no gaps; python -m review.standards --check exits with 1 when there are any.
+
+    # We return the list: empty means no gaps; python -m review.standards --check exits with 1 when there are any.
     return found
 
 

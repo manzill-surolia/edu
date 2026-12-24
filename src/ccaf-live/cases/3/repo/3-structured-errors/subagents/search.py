@@ -106,10 +106,17 @@ def fetch(search: Search) -> None:
                 raise
 
 
+# We define run_search(): it runs one search of a source for a section and some years, and always returns a Search (-> Search), with a structured error when something went wrong.
 def run_search(section: str, source: str, years: list[int], log=quiet) -> Search:
+    # We make a Search that records what was asked: the section, the source and the years.
     search = Search(section, source, years)
+
+    # try runs the search; a failure jumps to except.
     try:
+        # fetch() reads the source year by year into search, and tries once more after a timeout.
         fetch(search)
+
+    # Any OSError comes here, kept in failure; the years and documents that did arrive stay in search.
     except OSError as failure:
         #   Good practice: build the error where the failure happens, with its type, what was tried, the partial results and what to try next, so the coordinator can choose well.
 
@@ -117,23 +124,32 @@ def run_search(section: str, source: str, years: list[int], log=quiet) -> Search
 
         # Step 2:
 
+        # next() finds the first row of KINDS whose Python error the failure is (isinstance): its error_type and whether the same source can still answer.
         kind, retryable = next((k, again) for error, k, again in KINDS if isinstance(failure, error))
+
         # A short failure text such as "reset" says too little, so it becomes "the register did not answer: reset".
         what = f"the {source} did not answer: {failure or type(failure).__name__}"
+
         # structured_error(kind, description, search, ...) keeps the documents that arrived and checks the schema; ways_on(search, kind, retryable) adds what to try next.
         search.error = structured_error(kind, what if len(str(failure)) < 20 else str(failure), search, retryable=retryable,
                                         suggestions=ways_on(search, kind, retryable))
+
+        # We log the section, the search, its error_type and how many documents were kept.
         log(f"[2] {section}, {search}: {kind}, {len(search.documents)} kept")
+
+        # We return the search with its error.
         return search
 
-    #   Good practice: report "searched, nothing found" as a success with an empty list, kept apart from errors, so Claude can trust a real empty answer and retry only failures.
+    #   Good practice: report "searched, nothing found" as a success with an empty list, kept apart from errors, so the model can trust a real empty answer and retry only failures.
 
-    #   Bad practice: treating an empty result as an error: Claude retries a search that already answered, and spends turns on a source that has nothing to give.
+    #   Bad practice: treating an empty result as an error: the model retries a search that already answered, and spends turns on a source that has nothing to give.
 
     # Step 4:
 
+    # We log that the source answered, and how many documents came back.
     log(f"[4] {section}, {search}: answered, {len(search.documents)} documents")
-    # search.error stays None, so HandOver.as_result() hands over isError false and the documents, here none.
+
+    # search.error stays None, so HandOver.as_result() hands over isError false and the documents: an empty list when nothing was published.
     return search
 
 

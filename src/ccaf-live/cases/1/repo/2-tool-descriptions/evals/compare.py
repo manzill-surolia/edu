@@ -45,13 +45,17 @@ class Outcome:
 
 #   Bad practice: Comparing set-ups that also differ in model, loop or messages: when the score changes, you can't tell whether the new words did it.
 
+# We define try_request(): it runs one labelled request with one set-up's tools and system prompt, and judges the run as an Outcome (-> Outcome).
 def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
     # Step 5:
 
+    # We send the request's text through run_agent() with this set-up's tools and system prompt; call_tool runs the look-ups.
     run = run_agent(client, item["request"], system=system, tools=tools, call_tool=call_tool)
-    # No label means the right move is to call nothing and ask the customer.
+
+    # No label means the right move is to call nothing and ask the customer, so we want an empty set (set()); a label gives a set with that one tool.
     wanted = {item["tool"]} if item["tool"] else set()
-    # Right means the run ended normally and called the labelled tool and no other; orders_in(result) counts what came back.
+
+    # We return an Outcome: right means the run ended normally and called the labelled tool and no other; orders adds up orders_in(r) over run.results, and size adds up their characters.
     return Outcome(run, right=run.finished and set(run.calls) == wanted,
                    orders=sum(orders_in(r) for r in run.results),
                    size=sum(len(part["text"]) for r in run.results for part in r["content"]))
@@ -61,9 +65,11 @@ def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
 
 #   Bad practice: Judging by one request, or by the answer's text: a set-up that always picks one tool can look fine, and a wrong pick raises no error, so only counting shows it.
 
+# We define score(): it sums up one set-up's outcomes in one line of text (-> str): how many were right, how many orders came back and how many characters.
 def score(outcomes: list[Outcome]) -> str:
     # Step 6:
 
+    # We count the right outcomes (True counts as 1 in sum), add up the orders and the characters (`:,` puts commas in big numbers), and return it all as f-strings.
     return (f"{sum(o.right for o in outcomes)} of {len(outcomes)} right, {sum(o.orders for o in outcomes)} orders, "
             f"{sum(o.size for o in outcomes):,} characters")
 

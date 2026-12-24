@@ -25,13 +25,17 @@ COPIED = {"source_document_name": "title", "publication_date": "published"}  # f
 
 #   Bad practice: asking subagents for "a short summary" (prompts/before_the_fix.md): the sources blend into one sentence, and nobody can tell which source said what.
 
+# We define finding_format(): it reads the one format of a finding and lets its domain field hold only this brief's domains, as a JSON schema dict (-> dict).
 def finding_format(domains: list[str]) -> dict:
     # Step 1:
 
+    # We read .claude/schemas/structured_finding.json (SCHEMA_FILE) and json.loads turns its text into a dict.
     schema = json.loads((PROJECT / SCHEMA_FILE).read_text(encoding="utf-8"))
-    # The domain field may hold only this brief's domains, so a finding can't be filed under a domain nobody asked for.
+
+    # The domain field may hold only this brief's domains (its "enum"), so a finding can't be filed under a domain nobody asked for.
     schema["properties"]["domain"]["enum"] = list(domains)
-    # The copy handed on leaves out the "$schema" key, which names the JSON Schema draft and is no part of the format.
+
+    # The copy handed on leaves out the "$schema" key, which names the JSON Schema draft and is no part of the format (the brackets are a short for loop).
     return {key: value for key, value in schema.items() if key != "$schema"}
 
 
@@ -45,24 +49,36 @@ def hand_over(finding: dict) -> dict:
     return an_object(findings={"type": "array", "items": finding, "description": "Empty when nothing was found"})
 
 
+# We define check(): it returns the findings of a hand-over that keep the contract, and what is wrong with the others (-> tuple[list[dict], list[str]]).
 def check(text: str, sources: dict[str, dict], finding: dict) -> tuple[list[dict], list[str]]:
-    """The findings of a hand-over that keep the contract, and what is wrong with the others."""
+    # rows(text, "findings") reads the list called findings from the JSON text; it gives None when the text is prose or broken JSON.
     listed = rows(text, "findings")
+
+    # If there is no such list, nothing is kept, and the one problem says what a hand-over must be.
     if listed is None:
         return [], ["no findings in it: a hand-over is JSON with a list called findings"]
+
+    # kept will hold the good findings, problems what is wrong with the others.
     kept, problems = [], []
+
+    # tidy() gives each entry single spaces in its texts (map runs it on every entry), and enumerate numbers them from 1.
     for n, entry in enumerate(map(tidy, listed), 1):
         #   Good practice: check each finding against what the tool really returned, its url, title, date and quoted sentence, at hand-over, before any other step builds on it.
 
-        #   Bad practice: accepting a quote because it looks right: Claude can paraphrase a sentence or attach the wrong url, and the report then cites words no source wrote.
+        #   Bad practice: accepting a quote because it looks right: the model can paraphrase a sentence or attach the wrong url, and the report then cites words no source wrote.
 
         # Step 3:
 
+        # misfits() checks the entry against the format; only if it fits (`or`) does untrue() compare it with the source the tool returned.
         wrong = misfits(entry, finding) or untrue(entry, sources)
+
         # Each problem names its finding by number, so the subagent knows which one to correct.
         problems += [f"finding {n}: {problem}" for problem in wrong]
+
         # Only a finding without a problem is kept; the problems go back to the subagent that wrote it.
         kept += [] if wrong else [entry]
+
+    # We return the kept findings and the problems.
     return kept, problems
 
 

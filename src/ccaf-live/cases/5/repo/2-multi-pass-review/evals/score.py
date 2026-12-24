@@ -36,12 +36,15 @@ def is_about(issue: dict, bug: dict) -> bool:
 
 #   Good practice: Before blaming the prompt for a missed bug, check that some request actually held every file the bug needs.
 
-#   Bad practice: Counting a bug as "missed" by a pass that never got both files blames Claude for context it was never given.
+#   Bad practice: Counting a bug as "missed" by a pass that never got both files blames the model for context it was never given.
 
+# We define verdict(): it says, as text (-> str), whether the requests could see a bug at all, and if so whether an issue found it.
 def verdict(bug: dict, requests: list[str], issues: list[dict]) -> str:
     # Step 7:
 
+    # paths_in() lists the files a request holds; if no request holds every file of the bug (`>=` asks "has all of"), we return "can't see".
     if not any(set(paths_in(text)) >= {at["file"] for at in bug["places"]} for text in requests):
         return "can't see"
-    # is_about(issue, bug): an issue with two places names both files of the bug; one with one place points at a line of it.
+
+    # is_about(issue, bug): an issue with two places names both files of the bug, one with one place points at a line of it; any() is True if one issue does, so "found", else "missed".
     return "found" if any(is_about(issue, bug) for issue in issues) else "missed"

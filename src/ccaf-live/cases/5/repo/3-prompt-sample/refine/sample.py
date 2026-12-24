@@ -20,13 +20,18 @@ NEEDED = 0.9  # the share of the sample that has to pass
 
 #   Bad practice: Testing on the five newest pull requests, all journal fixes, hides how the prompt does on logins, refunds, payments and reports.
 
+# We define pick(): it picks the sample, one pull request of every area of billing, as a list (-> list[Pull]).
 def pick(pulls: list[Pull]) -> list[Pull]:
     # Step 1:
 
+    # areas starts as an empty dict: area name -> its pull requests.
     areas: dict[str, list[Pull]] = {}
+
+    # We put each pull request in the list of its area; setdefault() makes the empty list the first time.
     for pull in pulls:
         areas.setdefault(pull.area, []).append(pull)
-    # Group i gives the one at (2i + 1) / 10 of its length, so each of the five comes from another client.
+
+    # Group i gives the one at (2i + 1) / 10 of its length (enumerate() numbers the groups 0, 1, 2 ...), so each of the five comes from another client.
     return [group[len(group) * (2 * i + 1) // (2 * len(areas))] for i, group in enumerate(areas.values())]
 
 
@@ -64,7 +69,9 @@ def show(found: dict[int, list[Problem]], log) -> None:
 
 #   Bad practice: Letting 4 of 5 (80%) through carries the prompt's gap into about 40 of the 200 batch requests.
 
+# We define enough(): it says whether the sample passed, True when the batch may go (-> bool).
 def enough(found: dict[int, list[Problem]]) -> bool:
     # Step 6:
 
+    # The sample must not be empty (bool(found)), and the number of pull requests with good tests, good(found), must reach NEEDED (0.9) of the sample.
     return bool(found) and good(found) >= NEEDED * len(found)

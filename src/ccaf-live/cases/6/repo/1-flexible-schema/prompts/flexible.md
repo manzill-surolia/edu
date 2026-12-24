@@ -21,7 +21,7 @@ Copy the claim date into claimDateRaw exactly as printed, without any text aroun
 and dateConfidence by these rules:
 
 <!-- Good practice: put conversion rules in the prompt as a table: each input format, what it becomes and why, and when the answer is null, so every input is converted alike. -->
-<!-- Bad practice: writing only "convert dates to ISO": Claude settles each ambiguous date on its own, and 07/08/2023 can become July 8 on one form and August 7 on another. -->
+<!-- Bad practice: writing only "convert dates to ISO": the model settles each ambiguous date on its own, and 07/08/2023 can become July 8 on one form and August 7 on another. -->
 <!-- Step 3: -->
 <!-- load("flexible") cuts these comments off, so Claude gets the table as it is; tests/test_dates.py checks that validation/dates.py reads each row the same way. -->
 <!-- The two 07/08/2023 rows differ only in the order printed beside the date: with it the date is certain, without it null and unclear. -->

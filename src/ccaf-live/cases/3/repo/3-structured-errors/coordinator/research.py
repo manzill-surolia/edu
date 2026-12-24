@@ -88,27 +88,44 @@ class Research:
             return {"isError": True, "failure_description": f"{section.name} has a hand-over already. Use handle_subagent_error"}
         return self.work(section, prompt)
 
+    # We define recover(): it carries out the coordinator's decision after an error, given through handle_subagent_error, and returns the tool's result as a dict (-> dict).
     def recover(self, args: dict) -> dict:
+        # try reads the decision; read_decision() raises ValueError when it can't be carried out.
         try:
+            # read_decision() gives the section, the action, and for a new search its source and years.
             section, action, source, years = read_decision(args, self.sections)
+
+        # A decision that can't be carried out comes here, with the reason in problem.
         except ValueError as problem:
+            # We log the section and the action, marked NOT DONE.
             self.log(f"[6] {args.get('subagent_id')}: {args.get('recovery_action')}, NOT DONE")
+
+            # We log the reason on the next line.
             self.log(f"[6]   {problem}")
+
+            # The coordinator gets an error (isError) that says why, so it can choose another way.
             return {"isError": True, "failure_description": f"Not done: {problem}"}
 
-        #   Good practice: let Claude choose the recovery through a tool with a fixed set of actions (retry narrower, another source, go on with partial, escalate), and carry it out in code.
+        #   Good practice: let the model choose the recovery through a tool with a fixed set of actions (retry narrower, another source, go on with partial, escalate), and carry it out in code.
 
         #   Bad practice: hard-coding "retry three times" for every error: a narrower request or another source would have worked, and an expired key is retried for nothing.
 
         # Step 5:
 
+        # what describes the decision for the log: the new source and years, or the years it goes on without.
         what = f"{source} {spans(years)}" if source else f"without {spans(section.missing)}"
+
+        # We log the section, the action and what.
         self.log(f"[5] {section.name}: {action}, {what}")
+
         # A changed search, fewer years or another source, runs in a new subagent: Research.work(section, task).
         if source:
             return self.work(section, f"Section {section.name}: {SECTIONS[section.name]}. Search the {source}, {spans(years)}.")
+
         # proceed_with_partial or escalate is kept as section.decision, so the section is no longer open and its notes name it.
         section.decision = action
+
+        # The coordinator gets a success with the years still missing (section.missing) and a note that the report will name them.
         return {"isError": False, "still_missing": section.missing, "note": "The report will name these years."}
 
     def work(self, section: Section, task: str) -> dict:

@@ -68,9 +68,12 @@ def agent_loop(client, system: str, messages: list, calls: list[str]) -> str | N
     return None
 
 
+# We define run_skill(): it types /skill in `conversation` and returns a Run; the skill file's `context` field decides where the work happens.
 def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
-    """Type /skill in `conversation`. The skill file's `context` field decides where the work happens."""
+    # prompt_for(skill, typed) gives the text the skill sends: its file's text with what the person typed after the name.
     prompt = prompt_for(skill, typed)
+
+    # If the skill's `context` field is not "fork", the work happens in your own conversation.
     if skill.fields.get("context") != "fork":
         #   Good practice: run a skill that searches and reads many files with context: fork, so its tool results stay in a subagent and don't fill your own conversation.
 
@@ -78,13 +81,22 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
 
         # Step 6:
 
+        # We append the skill's prompt to your conversation, as a user message.
         conversation.append({"role": "user", "content": prompt})
+
+        # We make a Run that is not forked and works in that same conversation list.
         run = Run(forked=False, conversation=conversation)
+
         # agent_loop(client, YOUR_SESSION, conversation, run.calls) works in that same list, so every tool result stays in it.
         run.answer = agent_loop(client, YOUR_SESSION, conversation, run.calls)
+
+        # We return the run; your conversation now holds all of its work.
         return run
 
-    run = Run(forked=True, conversation=[{"role": "user", "content": prompt}])  # nothing that you said before
+    # A forked run starts a new conversation that holds only the skill's prompt, nothing that you said before.
+    run = Run(forked=True, conversation=[{"role": "user", "content": prompt}])
+
+    # agent_loop() runs the subagent (system prompt SUBAGENT) in that new list, and keeps the tools it used in run.calls.
     run.answer = agent_loop(client, SUBAGENT, run.conversation, run.calls)
 
     #   Good practice: tell a forked skill to end with a short summary in a fixed shape, because only its final message comes back to your conversation.
@@ -93,9 +105,13 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
 
     # Step 8:
 
+    # We keep the subagent's answer in back; if it gave none (None), a note to run it again takes its place (`or`).
     back = run.answer or "The skill ended without an answer. Run it again before you rely on it."
-    # Dana's conversation gets the command she typed and the subagent's answer, and none of its searches or files.
+
+    # Your conversation gets the command you typed and the subagent's answer (back), and none of its searches or files.
     conversation.append({"role": "user", "content": f"/{skill.name} {typed}\n\nAnswer of the subagent:\n{back}"})
+
+    # We return the run, with its own conversation, its answer and the tools it used.
     return run
 
 

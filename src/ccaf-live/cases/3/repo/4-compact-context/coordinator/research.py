@@ -54,22 +54,34 @@ class Coordinator:
                         "tools": [agent_tool(manifest.domains)]}
         self.messages = [{"role": "user", "content": self.first_message()}]
 
+    # We define first_message(): it writes the coordinator's first message as text (-> str): the topic and its domains, and on resume what the manifest says is done and open.
     def first_message(self) -> str:
+        # state is the manifest, where the research so far is recorded.
         state = self.manifest
+
+        # task names the topic and the domains the report needs, joined with commas.
         task = f"Research topic: {state.topic}\nThe report needs these domains: {', '.join(state.domains)}"
+
+        # If no subagent has handed over yet (state.outputs is empty), the task alone is the first message.
         if not state.outputs:
             return task
 
-        #   Good practice: on resume, start the new conversation with the saved summaries and what is still open, because Claude keeps nothing between conversations.
+        #   Good practice: on resume, start the new conversation with the saved summaries and what is still open, because the model keeps nothing between conversations.
 
         #   Bad practice: replaying the old conversation in full to resume: it brings back all the bulk the summaries were meant to drop, and the context is full from the start.
 
         # Step 7:
 
+        # We take only the summary (compact_output) of every hand-over in the manifest, and json.dumps writes them as one text.
         done = json.dumps({who: entry["compact_output"] for who, entry in state.outputs.items()}, ensure_ascii=False)
+
+        # We log how many tokens of summaries the new coordinator starts with (tokens(done)).
         self.log(f"[7] a new coordinator starts with {tokens(done):,} tokens of summaries")
+
+        # We log the domains still open, or "nothing".
         self.log(f"[7]   still open: {', '.join(state.open()) or 'nothing'}")
-        # state.open() names the domains still open, so the new coordinator starts with exactly what is left.
+
+        # state.open() names the domains still open, so the new coordinator starts with the task, the summaries and exactly what is left.
         return (f"{task}\n\nThis session has started already. The summaries so far:\n{done}\n\n"
                 f"Still open: {', '.join(state.open()) or 'nothing'}")
 
@@ -77,37 +89,63 @@ class Coordinator:
         """Everything the coordinator has in its context: instructions, tools and the whole conversation."""
         return tokens([self.request["system"], self.request["tools"], self.messages])
 
+    # We define coordinate(): it lets the coordinator work until it ends its turn, and returns what it says then (-> str).
     def coordinate(self, rounds: int = MAX_ROUNDS) -> str:
-        """Let the coordinator work until it ends its turn. Returns what it says then."""
+        # reminded says whether the coordinator was already reminded of an open domain; once is enough.
         reminded = False
+
+        # We go round at most rounds times, MAX_ROUNDS unless the caller gives another number.
         for _ in range(rounds):
+            # We send the request and a copy of the messages so far (list()) to the model with client.messages.create() (`**` passes the dict as named arguments).
             response = self.client.messages.create(**self.request, messages=list(self.messages))
+
+            # If the reply has content, we add it to the conversation as the assistant's message.
             if response.content:
                 self.messages.append({"role": "assistant", "content": response.content})
+
+            # If the model asked for tools (stop_reason "tool_use"), we run its calls.
             if response.stop_reason == "tool_use":
+                # self.run_call() runs each Agent call of the reply and gives its tool result (the brackets are a short for loop).
                 results = [self.run_call(block) for block in response.content if block.type == "tool_use"]
 
                 #   Good practice: add only compact summaries as tool results to the coordinator, and watch its context size each round, so a long session stays within budget.
 
-                #   Bad practice: appending each subagent's full output: one long tool result is paid for in every later request, and Claude follows its instructions less well as the context fills.
+                #   Bad practice: appending each subagent's full output: one long tool result is paid for in every later request, and the model follows its instructions less well as the context fills.
 
                 # Step 5:
 
+                # All the results, summaries only, go back in one user message.
                 self.messages.append({"role": "user", "content": results})
+
                 # report_size() prints self.size(): instructions, tools and the whole conversation, all sent again with the next request.
                 self.report_size()
+
+                # continue starts the next round at once.
                 continue
-            # When the coordinator ends its turn while manifest.open() still lists a domain, it is reminded once.
+
+            # self.left_open() names the domains manifest.open() still lists.
             left = self.left_open()
+
+            # When the coordinator ends its turn while a domain is still open, it is reminded once.
             if response.stop_reason == "end_turn" and left and not reminded:
+                # We note that the reminder was given.
                 reminded = True
+
+                # The reminder names the open domains and asks for a subagent, or for the turn to end again.
                 self.messages.append({"role": "user", "content": f"No findings yet, and not everybody has looked: {left}. "
                                                                  "Start a subagent for it, or end your turn again."})
+
+                # continue starts the next round at once.
                 continue
-            # Cut off or refused: the coordinator stops here, but the manifest still knows what is done.
+
+            # Cut off or refused (any stop_reason but "end_turn"): the coordinator stops here, and we log why, but the manifest still knows what is done.
             if response.stop_reason != "end_turn":
                 self.log(f"    the coordinator stopped early: {response.stop_reason}")
+
+            # We return the text blocks of the last reply, joined into one text.
             return "".join(block.text for block in response.content if block.type == "text")
+
+        # After all the rounds without an end, there is nothing to return but an empty text.
         return ""
 
     def run_call(self, block) -> dict:

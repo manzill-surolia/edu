@@ -61,39 +61,52 @@ class Coverage:
         if name in self.open and (not stopped or self.searches[name] >= MAX_SEARCHES):
             self.open.remove(name)
 
+    # We define take_report(): it keeps synthesis's new draft and turns its gaps back into work in self.open (-> None, it returns nothing).
     def take_report(self, report: dict) -> None:
+        # We keep the draft in self.report and count one more draft since the last new finding (self.drafts).
         self.report, self.drafts = report, self.drafts + 1
+
+        # named collects what each gap of the draft says is missing (coverage_gaps), as a set.
         named = {gap["missing"] for gap in report["coverage_gaps"]}
 
-        #   Good practice: turn every gap Claude's draft names, and every area with no source, back into work in code, with a cap on searches per area so the loop ends.
+        #   Good practice: turn every gap the model's draft names, and every area with no source, back into work in code, with a cap on searches per area so the loop ends.
 
         #   Bad practice: trusting synthesis to list every gap: if it forgets one, a region with no source goes out looking covered.
 
         # Step 5:
 
+        # self.open gets every area or region the draft names as a gap or that has no source (self.sources), while it has had fewer than MAX_SEARCHES searches.
         self.open = [name for name in self.brief.needs
                      if (name in named or not self.sources(name)) and self.searches[name] < MAX_SEARCHES]
 
     #   Good practice: gate the publish tool in code: refuse it with a reason while a gap still needs a search, or while the draft is older than the newest finding.
 
-    #   Bad practice: letting Claude decide alone when the report is ready: it can call publish while its own draft still names a gap.
+    #   Bad practice: letting the model decide alone when the report is ready: it can call publish while its own draft still names a gap.
 
+    # We define not_yet(): it says why the report can't go out now, as text (-> str); "" means publish it.
     def not_yet(self) -> str:
-        """Why the report can't go out now. "" means: publish it."""
         # Step 6:
 
+        # While self.open names anything, a search is still needed for it.
         if self.open:
             return f"a search is still needed for: {', '.join(self.open)}"
+
         # With no finding at all there is nothing to publish.
         if not self.findings:
             return "there is no finding, so there is nothing to publish"
+
         # self.drafts goes back to 0 with each new finding, so a draft older than a finding sends synthesis back to work.
         if not self.report or not self.drafts:
             return "synthesis has not seen all findings: start it again"
 
+        # unused lists every area or region that has sources but none the report uses (self.used).
         unused = [name for name in self.brief.needs if self.sources(name) and not self.used(name)]
+
+        # Synthesis is sent back for them, but only while it has written fewer than MAX_DRAFTS drafts from the same findings.
         if unused and self.drafts < MAX_DRAFTS:
             return f"the report uses no source for: {', '.join(unused)}. Start synthesis again and say so"
+
+        # Nothing stands in the way, so we return an empty text.
         return ""
 
     def state(self, name: str) -> str:

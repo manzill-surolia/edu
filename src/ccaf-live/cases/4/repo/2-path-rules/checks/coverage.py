@@ -38,20 +38,24 @@ def style_of(text: str) -> str:
 
 #   Good practice: Add a check that every file gets exactly one rule, because Claude Code gives no error when a paths pattern matches nothing or two rules overlap.
 
-#   Bad practice: Trusting the patterns without a check: a test added in a new folder such as src/jobs/ silently gets no rule, so Claude writes it with no conventions.
+#   Bad practice: Trusting the patterns without a check: a test added in a new folder such as src/jobs/ silently gets no rule, so the model writes it with no conventions.
 
+# We define file_problem(): it says what is wrong with the rules of one test file, or returns "" when the file gets the one rule of its area (-> str).
 def file_problem(file: str, text: str, rules: tuple[Rule, ...]) -> str:
-    """What is wrong with the rules of one test file, or "" when it gets the one rule of its area."""
     # Step 6:
 
+    # We take the names of the rules whose paths match this file, from rules_for(file, rules) (the brackets are a short for loop).
     found = [rule.name for rule in rules_for(file, rules)]
-    # None, or more than one, is a problem: NO RULE, or the names of the rules that overlap.
+
+    # If no rule matches, or more than one, we return the problem: NO RULE, or the names of the rules that overlap, joined with " and ".
     if len(found) != 1:
         return f"{file}: {'NO RULE' if not found else ' and '.join(found)}"
-    # style_of(text) reads the area from the tools the test uses (BUILT_ON), so a rule of the wrong area shows up too.
+
+    # style_of(text) reads the area from the tools the test uses (BUILT_ON); if the one rule is not that area's rule, we return that it got the wrong one.
     if found[0] != f"testing-{style_of(text)}.md":
         return f"{file}: gets {found[0]}, but uses the tools of {style_of(text)}"
-    # One rule, of its own area: nothing to report.
+
+    # One rule, of its own area: there is nothing to report, so we return an empty text.
     return ""
 
 

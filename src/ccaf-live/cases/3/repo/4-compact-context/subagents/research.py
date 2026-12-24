@@ -56,57 +56,102 @@ def search_tool(domains: list[str]) -> dict:
                          "required": ["domain"], "additionalProperties": False}}
 
 
+# We define research(): it runs one subagent for these domains, puts its findings into its file and its entry into the manifest, and returns a HandOver (-> HandOver).
 def research(client, manifest: Manifest, kind: str, prompt: str, domains: list[str], log=quiet) -> HandOver:
-    """Run one subagent for these domains. Its findings go into its file, its entry into the manifest."""
+    # manifest.next_id(kind) gives the subagent its name, e.g. web-search-1; Work(domains) records what it really does; pages starts empty.
     who, work, pages = manifest.next_id(kind), Work(domains), {}
+
+    # manifest.save_findings() writes the subagent's file at once, with an empty list.
     manifest.save_findings(who, [])
 
+    # We define call(): it runs one tool call of the subagent and returns the result as a dict (-> dict).
     def call(name: str, args: dict) -> dict:
+        # A search for one of the subagent's domains runs on the library.
         if name == "search" and args.get("domain") in domains:
+            # We keep the domain it asked for.
             domain = args["domain"]
+
+            # library.search(kind, domain) gives the whole pages this kind of subagent finds on the domain.
             found = library.search(kind, domain)
+
+            # work.pages records the url of every page the search returned, under its domain.
             work.pages[domain] = [page["url"] for page in found]
+
+            # pages keeps each page by its url, with its domain added (`|` merges two dicts).
             pages.update({page["url"]: page | {"domain": domain} for page in found})
+
+            # The subagent gets the pages.
             return {"pages": found}
+
+        # A save_findings call goes to save(), with the findings it sent.
         if name == "save_findings":
             return save(args.get("findings"))
+
+        # Any other call is an error that says which tools and domains it may use.
         return {"isError": True, "error": f"Use save_findings, or search with one of these domains: {', '.join(domains)}"}
 
     #   Good practice: give the subagent a tool that saves its findings to a file as it works, and pass on only where they are, so the detail is kept without filling the coordinator.
 
     #   Bad practice: returning every finding in the hand-over: each one rides along in all the coordinator's later requests, though only synthesis needs them.
 
+    # We define save(): it checks and saves the findings of one save_findings call into the subagent's file, and returns the tool's result as a dict (-> dict).
     def save(new: object) -> dict:
         # Step 2:
 
+        # ids will hold the ids of the findings saved now, refused the reasons for those that were not.
         ids, refused = [], []
-        # Each item needs a claim of at most MAX_CLAIM characters and the url of a page that this subagent's search returned.
+
+        # We go through every item sent; if new is not a list, one None stands for it, so it is refused.
         for item in new if isinstance(new, list) else [None]:
+            # We take the item's claim and source_url; an item that is not a dict gives (None, None).
             claim, url = (item.get("claim"), item.get("source_url")) if isinstance(item, dict) else (None, None)
+
+            # Each item needs a claim of at most MAX_CLAIM characters and the url of a page that this subagent's search returned (in pages).
             if not isinstance(claim, str) or not 0 < len(claim.strip()) <= MAX_CLAIM:
                 refused.append(f"a claim is one sentence of at most {MAX_CLAIM} characters")
             elif not isinstance(url, str) or url not in pages:
                 refused.append(f"you have not read {url}")
+
+            # A finding with the same claim and url as one already saved is skipped; a new one is saved.
             elif not any((f["claim"], f["source_url"]) == (claim.strip(), url) for f in work.findings):
-                # A new finding gets the next id, and COPIED takes its title, source_type and publication_date from the page, not from Claude.
+                # A new finding gets the next id, one more than the findings saved so far.
                 ids.append(len(work.findings) + 1)
+
+                # We append it with its id, claim, url and the page's domain; COPIED takes its title, source_type and publication_date from the page, not from the model.
                 work.findings.append({"id": ids[-1], "claim": claim.strip(), "source_url": url, "domain": pages[url]["domain"],
                                       **{name: pages[url][name] for name in COPIED}})
+
         # manifest.save_findings(who, findings) writes the whole file again each time, so a crash keeps all that was saved so far.
         manifest.save_findings(who, work.findings)
-        # isError is true only when findings were refused and none of this call's was saved.
+
+        # isError is true only when findings were refused and none of this call's was saved; saved_ids and not_saved say which.
         return {"isError": bool(refused) and not ids, "saved_ids": ids, "not_saved": refused}
 
+    # We define unfinished(): it says what the subagent still has to do when it wants to end, as text (-> str); "" means nothing.
     def unfinished() -> str:
+        # left lists the subagent's domains that work.finished() doesn't count as finished.
         left = [d for d in domains if not work.finished(d)]
+
+        # If any are left, we name them and ask for a search and save_findings; otherwise an empty text.
         return f"Not finished: {', '.join(left)}. Search each one, and save what its pages say with save_findings." if left else ""
 
+    # run_subagent() runs the subagent with the prompt and its domains, the search tool and SAVE_TOOL; call= runs its tools, schema= is the format of its last reply.
     done = run_subagent(client, kind, f"{prompt}\n\nDomains: {', '.join(domains)}", tools=[search_tool(domains), SAVE_TOOL],
                         call=call, schema=HAND_OVER, unfinished=unfinished)
+
+    # If the subagent stopped early, work.stopped keeps why.
     work.stopped = done.stopped
+
+    # compact() builds the hand-over from the record in work, the file's place, and the key_findings and coordinator_guidance of its last reply.
     output = compact(work, manifest.location(who), done.reply.get("key_findings"), done.reply.get("coordinator_guidance"))
+
+    # manifest.record() writes the hand-over into the manifest, with the number of findings saved per domain (work.saved).
     manifest.record(who, output, {domain: work.saved(domain) for domain in domains})
+
+    # report() logs what was saved, handed over and left open.
     report(who, output, done, manifest, log)
+
+    # We return the HandOver: the name, the compact output, and the whole conversation (used only before the fix).
     return HandOver(who, output, done)
 
 

@@ -44,42 +44,75 @@ class HandOver:
         return {**(self.error or {"isError": False, "documents": documents}), "findings": self.findings}
 
 
+# We define run_subagent(): it runs one subagent in a conversation of its own, where task is all it knows, and returns what it brings back as a HandOver (-> HandOver).
 def run_subagent(client, section: str, task: str, log=quiet) -> HandOver:
-    """One subagent, in a conversation of its own. `task` is all it knows."""
+    # The conversation starts with the task as one user message; done is an empty HandOver, text and wrong_call are empty texts.
     messages, done, text, wrong_call = [{"role": "user", "content": task}], HandOver(), "", ""
+
+    # The request holds the model, the most tokens of a reply, the system prompt of .claude/agents/document-analysis.md and the one search tool.
     request = {"model": MODEL, "max_tokens": 16000, "system": system_prompt("document-analysis"), "tools": [SEARCH_TOOL]}
+
+    # We go round at most MAX_ROUNDS times, a safety net only.
     for _ in range(MAX_ROUNDS):
+        # We send the request and the messages so far to the model with client.messages.create() (`**` passes the dict as named arguments).
         response = client.messages.create(**request, messages=messages)
+
+        # If the reply has content, we add it to the conversation as the assistant's message.
         if response.content:
             messages.append({"role": "assistant", "content": response.content})
+
+        # If the model asked for tools (stop_reason "tool_use"), we run them.
         if response.stop_reason == "tool_use":
+            # results will hold one tool result per call.
             results = []
+
+            # We go through the tool_use blocks of the reply (the brackets are a short for loop).
             for block in (b for b in response.content if b.type == "tool_use"):
+                # call_tool() runs the call: it gives the Search, or None when the call was wrong, and the result for the model.
                 search, result = call_tool(section, block.name, block.input, log)
+
+                # A search that ran is recorded in done.searches; for a wrong call we keep its failure_description in wrong_call.
                 if search:
                     done.searches.append(search)
                 else:
                     wrong_call = result["failure_description"]
+
+                # Each result goes back as a tool_result with the call's id, the result as JSON text (json.dumps) and its isError.
                 results.append({"type": "tool_result", "tool_use_id": block.id,
                                 "content": json.dumps(result), "is_error": result["isError"]})
+
+            # All the tool results go back in one user message.
             messages.append({"role": "user", "content": results})
+
+            # continue starts the next round at once.
             continue
-        if response.stop_reason != "end_turn":  # cut off or refused: not a hand-over, whatever it says
+
+        # A reply that was cut off or refused (any stop_reason but "end_turn") is not a hand-over, whatever it says, so the loop ends.
+        if response.stop_reason != "end_turn":
             break
+
+        # We join the text blocks of the reply into one text, without spaces at the ends (strip).
         text = "".join(b.text for b in response.content if b.type == "text").strip()
+
+        # If there is text, the subagent has written down what the documents say, and the loop ends.
         if text:
             break
-        messages.append({"role": "user", "content": "Please go on: write down what the documents say."})  # an empty reply
 
-    #   Good practice: build a subagent's hand-over in code from its recorded tool calls, so a timeout or a partial result can't fall out of Claude's own summary.
+        # After an empty reply, we ask the subagent to go on and write down what the documents say.
+        messages.append({"role": "user", "content": "Please go on: write down what the documents say."})
 
-    #   Bad practice: passing on only the subagent's final text: Claude may leave out the timeout or call a failed search "nothing found", and the gap is hidden.
+    #   Good practice: build a subagent's hand-over in code from its recorded tool calls, so a timeout or a partial result can't fall out of the model's own summary.
+
+    #   Bad practice: passing on only the subagent's final text: the model may leave out the timeout or call a failed search "nothing found", and the gap is hidden.
 
     # Step 3:
 
+    # hand_over() builds the HandOver in code from the recorded searches, the text, the stop_reason and wrong_call.
     done = hand_over(section, done.searches, text, response.stop_reason, wrong_call)
+
     # report(section, done, log) prints what the coordinator will read: isError, the error_type, the documents and the years missed.
     report(section, done, log)
+
     # The coordinator gets done.as_result(): the last error no later search solved, or isError false and the documents, with the findings.
     return done
 

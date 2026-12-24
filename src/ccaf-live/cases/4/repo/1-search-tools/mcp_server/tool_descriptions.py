@@ -22,29 +22,27 @@ def definitions(words: dict[str, str]) -> list[dict]:
             for name, text in words.items()]
 
 
-#   Good practice: Write each tool description so it alone tells Claude when to pick that tool, because Claude chooses a tool by reading its name and description.
+#   Good practice: Write each tool description so it alone tells the model when to pick that tool, because the model chooses a tool by reading its name and description.
 
-#   Bad practice: One-line descriptions like these (BEFORE) let all three tools fit one question, so Claude may pick a text search for a question about uses.
+#   Bad practice: One-line descriptions like these (BEFORE) let all three tools fit one question, so the model may pick a text search for a question about uses.
 
 # Step 1:
 
+# We build BEFORE with definitions(), one line per tool: search_codebase's "Searches for symbols" also fits uses, grep_files never warns it matches comments, find_references never says it is for uses.
 BEFORE = definitions({
-    # search_codebase: "Searches for symbols" also seems to fit a question about uses, since UserService is a symbol.
     DEFINED: "Searches for symbols in the codebase",
-    # grep_files: nothing warns that a text search also returns comments, quoted text and longer names.
     TEXT: "Greps for text patterns in files",
-    # find_references: the right tool for uses, but its line never says it is the one to pick for them.
     USED: "Finds references to a symbol",
 })
 
 #   Good practice: Give each tool its purpose, input, output, examples and limits, and say when to use another tool instead, so only one tool fits each question.
 
-#   Bad practice: Descriptions that never say when another tool is better leave the tools overlapping, and Claude has to guess between them.
+#   Bad practice: Descriptions that never say when another tool is better leave the tools overlapping, and the model has to guess between them.
 
 # Step 3:
 
+# We build AFTER with definitions(), each in full: search_codebase for where a name is DEFINED, grep_files for TEXT (letters, not code), find_references for USES; each says which tool to use instead.
 AFTER = definitions({
-    # search_codebase is for where a name is DEFINED; its "DO NOT use it for" sends uses to find_references.
     DEFINED: """Use it to find where a name is DEFINED.
 PURPOSE: locate the class, function, method, constant or module that has this name.
 INPUT: query, the exact name, for example "PaymentClient" or "MAX_RETRIES". Upper and lower case count.
@@ -56,7 +54,6 @@ BOUNDARIES: definitions only. It does not list the places that import or call th
 DO NOT use it for:
 - who imports, calls or uses a name (use find_references)
 - words in comments, messages or settings files (use grep_files)""",
-    # grep_files is for TEXT anywhere; its BOUNDARIES warn that it knows letters, not code, so it matches comments too.
     TEXT: """Use it to find TEXT in any file.
 PURPOSE: find a piece of text wherever it stands: comments, messages, settings files, code.
 INPUT: pattern, a Python regular expression, for example "FIXME" or "retries\\s*=". Write \\. for a real dot. Upper
@@ -70,7 +67,6 @@ message with that word in it.
 DO NOT use it for:
 - who uses a class, function, constant or module (use find_references)
 - where one is defined (use search_codebase)""",
-    # find_references is for where a name is USED in Python code, and it promises real uses only, never comments.
     USED: """Use it to find where a name is USED in Python code.
 PURPOSE: list every place that imports, calls, extends or otherwise uses a class, function, constant or module.
 INPUT: symbol, the exact name, for example "PaymentClient". Upper and lower case count.

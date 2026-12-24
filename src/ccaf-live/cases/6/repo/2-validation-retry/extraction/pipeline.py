@@ -45,28 +45,41 @@ def quiet(line: str) -> None:
     """The default log: say nothing."""
 
 
+# We define ask(): it returns the reply that holds a record and the tool call in it, and raises NoRecord when there is none.
 def ask(client, messages: list[dict]):
-    """The reply that holds a record, and the tool call in it. Raises NoRecord when there is none."""
+    # why keeps the reason of the last failed ask; it starts as an empty text.
     why = ""
+
+    # We ask at most MAX_ASKS (2) times, since a reply without a tool call is asked for once more; the _ means we don't need the number.
     for _ in range(MAX_ASKS):
         #   Good practice: when a reply has no tool call, read stop_reason first: ask again after end_turn, but stop on refusal or max_tokens, since the same request would stop the same way.
 
-        #   Bad practice: reading response.content[0] as the tool call: Claude may write text before the call, or make none, and the code crashes or reads the wrong block.
+        #   Bad practice: reading response.content[0] as the tool call: the model may write text before the call, or make none, and the code crashes or reads the wrong block.
 
         # Step 2:
 
+        # We send SYSTEM, the one TOOL and the messages so far to the model with client.messages.create(); TOOL_CHOICE allows at most one call per reply.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=[TOOL],
                                           tool_choice=TOOL_CHOICE, messages=messages)
-        # The record is the input of the tool_use block in response.content.
+
+        # The record is the input of the tool_use block in response.content: next() takes the first one, or None when there is none.
         call = next((block for block in response.content if block.type == "tool_use"), None)
-        # Only a reply that stopped for tool_use and holds a call counts; otherwise the lines below ask once more with AGAIN.
+
+        # Only a reply that stopped for tool_use and holds a call counts: we return the reply and the call.
         if response.stop_reason == "tool_use" and call:
             return response, call
 
+        # Otherwise we note why: "no tool call" when the reply ended (end_turn) or stopped for tool_use without a call, else the stop_reason itself (if ... else).
         why = "no tool call" if response.stop_reason in ("end_turn", "tool_use") else response.stop_reason
+
+        # On a refusal, a max_tokens stop or a full context window, the same request would most likely stop the same way, so break ends the asks.
         if why in ("refusal", "max_tokens", "model_context_window_exceeded"):
-            break  # the same request would most likely stop the same way
+            break
+
+        # Otherwise we append AGAIN as a user message ("Your last reply had no usable record. Call the ... tool now.") and ask once more.
         messages.append({"role": "user", "content": AGAIN})
+
+    # No ask gave a record: we raise NoRecord with the reason in why.
     raise NoRecord(why)
 
 
@@ -75,41 +88,69 @@ def shown(record: dict) -> str:
     return "revenue {}, expenses {}, net income {}".format(*values)
 
 
+# We define extract_with_retry(): it extracts, checks, and sends the error back as long as a second look can help; it returns a Result (-> Result).
 def extract_with_retry(client, report: str, max_retries: int = MAX_RETRIES, log=quiet) -> Result:
-    """Extract, check, and send the error back as long as a second look can help."""
+    # We start the messages list with one user message: first_request(report), the report and the ask to call the tool.
     messages = [{"role": "user", "content": first_request(report)}]
+
+    # Nothing is known yet: no record, empty Findings() and 0 retries.
     record, found, retries = None, Findings(), 0
+
+    # We try the loop below; a NoRecord from ask() jumps to the except at the end.
     try:
+        # We go round until decide() says SAVE or PERSON (while True repeats until a return, or until ask() raises NoRecord).
         while True:
+            # ask() sends the messages and returns the reply and its tool call.
             response, call = ask(client, messages)
+
+            # We keep the last try's record in before, and the call's input as the new record (an empty dict when the input isn't a dict).
             before, record = record, call.input if isinstance(call.input, dict) else {}
+
+            # We log the try's number and its three figures, written by shown().
             log(f"[2] try {retries + 1}: {shown(record)}")
+
+            # check() compares the record with the report and returns Findings: the fixable and the absent problems.
             found = check(record, report)
+
+            # We log each problem a second look can fix.
             for problem in found.fixable:
                 log(f"[3] {problem}")
+
+            # If both lists are empty, we log that every figure is printed and the sum holds.
             if not (found.fixable or found.absent):
                 log("[3] each figure is printed, and the sum holds")
+
+            # decide() says what to do now (SAVE, RETRY or PERSON) and why, from the findings, the record before, and the retries used.
             route, why = decide(record, found, before, retries, max_retries)
+
+            # Anything but RETRY ends the loop: we return a Result with the route, the reason, the record, the findings and the retries.
             if route != RETRY:
                 return Result(route, why, record, found, retries)
 
-            #   Good practice: on a retry keep the source and Claude's failed tool call in the conversation, and answer that call with a tool_result, is_error true, naming each exact error.
+            #   Good practice: on a retry keep the source and the model's failed tool call in the conversation, and answer that call with a tool_result, is_error true, naming each exact error.
 
-            #   Bad practice: sending a bare "try again" with no error named: Claude can't tell what was wrong, so it often returns the same misread figure.
+            #   Bad practice: sending a bare "try again" with no error named: the model can't tell what was wrong, so it often returns the same misread figure.
 
             # Step 4:
 
+            # We count one more retry.
             retries += 1
-            # Claude's failed reply, response.content with its tool call, is added to messages, so the report and the failed record stay in view.
+
+            # The model's failed reply, response.content with its tool call, is appended to messages, so the report and the failed record stay in view.
             messages.append({"role": "assistant", "content": response.content})
-            # The answer to that call is a tool_result with is_error True, and feedback(found.fixable, report) names each error and the lines to read.
+
+            # The answer to that call is a tool_result with the same tool_use_id and is_error True; feedback(found.fixable, report) names each error and the lines to read.
             messages.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": call.id, "is_error": True,
                                                           "content": feedback(found.fixable, report)}]})
-            # The log shows lines_to_read(report): the report's lines for the three figures, any of which can be the misread one.
+
+            # We log that a retry goes out as a tool_result with is_error.
             log(f"[4] retry {retries}: tool_result, is_error, with these lines to read again:")
+
+            # We log each line of lines_to_read(report): the report's lines for the three figures, any of which can be the misread one.
             for line in lines_to_read(report):
                 log(f"      {line}")
-    except NoRecord as why:  # a person starts from the last record, if there was one
+    except NoRecord as why:
+        # No record came back: a person gets the report, starting from the last record if there was one.
         return Result(PERSON, f"no record ({why})", record, found, retries)
 
 
@@ -146,9 +187,11 @@ def one_try(client, report_id: str, report: str) -> str:
 
 #   Bad practice: counting only rejections: a change that saves more records looks better even when some saved figures are wrong, and nobody finds out.
 
+# We define outcomes(): it gives each report its outcome, as a dict (-> dict[str, str]), against the figures a person read (labels).
 def outcomes(report_ids, labels: dict, rest: str) -> dict[str, str]:
     # Step 7:
 
+    # A saved report (r in store.SAVED) is RIGHT when its figures equal the label and WRONG when not; any other gets rest (rejected or waiting); the braces are a short for loop that builds a dict.
     return {r: (RIGHT if store.SAVED[r] == labels[r] else WRONG) if r in store.SAVED else rest for r in report_ids}
 
 

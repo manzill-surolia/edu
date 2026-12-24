@@ -21,32 +21,39 @@ def same_figures(one: dict, other: dict) -> bool:
 
 #   Good practice: before any retry, check whether the source holds the information at all; if it doesn't, send it to a person, since asking again can only invite a made-up value.
 
-#   Bad practice: retrying when a figure is missing from the source: pressing Claude to fill it pushes it to invent a number, which then looks like a real one.
+#   Bad practice: retrying when a figure is missing from the source: pressing the model to fill it pushes it to invent a number, which then looks like a real one.
 
+# We define decide(): it returns what to do now and why a person is needed (-> tuple); `before` is the record of the try before this one.
 def decide(record: dict, found: Findings, before: dict | None, retries: int, max_retries: int = MAX_RETRIES) -> tuple[str, str]:
-    """(what to do now, why a person is needed). `before` is the record of the try before this one."""
     # Step 6:
 
+    # If a figure is absent from the report, no retry can find it.
     if found.absent:
-        # A person gets the question at once, and no retry is sent.
+        # A person gets the question at once (PERSON), and no retry is sent.
         return PERSON, "a figure is not in the report, so no retry can find it"
 
-    #   Good practice: cap the retries, and stop as soon as Claude returns the same values after an error: the source itself may be wrong, so hand it to a person.
+    #   Good practice: cap the retries, and stop as soon as the model returns the same values after an error: the source itself may be wrong, so hand it to a person.
 
     #   Bad practice: retrying until the check passes: when the document itself doesn't add up, every try costs a call and changes nothing, and the loop never ends without a cap.
 
     # Step 5:
 
+    # If nothing is left to fix, the checks passed.
     if not found.fixable:
-        # extractionConfidence "low", or any flags Claude raised about the report, send it to a person with those words.
+        # extractionConfidence "low", or any flags the model raised about the report, send it to a person with those words ("; ".join lists the flags).
         if record["extractionConfidence"] == "low" or record["flags"]:
             return PERSON, "Claude doubts it: " + ("; ".join(record["flags"]) or "low confidence")
+
+        # No doubt at all: the record is saved (SAVE), with no reason needed.
         return SAVE, ""
-    # same_figures(record, before): Claude stood by its figures after the error, so the report itself may be wrong.
+
+    # same_figures(record, before): the model stood by its figures after the error, so the report itself may be wrong and a person looks.
     if before is not None and same_figures(record, before):
         return PERSON, "the same figures came back after a retry"
-    # Max retries exceeded: after MAX_RETRIES (2) second looks, a person takes over.
+
+    # Max retries reached: after max_retries (MAX_RETRIES, 2) second looks, a person takes over.
     if retries >= max_retries:
         return PERSON, f"still wrong after {retries} retries"
-    # Otherwise a figure is left to fix and a second look can help, so the loop sends the error back.
+
+    # Otherwise a figure is left to fix and a second look can help, so we return RETRY and the loop sends the error back.
     return RETRY, ""

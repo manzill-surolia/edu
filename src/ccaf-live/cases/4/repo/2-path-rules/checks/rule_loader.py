@@ -106,32 +106,41 @@ def rules_for(path: str, rules: tuple[Rule, ...]) -> list[Rule]:
 class Session:
     """One conversation. `context` is what Claude has read of the instruction files so far: {file: text}."""
 
+    # We define __init__(): it starts a new session with what Claude Code loads before any file is used.
     def __init__(self, setup: Setup):
+        # We keep the project's rules in self.rules, so use() can look for the path rules later.
         self.rules = setup.rules
 
-        #   Good practice: Keep CLAUDE.md to what every session needs, because Claude Code loads all of it when the session starts, before Claude opens any file.
+        #   Good practice: Keep CLAUDE.md to what every session needs, because Claude Code loads all of it when the session starts, before the model opens any file.
 
         #   Bad practice: One CLAUDE.md with every area's test conventions puts the API and database rules into a session about a React button.
 
         # Step 1:
 
+        # self.context starts as a dict that holds the whole CLAUDE.md, which loads at the start of every session.
         self.context = {"CLAUDE.md": setup.claude_md}
-        # A rule without paths loads the same way, at the start; a rule with paths waits for use(tool, path).
+
+        # A rule without paths loads the same way, at the start (`|=` adds the new dict's items to self.context); a rule with paths waits for use(tool, path).
         self.context |= {rule.name: rule.text for rule in setup.rules if not rule.paths}
 
+    # We define use(): the model uses a tool on one file, and it returns the names of the rules that arrive with the tool's result (-> list[str]).
     def use(self, tool: str, path: str) -> list[str]:
-        """Claude uses a tool on one file. Returns the rules that arrive with the tool's result."""
+        # We find the path rules whose patterns match this file with rules_for().
         found = rules_for(path, self.rules)
 
-        #   Good practice: Let the file's path choose which conventions load, with paths in a rule's frontmatter, instead of asking Claude to work out the area itself.
+        #   Good practice: Let the file's path choose which conventions load, with paths in a rule's frontmatter, instead of asking the model to work out the area itself.
 
-        #   Bad practice: Writing "for model tests, use the database set" in CLAUDE.md leaves Claude to infer the area from the file name, and it can pick the wrong set.
+        #   Bad practice: Writing "for model tests, use the database set" in CLAUDE.md leaves the model to infer the area from the file name, and it can pick the wrong set.
 
         # Step 4:
 
+        # A matching rule is new when the tool is Read, Write or Edit and the rule is not in self.context yet (the brackets are a short for loop).
         new = [rule for rule in found if tool in ("Read", "Write", "Edit") and rule.name not in self.context]
-        # The new rules join self.context and stay there for the rest of the session; their names go back to the caller.
+
+        # The new rules join self.context (`|=` adds them to the dict) and stay there for the rest of the session.
         self.context |= {rule.name: rule.text for rule in new}
+
+        # We return the names of the new rules to the caller.
         return [rule.name for rule in new]
 
 

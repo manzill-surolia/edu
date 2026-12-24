@@ -113,26 +113,37 @@ class Research:
             return {"error": f"no result: {result.stopped}. You can start it again"}, True
         return result.report or {"covers": name, "findings": result.findings or "searched, nothing found"}, False
 
+    # We define publish(): it publishes the last draft, or says what has to come first, as the tool's result and whether it is an error (-> tuple[dict, bool]).
     def publish(self, too_early: bool) -> tuple[dict, bool]:
-        """Publish the last draft, or say what has to come first."""
+        # why_not is the reason to wait: subagents of the same reply just started (too_early), the report is out already, or self.not_yet() names one.
         why_not = ("the subagents of this same reply have only just started: read their results first" if too_early
                    else "it is out already" if self.published else self.not_yet())
+
+        # If there is a reason, or synthesis has written no draft yet, nothing is published.
         if why_not or not self.coverage.report:
+            # We log NOT YET.
             self.log("[6] publish_report: NOT YET")
+
+            # We log the reason on the next line.
             self.log(f"[6]   {why_not}")
+
+            # The coordinator gets an error that says why, or "there is no report".
             return {"error": f"Not published: {why_not or 'there is no report'}"}, True
 
         #   Good practice: publish a report with when it was made and how many sources back each area, so a reader can check its coverage instead of trusting it.
 
-        #   Bad practice: publishing Claude's text alone: a report with no source for one region looks just as complete as one with sources everywhere.
+        #   Bad practice: publishing the model's text alone: a report with no source for one region looks just as complete as one with sources everywhere.
 
         # Step 8:
 
+        # website.publish() puts out the topic, the draft (`**` lays out its fields), the time on the clock (minutes) and self.coverage.state() of every area and region.
         self.published = website.publish({
             "topic": self.brief.topic, **self.coverage.report, "minutes": minutes(self.clock.elapsed()),
             "coverage": {name: self.coverage.state(name) for name in self.brief.needs}})
+
         # report_published() prints when it went out; main() reads the page back from the website for its table.
         self.report_published()
+
         # The tool result says that the report is out; self.published is set now, so Research.run() ends its loop.
         return {"published": True}, False
 
@@ -144,9 +155,15 @@ class Research:
     def not_yet(self) -> str:
         return self.coverage.not_yet()
 
+    # We define report_start(): it prints what happened to the Agent calls of one reply: started, held back, or a search for a gap (-> None, it returns nothing).
     def report_start(self, calls: list, reasons: dict[str, str]) -> None:
+        # A reply with Agent calls adds 1 to self.replies (True counts as 1).
         self.replies += bool(calls)
+
+        # searches keeps the search calls that start (no reason in reasons).
         searches = [c for c in calls if c.id not in reasons and c.input["subagent_type"] == SEARCH]
+
+        # Searches that start after a draft exists (self.coverage.report) are searches for a gap.
         if searches and self.coverage.report:
             #   Good practice: send each gap a narrow search of its own with targeted queries, and keep the earlier findings, so nothing already found is searched or paid for again.
 
@@ -154,14 +171,19 @@ class Research:
 
             # Step 7:
 
+            # names joins what those searches cover, with commas.
             names = ", ".join(c.input["covers"] for c in searches)
-            # self.coverage.findings keeps the findings from before, and synthesize() gets them again with the new ones.
+
+            # self.coverage.findings keeps the findings from before, and synthesize() gets them again with the new ones; we log how many are kept.
             self.log(f"[7] reply {self.replies}, a search for {names} only. {len(self.coverage.findings)} findings are kept")
         elif calls:
-            # Any other reply is reported as started, or HELD BACK when held_back() stopped all its calls.
+            # Any other reply with calls: asked names the reply and its number of Agent calls (the "s" only for more than one).
             asked = f"reply {self.replies}, {len(calls)} Agent call{'s' if len(calls) > 1 else ''}"
+
+            # It is reported as started, or HELD BACK when held_back() stopped all its calls.
             self.log(f"[3] {asked}: {'start' if len(reasons) < len(calls) else 'HELD BACK'}")
-        # Each reason why a call was held back is printed once.
+
+        # Each reason why a call was held back is printed once (dict.fromkeys drops the repeats).
         for why in dict.fromkeys(reasons.values()):
             self.log(f"[3]   {why}")
 

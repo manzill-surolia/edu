@@ -36,9 +36,11 @@ def why_unfinished(envelope: object) -> str | None:
 
 #   Bad practice: Reading a run that stopped at error_max_turns as an empty list posts "No issues found", and the broken run scores as the best review.
 
+# We define findings(): it gives the list of issues of a finished review, or None when the run did not finish (-> list[dict] | None).
 def findings(envelope: dict) -> list[dict] | None:
     # Step 6:
 
+    # If why_unfinished() gives a reason (subtype not "success", is_error, no structured_output), we return None; else the "issues" list inside structured_output.
     return None if why_unfinished(envelope) else envelope["structured_output"]["issues"]
 
 

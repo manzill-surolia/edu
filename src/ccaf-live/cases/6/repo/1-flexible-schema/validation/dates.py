@@ -57,29 +57,42 @@ def printed_order(raw: str, lines: list[str]) -> str | None:
     return orders.pop() if len(orders) == 1 else None
 
 
+# We define settle(): it returns a pair (-> tuple): the date that is kept and an empty text, or None and why a person has to look at the form.
 def settle(record: dict, form: str) -> tuple[str | None, str]:
-    """(the date that is kept, "") or (None, why a person has to look at the form)."""
+    # We take three fields from the record: the date as printed (raw), the model's ISO date (claude) and how sure it said it was (sure).
     raw, claude, sure = record["claimDateRaw"], record["claimDateNormalized"], record["dateConfidence"]
+
+    # If the model copied no date (raw is None), we keep no date and say so.
     if raw is None:
         return None, "Claude found no claim date"
+
+    # We keep the form's lines where printed() finds the raw text as a whole (the brackets are a short for loop).
     lines = [line for line in form.splitlines() if printed(raw, line)]
+
+    # If no line of the form holds that text, the model didn't copy it from the form, so no date is kept.
     if not lines:
         return None, f'"{raw}" is not printed in the form'
 
-    #   Good practice: re-check in code every value Claude converted that matters, against the source text, because Claude can call an ambiguous reading "certain".
+    #   Good practice: re-check in code every value the model converted that matters, against the source text, because the model can call an ambiguous reading "certain".
 
-    #   Bad practice: keeping Claude's date because it said "certain": a date such as 05/06/2024, which can mean two days, is stored as if somebody knew it.
+    #   Bad practice: keeping the model's date because it said "certain": a date such as 05/06/2024, which can mean two days, is stored as if somebody knew it.
 
     # Step 5:
 
+    # printed_order() finds the order the form prints beside the date (MM/DD/YYYY or DD/MM/YYYY), and readings() lists every ISO date the text can mean with it.
     possible = readings(raw, printed_order(raw, lines))
-    # Two readings, such as 03/04/2024 with no order printed: nobody can tell the day, so no date is kept.
+
+    # Two readings, such as 03/04/2024 with no order printed: nobody can tell the day, so no date is kept and we name both dates.
     if len(possible) == 2:
         return None, f'"{raw}" can be {possible[0]} or {possible[1]}'
-    # A text the code can't read as a date is not kept either, and a person looks at the form.
+
+    # A text the code can't read as a date (an empty list) is not kept either, and a person looks at the form.
     if not possible:
         return None, f'"{raw}" is not a date the code can read'
-    # One reading: Claude's claimDateNormalized must be that same date, said certain or probable, or it is dropped.
+
+    # One reading: the model's claimDateNormalized must be that same date, said certain or probable, or it is dropped and we say what each side gave.
     if claude != possible[0] or sure not in ("certain", "probable"):
         return None, f'"{raw}" reads as {possible[0]}, but Claude gave {claude or "null"} ({sure or "null"})'
+
+    # Both arrived at the same date: we keep it, with an empty reason.
     return claude, ""

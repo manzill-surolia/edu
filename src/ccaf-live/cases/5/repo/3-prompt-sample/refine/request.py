@@ -23,9 +23,11 @@ SCHEMA = {"type": "object", "properties": {"code": {"type": "string"}}, "require
 
 #   Bad practice: Trying the prompt in Claude Code, where CLAUDE.md loads by itself, then batching a bare request: the sample passes, the batch lacks the standards.
 
+# We define request_for(): it builds the request for the tests of one pull request, the same for the sample and the batch, as a dict (-> dict).
 def request_for(pull: Pull, standards: str) -> dict:
     # Step 2:
 
+    # We return the model, max_tokens, the system prompt (TASK, then the standards), output_config with the JSON SCHEMA, and one user message with the pull request's diff.
     return {"model": MODEL, "max_tokens": 16000, "system": f"{TASK}\n\n{standards}",
             "output_config": {"format": {"type": "json_schema", "schema": SCHEMA}},
             "messages": [{"role": "user", "content": f"Pull request {pull.number}, {pull.title}\n\n```diff\n{pull.diff}\n```"}]}

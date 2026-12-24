@@ -34,39 +34,60 @@ class Refined:
     rounds: list[dict] = field(default_factory=list)  # what the checks found, round by round
 
 
+# We define refine(): it runs rounds on the same sample, until enough of it passes or no section is left to add, and returns a Refined (-> Refined).
 def refine(client, sample: list[Pull], log=quiet) -> Refined:
-    """Rounds on the same sample, until enough of it passes or no section is left to add."""
+    # done starts as a Refined with the team's old standards (BEFORE), no sections and no rounds.
     done = Refined(BEFORE)
+
+    # while True repeats the rounds; only a return ends them.
     while True:
+        # We log the round number and what the standards hold: the sections so far (`'s' * (n > 1)` adds the s only for more than one), or "the old standards".
         log(f"[2] round {len(done.rounds) + 1}: {len(sample)} requests, "
             + (f"standards with {len(done.sections)} section{'s' * (len(done.sections) > 1)}" if done.sections else "the old standards"))
+
+        # try_sample() asks for the tests of every pull request in the sample with done.text and checks them; we append what it found to done.rounds.
         done.rounds.append(try_sample(client, sample, done.text))
+
+        # show() logs how many pull requests have good tests and which problem is in which, for the last round ([-1]).
         show(done.rounds[-1], log)
+
+        # If enough(found) says the sample passed, we return done: the batch may be built.
         if enough(done.rounds[-1]):
             return done
 
-        #   Good practice: When the same mistake shows up in many of Claude's answers, fix the prompt, not each answer: add the section that answers that kind of problem.
+        #   Good practice: When the same mistake shows up in many of the model's answers, fix the prompt, not each answer: add the section that answers that kind of problem.
 
         #   Bad practice: Fixing each generated test by hand leaves the gap in the prompt, so the 200-request batch repeats the same mistake in every answer.
 
         # Step 4:
 
+        # added starts as an empty list of the sections this round adds.
         added = []
+
         # by_kind(found) groups the round's problems by kind: own data, repeat, edge case, broken.
         for kind in by_kind(done.rounds[-1]):
-            # RULES[kind] lists the sections that answer a kind, in order: first the words, then the examples.
+            # RULES.get(kind, []) lists the sections that answer a kind, in order: first the words, then the examples (none for broken).
             sections = RULES.get(kind, [])
-            # The first section not used yet is added; a kind that comes back despite its words gets the next one.
+
+            # next() gives the first section not used yet, or None; a kind that comes back despite its words gets the next one.
             if new := next((name for name in sections if name not in done.sections), None):
+                # We append the section to added.
                 added.append(new)
+
+                # We log which section answers the kind: [4] for its first section, [5] for the one after it (the examples).
                 log(f"[{4 if new == sections[0] else 5}] {kind} -> add the section \"{new}\"")
             else:
+                # No section is left for this kind, and we log that.
                 log(f"    {kind} -> no section is left for this")
-        # No section is left for any problem: more rounds would only cost requests.
+
+        # No section is left for any problem: more rounds would only cost requests, so we return done.
         if not added:
             return done
-        # standards(sections) builds the new text from .claude/CLAUDE.md, with only the sections chosen so far.
+
+        # We add (+=) this round's sections to the ones chosen so far.
         done.sections += added
+
+        # standards(sections) builds the new text from .claude/CLAUDE.md, with only the sections chosen so far.
         done.text = standards(done.sections)
 
 

@@ -58,32 +58,49 @@ def judge(finding: dict, labels: list[dict]) -> dict | None:
     return bug or next((label for label in here if not label["bug"]), None)
 
 
-#   Good practice: Grade Claude's reviews against what people decided on past pull requests, and count the missed bugs next to the false positives.
+#   Good practice: Grade the model's reviews against what people decided on past pull requests, and count the missed bugs next to the false positives.
 
 #   Bad practice: Counting only "fewer comments" as success can hide a review that now also misses real bugs.
 
+# We define score(): it compares the findings of each review with the labels and adds them all up in one Score (-> Score).
 def score(reviews: dict[str, list[dict]], labels: dict[str, list[dict]] = LABELS) -> Score:
     # Step 7:
 
+    # We start with an empty Score(): nothing posted, no bugs found, none missed, no false positives.
     total = Score()
+
+    # We go through every pull request: name is its name, issues the list of findings its review posted.
     for name, issues in reviews.items():
+        # We keep the real bugs this review found in the set found (a set holds each bug once).
         found = set()
+
+        # We go through the findings of this pull request one by one.
         for issue in issues:
             # judge(finding, labels) gives the bug whose lines and category fit, else the accepted pattern on that line, else None.
             label = judge(issue, labels[name])
-            # No label fits: a person has to look, so it counts neither as a bug nor as a false positive.
+
+            # No label fits: a person has to look, so we append it to total.unlabelled, neither a bug nor a false positive.
             if label is None:
                 total.unlabelled.append(issue)
-            # A label with a bug: the review found a real one.
+
+            # A label with a bug: the review found a real one, so we add the bug to found.
             elif label["bug"]:
                 found.add(label["bug"])
-            # A label without a bug: a false positive, kept with the team's reason why that line is fine.
+
+            # A label without a bug: a false positive, so we append it to total.false with the team's reason ("why") that the line is fine.
             else:
                 total.false.append((issue, label["why"]))
+
+        # We add the number of findings this review posted (len(issues)) to total.posted.
         total.posted += len(issues)
+
+        # We add the bugs it found to total.bugs (`|=` merges one set into another).
         total.bugs |= found
-        # Every bug in the labels that no finding hit is a missed bug.
+
+        # Every bug in the labels that no finding hit is a missed bug: the set of all labelled bugs minus found (the braces are a short for loop that makes a set).
         total.missed |= {label["bug"] for label in labels[name] if label["bug"]} - found
+
+    # We return the Score with every pull request added up.
     return total
 
 
@@ -100,12 +117,21 @@ def place(issue: dict) -> str:
     return f"{issue['location']['file']}:{issue['location']['line']}"
 
 
+# We define main(): it runs the old prompt on the case study's pull request, then compares the old and the new set-up on every labelled pull request.
 def main() -> None:
+    # We import LIVE from claude_env: True when the run was started with --live.
     from claude_env import LIVE
+
+    # We import stand_in(), the scripted claude command that needs no key.
     from demo.stand_in import stand_in
+
+    # We import explained(), which makes a print() that adds a step's note above its [n] line.
     from explain import explained
+
+    # We import run_claude(), which starts the real claude command (--live).
     from review.command import run_claude
 
+    # explained() gets one note for each step number and returns say(), a print() that writes the note above the first line starting with that [n].
     say = explained({
         1: "Read old comments first. The reasons why people dismissed one say which rules are missing.",
         2: "Every rule has a name, a sentence and code, so \"is this one?\" has a yes or a no.",
@@ -116,51 +142,122 @@ def main() -> None:
         7: "The labels say what is a bug, not the review. Bugs that were missed count as well.",
         8: "What is still wrong shows which rule to write or reword next. Then run this again.",
     })
+
+    # With --live we run the real claude command (run_claude), else the scripted one (stand_in); the rest of the code is the same.
     run = run_claude if LIVE else stand_in
+
+    # build_command(OLD_PROMPT) gives the old set-up: the vague prompt and no standards.
     old = build_command(OLD_PROMPT)
 
+    # We print a heading for the old set-up.
     print("BEFORE: the CI job sends the diff with this prompt:")
+
+    # We print the old prompt in quotes, wrapped to 60 characters by wrapped().
     print(wrapped(f'"{OLD_PROMPT}"'))
+
+    # We say which file the pull request adds.
     print("a new route in api/routes/users.js:")
+
+    # We print lines 9 and 10 of the case study's diff ([8:10]) without their first character, the + sign (line[1:]), one under the other ("\n".join).
     print("\n".join(line[1:] for line in diff_of(FIRST).splitlines()[8:10]))
+
+    # review() sends the diff of FIRST with the old command and gives the findings, or None when the run did not finish.
     first = review(run, old, FIRST)
+
+    # A review that did not finish leaves nothing to compare, so we stop the program with SystemExit and a message.
     if first is None:
         raise SystemExit("Nothing to compare. Fix this first, then run it again.")
+
+    # We print how many findings were posted; with none, len(first) is 0 and `or` prints 'nothing' instead.
     print(f"posted on the pull request: {len(first) or 'nothing'}")
+
+    # For each finding we print its severity, its line and its explanation, wrapped by wrapped().
     for issue in first:
         print(wrapped(f"{issue['severity']} line {issue['location']['line']}: {issue['explanation']}"))
+
+    # We print what the team decided about that line: the "why" of the first label of FIRST in LABELS; strip() takes off the indent.
     print(wrapped(f"The team: no bug here, {LABELS[FIRST][0]['why']}.").strip())
 
+    # We print a heading for the new set-up.
     print("\nAFTER: say what to report and what to leave out")
+
+    # history() reads the team's old review comments from evals/history.json.
     comments = history()
+
+    # We say how many old comments there are and how many were dismissed (sum() adds up the counts that dismissed() gives per pattern).
     say(f"[1] {len(comments)} old comments, {sum(dismissed(comments).values())} dismissed:")
+
+    # For each pattern, most dismissed first, we print its count and its name.
     for pattern, count in dismissed(comments).items():
         print(f"    {count}  {pattern}")
+
+    # for_claude() reads .claude/CLAUDE.md without the notes for people, with CONVENTIONS.md put in place of its @ line.
     standards = for_claude()
+
+    # rules() cuts that text into its ## parts and the ### rules inside them: {part: {name: its text}}.
     parts = rules(standards)
+
+    # We collect the names of the rules in both LEAVE_OUT parts, "Depends on the place" and "Never report" (the brackets are a short for loop, here two loops in one).
     leave_out = [name for part in LEAVE_OUT for name in parts[part]]
+
+    # We say how many categories the "Always report" part (REPORT) defines.
     say(f"[2] .claude/CLAUDE.md: {len(parts[REPORT])} categories to report")
+
+    # We print how many patterns are left out, and the first one's name.
     print(f"    and {len(leave_out)} patterns to leave out ({leave_out[0]} ...)")
+
+    # We say how long the standards text is (`:,` writes the number with a comma, e.g. 5,123).
     say(f"[3] sent with CONVENTIONS.md: {len(standards):,} characters")
+
+    # gaps() lists the names without a rule and the rules without code; we join them with "; ", or print 'none' when the list is empty.
     say(f"[4] names without a rule, rules without code: {'; '.join(gaps(standards)) or 'none'}")
+
+    # build_command(NEW_PROMPT, standards) gives the new set-up: the new prompt, with the standards passed in by --append-system-prompt.
     new = build_command(NEW_PROMPT, standards)
+
+    # We show the shape of that command.
     say("[5] claude --bare -p <prompt>\n    --append-system-prompt <standards> --tools \"\" ...")
+
+    # ci_differences(new) lists the arguments where the CI job's command in code-review.yml differs from ours; 'nothing' when it is the same.
     print(f"    the CI job differs in: {', '.join(ci_differences(new)) or 'nothing'}")
 
+    # We say how many labelled pull requests there are (len(LABELS)).
     say(f"[6] {len(LABELS)} labelled pull requests, both set-ups:")
+
+    # We print the table's two header lines (`:<18` fills 18 places, so the columns line up).
     print(f"    {'':<18}BEFORE        AFTER\n    {'':<18}bugs  no bug  bugs  no bug")
+
+    # before and after are two empty dicts: pull request name -> the findings of the old and of the new set-up.
     before, after = {}, {}
+
+    # We go through every labelled pull request by its name.
     for name in LABELS:
+        # pair holds two reviews: the old one (FIRST was reviewed already, so we reuse first) and the new one, each by review().
         pair = (first if name == FIRST else review(run, old, name), review(run, new, name))
+
+        # If either review did not finish (None), we skip this pull request with continue, so the two set-ups are still compared on the same pull requests.
         if None in pair:
-            continue  # left out of both, so the two set-ups are still compared on the same pull requests
+            continue
+
+        # We keep the old findings in before and the new ones in after, under the pull request's name.
         before[name], after[name] = pair
+
+        # For each of the two reviews, score() counts its real bugs and its false positives, set right (`:>4` and `:>6`) under the headers (the brackets are a short for loop).
         cells = [f"{len(s.bugs):>4}  {len(s.false):>6}" for s in (score({name: issues}) for issues in pair)]
+
+        # We print one row: the name, then the old and the new cells.
         print(f"    {name:<18}{'  '.join(cells)}")
+
+    # We look again at two pull requests with the same User.create() call: FIRST in a route and JOB in a nightly job.
     for name, where in ((FIRST, "in a route"), (JOB, "in a job")):
+        # If both its reviews finished (name in after), we print how many findings the new set-up posted there, or 'nothing'.
         if name in after:
             print(f"    AFTER, User.create() {where}: {len(after[name]) or 'nothing'} posted")
+
+    # score(before) adds up the old reviews, and in_words() writes it as one sentence.
     say(f"[7] BEFORE: {in_words(score(before))}")
+
+    # The same for the new reviews in after.
     say(f"[7] AFTER:  {in_words(score(after))}")
 
     #   Good practice: After each prompt change, read every false positive that is left, write or reword the rule it needs, and measure again.
@@ -169,15 +266,25 @@ def main() -> None:
 
     # Step 8:
 
+    # We score the new reviews again and keep the Score in done.
     done = score(after)
+
+    # We say how many false positives are still posted, or 'none'.
     say(f"[8] still posted, and no bug: {len(done.false) or 'none'}")
+
+    # We go through each false positive left, with the team's reason (why) that it is no bug.
     for issue, why in done.false:
+        # We print where it is (place() gives file:line) and what the review said.
         print(wrapped(f"{place(issue)} {issue['explanation']}"))
+
+        # We print the team's reason and ask whether a rule covers it.
         print(wrapped(f"The team: {why}. Is there a rule for it?"))
-    # Only with --live: a bug nobody saw, or a pattern nobody has labelled yet, so a person decides and adds a label.
+
+    # Only with --live: a bug nobody saw, or a pattern nobody has labelled yet, so we print it for a person to decide and add a label.
     for issue in done.unlabelled:
         print(wrapped(f"{place(issue)} {issue['explanation']} (no label: is it a bug?)"))
-    # Scripted replies show what the code sends and counts, so the run says so.
+
+    # Scripted replies show what the code sends and counts, so without LIVE the run says so.
     if not LIVE:
         print("\nScripted replies (demo/stand_in.py): they show what the code\n"
               "sends and counts, not how well Claude reviews (--live).")

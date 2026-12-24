@@ -41,19 +41,28 @@ class Conversation:
         self.sent_block = ""  # the newest facts block in self.messages
         self.last_request = ""  # everything the newest request held, as text
 
+    # We define new_facts(): it returns the facts block as a one-item list of content blocks, or an empty list when there is nothing new to send (-> list[dict]).
     def new_facts(self) -> list[dict]:
+        # We get the current facts as text from self.facts.block(); it is '' while there are none.
         block = self.facts.block()
+
+        # When the facts are not sent (send_facts=False, the agent before the fix) or this same block was sent last, we return an empty list.
         if not self.send_facts or block == self.sent_block:
             return []
 
-        #   Good practice: Send a facts block written by code with every request, in the newest user turn, outside any recapped history, so Claude always sees the exact values.
+        #   Good practice: Send a facts block written by code with every request, in the newest user turn, outside any recapped history, so the model always sees the exact values.
 
-        #   Bad practice: Leaving the facts in old messages or trusting the recap to carry them: once the history is condensed, the values are gone from what Claude reads.
+        #   Bad practice: Leaving the facts in old messages or trusting the recap to carry them: once the history is condensed, the values are gone from what the model reads.
 
         # Step 3:
 
+        # We remember this block in self.sent_block, so the same block is not sent again while nothing changes.
         self.sent_block = block
+
+        # We log how many fact lines go with the request (splitlines() minus the two <case_facts> tag lines) and the block's length in characters.
         self.log(f"[3] facts sent with the request: {len(block.splitlines()) - 2} line(s), {len(block)} characters")
+
+        # We return the block as one text content block, made by text_block(), for the newest user turn.
         return [text_block(block)]
 
     def send(self, message: str) -> str:

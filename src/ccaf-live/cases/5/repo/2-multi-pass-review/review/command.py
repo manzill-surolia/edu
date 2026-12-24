@@ -31,25 +31,33 @@ def build_command(prompt: str, schema: str) -> list[str]:
             "--output-format", "json", "--json-schema", json.dumps(shape)]
 
 
-#   Good practice: Mark a file whose Claude run did not finish as "Not reviewed", never as clean: a failed run and a clean file both come back with no findings.
+#   Good practice: Mark a file whose review run did not finish as "Not reviewed", never as clean: a failed run and a clean file both come back with no findings.
 
 #   Bad practice: Reading a pass that ran out of turns (error_max_turns) as zero issues shows a file that nobody read as clean in the comment.
 
+# We define why_unfinished(): it gives a reason not to use a run's answer, as text, or None when the answer can be used (-> str | None).
 def why_unfinished(envelope: object) -> str | None:
     # Step 4:
 
+    # If the run printed no JSON object (isinstance() checks it is a dict), we return "no output".
     if not isinstance(envelope, dict):
         return "no output"
-    # Any subtype other than "success" means the run stopped early, for example error_max_turns.
+
+    # Any subtype other than "success" means the run stopped early, for example error_max_turns, so we return that subtype (or "no output" when it is empty).
     if envelope.get("subtype") != "success":
         return str(envelope.get("subtype") or "no output")
-    # An API error still says "success" in subtype, so is_error is read too.
+
+    # An API error still says "success" in subtype, so we read is_error too and return the error with its result.
     if envelope.get("is_error"):
         return f"error: {envelope.get('result')}"
-    # A finished run must hold structured_output with an issues list; for example, a declined request has none.
+
+    # A finished run must hold structured_output; get() gives None when it is missing, for example in a declined request.
     answer = envelope.get("structured_output")
+
+    # If it is not a dict with an "issues" list, we return "no structured_output".
     if not isinstance(answer, dict) or not isinstance(answer.get("issues"), list):
         return "no structured_output"
+
     # None means the answer can be used, even when its issues list is empty.
     return None
 

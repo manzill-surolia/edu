@@ -44,25 +44,38 @@ def coverage(topic_map: TopicMap, results: dict[str, Result], report: str) -> di
     return states
 
 
-#   Good practice: write the coverage note under Claude's report in code, from the plan and the results, so the missing areas are stated whatever Claude chose to mention.
+#   Good practice: write the coverage note under the model's report in code, from the plan and the results, so the missing areas are stated whatever the model chose to mention.
 
-#   Bad practice: relying on Claude to say what it didn't find: a fluent report reads as complete, and the reader never learns that two domains had no sources at all.
+#   Bad practice: relying on the model to say what it didn't find: a fluent report reads as complete, and the reader never learns that two domains had no sources at all.
 
+# We define note(): it writes the coverage note that goes under the report, as text (-> str), from the map, the results and the report.
 def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
     # Step 6:
 
+    # If the map has no domains (topic_map.domains is empty), the topic was never mapped, so we return a note that says the coverage is unknown.
     if not topic_map.domains:
         return "Coverage: unknown. The topic was never mapped."
+
     # coverage(topic_map, results, report) puts each domain in one state: in the report, not used, nothing found, stopped early, not researched.
     states = coverage(topic_map, results, report)
+
+    # The first line counts the domains in the IN_REPORT state against all the domains of the map (.get(..., []) gives an empty list, so 0, when none is in it).
     lines = [f"Coverage: {len(states.get(IN_REPORT, []))} of {len(topic_map.domains)} domains"]
+
+    # We add one line per state, in the ORDER of the states, that names its domains joined with "; " (the brackets are a short for loop).
     lines += [f"{name}: {'; '.join(states[name])}" for name in ORDER if name in states]
-    # The angles left out on purpose are named with Claude's reason, from topic_map.left_out.
+
+    # The angles left out on purpose are named with the model's reason, from topic_map.left_out.
     lines += [f"Left out, {angle}: {reason}" for angle, reason in topic_map.left_out.items()]
-    # A source that the report cites but no subagent brought back is named too: it didn't come from the team.
+
+    # We collect in a set every source that any subagent brought back (result.sources of every result).
     found = {source for result in results.values() for source in result.sources}
+
+    # A source that the report cites (cited_in(report)) but no subagent found is named too (`:=` keeps the list in unknown): it didn't come from the team.
     if unknown := [source for source in cited_in(report) if source not in found]:
         lines.append(f"Cited, but no subagent found it: {', '.join(unknown)}")
+
+    # We return the lines one under another, joined with "\n".
     return "\n".join(lines)
 
 
@@ -70,9 +83,12 @@ def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
 
 #   Bad practice: judging coverage by reading the report: it sounds complete either way, so a prompt that covers 2 of 5 domains looks as good as one that covers all 5.
 
+# We define by_label(): it counts the sources the report cites by the library's own labels, as a dict of label -> count (-> dict[str, int]).
 def by_label(report: str) -> dict[str, int]:
     # Step 7:
 
+    # For each source id that cited_in(report) finds and SOURCES knows, we take its "label" (the brackets are a short for loop).
     labels = [SOURCES[source]["label"] for source in cited_in(report) if source in SOURCES]
-    # Every label in LABELS gets a count, so a domain that the report never used shows as 0.
+
+    # Every label in LABELS gets a count (labels.count), so a domain that the report never used shows as 0.
     return {label: labels.count(label) for label in LABELS}

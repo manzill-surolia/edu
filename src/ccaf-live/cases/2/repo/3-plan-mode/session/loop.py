@@ -28,34 +28,47 @@ class Session:
         self.blocked: list[str] = []  # writes that the mode stopped
         self.plan: dict | None = None  # the approved plan
 
-    #   Good practice: explore a large change in plan mode first: Claude Code blocks file edits there, so Claude can read and search freely without touching the code.
+    #   Good practice: explore a large change in plan mode first: Claude Code blocks file edits there, so the model can read and search freely without touching the code.
 
-    #   Bad practice: writing 'don't change anything yet' in the prompt instead: that is a request Claude can lose track of, while plan mode actually stops the edit.
+    #   Bad practice: writing 'don't change anything yet' in the prompt instead: that is a request the model can lose track of, while plan mode actually stops the edit.
 
+    # We define use(): it runs one tool call and returns (what goes back to the model, is it an error?); `mode` is the one the model's message started in.
     def use(self, block, mode: str) -> tuple[str, bool]:
-        """One tool call: (what goes back to Claude, is it an error?). `mode` is the one Claude's message started in."""
         # Step 3:
 
+        # In plan mode, a tool that changes a file (a name in CHANGES, here Write) is stopped before it runs.
         if mode == "plan" and block.name in CHANGES:
-            # Its file_path is kept in self.blocked, and Claude gets an error that says what to do instead: show the plan with present_plan.
+            # We keep the call's file_path in self.blocked (`or {}` stands in when the call has no input).
             self.blocked.append(str((block.input or {}).get("file_path")))
+
+            # The model gets an error (True) that says what to do instead: show the plan with present_plan.
             return "Not written: this session is in plan mode. Look at the code, then show your plan with present_plan.", True
 
+        # Any other tool than present_plan runs as it is: run_tool() works on the shop's files and returns its result.
         if block.name != "present_plan":
             return run_tool(self.shop, block.name, block.input)
+
+        # A plan outside plan mode, after a plan is approved already, or with no one to review it, gets an error back.
         if mode != "plan" or self.plan or self.review is None:
             return "There is no plan to approve now. Do the work you were asked for.", True
+
+        # self.review(block.input) shows the plan to the reviewer, who returns (approved?, answer).
         approved, answer = self.review(block.input)
+
+        # A plan that is not approved goes back with the reviewer's answer as an error, and the mode stays plan.
         if not approved:
             return answer, True
 
-        #   Good practice: carry out an approved plan in the same session, switching to auto-accept edits, so Claude keeps everything it read while planning.
+        #   Good practice: carry out an approved plan in the same session, switching to auto-accept edits, so the model keeps everything it read while planning.
 
-        #   Bad practice: starting a fresh session to implement the plan: Claude no longer has the files it read or the reasons behind the plan, and must read it all again.
+        #   Bad practice: starting a fresh session to implement the plan: the model no longer has the files it read or the reasons behind the plan, and must read it all again.
 
         # Step 7:
 
+        # We keep the approved plan in self.plan and switch the same session to "acceptEdits", so the next Write goes through.
         self.plan, self.mode = block.input, "acceptEdits"
+
+        # We return the reviewer's answer, the order to start phase 1, as a result that is no error (False).
         return answer, False
 
     def send(self, text: str) -> str:

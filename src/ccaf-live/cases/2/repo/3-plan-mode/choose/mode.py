@@ -21,16 +21,19 @@ def size_of(request: dict, shop: dict[str, str]) -> int:
 
 #   Good practice: use plan mode when a change spans many files or has more than one valid approach; edit directly for a small fix whose cause is clear.
 
-#   Bad practice: letting Claude edit a large migration directly (demo/direct/): it picks an approach on its own, and a missing user now gets a 500 instead of a 404.
+#   Bad practice: letting the model edit a large migration directly (demo/direct/): it picks an approach on its own, and a missing user now gets a 500 instead of a 404.
 
+# We define choose(): it returns ("plan" or "direct", the reasons) for one request, from its number of files and its undecided questions.
 def choose(request: dict, files: int) -> tuple[str, list[str]]:
-    """(plan or direct, the reasons)"""
     # Step 2:
 
+    # If MANY files (5) or more change together, that is a reason to plan; otherwise we start with no reasons.
     reasons = [f"{files} files change together"] if files >= MANY else []
+
     # Every question in the request's undecided list is a choice between valid approaches that a person still has to make.
     reasons += [f"undecided: {question}" for question in request["undecided"]]
-    # With no sign the way is known, so direct execution: edit at once and run the tests.
+
+    # With any reason we return "plan" and the reasons; with none, the way is known, so we return "direct" (direct execution: edit at once and run the tests).
     return ("plan", reasons) if reasons else ("direct", ["few files, nothing to decide"])
 
 

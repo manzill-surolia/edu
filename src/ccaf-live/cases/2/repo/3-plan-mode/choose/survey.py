@@ -32,20 +32,27 @@ def load_shop() -> dict[str, str]:
     return {f.relative_to(PROJECT).as_posix(): f.read_text(encoding="utf-8") for f in files}
 
 
-#   Good practice: before you choose how to work with Claude on a request, measure how many files it touches; a short title can hide a change to most of the code.
+#   Good practice: before you choose how to work with the model on a request, measure how many files it touches; a short title can hide a change to most of the code.
 
-#   Bad practice: judging the size from the title: 'migrate to Fastify' sounds like one job, and Claude starts editing a 47-file change directly.
+#   Bad practice: judging the size from the title: 'migrate to Fastify' sounds like one job, and the model starts editing a 47-file change directly.
 
+# We define affected(): it returns a dict {path: kind} for every file of the shop that Express touches.
 def affected(shop: dict[str, str]) -> dict[str, str]:
     # Step 1:
 
+    # We start with an empty dict, found.
     found = {}
-    # code_of(text) leaves out the comments; the first pattern of EXPRESS that matches gives the kind: tests, set-up, route files or shared handlers.
+
+    # We go through every file of the shop: its name and its text.
     for name, text in shop.items():
+        # code_of(text) leaves out the comments; next() gives the kind of the first pattern of EXPRESS that matches (tests, set-up, route files or shared handlers), or None.
         kind = next((kind for kind, pattern in EXPRESS if re.search(pattern, code_of(text))), None)
-        # A file that matches no pattern has nothing of Express in it, so the migration leaves it alone.
+
+        # A file that matches no pattern has nothing of Express in it, so the migration leaves it alone; any other file is kept with its kind.
         if kind:
             found[name] = kind
+
+    # We return every file Express touches, with its kind.
     return found
 
 

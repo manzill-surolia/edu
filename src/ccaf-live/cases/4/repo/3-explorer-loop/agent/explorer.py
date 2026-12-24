@@ -65,63 +65,91 @@ def ask(client, messages: list[dict]):
     return client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=TOOLS, messages=messages)
 
 
+# We define run_calls(): it runs every tool call of one reply and returns one tool_result for each, all in one list (-> list[dict]).
 def run_calls(response, run: Exploration, log=quiet) -> list[dict]:
-    """Run the calls of one reply. Returns one tool_result for each, in one list."""
+    # We start the list results empty; it will hold one tool_result per call.
     results = []
 
     #   Good practice: answer every tool call of a reply, in one message, each result tied to its call's id, failures included.
 
-    #   Bad practice: running only the first call, or skipping the calls because Claude also wrote text: the next request is refused.
+    #   Bad practice: running only the first call, or skipping the calls because the model also wrote text: the next request is refused.
 
     # Step 4:
 
+    # We go through every tool_use block of the reply; calls_in(response) picks them out of response.content.
     for call in calls_in(response):
-        # call_tool(name, args) runs Grep, Glob or Read inside codebase/boxoffice/; a failure comes back as {"error": ...}.
+        # call_tool(name, args) runs Grep, Glob or Read inside codebase/boxoffice/; a failure comes back as a result too, {"error": ...}.
         result = call_tool(call.name, call.input)
-        # normalize_output(name, result) makes the text Claude gets, cut short with a note when it is long.
+
+        # normalize_output(name, result) makes the text the model gets, cut short with a note when it is long; cut is a short note for the log, "" when nothing was cut.
         content, cut = normalize_output(call.name, result)
-        # Each tool_result carries the tool_use_id of its call, and is_error is True when the tool failed.
+
+        # We add a tool_result that carries the tool_use_id of its call; is_error is True when the tool failed ("error" is in the result).
         results.append({"type": "tool_result", "tool_use_id": call.id, "content": content, "is_error": "error" in result})
-        # run.calls keeps each call that ran, such as "Read web/login.py", for the log and the checks.
+
+        # run.calls keeps each call that ran, written short by in_short(), such as "Read web/login.py", for the log and the checks.
         run.calls.append(in_short(call))
+
+        # We log the call under step 4 (`[-1]` is the last item of the list), with " -> error" when it failed.
         log(f"[4]   {run.calls[-1]}{' -> error' if 'error' in result else ''}")
+
+        # If the result was cut, we log the note under step 5: the result itself tells the model so.
         if cut:
             log(f"[5]     {cut}, Claude is told so")
+
+    # We return the tool_results of all the calls, in one list.
     return results
 
 
+# We define explore_codebase(): it answers one question about the code in codebase/boxoffice/, round by round, and returns what happened (-> Exploration).
 def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log=quiet) -> Exploration:
-    """Answer one question about the code in codebase/boxoffice/."""
+    # The conversation starts with one user message: the question.
     messages = [{"role": "user", "content": question}]
+
+    # run keeps what happens; it holds the same messages list, so every message added below is in run.messages too.
     run = Exploration(messages=messages)
+
+    # We go round after round, counting from 1, at most max_rounds times (range stops before its end, hence the + 1).
     for round_no in range(1, max_rounds + 1):
+        # ask() sends the system prompt, the tools and all messages so far to the model with client.messages.create(), and returns its reply.
         response = ask(client, messages)
 
         #   Good practice: Let stop_reason drive the loop: on "tool_use", run the calls and send the results back, even when the reply also has text.
 
-        #   Bad practice: Deciding from Claude's text, or from a reply with no tool call, whether to go on: the loop stops too early or hands out a cut-off answer.
+        #   Bad practice: Deciding from the model's text, or from a reply with no tool call, whether to go on: the loop stops too early or hands out a cut-off answer.
 
         # Step 3:
 
+        # We note the round, the reply's stop_reason, and its text, which words(response) joins from the reply's text blocks.
         run.rounds, run.stopped_by, run.answer = round_no, response.stop_reason, words(response)
-        # beside marks a reply with text and calls together: the text is no reason to stop.
+
+        # beside marks a reply with text and calls together (`if … else`): the text is no reason to stop.
         beside = ", with text beside the calls" if run.answer and calls_in(response) else ""
+
+        # We log the round and its stop_reason under step 3.
         log(f"[3] round {round_no}: {response.stop_reason}{beside}")
 
+        # If stop_reason is "tool_use", the model asks for tools: we run them, send the results back and go on.
         if response.stop_reason == "tool_use":
+            # run_calls() runs every call of the reply and returns their tool_results.
             results = run_calls(response, run, log)
 
-            #   Good practice: Send the whole conversation every round: Claude's reply unchanged, then all its tool results in one user message, because the API remembers nothing.
+            #   Good practice: Send the whole conversation every round: the model's reply unchanged, then all its tool results in one user message, because the API remembers nothing.
 
-            #   Bad practice: Leaving the reply or its results out of the messages list: the API refuses the request, or Claude starts blind and asks for the same files again.
+            #   Bad practice: Leaving the reply or its results out of the messages list: the API refuses the request, or the model starts blind and asks for the same files again.
 
             # Step 6:
 
+            # We add the model's reply to messages unchanged, as an assistant message: response.content holds its text and tool_use blocks.
             messages.append({"role": "assistant", "content": response.content})
+
             # All the results of the reply go in one user message, right after the reply that asked for them.
             messages.append({"role": "user", "content": results})
+
+            # If the reply had more than one call, we log that their results go back in one message.
             if len(results) > 1:
                 log(f"[6]   {len(results)} results go back in one message")
+
             # continue starts the next round, whose request to ask(client, messages) holds the whole conversation.
             continue
 
@@ -131,21 +159,26 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
 
         # Step 7:
 
+        # Any other stop_reason ends the loop; the run is finished only when it is "end_turn" and the reply has text (bool() makes the text True or False).
         run.finished = response.stop_reason == "end_turn" and bool(run.answer)
+
         # An end_turn with no text is no answer either, and stopped_by says so in the report.
         if response.stop_reason == "end_turn" and not run.answer:
             run.stopped_by = "end_turn without a text"
-        # No call of this reply runs: a call cut off by max_tokens can look whole.
+
+        # We return the run; no call of this reply runs, because a call cut off by max_tokens can look whole.
         return run
 
     #   Good practice: Keep a round limit far above a normal run, only as a safety net, and report hitting it as unfinished, never as an answer.
 
-    #   Bad practice: Using a cap of 10 rounds as the way to stop (MAX_ITERATIONS in before/) returns whatever Claude said last as if it were the answer.
+    #   Bad practice: Using a cap of 10 rounds as the way to stop (MAX_ITERATIONS in before/) returns whatever the model said last as if it were the answer.
 
     # Step 8:
 
+    # The loop ran out of rounds: stopped_by names the limit of max_rounds.
     run.stopped_by = f"limit of {max_rounds} rounds"
-    # The run goes back with Claude's last words as notes, never as an answer.
+
+    # The run goes back with the model's last words as notes, never as an answer: finished stays False.
     return run
 
 

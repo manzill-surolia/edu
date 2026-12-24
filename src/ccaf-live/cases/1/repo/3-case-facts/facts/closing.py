@@ -33,26 +33,35 @@ def missing(text: str, facts: CaseFacts) -> list[str]:
 
 #   Good practice: Before a reply goes out, check its values against the facts both ways: every needed amount and reference is there, and none that the facts don't hold.
 
-#   Bad practice: Sending Claude's last reply unchecked: a vague "We've looked into both issues", or a made-up refund number, reaches the user in writing.
+#   Bad practice: Sending the model's last reply unchecked: a vague "We've looked into both issues", or a made-up refund number, reaches the user in writing.
 
+# We define closing_reply(): it checks the draft reply against the facts and returns the text the customer gets (-> str): the draft, or a summary made from the facts.
 def closing_reply(draft: str, facts: CaseFacts, log=quiet) -> str:
     # Step 7:
 
+    # missing(draft, facts) lists the values the reply must say and doesn't; we add "<tool> failed" for every call in facts.failed (the brackets are a short for loop).
     gone = missing(draft, facts) + [f"{tool} failed" for tool, _ in facts.failed]
-    # values(text) finds every amount, id and date; any in the draft but not in the facts block is unknown.
+
+    # values(text) finds every amount, id and date; any in the draft but not in the facts block is unknown (sorted() puts them in order).
     unknown = sorted(values(draft) - values(facts.block()))
+
+    # We log what the reply leaves out and what it says that is not in the facts ("nothing" when a list is empty).
     log(f"[7] the reply leaves out: {', '.join(gone) or 'nothing'}; not in the facts: {', '.join(unknown) or 'nothing'}")
-    # Nothing missing and nothing made up: the reply goes out as Claude wrote it.
+
+    # Nothing missing and nothing made up: the reply goes out as the model wrote it.
     if not gone and not unknown:
         return draft
 
     #   Good practice: When a reply fails the check, send a summary that code builds from the facts in its place, so the user still gets an answer with exact values.
 
-    #   Bad practice: Asking Claude to summarize the conversation again, or sending the failed draft anyway: the same vague or invented values can come back.
+    #   Bad practice: Asking the model to summarize the conversation again, or sending the failed draft anyway: the same vague or invented values can come back.
 
     # Step 8:
 
+    # We log that the draft is not sent and the customer gets the summary instead.
     log("[8] not sent; the customer gets the summary from the facts:")
+
+    # summary(facts) writes the case in full from the facts: each order, who did what, and what is not done yet.
     return summary(facts)
 
 

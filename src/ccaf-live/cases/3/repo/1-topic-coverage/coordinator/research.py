@@ -56,22 +56,28 @@ class Research:
         self.results: dict[str, Result] = {}  # domain -> what its subagent brought back
         self.report = ""
 
+    # We define first_request(): it builds the system prompt, the tools and the first message as a dict (-> dict); they stay the same for the whole conversation.
     def first_request(self) -> dict:
-        """The system prompt, the tools and the first message. They stay the same for the whole conversation."""
+        # If the coordinator is the one before the fix (not self.mapped), we return the old prompt coordinator_before, only the Agent tool, and the bare topic as the first message.
         if not self.mapped:
             return {"system": files.prompt("coordinator_before"), "tools": [agent_tool(self.team)],
                     "messages": [{"role": "user", "content": f"Research topic: {self.topic}"}]}
 
-        #   Good practice: ask Claude to map the whole topic from named angles before any search starts, because a model told only to break it down lists the first ideas that come to mind.
+        #   Good practice: ask the model to map the whole topic from named angles before any search starts, because a model told only to break it down lists the first ideas that come to mind.
 
-        #   Bad practice: a prompt that only says "break the topic down into subtasks" (prompts/coordinator_before.md): Claude picks a few obvious parts and whole areas are never researched.
+        #   Bad practice: a prompt that only says "break the topic down into subtasks" (prompts/coordinator_before.md): the model picks a few obvious parts and whole areas are never researched.
 
         # Step 1:
 
+        # We write one line per angle in ANGLES, its name and what it is about, and join the lines with "\n" (the brackets are a short for loop).
         angles = "\n".join(f"- {name}: {about}" for name, about in ANGLES.items())
-        # files.prompt("decomposition_template") reads prompts/decomposition_template.md and fills in its {topic} and {angles}.
+
+        # files.prompt("decomposition_template") reads prompts/decomposition_template.md, and two replace() calls fill in its {topic} and {angles}.
         request = files.prompt("decomposition_template").replace("{topic}", self.topic).replace("{angles}", angles)
+
+        # We log how many angles the request names (len(ANGLES)), as step [1].
         self.log(f"[1] the request names {len(ANGLES)} angles and asks for a map first")
+
         # The system prompt of .claude/agents/research-coordinator.md says map first; think_tool(team) hands the map in, agent_tool(team) starts subagents.
         return {"system": files.agent(files.COORDINATOR).prompt,
                 "tools": [think_tool(list(self.team)), agent_tool(self.team)],
@@ -139,26 +145,39 @@ class Research:
             self.log(f"[4]   {files.GENERAL} takes: {', '.join(general) or 'nothing'}")
         return self.research(calls)
 
+    # We define research(): it runs one subagent per call and returns, for each call id, the text for the coordinator and whether it is an error (-> dict[str, tuple[str, bool]]).
     def research(self, calls: list) -> dict[str, tuple[str, bool]]:
-        """Run one subagent per call. Returns call id -> the text for the coordinator, and whether it is an error."""
+        # We start with an empty dict of answers, call id -> (text, is it an error).
         answers = {}
-        for call, result in zip(calls, self.run_all(calls)):
-            #   Good practice: return each subagent's result labelled with the task it was given, and say plainly when one found nothing or stopped early, so Claude can act on it.
 
-            #   Bad practice: pasting all results into one block: a domain whose subagent found nothing, or one cut off by a limit, disappears, and Claude never knows to start it again.
+        # zip pairs each call with its Result from self.run_all(calls), which runs all the subagents of the reply.
+        for call, result in zip(calls, self.run_all(calls)):
+            #   Good practice: return each subagent's result labelled with the task it was given, and say plainly when one found nothing or stopped early, so the model can act on it.
+
+            #   Bad practice: pasting all results into one block: a domain whose subagent found nothing, or one cut off by a limit, disappears, and the model never knows to start it again.
 
             # Step 5:
 
+            # self.map.find() gives the domain's name as the map writes it; if the map doesn't know it, we keep the name the call gave (`or`).
             domain = self.map.find(call.input["domain"]) or call.input["domain"]
+
             # self.results keeps the Result under that name, for the coverage note under the report.
             self.results[domain] = result
+
+            # We log the domain with why it stopped, or its sources joined with spaces, or "nothing found" (`or` takes the first that is not empty).
             self.log(f"[5] {domain}: {result.stopped or ' '.join(result.sources) or 'nothing found'}")
+
             # The coordinator reads the findings, or "searched, nothing found" when the subagent brought back an empty list.
             back = {"domain": domain, "findings": result.findings or "searched, nothing found"}
-            # A subagent that stopped early comes back as an error (is_error), so the coordinator knows it can start it again.
+
+            # A subagent that stopped early comes back as an error message instead, so the coordinator knows it can start it again.
             if result.stopped:
                 back = {"domain": domain, "error": f"no result: {result.stopped}. You can start it again"}
+
+            # json.dumps turns back into text (ensure_ascii=False keeps letters as they are), and bool(result.stopped) says whether it is an error (is_error).
             answers[call.id] = json.dumps(back, ensure_ascii=False), bool(result.stopped)
+
+        # We return the answers, one per call id.
         return answers
 
     def run_all(self, calls: list) -> list[Result]:

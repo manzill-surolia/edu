@@ -54,49 +54,72 @@ def read_draft(text: str, findings: dict[str, dict]) -> Draft:
     return draft
 
 
-#   Good practice: reject every claim in Claude's draft that cites no real finding id, or holds a number its findings don't have, however well it reads.
+#   Good practice: reject every claim in the model's draft that cites no real finding id, or holds a number its findings don't have, however well it reads.
 
-#   Bad practice: publishing a draft because it reads well: Claude can draw its own conclusion from two findings and state it as if a source had said it.
+#   Bad practice: publishing a draft because it reads well: the model can draw its own conclusion from two findings and state it as if a source had said it.
 
+# We define unbacked(): it says why one claim of the draft is not backed by its findings, as a list (-> list[str]); an empty list means it holds.
 def unbacked(entry: dict, findings: dict[str, dict]) -> list[str]:
     # Step 6:
 
+    # We take the claim's words, the ids of the findings that support it (behind) and of those that contradict it (against).
     claim, behind, against = entry["claim"], entry["supporting_findings"], entry["contradicting_findings"]
+
     # A claim with no supporting finding is refused, however well it reads.
     if not behind:
         return [f'no finding behind "{claim}"']
-    # An id that is not in findings was made up, and one id can't both support and contradict the same claim.
+
+    # An id that is not in findings was made up, so the claim is refused (`:=` keeps those ids in unknown).
     if unknown := [i for i in behind + against if i not in findings]:
         return [f'{", ".join(unknown)} is no finding: "{claim}"']
+
+    # One id can't both support and contradict the same claim (`:=` keeps those ids in both).
     if both := [i for i in behind if i in against]:
         return [f'{", ".join(both)} can\'t support and contradict "{claim}"']
-    # Every number of the claim must be in the claims or excerpts of its findings, so no figure is added on the way.
+
+    # We join the claims and excerpts (evidence_excerpt) of all the claim's findings into one text, known.
     known = " ".join(f"{findings[i]['claim']} {findings[i]['evidence_excerpt']}" for i in behind + against)
+
+    # Every number of the claim must be in known (numbers() finds them), so no figure is added on the way.
     if extra := numbers(claim) - numbers(known):
         return [f'the number {", ".join(sorted(extra))} is in no finding behind "{claim}"']
+
+    # Nothing is wrong, so we return an empty list.
     return []
 
 
+# We define write(): it writes the report, one text per claim, as a list (-> list[str]): the claim, its sources, how many there are, and what they disagree on.
 def write(draft: Draft, findings: dict[str, dict]) -> list[str]:
-    """The report, one text per claim: the claim, its sources, how many there are, and what they disagree on."""
+    # blocks will hold one text per claim.
     blocks = []
+
+    # We go through the claims that hold, one by one.
     for entry in draft.claims:
+        # ranked() puts the supporting (yes) and contradicting (no) findings in order, the most credible first, then the newest.
         yes, no = (ranked(entry[side], findings) for side in ("supporting_findings", "contradicting_findings"))
 
         #   Good practice: write each claim's sources in code from the findings, most credible first, with type and date, and flag conflicts, so the reader can weigh the claim.
 
-        #   Bad practice: asking Claude to settle conflicting sources in prose: the opposing study and the dates drop out, and an advert reads like peer-reviewed research.
+        #   Bad practice: asking the model to settle conflicting sources in prose: the opposing study and the dates drop out, and an advert reads like peer-reviewed research.
 
         # Step 7:
 
+        # The block starts with the claim, then a "for:" line per supporting finding and an "against:" line per contradicting one, written by evidence() (`*` lays them out item by item).
         lines = [f"- {entry['claim']}", *(f"  for: {evidence(f)}" for f in yes), *(f"  against: {evidence(f)}" for f in no)]
-        # When a finding contradicts the claim, dates(findings) sets both sides' dates side by side, so an old result is told from a new one.
+
+        # When a finding contradicts the claim, dates() sets both sides' dates side by side, so an old result is told from a new one.
         lines += [f"  CONFLICT: for {dates(yes)}; against {dates(no)}"] if no else []
-        # Counter counts the kinds of source, each url once, and CREDIBILITY lists them in order, peer_reviewed first.
+
+        # Counter counts the kinds of source (source_type), each url once, as the dict keeps one entry per source_url.
         kinds = Counter({f["source_url"]: f["source_type"] for f in yes + no}.values())
+
+        # CREDIBILITY lists the kinds in order, peer_reviewed first, and we write each one with its count, e.g. "2 peer_reviewed, 1 news".
         count = ", ".join(f"{kinds[kind]} {kind}" for kind in CREDIBILITY if kind in kinds)
-        # The claim's block ends with that count and the confidence_assessment from synthesis.
+
+        # The claim's block ends with that count and the confidence_assessment from synthesis; "\n".join puts the lines one under another.
         blocks.append("\n".join([*lines, f"  {count}; confidence: {entry['confidence_assessment']}"]))
+
+    # We return the blocks, one per claim.
     return blocks
 
 
@@ -130,9 +153,11 @@ def named_in(text: str, sources: dict[str, dict]) -> list[str]:
 
 #   Good practice: measure how many claims in a report name a source a subagent really read, before and after a change, so you know the fix worked.
 
-#   Bad practice: counting any url in the text as a source: Claude can write a plausible url it never read, so the number looks good while the trail is broken.
+#   Bad practice: counting any url in the text as a source: the model can write a plausible url it never read, so the number looks good while the trail is broken.
 
+# We define traced(): it counts how many claims of a report name a source that a subagent really read, as a number (-> int).
 def traced(claims: list[str], sources: dict[str, dict]) -> int:
     # Step 8:
 
+    # named_in() finds the sources a claim names by url or title; bool() makes that 1 or 0 per claim, and sum() adds them up.
     return sum(bool(named_in(claim, sources)) for claim in claims)

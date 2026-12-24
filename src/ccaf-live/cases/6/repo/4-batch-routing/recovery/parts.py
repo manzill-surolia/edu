@@ -27,29 +27,40 @@ def paragraphs(body: str, room: int):
                 yield from (line[i:i + room] for i in range(0, len(line), room))
 
 
+# We define split(): it returns the parts of a document as a list of texts, or the document itself when it is short enough.
 def split(text: str) -> list[str]:
-    """The parts of a document, or the document itself when it is short enough."""
+    # A text of MAX_PART_CHARS (3,000) characters or less is returned whole, as a list of one.
     if len(text) <= MAX_PART_CHARS:
         return [text]
-    first, _, rest = text.partition("\n")
-    title, body = (first, rest) if len(first) <= 200 else ("A long document", text)
-    room = MAX_PART_CHARS - len(title) - 40  # 40 for the line that says which part it is
 
-    #   Good practice: split a document too long for one request between paragraphs, and head each part with its title and "part n of m", because Claude reads each part alone.
+    # partition("\n") cuts the text at its first line end: the first line, the line end itself (_), and the rest.
+    first, _, rest = text.partition("\n")
+
+    # A first line of 200 characters or less is the title and the rest the body; otherwise the title is "A long document" and the body the whole text.
+    title, body = (first, rest) if len(first) <= 200 else ("A long document", text)
+
+    # The room for a part's text: MAX_PART_CHARS minus the title and 40 characters for the line that says which part it is.
+    room = MAX_PART_CHARS - len(title) - 40
+
+    #   Good practice: split a document too long for one request between paragraphs, and head each part with its title and "part n of m", because the model reads each part alone.
 
     #   Bad practice: cutting at a fixed character count: an amount can land in one part and the words saying what it is in another, so neither part can be read right.
 
     # Step 7:
 
+    # pieces holds the parts' texts; it starts with one empty part.
     pieces = [""]
+
     # paragraphs(body, room) yields the paragraphs, and cuts only one that is longer than a whole part, at its line ends.
     for paragraph in paragraphs(body.strip(), room):
-        # A paragraph that would make the current part too long starts a new part.
+        # A paragraph that would make the current part (pieces[-1], the last one) too long, with the 2 characters of the empty line, starts a new part.
         if pieces[-1] and len(pieces[-1]) + len(paragraph) + 2 > room:
             pieces.append("")
-        # Then it joins the current part, after an empty line.
+
+        # Then it joins the current part, after an empty line; strip("\n") removes the line ends at the start of a new part.
         pieces[-1] = f"{pieces[-1]}\n\n{paragraph}".strip("\n")
-    # Every part starts with the title and "(part n of m)", since Claude sees each part on its own.
+
+    # Every part starts with the title and "(part n of m)", since the model sees each part on its own; enumerate(pieces, 1) counts from 1.
     return [f"{title}\n(part {n} of {len(pieces)})\n\n{piece}" for n, piece in enumerate(pieces, 1)]
 
 

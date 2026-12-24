@@ -56,9 +56,10 @@ def read_result(result) -> Outcome:
     return Outcome(call.input)
 
 
+# We define next_requests(): it returns what happens now and the requests to send instead, by custom_id (-> tuple); no requests means a person takes the claim.
 def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) -> tuple[str, dict[str, dict]]:
-    """(what happens now, the requests to send instead by custom_id). No requests: a person takes the claim."""
-    why, whole = outcome.why, custom_id == claim.claim_id  # a part is not cut again
+    # We take the cause (outcome.why), and whole is True only when the custom_id is the claim's own id, not a part's, since a part is not cut again.
+    why, whole = outcome.why, custom_id == claim.claim_id
 
     #   Good practice: read why each request failed and pick the fix from the cause (resend, ask more firmly, more tokens, split), and send a cause you don't know to a person.
 
@@ -66,16 +67,21 @@ def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) 
 
     # Step 6:
 
+    # A cause in SAME_AGAIN (expired, a server error, a rate limit ...) was nothing wrong with the request, so the same params go again under the same custom_id.
     if why in SAME_AGAIN:
         return "same request", {custom_id: params}
+
     # An answer without a tool call gets the request again with firmer(params): a clearer demand at the end.
     if why == "no tool call":
         return "firmer request", {custom_id: firmer(params)}
-    # A reply cut off at max_tokens gets more room, up to MOST_TOKENS.
+
+    # A reply cut off at max_tokens gets more room once: the same params with max_tokens set to MOST_TOKENS (16,000), if it had less (`a | b` merges two dicts).
     if why == "max_tokens" and params["max_tokens"] < MOST_TOKENS:
         return "more room", {custom_id: params | {"max_tokens": MOST_TOKENS}}
-    # An invalid request may be a prompt too long: a whole document that split(claim.text) can cut gets one request per part, each with its own custom_id.
+
+    # A cause in MAYBE_TOO_LONG may be a prompt too long: a whole document that split(claim.text) cuts in 2+ parts gets one for_text() request per part, its custom_id ending in PART and n (CLM-4103-part2).
     if why in MAYBE_TOO_LONG and whole and len(parts := split(claim.text)) > 1:
         return f"{len(parts)} parts", {f"{custom_id}{PART}{n}": for_text(part) for n, part in enumerate(parts, 1)}
-    # Anything else, such as the TIFF scan the API refuses, goes to a person: no request is sent.
+
+    # Anything else, such as the TIFF scan the API refuses, goes to a person: we return no request.
     return "a person", {}

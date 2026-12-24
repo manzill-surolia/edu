@@ -20,13 +20,15 @@ def every_nth(ids: list, size: int) -> list:
     return [ids[i * len(ids) // size] for i in range(size)]
 
 
-#   Good practice: check a set number of Claude's outputs from every type, picked at random, so even a small type has enough checked items to give its own error rate.
+#   Good practice: check a set number of the model's outputs from every type, picked at random, so even a small type has enough checked items to give its own error rate.
 
 #   Bad practice: checking one random sample of all the output: a type with few items gets only a handful checked, too few to tell how often it is wrong.
 
+# We define stratified(): it picks the claims people check, a fixed number from every claim type, and returns them as a dict of type -> claim ids.
 def stratified(month: dict[str, list[str]], sizes: dict[str, int] = SIZES) -> dict[str, list[str]]:
     # Step 2:
 
+    # For each type, every_nth() takes that many ids, spread evenly: its number in sizes (SIZES), or OTHER (25) for a type not listed (get); the braces are a short for loop that builds a dict.
     return {kind: every_nth(ids, sizes.get(kind, OTHER)) for kind, ids in month.items()}
 
 

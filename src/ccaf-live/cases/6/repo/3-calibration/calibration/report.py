@@ -27,13 +27,15 @@ from review.routing import AUTOMATIC, DETAILED, ROUTINE, route
 OLD_THRESHOLD = 0.90  # the old rule: from here on a claim is automatic, whatever its type
 
 
-#   Good practice: report Claude's accuracy for each document type, not only one overall number, because the biggest type decides the average and hides a weak one.
+#   Good practice: report the model's accuracy for each document type, not only one overall number, because the biggest type decides the average and hides a weak one.
 
 #   Bad practice: trusting one 96% overall score, as overall() reports it: vehicle claims wrong one time in five stay hidden behind the many medical claims.
 
+# We define overall(): it gives one accuracy for the whole month as a number (-> float), each type's accuracy weighted by how many claims it had.
 def overall(month: dict[str, list[str]], scores: dict[str, Score]) -> float:
     # Step 1:
 
+    # For each type we multiply its number of claims by its accuracy and add them up, then divide by all the month's claims (sum(map(len, ...)) counts them).
     return sum(len(ids) * scores[kind].accuracy for kind, ids in month.items()) / sum(map(len, month.values()))
 
 

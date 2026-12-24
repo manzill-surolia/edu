@@ -61,25 +61,32 @@ def read_decision(args: object, sections: dict[str, Section]) -> tuple[Section, 
     return section, action, source, years
 
 
+# We define no_use(): it says why this new search can't help, as text (-> str); "" means go ahead.
 def no_use(section: Section, source: str, years: list[int]) -> str:
-    """Why this new search can't help. "" means: go ahead."""
+    # before lists the searches of this section that already went to the same source.
     before = [s for s in section.searches if s.source == source]
 
-    #   Good practice: enforce retry limits in code and tell Claude why a retry was refused, so it picks another way; a rule in the prompt alone doesn't stop it repeating a call.
+    #   Good practice: enforce retry limits in code and tell the model why a retry was refused, so it picks another way; a rule in the prompt alone doesn't stop it repeating a call.
 
     #   Bad practice: retrying a search with an expired key unchanged: it fails the same way every time, and with no cap the loop spends turns until a limit stops it.
 
     # Step 6:
 
+    # next() finds the first error of that source with is_retryable false (`:=` keeps it in refused); then the source is not asked again.
     if refused := next((s.error for s in before if s.error and not s.error["is_retryable"]), None):
         return f"is_retryable is false for the {source}: {refused['error_type']}"
-    # A search that failed is not repeated for the same years or more: only for fewer years, or at another source.
+
+    # A search that failed is not repeated for the same years or more (`>=` on two sets: the new years hold all the old ones): only for fewer years, or at another source.
     if any(s.error and set(years) >= set(s.years) for s in before):
         return f"the {source} failed on these years already. Ask for fewer, or ask another source"
-    # A new search must ask for at least one year that section.missing still lists.
+
+    # A new search must ask for at least one year that section.missing still lists (`&` gives the years both sets have).
     if not set(years) & set(section.missing):
         return f"these years are there. Missing: {spans(section.missing)}"
+
     # MAX_SEARCHES, 4 for one section, ends the tries: then only proceed_with_partial or escalate is left.
     if len(section.searches) >= MAX_SEARCHES:
         return f"{MAX_SEARCHES} searches were made. Choose proceed_with_partial or escalate"
+
+    # Nothing stands in the way, so we return an empty text.
     return ""

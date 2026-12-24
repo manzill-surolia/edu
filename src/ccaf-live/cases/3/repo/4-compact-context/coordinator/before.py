@@ -29,15 +29,24 @@ class Before(Coordinator):
 
     #   Bad practice: Before.hand_over in coordinator/before.py returns the subagent's full conversation, pages and thoughts, so the coordinator's context nearly fills up.
 
+    # We define hand_over(): it is the hand-over before the fix, the subagent's whole conversation as a dict (-> dict), which becomes the coordinator's tool result.
     def hand_over(self, done: HandOver) -> dict:
         # Step 1:
 
+        # json.dumps writes all of done.conversation.messages as text (default=vars writes an object by its fields) and json.loads turns it back into plain lists and dicts.
         everything = {"output": json.loads(json.dumps(done.conversation.messages, default=vars))}
-        # tokens(everything) estimates its size; library.read_again() counts pages read a second time, as when a search is repeated.
+
+        # tokens(everything) estimates its size, and we log it with commas between the thousands (`:,`).
         self.report(f"[1] {done.who} hands over {tokens(everything):,} tokens")
+
+        # library.read_again() counts the pages read a second time, as when a search is repeated; if it went up since the last hand-over, we say so.
         if library.read_again() > self.read_again:
+            # We log how many of this subagent's pages had been read before.
             self.report(f"[1]   {library.read_again() - self.read_again} of its pages were read before")
+
+            # We keep the new count in self.read_again, for the next hand-over.
             self.read_again = library.read_again()
+
         # All of it becomes the tool result, so the coordinator carries it in each later request.
         return everything
 

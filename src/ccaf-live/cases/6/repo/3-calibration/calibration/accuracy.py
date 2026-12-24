@@ -65,27 +65,33 @@ class Score:
         return round(100 * abs(self.stated - self.accuracy))
 
 
-#   Good practice: compare the confidence Claude states with how often it is actually right, type by type, before you let that confidence skip a person's review.
+#   Good practice: compare the confidence the model states with how often it is actually right, type by type, before you let that confidence skip a person's review.
 
-#   Bad practice: taking a stated 0.94 to mean 94% right: for one type Claude may be right far less often, and those mistakes go through unchecked.
+#   Bad practice: taking a stated 0.94 to mean 94% right: for one type the model may be right far less often, and those mistakes go through unchecked.
 
+# We define score(): it measures one claim type on its labelled claims and returns a Score (-> Score): how many, how many right, and the confidence stated.
 def score(claims: list[Labelled]) -> Score:
     # Step 3:
 
+    # We count the claims with no wrong field (sum adds 1 for each True): a claim is right only when all its fields are right.
     right = sum(not wrong_fields(claim) for claim in claims)
-    # weakest(record, fields) gives the confidence of the field Claude was least sure of, so a sure make can't hide a doubtful amount.
+
+    # weakest(record, fields) gives the confidence of the field the model was least sure of, so a sure make can't hide a doubtful amount; we average it (max(..., 1) avoids dividing by 0).
     stated = sum(weakest(claim.record, claim.truth)[0] for claim in claims) / max(len(claims), 1)
-    # Score.gap is then the calibration error: how far the stated confidence is from the share that was right, in points.
+
+    # We return the Score; its gap is then the calibration error: how far the stated confidence is from the share that was right, in points.
     return Score(len(claims), right, stated)
 
 
-#   Good practice: count Claude's mistakes field by field and name their kinds before you change the prompt, so each fix targets a mistake that really happens.
+#   Good practice: count the model's mistakes field by field and name their kinds before you change the prompt, so each fix targets a mistake that really happens.
 
 #   Bad practice: rewriting the prompt from one accuracy number: you guess at the cause, and the new instructions may not touch the real mistakes.
 
+# We define wrong_per_field(): it counts, for each field, how many claims got it wrong, and returns a Counter (-> Counter).
 def wrong_per_field(claims: list[Labelled]) -> Counter:
     # Step 4:
 
+    # We go through every claim and every field wrong_fields() finds wrong in it, and Counter counts each field's name (the brackets are a short for loop).
     return Counter(name for claim in claims for name in wrong_fields(claim))
 
 

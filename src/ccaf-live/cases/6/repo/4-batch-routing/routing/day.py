@@ -105,19 +105,30 @@ def run_day(client, claims: list[Claim], clock, choose=path_for, log=quiet) -> N
 
 #   Bad practice: counting only the results that came back: a request with no result leaves no trace, and the report says everything worked.
 
+# We define show_result(): it counts what happened to every claim that was sent, from the list of claims, and prints it; it returns nothing (-> None).
 def show_result(claims: list[Claim], labels: dict[str, dict], log=quiet) -> None:
     # Step 9:
 
+    # We start from the ids of the claims we sent, not from the results (the brackets are a short for loop).
     ids = [claim.claim_id for claim in claims]
+
     # A claim that is neither in store.SAVED nor in store.WITH_PERSON got lost on the way.
     lost = [i for i in ids if i not in store.SAVED and i not in store.WITH_PERSON]
-    # Each saved record must equal labels[i], the record a person made, or a result went to the wrong claim.
+
+    # Each saved record must equal labels[i], the record a person made, or a result went to the wrong claim; sum counts the equal ones.
     right = sum(store.SAVED[i] == labels[i] for i in store.SAVED)
+
+    # We log how many claims were sent, saved, with a person, and lost.
     log(f"[9] {len(ids)} claims: {len(store.SAVED)} saved, {len(store.WITH_PERSON)} with a person, {len(lost)} lost")
+
+    # We print how many saved records match what a person read.
     print(f"    saved as a person read them: {right} of {len(store.SAVED)}")
 
+    # For each claim with a person we print its id and why it is there.
     for claim_id, why in store.WITH_PERSON.items():
         print(f"    {claim_id} is with a person:\n      {why}")
+
+    # We print how many requests were paid at full price (NOW) and at half price (BATCH), from store.BILLED.
     print(f"    paid: {store.BILLED[NOW]} requests at full price, {store.BILLED[BATCH]} at half price")
 
 

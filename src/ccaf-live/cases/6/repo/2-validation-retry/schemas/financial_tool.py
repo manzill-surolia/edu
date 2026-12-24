@@ -34,12 +34,11 @@ FIELDS = {
 
 # Step 1:
 
+# TOOL: "strict": True makes the API hold every call to the schema of FIELDS (all required, each figure NUMBER_OR_NULL), but a misread net income is still a number, so it fits.
 TOOL = {
     "name": "extract_financial_data",
     "description": "Record the three figures of one financial report. Use null for a figure the report doesn't give.",
-    # "strict": True makes the API hold every call to the schema, so a record always has its fields, each figure a number or null.
     "strict": True,
-    # FIELDS makes each figure NUMBER_OR_NULL and every field required; a misread net income is still a number, so it fits.
     "input_schema": {"type": "object", "properties": FIELDS, "required": list(FIELDS), "additionalProperties": False},
 }
 

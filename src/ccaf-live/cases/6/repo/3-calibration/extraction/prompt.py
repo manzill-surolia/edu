@@ -26,27 +26,24 @@ def answer(values: tuple, sure: tuple, *flags: str) -> dict:
 
 #   Good practice: add a worked example, with its reasoning, for each kind of mistake you measured, and keep the examples out of the test set, so the score stays honest.
 
-#   Bad practice: using a labelled test item as an example: Claude sees its answer, so the new accuracy looks better and means nothing.
+#   Bad practice: using a labelled test item as an example: the model sees its answer, so the new accuracy looks better and means nothing.
 
 # Step 6:
 
+# EXAMPLES: four worked claims, none a test claim, each with its text, why, and answer(): all four values; a range and an unclear day (nulls); only the call's day (null); a long model, two amounts.
 EXAMPLES = [
-    # A claim that gives everything: answer(values, sure, *flags) records four values, each with a high confidence.
     {"shows": "everything is given: four values",
      "claim": "Damaged Vehicle: 2019 Honda Civic\nRepair Estimate: $14,500\nClaimant: John Smith\nDate of Loss: March 15, 2024",
      "why": "One amount, one day of loss, a make and a model.",
      "answer": answer((14500, "2024-03-15", "Honda", "Civic"), (0.98, 0.97, 0.99, 0.98))},
-    # A range is not one amount and an unclear day is not a day: both are null, with a low confidence and a flag.
     {"shows": "a range, and an unclear day: two nulls",
      "claim": "Policy: VP-2024-001\nCovered vehicle: 2021 Toyota Camry\nEstimated damage: Between $8k-$12k\nLoss date: unclear from paperwork",
      "why": "A range is not one amount, so claimAmount is null: neither end and not the middle. No day is given either.",
      "answer": answer((None, None, "Toyota", "Camry"), (0.3, 0.1, 0.98, 0.98), "amount_is_range", "date_unclear")},
-    # Only the day of the call is printed, so dateOfLoss is null, not April 9.
     {"shows": "only the day of the report: dateOfLoss is null",
      "claim": "Phone note of April 9, 2024. The caller's 2016 Nissan Murano was scratched in a garage. Quote from the shop: $890.",
      "why": "April 9 is the day of the call. The claim doesn't say when the damage happened, so dateOfLoss is null.",
      "answer": answer((890, None, "Nissan", "Murano"), (0.97, 0.1, 0.99, 0.98), "date_missing")},
-    # The Range Rover Sport is a model of its own, and the final invoice, not the first quote, is the amount claimed.
     {"shows": "a long model name, and the last of two amounts",
      "claim": "2020 Land Rover Range Rover Sport HSE, hit on 7 April 2024.\nFirst quote $5,200, final invoice $5,650. We claim the invoice.",
      "why": "The Range Rover Sport is another model than the Range Rover. HSE is a trim level. The final invoice is what is claimed.",

@@ -50,60 +50,91 @@ def use_tool(block, call_tool, hooks: dict) -> tuple[dict, bool]:
     return result, False
 
 
+# We define run_agent(): it loops until the model ends its turn and returns a Run (-> Run); `hooks` is the table agent/options.py builds, and None means no hook at all.
 def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool, hooks: dict | None = None, log=quiet) -> Run:
-    """Loop until Claude ends its turn. `hooks` is the table agent/options.py builds; None means no hook at all."""
+    # We start the messages list with one user message: the customer's request.
     messages = [{"role": "user", "content": request}]
+
+    # We make an empty Run(), which will keep the answer, whether the turn finished, the calls and the blocked calls.
     run = Run()
+
+    # We go round at most MAX_ROUNDS (10) times; round_no counts 1, 2, 3 ... (range(1, MAX_ROUNDS + 1)).
     for round_no in range(1, MAX_ROUNDS + 1):
+        # We send the system prompt, the tools and all the messages so far to the model with client.messages.create().
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
+
+        # We append the model's reply (response.content) to messages as an assistant turn, so the next request carries it.
         messages.append({"role": "assistant", "content": response.content})
 
-        #   Good practice: Read stop_reason after every reply, and on "tool_use" run the requested tools in your own code: Claude only asks, so that is where a check can still say no.
+        #   Good practice: Read stop_reason after every reply, and on "tool_use" run the requested tools in your own code: the model only asks, so that is where a check can still say no.
 
-        #   Bad practice: Running every tool Claude asks for at once, with no check in between: a wrong process_refund call is paid the moment Claude asks for it.
+        #   Bad practice: Running every tool the model asks for at once, with no check in between: a wrong process_refund call is paid the moment the model asks for it.
 
         # Step 2:
 
+        # We log the round number and response.stop_reason, the reason the model stopped this reply.
         log(f"[2] round {round_no}: stop_reason = {response.stop_reason}")
-        # Only "tool_use" means Claude is waiting for tool results; every other stop_reason goes on to Step 7.
+
+        # Only "tool_use" means the model is waiting for tool results; every other stop_reason goes on to Step 7.
         if response.stop_reason == "tool_use":
-            # One reply can ask for several tools, so their results are collected here and sent back together.
+            # One reply can ask for several tools, so we collect their results in the list results and send them back together.
             results = []
+
+            # We go through the reply's tool_use blocks only (the round brackets make a generator that skips every other block, such as text).
             for block in (b for b in response.content if b.type == "tool_use"):
+                # We log the tool the model asks for, with its input written as JSON by json.dumps().
                 log(f"    Claude asks for {block.name}({json.dumps(block.input)})")
-                # use_tool(block, call_tool, hooks) runs the PreToolUse hooks, the tool, then, if it worked, the PostToolUse hooks; no hooks, no checks.
+
+                # use_tool(block, call_tool, hooks) runs the PreToolUse hooks, the tool, then, if it worked, the PostToolUse hooks; with no hooks (hooks or {}) nothing is checked.
                 result, blocked = use_tool(block, call_tool, hooks or {})
+
+                # We append the tool's name to run.calls, the list of every call the model asked for, in order.
                 run.calls.append(block.name)
 
                 #   Good practice: Answer every denied call with a tool_result, is_error true and a reason that names the call to make first, because the API needs a result for every tool_use.
 
-                #   Bad practice: Dropping a denied call with no tool_result: the API refuses the next request; a bare "error" with no reason leaves Claude guessing what to do next.
+                #   Bad practice: Dropping a denied call with no tool_result: the API refuses the next request; a bare "error" with no reason leaves the model guessing what to do next.
 
                 # Step 5:
 
+                # We append a tool_result with the same tool_use_id, the content and is_error, for a denied call as well as for one that ran.
                 results.append({"type": "tool_result", "tool_use_id": block.id,
                                 "content": result["content"], "is_error": result["isError"]})
+
                 # run.blocked keeps the names of the calls a hook stopped, so main() can show them at the end.
                 if blocked:
+                    # We append the stopped call's name to run.blocked.
                     run.blocked.append(block.name)
+
+                    # We log that the tool did not run and that its reason goes back as a tool_result marked is_error.
                     log(f"[5] {block.name}: not run; the reason goes back as a tool_result, is_error")
-            # One user turn answers every tool_use block from this response; then the loop asks Claude again.
+
+            # One user turn answers every tool_use block from this response: we append it to messages.
             messages.append({"role": "user", "content": results})
+
+            # continue starts the next round, so the loop asks the model again.
             continue
 
-        #   Good practice: Count a run as finished only on stop_reason "end_turn", and check what really happened in your own system, not in Claude's final words.
+        #   Good practice: Count a run as finished only on stop_reason "end_turn", and check what really happened in your own system, not in the model's final words.
 
         #   Bad practice: Taking any reply without a tool call as the answer: a "max_tokens" stop is cut off, and "The refund is done" proves nothing until the backend shows it.
 
         # Step 7:
 
+        # The run is finished only when stop_reason is "end_turn"; we keep that True or False in run.finished.
         run.finished = response.stop_reason == "end_turn"
-        # A finished turn's text is the answer; otherwise the answer says why the loop stopped.
+
+        # A finished turn's text is the answer ("".join glues the reply's text blocks); otherwise (if ... else) the answer says why the loop stopped.
         run.answer = ("".join(b.text for b in response.content if b.type == "text") if run.finished
                       else f"[stopped early: {response.stop_reason}]")
+
+        # We return the Run, with its answer, its calls and its blocked calls.
         return run
+
     # MAX_ROUNDS (10) is only a safety net: a conversation that never ends is stopped with this note.
     run.answer = "[stopped: round limit reached]"
+
+    # We return the Run with that note as its answer.
     return run
 
 

@@ -39,19 +39,25 @@ class PretendClock:
 
     #   Good practice: run the tool calls of one reply concurrently in your loop, so the total time is the slowest subagent, not the sum of all of them.
 
-    #   Bad practice: running a reply's calls one after another in your own loop: Claude asked for them together, yet the time adds up as if it had sent one per turn.
+    #   Bad practice: running a reply's calls one after another in your own loop: the model asked for them together, yet the time adds up as if it had sent one per turn.
 
+    # We define together(): it runs the subagents of ONE reply, where a job is a name and a function whose result has .seconds, and returns their results as a list (-> list).
     def together(self, jobs: list[tuple]) -> list:
-        """Run the subagents of ONE reply. A job is a name and a function; the function returns a result with .seconds."""
         # Step 4:
 
+        # We call each job's function, one by one: the browser has no threads (the brackets are a short for loop).
         results = [work() for _, work in jobs]
-        # Every Row starts at self.now, the moment that the reply's subagents start together.
+
+        # Every Row starts at self.now, the moment that the reply's subagents start together, and lasts its result's seconds (zip pairs each job with its result).
         rows = [Row(name, self.now, result.seconds) for (name, _), result in zip(jobs, results)]
-        # The clock moves on by the slowest only; with one search per reply this same line adds them all up.
+
+        # The clock moves on by the slowest only (max, 0 for no rows); with one search per reply this same line adds them all up.
         self.now += max((row.seconds for row in rows), default=0)
 
+        # The new rows join the time line in self.rows, for the chart.
         self.rows += rows
+
+        # We return the results, in the order of the jobs.
         return results
 
     def elapsed(self) -> float:

@@ -28,14 +28,20 @@ def quiet(line: str) -> None:
 
 #   Bad practice: Matching the guard to every tool, get_customer too: it then blocks the one call that can verify a customer, so no order can ever be looked up or refunded.
 
+# We define hooks_for(): it builds the hook table as a dict (-> dict), {event: [(matcher, function)]}, where a matcher is a pattern for the tool's full name.
 def hooks_for(guard, log=quiet) -> dict:
-    """{event: [(matcher, function)]}. A matcher is a pattern for the tool's full name."""
     # Step 1:
 
+    # We tie guard.before_tool to PreToolUse on the GUARDED tools (lookup_order, process_refund) and guard.after_tool to PostToolUse on RECORDED (get_customer).
     hooks = {"PreToolUse": [(GUARDED, guard.before_tool)], "PostToolUse": [(RECORDED, guard.after_tool)]}
-    # The run prints the table, so you can see which tool names each hook watches.
+
+    # The run prints the table, so you can see which tool names each hook watches: first the PreToolUse pattern, GUARDED.
     log(f"[1] PreToolUse  on {GUARDED}")
+
+    # Then we log the PostToolUse pattern, RECORDED.
     log(f"[1] PostToolUse on {RECORDED}")
+
+    # We return the table; agent/loop.py and the Agent SDK both read it.
     return hooks
 
 

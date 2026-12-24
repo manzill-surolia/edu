@@ -20,22 +20,26 @@ class Before(Research):
     def instructions(self) -> str:
         return OLD_INSTRUCTIONS
 
-    #   Good practice: ask Claude to start independent subagents in one reply, because Agent calls sent in the same message can run at the same time.
+    #   Good practice: ask the model to start independent subagents in one reply, because Agent calls sent in the same message can run at the same time.
 
     #   Bad practice: Before.held_back in coordinator/before.py accepts one search per reply, so four independent searches run one after another: 8 minutes instead of 2:30.
 
+    # We define held_back(): before the fix it holds back no call of a reply, so it returns an empty dict of call id -> why (-> dict[str, str]).
     def held_back(self, calls: list) -> dict[str, str]:
         # Step 1:
 
+        # An empty dict: every call starts, even when a reply sends only one search.
         return {}
 
     #   Good practice: read the gaps that synthesis reports before publishing, and turn each one into work, because a note in the draft does nothing by itself.
 
     #   Bad practice: Before.not_yet in coordinator/before.py never waits, so the report goes out as soon as synthesis returns, with its own note about missing sources unread.
 
+    # We define not_yet(): before the fix it never finds a reason to wait, as text (-> str).
     def not_yet(self) -> str:
         # Step 2:
 
+        # An empty text means "publish it", whatever gaps the draft names.
         return ""
 
     def report_start(self, calls: list, reasons: dict[str, str]) -> None:

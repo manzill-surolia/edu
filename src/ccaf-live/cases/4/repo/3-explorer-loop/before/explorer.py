@@ -15,49 +15,72 @@ from agent.explorer import Exploration, ask, calls_in, quiet, run_calls, words
 MAX_ITERATIONS = 10
 
 
+# We define waits_for_a_word(): the first loop, in which the exploration is over when the model writes "summary" (-> Exploration).
 def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
-    """The first loop: the exploration is over when Claude writes "summary"."""
+    # The conversation starts with one user message: the question.
     messages = [{"role": "user", "content": question}]
+
+    # run keeps what happens, with the same messages list; asked_again notes whether the loop has sent "Continue." yet, and starts as False.
     run, asked_again = Exploration(messages=messages), False
+
+    # We go round after round, counting from 1, at most MAX_ITERATIONS (10) times.
     for round_no in range(1, MAX_ITERATIONS + 1):
+        # ask() sends the prompt, the tools and all messages so far to the model with client.messages.create(), and returns its reply.
         response = ask(client, messages)
+
+        # We note the round and the reply's text, which words(response) joins from its text blocks; stop_reason is never read.
         run.rounds, run.answer = round_no, words(response)
 
-        #   Good practice: End an agent loop on stop_reason, never on words in Claude's text, because a reply can say "Summary" and still ask for tools.
+        #   Good practice: End an agent loop on stop_reason, never on words in the model's text, because a reply can say "Summary" and still ask for tools.
 
         #   Bad practice: Stopping when "summary" appears (waits_for_a_word) skips the calls of that reply and returns half a trace as the answer.
 
         # Step 1:
 
+        # If the text holds the word "summary" (lower() makes it lower case first), the loop stops here.
         if "summary" in run.answer.lower():
+            # We log under step 1 that the word is in the text, so the loop returns.
             log(f'[1] round {round_no}: "summary" is in the text, so it returns')
-            # calls_in(response) still holds the tool calls of that reply: none of them ever runs.
+
+            # calls_in(response) still holds the tool calls of that reply, and we log how many: none of them ever runs.
             log(f'    "{run.answer}"\n    calls of that reply that never run: {len(calls_in(response))}')
+
             # finished = True calls half a trace an answer, so the engineer can't tell it from a full one.
             run.stopped_by, run.finished = "the word", True
+
+            # We return the run as if it were done.
             return run
 
-        #   Good practice: Read stop_reason on every reply: "end_turn" means Claude has finished, so return its answer instead of asking it to go on.
+        #   Good practice: Read stop_reason on every reply: "end_turn" means the model has finished, so return its answer instead of asking it to go on.
 
-        #   Bad practice: Sending "Continue." after a finished answer, as the old loop does, makes Claude repeat its searches with small changes until the cap is hit.
+        #   Bad practice: Sending "Continue." after a finished answer, as the old loop does, makes the model repeat its searches with small changes until the cap is hit.
 
         # Step 2:
 
+        # run_calls() runs every call of the reply; a reply without calls gives an empty list.
         results = run_calls(response, run)
+
+        # We add the model's reply to messages as an assistant message.
         messages.append({"role": "assistant", "content": response.content})
-        # With no results to send, "Continue." takes their place, and the finished answer is passed over.
+
+        # With no results to send, "Continue." takes their place (`or` takes the second when the list is empty), and the finished answer is passed over.
         messages.append({"role": "user", "content": results or "Continue."})
+
         # A reply without calls was the answer, but the loop only notes that it asked again.
         if not results:
+            # We log under step 2 that the answer came without the word, and that the loop sends "Continue.".
             log(f'[2] round {round_no}: the answer, without the word. It sends "Continue."')
+
+            # asked_again becomes True, so the rounds after it log their searches.
             asked_again = True
-        # From then on, each round logs the search Claude makes again.
         elif asked_again:
+            # From then on, each round logs the last call it ran (run.calls[-1]): the search the model makes again.
             log(f"    round {round_no}: {run.calls[-1]}")
 
-    # BUG 4: a number ends the run.
-    # The last sentence is returned as if it were the answer.
+    # BUG 4: a number ends the run: after MAX_ITERATIONS rounds we name the cap in stopped_by and set finished = True, so the last sentence is returned as if it were the answer.
     run.stopped_by, run.finished = f"the cap of {MAX_ITERATIONS}", True
+
+    # We return the run, as if it were finished.
     return run
 
 

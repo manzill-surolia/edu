@@ -36,15 +36,23 @@ def count_words(words: list[str]) -> list[str]:
 
 #   Bad practice: Resending the whole batch pays again for 180 good answers, and the long files fail again because nothing about them changed.
 
+# We define retry(): it sends only the requests that failed, each with its fix, as a new batch, reads the results in and returns the ended batch.
 def retry(client, night: Night, requests: list[dict], log=print):
     # Step 6:
 
+    # client.messages.batches.create() sends the retry batch; only the failed requests are in it.
     batch = client.messages.batches.create(requests=requests)
+
+    # We log the new batch's id.
     log(f"    sent: {batch.id} (most end within an hour)")
+
     # wait(client, batch_id) looks again every minute until the batch has ended.
     batch = wait(client, batch.id)
+
     # night.read(results) adds the new tries to the old ones, by custom_id, so both batches count together.
     night.read(client.messages.batches.results(batch.id))
+
+    # We return the ended batch, so the caller can print its counts.
     return batch
 
 
