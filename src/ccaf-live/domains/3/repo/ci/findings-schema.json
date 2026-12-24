@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "properties": {
+    "earlier": {
+      "type": "array",
+      "description": "One entry for every finding from earlier pushes",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer"},
+          "status": {"type": "string", "enum": ["open", "fixed"]}
+        },
+        "required": ["id", "status"],
+        "additionalProperties": false
+      }
+    },
+    "findings": {
+      "type": "array",
+      "description": "New findings only: nothing that is in the list of earlier ones",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {"type": "string", "description": "The path as in the diff, for example src/api/webhooks/stock.py"},
+          "line": {"type": "integer", "description": "The number in front of the line in the diff"},
+          "finding": {"type": "string", "description": "What goes wrong, and when. One or two sentences"},
+          "fix": {"type": "string", "description": "What to do, in one sentence"},
+          "severity": {"type": "string", "enum": ["critical", "high", "medium"]}
+        },
+        "required": ["file", "line", "finding", "fix", "severity"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["earlier", "findings"],
+  "additionalProperties": false
+}

@@ -1,0 +1,81 @@
+"""
+D3.6 · The two claude commands of the pipeline, and the machine that a job runs on
+
+  review_command()          the command in .github/workflows/claude-review.yml
+  tests_command()           the one in .github/workflows/claude-tests.yml, which uses the other one too
+  Job(client, files)        one job. `.run(cmd, stdin)` is what `claude ... < request.txt` does in it
+
+The workflows write the commands out, because that is where a team looks for them. A test compares both.
+Without --live, the model in claude_code/print_mode.py runs the command. With --live it is the real claude.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from claude_code.files import PROJECT, file_names, in_git
+from claude_code.print_mode import Run, ends, start
+from claude_env import LIVE, MODEL
+
+CI = Path(__file__).resolve().parent
+
+
+def command(name: str, schema: str) -> list[str]:
+    # Step 1: -p (or --print) runs one prompt, prints the answer and ends. Without it, claude starts a session for a person: it
+    # answers and waits for the next message. In a pipeline nobody writes one.
+    cmd = ["claude", "-p", f"/{name}"]
+    cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]  # the text, not the file's name
+    # Nobody can answer a question either. So the run gets one tool, what needs a yes is refused, and turns and money have an end.
+    return cmd + ["--tools", "Read", "--permission-mode", "dontAsk", "--max-turns", "20", "--max-budget-usd", "1", "--model", MODEL]
+
+
+def review_command() -> list[str]:
+    return command("review-pr", "findings-schema.json")
+
+
+def tests_command() -> list[str]:
+    return command("missing-tests", "tests-schema.json")
+
+
+class Job:
+    """One job on GitHub, with the repository on its machine. `files` is the code in src/, pull request included."""
+
+    def __init__(self, client, files: dict[str, str]):
+        self.client, self.files = client, files
+        # Step 6: A job starts on a new machine, so no session is there that it could go on with. That is what a review needs. The
+        # session that wrote the code still has the reasons for every line, and reads the code with them.
+        self.last = None
+        self.folder = None  # --live only: a copy of the project
+
+    def run(self, cmd: list[str], stdin: str = "") -> Run:
+        if LIVE and ends(cmd):
+            return self.run_real_claude(cmd, stdin)
+        run = start(self.client, cmd, stdin, in_git(), self.files, self.last)
+        self.last = run.session or self.last
+        return run
+
+    def run_real_claude(self, cmd: list[str], stdin: str) -> Run:
+        import shutil
+        import subprocess
+        import tempfile
+
+        exe = shutil.which(cmd[0])
+        if not exe:
+            sys.exit("--live needs Claude Code on this computer: https://code.claude.com/docs/en/setup")
+        if exe.lower().endswith((".cmd", ".bat")):  # npm on Windows: cmd.exe would break the quotes in the schema
+            sys.exit("--live needs the native Windows install of Claude Code, not npm's claude.cmd: "
+                     "https://code.claude.com/docs/en/setup")
+        self.folder = self.folder or tempfile.TemporaryDirectory(prefix="quillgate-")  # deleted when the program ends
+        for name, text in ({n: (PROJECT / n).read_bytes() for n in file_names()} | {p: t.encode() for p, t in self.files.items()}).items():
+            target = Path(self.folder.name) / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(text)
+        try:
+            done = subprocess.run([exe, *cmd[1:]], input=stdin, cwd=self.folder.name, timeout=900,
+                                  capture_output=True, text=True, encoding="utf-8")
+        except subprocess.TimeoutExpired:  # stopped after 15 minutes, as on GitHub: no output, so data_of() finds no result
+            return Run("", 1)
+        if not done.stdout.strip():
+            print(done.stderr.strip()[:300], file=sys.stderr)
+        return Run(done.stdout, done.returncode)

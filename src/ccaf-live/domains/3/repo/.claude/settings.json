@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m memory.who_gets_what)",
+      "Bash(python -m commands.run_a_command)",
+      "Bash(python -m rules.move_to_rules)",
+      "Bash(python -m planning.start_a_ticket)",
+      "Bash(python -m refine.next_message)",
+      "Bash(python -m refine.check *)",
+      "Bash(python -m ci.pipeline)"
+    ],
+    "ask": [
+      "Bash(* --live)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./refine/cases.py)",
+      "Edit(./refine/billing-examples.md)"
+    ]
+  }
+}

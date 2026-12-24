@@ -1,0 +1,96 @@
+# D3.6 · New tests for one file: one job writes them, and another job reviews them
+# Somebody on the team starts it under "Actions", with the name of a file. It merges nothing: the new tests are an artifact,
+# a patch file to download from the run's page and to try with `git apply new-tests.patch`.
+# Parts: the job "write" with its request, its run and the patch; the job "review" with its own run and the gate.
+#
+# Each job is a new machine. So the reviewer has the patch and the standards, and nothing of what the author thought.
+# To use it, do the three things that .github/workflows/claude-review.yml names.
+name: Claude writes tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: The code, for example src/api/webhooks/stock.py
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FILE: ${{ inputs.file }} # through env, because text inside ${{ }} would become a part of the shell command
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: npm install -g @anthropic-ai/claude-code@2.1.358
+
+      # The tests that exist go into the request, so that Claude doesn't write them a second time.
+      - name: The request
+        run: |
+          TESTS="$(dirname "$FILE")/test_$(basename "$FILE")"
+          python3 -m ci.request tests "$FILE" "$TESTS" > "$RUNNER_TEMP/request.txt"
+
+      - name: The run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude -p "/missing-tests" \
+            --output-format json --json-schema "$(cat ci/tests-schema.json)" \
+            --tools "Read" --permission-mode dontAsk \
+            --max-turns 20 --max-budget-usd 1 --model claude-opus-5-6 \
+            < "$RUNNER_TEMP/request.txt" > "$RUNNER_TEMP/tests.json" || true
+
+      - name: The patch
+        run: |
+          TESTS="$(dirname "$FILE")/test_$(basename "$FILE")"
+          python3 -m ci.result tests "$RUNNER_TEMP/tests.json" "$TESTS"
+          git add -N "$TESTS"
+          git diff -- "$TESTS" > new-tests.patch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: new-tests
+          path: new-tests.patch
+
+  # The review is a job of its own, with a new session. The author's session would read the tests with its own reasons in mind.
+  review:
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: new-tests
+          path: ${{ runner.temp }}
+      - run: npm install -g @anthropic-ai/claude-code@2.1.358
+
+      - name: The request
+        run: |
+          git apply --allow-empty "$RUNNER_TEMP/new-tests.patch"
+          echo "[]" > "$RUNNER_TEMP/comments.json"
+          python3 -m ci.request review "$RUNNER_TEMP/new-tests.patch" "$RUNNER_TEMP/comments.json" > "$RUNNER_TEMP/request.txt"
+
+      - name: The run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude -p "/review-pr" \
+            --output-format json --json-schema "$(cat ci/findings-schema.json)" \
+            --tools "Read" --permission-mode dontAsk \
+            --max-turns 20 --max-budget-usd 1 --model claude-opus-5-6 \
+            < "$RUNNER_TEMP/request.txt" > "$RUNNER_TEMP/review.json" || true
+
+      # The findings go to the page of the run. There is no pull request yet to put a comment on.
+      - name: The findings
+        run: |
+          python3 -m ci.result comments "$RUNNER_TEMP/review.json" "$RUNNER_TEMP/new-tests.patch" "$RUNNER_TEMP/comments.json" > "$RUNNER_TEMP/post.json"
+          (echo '```json'; python3 -m json.tool "$RUNNER_TEMP/post.json"; echo '```') >> "$GITHUB_STEP_SUMMARY"
+      - name: The gate
+        run: python3 -m ci.result gate "$RUNNER_TEMP/review.json" "$RUNNER_TEMP/comments.json"

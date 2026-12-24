@@ -1,0 +1,19 @@
+# Your key lives in .env: never commit it.
+.env
+.venv/
+__pycache__/
+
+# The app's packages, installed from package.json
+node_modules/
+
+# What Terraform keeps on your own computer
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# The list that rules/log-loaded-rules.json writes
+rules/loaded.jsonl
+
+# Claude Code files that are yours alone, not the team's
+CLAUDE.local.md
+.claude/settings.local.json

@@ -1,0 +1,5 @@
+# The app's own packages. The programs in memory/ and the other task folders don't need them.
+asyncpg         # src/database/: PostgreSQL
+httpx           # clients/payments.py: the payment provider
+pytest          # the API's tests: python -m pytest src/api
+pytest-asyncio  # tests of async functions

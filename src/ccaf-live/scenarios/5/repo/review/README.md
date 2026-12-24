@@ -22,6 +22,7 @@ headless.py   ask() and review_diff(): one run, checked before anyone reads it
 | Severity jumps between runs | A code example per level, and the unclear cases | More adjectives |
 | Bugs missed in a big change | A pass per file, then one across files | A larger context window |
 | The reviewer defends its own work | A new session | "Check your work again" |
+| The second pass looks where the first one did | Send it only the code, remove repeats afterwards | The first pass's findings in its prompt |
 | Old comments posted again | Send the earlier findings | Matching by line number |
 
 **Remember:** each `claude -p` run starts with no memory. What it should know, you send.

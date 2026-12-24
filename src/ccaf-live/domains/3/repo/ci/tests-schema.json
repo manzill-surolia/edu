@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "description": "The whole test function with its decorators, and no import"},
+          "why": {"type": "string", "description": "What it would cost if this case broke, in one sentence"},
+          "name": {"type": "string", "description": "The name of the test function"}
+        },
+        "required": ["code", "why", "name"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["tests"],
+  "additionalProperties": false
+}

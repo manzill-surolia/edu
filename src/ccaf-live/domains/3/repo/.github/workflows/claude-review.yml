@@ -1,0 +1,85 @@
+# D3.6 · The review of a pull request: GitHub runs it when one is opened, and again after every push
+# The job writes the request (ci/request.py), runs claude once without a person, puts each new finding on its line of the
+# pull request, and is red while a serious one is open (ci/result.py).
+# Parts: the diff, the instructions from main, the request, the run, the comments, the gate.
+#
+# To use it in your own repository:
+#   1. Copy .github/, ci/, .claude/, docs/ and CLAUDE.md, change the standards to yours, and merge that into main first.
+#   2. Save your key as the secret ANTHROPIC_API_KEY (Settings, Secrets and variables, Actions). Dependabot has its own list.
+#   3. Whoever can push a branch can change this file. So ask for an owner's review of .github/ (CODEOWNERS).
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write # to post the comments
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true # after a new push, the running review is about old code
+
+jobs:
+  review:
+    # A pull request from a fork gets no secrets, so claude couldn't sign in.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE: origin/${{ github.base_ref }}
+      PULL_REQUEST: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }} # the branch itself: in a test merge, a line can have another number
+          fetch-depth: 0 # all commits, so that git finds where the branch began
+          persist-credentials: false
+
+      - name: The diff
+        run: git -c core.quotePath=false diff "$BASE...HEAD" > "$RUNNER_TEMP/pr.diff"
+
+      # A pull request must not change how it is reviewed. So the instructions and ci/ come from the main branch.
+      - name: The instructions from main
+        run: |
+          rm -rf .claude .mcp.json CLAUDE.md CLAUDE.local.md ci docs
+          git checkout "$BASE" -- .claude CLAUDE.md ci docs
+          cp -r ci "$RUNNER_TEMP"
+
+      # The comments of the earlier reviews go into the request, so that this run doesn't post them again.
+      # The scripts run in runner.temp. In the checkout, `import json` would load a json.py that the pull request brings along.
+      - name: The request
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "$PULL_REQUEST/comments" > comments.json
+          python3 -m ci.request review pr.diff comments.json > request.txt
+
+      # One version, tried once. With a later one, -p may start as --bare: then CLAUDE.md, the rules and /review-pr are missing.
+      - run: npm install -g @anthropic-ai/claude-code@2.1.358
+
+      # This step has the key and no GitHub token. A run that fails goes on to the next step, which says why it is no result.
+      - name: The run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude -p "/review-pr" \
+            --output-format json --json-schema "$(cat ci/findings-schema.json)" \
+            --tools "Read" --permission-mode dontAsk \
+            --max-turns 20 --max-budget-usd 1 --model claude-opus-5-6 \
+            < "$RUNNER_TEMP/request.txt" > "$RUNNER_TEMP/review.json" || true
+
+      - name: The comments
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m ci.result comments review.json pr.diff comments.json > post.json
+          gh api "$PULL_REQUEST/reviews" --input post.json --silent
+
+      # Exit code 0 is green. 1: a critical or high finding is open. Make the check required, and then the merge waits for it.
+      - name: The gate
+        working-directory: ${{ runner.temp }}
+        run: python3 -m ci.result gate review.json comments.json
