@@ -85,15 +85,16 @@
    "title": "Errors go up with the results, and the report names its gaps",
    "tasks": ["5.3"],
    "guide": {
-    "k1": {"step": 2, "why": "error() always has category, retryable, attempted call, partial results and alternatives"},
-    "k2": {"step": 2, "why": "Each source's reader tells a timeout or refusal from an answer; unknown is never 'empty'"},
-    "k3": {"step": 1, "why": "Old way: every failure becomes 'search failed', whatever went wrong at the source"},
-    "k4": {"step": 4, "why": "Results and errors go up together, so one failed call neither hides nor stops the rest"},
-    "s1": {"step": 4, "why": "The coordinator gets attempted, category, is_retryable, partial_results and alternatives"},
-    "s2": {"step": 4, "why": "Area status from the calls: 'nothing found' versus 'partial' or 'failed' on errors"},
-    "s3": {"step": 3, "why": "Transient errors are retried after 1 and 2 s inside the subagent; others go up at once"},
-    "s4": {"step": 7, "why": "Code adds status, the calls answered and the gaps under every section of the report"}
+    "k1": {"step": 2, "words": ["structured error context"], "why": "error() always has category, retryable, attempted call, partial results and alternatives"},
+    "k2": {"step": 2, "words": ["access failures", "valid empty results"], "why": "Each source's reader tells a timeout or refusal from an answer; unknown is never 'empty'"},
+    "k3": {"step": 1, "words": ["generic error statuses", "hide valuable context"], "why": "Old way: every failure becomes 'search failed', whatever went wrong at the source"},
+    "k4": {"step": 4, "words": ["silently suppressing errors", "terminating entire workflows"], "why": "Results and errors go up together, so one failed call neither hides nor stops the rest"},
+    "s1": {"step": 4, "words": ["structured error context", "what was attempted", "partial results"], "why": "The coordinator gets attempted, category, is_retryable, partial_results and alternatives"},
+    "s2": {"step": 4, "words": ["error reporting", "appropriate decisions"], "why": "Area status from the calls: 'nothing found' versus 'partial' or 'failed' on errors"},
+    "s3": {"step": 3, "words": ["local recovery for transient failures", "propagate errors"], "why": "Transient errors are retried after 1 and 2 s inside the subagent; others go up at once"},
+    "s4": {"step": 7, "words": ["synthesis output with coverage annotations", "topic areas have gaps due to unavailable sources"], "why": "Code adds status, the calls answered and the gaps under every section of the report"}
    },
+   "say": {"errors they cannot resolve": 5, "intelligent coordinator recovery decisions": 6},
    "files": ["errors/market_report.py", "errors/error_form.py", "errors/subagents.py", "errors/coverage.py", "errors/old_report.py", "tools/market_tools.py"],
    "covers": [
     {"name": "Multi-Agent System Configuration", "step": 2},

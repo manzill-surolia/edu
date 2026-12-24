@@ -57,20 +57,29 @@ class MarketReport:
             return fail(f"Use start_subagent with a task, subagent {' or '.join(TEAM)}, and area {' or '.join(self.areas)}.")
         if self.starts[where] == MOST_STARTS:
             return fail(f"{where} has had {MOST_STARTS} subagents. Go on with what there is.")
-        # Step 6: Let the coordinator decide what an area tries again.
-        #   Why: it has the whole question in view.
-        #   - The error lists the chapters; Claude picks those it needs.
-        #   - Code only limits how often an area can start again.
+        # Step 6: Leave intelligent coordinator recovery decisions to Claude.
+        #   Means: the coordinator sees the whole question, so it chooses
+        #     what an area tries again, and with which task.
+        #   Fix: each error lists its alternatives (for a long text, its
+        #     chapters); the coordinator picks the ones the question needs.
+        #   How: call_tool(name, args) starts run_subagent(...) again for
+        #     that area; code only stops it after MOST_STARTS starts.
         area, self.starts[where] = self.areas[where], self.starts[where] + 1
         if self.starts[where] > 1:
             self.log(f"[6] coordinator, again {where}: {task}")
         run_subagent(self.client, who, task, area, self.given_up, self.log, self.wait)
 
         self.tell_a_person(area)
-        # Step 4: Send results and errors up in one piece, same fields always.
-        #   Why: one failed call mustn't cost the others.
-        #   - The status comes from the calls.
-        #   - The coordinator sees both, results and errors.
+        # Step 4: Return structured error context with the results, so the
+        #   coordinator can make appropriate decisions.
+        #   Means: never silently suppressing errors (an empty list that
+        #     looks like success), and never terminating entire workflows
+        #     because one call failed.
+        #   Fix: an area goes up as one piece. In error reporting, its
+        #     status keeps "nothing found" apart from "failed", and each
+        #     error has what was attempted, partial results, alternatives.
+        #   How: Area.as_result() in coverage.py builds it; call_tool()
+        #     returns it, with "isError" True only when the area failed.
         result = area.as_result()
         self.log(f"[4] result for {where}: {area.status}" + "".join(f", {e['person']} is with a person" for e in result["errors"] if "person" in e))
         for call, error in area.errors.items():
@@ -83,9 +92,13 @@ class MarketReport:
     def tell_a_person(self, area: Area) -> None:
         for call, error in area.errors.items():
             if CATEGORIES[error["category"]].needs_person:
-                # Step 5: Write a note for a person at once, one per call.
-                #   Why: nobody in the team can solve it, and no waiting helps.
-                #   - Nobody has to judge here, so it isn't left to Claude.
+                # Step 5: Errors they cannot resolve go to a person, at once.
+                #   Means: no subagent and no retry can fix a missing right
+                #     to read a source, or a reply that nobody understands.
+                #   Fix: one note for a person per failed call, right away,
+                #     so nobody waits and Claude doesn't have to judge it.
+                #   How: tell_a_person(area) calls customers.hand_over({...})
+                #     for each error whose category has needs_person True.
                 if call not in self.notes:
                     self.notes[call] = customers.hand_over({
                         "date": bank.today(), "why": f"{error['category']}: {error['raw_error']}", "call": call,

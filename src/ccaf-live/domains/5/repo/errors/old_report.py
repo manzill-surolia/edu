@@ -39,11 +39,13 @@ def old_report(client, questions: dict[str, str], log) -> str:
     for area, question in questions.items():
         agent = TEAM[WHO[area]]
         run = run_agent(client, f"{question}\nTask: Find out.", system=agent.system, tools=[TOOLS[agent.tool]], call_tool=old_ask)
-        # Step 1: Show the old way: each error is lost twice on its way up.
-        #   Why: an empty list can't be told from "nothing found".
-        #   - First it becomes "search failed": the same for a source that
-        #     is down, a wrong query, a long text and a missing right.
-        #   - Then .get("results", []) makes it an empty list, silently.
+        # Step 1: The old way: generic error statuses hide valuable context.
+        #   Means: every failure comes back as the same "search failed", so
+        #     a source that is down looks like a wrong query or no right.
+        #   Fix: none here. This is the "before"; Steps 2-7 are the fix.
+        #   How: old_ask(name, args) returns {"error": "search failed"};
+        #     old_report() then reads .get("results", []): an empty list.
+        #   - So the error is lost twice: no reason, then no error at all.
         last = read_result(run.calls[-1].result) if run.calls else {}
         results[area] = last.get("results", [])
         log(f"[1] {area}: {last.get('error', 'answered')}, goes on as {len(results[area])} results")

@@ -81,10 +81,15 @@ def error(category: str, tool: str, args: dict, raw_error: str, attempts: int = 
 
 def after_tool(name: str, args: dict, raw, attempts: int = 1, partial_results=()) -> dict:
     """What Claude gets: the source's data unchanged, or its error in the one form."""
-    # Step 2: Read the error right behind the call.
-    #   Why: only there is it known which source has spoken.
-    #   - An answer is only what looks like one.
-    #   - What no reader knows becomes "unknown", never an empty result.
+    # Step 2: Tell access failures from valid empty results.
+    #   Means: a timeout is an access failure (no answer yet: retry?);
+    #     zero matches is a valid empty result (the source did answer).
+    #   Fix: read each reply right where the call returns, and turn an
+    #     error into structured error context, with the same fields always.
+    #   How: after_tool(name, args, raw, attempts, partial_results) runs
+    #     READERS[name](raw). None means an answer, so ok(data); else
+    #     fail(error(category, tool, args, raw_error, ...)).
+    #   - A reply no reader knows becomes "unknown", never "empty".
     if isinstance(raw, TimeoutError):
         problem = ("transient", str(raw))
     else:

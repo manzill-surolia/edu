@@ -75,9 +75,13 @@ class Area:
 
 def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     """One section for each area of the question."""
-    # Step 7: Let Claude write only where something was found.
-    #   Why: no gap may depend on a sentence of Claude.
-    #   - Code adds the status, the calls and the gaps of every area.
+    # Step 7: Structure synthesis output with coverage annotations.
+    #   Means: the report says which findings are well-supported and which
+    #     topic areas have gaps due to unavailable sources.
+    #   Fix: Claude writes text only for areas with findings; code adds
+    #     each area's status, the calls answered and its gaps.
+    #   How: write_report(client, areas, log) asks Claude through
+    #     ask_in_shape(...), then adds area.status and area.gaps().
     #   - An area nobody could answer is in the report as well.
     found = [area for area in areas if area.findings]
     wanted = shape(**{area.name: TEXT for area in found})
