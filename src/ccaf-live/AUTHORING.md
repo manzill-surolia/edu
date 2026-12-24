@@ -143,6 +143,8 @@ Check with `python build_live.py --only cases/N`.
     `python -c "import workbook; [print(l) for l in workbook.case_studies(N)[k-1]['lines'][:20]]"`.
   - `about` is that project's own "How this project works"; its paths are inside the project.
   - No `links`: the right pane shows the scenario's text, then a section per case study.
+  - The page opens on all projects. Once a case study is chosen (its title, its folder, or the buttons above the tree),
+    the tree and the right pane show that project alone.
 - The page shows no questions. Don't copy the sheet's MCQ options or explanations into code, README or `pages.json`.
 
 ## A domain in code (`domains/N/`)

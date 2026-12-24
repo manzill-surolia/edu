@@ -69,6 +69,9 @@
 
   // Open the index at the page being read: scroll the rail (not the page) so
   // the current entry sits a third of the way down it.
+  // A live example's back link names its entry (#nav-live-example2): highlight that one.
+  var from = /^#nav-[\w-]+$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+  if (from) from.classList.add("is-current");
   var here = rail && rail.querySelector(".nav-link.is-current");
   if (here) {
     var top = here.getBoundingClientRect().top - rail.getBoundingClientRect().top;

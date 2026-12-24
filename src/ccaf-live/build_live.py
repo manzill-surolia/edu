@@ -594,9 +594,10 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
         shared |= {"sections": sections, "tags": tags, "libraryLabel": library[1]}
         if kind == "cases":  # the scenario's text page; a domain links to each task's page in its section
             shared["studyPage"] = to_library
-    # The Scenario and Task entries of the library's menu open the pages made from its own pages, so these lead back there.
-    back = ('<a class="home-link" href="/CCAF/" title="Back to the CCAF library and its menu">&larr; CCAF<span class="hide-s"> library</span></a>' if library else
-            '<a class="home-link" href="/" title="Back to the AI Education home page">&larr; <span class="hide-s">AI Education</span><span class="show-s">Home</span></a>')
+    # The way back to this page's entry in the library's left menu: a study page highlights its own entry; the entries of
+    # the group Live examples have an id each (live_nav in ../ccaf/build_site.py). On a domain it follows the open task.
+    entry = to_library if kind == "cases" else sections[0]["href"] if kind == "domains" else f"/CCAF/#nav-{leaf}"
+    back = f'<a class="home-link" href="{entry}" title="Back to this page in the CCAF library\'s menu">&larr; CCAF<span class="hide-s"> library</span></a>'
     html = template
     for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": spec["word"], "__TAB__": spec.get("tab", spec["word"]), "__INTRO__": data["intro"].replace('"', "&quot;"),
                        "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": to_library, "__DATA__": embed(shared)}.items():

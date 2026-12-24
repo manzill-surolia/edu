@@ -1588,7 +1588,7 @@ def live_items() -> list[tuple[str, dict]]:
 def live_nav() -> str:
     """The Live examples section of the left menu."""
     items = "".join(
-        f'<li><a class="nav-link" href="{g["href"]}" '
+        f'<li><a class="nav-link" id="nav-{g["href"].rsplit("/", 1)[1]}" href="{g["href"]}" '
         f'data-search="{E((f"live example {serial} " + g["title"] + " hands-on code run").lower())}">'
         f'<span class="nav-serial">{serial}</span><span class="nav-title">{E(g["title"])}</span></a></li>'
         for serial, g in live_items())
