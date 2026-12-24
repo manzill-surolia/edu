@@ -1,0 +1,71 @@
+"""
+D5.5 · Read one loan form into fields, with a confidence for each field
+
+The confidence is what Claude says about its own reading. Here it is only written down. What it is worth is measured in
+calibration.py, with forms that people have read.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from agent.answers import ask_in_shape, shape
+from backend import bank
+from backend.loan_forms import Form
+
+FIELDS = ("name", "amount", "income", "since")
+
+
+def sure(kind: str) -> dict:
+    """One field: its value or null, and a confidence. A schema can't limit a number to 0 to 1, so code checks that."""
+    return shape(value={"type": [kind, "null"]}, confidence={"type": "number"})
+
+
+FORM = shape(name=sure("string"), amount=sure("integer"), income=sure("integer"), since=sure("string"))
+
+READ = """You read one loan form of Reedmoor Bank, a small bank. The message has the text of the form. Forms on paper went \
+through a scanner first.
+
+Return the customer's name, the amount of the loan, the income a month, and since when the customer has this job, as YYYY-MM. Amounts \
+are whole dollars. If the form gives the income a year, divide it by 12. If a value is not on the form, or can't be read, return null.
+
+Give each field its own confidence from 0 to 1: how sure you are that this value is what the customer has written.
+0.95 and more: clear, and nothing on the form speaks against it.
+0.80 to 0.95: readable, with a small doubt.
+0.60 to 0.80: a part is hard to read, or two places on the form don't agree.
+Below 0.60: mostly a guess."""
+
+
+@dataclass(frozen=True)
+class Value:
+    """One field of one form, as Claude has read it."""
+    form_id: str
+    kind: str
+    field: str
+    value: str | int | None
+    confidence: float
+
+    @property
+    def segment(self) -> tuple[str, str]:
+        return self.kind, self.field
+
+
+def usable(field: str, part) -> tuple[str | int | None, float]:
+    """(value, confidence). What has the wrong form becomes (None, 0.0), and that always goes to a person."""
+    part = part if isinstance(part, dict) else {}
+    value, confidence = part.get("value"), part.get("confidence")
+    if field in ("amount", "income"):
+        good = type(value) is int and value > 0
+    elif field == "since":
+        good = isinstance(value, str) and bool(re.fullmatch(r"[12][0-9]{3}-(0[1-9]|1[0-2])", value)) and value <= bank.today()
+    else:
+        good = isinstance(value, str) and bool(value.strip())
+    return (value, float(confidence)) if good and type(confidence) in (int, float) and 0 <= confidence <= 1 else (None, 0.0)
+
+
+def read_form(client, form: Form) -> list[Value]:
+    # Step 2: Ask for a confidence next to every field, not one for the form. A person can then check one value and
+    # leave the others alone. No answer, a value in a wrong form or a confidence of 7 counts as "not read".
+    answer = ask_in_shape(client, READ, form.text, FORM) or {}
+    return [Value(form.form_id, form.kind, field, *usable(field, answer.get(field))) for field in FIELDS]

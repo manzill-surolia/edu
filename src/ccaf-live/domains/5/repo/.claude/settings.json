@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m context.long_case)",
+      "Bash(python -m escalation.support_desk)",
+      "Bash(python -m errors.market_report)",
+      "Bash(python -m exploration.find_cause)",
+      "Bash(python -m review.review_day)",
+      "Bash(python -m provenance.board_report)"
+    ],
+    "ask": [
+      "Bash(* --live)"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+# Your key lives in .env: never commit it.
+.env
+.venv/
+__pycache__/
+
+# A --live run of exploration/ that broke off: the code's copy and the notes
+exploration-work/
+
+# Claude Code files that are yours alone, not the team's
+CLAUDE.local.md
+.claude/settings.local.json
