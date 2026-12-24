@@ -67,8 +67,13 @@ def grep(root: Path, pattern: str, path: str = ".") -> dict:
     chosen = [name for name in every if start in (".", name) or name.startswith(start + "/")]
     if not chosen:  # no such file is an error; a file without a match is an answer
         raise ValueError(f"There is no file or folder {path}. Use Glob to find it.")
-    return {"matches": [{"file": name, "line": number, "text": line.strip()} for name in chosen
-                        for number, line in enumerate(text_of(every[name]), 1) if wanted.search(line)]}
+    hits = []
+    # Go through each chosen file's lines from text_of(), numbered from 1; keep each line wanted.search() finds.
+    for name in chosen:
+        for number, line in enumerate(text_of(every[name]), 1):
+            if wanted.search(line):
+                hits.append({"file": name, "line": number, "text": line.strip()})
+    return {"matches": hits}
 
 
 def glob(root: Path, pattern: str) -> dict:

@@ -79,8 +79,12 @@ def wrong_fields(records: dict[str, dict]) -> list[tuple[str, str]]:
     #
     #   So each field of each record is held against what a person read on the same document: wrong_fields(records) lists every (document, field) that differs.
     # store.as_compared(value) ignores capitals and extra spaces, so only a real difference from INVOICES[document]["right"] counts as wrong.
-    return [(document, field) for document, record in records.items() for field in FIELDS
-            if store.as_compared(record[field]) != store.as_compared(INVOICES[document]["right"][field])]
+    wrong = []
+    for document, record in records.items():
+        for field in FIELDS:
+            if store.as_compared(record[field]) != store.as_compared(INVOICES[document]["right"][field]):
+                wrong.append((document, field))
+    return wrong
 
 
 def compare(before: dict[str, dict], after: dict[str, dict]) -> list[tuple[str, str, list[str], list[str]]]:

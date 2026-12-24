@@ -58,6 +58,14 @@ def compact(work: Work, location: str, chosen: object = (), guidance: object = "
     advice = " ".join(str(guidance or "").split())
     if work.stopped:
         advice = f"Stopped early: {work.stopped}. {advice}"
+    short_findings = []
+    # Keep the first MAX_KEY_FINDINGS key findings, each with only its claim, source_url and publication_date.
+    for finding in key[:MAX_KEY_FINDINGS]:
+        short_findings.append({
+            "claim": finding["claim"],
+            "source_url": finding["source_url"],
+            "publication_date": finding["publication_date"],
+        })
     output = {
         "summary": {
             "total_findings": len(work.findings),
@@ -66,8 +74,7 @@ def compact(work: Work, location: str, chosen: object = (), guidance: object = "
             "domains_unfinished": [d for d in work.domains if not work.finished(d)],
             "source_diversity": {name: sum(s["source_type"] == kind for s in sources.values()) for kind, name in KINDS.items()},
             "temporal_coverage": f"{years[0]}-{years[-1]}" if years else ""},
-        "findings_compact": [{name: finding[name] for name in ("claim", "source_url", "publication_date")}
-                             for finding in key[:MAX_KEY_FINDINGS]],
+        "findings_compact": short_findings,
         "external_reference": {"storage_location": location},
         "coordinator_guidance": textwrap.shorten(advice, 240, placeholder=" ...")}
     # Step 3: Define Compact Output Schema, and hold each summary to its budget in code, whatever the subagent wrote.

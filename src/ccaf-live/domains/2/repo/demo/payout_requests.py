@@ -58,8 +58,12 @@ def scripted_claude(**request):
             return call("send_payout", claim_id=claim_id, amount=int(part[1]))
         return call("find_claims", since="2026-01-01")
 
-    results = [(json.loads(r["content"][0]["text"]), r["is_error"]) for m in messages
-               if m["role"] == "user" and isinstance(m["content"], list) for r in m["content"]]
+    # Every tool result so far, as (its JSON read with json.loads, whether it failed).
+    results = []
+    for m in messages:
+        if m["role"] == "user" and isinstance(m["content"], list):
+            for r in m["content"]:
+                results.append((json.loads(r["content"][0]["text"]), r["is_error"]))
     asked = [b.name for b in messages[-2]["content"] if b.type == "tool_use"][-1]
     data, failed = results[-1]
     if failed:

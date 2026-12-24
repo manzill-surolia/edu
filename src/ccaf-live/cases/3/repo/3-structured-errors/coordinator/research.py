@@ -122,10 +122,17 @@ class Research:
     def write(self) -> dict[str, list[str]]:
         """Synthesis writes a text for each section. Code puts its notes under it."""
         sections = self.sections.values()
-        given = {s.name: {"about": SECTIONS[s.name], "findings": s.findings,
-                          "documents": [f"{d['id']}, {d['published']}: {d['title']}" for d in s.documents],
-                          "years_not_reached": s.missing, "decision": s.decision,
-                          "subagent_errors": [search.error for search in s.searches if search.error]} for s in sections}
+        given = {}
+        # For each section, what synthesis gets: its findings, one line per document, the years not reached and the errors.
+        for s in sections:
+            given[s.name] = {
+                "about": SECTIONS[s.name],
+                "findings": s.findings,
+                "documents": [f"{d['id']}, {d['published']}: {d['title']}" for d in s.documents],
+                "years_not_reached": s.missing,
+                "decision": s.decision,
+                "subagent_errors": [search.error for search in s.searches if search.error],
+            }
         self.log(f"[7] the report: {many(sum(len(s.documents) for s in sections), 'document')} "
                  f"read, {many(sum(bool(s.missing) for s in sections), 'section')} with a gap")
         texts = {name: {"type": "string", "description": "2-4 sentences"} for name in given}

@@ -58,11 +58,16 @@ def build_options():
             return {"content": result["content"], "is_error": result["isError"]}
         return tool(name, TOOLS[name]["description"], TOOLS[name]["input_schema"])(handler)
 
+    # One AgentDefinition per member of NOTE_TEAM, its tools under their full_name(). Leave `tools` out of one,
+    # and that subagent gets every tool a subagent can have.
+    agents = {}
+    for who in NOTE_TEAM.values():
+        their_tools = [full_name(t) for t in who.tools]
+        agents[who.name] = AgentDefinition(description=who.description, prompt=who.prompt, tools=their_tools)
+
     return ClaudeAgentOptions(
         model=MODEL, system_prompt=SYSTEM, max_turns=20, max_budget_usd=3.0,
-        # The definitions. Leave `tools` out of one, and that subagent gets every tool a subagent can have.
-        agents={who.name: AgentDefinition(description=who.description, prompt=who.prompt,
-                                          tools=[full_name(t) for t in who.tools]) for who in NOTE_TEAM.values()},
+        agents=agents,  # the definitions
         tools=["Agent"],  # the only built-in tool in this run. Without it no subagent could start
         allowed_tools=ALLOWED,  # approved in advance. This list restricts nobody; `tools` in each definition does
         disallowed_tools=["Agent(fork)"],  # a fork is the one subagent that copies the coordinator's history

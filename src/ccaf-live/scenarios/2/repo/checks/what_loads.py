@@ -118,8 +118,11 @@ def enforced(settings: dict) -> list[str]:
     # Each deny rule: Claude's file tools can never read ./.env. A script that opens the file itself isn't stopped; for that, turn on the sandbox.
     never = [f"never with Claude's file tools: {rule}" for rule in settings["permissions"]["deny"]]
     # Each PostToolUse hook with its matcher: after every Edit or Write, Claude Code runs the type check itself.
-    always = [f"after every {group['matcher']}: {hook['command']}"
-              for group in settings["hooks"]["PostToolUse"] for hook in group["hooks"]]
+    always = []
+    for group in settings["hooks"]["PostToolUse"]:
+        # A group names its matcher once and lists the hooks that run for it.
+        for hook in group["hooks"]:
+            always.append(f"after every {group['matcher']}: {hook['command']}")
     # Both lists, the rules Claude Code enforces for Priya and for Tom alike.
     return never + always
 

@@ -104,8 +104,17 @@ def main() -> None:
         for i in s["finding_ids"]:
             print(f"        [{i}] {cite(findings[i]) if i in findings else 'unknown'}")
 
-    check("every finding has a claim, excerpt, source and publication date", bool(findings) and all(
-        value for f in findings.values() for part in (f["content"], f["metadata"]) for value in part.values()))
+    # complete stays True only if there are findings and every value in each one's content and metadata is filled in.
+    complete = bool(findings)
+    for f in findings.values():
+        # all(part.values()) is False at the first empty value, and the search stops there.
+        for part in (f["content"], f["metadata"]):
+            if not all(part.values()):
+                complete = False
+                break
+        if not complete:
+            break
+    check("every finding has a claim, excerpt, source and publication date", complete)
     check("a made-up excerpt is caught, a real one is accepted",
           bool(not_in_source(demo.MADE_UP)) and not not_in_source(demo.MENTORING))
     check("every statement in the report has a source",

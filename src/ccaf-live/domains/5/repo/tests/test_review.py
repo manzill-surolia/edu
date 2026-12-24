@@ -235,8 +235,12 @@ class WholeDayTest(ReviewTest):
         self.readings = {one.form_id: read_form(self.client, one) for one in loan_forms.one_day()}
 
     def wrong(self, went_on: dict) -> list[tuple[str, str]]:
-        return [(form_id, name) for form_id, values in went_on.items() for name, value in values.items()
-                if not same(value, loan_forms.on_paper(form_id, name))]
+        found = []
+        for form_id, values in went_on.items():
+            for name, value in values.items():
+                if not same(value, loan_forms.on_paper(form_id, name)):
+                    found.append((form_id, name))
+        return found
 
     def test_the_queue_fits_and_fewer_wrong_values_go_on(self):
         flagged, old = old_day(self.readings, self.whole.labels, loan_forms.on_paper, ROOM)

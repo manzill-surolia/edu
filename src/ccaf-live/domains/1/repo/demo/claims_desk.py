@@ -15,8 +15,12 @@ def scripted_claude(**request):
     start = max(i for i, m in enumerate(messages) if isinstance(m["content"], str))  # the desk's latest message
     claim_id = re.search(r"CL-\d+", messages[start]["content"])[0]
     asked = {b.id: b.name for m in messages if m["role"] == "assistant" for b in m["content"] if b.type == "tool_use"}
-    seen = {asked[r["tool_use_id"]]: read_result(r["content"])
-            for m in messages[start + 1:] if m["role"] == "user" for r in m["content"]}
+    # Each tool result since that message, read with read_result(), under the name of the tool that was asked.
+    seen = {}
+    for m in messages[start + 1:]:
+        if m["role"] == "user":
+            for r in m["content"]:
+                seen[asked[r["tool_use_id"]]] = read_result(r["content"])
 
     def call(name: str, say: str = "", **args):
         blocks = [text(say)] if say else []

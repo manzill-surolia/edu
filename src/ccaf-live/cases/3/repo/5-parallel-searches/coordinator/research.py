@@ -228,13 +228,21 @@ def main() -> None:
         show("[8] nothing was published: the run ended before the report was ready")
         return
     show("[8] what is on the website  " + "".join(f"{when:>8}" for when in done))
-    searched = [max(min(row.end for row in team.clock.rows if row.name == area) for area in demo.BRIEF.areas)
-                for team in done.values()]
+    searched = []
+    # For each team: when each area's first search ended (min of its rows' end), then the latest of those (max).
+    for team in done.values():
+        first_ends = []
+        for area in demo.BRIEF.areas:
+            first_ends.append(min(row.end for row in team.clock.rows if row.name == area))
+        searched.append(max(first_ends))
     table = {"all areas searched at": [minutes(end) for end in searched],
              "published at": [report["minutes"] for report in website.PUBLISHED]}
     for region in demo.BRIEF.regions:  # counted from the published text, not from what the team says about it
-        table[f"sources from the {region}"] = [sum(library.SOURCES[i]["region"] == region for i in sources_in(report))
-                                               for report in website.PUBLISHED]
+        counts = []
+        # For each published report, count the sources_in(report) whose region in library.SOURCES is this region.
+        for report in website.PUBLISHED:
+            counts.append(sum(library.SOURCES[i]["region"] == region for i in sources_in(report)))
+        table[f"sources from the {region}"] = counts
     for name, values in table.items():
         print(f"    {name:<24}" + "".join(f"{value:>8}" for value in values))
     for when, report in zip(done, website.PUBLISHED):

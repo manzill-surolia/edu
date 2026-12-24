@@ -76,8 +76,14 @@ def synthesis(messages: list[dict]):
     groups: dict[str, list[dict]] = {}
     for finding in json.loads(findings):
         groups.setdefault(finding["covers"], []).append(finding)
-    statements = [{"text": " ".join(f["claim"] for f in group), "source_ids": [f["source_id"] for f in group]}
-                  for group in groups.values()]
-    gaps = [{"note": f"I found no {region} sources.", "missing": region} for region in regions
-            if all(f["region"] != region for f in json.loads(findings))]
+    statements = []
+    # One statement per group: its claims joined with spaces, and the source_id of each finding in it.
+    for group in groups.values():
+        statements.append({"text": " ".join(f["claim"] for f in group), "source_ids": [f["source_id"] for f in group]})
+    gaps = []
+    # A region is a gap when all() of the findings come from another region.
+    every_finding = json.loads(findings)
+    for region in regions:
+        if all(f["region"] != region for f in every_finding):
+            gaps.append({"note": f"I found no {region} sources.", "missing": region})
     return reply("end_turn", text(json.dumps({"statements": statements, "coverage_gaps": gaps})))

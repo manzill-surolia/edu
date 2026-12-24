@@ -148,9 +148,13 @@ def search_the_sign_in(done, call):
         return call(*(("Read", {"file_path": path}) for path in done[0][2].splitlines()))
     code = {given["file_path"]: content for _, given, content, _ in done[1:]}
     tests = "\n".join(content for path, content in code.items() if ".test." in path)
-    lines = [f"- {path} {name}: {'a stranger could get in' if name in HARM else 'a customer is stuck'}, "
-             f"{'tested' if re.search(rf'{name}[(]', tests) else 'no test'}"
-             for path, content in code.items() for name in re.findall(r"^export (?:async )?function (\w+)", content, re.M)]
+    lines = []
+    for path, content in code.items():
+        # Each exported function of the file, found by re.findall(); HARM names the ones a stranger could get in by.
+        for name in re.findall(r"^export (?:async )?function (\w+)", content, re.M):
+            harm = "a stranger could get in" if name in HARM else "a customer is stuck"
+            tested = "tested" if re.search(rf"{name}[(]", tests) else "no test"
+            lines.append(f"- {path} {name}: {harm}, {tested}")
     return end("\n".join([*lines, "Tests: jest, in a file next to the code, for example src/signin/password.test.ts"]))
 
 

@@ -69,8 +69,11 @@ def onboarding_gaps(page: str, session: Session) -> list[str]:
     for path, brings in re.findall(r"^\| `([^`]+)` \| (.+) \|$", page, re.M):
         seen[path] = set(re.findall(r"`([^`]+)`", brings)), {e["file_path"] for e in session.open_file(path)}
     # promised ^ loaded keeps the names on one side only: promised but not loaded, or loaded but not on the page.
-    return [f"{when}: {name} {'does not load' if name in promised else 'is not on the page'}"
-            for when, (promised, loaded) in seen.items() for name in sorted(promised ^ loaded)]
+    gaps = []
+    for when, (promised, loaded) in seen.items():
+        for name in sorted(promised ^ loaded):
+            gaps.append(f"{when}: {name} {'does not load' if name in promised else 'is not on the page'}")
+    return gaps
 
 
 def main() -> None:

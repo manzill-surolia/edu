@@ -150,8 +150,12 @@ class Toolbox:
             raise Refused(f"no file or folder {path}")
         if glob:  # *.py means every folder here, as in the real Grep
             searched = [name for name in searched if fits(glob if "/" in glob else f"**/{glob}", name)]
-        lines = [(name, f"{name}:{n}:{line}") for name in searched for n, line in enumerate(self.copy.files[name].splitlines(), 1)
-                 if wanted.search(line)]
+        # Every line of every searched file that wanted.search() matches, as (file, "file:number:line").
+        lines = []
+        for name in searched:
+            for n, line in enumerate(self.copy.files[name].splitlines(), 1):
+                if wanted.search(line):
+                    lines.append((name, f"{name}:{n}:{line}"))
         found = [line for _, line in lines] if output_mode == "content" else dict.fromkeys(name for name, _ in lines)
         return "\n".join(found) or "No matches found"
 

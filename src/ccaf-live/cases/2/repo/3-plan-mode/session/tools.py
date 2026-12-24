@@ -69,6 +69,10 @@ def run_tool(shop: dict[str, str], name: str, args: object) -> tuple[str, bool]:
         pattern = re.compile(values[0])
     except re.error as problem:
         return f"This is not a regular expression: {problem}", True
-    hits = [f"{file}:{n}: {line.strip()}" for file, text in sorted(shop.items()) for n, line in enumerate(text.splitlines(), 1)
-            if pattern.search(line)]
+    hits = []
+    # Go through the files in name order, and their lines numbered from 1 by enumerate(); keep each line pattern.search() finds.
+    for file, text in sorted(shop.items()):
+        for n, line in enumerate(text.splitlines(), 1):
+            if pattern.search(line):
+                hits.append(f"{file}:{n}: {line.strip()}")
     return "\n".join(hits) or "no hits", False

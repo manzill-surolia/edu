@@ -76,8 +76,12 @@ def enforced() -> tuple[list[str], dict[str, tuple[str, str]]]:
     # json.loads() reads the project's .claude/settings.json, the settings file that is committed with the project.
     settings = json.loads((PROJECT / ".claude" / "settings.json").read_text(encoding="utf-8"))
     # Each PreToolUse hook gives the call it guards (its "if"), its shell and its command; the PowerShell one says "shell": "powershell", since bash syntax wouldn't parse there.
-    before = {hook.get("if", group.get("matcher", "any tool")): (hook.get("shell", "default shell"), hook.get("command", ""))
-              for group in settings.get("hooks", {}).get("PreToolUse", []) for hook in group["hooks"]}
+    before = {}
+    for group in settings.get("hooks", {}).get("PreToolUse", []):
+        # A group holds a matcher and its list of hooks; a hook's own "if" names the call it guards, else the group's matcher does.
+        for hook in group["hooks"]:
+            guarded = hook.get("if", group.get("matcher", "any tool"))
+            before[guarded] = (hook.get("shell", "default shell"), hook.get("command", ""))
     # The deny rules come from permissions.deny: Read(./.env) means Claude's file tools can't open .env.
     return settings.get("permissions", {}).get("deny", []), before
 

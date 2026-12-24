@@ -44,8 +44,14 @@ def changed_files(diff: str) -> dict[str, list[Row]]:
 
 def as_text(files: dict[str, list[Row]]) -> str:
     """A line of code can't look like a "=== path" line: there is always a number or a blank in front of it."""
-    return "\n\n".join("\n".join([f"=== {path}", *(f"{number or '':>4} {mark} {code}".rstrip() for number, mark, code in rows)])
-                       for path, rows in files.items())
+    blocks = []
+    # One block per file: a "=== path" line, then each row as its number (blank for a deleted line), its mark and its code.
+    for path, rows in files.items():
+        lines = [f"=== {path}"]
+        for number, mark, code in rows:
+            lines.append(f"{number or '':>4} {mark} {code}".rstrip())
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
 
 
 def paths_in(text: str) -> list[str]:

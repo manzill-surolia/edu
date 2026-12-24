@@ -72,9 +72,12 @@ def review(task: str, its_own_work: bool) -> dict:
     seen = [] if its_own_work else list(findings_in(task))
     earlier = [(int(number), text) for number, text in re.findall(r'"id": (\d+),.*?"comment": "\w+: (.*?)\\n', task, re.S)]
     known = [text.replace('\\"', '"') for _, text in earlier]
-    return {"earlier": [{"id": number, "status": "open" if text in [f["finding"] for f in seen] else "fixed"}
-                        for (number, _), text in zip(earlier, known)],
-            "findings": [f for f in seen if f["finding"] not in known]}
+    # A finding from an earlier review is still open when this review finds it again.
+    found_now = [f["finding"] for f in seen]
+    statuses = []
+    for (number, _), text in zip(earlier, known):
+        statuses.append({"id": number, "status": "open" if text in found_now else "fixed"})
+    return {"earlier": statuses, "findings": [f for f in seen if f["finding"] not in known]}
 
 
 def findings_in(task: str):
@@ -89,9 +92,14 @@ def findings_in(task: str):
 
 def tests_for(task: str) -> dict:
     tests = [(f"@pytest.mark.asyncio\n{code}\n", why, tests_in(code, {"payment_changed"})[0]) for code, why in TESTS]
-    return {"tests": [{"code": code, "why": why, "name": test["name"]} for code, why, test in tests
-                      if not any(line.endswith("; ".join(test["does"])) and line.count(";") == len(test["does"]) - 1
-                                 for line in task.splitlines())]}
+    new_tests = []
+    for code, why, test in tests:
+        # A test is there already when a line of the task ends with what it does, its parts joined by "; ".
+        does = "; ".join(test["does"])
+        there = any(line.endswith(does) and line.count(";") == len(test["does"]) - 1 for line in task.splitlines())
+        if not there:
+            new_tests.append({"code": code, "why": why, "name": test["name"]})
+    return {"tests": new_tests}
 
 
 SCRIPT = itertools.repeat(claude)

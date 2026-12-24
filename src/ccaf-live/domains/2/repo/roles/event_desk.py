@@ -121,8 +121,12 @@ class EventDesk:
         # self.start("researcher", ...) runs the researcher with its own tools, and tells it that the event is recorded already.
         run = self.start("researcher", f"{question}\n\nThe event is recorded already: {json.dumps(self.work.event)}")
 
-        sources = dict.fromkeys(source for call in run.calls if not call.result["isError"]
-                                for source in sources_in(call.name, read_result(call.result)))
+        # sources_in(call.name, ...) names the sources in each good result; a dict keeps each one once, in order.
+        sources = {}
+        for call in run.calls:
+            if not call.result["isError"]:
+                for source in sources_in(call.name, read_result(call.result)):
+                    sources[source] = None
         if not (run.finished and sources):  # an answer without a source is only an opinion
             return fail("The researcher found no source for that. Say in the report that it is still open")
         self.log(f"    the researcher: {run.answer}")

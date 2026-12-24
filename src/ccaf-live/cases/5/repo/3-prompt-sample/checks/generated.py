@@ -39,9 +39,13 @@ class Problem:
 def without_assertion(tree: ast.AST) -> set[str]:
     """The tests that compare nothing, also not in a helper they call. They always pass."""
     functions = {node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
-    compare = {name for name, node in functions.items() if any(
-        isinstance(part, ast.Assert) or isinstance(part, ast.Attribute) and part.attr.startswith(("assert", "fail"))
-        for part in ast.walk(node))}
+    compare = set()
+    # A function compares something when ast.walk() finds in it an assert, or an attribute such as self.assertEqual or self.fail.
+    for name, node in functions.items():
+        for part in ast.walk(node):
+            if isinstance(part, ast.Assert) or isinstance(part, ast.Attribute) and part.attr.startswith(("assert", "fail")):
+                compare.add(name)
+                break
     return {name for name, node in functions.items() if name not in compare and not names_in(node) & compare}
 
 

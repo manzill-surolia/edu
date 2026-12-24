@@ -91,8 +91,12 @@ def scripted_claude(**request):
         return split_email(messages[-1]["content"])
 
     asked = {b.id: b.name for m in messages if m["role"] == "assistant" for b in m["content"] if b.type == "tool_use"}
-    done = [(asked[r["tool_use_id"]], read_result(r["content"]), r["is_error"]) for m in messages[1:] if m["role"] == "user"
-            for r in m["content"]]
+    # Every tool result after the email, as (tool name, read_result() of it, whether it failed).
+    done = []
+    for m in messages[1:]:
+        if m["role"] == "user":
+            for r in m["content"]:
+                done.append((asked[r["tool_use_id"]], read_result(r["content"]), r["is_error"]))
     got = {name: result for name, result, failed in done if not failed}  # the last good answer of each tool
     got["paid"] = [result["amount"] for name, result, failed in done if name == "pay_claim" and not failed]
 

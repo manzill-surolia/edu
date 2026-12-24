@@ -87,8 +87,12 @@ def tests_in(test_code: str, functions: set[str]) -> list[dict]:
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or not node.name.startswith("test"):
             continue
         parts = list(ast.walk(node))
-        does = [ast.unparse(a) for d in node.decorator_list if isinstance(d, ast.Call) and "parametrize" in ast.unparse(d.func)
-                for a in d.args[1:2]]  # the list of cases
+        # The list of cases: the second argument of a @pytest.mark.parametrize(...) decorator, written out by ast.unparse().
+        does = []
+        for d in node.decorator_list:
+            if isinstance(d, ast.Call) and "parametrize" in ast.unparse(d.func):
+                for a in d.args[1:2]:
+                    does.append(ast.unparse(a))
         does += [ast.unparse(p) for p in parts if isinstance(p, ast.Assign) and isinstance(p.targets[0], ast.Attribute)]
         does += [ast.unparse(p) for p in parts if isinstance(p, ast.Call)
                  and (getattr(p.func, "id", None) or getattr(p.func, "attr", None)) in functions]

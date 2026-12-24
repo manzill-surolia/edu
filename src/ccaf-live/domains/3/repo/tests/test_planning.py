@@ -81,8 +81,12 @@ class LookTest(unittest.TestCase):
 
     def test_the_table_in_the_folder_of_the_checkout_is_true(self):
         page = (PROJECT / "src/checkout/README.md").read_text(encoding="utf-8")
-        table = {name: tuple({PAYMENT + f for f in re.findall(r"`([^`]+)`", part)} for part in (writes, reads))
-                 for name, writes, reads in re.findall(r"^\| `(\w+)` \| (.+?) \| (.+?) \|$", page, re.M)}
+        # Each row of the table: a value, the files that write it, the files that read it (names in backticks, under PAYMENT).
+        table = {}
+        for name, writes, reads in re.findall(r"^\| `(\w+)` \| (.+?) \| (.+?) \|$", page, re.M):
+            writers = {PAYMENT + f for f in re.findall(r"`([^`]+)`", writes)}
+            readers = {PAYMENT + f for f in re.findall(r"`([^`]+)`", reads)}
+            table[name] = (writers, readers)
         payment = {path: code for path, code in SHOP.items() if path.startswith(PAYMENT)}
         found = shared_values(payment)
         self.assertEqual(table, {name: found[name] for name in used_together(payment)})
