@@ -1,0 +1,11 @@
+diff --git a/paydesk/open_list.py b/paydesk/open_list.py
+new file mode 100644
+--- /dev/null
++++ b/paydesk/open_list.py
+@@ -0,0 +1,6 @@
++"""The list of open invoices, the most urgent one first."""
++
++
++def open_list(invoices):
++    res = [i for i in invoices if not i.paid]
++    return sorted(res, key=lambda i: i.due)

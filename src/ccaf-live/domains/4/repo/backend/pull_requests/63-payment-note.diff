@@ -1,0 +1,18 @@
+diff --git a/paydesk/payment_note.py b/paydesk/payment_note.py
+new file mode 100644
+--- /dev/null
++++ b/paydesk/payment_note.py
+@@ -0,0 +1,13 @@
++"""The payment note: tells a supplier which invoices were paid."""
++from datetime import timedelta
++
++from paydesk import mail
++
++
++def send_note(supplier, payment):
++    """Sends the note on the day of the payment."""
++    # get the stuff for the mail
++    lines = [f"{i.number}: {i.amount}" for i in payment.invoices]
++    send_on = payment.day + timedelta(days=3)
++    if supplier.email:
++        mail.schedule(supplier.email, lines, send_on)

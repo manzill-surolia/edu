@@ -1,0 +1,15 @@
+Harbor Paper                                      INVOICE
+12 Quay Street, Portland
+
+Invoice no.:    HP-4417
+Invoice date:   2026-03-13
+Delivered:      2026-03-11
+Payment due:    2026-04-12
+Bill to:        Fern & Fig Stationery
+PO number:      FF-203
+
+Item                     Qty       Price        Amount
+Copy paper, box           20       38.00        760.00
+Gift wrap, roll           70        7.00        490.00
+
+Total                                        $1,250.00

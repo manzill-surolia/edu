@@ -1,0 +1,7 @@
+paydesk works in whole cents now. I changed nine files and checked my own work:
+- money.py is the only place where a text becomes cents, so nothing is rounded twice.
+- approval.py has its limit in cents now, and I went through everything that calls it.
+- abroad_file.py and transfer_file.py leave out an invoice without an account number: it can't be paid.
+- transfer_file.py marks its invoices as paid when the bank has confirmed them, so a failed transfer stays open.
+- due_mail.py takes "within 7 days" as fewer than 7 days.
+- The other files only read cents instead of dollars.

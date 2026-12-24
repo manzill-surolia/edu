@@ -1,0 +1,19 @@
+diff --git a/paydesk/pay_run.py b/paydesk/pay_run.py
+new file mode 100644
+--- /dev/null
++++ b/paydesk/pay_run.py
+@@ -0,0 +1,14 @@
++"""The daily pay run: pays every invoice that is due."""
++from paydesk import bank, ledger
++
++
++def pay_run(today):
++    dueInvoices = ledger.due_on(today)
++    for n in range(len(dueInvoices) - 1):
++        pay(dueInvoices[n])
++
++
++def pay(invoice):
++    if invoice.amount > 0:
++        bank.transfer(invoice.account, invoice.amount)
++        ledger.mark_paid(invoice.id)

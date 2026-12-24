@@ -1,0 +1,17 @@
+diff --git a/paydesk/supplier_search.py b/paydesk/supplier_search.py
+new file mode 100644
+--- /dev/null
++++ b/paydesk/supplier_search.py
+@@ -0,0 +1,12 @@
++import sqlite3
++from paydesk.settings import DATABASE
++import logging
++
++log = logging.getLogger(__name__)
++
++
++def find_suppliers(name):
++    database = sqlite3.connect(DATABASE)
++    rows = database.execute(f"SELECT id, name FROM suppliers WHERE name LIKE '%{name}%'")
++    log.info("supplier search")
++    return rows.fetchall()

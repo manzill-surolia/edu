@@ -1,0 +1,66 @@
+"""
+D4.5 · The desk before: one batch for everything, results by their position, and all of it again
+
+It sends the same request bodies as the new desk, so only what is around them differs. The API wants a custom_id, and it
+gets one: a number that nobody looks at. No real work goes through this desk. Even with --live it runs on the stand-in of
+demo/, because it would pay for the same answers twice.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from batches.pages import document_request
+from batches.send import run_batch
+from criteria.request import REPORT, findings_schema, for_claude, parts, review_request
+from extraction.request import read_call
+
+
+class Everything(NamedTuple):
+    names: list[str]  # what was sent, in this order
+    batch: object
+    came: list  # the results of the first batch, in the order in which they came
+    again: list  # and of the second one
+
+
+def send_everything(client, pr: str, documents: list[str]) -> Everything:
+    """The review and the documents, in one batch at half the price. If anything failed, the whole batch goes out again."""
+    rules = for_claude()
+    bodies = [review_request(pr, rules, findings_schema(list(parts(rules)[REPORT]))), *map(document_request, documents)]
+    requests = {f"request-{n}": params for n, params in enumerate(bodies, 1)}
+    batch, came = run_batch(client, requests, sleep=lambda seconds: None)
+    failed = any(entry.result.type != "succeeded" for entry in came)
+    again = run_batch(client, requests, sleep=lambda seconds: None)[1] if failed else []
+    return Everything([pr, *documents], batch, came, again)
+
+
+def by_position(names: list[str], came: list) -> dict[str, object]:
+    # Step 1: The first result for the first document, the second for the second. WRONG: results come back in any order, so
+    # a document gets the record of another one, and nothing about that record looks wrong.
+    return {name: entry for name, entry in zip(names, came)}
+
+
+def in_place(old: Everything) -> list[str]:
+    """The names that got their own result."""
+    got = by_position(old.names, old.came)
+    return [name for n, name in enumerate(old.names, 1) if got[name].custom_id == f"request-{n}"]
+
+
+def swapped(old: Everything) -> tuple[str, dict]:
+    """(a document, the record of another one that it got)"""
+    got, right = by_position(old.names, old.came), in_place(old)
+    for name in (name for name in old.names[1:] if name not in right and got[name].result.type == "succeeded"):
+        if call := read_call(got[name].result.message)[0]:
+            return name, call.input
+    raise LookupError("every document got its own record")
+
+
+def paid_twice(old: Everything) -> int:
+    """Requests that worked in both batches. One that failed is not billed."""
+    worked = [{entry.custom_id for entry in entries if entry.result.type == "succeeded"} for entries in (old.came, old.again)]
+    return len(worked[0] & worked[1])
+
+
+def failed_twice(old: Everything) -> list[str]:
+    failed = [{entry.custom_id for entry in entries if entry.result.type != "succeeded"} for entries in (old.came, old.again)]
+    return [name for n, name in enumerate(old.names, 1) if f"request-{n}" in failed[0] & failed[1]]

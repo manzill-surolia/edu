@@ -1,0 +1,18 @@
+-- page 1 --
+Bright Lamp                                Invoice BL-2204
+17 Foundry Street, Portland                 March 31, 2026
+
+For two of your shops, all deliveries in March
+
+March 3     Fern & Fig     12 desk lamps            240.00
+March 9     Tide Books      6 desk lamps            120.00
+March 16    Fern & Fig     20 light strings         160.00
+
+-- page 2 --
+Bright Lamp                                Invoice BL-2204
+
+Credits
+2 desk lamps, broken when they came on March 9      -40.00
+3 light strings, sent back                          -24.00
+
+Total to pay, both shops                           $456.00

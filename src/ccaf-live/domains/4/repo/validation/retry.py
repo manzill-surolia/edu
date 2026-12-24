@@ -1,0 +1,85 @@
+"""
+D4.4 · The retry: one conversation per document, and the error is the result of the call that failed
+
+checked_record() asks for a record, checks it, and asks once more when the check found something. The second request has
+the document, the failed record and the exact error, because the conversation goes on. Whatever is still wrong after that is
+in `left`, and a person takes it. The check is an argument, so an invoice read page by page (passes.py) uses this loop too.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import NamedTuple
+
+from examples.request import NoRecord
+from extraction.request import ASK_AGAIN, SAME_AGAIN, read_call
+from validation.checks import Found
+
+MAX_RETRIES = 1  # a second look finds a misread value. If the exact error didn't help, a person is quicker than a third one
+NOT_FILED = """This record failed our checks, so it was not filed:
+{errors}
+
+Read the document again, correct what was misread, and call the tool once more with the whole record. Every value must be in
+the document, and one that it doesn't have is null. Never change a value only to end an error."""
+KEEP_BOTH = """
+If the document really disagrees with itself, keep what it says, set conflict_detected to true and list the values."""
+
+
+class Checked(NamedTuple):
+    record: dict
+    first: dict  # the record of the first answer, before any error went back
+    found: list[Found]  # what was wrong with the first answer
+    left: list[Found]  # what is still wrong, after the retry
+    asked: int  # how many requests it took
+
+
+class Conversation:
+    """Everything that is said about one document. It only grows at its end: system, tools and the earlier messages stay
+    as they were, because new models answer a changed beginning with a 400 error."""
+
+    def __init__(self, client, request: dict):
+        self.client, self.request, self.asked = client, request, 0
+
+    def add(self, role: str, content: object) -> None:
+        self.request = self.request | {"messages": [*self.request["messages"], {"role": role, "content": content}]}
+
+    def next_call(self):
+        """Claude's next tool call. Words instead of a call are answered once with a request for the call."""
+        why = ""
+        for last in (False, True):
+            response = self.client.messages.create(**self.request)
+            self.asked += 1
+            call, why = read_call(response)
+            if call:
+                self.add("assistant", response.content)  # as it came, with everything that is in it
+                return call
+            if last or why in SAME_AGAIN:
+                break
+            self.add("user", ASK_AGAIN)
+        raise NoRecord(why)
+
+    def send_back(self, call, found: list[Found]) -> None:
+        # Step 4: The failed call stays in the conversation, and its result is the exact error, marked is_error. So
+        # Claude has all three: the document, its own record, and what is wrong with it. Claude also hears that it may
+        # not change a value just to end the error. A prompt can't make sure of that, so check() runs again.
+        errors = "\n".join(f"- {f.says}" for f in found)
+        words = NOT_FILED.format(errors=errors) + (KEEP_BOTH if "conflict_detected" in call.input else "")
+        self.add("user", [{"type": "tool_result", "tool_use_id": call.id, "is_error": True, "content": words}])
+
+
+def checked_record(client, request: dict, check: Callable[[dict], list[Found]]) -> Checked:
+    """The checked record of one document. Raises NoRecord when Claude gives none at all."""
+    talk = Conversation(client, request)
+    call = talk.next_call()
+    first, found = call.input, check(call.input)
+    record, left = first, found
+    for _ in range(MAX_RETRIES):
+        if not left or record.get("conflict_detected"):  # Claude has seen the conflict itself: a second look adds nothing
+            break
+        talk.send_back(call, left)
+        try:
+            call = talk.next_call()
+        except NoRecord:  # cut off or refused: a person gets the record as it is, with its errors
+            break
+        record, left = call.input, check(call.input)
+    return Checked(record, first, found, left, talk.asked)

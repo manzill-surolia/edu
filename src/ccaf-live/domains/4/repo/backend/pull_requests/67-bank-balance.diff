@@ -1,0 +1,36 @@
+diff --git a/paydesk/balance.py b/paydesk/balance.py
+new file mode 100644
+--- /dev/null
++++ b/paydesk/balance.py
+@@ -0,0 +1,31 @@
++"""What is in the bank accounts: for the morning report, the evening check and the pay run."""
++from paydesk import bank, office
++
++
++def balance(account):
++    return bank.fetch(account).balance
++
++
++def total(accounts):
++    return sum(balance(account) for account in accounts)
++
++
++def morning_report(accounts):
++    try:
++        office.tell(f"In the accounts this morning: ${total(accounts):,.2f}")
++    except bank.Offline as why:
++        office.tell(f"No balance this morning. The bank doesn't answer: {why}")
++
++
++def evening_check(account, limit):
++    """The clock starts this at 6 pm."""
++    if balance(account) < limit:
++        office.tell(f"{account} is below ${limit:,.2f}")
++
++
++def can_pay(invoice):
++    """The pay run asks this before every payment."""
++    try:
++        return balance(invoice.account) >= invoice.amount
++    except bank.Offline:
++        return True
