@@ -69,9 +69,9 @@ The exam also has items that ask for more than one answer, and each one says how
 
 ## Practice assessments
 
-The five practice exams in `content/assessments/` reuse every site card and official sample once, and add 140 questions of their own. Those 140 follow every rule above, plus these:
+The six practice exams in `content/assessments/` reuse every site card and official sample once, and add 200 questions of their own: 140 in forms 1 to 5, and all 60 of form 6. Those 200 follow every rule above, plus these:
 
-- **Every form covers the whole syllabus.** All 30 task statements (1–3 questions each) and all six scenarios (8–13 each), at the exam's domain weights. The 300 questions were dealt again this way on 2026-12-23; before that, each form used four scenarios in blocks of 15. An id such as `a1-s6-04` records where a question was first written, not where it is now.
+- **Every form covers the whole syllabus.** All 30 task statements (1–3 questions each) and all six scenarios (8–13 each), at the exam's domain weights. The 300 questions of forms 1 to 5 were dealt again this way on 2026-12-23; before that, each form used four scenarios in blocks of 15. An id such as `a1-s6-04` records where a question was first written, not where it is now.
 - **Replacing a question:** keep its id, scenario, domain and task, or the form loses that topic. A new slot (`todo`) names all three.
 - **Mix them.** No two neighbours share a task statement or a scenario. Keep questions with nearly the same situation or answer in different forms (seven questions, for example, are about splitting one large code review; no form has more than two).
 - **The scenario tag must be true.** Readers see it on every question as the hint to where it belongs, so tag what the question is about.

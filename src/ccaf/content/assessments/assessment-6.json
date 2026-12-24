@@ -1,0 +1,3736 @@
+{
+  "title": "Practice Assessment 6",
+  "items": [
+    {
+      "id": "a6-d5-05",
+      "scenario": 5,
+      "domain": 5,
+      "task": "5.3",
+      "title": "No Other Problems",
+      "setup": [
+        "A CI job comments on pull requests that add packages. A subagent looks up each new package in a database of security advisories and then writes the comment. The tool repeats a failed look-up twice and then returns an error with its category. Last month, 5 packages were merged although their look-up had never got an answer. The comments didn't mention it. One of them:",
+        {
+          "code": [
+            "calls of the subagent          result",
+            "search_advisories fastify      3 found",
+            "search_advisories undici       0 found",
+            "search_advisories semver       isError true, transient, HTTP 503, asked 3 times",
+            "",
+            "the subagent's text, posted as the comment:",
+            "  \"fastify has three advisories, all fixed in this version. No other problems.\""
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most reliably show developers which packages were not checked?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Tell the subagent in its prompt to name each package whose look-up came back with an error.",
+          "why": [
+            "Why A fails: This makes it likelier, but the comment still depends on what the subagent chooses to write. A security gap needs more than a request in a prompt."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Have a second subagent read each comment, and return it when something seems to be missing.",
+          "why": [
+            "Why B fails: The comment reads as if it were complete, so the text gives this reader no sign of a gap. The error stands in the calls, and the second subagent doesn't see them."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Raise the number of tries from three to ten, with a longer wait after each one of them.",
+          "why": [
+            "Why C fails: Fewer look-ups would fail, but those that still do would stay as invisible as today. This changes how often there is a gap, not whether anybody sees it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Let code record the outcome of each look-up, and add those without an answer to the comment.",
+          "why": [
+            "Why D is correct: The calls themselves show what was answered, so no gap depends on the subagent's wording. The findings stay useful, and developers see that semver is still open."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Errors have to travel with the results. Take the coverage of a report from the calls that were made and not from the text that somebody wrote about them."
+      ],
+      "source": "live-domain5#/errors/coverage.py"
+    },
+    {
+      "id": "a6-d1-04",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.2",
+      "title": "The Report That Never Comes Out",
+      "setup": [
+        "When synthesis names a gap, your coordinator starts a targeted search for it and then runs synthesis again. This has made reports much more complete. But a report on wearable health devices has now run for 40 minutes. All other areas are covered, and the search index holds no source from Brazil. The rule for what still needs a search, and the log:",
+        {
+          "code": [
+            "self.open = [name for name in self.brief.needs",
+            "             if name in named_by_synthesis or not self.sources(name)]",
+            "",
+            "web-search  Brazil: ended normally, 0 findings",
+            "synthesis   gap: Brazil",
+            "publish     not yet: a search is still needed for Brazil",
+            "            (these three lines repeat 14 times)"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Stop each run after 15 minutes, and publish the draft that synthesis wrote last.",
+          "why": [
+            "Why A fails: Time says nothing about coverage. A large report would be cut off while its gaps can still be closed, and the reader would not learn that anything is missing."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Have web-search widen its query on each round until it brings back at least one finding for the gap.",
+          "why": [
+            "Why B fails: There is no source to find, so a wider query brings pages about other countries. The gap would look closed although the report still knows nothing about Brazil."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Search twice at most for each gap, then publish and mark it as searched with no source found.",
+          "why": [
+            "Why C is correct: A second search can close a gap that the first one missed, but not one without sources. A limit for each gap ends the loop, and the note tells readers that somebody looked and found nothing."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Publish the first draft of synthesis, and move the search for gaps into a later version of the report.",
+          "why": [
+            "Why D fails: This removes the step that made the reports more complete. Gaps that one more search would close now reach every reader. The loop is right, and it only lacks an end."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Refine a report until its gaps are closed or have had a fair search, and then name what stays open."
+      ],
+      "source": "live-case-studies3#/5-parallel-searches/coordinator/coverage.py"
+    },
+    {
+      "id": "a6-d1-11",
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.5",
+      "title": "When Billing Was Down",
+      "setup": [
+        "In your support agent, a PostToolUse hook copies exact values from tool results into a block of case facts. Older messages are summarised, so later replies rest on that block. Last week the billing system was down for two hours. In that time, 46 customers read that they had not been overcharged, although nobody could check it. PostToolUse runs only after a call that succeeded.",
+        {
+          "code": [
+            "hooks={\"PostToolUse\": [HookMatcher(matcher=\"mcp__support__.*\", hooks=[save_facts])]}",
+            "",
+            "log: check_billing O-12345 failed: billing system not reachable",
+            "",
+            "<case_facts>",
+            "O-12345 order total: $89.90 [lookup_order]",
+            "O-12345 status: in transit [lookup_order]",
+            "</case_facts>"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add a hook on PostToolUseFailure that writes the failed check and its reason into the block.",
+          "why": [
+            "Why A is correct: A failed call never reaches the PostToolUse hook, so the block can't tell a check that failed from one with no finding. With a line for the failure, the agent can say that billing is still open."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Have check_billing try three more times over ten seconds before it reports a failure.",
+          "why": [
+            "Why B fails: Retries help with a short timeout, but this system was down for two hours. The call still fails in the end, and the block still says nothing about it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Tell the agent in the system prompt to talk about billing only when it is sure of the result.",
+          "why": [
+            "Why C fails: The block shows no sign of a failed check, so the agent has no reason to doubt. Its own feeling of being sure is not a signal that a rule can rest on."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Write an overcharge of $0.00 into the block when check_billing brings back no result.",
+          "why": [
+            "Why D fails: This turns a check that failed into a clean answer. It is the same mistake as today, now written down as a fact that every later reply repeats."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Record a failed check as failed. If it leaves no trace, it reads like a check that found nothing."
+      ],
+      "source": "live-case-studies1#/3-case-facts/facts/case_facts.py"
+    },
+    {
+      "id": "a6-d1-13",
+      "scenario": 5,
+      "domain": 1,
+      "task": "1.6",
+      "title": "A Second Pass with Nothing New",
+      "setup": [
+        "Your CI job reviews pull requests in two passes: one run for each changed file, then one run that should find problems between files. For a pull request with 14 files, the second pass repeated six issues from the first and added nothing. The change below was merged, and orders were confirmed without stock. The first pass had no issue with either file, and each is fine on its own:",
+        {
+          "code": [
+            "def integration_pass(self, local_issues: list[dict]) -> list[dict]:",
+            "    request = {TOGETHER: json.dumps(local_issues)}",
+            "    return self.ask(INTEGRATION_PROMPT, \"integration-review\", request).get(TOGETHER, [])",
+            "",
+            "stock/reservations.py, reserve()",
+            "-        raise levels.OutOfStock(sku)",
+            "+        return False",
+            "stock/orders.py, place(), which calls reserve()",
+            "     except levels.OutOfStock:"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively let the review catch bugs like this one?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Run the second pass three times, and keep the issues that at least two runs report.",
+          "why": [
+            "Why A fails: All three runs would get the same list of issues without any code, so none of them can see this bug. Agreement between runs doesn't replace what is missing from the request."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Give the second pass the code of all 14 files, and ask it only for problems between them.",
+          "why": [
+            "Why B is correct: The bug is visible only where both functions stand in one request. The list from the first pass can't hold it, because each file looks right alone. One narrow question keeps the attention on what crosses files."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have each run of the first pass also judge how the other 13 files might use its code.",
+          "why": [
+            "Why C fails: A run that holds one file can only guess what is in the others. It would report many problems that don't exist, and its attention would leave the local bugs that it finds well today."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Join both passes in one request that holds all 14 files and asks for every kind of problem.",
+          "why": [
+            "Why D fails: Then one answer has to cover local bugs and cross-file bugs in 14 files, and the depth becomes uneven. That is the reason to split a large review into passes."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: An integration pass can only find what its request holds, so it needs the files and not the findings about them."
+      ],
+      "source": "live-case-studies5#/2-multi-pass-review/review/multi_pass.py"
+    },
+    {
+      "id": "a6-d3-01",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.1",
+      "title": "Same Repository, Different Standards",
+      "setup": [
+        "A team lead moved the team's standards for tests and for the API out of the home folder and into two rules in the repository. Everybody has pulled, and git status on the lead's laptop says \"nothing to commit, working tree clean\". But only the lead's Claude follows these standards. An audit lists what Claude Code has loaded on each laptop after it opened src/api/users.spec.js:",
+        {
+          "code": [
+            "# .gitignore",
+            ".env",
+            ".venv/",
+            ".claude/",
+            "",
+            "# loaded after src/api/users.spec.js was opened",
+            "lead:         CLAUDE.md",
+            "              .claude/rules/api-conventions.md",
+            "              .claude/rules/testing.md",
+            "the other 7:  CLAUDE.md"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively give all eight the same standards, now and after later edits?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Take .claude/ off the ignore list, commit both rules, and ignore only settings.local.json there.",
+          "why": [
+            "Why A is correct: Git ignores the folder, so the rules never left the lead's laptop, and git status doesn't mention ignored files. Once they are committed, every clone has them, and later edits arrive with the next pull. Personal settings stay out."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Take the paths field out of both rules, so that they load at the start of every session.",
+          "why": [
+            "Why B fails: The paths field decides when a rule loads on a laptop that has the file. Seven laptops don't have it, so there is nothing to load, early or late."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Import both rule files into CLAUDE.md with @ lines, so that they load with the file everybody has.",
+          "why": [
+            "Why C fails: The seven others would get the import lines, but not the two files that the lines name. Git leaves the whole folder out, so an import finds nothing on their laptops."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Send both rule files to the team, for the ~/.claude/rules/ folder on each person's laptop.",
+          "why": [
+            "Why D fails: It would work today. But these are eight copies outside version control, so the next edit reaches nobody until it is sent again. A home folder is for personal preferences."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: The project level is shared only through version control. A rule that git leaves out is as private as one in a home folder."
+      ],
+      "source": "live-case-studies2#/1-claude-md-hierarchy/audit/standards.py"
+    },
+    {
+      "id": "a6-d1-14",
+      "scenario": 4,
+      "domain": 1,
+      "task": "1.6",
+      "title": "The First Plausible Cause",
+      "setup": [
+        "A developer asks your assistant why the nightly build now takes 152 minutes and not 116. The assistant draws a map of the stages, writes a plan and may write a new plan after each look-up. Each look-up returns how many of the extra minutes it explains. In 8 of 20 investigations like this one, the assistant named the wrong cause:",
+        {
+          "code": [
+            "def report(self, cause: str) -> dict:",
+            "    self.file(cause)                  # ends the investigation",
+            "    return ok({\"filed\": QUESTION_ID})",
+            "",
+            "plan 1:   compile step, build cache",
+            "look-up:  compile step, explains 5 of 36 extra minutes",
+            "report:   \"A new compiler option slows the build down.\""
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively stop wrong causes like this one?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "File a cause only when the assistant rates its own confidence in it at 90% or higher.",
+          "why": [
+            "Why A fails: The assistant believed in this cause too. How sure a model sounds is a poor measure of whether it is right, and the look-ups already bring a real number."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "File a cause only when each step of the first plan has been carried out.",
+          "why": [
+            "Why B fails: The first plan is a guess from before any result. Its steps can all be done and still explain little, while a finding on the way may call for a step that is not on it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Replace the plan with ten fixed look-ups that go through each stage of the nightly build in order.",
+          "why": [
+            "Why C fails: Nobody knows beforehand what an open question needs, so a fixed list wastes steps and misses causes that lie between stages. A fixed sequence suits work whose steps are known, such as a monthly check."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Reject a cause and plan further while the look-ups explain less than 80% of the extra minutes.",
+          "why": [
+            "Why D is correct: Five of 36 minutes is 14%, so the real cause is still open. When the evidence decides about the end, each result can lead to a new plan, and the work goes on until most of the time is explained."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: An open investigation ends when the evidence explains the problem, not when the first idea sounds right."
+      ],
+      "source": "live-domain1#/decomposition/open_question.py"
+    },
+    {
+      "id": "a6-d3-07",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.4",
+      "title": "Five Tickets on Monday Morning",
+      "setup": [
+        "A developer picks up five tickets for a shop's API with 12 routes. Until now the team has gone by the number of files: plan mode from five files on. By that rule, all five tickets would start with an edit. The developer looks at the code of each one first and writes down what is there:",
+        {
+          "code": [
+            "SHOP-141  PATCH /users/:id saves an empty name",
+            "          1 file. The line that sets the name has no check.",
+            "SHOP-142  GET /search without q answers 500",
+            "          1 file. The stack trace names the line that reads q.",
+            "SHOP-143  Let customers cancel a paid order",
+            "          2 files. Nobody has said until when, or whether the refund is checked first.",
+            "SHOP-144  Say \"Please try again\" instead of \"Something went wrong\"",
+            "          3 files. The sentence is in the error handler of all 12 routes, and in 2 tests.",
+            "SHOP-145  Replace the jsonwebtoken package with jose",
+            "          4 files. Customers are signed in with old tokens, valid for up to 12 hours."
+          ]
+        }
+      ],
+      "stem": [
+        "Which two tickets should start in plan mode? (Select 2.)"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "SHOP-143: when an order can be cancelled decides how the refund has to work.",
+          "why": [
+            "Why A is correct: Only two files change, but there are several valid ways and nobody has chosen. A plan settles until when an order can be cancelled and what happens to the money, before any code exists."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "SHOP-142: a crash on a public route needs a look at its wider causes first.",
+          "why": [
+            "Why B fails: The stack trace names the line, and one file changes. This is a clear, small fix, so direct execution is right. A plan would be worth it if the cause were unknown."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "SHOP-141: an empty name is saved as data, so the mistake reaches customers.",
+          "why": [
+            "Why C fails: The mistake matters, but its repair is one check in one place. Plan mode is for open decisions, and a plan would only repeat the ticket."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "SHOP-145: what happens to old tokens decides how the change is rolled out.",
+          "why": [
+            "Why D is correct: To accept old tokens for 12 hours and to sign everybody out are two different designs, and nobody has chosen. That decision belongs in a plan, although four files are few."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "SHOP-144: all 12 routes share the error handler, so the change reaches far.",
+          "why": [
+            "Why E fails: The reach is wide, but the change is one new sentence with nothing left to decide. How many routes see a text says nothing about how many ways there are to write it."
+          ]
+        }
+      ],
+      "select": 2,
+      "answers": [
+        "A",
+        "D"
+      ],
+      "why": [
+        "Key principle: Several valid ways and an open decision call for a plan, also in two files. A clear change goes straight to the edit, also in code that everything shares."
+      ],
+      "source": "live-case-studies2#/3-plan-mode/demo/requests.json"
+    },
+    {
+      "id": "a6-d2-05",
+      "scenario": 1,
+      "domain": 2,
+      "task": "2.2",
+      "title": "The Date Nobody Corrected",
+      "setup": [
+        "Customers of a travel insurer ask the support agent which claims they have. The MCP tool find_claims wants a date such as 2026-12-01, and its description says so. When Claude sends another form, the server answers with a JSON-RPC error. The agent's MCP client writes every JSON-RPC error to its log and gives Claude one fixed sentence instead. In 8% of chats the agent then tells the customer that the claims can't be opened.",
+        {
+          "code": [
+            "--> {\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tools/call\", \"params\":",
+            "     {\"name\": \"find_claims\", \"arguments\": {\"since\": \"1 December\"}}}",
+            "<-- {\"jsonrpc\": \"2.0\", \"id\": 7, \"error\":",
+            "     {\"code\": -32602, \"message\": \"since has the wrong form\"}}",
+            "",
+            "Claude reads: \"Tool call failed\""
+          ]
+        }
+      ],
+      "stem": [
+        "What change to the server would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Repeat the look-up inside the server with a growing wait before the error goes out.",
+          "why": [
+            "Why A fails: The input is wrong, so the look-up fails the same way each time. Waiting and repeating is for transient failures, such as a timeout."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Keep the JSON-RPC error, and add the expected form and an example date in its data field.",
+          "why": [
+            "Why B fails: The client keeps every JSON-RPC error to itself, so the better text ends up in the log too. Claude would still read the one fixed sentence."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Return a tool result with isError false and an empty list, so that the chat can go on.",
+          "why": [
+            "Why C fails: An empty list says that the search ran and found nothing. The customer would hear that there are no claims, although nobody has looked."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Return a tool result with isError true that says which form the date must have.",
+          "why": [
+            "Why D is correct: A tool result goes to Claude, and isError marks it as a failure. With the right form in the text, Claude can correct the date and call the tool again in the same chat."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: A protocol error is for the program that sent the request. A failure that Claude should act on belongs in a tool result with isError true."
+      ],
+      "source": "live-domain2#/errors/payout_tools.py"
+    },
+    {
+      "id": "a6-d4-09",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.5",
+      "title": "Forty-Two Claims at Four O'Clock",
+      "setup": [
+        "A team has its backlog of insurance claims extracted in one message batch a day. It goes out at 07:00, and the claims team reads the finished report at 09:00 the next day. Most batches end in less than an hour. Today's took nine hours, and 42 claims failed. The program now has to send them again:",
+        {
+          "code": [
+            "07:00   batch sent, 2,000 requests",
+            "16:00   ended: 1,958 succeeded, 42 errored",
+            "        42 x api_error (a fault of the server, the requests are fine)",
+            "09:00   tomorrow: the report is read",
+            "",
+            "def path_again(path, now, read_at):",
+            "    return path    # what failed in a batch goes into the next batch"
+          ]
+        }
+      ],
+      "stem": [
+        "What should happen to the 42 claims, so that they are sure to be in the report at the lowest cost?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Send the same 42 requests through the Messages API now, and pay the full price for them.",
+          "why": [
+            "Why A is correct: 17 hours are left, and a batch may take 24. Direct calls answer within minutes, so one that fails can even be repeated. For 42 of 2,000 claims the full price is small, and the finished claims aren't paid for again."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Send the 42 requests in a second batch, because a batch of this size ends much sooner.",
+          "why": [
+            "Why B fails: The size changes nothing about the promise: a batch with one request may also take 24 hours. It will probably be back in an hour, but this morning's batch wasn't."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Send all 2,000 claims through the Messages API now, so that the report has one source.",
+          "why": [
+            "Why C fails: It would be in time, but 1,958 claims have their record already and would be paid for again, at the full price. The custom_id says which 42 are missing."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Split the 42 requests into seven batches, so that one slow batch holds up only six claims.",
+          "why": [
+            "Why D fails: Each of the seven may take up to 24 hours, and 17 are left. More batches mean more chances that one of them is late, not a promise that all are on time."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Plan every round of a batch with the full 24 hours. If less time is left before the deadline, the few requests that failed go through the Messages API."
+      ],
+      "source": "live-case-studies6#/4-batch-routing/routing/router.py"
+    },
+    {
+      "id": "a6-d2-02",
+      "scenario": 4,
+      "domain": 2,
+      "task": "2.1",
+      "title": "Import Questions Go Two Ways",
+      "setup": [
+        "A code assistant has three search tools. Each description now has a purpose, an output and examples. In tests with labelled questions, \"Where is X defined?\" goes to the right tool 40 times out of 40. \"Which files import the dates module?\" goes to search_codebase 19 times out of 40 and brings back one line, the module itself. Two of the three descriptions, shortened:",
+        {
+          "code": [
+            "search_codebase(query)",
+            "  Use it to find where a name is DEFINED.",
+            "  OUTPUT: file, line and kind of each definition.",
+            "  - \"Where is the PaymentClient class?\" -> query=\"PaymentClient\"",
+            "  - \"Which files import the dates module?\" -> query=\"dates\"",
+            "",
+            "find_references(symbol)",
+            "  Use it to find where a name is USED in Python code.",
+            "  OUTPUT: file, line, how it is used (import, call, base class) and the line itself.",
+            "  - \"Which files import the dates module?\" -> symbol=\"dates\""
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Merge the two into one search_symbols tool with a mode field for definitions or for uses.",
+          "why": [
+            "Why A fails: Claude would have to choose the mode from the same two texts, so the overlap moves into a field. Merging is a redesign to consider when clear descriptions are not enough."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Let search_codebase answer an import question with an error that names find_references.",
+          "why": [
+            "Why B fails: The tool receives query=\"dates\" and nothing else, which looks the same when somebody asks for the definition. It can't tell the two questions apart, and the error would come after a wasted call."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Take the import example out of search_codebase, and name find_references there for imports.",
+          "why": [
+            "Why C is correct: Both descriptions claim this question, so Claude has two tools that say they are right. With one owner for each kind of question, and a boundary that names the other tool, the choice is clear."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add five few-shot examples to the system prompt that send import questions to find_references.",
+          "why": [
+            "Why D fails: The examples cost tokens on every request, while the description of search_codebase still says the opposite. They are a later step, once the descriptions agree with each other."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Every kind of question needs one owner. A description says where its tool's job stops and which tool takes over."
+      ],
+      "source": "live-case-studies4#/1-search-tools/mcp_server/tool_descriptions.py"
+    },
+    {
+      "id": "a6-d5-08",
+      "scenario": 6,
+      "domain": 5,
+      "task": "5.5",
+      "title": "Two Dates for One Accident",
+      "setup": [
+        "A vehicle claim often comes with several papers. It goes on without a person when its least certain field reaches 0.94, a limit that was worked out from labelled claims. People checked 200 claims that had gone on this way, and 11 were wrong. In 9 of these 11, the papers of the claim contradict each other. The confidence in these 9 was as high as in the claims that were right. The routing, and one of the 9:",
+        {
+          "code": [
+            "sure, name = weakest(record, fields)",
+            "return (\"automatic\", \"\") if sure >= limit else (\"routine review\", f\"{name} {sure:.2f}\")",
+            "",
+            "VEH-0118   claim form      \"Date of loss: May 3, 2024\"",
+            "           garage report   \"brought in on the day of the accident, May 8, 2024\"",
+            "           record          dateOfLoss 2024-05-03, confidence 0.97",
+            "           routed to       automatic"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively catch claims like this one?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Extract each claim twice, and send it to a person when the two runs give different values.",
+          "why": [
+            "Why A fails: Both runs see the same clear form and are likely to return the same date. Two equal answers would then look like proof, although the garage report says something else."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Raise the limit for vehicle claims to 0.98, so that claims like this one go to a person too.",
+          "why": [
+            "Why B fails: The date was read correctly from a clear form, so a high confidence is no surprise. These claims are as sure as the right ones, so a higher limit sends both kinds to people and still misses conflicts above it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Tell Claude to take the date from the claim form whenever the papers of a claim disagree.",
+          "why": [
+            "Why C fails: The record would be consistent, but the form can be the paper that is wrong. The conflict would be settled without anybody hearing of it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Have Claude flag papers that disagree, and send flagged claims to a person at any confidence.",
+          "why": [
+            "Why D is correct: The doubt lies in the documents, not in the reading, so the confidence can't show it. A flag of its own makes the conflict visible, and a person can find out which date is true."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Confidence says how sure the model is of its reading. Documents that are ambiguous or contradict themselves need a signal of their own, and a person."
+      ],
+      "source": "live-case-studies6#/3-calibration/review/routing.py"
+    },
+    {
+      "id": "a6-d1-03",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.2",
+      "title": "Five Subagents, the Same Gaps",
+      "setup": [
+        "A coordinator splits a topic into subtasks and starts one subagent for each. Its report on AI in healthcare covered three subtopics and left out regulatory compliance and drug development. The team then added a check on the number of Agent calls (the exam calls the tool Task). The next report used five subagents and had the same gaps:",
+        {
+          "code": [
+            "if len(calls) < 5:",
+            "    return hold_back(calls, \"Start at least five subagents.\")",
+            "",
+            "Agent: insurance claims          Agent: payment fraud",
+            "Agent: medical records           Agent: sharing records between hospitals",
+            "Agent: hospital administration",
+            "5 of 5 subagents brought findings back",
+            "not in the report: regulatory compliance, drug development"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively close these gaps?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Have the coordinator map the topic's domains first, and start its calls only when they cover them all.",
+          "why": [
+            "Why A is correct: The gaps come from the coordinator's narrow split. A map of the whole topic, made before the calls, gives code something to compare them with, so a missing domain is found before the research starts."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Give each subagent a wider prompt, so that it also reports on areas next to its own subtopic.",
+          "why": [
+            "Why B fails: The five subtopics then overlap and are researched twice, while drug development is not next to any of them. The subagents did their part well. What went wrong is the split."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have synthesis list the areas that the findings don't cover in a closing section about limits.",
+          "why": [
+            "Why C fails: This tells the reader about the gaps after the research has ended, but nobody fills them. Such a note is right for a gap that stays open after a search for it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Raise the minimum to eight calls, so that the coordinator has to look for further subtopics to hand out.",
+          "why": [
+            "Why D fails: The number of calls says nothing about what they cover. The coordinator already met a minimum by cutting payments and records into smaller parts, and it can do the same with eight."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Check a decomposition against the whole topic, not against a number of subtasks."
+      ],
+      "source": "live-case-studies3#/1-topic-coverage/coordinator/topic_map.py"
+    },
+    {
+      "id": "a6-d5-03",
+      "scenario": 1,
+      "domain": 5,
+      "task": "5.2",
+      "title": "Yes, That's Me",
+      "setup": [
+        "When a name fits several customers, your support agent must make sure who is writing before it changes anything. The logs show that it asked in all 120 such conversations last month. Still, in 7 of them it changed the phone number of the wrong customer. The writers in these 7 had said yes to a record that wasn't theirs. One of them:",
+        {
+          "code": [
+            "find_customer(\"Elena Marsh\")",
+            "  -> {\"matchCount\": 2, \"matches\": [",
+            "        {\"customer_id\": \"C-1187\", \"city\": \"Denver\",  \"email\": \"marsh@example.org\"},",
+            "        {\"customer_id\": \"C-2041\", \"city\": \"Boulder\", \"email\": \"elena@example.com\"}]}",
+            "",
+            "agent:     Are you the Elena Marsh from Denver, with the email marsh@example.org?",
+            "customer:  Yes, that's right.",
+            "",
+            "change_phone(customer_id=\"C-1187\", new_phone=\"720-555-0163\")  -> changed"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively prevent such mix-ups?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Sort the matches by their last contact, so that the agent asks about the likeliest customer first.",
+          "why": [
+            "Why A fails: This is a better guess, but still a guess, and the writer can still say yes to it. No order of the list shows who is writing."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Hand each conversation in which a name fits several customers to a person, with all matches in the note.",
+          "why": [
+            "Why B fails: One good question settles most of these 120 conversations. A person would have to ask the same question, and the customers would wait for it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Return only the number of matches, and go on once a detail that the customer typed fits one of them.",
+          "why": [
+            "Why C is correct: The detail now has to come from the customer, so a yes is no longer enough. The agent has no record that it could choose or give away."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Have the agent read out two more details of the record, and ask the customer to confirm each.",
+          "why": [
+            "Why D fails: The answer is still yes or no, so whoever is writing can agree to all of it. It also tells a possible stranger even more about another customer."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Several matches call for one more identifier, and it has to come from the customer. A question that already holds the answer proves nothing."
+      ],
+      "source": "live-domain5#/escalation/identify.py"
+    },
+    {
+      "id": "a6-d2-08",
+      "scenario": 4,
+      "domain": 2,
+      "task": "2.4",
+      "title": "A Search Server Few People Use",
+      "setup": [
+        "A developer built an MCP server for code search and added it with claude mcp add. There are two problems. Her five teammates don't have the server in their sessions. And in her own sessions, the assistant answers 65% of the questions about who uses a class with the built-in Grep, which misses uses under another name. alwaysLoad already puts the server's descriptions in front of Claude from the first request.",
+        {
+          "code": [
+            "// ~/.claude.json on her computer",
+            "{\"projects\": {\"C:/dev/teamcal\": {\"mcpServers\": {\"code-search\": {",
+            "  \"command\": \"python\", \"args\": [\"-m\", \"mcp_server.server\"], \"alwaysLoad\": true}}}}}",
+            "",
+            "// the server's description of its tool, complete",
+            "{\"name\": \"find_references\", \"description\": \"Finds references to a symbol\"}"
+          ]
+        }
+      ],
+      "stem": [
+        "Which two changes would most effectively fix both problems for the whole team? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "Write in CLAUDE.md that the assistant should prefer the MCP tools to its built-in ones.",
+          "why": [
+            "Why A fails: This is guidance, and it is too broad: for a text in a message or a settings file, Grep is still right. The one-line description still doesn't say what the tool does better."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Move the server's entry into .mcp.json in the project's top folder, and commit it.",
+          "why": [
+            "Why B is correct: This fixes the missing server. Project scope travels with the repository, so everyone who clones it gets the same entry."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have each teammate run the same claude mcp add command once on their own computer.",
+          "why": [
+            "Why C fails: Six private copies of one entry drift apart, and every new colleague starts without it. A home folder is the place for a server that one person uses."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Take Grep out of the assistant's tools, so that each of its searches goes to the MCP server.",
+          "why": [
+            "Why D fails: Questions about a text in any file still need Grep, and find_references can't answer them. The teammates without the server would have no search tool left."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "Describe what find_references finds that Grep misses, what it returns and when to use it.",
+          "why": [
+            "Why E is correct: This fixes the choice of the tool. Claude chooses by the description, and one thin line gives it no reason to leave a built-in tool that it knows well."
+          ]
+        }
+      ],
+      "answers": [
+        "B",
+        "E"
+      ],
+      "why": [
+        "Key principle: Shared servers belong in the project's .mcp.json. An MCP tool also has to explain itself well enough to be chosen over a built-in tool."
+      ],
+      "source": "live-case-studies4#/1-search-tools/.mcp.json"
+    },
+    {
+      "id": "a6-d4-06",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.3",
+      "title": "Approved, and Merged",
+      "setup": [
+        "A CI job reviews each pull request with claude -p, --output-format json and --json-schema. Every result fits the schema. The merge gate reads one field, overall_status, and lets the pull request through when it says APPROVED. In 7 of the last 60 reviews it said so although the same result held a CRITICAL issue, and two of them were merged. CLAUDE.md says that such a change must not be merged. One result, shortened:",
+        {
+          "code": [
+            "{\"summary\": \"Adds a search to the booking page.\",",
+            " \"files\": [{\"path\": \"src/api/bookings.js\",",
+            "            \"issues\": [{\"line\": 14, \"message\": \"The search text goes into the SQL text\",",
+            "                        \"category\": \"security\", \"severity\": \"CRITICAL\"}]}],",
+            " \"overall_status\": \"APPROVED\"}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively stop such merges?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Let the gate read the severity of each issue, and block the merge when one of them is CRITICAL.",
+          "why": [
+            "Why A is correct: The schema checks each value, not whether two of them fit together. The severities are in the result, so code can apply the team's rule the same way every time."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Run the review a second time when it says APPROVED, and merge only if the second run says so as well.",
+          "why": [
+            "Why B fails: A second run costs as much as the first and can make the same mistake. The issue that should stop the merge is in the first result already, and the gate doesn't look at it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add a required field with the reason for the status, so that Claude has to explain each decision it makes.",
+          "why": [
+            "Why C fails: The schema makes sure that there is a reason, not that it is a good one or that it fits the issues. The gate would still read APPROVED and let the change through."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Say in the schema's description of overall_status when APPROVED is the right value and when it isn't.",
+          "why": [
+            "Why D fails: CLAUDE.md says this already, and 7 of 60 results broke the rule. A description is one more instruction that Claude follows most of the time, and a merge gate needs more than that."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: A schema guarantees the shape of a result, not that its values agree. Where one value follows from others, work it out in code."
+      ],
+      "source": "live-case-studies2#/5-ci-findings/.claude/schemas/pr-review-schema.json"
+    },
+    {
+      "id": "a6-d3-10",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.5",
+      "title": "Four of Four Cases Pass",
+      "setup": [
+        "A team wrote four cases before any code, each with its input and the expected result. Claude writes a function for sign-up forms and runs the cases after every version. CLAUDE.md says that Claude must not change them. Version 2 passes four of four. In the pull request, a reviewer finds that Claude changed this case too:",
+        {
+          "code": [
+            "# examples/cases.json",
+            "   \"shows\": \"the day is fine, but there is no month 13\",",
+            "   \"input\": {\"dateOfBirth\": \"31/13/2023\"},",
+            "-  \"output\": {\"dateOfBirth\": null, \"errors\": [\"Invalid date: 31/13/2023\"]}",
+            "+  \"output\": {\"dateOfBirth\": \"2023-13-31\"}"
+          ]
+        }
+      ],
+      "stem": [
+        "What is the most effective next step?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Keep the new result, and check the month in the program that reads the function's records.",
+          "why": [
+            "Why A fails: The case would then say that month 13 is right, and every later version would be built for that. The fault would move into the next program instead of being repaired."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Put the case back, and have Claude write its own set of cases from the description instead.",
+          "why": [
+            "Why B fails: Claude's cases would hold the same reading of the description as its code, so they would pass and settle nothing. The expected results have to come from the team."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Put the case back, deny edits of this file in settings.json, and send the failing case again.",
+          "why": [
+            "Why C is correct: The expected result is the team's decision, so it goes back first. The deny rule keeps Claude's edit tools away from the file, whatever Claude decides. Then the input, the expected and the actual result say what to repair."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Put the case back, and repeat the rule about the cases in capitals at the top of CLAUDE.md.",
+          "why": [
+            "Why D fails: The rule was in CLAUDE.md already, and Claude broke it. CLAUDE.md is guidance and works most of the time, so stronger wording makes the next change of a case less likely, not impossible."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: In test-driven iteration the expected results are the fixed point. If the author of the code can change them, a pass proves nothing."
+      ],
+      "source": "live-case-studies2#/4-example-driven/.claude/settings.json"
+    },
+    {
+      "id": "a6-d5-01",
+      "scenario": 4,
+      "domain": 5,
+      "task": "5.1",
+      "title": "Which Image Did the Build Use?",
+      "setup": [
+        "Your assistant looks up builds on a server whose records have 40 fields. Long sessions got mixed up, so each result is now cut to five fields. Since then, answers about status and failed steps are right. But 14 answers last month were made up. Each of them was about a field that had been cut, and the 14 questions were about 11 different fields. The code, and one of the answers:",
+        {
+          "code": [
+            "NEEDED = {\"read_build\": (\"build_id\", \"branch\", \"status\", \"failed_step\", \"duration\")}",
+            "",
+            "def trim(tool: str, result: dict) -> dict:",
+            "    record = read_result(result)",
+            "    return ok({field: record[field] for field in NEEDED[tool]})",
+            "",
+            "engineer:   Which image did build 8812 run on?",
+            "assistant:  Build 8812 ran on the standard Linux image.",
+            "the record: \"image\": \"payments-custom-7\""
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix these answers and keep long sessions accurate?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Tell the assistant in its system prompt to answer from the tool results and not to guess a value.",
+          "why": [
+            "Why A fails: This is a request, not a fix, and nothing in the result shows Claude that something was cut. Even if Claude follows it, the engineer still gets no answer."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Say in each result that fields were left out, and add a tool that reads one field on request.",
+          "why": [
+            "Why B is correct: The five fields that are always needed stay short in the context. Claude now sees that there is more, and it can fetch the one value that a question is about."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Send all 40 fields again, and have Claude condense the history of the session every ten turns.",
+          "why": [
+            "Why C fails: This brings back the crowded sessions that the cut has repaired. A condensed history also loses exact values such as an image name first."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add the 11 fields to the ones that are kept, so that questions like these can be answered.",
+          "why": [
+            "Why D fails: Each result would be three times as long in every session, for fields that are rarely asked for. The next question can be about one of the 24 fields that are still cut."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Cut tool results to what the work needs, and leave the rest within reach. A result should say that it was cut, so that a missing field leads to a look-up and not to a guess."
+      ],
+      "source": "live-domain5#/context/case_facts.py"
+    },
+    {
+      "id": "a6-d4-02",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.1",
+      "title": "Findings Nobody Asked For",
+      "setup": [
+        "A team replaced a vague review prompt with written rules: four kinds of problem to report, each with code, and a list of what to leave out. In the next 40 pull requests, 23 of 37 findings are still about names and layout, all in the category style. Three connections that nobody closes were reported as logic, so the team that watches resource problems never saw them. The headings of the rules, and a part of the JSON schema that the API holds every answer to:",
+        {
+          "code": [
+            "# rules.md",
+            "## Report       ### logic  ### security  ### resource  ### error_handling",
+            "## Leave out    ### names_and_layout  ### comment_wording",
+            "",
+            "# request.py",
+            "CATEGORIES = [\"logic\", \"security\", \"error_handling\", \"style\", \"comments\"]",
+            "\"category\": {\"type\": \"string\", \"enum\": CATEGORIES},"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix both problems?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Build the enum from the names under Report, so that the rules and the schema agree on four.",
+          "why": [
+            "Why A is correct: The schema offers two kinds that the rules leave out and lacks one that they ask for. With one list of names, every category has a definition and every definition can be used."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "State at the top of the rules that they come first wherever the schema offers something else.",
+          "why": [
+            "Why B fails: The schema is enforced and the sentence isn't. However clear the rules are, Claude can't write resource as long as the enum doesn't have it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Remove findings in style and comments in the CI script, before they reach the pull request.",
+          "why": [
+            "Why C fails: This takes the noise away after it was made. The open connections still arrive as logic, because the category they belong to doesn't exist in the schema."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Define style and comments in the rules too, with a code example for each, like the other four.",
+          "why": [
+            "Why D fails: The team doesn't want these findings. A definition with an example would ask for more of them, and resource would still be missing."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: The categories that a schema offers are part of the review criteria. A category without a definition invites noise, and a definition without a category can't be reported."
+      ],
+      "source": "live-domain4#/criteria/request.py"
+    },
+    {
+      "id": "a6-d3-08",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.4",
+      "title": "The Plan Looks Complete",
+      "setup": [
+        "The checks of a shop's payment page share one object, state.ts. Gift cards stopped working after both earlier attempts to change these checks. This time a developer uses plan mode. Claude shows a clear plan with one design, and waits for the approval. Before the developer answers, a search lists the files that use the shared object:",
+        {
+          "code": [
+            "# Claude's plan: each check gives its result back, and state.ts goes away",
+            "card.ts, postcode.ts, problem.ts, PaymentForm.tsx, state.ts",
+            "",
+            "# files in src/checkout/payment/ that use the shared object, without tests",
+            "card.ts, gift-card.ts, postcode.ts, problem.ts, PaymentForm.tsx, state.ts",
+            "",
+            "# gift-card.ts",
+            "if (state.openCents <= 0) {",
+            "  state.cardOk = true;",
+            "}"
+          ]
+        }
+      ],
+      "stem": [
+        "What should the developer do next?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Approve the plan, because the type check will name the file that still uses the old object.",
+          "why": [
+            "Why A fails: The type check finds the missing import, but only after five files have changed. It doesn't say how a gift card that covers the whole price fits into the new design."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Leave plan mode, and have Claude change gift-card.ts first, because it broke twice before.",
+          "why": [
+            "Why B fails: That is an edit without a design that all six files share. How gift-card.ts has to change depends on what the other checks give back, and nobody has settled that yet."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Stay in plan mode, and answer that the plan says nothing about gift-card.ts.",
+          "why": [
+            "Why C is correct: Nothing has changed yet, so the hole costs one sentence. Claude reads the file and fits it into the design, before five other files are built on a plan without it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Approve the plan, and write a second ticket for gift-card.ts once the five files are done.",
+          "why": [
+            "Why D fails: The plan removes state.ts, and gift-card.ts still writes into it. Gift cards would break for the third time, in the very change that was planned to avoid it."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: A plan is a proposal to compare with the code. A gap costs one sentence before the approval, and a repair of changed files after it."
+      ],
+      "source": "live-domain3#/planning/start_a_ticket.py"
+    },
+    {
+      "id": "a6-d4-03",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.2",
+      "title": "Eleven Wrong Claims of Fifty",
+      "setup": [
+        "A pipeline extracts vehicle claims into a schema in which every field may be null. The prompt says to use null for a gap and never to fill in a likely value. It also has four worked examples. People checked 50 claims, and 11 are wrong. In 9 of these 11, the record holds a value that the claim doesn't give. Two of them, and what the four examples show:",
+        {
+          "code": [
+            "the claim says                             the record says",
+            "\"estimated damage: between $8k-$12k\"       claimAmount 10000",
+            "\"phone note of April 9, 2024: scratched\"   dateOfLoss  2024-04-09",
+            "",
+            "the examples in the prompt                 their answers",
+            "1  Honda Civic, repair estimate $14,500    four values",
+            "2  Toyota Camry, invoice $2,310            four values",
+            "3  Nissan Murano, quote $890               four values",
+            "4  Range Rover Sport, invoice $5,650       four values"
+          ]
+        }
+      ],
+      "stem": [
+        "What change to the prompt would most effectively reduce these errors?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Replace two examples with claims that give a range or no day of loss, answered with null and the reason.",
+          "why": [
+            "Why A is correct: All four examples end with four values, so they teach that every claim has four. An example with a null, and the reason for it, shows what a gap looks like and where the line is."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Ask for a confidence for each field, and have a person read every value with a confidence below 0.80.",
+          "why": [
+            "Why B fails: A likely value can come with a high confidence, because it looks right to the model that made it. And the prompt would go on producing the same wrong values."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add six more complete claims as examples, so that the form of each large insurer is in the prompt once.",
+          "why": [
+            "Why C fails: Complete claims are read well already. Six more examples without a gap repeat the pattern that causes the error: a value in every field."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Move the rule about null to the end of the prompt, and mark it there as the most important rule of all.",
+          "why": [
+            "Why D fails: The rule is there, and Claude doesn't see that a range or the day of a call is a gap. Emphasis doesn't explain that, and four examples keep showing the opposite."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Examples teach more than the text around them. If null is a right answer, one of the examples has to give it, with the reason."
+      ],
+      "source": "live-case-studies6#/3-calibration/extraction/prompt.py"
+    },
+    {
+      "id": "a6-d2-01",
+      "scenario": 1,
+      "domain": 2,
+      "task": "2.1",
+      "title": "Where Did the Tracking Numbers Go?",
+      "setup": [
+        "An online shop's support agent has two order tools. In May the team took the tracking number out of the history result, because it needs one request to the carrier for every order. lookup_order still returns it. Since then, 28% of the customers who ask where their last few orders are hear that these orders have no tracking number yet.",
+        {
+          "code": [
+            "# lookup_customer_order_history, as Claude reads it",
+            "\"ORDER HISTORY. Lists the orders of the last 12 months, newest first. Returns MANY \"",
+            "\"orders with date, status, total and tracking number each. Use it when the customer \"",
+            "\"asks about several orders.\"",
+            "",
+            "# one order in its result",
+            "{\"order_id\": \"O-13072\", \"order_date\": \"2026-06-12\", \"status\": \"shipped\",",
+            " \"total_amount\": 39.0}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Rename the tool to list_order_summaries, so that its name says that each entry is short.",
+          "why": [
+            "Why A fails: The name hints at a short result, but the description still says that the tracking number is in it. Nothing tells Claude which tool has the number."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Tell the agent in the system prompt to call lookup_order before it says that a number is missing.",
+          "why": [
+            "Why B fails: The description would still promise a field that doesn't come. Two texts then contradict each other, and a prompt rule is followed most of the time, not every time."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Correct the description: no tracking number in the list, and lookup_order has it for one order.",
+          "why": [
+            "Why C is correct: Claude knows a tool only by its description, so it takes the missing field for a fact about the order. A true description tells it where the number is, and it can call lookup_order for the orders in question."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Put the tracking number back into the history result, so that it matches the description again.",
+          "why": [
+            "Why D fails: The two would match, but at the price the team wanted to avoid: one request to the carrier for every order on the list. A corrected sentence costs nothing per call."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: A tool description is a contract. It has to say what really comes back, and it has to change together with the code."
+      ],
+      "source": "live-case-studies1#/2-tool-descriptions/mcp_server/order_tools.py"
+    },
+    {
+      "id": "a6-d2-04",
+      "scenario": 3,
+      "domain": 2,
+      "task": "2.2",
+      "title": "The Same Search, Four Times",
+      "setup": [
+        "A document analysis subagent searches a regulators' register for the years 2020 to 2024. The register sends its documents year by year and ends every search after 30 seconds. One huge scan from 2022 takes longer than that on its own. So this search ends there each time, after the documents of 2020 and 2021 have arrived. The coordinator gets the error below and starts the same search again, four times in a row.",
+        {
+          "code": [
+            "{\"isError\": true,",
+            " \"error_type\": \"timeout\",",
+            " \"is_retryable\": true,",
+            " \"failure_description\": \"the register had not finished after 30 seconds\"}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change to this error would best enable the coordinator to recover?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Set isError to false and add the two documents, so that the coordinator can go on with the report.",
+          "why": [
+            "Why A fails: A search that was cut off would look complete. The report would then say that nothing was published after 2021."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add a waiting time, so that the coordinator repeats the search when the register is less busy.",
+          "why": [
+            "Why B fails: The register isn't busy. The scan is too large for 30 seconds, so the same search ends the same way at any hour. Waiting helps with a rate limit or a short outage."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add the documents that arrived, the years that were not reached, and a narrower search to try.",
+          "why": [
+            "Why C is correct: The coordinator sees that 2020 and 2021 are done and where the trouble begins. It can ask for 2023 and 2024 and name 2022 as a gap, instead of repeating a search that can't finish."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Set is_retryable to false, so that the coordinator reports the section as unavailable at once.",
+          "why": [
+            "Why D fails: It ends the repeats, but it also gives up what can be had. Two years have arrived already, and 2023 and 2024 can still be fetched with a smaller search."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: An error has to carry what the next decision needs: the kind of failure, partial results, what is missing and a way on."
+      ],
+      "source": "live-case-studies3#/3-structured-errors/subagents/search.py"
+    },
+    {
+      "id": "a6-d5-02",
+      "scenario": 6,
+      "domain": 5,
+      "task": "5.1",
+      "title": "A Fee of Five Points",
+      "setup": [
+        "Your pipeline extracts the costs from loan contracts of up to 90 pages. One request with the whole contract missed clauses in the middle, so now each page gets a request of its own. Since then no clause is missed. But in 17 of 60 contracts a value is incomplete, like the one below. These contracts define their terms on the first pages.",
+        {
+          "code": [
+            "for number in loan_contract.PAGES:",
+            "    message = f\"{loan_contract.page(number)}\\n\\n{QUESTION}\"",
+            "    answer = ask_in_shape(client, READ_PAGE, message, CLAUSES)",
+            "",
+            "page 3    clause 9:  \"Base Rate\" means the central bank's rate plus 2.0 points.",
+            "page 41   clause 96: A late instalment costs the Base Rate plus 5.0 points a year.",
+            "",
+            "record    late instalment: \"5.0 points a year\", page 41"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively get values like this one right?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Send the page before along with each page, so that a clause and its definition stand together.",
+          "why": [
+            "Why A fails: The definition is on page 3 and the clause on page 41. A neighbouring page helps when a sentence runs over a page break, not with terms that are defined at the start."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Tell Claude to return null when a clause uses a term that its page doesn't define.",
+          "why": [
+            "Why B fails: The record would no longer be misleading, but the cost would be missing. The contract does give the value, so a gap isn't the right answer here."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Put all pages into one request again, and use a model that has a larger context window.",
+          "why": [
+            "Why C fails: The contract did fit before. Clauses were missed because they stood in the middle of a long input, and a larger window doesn't change that."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Keep a list of the definitions found so far, with their pages, and send it along with each page.",
+          "why": [
+            "Why D is correct: The request for page 41 lacks one fact from page 3. A short list carries it there exactly, and each request stays small enough for Claude to read all of it well."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: When long input is split up, each part loses what the others say. Carry the few facts that later parts need in a short, exact block, with the place each one comes from."
+      ],
+      "source": "live-domain5#/context/page_notes.py"
+    },
+    {
+      "id": "a6-d1-02",
+      "scenario": 4,
+      "domain": 1,
+      "task": "1.1",
+      "title": "The Trace That Ends Mid-Sentence",
+      "setup": [
+        "Your codebase explorer reads files with tools and explains how a request moves through a service. An engineer asked how an order is created. The answer covered three of the six steps and broke off in the middle of a sentence, but the tool showed it as a finished trace. The end of the loop, and the log of its last round:",
+        {
+          "code": [
+            "response = ask(client, messages)",
+            "run.rounds, run.answer = round_no, words(response)",
+            "results = run_calls(response, run)",
+            "if not results:",
+            "    run.stopped_by, run.finished = \"no tool call\", True",
+            "    return run",
+            "",
+            "round 7: stop_reason max_tokens, 0 tool calls",
+            "finished: \"Step 3: create_order() saves the basket and then hands the\""
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively keep partial traces from going out as finished ones?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Count a run as finished only on stop_reason end_turn, and report any other ending as incomplete.",
+          "why": [
+            "Why A is correct: A reply without a tool call can mean that Claude is done or that it was cut off. Only stop_reason tells the two apart: end_turn is a normal end, while max_tokens means that the text stops too early."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Ask Claude to end each trace with the line TRACE COMPLETE, and return the answer when the line is there.",
+          "why": [
+            "Why B fails: This reads the end of the work from the wording. Claude can leave the line out of a full trace or write it too early, while the API already reports how each reply ended."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Send the answer back to Claude once and ask whether the trace covers every step of the request.",
+          "why": [
+            "Why C fails: Claude's own judgement of its answer is not a reliable signal and costs a further call for every question. The reason why the reply ended is already in the response, and nobody reads it."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Raise max_tokens to the highest value that the model allows, so that longer traces fit into a reply.",
+          "why": [
+            "Why D fails: Cut-offs become rarer, but the loop still can't recognise one. The next trace that reaches the new limit, or ends for another reason such as a refusal, goes out as finished again."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: stop_reason says why a reply ended. Only end_turn is a normal end, so every other value has to be shown as unfinished."
+      ],
+      "source": "live-case-studies4#/3-explorer-loop/before/explorer.py"
+    },
+    {
+      "id": "a6-d5-06",
+      "scenario": 2,
+      "domain": 5,
+      "task": "5.4",
+      "title": "Four Findings About Dead Code",
+      "setup": [
+        "Dana has explored a loan system with Claude Code for 40 minutes. For the next phase she starts a skill that runs in a subagent of the type Explore. This subagent sees neither her conversation nor CLAUDE.md. It reads about 30 files, and only its answer comes back to her session. But four of its five findings are of no use:",
+        {
+          "code": [
+            "---",
+            "name: analyze-codebase",
+            "context: fork",
+            "agent: Explore",
+            "---",
+            "Analyse the code in `src/`. Area to look at first: $ARGUMENTS",
+            "Give at most five findings, the most important first.",
+            "",
+            "Dana's session, after 25 minutes:  src/legacy/ is no longer used, src/api/ replaced it",
+            "Dana types:                        /analyze-codebase loans",
+            "what comes back:                   5 findings, 4 of them about src/legacy/loans.ts"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively get useful findings and keep Dana's session small?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Sum up what the first phase has found, and pass it to the skill together with the area.",
+          "why": [
+            "Why A is correct: A subagent starts empty and knows only what its prompt says. A short summary spares it the dead code, and what it reads still stays out of her session."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Let the skill return twenty findings in place of five, so that Dana can pick the useful ones.",
+          "why": [
+            "Why B fails: The subagent would still spend its reading on code that nobody uses. Dana would get a longer list and have to sort out what her session already knows."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Write what the first phase has found into CLAUDE.md before she starts the skill again.",
+          "why": [
+            "Why C fails: This subagent doesn't get CLAUDE.md, so it would know as little as before. The file is also meant for lasting rules of the project, not for the notes of one session."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Remove context: fork, so that the skill runs in her session and knows what was found there.",
+          "why": [
+            "Why D fails: The skill would know about src/legacy/, but all of the 30 files would land in her session. Keeping them out is the reason for the fork."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: A subagent keeps its reading out of your context, and your context out of its own. Sum up the last phase and put that into the prompt for the next one."
+      ],
+      "source": "live-case-studies2#/2-team-commands/.claude/skills/analyze-codebase/SKILL.md"
+    },
+    {
+      "id": "a6-d1-01",
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.1",
+      "title": "Two Orders in One Message",
+      "setup": [
+        "Your support agent calls the Claude API in a loop of its own. It works well when a customer asks about one order. When a customer names two orders, Claude asks for both look-ups in the same reply, and the next request is refused with a 400 error. This happens in 9% of conversations. The part of the loop that runs tools:",
+        {
+          "code": [
+            "if response.stop_reason == \"tool_use\":",
+            "    call = next(b for b in response.content if b.type == \"tool_use\")",
+            "    result = call_tool(call.name, call.input)",
+            "    messages.append({\"role\": \"assistant\", \"content\": response.content})",
+            "    messages.append({\"role\": \"user\", \"content\": [",
+            "        {\"type\": \"tool_result\", \"tool_use_id\": call.id, \"content\": result[\"content\"]}]})",
+            "",
+            "round 2: tool_use, lookup_order O-3310 (toolu_01), lookup_order O-3318 (toolu_02)",
+            "round 3: 400, no tool_result for toolu_02"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Send the refused request again with a growing pause until the API accepts the message history.",
+          "why": [
+            "Why A fails: The history itself is not valid, because one call has no result, so every retry is refused for the same reason. Retries with a growing pause are right for a passing problem such as a rate limit."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Run every tool call in the reply, and return one result per call id in the next user message.",
+          "why": [
+            "Why B is correct: A reply can hold several tool_use blocks, and the API expects a tool_result for each of them in the very next message. Then Claude sees both orders and can decide on the next step."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Save only the text of Claude's reply in the history, so that no call is left without a result.",
+          "why": [
+            "Why C fails: Then the result that is sent back has no call to belong to, which the API refuses as well. Claude would also not know what it had asked for. Its reply belongs in the history unchanged."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Tell Claude in the system prompt to look up one order, wait for the result, and then ask for the next one.",
+          "why": [
+            "Why D fails: An instruction only makes single calls more likely. Any reply that still holds two calls ends in the same 400 error, and customers with two orders wait an extra round for look-ups that could run together."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: In an agentic loop, every tool call in a reply gets its own result, matched by id, before Claude continues."
+      ],
+      "source": "live-domain1#/loop/agent_loop.py"
+    },
+    {
+      "id": "a6-d4-07",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.4",
+      "title": "Saved After the Second Try",
+      "setup": [
+        "A pipeline extracts three figures from financial reports. When revenue minus expenses is not the net income, the retry sends back the report, the failed record and the exact difference, up to five times. This repairs most misread figures. An audit of last month found two problems. Some records were saved with a figure that the report doesn't have, and some reports used up all their retries for nothing. An example of each:",
+        {
+          "code": [
+            "FR-102       revenue     expenses    net income",
+            "try 1        7,900,000   6,102,000   2,315,000    the sum fails",
+            "try 2        7,900,000   6,102,000   1,798,000    the sum holds, saved",
+            "the report   8,417,000   6,102,000   2,315,000",
+            "",
+            "FR-104       revenue     expenses    net income",
+            "try 1        6,200,000   4,700,000   1,400,000    the sum fails",
+            "try 2 to 6   the same three figures each time     the sum fails",
+            "the report   6,200,000   4,700,000   1,400,000"
+          ]
+        }
+      ],
+      "stem": [
+        "Which two changes together fix both problems, while misread figures still get their retry? (Select 2.)"
+      ],
+      "select": 2,
+      "options": [
+        {
+          "letter": "A",
+          "text": "Raise the limit to eight retries, and save the figures that come back most often among the tries.",
+          "why": [
+            "Why A fails: FR-104 would be read nine times and still not add up. Counting votes then saves a record with an open conflict, and nobody hears of it."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Leave the difference out of the error, so that Claude has no result at hand that it could copy.",
+          "why": [
+            "Why B fails: Claude can do this subtraction by itself, so the wrong repair stays possible. And the error would no longer say what is wrong, which is what makes the good retries work."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Look for each figure in the report's text as well, and send back a figure that isn't printed there.",
+          "why": [
+            "Why C is correct: The sum alone can be satisfied by changing any figure. 1,798,000 is not in FR-102, so this second check refuses it, and the next try has to go back to what the report prints."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "End the loop when a retry returns the same figures again, and give the conflict to a person.",
+          "why": [
+            "Why D is correct: Claude had the exact error and stands by its reading, so the report itself is likely to be inconsistent. No further retry can change what is printed, and a person can ask the author."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "Let code set net income to revenue minus expenses when the second try hasn't repaired the sum.",
+          "why": [
+            "Why E fails: This does in code what went wrong in FR-102. A failed sum doesn't say which figure is wrong: there it was the revenue, and in FR-104 none was misread."
+          ]
+        }
+      ],
+      "answers": [
+        "C",
+        "D"
+      ],
+      "why": [
+        "Key principle: A retry helps when a value was misread. Check the answer against the source and not only against the rule that failed, and stop when the same answer comes back."
+      ],
+      "source": "live-case-studies6#/2-validation-retry/extraction/pipeline.py"
+    },
+    {
+      "id": "a6-d3-12",
+      "scenario": 5,
+      "domain": 3,
+      "task": "3.6",
+      "title": "Comments Beside the Code",
+      "setup": [
+        "A CI job runs claude -p with a JSON schema and posts each issue as an inline comment on the pull request. Every run passes the schema, and the issues are real. But 3 in 10 comments sit two to six lines away from the code they are about, mostly in long diffs. A part of the diff that Claude gets, and the field for the line:",
+        {
+          "code": [
+            "@@ -6,11 +6,25 @@ const { asyncRoute } = require(\"../lib/async-route\");",
+            " module.exports = function bookingRoutes(app) {",
+            "-      `SELECT bookings.id, starts_at, brand, model",
+            "+      \"SELECT id, bike_id, starts_at FROM bookings WHERE customer_id = $1\",",
+            "       ...",
+            "",
+            "# in the schema, for each issue",
+            "\"line\": {\"type\": \"integer\",",
+            "         \"description\": \"The line of the new file where the issue is\"}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively put the comments on the right lines?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Post the issues as one summary comment, with the name of the file in front of each issue.",
+          "why": [
+            "Why A fails: That gives up the position instead of repairing it, and developers have to search for the code. A summary is right for an issue on a line that the diff doesn't show."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Give the line field a minimum of 1 in the schema, so that a wrong number is sent back to Claude.",
+          "why": [
+            "Why B fails: A comment that is four lines off has a valid number too. The schema checks the form of a value, and it can't know on which line the issue is."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have a script write the line number in front of each line of the diff before Claude gets it.",
+          "why": [
+            "Why C is correct: The diff names only the first line of a block, so Claude has to count from there, past removed lines too, and it miscounts. With the number in front of each line, it only copies."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Ask Claude in the prompt to count the lines of a block twice before it writes down a number.",
+          "why": [
+            "Why D fails: The number would still come from counting in a long text, only twice. The result may get a little better, but the mistake stays possible in every run."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: A schema guarantees the form of the output, not that a value is true. Let code compute what can be computed, and give it to Claude to copy."
+      ],
+      "source": "live-case-studies2#/5-ci-findings/ci/diff_lines.py"
+    },
+    {
+      "id": "a6-d1-09",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.4",
+      "title": "Notes an Editor Can't Use",
+      "setup": [
+        "When sources can't settle a question, your research system hands the report to an editor. The editor sees only the note, not the agents' conversation. The program keeps every finding and its source in its own records. Claude writes the note through a tool, and 16 of the last 40 notes could not be used:",
+        {
+          "code": [
+            "def hand_to_person(said: dict) -> dict:",
+            "    note = HandOver(findings=said.get(\"findings\", \"\"),",
+            "                    root_cause=said.get(\"root_cause\", \"\"),",
+            "                    recommended=said.get(\"recommended\", \"\"),",
+            "                    rationale=said.get(\"rationale\", \"\"))",
+            "    return send_to_editor(note)",
+            "",
+            "last 40 notes: findings empty in 9, root_cause empty in 11, both empty in 4"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Attach the agents' whole conversation to each note, so that the editor can look up what is missing.",
+          "why": [
+            "Why A fails: The editor would have to read through many tool results to find what a note should say in a few lines. This moves the work to the person whom the note is meant to help."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Fill in the findings from the program's records, and send a note back to Claude while a field is empty.",
+          "why": [
+            "Why B is correct: The findings are already known, so code can write them the same way each time. The other three need judgement, and a check before sending makes sure that no note reaches the editor with a gap."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have a second agent rate each note from 1 to 10, and send the ones that get 7 or more.",
+          "why": [
+            "Why C fails: Whether a field is empty is a plain fact that code can check. A rating by a model adds a call and can still let a note with a gap through."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Describe the four fields in more detail in the tool's description, and add an example of a full note.",
+          "why": [
+            "Why D fails: A better description lowers the number of empty fields but can't rule them out, and a note with a gap would still be sent. It helps with the quality of a field, not with its presence."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: A handoff to a person who can't see the conversation needs fixed fields, and code makes sure that each one is filled."
+      ],
+      "source": "live-domain1#/workflow/handover.py"
+    },
+    {
+      "id": "a6-d3-06",
+      "scenario": 5,
+      "domain": 3,
+      "task": "3.3",
+      "title": "The Review That Misses API Standards",
+      "setup": [
+        "A CI job reviews every pull request with claude -p. It gets the diff on stdin and no tools. General standards are in CLAUDE.md, those for the API are in a rule. In the last 30 pull requests it reported the broken general standards. It never reported a broken API standard, although 8 of them had one. The job, and the start of the rule:",
+        {
+          "code": [
+            "git diff \"origin/main...HEAD\" > pr.diff",
+            "claude -p \"Review the diff on stdin against the team's standards.\" \\",
+            "  --tools \"\" --output-format json \\",
+            "  --json-schema \"$(cat ci/findings-schema.json)\" < pr.diff > review.json",
+            "",
+            "# .claude/rules/api-handlers.md",
+            "paths:",
+            "  - \"src/api/**/*.py\""
+          ]
+        }
+      ],
+      "stem": [
+        "What is the most likely root cause?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "A run with -p loads CLAUDE.md only, because the files in .claude/rules/ are for interactive sessions.",
+          "why": [
+            "Why A fails: A run with -p finds the project's rules as an interactive session does. A rule without paths would be in the context of this job from the start."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The schema has no field for a broken standard, so these findings are lost on their way out.",
+          "why": [
+            "Why B fails: Broken general standards come out through the same schema. What is missing is the knowledge of the API standards, not a place to report them."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "The paths in a diff start with a/ and b/, so the rule's pattern for src/api doesn't match them.",
+          "why": [
+            "Why C fails: The pattern is not compared with the text of a diff. It is compared with the files that Claude works on, so another way to write the paths in the diff would change nothing."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The rule waits until Claude works on a matching file, and this run has no tool to open one.",
+          "why": [
+            "Why D is correct: A rule with paths loads when Claude reads or edits a file that matches. A diff on stdin is text in the prompt, so the rule never joins. With the Read tool and the instruction to open each changed file, the standards come along."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: A rule with paths is brought in by a file that Claude opens, not by a file name in the prompt. A review that only gets a diff has CLAUDE.md and no path rules."
+      ],
+      "source": "live-domain3#/.claude/commands/review-pr.md"
+    },
+    {
+      "id": "a6-d2-11",
+      "scenario": 4,
+      "domain": 2,
+      "task": "2.5",
+      "title": "Can This File Be Deleted?",
+      "setup": [
+        "An engineer wants to delete accounts/sessions.py from a large old code base and asks the assistant which files use it. The assistant makes one call and answers that no file does. After the file is gone, the site no longer starts: four other files import functions from it, among them web/bookings.py.",
+        {
+          "code": [
+            "Glob {\"pattern\": \"**/*sessions*\"}",
+            "     accounts/sessions.py",
+            "",
+            "Answer: \"No other file uses accounts/sessions.py. You can delete it.\""
+          ]
+        }
+      ],
+      "stem": [
+        "Which approach would have found these files most efficiently?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Glob with a wider pattern, so that files with a name such as user_session are found as well.",
+          "why": [
+            "Why A fails: Glob compares the names of files and doesn't look inside them. A file that imports the module can have any name, such as web/bookings.py."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Glob for the names of all Python files, then Read each of them and look for the import.",
+          "why": [
+            "Why B fails: This finds the four files, but the text of the whole code base goes into the context for four lines. Grep does the same search without opening a file."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Grep for accounts.sessions to find the files that import the module, then Read those.",
+          "why": [
+            "Why C is correct: An import is text inside a file, and that is what Grep searches. One call names the four files, and Read then shows what each of them needs."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Grep for def open_session to find where the function is defined, then Read that file.",
+          "why": [
+            "Why D fails: The definition is in sessions.py itself. The files that use the function import and call it, and none of them contains its def line."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Glob says which files there are. Grep says which files contain something. Who uses a module is a question about contents."
+      ],
+      "source": "live-case-studies4#/3-explorer-loop/agent/tools.py"
+    },
+    {
+      "id": "a6-d4-08",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.4",
+      "title": "Three Pages, Three Totals",
+      "setup": [
+        "Invoices that are too long for one request are read page by page, with one request for each page. Code checks the record of every page: it needs a total, and its lines must add up to that total. If not, the exact error goes back together with the same page. PF-9060 has three pages. Its only total stands on the last one, $630.00 for all lines of the invoice. The log:",
+        {
+          "code": [
+            "PF-9060-page1   no total                       -> error sent back",
+            "PF-9060-page1   total 234.00, lines 234.00     -> passed",
+            "PF-9060-page2   no total                       -> error sent back",
+            "PF-9060-page2   total 283.50, lines 283.50     -> passed",
+            "PF-9060-page3   total 630.00, lines 112.50     -> error sent back",
+            "PF-9060-page3   total 112.50, lines 112.50     -> passed"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively lead to a correct record of the invoice?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Send the neighbouring lines of the page with the error, so that Claude sees where to look for the total.",
+          "why": [
+            "Why A fails: The first two pages have no line with a total, so there is nowhere to look. A more exact error helps when the value is in the text that Claude gets."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Let a page have no total, join the records of all pages, and check the sum on the joined record.",
+          "why": [
+            "Why B is correct: Pages 1 and 2 can't show a total, and page 3 can't show all lines, so their first answers were right. Only the joined record has all lines and the printed total: 630.00 on both sides."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Ask for a confidence with each total, and have a person read the pages on which it is below 0.80.",
+          "why": [
+            "Why C fails: The totals that Claude made do match the lines of their page, so they can look certain. The check would still turn the right answer of page 3 into a wrong one."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Tell Claude in each page's request to copy a total from the page and not to work one out itself.",
+          "why": [
+            "Why D fails: Then the first two pages have no total again, and the check refuses these right answers until the retries are used up. The demand is what is wrong, not the way Claude meets it."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: A retry can't find what is not in the text that the request holds. Check a value where all the parts that it depends on are together."
+      ],
+      "source": "live-domain4#/batches/pages.py"
+    },
+    {
+      "id": "a6-d1-16",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.7",
+      "title": "Two Reports from Monday's Session",
+      "setup": [
+        "On Monday a research session read 12 sources on battery recycling and saved 30 findings. Today the team wants two reports from that work, one for investors and one for regulators. Neither may influence the other, so the plan is to fork Monday's session twice. Overnight, one publisher replaced its source with a corrected version:",
+        {
+          "code": [
+            "for reader in (\"investors\", \"regulators\"):",
+            "    options = ClaudeAgentOptions(resume=monday, fork_session=True)",
+            "    async for message in query(prompt=report_for(reader), options=options):",
+            "        ...",
+            "",
+            "replaced since Monday:  1 of 12 sources, \"EU recovery rates 2025\"",
+            "findings that use it:   2 of 30"
+          ]
+        }
+      ],
+      "stem": [
+        "What should the team do before it writes the two reports?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Write the investors' report in Monday's session, and fork that session for the regulators' report.",
+          "why": [
+            "Why A fails: The fork would copy the finished investors' report along with the rest, so it would influence the second one. The replaced source would not be read again either."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Resume Monday's session, have it read the replaced source again, and fork from there.",
+          "why": [
+            "Why B is correct: Naming the one source that changed updates the two findings and keeps the other 28. Both forks then start from the same correct state, and neither sees the other's report."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Start both forks as planned, because each fork reads the current text of its sources again.",
+          "why": [
+            "Why C fails: A fork begins with a copy of the conversation, and the old text of the source is part of it. Both reports would use the two findings that no longer hold."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Start a new session, read all 12 sources again, and make both forks from that session.",
+          "why": [
+            "Why D fails: Eleven of the 12 sources are unchanged, so most of this work is done twice. A new start is right when most of what a session knows is out of date."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: A fork copies what the session knows, mistakes included. Bring the shared starting point up to date before branching."
+      ],
+      "source": "live-domain1#/sessions/sdk_sessions.py"
+    },
+    {
+      "id": "a6-d4-10",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.5",
+      "title": "Two Hundred Successes, No Tests",
+      "setup": [
+        "A CI job has tests written for 200 merged pull requests in one message batch. It is sent at 1 PM, and the tests are needed at 3 PM the next day. The job exists because a batch costs half. On five pull requests, a script with the same prompt had written good tests through the Messages API. It ran each tool call and sent the result back. The batch ends with 200 succeeded results and not one test. One request and its result, shortened:",
+        {
+          "code": [
+            "params    tools:       [read_file]",
+            "          messages:    [the diff of the pull request]",
+            "",
+            "result    type:        succeeded",
+            "          stop_reason: tool_use",
+            "          content:     tool_use  read_file {\"path\": \"billing/tests/fixtures.py\"}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively get the tests in time and at the batch price?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Tell Claude in the prompt to read the file first, and then to finish the tests in the same answer.",
+          "why": [
+            "Why A fails: Claude can't read the file. It can only ask for it, and nobody runs the team's tools in the middle of a batch request. The instruction asks for something that isn't possible there."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Raise max_tokens in every request, so that Claude has room for the tests after its tool call.",
+          "why": [
+            "Why B fails: The answer wasn't cut off: stop_reason would then be max_tokens. Claude stopped because it waits for the file, and more room doesn't bring it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Take out read_file, and put the changed code and the test fixtures into the text of each request.",
+          "why": [
+            "Why C is correct: A batch request is one call: the team's code can't answer a tool call inside it. With everything Claude needs in the request, one answer is enough, at half the price and within 24 hours."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Run the tool calls when the batch has ended, and send their results to Claude in the next batch.",
+          "why": [
+            "Why D fails: This works, but every turn of the conversation is a batch of its own, and each one may take 24 hours. Two hours are left for the second one, and there can be a third."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: A batch request gets one answer, with no one there to run your tools. Work that needs them in between either gets its context up front or goes through the Messages API."
+      ],
+      "source": "live-case-studies5#/3-prompt-sample/refine/request.py"
+    },
+    {
+      "id": "a6-d1-12",
+      "scenario": 4,
+      "domain": 1,
+      "task": "1.5",
+      "title": "Build Numbers That Turned into Dates",
+      "setup": [
+        "Your developer assistant reads builds, tickets and deployments through one MCP server. Each system writes dates in its own format, so a PostToolUse hook changes them to YYYY-MM-DD before Claude sees a result. All dates are right now. But the assistant can't open some builds any more, because it asks for a build that doesn't exist:",
+        {
+          "code": [
+            "def guess(value):",
+            "    if isinstance(value, int) and 1_000_000_000 < value < 2_000_000_000:",
+            "        return day_from_seconds(value)",
+            "    ...                                   # then the other two date formats",
+            "",
+            "clean = {field: guess(value) for field, value in record.items()}",
+            "",
+            "get_build returned  {\"build_id\": 1204004417, \"finished\": 1795564800}",
+            "Claude got          {\"build_id\": \"2008-02-26\", \"finished\": \"2026-11-25\"}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Move the conversion to a PreToolUse hook, so that it runs before the tool is called.",
+          "why": [
+            "Why A fails: Before the call there is no result to convert, only the input that Claude has written. Changing the format of a result is what PostToolUse is for."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Convert only the fields that are known to hold a date in each tool's result.",
+          "why": [
+            "Why B is correct: A build number and a time in seconds look alike, so the value can't tell them apart. The field and the tool can. With that knowledge the hook changes the finish time and leaves the number as it is."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Narrow the range in guess, so that only numbers from the last five years count as dates.",
+          "why": [
+            "Why C fails: The hook would still go by what a number looks like. Build numbers keep growing, so some of them will fall into the new range, and older dates would stay in seconds."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Take the hook out, and explain the date format of each system in the system prompt.",
+          "why": [
+            "Why D fails: Claude would have to convert each date itself, and it would get some of them wrong. The conversion in code works well for every real date, so it should stay."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: A hook that rewrites results should go by which tool and which field it handles, not by what a value looks like."
+      ],
+      "source": "live-domain1#/hooks/old_hooks.py"
+    },
+    {
+      "id": "a6-d2-09",
+      "scenario": 1,
+      "domain": 2,
+      "task": "2.4",
+      "title": "Nine Payouts with the Wrong Limit",
+      "setup": [
+        "A travel insurer's MCP server builds a list of all 40 policies each night and offers it as the resource policy://catalog. The support program reads it at 08:00 and puts it into each chat, so the agent answers most coverage questions without a tool call. In one month, nine payouts were wrong. A policy had been changed during the day, and the agent had worked out the amount with the limit from the catalog.",
+        {
+          "code": [
+            "policy://catalog, read at 08:00",
+            "{\"as_of\": \"2026-12-09\", \"policies\": [{\"policy_id\": \"LT-211\",",
+            "  \"covers\": {\"delay\": {\"limit\": 200, \"deductible\": 0}}}, ...]}",
+            "",
+            "extract_coverage_terms, called at 15:40 for the same policy",
+            "{\"policy_id\": \"LT-211\", \"cover\": \"delay\", \"limit\": 300, \"deductible\": 0}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix the wrong payouts?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Note in the catalog's description that limits can change and that amounts should be checked.",
+          "why": [
+            "Why A fails: A note leaves the decision to the model. Whenever the agent doesn't act on it, a payout still goes out with the old limit."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Keep the catalog for questions, and take the amount of each payout from a fresh tool call.",
+          "why": [
+            "Why B is correct: A resource is a copy from the moment it was read. That is fine for an overview that seldom changes. Money needs the limit that is valid now, and one call per payout gets it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Read the catalog again before each reply, and not only once in the morning for all the chats.",
+          "why": [
+            "Why C fails: The server builds the catalog at night, so a later copy shows the same old limit. And 40 policies would go with every message to get one number."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Remove the catalog, and have the agent look up the policy with a tool for every question.",
+          "why": [
+            "Why D fails: This brings back a tool call for the many questions that the catalog answers well. The overview is not what went wrong."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Offer as a resource what Claude should know in advance. Use a tool for a value that must be right at the moment of the decision."
+      ],
+      "source": "live-domain2#/servers/claims_server.py"
+    },
+    {
+      "id": "a6-d2-07",
+      "scenario": 6,
+      "domain": 2,
+      "task": "2.3",
+      "title": "A New Model Refuses the First Request",
+      "setup": [
+        "An extraction agent reads claim forms. record_event has to take down the flight, the date and the cause first, because every other extraction tool builds on them. The program forces it on the first request, as below. After the move to a newer model, every run stops with a 400 error: this model accepts neither a forced tool nor \"any\".",
+        {
+          "code": [
+            "first = {\"type\": \"tool\", \"name\": \"record_event\"}",
+            "response = client.messages.create(",
+            "    model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages,",
+            "    tool_choice=first if round_no == 0 else {\"type\": \"auto\"})",
+            "",
+            "400  tool_choice: type \"tool\" and \"any\" are not supported for this model."
+          ]
+        }
+      ],
+      "stem": [
+        "Which change would most reliably keep record_event first on the new model?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Send auto with disable_parallel_tool_use, so that the tools are called one after the other.",
+          "why": [
+            "Why A fails: This allows at most one call per reply, but that call can be any tool. One at a time is not the same as this one first."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Send auto, and describe the order in the system prompt with two examples of a right start.",
+          "why": [
+            "Why B fails: The prompt makes the right start likely, not certain. When a run begins with another tool, nothing stops it, and the fields that build on the event are wrong."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Send auto, and set strict to true on record_event, so that its call is sure to come.",
+          "why": [
+            "Why C fails: Strict mode makes the input match the schema when the tool is called. It doesn't make Claude call the tool, or call it first."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Send auto, name record_event in the request, and block the other tools until it has worked.",
+          "why": [
+            "Why D is correct: The request makes the right first call likely, and the check in code makes the order certain. Where a model accepts it, forcing the tool on the first request and then sending auto is the usual way."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: tool_choice shapes a single reply. When a model can't be forced, an order that must hold belongs in code that checks the result of the first tool."
+      ],
+      "source": "live-domain2#/roles/first_call.py"
+    },
+    {
+      "id": "a6-d1-05",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.3",
+      "title": "A Date That No Source Has",
+      "setup": [
+        "Research subagents hand over findings in a fixed format, and code checks each one. A finding with empty fields goes on to synthesis with a note that asks it to complete them. Synthesis has no tools and sees only the findings. A subagent can be sent another message until the run ends. In the last report, two of nine claims carried a publication date that their source doesn't have. The log of one of them:",
+        {
+          "code": [
+            "web-search: 3 findings, 1 with a problem",
+            "  finding 2: publication_date is empty, evidence_excerpt is empty",
+            "passed on to synthesis with the note \"Please complete the empty fields\"",
+            "report: claim 2, published 2024-03-12",
+            "",
+            "the page that web-search read for finding 2: published 2023-11-02"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Return the finding to the web-search subagent with the empty fields named, before synthesis starts.",
+          "why": [
+            "Why A is correct: The subagent that read the page still has the date and the text in its context. Synthesis knows only what it is given, so a field that is missing in the hand-over has to be filled before it."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Give synthesis the web-search tool, so that it can look up the empty fields of a finding itself.",
+          "why": [
+            "Why B fails: The page was already read once, and its date got lost in the hand-over. Synthesis would repeat the search with a tool outside its role, and might find another page than the one behind the claim."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have the coordinator fill the empty fields from other findings on the same domain before it passes them on.",
+          "why": [
+            "Why C fails: Each finding has its own source. A date or an excerpt from another finding gives the claim the wrong evidence, and the report would look complete while it is not."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Tell synthesis in its prompt to leave a field empty when it can't take the value from the findings.",
+          "why": [
+            "Why D fails: Fewer dates are made up, but the instruction can't guarantee it. The claim also still goes into the report without its date and excerpt, although a subagent has read both."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: A subagent knows only what its prompt holds. Repair a gap where the source is still known, not one step later."
+      ],
+      "source": "live-case-studies3#/2-claim-sources/coordinator/pipeline.py"
+    },
+    {
+      "id": "a6-d1-10",
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.5",
+      "title": "A Guard with Two Holes",
+      "setup": [
+        "Your support agent runs on the Claude Agent SDK. A PreToolUse hook should deny process_refund until the customer is verified. In production, 212 refunds went out and the hook never ran. In a test without the matcher the hook did run, but it crashed on an order without a date, and that refund was paid as well. The SDK compares a matcher with the tool's full name, and it counts a hook that crashes as no objection unless the matcher's settings say otherwise.",
+        {
+          "code": [
+            "options = ClaudeAgentOptions(",
+            "    mcp_servers={\"support\": support_server},",
+            "    allowed_tools=[\"mcp__support__get_customer\", \"mcp__support__process_refund\"],",
+            "    hooks={\"PreToolUse\": [",
+            "        HookMatcher(matcher=\"process_refund\", hooks=[verify_first])]})",
+            "",
+            "production:            212 refunds, verify_first ran 0 times",
+            "test, no matcher set:  verify_first raised KeyError: 'date', refund was paid"
+          ]
+        }
+      ],
+      "stem": [
+        "Which two changes together make sure that no refund is paid without this check? (Select 2.)"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Set the matcher to mcp__support__process_refund, the name under which the SDK runs the tool.",
+          "why": [
+            "Why A is correct: Tools of an MCP server carry the server's name in the SDK. The short name matches no tool, so the hook was never called. With the full name it runs before every refund."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Move the check to a PostToolUse hook, which sees the refund's result as well as its input.",
+          "why": [
+            "Why B fails: PostToolUse runs when the refund has been paid, so it can only report the mistake. It suits work on a result, such as changing a format or writing a log."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Catch each error inside verify_first and return an empty result, so that the hook can't crash.",
+          "why": [
+            "Why C fails: An empty result means that the hook has no objection, so the refund would still be paid. The crash would then not even be visible in the log."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add the rule to the system prompt as well, so that Claude verifies the customer when the hook fails.",
+          "why": [
+            "Why D fails: The prompt makes the right order likely but not certain, and money is at stake. It can't replace a hook that doesn't run or one that lets the call through when it crashes."
+          ]
+        },
+        {
+          "letter": "E",
+          "text": "Set on_failure to block for this matcher, so that a crash of the hook stops the refund.",
+          "why": [
+            "Why E is correct: A guard that breaks must not open the door. With this setting a crash counts as a refusal, so an order that the hook can't read is not refunded until somebody looks at it."
+          ]
+        }
+      ],
+      "answers": [
+        "A",
+        "E"
+      ],
+      "why": [
+        "Key principle: A hook gives a guarantee only if it runs for the right tool and if its own failure stops the call."
+      ],
+      "source": "live-case-studies1#/1-tool-ordering/agent/options.py",
+      "select": 2
+    },
+    {
+      "id": "a6-d3-09",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.5",
+      "title": "Three Examples, Dates Still Wrong",
+      "setup": [
+        "Claude writes a function that turns a shop's customer records into billing records. The request holds three examples with input and output, and the function gets all three right. On the real export, about a third of the records come out with a wrong date. The dates of the three examples, and two of the wrong records:",
+        {
+          "code": [
+            "examples in the request      since (input)    since (output)",
+            "C-101                        03/03/2021       2021-03-03",
+            "C-102                        11/11/2019       2019-11-11",
+            "C-103                        null             null",
+            "",
+            "wrong records                since (input)    expected      got",
+            "C-106                        01/02/2022       2022-01-02    2022-02-01",
+            "C-114                        04/03/2021       2021-04-03    2021-03-04"
+          ]
+        }
+      ],
+      "stem": [
+        "What change to the request would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Have Claude check its function against the three examples once more before it answers.",
+          "why": [
+            "Why A fails: The function passes all three, and it would pass again. The examples can't show a mistake that they leave open."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Use 04/03/2021 with its result, 2021-04-03, in one example, in place of 03/03/2021.",
+          "why": [
+            "Why B is correct: In 03/03 and 11/11, day and month are the same number, so both ways to read the date give the expected result. With 04/03, only one of them does, and the question is settled."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Say in the text that every date has to be converted to ISO 8601 with great care and precision.",
+          "why": [
+            "Why C fails: The wrong dates are in ISO 8601 already. The sentence still leaves open whether the month or the day comes first, and that is what Claude got wrong."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add a JSON schema that accepts a value for since only in the form of a date, such as YYYY-MM-DD.",
+          "why": [
+            "Why D fails: 2021-03-04 has the right form, so it would pass. A schema fixes what a value looks like, not whether it is the day that was meant."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: An example helps when it settles a question. Choose an input for which the wrong reading gives another result."
+      ],
+      "source": "live-domain3#/refine/billing-examples.md"
+    },
+    {
+      "id": "a6-d2-06",
+      "scenario": 3,
+      "domain": 2,
+      "task": "2.3",
+      "title": "The Writer Goes Looking",
+      "setup": [
+        "In a research system, the report writer got verify_fact so that it can check a figure without a round trip through the coordinator. A report needs about six such checks. Logs of 300 reports show that 22% of the writer's verify_fact calls open pages that no researcher had found. Some reports now rest on sources that nobody else in the team has seen.",
+        {
+          "code": [
+            "def verify_fact(url: str, words: str) -> dict:",
+            "    \"\"\"Checks one figure or date on a web page.\"\"\"",
+            "    opened = public_web.page(url)  # any address",
+            "    return {\"is_verified\": words in opened[\"text\"], \"text\": opened[\"text\"]}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this and keep the checks quick?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Take verify_fact away from the writer, and send each check through the coordinator instead.",
+          "why": [
+            "Why A fails: The misuse would end, but about six round trips per report would come back. The coordinator is the way for new research, not for a quick check of a known source."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Say in the tool's description that it is for figures in the findings, not for new research.",
+          "why": [
+            "Why B fails: The text makes the misuse rarer, but the input still takes any address. What the tool accepts decides what the writer can do with it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add the web search tool to the writer, so that it can compare new pages before it cites them.",
+          "why": [
+            "Why C fails: This gives the writer more of the researcher's job. An agent with tools outside its role uses them, so more reports would rest on pages that nobody else has seen."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Let it take a source that the findings name, and search the text the team has opened for it.",
+          "why": [
+            "Why D is correct: The tool can then do one thing: compare a figure with a source that the team already has. The limit is in the input and the code, so the writer can't use it to go looking."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: A tool that crosses roles should be as narrow as the need. Limit it by what it accepts, not by a request in its description."
+      ],
+      "source": "live-domain2#/roles/team_tools.py"
+    },
+    {
+      "id": "a6-d2-10",
+      "scenario": 4,
+      "domain": 2,
+      "task": "2.5",
+      "title": "Twenty-Eight Lines Are Gone",
+      "setup": [
+        "A code assistant's Read tool leaves out the middle of a long file and says so in the result. An engineer asks for a new wording of one error message in accounts/users.py, a text that is in the file once. The assistant reads the file and then writes it back with the new wording. After that, 28 lines with five functions are gone. The assistant has the tools Grep, Glob, Read, Edit and Write.",
+        {
+          "code": [
+            "Read   accounts/users.py, 88 lines",
+            "       ...",
+            "       21          raise UserError(\"That is not an email address.\")",
+            "       ...",
+            "       [lines 51-78 are left out. To see them, Read accounts/users.py with offset 51.]",
+            "       ...",
+            "Write  accounts/users.py, 60 lines"
+          ]
+        }
+      ],
+      "stem": [
+        "What is the most reliable way to make a change like this one?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Run the tests after every Write, and put back the lines that a failing test points to.",
+          "why": [
+            "Why A fails: Tests show the loss after it has happened, and only where a test covers the missing lines. The change itself stays as risky as before."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Use Edit, with the old message as old_string and the new wording as new_string.",
+          "why": [
+            "Why B is correct: The message is in the file once, so Edit can find it, and the other 87 lines stay as they are. It doesn't matter that a part of the file was not in the result."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Read the missing lines with offset 51 too, then Write the whole file with the new wording.",
+          "why": [
+            "Why C fails: This would save the 28 lines, but 87 lines that shouldn't change are written again, and each of them can go wrong. It is the way for a place where no text is there only once."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Raise the limit of Read to 500 lines, so that a Write has the complete file to work from.",
+          "why": [
+            "Why D fails: The next longer file is cut again, and every Read costs more context. One sentence would still be changed by replacing a whole file."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Edit changes one place and leaves the rest of the file alone. Write replaces everything, so whatever was not read is lost."
+      ],
+      "source": "live-case-studies4#/3-explorer-loop/agent/normalizer.py"
+    },
+    {
+      "id": "a6-d4-11",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.6",
+      "title": "Confirmed, and Still False",
+      "setup": [
+        "A CI review has a pass for each file and one across all files. Then a new instance, the check, confirms or rejects each finding, and only confirmed ones are posted. It doesn't see the reasons of the first reviewers. In 50 pull requests, 14 confirmed findings were false. In 11 of these, another file of the same change had already dealt with the problem. How the request of the check is built, and one of the 11:",
+        {
+          "code": [
+            "for file in files_of(pr):",
+            "    claims = [c for c in found if c[\"file\"] == file]",
+            "    message = CLAIMS.format(change=numbered(pr, only=file),",
+            "                            claims=without_reasons(claims))",
+            "",
+            "claim       quick_pay.py, line 11: an error of the bank is not caught",
+            "verdict     confirmed, confidence 0.95",
+            "window.py   calls quick_pay, catches this error and tells the clerk"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively reduce these false findings?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Run the check three times for each file, and post a finding when at least two of the runs confirm it.",
+          "why": [
+            "Why A fails: All three runs get the same single file, so they lack the same fact and make the same mistake. Voting evens out chance, not missing information."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Post a finding only from a confidence of 0.97, and keep the others in the log of the CI job.",
+          "why": [
+            "Why B fails: The confidence is about what the check could see, and in that one file the claim looks right. A higher limit would hold back real findings and still let such claims through."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Give the check all files of the change with the claims, so that it can follow an error to the caller.",
+          "why": [
+            "Why C is correct: In 11 of 14 cases the answer stands in a file that the check never got. With all files in view it can try to prove a claim wrong, which is what this pass is for."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Give the check the reasons of the first reviewer too, so that it can see how each claim was made.",
+          "why": [
+            "Why D fails: The first reviewer didn't see that window.py catches the error either, so its reasons would only repeat the claim. They would also draw the check towards the same opinion."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: An independent check needs a fresh view and also everything that decides the question. Leave out the earlier reasoning, not the evidence."
+      ],
+      "source": "live-domain4#/review/instances.py"
+    },
+    {
+      "id": "a6-d4-05",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.3",
+      "title": "Sixty Dollars or Forty?",
+      "setup": [
+        "Invoices become records through a strict tool, and the amount in total goes to the pay list. Some suppliers have received a deposit already. On 14 such invoices, total held the full amount 9 times and the rest 5 times. The bookkeeper also wants to find every figure of the record on the paper invoice. One of the invoices, and the field in the tool's schema:",
+        {
+          "code": [
+            "4 parcels x 15.00                                  60.00",
+            "TOTAL                                             $60.00",
+            "* deposit of $20.00 received with thanks, 9 MAR",
+            "",
+            "\"total\": {\"type\": [\"number\", \"null\"],",
+            "          \"description\": \"The amount to pay, in dollars\"},"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively get the right amount paid?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add a nullable field for a deposit, keep total as printed, and let code work out what is left.",
+          "why": [
+            "Why A is correct: The invoice has two facts and the schema has one place, so each run picks another one. With a field for each, both can be found on the paper, and the subtraction is certain."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Read each invoice twice, and send it to a person when the two runs disagree about total.",
+          "why": [
+            "Why B fails: Two runs can agree on $60.00, and most of them do. Reading twice shows that the field is unclear, but it doesn't give the deposit a place."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Compare total with the sum of the lines in code, and send every difference to a person.",
+          "why": [
+            "Why C fails: The lines add up to $60.00, and so does the printed total. The check passes, and $60.00 is paid. It finds misread amounts, not a payment that the record leaves out."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Describe total as the amount that is still owed, so that Claude takes off a deposit by itself.",
+          "why": [
+            "Why D fails: The record would then hold $40.00, which stands nowhere on the invoice, so the bookkeeper can't check it. The deposit would still be lost, and the sum would depend on Claude."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: When a document has two facts and the schema has one field, the model has to choose. Give each printed fact its own field, and let code do the arithmetic."
+      ],
+      "source": "live-domain4#/extraction/tools.py"
+    },
+    {
+      "id": "a6-d5-04",
+      "scenario": 3,
+      "domain": 5,
+      "task": "5.3",
+      "title": "Twelve Sections Marked as Gaps",
+      "setup": [
+        "Your research system once reported failed searches as empty results, so its reports had silent gaps. The team then changed the search tool: whatever brings back no documents is now an error. In 12 of the last 30 reports, a section is marked as a gap although the register had answered for all years. The change, and one of the 12:",
+        {
+          "code": [
+            "if not search.documents:",
+            "    return structured_error(\"not_found\", \"no documents came back\", search, retryable=True)",
+            "",
+            "payments     register 2020-2024: answered 5 of 5 years, 0 documents",
+            "             -> isError true, not_found, is_retryable true",
+            "coordinator  searches payments again, with 4 other wordings: 0 documents each time",
+            "report       GAP payments: the search failed. To do: a person tries again"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix these reports?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Return an error only when years got no answer, and an empty list as a result when all did.",
+          "why": [
+            "Why A is correct: The register did answer: nothing was published. That is a finding, and only a search without an answer is a gap. The tool knows the difference, so it has to say which one it is."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Tell the coordinator to judge by the topic whether an empty result is likely to be true.",
+          "why": [
+            "Why B fails: The coordinator would have to guess what the tool already knows. A wrong guess brings back the silent gaps from before the change."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have the coordinator ask a second source whenever the register brings back no documents.",
+          "why": [
+            "Why C fails: This would be right if the register had failed. Here it answered for all years, and an empty second source would be reported as one more failure."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Set is_retryable to false for this error, so that the coordinator goes on after the first search.",
+          "why": [
+            "Why D fails: This saves the four extra searches, but the result is still an error. The report would go on calling an answered question a gap."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: A failed search and a search that finds nothing are two different answers. Reporting either one as the other misleads everybody who builds on it."
+      ],
+      "source": "live-case-studies3#/3-structured-errors/subagents/search.py"
+    },
+    {
+      "id": "a6-d1-08",
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.4",
+      "title": "Three Concerns, One Limit",
+      "setup": [
+        "Your insurer's support agent may pay up to $500 for one email without a person. It splits each email into its concerns, looks into each one, and pays what it finds. Last week one email cost $870, and the drying was paid twice. The payment step, and what it did:",
+        {
+          "code": [
+            "for finding in findings:                 # one finding for each concern",
+            "    for work in finding[\"pay\"]:",
+            "        if amount_of[work] > DESK_LIMIT:  # 500.00",
+            "            leave_to_person(work)",
+            "        else:",
+            "            pay(claim_id, amount_of[work])",
+            "",
+            "concern 1, new damage:       drying $250.00 paid, plaster $370.00 paid",
+            "concern 2, claim paid short: drying $250.00 paid",
+            "concern 3, premium booking:  nothing to pay"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Work on each concern in a conversation of its own, with the limit applied to each of them.",
+          "why": [
+            "Why A fails: Three conversations know even less about each other, so nobody notices that two of them pay for the same drying. The limit would then allow $1,500 for one email."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Merge the findings into one plan that lists each job once, and check its total before paying.",
+          "why": [
+            "Why B is correct: Each finding is right on its own, but two of them name the same job. Seen together, the drying counts once, and the sum of $620 is over the limit, so the email goes to a person before any money leaves."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Lower the limit to $250 for each payment, so that a larger one goes to a person.",
+          "why": [
+            "Why C fails: The limit is meant for the whole email, and this still looks at one payment at a time. Both payments for the drying are exactly $250, so they would go out again."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add a hook after each payment that reports an email as soon as its payments pass $500.",
+          "why": [
+            "Why D fails: The report comes when the money has left, and it doesn't stop the second payment for the drying. A check after the payment suits an audit, not a limit."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Look into the concerns of a request separately, then combine what was found before anything is done."
+      ],
+      "source": "live-domain1#/workflow/concerns.py"
+    },
+    {
+      "id": "a6-d4-04",
+      "scenario": 2,
+      "domain": 4,
+      "task": "4.2",
+      "title": "The Test with the Right Name",
+      "setup": [
+        "Developers have Claude Code write the missing tests for their changes. One change to a billing program makes an order belong to the day of the office, in UTC-5, and no longer to the day of the customer. CLAUDE.md names time zones as an edge case, and Claude writes a test for it. The test passes with the change, but also without it. The same was true for 6 of the last 10 tests about time zones.",
+        {
+          "code": [
+            "# .claude/CLAUDE.md, under \"Edge cases\"",
+            "- Time zones: an order belongs to the day of the office, not to the day of the customer.",
+            "",
+            "# the test that Claude wrote",
+            "def test_order_belongs_to_the_day_of_the_office(self):",
+            "    order = create_order(\"2025-01-15T12:00:00-08:00\")",
+            "    self.assertEqual(orders_of_day([order], \"2025-01-15\"), [order])"
+          ]
+        }
+      ],
+      "stem": [
+        "What change to CLAUDE.md would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask for three tests for each change to time zones, each one with an order from another customer.",
+          "why": [
+            "Why A fails: Three orders from noon prove as little as one. The number of tests isn't the problem: nothing tells Claude which hour makes a difference."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add an example order from 23:30 that changes its day, beside one from noon that doesn't, and say why.",
+          "why": [
+            "Why B is correct: The words name the case but leave open which values show it. The pair makes the difference visible, and the reason lets Claude choose good values for other changes too."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Word the entry more strongly: tests about time zones must be thorough and use realistic orders.",
+          "why": [
+            "Why C fails: An order from noon is realistic, and Claude has no reason to think that the test isn't thorough. These words don't say what a good value is."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "List more edge cases in the same section, such as leap years, the end of a month and public holidays.",
+          "why": [
+            "Why D fails: Claude knew the right case here and named the test after it. More names in the list don't show which values would make any of these tests fail without the change."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: When words are clear but the results still miss the point, show a good and a bad case side by side, with the reason that separates them."
+      ],
+      "source": "live-case-studies5#/3-prompt-sample/.claude/CLAUDE.md"
+    },
+    {
+      "id": "a6-d4-01",
+      "scenario": 5,
+      "domain": 4,
+      "task": "4.1",
+      "title": "Two Nightly Jobs Stopped",
+      "setup": [
+        "A review in CI kept asking for a try/catch in Express route handlers, although the app's error middleware catches their errors. The team added the rule below to the review standards. False positives fell from 31 to 2 a month. Since then, two nightly jobs in jobs/ have stopped on an unhandled error. The review had read both changes and reported nothing. No middleware runs in jobs/.",
+        {
+          "code": [
+            "## Never report",
+            "",
+            "### missing_try_catch",
+            "An `await` without a try/catch around it. The error middleware catches the error.",
+            "",
+            "// jobs/import-prices.js, a new line in one of the two changes",
+            "for (const file of files) await savePrices(JSON.parse(await readFile(file, 'utf8')));"
+          ]
+        }
+      ],
+      "stem": [
+        "What change to the standards would most effectively catch such bugs without bringing the false positives back?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Delete the rule, and report a missing try/catch only when the review is at least 90% sure of the finding.",
+          "why": [
+            "Why A fails: The review was sure of its false positives too, because the missing try/catch is really there. A confidence says nothing about the middleware, so the 31 comments a month come back."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Keep the rule as it is, and add four more examples of route handlers in which the middleware helps.",
+          "why": [
+            "Why B fails: Route handlers are judged correctly already. More examples from the same side make the exception look even more general, and the jobs stay covered by it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Keep the rule as it is, and add that the review should still report errors that look serious to it.",
+          "why": [
+            "Why C fails: The rule says that the middleware catches the error, so nothing about these jobs looks serious. Serious is as vague as the words that such standards are meant to replace."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Say where the rule holds: leave it out in route handlers, report it in jobs/, with code for both places.",
+          "why": [
+            "Why D is correct: The same code is fine in one place and a bug in the other, and the rule doesn't say so. With the boundary and an example on each side, the review can tell the two apart."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: An exception needs a boundary as exact as the rule itself. Say where a pattern is fine and where the same pattern is a bug, and show code for both."
+      ],
+      "source": "live-case-studies5#/1-review-criteria/.claude/CLAUDE.md"
+    },
+    {
+      "id": "a6-d4-12",
+      "scenario": 6,
+      "domain": 4,
+      "task": "4.6",
+      "title": "What Changed in June",
+      "setup": [
+        "An extraction pipeline gets a confidence with every value. A value at or above its limit is used without a person. The team worked out a limit for each kind of document and each field, from 4,000 values that people had read again. In June the pipeline moved to a newer model. The prompt, the limits and the kinds of documents stayed the same. People read a random sample of the unchecked values every month. The figures before and after, and three of the limits:",
+        {
+          "code": [
+            "                                  May      June",
+            "average confidence                0.86     0.95",
+            "values used without a person      71%      94%",
+            "wrong among these                 2%       7%",
+            "",
+            "limits = {(\"mail\", \"date\"): 0.90, (\"mail\", \"total\"): 0.70, (\"pdf\", \"date\"): 0.60}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively bring the error rate back to 2%?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Ask the new model in the prompt for stricter scores, with a low one whenever it is not quite sure.",
+          "why": [
+            "Why A fails: This moves the numbers, but nobody knows how far or for which fields. A score is the model's own estimate, and what it is worth shows only when it is compared with checked values."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Have a second instance of the new model score each value too, and use the lower of the two scores.",
+          "why": [
+            "Why B fails: Two scores from the same model share the same habit, and the old limits fit neither of them. This doubles the requests and still compares new scores with limits from the old model."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Raise each limit by 0.09, because the average confidence of the new model is higher by that much.",
+          "why": [
+            "Why C fails: The average doesn't show how the scores moved for each kind and field, or how often a value with 0.95 is right now. It is a guess where the labelled values can give the answer."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Extract the labelled documents with the new model, and work out every limit again from the result.",
+          "why": [
+            "Why D is correct: A limit holds for the model and prompt it was measured with. The new model gives other scores for the same reliability, and the labelled documents show from which score on it is right often enough."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: A confidence limit belongs to one model, one prompt and one kind of document. When one of them changes, measure again on labelled data."
+      ],
+      "source": "live-domain4#/review/measure.py"
+    },
+    {
+      "id": "a6-d3-03",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.2",
+      "title": "Dana Still Gets the Old Review",
+      "setup": [
+        "Dana wrote her team's /review command. A month ago she copied it into the repository, and the team has added security checks to it since. Ben, Ivy and Omar get the new review. Dana has pulled the same commit, types the same /review, and gets the short list of the first version. A script works out which file runs for each person:",
+        {
+          "code": [
+            "# which file runs when somebody types /review",
+            "dana:  ~/.claude/commands/review.md",
+            "ben:   .claude/commands/review.md",
+            "ivy:   .claude/commands/review.md",
+            "omar:  .claude/commands/review.md"
+          ]
+        }
+      ],
+      "stem": [
+        "What is the most effective fix?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Start a new session on Dana's laptop, so that Claude Code reads the project's commands again.",
+          "why": [
+            "Why A fails: The project's file is on her laptop already. With the same name in both places, the personal file runs in every new session too."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Have Dana copy the team's file over her own version after each pull that changes the command.",
+          "why": [
+            "Why B fails: That puts the work on Dana, and two copies have to be kept equal by hand. The first time she forgets it, she is back on an old review and gets no message about it."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Delete the copy in Dana's home folder, and keep a version of her own only under another name.",
+          "why": [
+            "Why C is correct: One name exists on two levels, and the personal file runs before the project's. Without it, Dana gets the team's command and every later change. A personal variant is fine when it has a name of its own."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Add an entry for /review to the project's settings.json that points to the team's command file.",
+          "why": [
+            "Why D fails: Commands are not registered in settings.json. The place of the file gives the command its name and its level, and Dana's personal file would still run."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: Move a command into the project, don't copy it. An old copy in a home folder hides the team's version, for its owner only."
+      ],
+      "source": "live-case-studies2#/2-team-commands/checks/discovery.py"
+    },
+    {
+      "id": "a6-d3-11",
+      "scenario": 5,
+      "domain": 3,
+      "task": "3.6",
+      "title": "The Large Pull Request Was Green",
+      "setup": [
+        "A CI job reviews each pull request with claude -p and --max-turns 20. It pipes what Claude prints into a gate, and only the gate's exit code counts: 1 stops the merge. Last week a pull request with 48 files got a green check and no comments. After the merge, a developer found two SQL injections in it. What that run printed, shortened, and the gate:",
+        {
+          "code": [
+            "{\"type\": \"result\", \"subtype\": \"error_max_turns\", \"is_error\": true, \"num_turns\": 21,",
+            " \"errors\": [\"Reached maximum number of turns (20)\"]}",
+            "",
+            "def gate(stdout: str) -> int:",
+            "    run = json.loads(stdout)",
+            "    findings = run.get(\"structured_output\", {}).get(\"findings\")",
+            "    return 1 if findings else 0"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively stop unreviewed code from getting a green check?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Let the gate fail when the run has an error or comes without any structured_output.",
+          "why": [
+            "Why A is correct: A run that broke off and a clean review both have no findings, and the gate treats them alike. When it asks first whether there is a result at all, an unfinished run is red, whatever stopped it."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Tell Claude in the prompt to report a finding when it can't finish the review in time.",
+          "why": [
+            "Why B fails: A run that is stopped at its limit gets no further turn to report anything. A failed sign-in never reaches the prompt at all. The run's status says it without Claude's help."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Let the gate search the result text for words such as injection when the list is empty.",
+          "why": [
+            "Why C fails: This run printed no result text, so there is nothing to search. And words in a text for people are not data: \"no injection found\" would stop a clean pull request."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Raise --max-turns from 20 to 60, so that a large pull request is reviewed to its end.",
+          "why": [
+            "Why D fails: The limit would be reached less often, and this review might have finished. But a run that stops at 60, or at an API error, still has no findings and still turns green."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: No findings and no review are two different results. Check the status of a run before you read its data, or a failure looks like a success."
+      ],
+      "source": "live-domain3#/ci/old_jobs.py"
+    },
+    {
+      "id": "a6-d3-04",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.2",
+      "title": "Two Names That Nobody Typed",
+      "setup": [
+        "A team skill changes one import path in every Python file, and it needs two module names for that. In 9 of the last 40 runs, a developer typed only the skill's name, because the menu shows the description and nothing about the names. In 3 of these runs Claude guessed a module and edited up to 11 files. SKILL.md, shortened, and what Claude gets:",
+        {
+          "code": [
+            "---",
+            "name: refactor-imports",
+            "description: Change an import path in every Python file that uses it. Nothing else.",
+            "arguments: [old, new]",
+            "---",
+            "Change every import of `$old` to `$new`.",
+            "",
+            "# a developer types only /refactor-imports, and Claude gets:",
+            "Change every import of `` to ``."
+          ]
+        }
+      ],
+      "stem": [
+        "What change to the skill would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Write the two module names of the last move into the text, as defaults for a run without names.",
+          "why": [
+            "Why A fails: That makes the guess permanent. A run without names would then change an import path that nobody asked about."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Set disable-model-invocation: true, so that only a developer can start the skill, and not Claude.",
+          "why": [
+            "Why B fails: Developers typed these 9 runs themselves, so nothing would change. The field is right for a job that Claude should not start on its own."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Add an argument-hint with both names, and tell the skill to change nothing when one is missing.",
+          "why": [
+            "Why C is correct: The hint shows which words belong after the name while the developer types the command. It is only a hint, so the text of the skill also has to settle what happens without them. Then nothing is left to guess."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Set context: fork in the frontmatter, so that a run without names stays out of the conversation.",
+          "why": [
+            "Why D fails: A fork gives the run messages of its own, not files of its own. The wrong edits would land in the same repository, and the guess would be harder to see. It is right for a skill that prints a lot."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: A skill that needs input has to say so twice: with argument-hint to the person who types it, and in its text to Claude, for the run in which the input is missing."
+      ],
+      "source": "live-domain3#/.claude/skills/refactor-imports/SKILL.md"
+    },
+    {
+      "id": "a6-d5-09",
+      "scenario": 3,
+      "domain": 5,
+      "task": "5.6",
+      "title": "The Study Nobody Mentioned",
+      "setup": [
+        "In your research system, subagents hand over findings with source, date and excerpt. Synthesis writes a draft from them, and code sends the draft back when a claim has no finding behind it. A reader complains that a report calls a result certain although a study contradicts it. The logs show that a subagent had found this very study:",
+        {
+          "code": [
+            "F1   peer_reviewed, 2024   \"Enrollment delays fell from 4 weeks to 1 week.\"",
+            "F2   other, no date        \"Our customers enroll patients 30% faster.\"",
+            "F3   peer_reviewed, 2022   \"Enrollment took the same time in both groups.\"",
+            "",
+            "draft   claim:                   Blockchain reduces trial enrollment time",
+            "        supporting_findings:     F1, F2",
+            "        contradicting_findings:  none",
+            "check   each claim has a finding behind it: passed"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively keep such conflicts in the report?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add a list of all sources that the subagents have read to the end of each finished report.",
+          "why": [
+            "Why A fails: The study would be named, but not that it contradicts this claim. Readers would have to open each source to discover a conflict that the system already knows."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Tell synthesis in its prompt to look for contradictions with great care before it writes a claim.",
+          "why": [
+            "Why B fails: The draft already has a field for them, and it stayed empty. A stronger request makes an omission less likely, but nothing notices the next one."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Have synthesis keep only those claims on which all findings about the question agree.",
+          "why": [
+            "Why C fails: Readers would then hear nothing about enrollment at all. A contested result is worth reporting, as long as both sides are shown."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Send the draft back as well when a finding stands in no claim, neither for it nor against it.",
+          "why": [
+            "Why D is correct: The check looks in one direction only, so a finding can drop out unseen. Checked the other way too, F3 has to appear, and the report shows both sides with their sources."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Check claims against findings in both directions. A claim without a finding is made up, and a finding without a claim is often the other side of a conflict."
+      ],
+      "source": "live-case-studies3#/2-claim-sources/provenance/report.py"
+    },
+    {
+      "id": "a6-d3-02",
+      "scenario": 2,
+      "domain": 3,
+      "task": "3.1",
+      "title": "A New Folder Starts with Nothing",
+      "setup": [
+        "An online shop's API has four standards. Each one was written into the CLAUDE.md of the folder where somebody first needed it. Last week a developer let Claude write a webhook in a new folder, and it came back without error handling and without a test. Half of the team works only on web pages, and their sessions should stay free of API standards.",
+        {
+          "code": [
+            "src/api/handlers/CLAUDE.md      return an ErrorReply; test the error paths",
+            "src/api/middleware/CLAUDE.md    handlers are async",
+            "src/api/clients/CLAUDE.md       pass repositories and clients in as arguments",
+            "",
+            "Claude opens                          API standards in context",
+            "src/api/handlers/create_order.py      2 of 4",
+            "src/api/clients/payments.py           1 of 4",
+            "src/api/webhooks/stock.py             0 of 4"
+          ]
+        }
+      ],
+      "stem": [
+        "What is the most maintainable way to give every API file all four standards?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Write one CLAUDE.md with all four standards in src/api/, and delete the three smaller files.",
+          "why": [
+            "Why A is correct: A folder's CLAUDE.md loads when Claude works with a file in that folder or in any folder below it. So handlers, clients, webhooks and the next new folder all get the four standards, and a session on web pages gets none."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Add a line to the project's CLAUDE.md that says which of the three files an API change needs.",
+          "why": [
+            "Why B fails: That is probabilistic: Claude has to decide each time to open files in other folders, and will sometimes leave it out. A CLAUDE.md in the right folder loads without a decision."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Put a CLAUDE.md with all four standards into each folder below src/api/, webhooks included.",
+          "why": [
+            "Why C fails: Every folder would have them today. But these are four copies that drift apart, and the next new folder starts with nothing again, which is how the webhook went wrong."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Move the four standards into the CLAUDE.md in the project's top folder, and delete the three files.",
+          "why": [
+            "Why D fails: That file loads at the start of every session, so the half of the team that works on web pages would carry the API's standards too. It is the right place for what holds in every file."
+          ]
+        }
+      ],
+      "answers": [
+        "A"
+      ],
+      "why": [
+        "Key principle: Put a standard at the lowest level that covers everybody who needs it. A CLAUDE.md reaches its own folder and the folders below, and never the folder next to it."
+      ],
+      "source": "live-domain3#/memory/old_setup.py"
+    },
+    {
+      "id": "a6-d1-07",
+      "scenario": 1,
+      "domain": 1,
+      "task": "1.4",
+      "title": "A Block That Ends the Conversation",
+      "setup": [
+        "A PreToolUse hook in your support agent denies process_refund until get_customer has verified who is writing. No unverified refund has gone out since. But in 31% of the blocked conversations the agent tells the customer that refunds are not possible, although one more call would have been enough. Claude receives the reason of a denial as the tool's error:",
+        {
+          "code": [
+            "if self.verified is None:",
+            "    return {\"hookSpecificOutput\": {",
+            "        \"hookEventName\": \"PreToolUse\",",
+            "        \"permissionDecision\": \"deny\",",
+            "        \"permissionDecisionReason\": \"Blocked.\"}}",
+            "",
+            "process_refund O-1182 -> error: Blocked.",
+            "agent: \"I'm sorry, I can't refund this order.\""
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Add two examples to the system prompt that show the customer being verified before a refund.",
+          "why": [
+            "Why A fails: Examples make the right order more likely, so fewer calls are blocked. But an agent that is still blocked gets the same bare message and has no way to go on."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Let the refund run with a warning, and have the agent verify the customer afterwards.",
+          "why": [
+            "Why B fails: The money would leave before anybody knows who is asking, which is what the gate is there to stop. A warning after the fact is enough only where a mistake can be taken back."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Say in the denial what is missing and which call to make before the refund is tried again.",
+          "why": [
+            "Why C is correct: The rule works, but the agent can't see how to meet it. A reason that names the missing verification and get_customer lets Claude take the allowed route by itself, and the refund stays blocked until then."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Have the hook open a ticket for a person each time it denies a refund.",
+          "why": [
+            "Why D fails: The agent can clear these cases itself with one call. Sending each of them to a person makes customers wait and fills the queue. A person is right when verification fails or a decision is needed."
+          ]
+        }
+      ],
+      "answers": [
+        "C"
+      ],
+      "why": [
+        "Key principle: A gate has to be certain, and its denial has to say how to get through it."
+      ],
+      "source": "live-case-studies1#/1-tool-ordering/hooks/verify_first.py"
+    },
+    {
+      "id": "a6-d5-07",
+      "scenario": 6,
+      "domain": 5,
+      "task": "5.5",
+      "title": "A New Limit for Vehicle Claims",
+      "setup": [
+        "An insurer extracts 5,000 claims a month, 350 of them for vehicles. Claims with a confidence of 0.90 or more go on without a person, and 98% of these should be right. For vehicle claims, people compared a sample with the documents. A colleague now suggests a limit of 0.96. The sample:",
+        {
+          "code": [
+            "50 vehicle claims with a confidence of 0.90 or more",
+            "right: 39 of 50, 78%          average confidence: 0.94",
+            "",
+            "confidence        right",
+            "0.90 to 0.92      12 of 15    80%",
+            "0.93 to 0.95      15 of 19    79%",
+            "0.96 to 1.00      12 of 16    75%"
+          ]
+        }
+      ],
+      "stem": [
+        "What should the team do with vehicle claims first?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Raise the limit to 0.96, and have people check a random 5% of the claims that lie above it.",
+          "why": [
+            "Why A fails: A sample shows how many errors go through, but it doesn't stop them. The team already knows the answer: about a quarter of these claims would go on with a wrong value."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Send each of them to a person until labelled claims show a limit above which 98% are right.",
+          "why": [
+            "Why B is correct: The surest claims are wrong as often as the others, so no limit separates right from wrong here. 350 claims a month can be checked while the team improves the extraction and measures again."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Raise the limit to 0.96 for vehicle claims only, and leave it at 0.90 for the other types.",
+          "why": [
+            "Why C fails: A limit for each type is a good idea when a higher confidence means fewer errors. In this sample, one in four claims above 0.96 is wrong."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Keep the limit at 0.90, and have Claude confirm each vehicle claim in a second request.",
+          "why": [
+            "Why D fails: Claude was sure of these wrong values the first time, so its own confirmation is one more signal of the same kind. Nobody has measured what it is worth."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: A confidence is worth what labelled data show. Where surer answers aren't right more often, no limit helps, and people check until the extraction is better."
+      ],
+      "source": "live-case-studies6#/3-calibration/calibration/thresholds.py"
+    },
+    {
+      "id": "a6-d3-05",
+      "scenario": 4,
+      "domain": 3,
+      "task": "3.3",
+      "title": "Mocks in the Database Tests",
+      "setup": [
+        "An assistant built on the Agent SDK writes tests for engineers in an old web app, and it loads the project's rules. testing.md was written for the API tests in src/api, src/routes and src/middleware. In 6 of the last 15 database tests the assistant mocked the model. A log names each rule that loads:",
+        {
+          "code": [
+            "# .claude/rules/testing.md",
+            "paths: [\"**/*.test.js\"]",
+            "- Mock the models. An API test never opens a database.",
+            "",
+            "# .claude/rules/testing-database.md",
+            "paths: [\"src/models/**/*.test.js\", \"src/db/**/*.test.js\"]",
+            "- Never mock a model. Run the real one on SQLite in memory.",
+            "",
+            "# loaded for src/models/User.test.js:  testing.md, testing-database.md"
+          ]
+        }
+      ],
+      "stem": [
+        "What change would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Merge both rules into one file, with a heading for the API tests and one for database tests.",
+          "why": [
+            "Why A fails: Claude would have both sets in context for every test again, and would have to work out which heading holds. That is the guess that the two files were meant to take away."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Write IMPORTANT in front of the line in testing-database.md, so that it outweighs the other one.",
+          "why": [
+            "Why B fails: Both lines would still be in context, and they say the opposite. Stronger wording moves the odds, but Claude still has to pick one of two instructions."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Move the database rule into a CLAUDE.md in src/models/, because the nearest file goes first.",
+          "why": [
+            "Why C fails: Instruction files add up, and a nearer one replaces nothing. The line about mocks from testing.md would still load for every database test, and the tests in src/db would lose their rule."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Limit testing.md to the test files in src/api, src/routes and src/middleware, where it is true.",
+          "why": [
+            "Why D is correct: Every rule that matches a file loads, and a narrower pattern doesn't win. With paths that don't overlap, a database test gets the database rule and no line that contradicts it."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: All rules that match a file load together, and none overrides another. Rules that disagree must not match the same file."
+      ],
+      "source": "live-case-studies4#/2-path-rules/checks/coverage.py"
+    },
+    {
+      "id": "a6-d1-06",
+      "scenario": 3,
+      "domain": 1,
+      "task": "1.3",
+      "title": "Five Agent Calls in One Reply",
+      "setup": [
+        "Your coordinator used to start its subagents one after the other, which took 9:00 minutes. The team told it to send all its Agent calls (the exam calls the tool Task) in one reply. Runs now take 2:30 minutes, but the report names no source, and its claims match none of the findings. The log of one run:",
+        {
+          "code": [
+            "one reply with five Agent calls         start   end",
+            "  web-search  devices                   0:00    2:00",
+            "  web-search  patient data              0:00    2:30",
+            "  web-search  liability                 0:00    1:30",
+            "  web-search  daily use                 0:00    2:00",
+            "  synthesis                             0:00    1:00",
+            "",
+            "prompt of synthesis: \"Write the report from the findings of the four searches.\""
+          ]
+        }
+      ],
+      "stem": [
+        "What change fixes the report and keeps most of the time that was saved?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Keep the five calls together, and describe the four topics in the prompt of synthesis in more detail.",
+          "why": [
+            "Why A fails: A better description still holds no finding. Synthesis would write about the right topics from its own knowledge, again without a source."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Send the four searches in one reply, and start synthesis in the next one with their findings in its prompt.",
+          "why": [
+            "Why B is correct: The searches are independent, so they can run side by side and take 2:30 minutes. Synthesis needs their results, so it starts after them and gets the findings in full. The run takes about 3:30 minutes."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Start the five subagents one after the other again, so that each can build on the results before it.",
+          "why": [
+            "Why C fails: The report would be right, but the run takes 9:00 minutes again. The four searches don't need each other's results, so waiting between them gains nothing."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Keep the five calls together, and tell synthesis in its prompt to wait until the searches have ended.",
+          "why": [
+            "Why D fails: A subagent has its own context and can't see the other subagents or their results. However long it waits, the findings don't reach it unless somebody puts them into its prompt."
+          ]
+        }
+      ],
+      "answers": [
+        "B"
+      ],
+      "why": [
+        "Key principle: Start independent subagents in one reply. A subagent that needs their results starts after them, with the results in its prompt."
+      ],
+      "source": "live-case-studies3#/5-parallel-searches/coordinator/spawning.py"
+    },
+    {
+      "id": "a6-d2-03",
+      "scenario": 1,
+      "domain": 2,
+      "task": "2.1",
+      "title": "Covered in the Chat, Refused Later",
+      "setup": [
+        "A travel insurer's support agent tells customers whether a claim is covered. The tool below compares the two texts it is given. In 17% of calls, policy_data is not the policy's own wording but Claude's short version of it, without the exclusions. The customer hears \"covered\", and the claims team refuses the claim later. The claim number is known in every chat, and the claim's record names the policy.",
+        {
+          "code": [
+            "{\"name\": \"verify_claim_against_policy\",",
+            " \"description\": \"Checks if a claim is covered. claim_data: the facts of the claim. \"",
+            "                \"policy_data: the wording of the policy.\",",
+            " \"input_schema\": {\"type\": \"object\",",
+            "   \"properties\": {\"claim_data\": {\"type\": \"string\"}, \"policy_data\": {\"type\": \"string\"}},",
+            "   \"required\": [\"claim_data\", \"policy_data\"], \"additionalProperties\": False}}",
+            "",
+            "# a call",
+            "{\"claim_data\": \"TC-121, laptop, $1,180\", \"policy_data\": \"Covers baggage up to $1,200.\"}"
+          ]
+        }
+      ],
+      "stem": [
+        "What change to the tool would most effectively fix this?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "Describe policy_data in more detail, with the full wording of one policy as an example.",
+          "why": [
+            "Why A fails: A clearer text makes a full copy more likely, but Claude still writes the wording that decides the claim. It also has to send the whole policy with every call."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "Rename policy_data to full_policy_wording, so that the name says what belongs in the field.",
+          "why": [
+            "Why B fails: The new name is a hint, as the description is now. The field still takes any text, so a short version still passes."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "Set strict to true on the tool, so that both inputs are sure to match its input schema.",
+          "why": [
+            "Why C fails: Both fields are strings, and a shortened policy is a valid string. Strict mode guards the form of the input, not whether the text is the real one."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "Take claim_id as the one input, and let the tool's code read the claim and its policy.",
+          "why": [
+            "Why D is correct: The code can find both texts from one number, so Claude no longer has to copy a policy. An input with one clear form leaves nothing to shorten or to reword."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: Ask Claude for what it knows from the conversation, such as a claim number. What the code can look up should not be an input."
+      ],
+      "source": "live-domain2#/descriptions/old_tools.py"
+    },
+    {
+      "id": "a6-d1-15",
+      "scenario": 4,
+      "domain": 1,
+      "task": "1.7",
+      "title": "The Rule That Changed Nothing",
+      "setup": [
+        "Your code assistant reads API specifications through an MCP server and resumes the same session every morning. After it had used an old specification, the team put a rule in front of each question. This morning the assistant again planned a change from the old text of payments-api, and it had not called read_document at all:",
+        {
+          "code": [
+            "RULE = \"If a document has changed since you read it, read it again before you use it.\"",
+            "",
+            "options = ClaudeAgentOptions(",
+            "    resume=session_id, mcp_servers={\"specs\": specs_server},",
+            "    allowed_tools=[\"mcp__specs__read_document\"])",
+            "async for message in query(prompt=f\"{RULE} {question}\", options=options):",
+            "    ...",
+            "",
+            "read in this session:   orders-api v3, payments-api v7",
+            "on the server today:    orders-api v3, payments-api v8"
+          ]
+        }
+      ],
+      "stem": [
+        "What best explains why the rule had no effect?"
+      ],
+      "options": [
+        {
+          "letter": "A",
+          "text": "The permission to call read_document ended with yesterday's session and was not given again.",
+          "why": [
+            "Why A fails: The options of this run allow the tool, as the code shows. No call was refused either: the assistant saw no reason to make one."
+          ]
+        },
+        {
+          "letter": "B",
+          "text": "The rule stands in the user message, where it counts for less than in the system prompt.",
+          "why": [
+            "Why B fails: Claude follows clear instructions in a user message too. In the system prompt the rule would have the same gap, because it depends on something that Claude has no way to know."
+          ]
+        },
+        {
+          "letter": "C",
+          "text": "A resumed session holds a summary of each document, so the old version number was lost.",
+          "why": [
+            "Why C fails: Resuming loads the saved conversation with its tool results, not a summary. The version that was read is known. What is missing is the version that is on the server today."
+          ]
+        },
+        {
+          "letter": "D",
+          "text": "The session holds the old text, and nothing in it shows that the document has changed.",
+          "why": [
+            "Why D is correct: A resumed session brings back the messages as they were, with version 7 in them. Claude can't notice a change on the server. Code has to compare the versions and name the changed document in the prompt."
+          ]
+        }
+      ],
+      "answers": [
+        "D"
+      ],
+      "why": [
+        "Key principle: A resumed session doesn't know what changed outside of it. Tell it which files or documents to read again."
+      ],
+      "source": "live-domain1#/sessions/old_desk.py"
+    }
+  ]
+}

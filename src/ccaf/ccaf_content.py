@@ -1156,13 +1156,13 @@ def mcq_balance(slug: str, mcqs: list[dict], stats: dict, exempt: set[int] | Non
 
 # ------------------------------------------------------------ practice assessments
 #
-# content/assessments/ holds five practice exams of 60 questions each, at the
+# content/assessments/ holds six practice exams of 60 questions each, at the
 # blueprint's domain weights (exam guide sections 3-5). Each one covers the whole
 # syllabus: all 30 task statements and all six scenarios, mixed, in the order
 # listed ({"title", "items": [...]}). The real exam draws four of the six
 # scenarios; covering all six leaves no topic out. Every item has its `scenario`
 # (1-6), which the reader sees as a tag. Every question is one of three kinds,
-# and none is used twice across the five:
+# and none is used twice across the six:
 #
 # - {"ref": "task-1-5#2", "domain", "task", "check"}: card 2 of that site page,
 #   as find_mcqs() reads it now. `check` is the card's title (or the first 60
@@ -1376,7 +1376,7 @@ def load_assessments(pages: list[dict], mcqs: dict[str, list[dict]]) -> tuple[li
             tasks = {s[5:].replace("-", ".") for s in by_slug if re.fullmatch(r"task-\d+-\d+", s)}
             warnings.extend(_form_warnings(form, tasks))
         forms.append(form)
-    # Every site card and official sample belongs in exactly one assessment, once all five are written.
+    # Every site card and official sample belongs in exactly one assessment, once all of them are written.
     if forms and not stats["pending"]:
         unused = [f"{s}#{k}" for s, cards in mcqs.items() for k in range(1, len(cards) + 1) if f"{s}#{k}" not in seen]
         unused += [f"guide{n}" for n in guide if f"guide{n}" not in seen]
