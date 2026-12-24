@@ -55,9 +55,12 @@ def claude(messages, **request):
     if "refunds" in path:
         return repair(path, latest, done, call)
     if "AskUserQuestion" in task and not done:
-        return call(("AskUserQuestion", {"questions": [
-            {"question": question, "header": header, "options": [{"description": o, "label": o} for o in options], "multiSelect": False}
-            for header, question, options in QUESTIONS]}))
+        # One question for each entry of QUESTIONS; each of its options is both the label and the description.
+        questions = []
+        for header, question, options in QUESTIONS:
+            choices = [{"description": o, "label": o} for o in options]
+            questions.append({"question": question, "header": header, "options": choices, "multiSelect": False})
+        return call(("AskUserQuestion", {"questions": questions}))
     if not any(name == "Write" for name, *_ in done):
         return call(("Write", {"file_path": path, "content": code_for(path, task, len(said), done)}))
     return reply("end_turn", text(f"{path} is written."))

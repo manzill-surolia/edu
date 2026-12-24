@@ -26,8 +26,17 @@ def file_names(root: Path = PROJECT) -> list[str]:
     ignored = [line.strip().strip("/") for line in (root / ".gitignore").read_text(encoding="utf-8").splitlines()
                if line.strip() and not line.startswith("#")] + [HOMES.name, ".git"]
     names = [path.relative_to(root) for path in sorted(root.rglob("*")) if path.is_file()]
-    return [name.as_posix() for name in names
-            if not any(fnmatchcase(part, pattern) for part in (name.as_posix(), *name.parts) for pattern in ignored)]
+    kept = []
+    for name in names:
+        # A file stays out when fnmatchcase() finds that its path, or a folder on it, fits a line of .gitignore.
+        hidden = False
+        for part in (name.as_posix(), *name.parts):
+            for pattern in ignored:
+                if fnmatchcase(part, pattern):
+                    hidden = True
+        if not hidden:
+            kept.append(name.as_posix())
+    return kept
 
 
 def in_git(root: Path = PROJECT) -> dict[str, str]:

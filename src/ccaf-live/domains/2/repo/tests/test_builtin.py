@@ -206,8 +206,12 @@ class JobTest(unittest.TestCase):
         called = [line.value.func.id for line in entry.body if isinstance(getattr(line, "value", None), ast.Call)]
         self.assertEqual([(function, defined[function]) for function in called], FLOW)
         names = {HELPER, "money_block", "money_text"}
-        users = {name for name, tree in trees.items() for node in ast.walk(tree) if isinstance(node, ast.Call)
-                 and (getattr(node.func, "id", None) or getattr(node.func, "attr", None)) in names}
+        # The files with a call, found by ast.walk(), of a function in names: by its plain name or as an attribute.
+        users = set()
+        for name, tree in trees.items():
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and (getattr(node.func, "id", None) or getattr(node.func, "attr", None)) in names:
+                    users.add(name)
         self.assertEqual(sorted(users - {"portal/wording.py"}), USERS)  # wording.py only hands it on
 
 

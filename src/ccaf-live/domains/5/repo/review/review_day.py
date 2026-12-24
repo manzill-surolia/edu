@@ -171,8 +171,13 @@ def main() -> None:
 
     def wrong(went_on: dict[str, dict]) -> list[Value]:
         """The wrong values that went on. Only the papers tell, so the bank never sees this list."""
-        return [v for form_id, values in went_on.items() for v in readings[form_id]
-                if not same(values[v.field], loan_forms.on_paper(form_id, v.field))]
+        found = []
+        for form_id, values in went_on.items():
+            # A value is wrong when same() finds it differs from what loan_forms.on_paper() says the paper holds.
+            for v in readings[form_id]:
+                if not same(values[v.field], loan_forms.on_paper(form_id, v.field)):
+                    found.append(v)
+        return found
 
     bank.reset()
     desk = FormDesk(get_client(SCRIPT), loan_forms.on_paper, say, random.sample if LIVE else evenly)

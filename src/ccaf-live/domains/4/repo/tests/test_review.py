@@ -242,8 +242,12 @@ class RulesTest(unittest.TestCase):
             self.assertEqual(rules.split("## Level")[1], for_claude().split("## Level")[1])
 
     def test_no_example_comes_from_a_pull_request(self):
-        lines = [line.split("#")[0].strip() for path in (ACROSS, CHECK) for block in path.read_text(encoding="utf-8").split("```")[1::2]
-                 for line in block.splitlines()[1:]]
+        # Every line of every code block (between ``` marks) of both files, without its comment.
+        lines = []
+        for path in (ACROSS, CHECK):
+            for block in path.read_text(encoding="utf-8").split("```")[1::2]:
+                for line in block.splitlines()[1:]:
+                    lines.append(line.split("#")[0].strip())
         self.assertGreater(len(examples := [line for line in lines if line]), 8)
         for pr in FILES:
             self.assertFalse([e for e in examples if e in diff_of(pr)], pr)

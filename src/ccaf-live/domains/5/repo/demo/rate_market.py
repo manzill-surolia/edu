@@ -103,8 +103,13 @@ def coordinator(messages: list[dict]) -> object:
 
 def synthesis(message: str) -> object:
     """One text for each area with findings. It names a chapter that is missing."""
-    return says(json.dumps({area["area"]: " ".join(area["findings"] + [f"Without {chapter}." for chapter in re.findall(r"chapter \d", str(area["gaps"]))])
-                            for area in json.loads(message) if area["findings"]}))
+    texts = {}
+    for area in json.loads(message):
+        if area["findings"]:
+            # re.findall() finds each chapter named in the area's gaps, and the text says that it is missing.
+            missing = [f"Without {chapter}." for chapter in re.findall(r"chapter \d", str(area["gaps"]))]
+            texts[area["area"]] = " ".join(area["findings"] + missing)
+    return says(json.dumps(texts))
 
 
 def old_synthesis(message: str) -> object:

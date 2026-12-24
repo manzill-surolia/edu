@@ -72,9 +72,15 @@ def read_records(customer_id: str, kind: str) -> dict:
     if kind == "savings":
         return customers.read_savings(customer_id)
     mine = [d for d in bank.DISPUTES.values() if d["customer_id"] == customer_id]
-    return {"today": bank.today(), "disputes": [
-        {**{field: d[field] for field in NEEDED["read_dispute"]}, "opened_on": d["opened_on"],
-         "decided_by": bank.days_after(d["opened_on"], rules.DISPUTE_DECISION_DAYS)} for d in mine]}
+    today = bank.today()
+    disputes = []
+    for d in mine:
+        # Only the fields that NEEDED["read_dispute"] names, the day it was opened and the day it must be decided by.
+        dispute = {field: d[field] for field in NEEDED["read_dispute"]}
+        dispute["opened_on"] = d["opened_on"]
+        dispute["decided_by"] = bank.days_after(d["opened_on"], rules.DISPUTE_DECISION_DAYS)
+        disputes.append(dispute)
+    return {"today": today, "disputes": disputes}
 
 
 def run_for(customer_id: str, name: str, args: dict) -> dict:

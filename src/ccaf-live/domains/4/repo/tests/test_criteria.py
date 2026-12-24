@@ -125,8 +125,14 @@ class RulesTest(unittest.TestCase):
                 for_claude(half)
 
     def test_no_example_comes_from_a_pull_request(self):
-        examples = {line.split("#")[0].strip() for names in parts(for_claude()).values() for body in names.values()
-                    for block in body.split("```")[1::2] for line in block.splitlines()[1:]} - {""}
+        # Every line of every code block (between ``` marks) of the rules, without its comment.
+        examples = set()
+        for names in parts(for_claude()).values():
+            for body in names.values():
+                for block in body.split("```")[1::2]:
+                    for line in block.splitlines()[1:]:
+                        examples.add(line.split("#")[0].strip())
+        examples -= {""}
         self.assertGreater(len(examples), 10)
         for pr in QUEUE:
             self.assertFalse([e for e in examples if e in diff_of(pr)], pr)

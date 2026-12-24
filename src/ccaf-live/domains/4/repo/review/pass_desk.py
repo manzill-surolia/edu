@@ -96,8 +96,14 @@ def same_line(pr: str, found: list[dict]) -> list[tuple[str, str]]:
     """[(a reported place, the same line in another file that nobody reported)]: one line, judged in two ways."""
     reported = {(f["file"], f["line"]) for f in found} | {(f.get("other_file"), f.get("other_line")) for f in found}
     code = {(file, number): text.strip() for file, number, _, text in lines_of(pr)}
-    return [(at(*here), at(*there)) for here in code if here in reported and len(code[here]) > 15 for there in code
-            if there not in reported and there[0] != here[0] and code[there] == code[here]]
+    pairs = []
+    # A reported line of more than 15 characters, and each line of another file with the same text that nobody reported.
+    for here in code:
+        if here in reported and len(code[here]) > 15:
+            for there in code:
+                if there not in reported and there[0] != here[0] and code[there] == code[here]:
+                    pairs.append((at(*here), at(*there)))
+    return pairs
 
 
 def at(file: str, line: int | None) -> str:

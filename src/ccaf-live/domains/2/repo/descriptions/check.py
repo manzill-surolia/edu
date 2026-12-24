@@ -93,8 +93,12 @@ def pulls(system: str, tools: list[dict]) -> list[tuple[str, str]]:
     for tool in tools:
         system = re.sub(rf"\b{tool['name']}\b", "", system)
     # same_word(word, verb) compares every word of the prompt with the part of each tool's name before the first "_".
-    return [(word, tool["name"]) for word in re.findall(r"[a-z]+", system.lower()) for tool in tools
-            if same_word(word, tool["name"].split("_")[0])]
+    pairs = []
+    for word in re.findall(r"[a-z]+", system.lower()):
+        for tool in tools:
+            if same_word(word, tool["name"].split("_")[0]):
+                pairs.append((word, tool["name"]))
+    return pairs
 
 
 def main() -> None:

@@ -74,10 +74,22 @@ def catalog() -> dict:
     #   So the claims server offers policy://catalog in RESOURCES, exposing content catalogs to reduce exploratory tool calls, while a payout still asks the tool, as the copy can be old: catalog() builds it from the policies' own texts.
     # documents.policy_terms(policy_id) reads each policy's own text, for every policy in store.POLICIES.
     policies = [documents.policy_terms(policy_id) for policy_id in store.POLICIES]
-    # as_of dates the copy; for each kind of cover it keeps only the limit, the deductible and what is not covered.
-    return {"as_of": payouts.TODAY, "policies": [
-        policy | {"covers": {cover: {field: terms[field] for field in ("limit", "deductible", "not_covered")}
-                             for cover, terms in policy["covers"].items()}} for policy in policies]}
+    # For each kind of cover in policy["covers"], the copy keeps only the limit, the deductible and what is not covered.
+    result = []
+    for policy in policies:
+        covers = {}
+        for cover, terms in policy["covers"].items():
+            covers[cover] = {
+                "limit": terms["limit"],
+                "deductible": terms["deductible"],
+                "not_covered": terms["not_covered"],
+            }
+        # policy.copy() leaves the policy's own text as it is; only the copy gets the shorter covers.
+        new_policy = policy.copy()
+        new_policy["covers"] = covers
+        result.append(new_policy)
+    # as_of dates the copy, as it can be old by the time Claude reads it.
+    return {"as_of": payouts.TODAY, "policies": result}
 
 
 def read_resource(uri: str) -> str:

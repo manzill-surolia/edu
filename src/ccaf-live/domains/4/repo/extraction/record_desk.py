@@ -95,8 +95,15 @@ def for_pay_list(record: dict) -> dict:
 
 def made_up(found: dict[str, Recorded]) -> dict[str, dict]:
     """{document: values that Claude wrote although the document has none}, as the person who read it says."""
-    return {d: {f: got.record[f] for f, printed in PRINTED[d].items()
-                if printed is None and (got.record.get(f) or "").strip()} for d, got in found.items()}
+    invented = {}
+    for d, got in found.items():
+        # PRINTED[d] holds None for each field the document doesn't have; a value Claude wrote there was made up.
+        values = {}
+        for f, printed in PRINTED[d].items():
+            if printed is None and (got.record.get(f) or "").strip():
+                values[f] = got.record[f]
+        invented[d] = values
+    return invented
 
 
 def ends(found: dict[str, Recorded]) -> dict[str, str]:

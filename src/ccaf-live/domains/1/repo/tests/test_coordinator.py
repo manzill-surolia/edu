@@ -23,8 +23,14 @@ def sent_to(client: ScriptedClient, subagent: str) -> list[str]:
 def errors_seen(client: ScriptedClient) -> list[dict]:
     """The failures in the coordinator's last request."""
     last = [r for r in client.requests if r["system"] == SYSTEM][-1]
-    return [read_result(part["content"]) for m in last["messages"] if m["role"] == "user" and isinstance(m["content"], list)
-            for part in m["content"] if part["is_error"]]
+    # Each tool result that failed, read with read_result(), from the user messages that hold results.
+    failures = []
+    for m in last["messages"]:
+        if m["role"] == "user" and isinstance(m["content"], list):
+            for part in m["content"]:
+                if part["is_error"]:
+                    failures.append(read_result(part["content"]))
+    return failures
 
 
 class CoordinatorTest(unittest.TestCase):

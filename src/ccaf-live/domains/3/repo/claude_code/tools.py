@@ -80,8 +80,16 @@ def list_files(files, pattern):
 
 def search(files, pattern, path=None):
     where = [project_path(path)] if path else ["*"]
-    return "\n".join(f"{p}:{n}:{line}" for p in sorted(files) if any(p.startswith(w + "/") or fnmatchcase(p, w) for w in where)
-                     for n, line in enumerate(files[p].splitlines(), 1) if re.search(pattern, line)) or "No matches found"
+    found = []
+    for p in sorted(files):
+        # Only the files in a folder of `where`, or whose path fnmatchcase() fits.
+        if not any(p.startswith(w + "/") or fnmatchcase(p, w) for w in where):
+            continue
+        # Each line that re.search(pattern, line) matches, as "file:number:line".
+        for n, line in enumerate(files[p].splitlines(), 1):
+            if re.search(pattern, line):
+                found.append(f"{p}:{n}:{line}")
+    return "\n".join(found) or "No matches found"
 
 
 def edit(files, file_path, old_string, new_string):

@@ -16,5 +16,12 @@ def planning_table(rows: list[dict]) -> list[str]:
         figures = table.setdefault(row["question"], {}).setdefault(year, [])
         if (figure := f"{row['value']:g}%") not in figures:
             figures.append(figure)
-    return [f"{question}: " + ", ".join(f"{year} {' and '.join(figures)}{' = CONFLICT' if len(figures) > 1 else ''}"
-                                        for year, figures in sorted(years.items())) for question, years in table.items()]
+    lines = []
+    for question, years in table.items():
+        # Each year with its figures; more than one figure for the same year is marked as a CONFLICT.
+        parts = []
+        for year, figures in sorted(years.items()):
+            conflict = " = CONFLICT" if len(figures) > 1 else ""
+            parts.append(f"{year} {' and '.join(figures)}{conflict}")
+        lines.append(f"{question}: " + ", ".join(parts))
+    return lines

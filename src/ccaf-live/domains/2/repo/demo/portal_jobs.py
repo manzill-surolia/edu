@@ -54,8 +54,13 @@ def grep(pattern: str, **more):
 
 def files_read(done: list) -> dict[str, str]:
     """{path: text} of every file that was opened, without the line numbers."""
-    return {given["file_path"]: "\n".join(line.partition("\t")[2] for line in came_back.splitlines())
-            for name, given, came_back, failed in done if name == "Read" and not failed}
+    opened = {}
+    for name, given, came_back, failed in done:
+        if name == "Read" and not failed:
+            # Each line comes back as "number<tab>text"; line.partition("\t") keeps the text.
+            texts = [line.partition("\t")[2] for line in came_back.splitlines()]
+            opened[given["file_path"]] = "\n".join(texts)
+    return opened
 
 
 def body_of(function: str, code: str) -> str:

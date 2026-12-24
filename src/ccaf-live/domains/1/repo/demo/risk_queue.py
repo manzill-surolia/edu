@@ -19,8 +19,13 @@ def results(messages: list[dict]) -> list[tuple[str, dict, bool]]:
     """(tool, result, failed) for every tool call since the last message that is plain text."""
     start = max(i for i, m in enumerate(messages) if isinstance(m["content"], str))
     asked = {b.id: b.name for m in messages if m["role"] == "assistant" for b in m["content"] if b.type == "tool_use"}
-    return [(asked[r["tool_use_id"]], read_result(r["content"]), r["is_error"])
-            for m in messages[start + 1:] if m["role"] == "user" for r in m["content"]]
+    # Each tool result since then, as (tool name, read_result() of it, whether it failed).
+    found = []
+    for m in messages[start + 1:]:
+        if m["role"] == "user":
+            for r in m["content"]:
+                found.append((asked[r["tool_use_id"]], read_result(r["content"]), r["is_error"]))
+    return found
 
 
 def latest(messages: list[dict]) -> tuple[str, dict]:

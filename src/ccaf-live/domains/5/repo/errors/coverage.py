@@ -90,6 +90,11 @@ def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     texts = ask_in_shape(client, SYNTHESIS, json.dumps([area.as_result() | {"gaps": area.gaps()} for area in areas]), wanted) if found else None
     log(f"[7] the report: {len(areas)} areas, {len(found)} with findings")
     # Code adds the coverage annotations to every area: its status, the calls that answered and its gaps; an area nobody could answer still gets its section.
-    return [{"area": area.name, "status": area.status,
-             "text": one_line((texts or {}).get(area.name) or " ".join(area.findings)),
-             "asked": [f"{call}: {what}" for call, (_, what) in area.answers.items()], "gaps": area.gaps()} for area in areas]
+    sections = []
+    for area in areas:
+        # Claude's text for the area, or else its findings, put on one line by one_line().
+        text = one_line((texts or {}).get(area.name) or " ".join(area.findings))
+        # area.answers holds each call that answered and what it said.
+        asked = [f"{call}: {what}" for call, (_, what) in area.answers.items()]
+        sections.append({"area": area.name, "status": area.status, "text": text, "asked": asked, "gaps": area.gaps()})
+    return sections

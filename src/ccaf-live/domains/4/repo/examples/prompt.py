@@ -49,8 +49,12 @@ def gaps(text: str) -> list[str]:
     found = [] if examples else ["there is no example"]
     if len(examples) != len(re.findall(r"<example\b", text)):
         found.append("an <example> is not closed")
-    return found + [f"example {n} has no {part}" for n, e in enumerate(examples, 1)
-                    for part in ("shows", "given", "why", "answer") if not getattr(e, part)]
+    # Each example needs all four parts; getattr(e, part) is empty for a part that is missing.
+    for n, e in enumerate(examples, 1):
+        for part in ("shows", "given", "why", "answer"):
+            if not getattr(e, part):
+                found.append(f"example {n} has no {part}")
+    return found
 
 
 def with_examples(system: str, path: Path) -> str:

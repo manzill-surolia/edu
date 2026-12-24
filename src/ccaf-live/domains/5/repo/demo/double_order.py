@@ -91,8 +91,12 @@ def explorer(messages: list[dict]) -> object:
     done, call_id = calls_since(messages, 1), f"t{len(messages)}"
     if done and done[-1].name == "read_file":
         file = done[-1].input["file"]
-        found = [{"file": file, "where": where, "quote": line, "finding": finding}
-                 for line, (where, finding) in SEES.items() for body in newest_texts(messages) if line in body]
+        # Each line of SEES that is in a text newest_texts(messages) returns becomes a finding, with where it is.
+        found = []
+        for line, (where, finding) in SEES.items():
+            for body in newest_texts(messages):
+                if line in body:
+                    found.append({"file": file, "where": where, "quote": line, "finding": finding})
         if file == GUESS["file"]:  # the slip: a guess first
             return reply("tool_use", tool_use(call_id, "save_finding", GUESS))
         if found:

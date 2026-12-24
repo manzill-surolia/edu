@@ -69,8 +69,13 @@ def steps_right(answer: str, flow: list[tuple[str, str]]) -> bool:
 def shortest_anchor(text: str, number: int) -> int:
     """How many lines have to go along with line `number`, itself included, until the piece is in the text only once."""
     lines = text.splitlines(True)
-    return min(end - start for start in range(number) for end in range(number, len(lines) + 1)
-               if places(text, "".join(lines[start:end])) == 1)
+    # Try every piece from line `start` up to line `end` that holds line `number`; places() counts where it is.
+    sizes = []
+    for start in range(number):
+        for end in range(number, len(lines) + 1):
+            if places(text, "".join(lines[start:end])) == 1:
+                sizes.append(end - start)
+    return min(sizes)
 
 
 def main() -> None:

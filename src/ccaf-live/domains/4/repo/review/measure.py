@@ -47,8 +47,14 @@ def limits(values: dict[str, dict[str, list[Rows]]], target: float) -> dict[Segm
 
 def unread(values: dict[str, dict[str, list[Rows]]], rule: dict[Segment, float | None]) -> tuple[int, int]:
     """(values that nobody checks under this rule, how many of them are wrong)"""
-    rows = [row for kind, fields in values.items() for field, counts in fields.items() for row in counts
-            if (sure := rule[kind, field]) is not None and row.sure >= sure]
+    rows = []
+    for kind, fields in values.items():
+        for field, counts in fields.items():
+            for row in counts:
+                # rule[kind, field] is the least certainty that goes without a person; None means a person checks them all.
+                sure = rule[kind, field]
+                if sure is not None and row.sure >= sure:
+                    rows.append(row)
     return sum(row.read for row in rows), sum(row.read - row.right for row in rows)
 
 

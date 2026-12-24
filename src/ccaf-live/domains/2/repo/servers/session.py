@@ -57,8 +57,12 @@ class Session:
             except ConnectionError as problem:
                 self.failed[name] = str(problem)
         # The full name mcp__<server>__<tool> keeps apart two servers' tools of the same name, and says whose each one is.
-        self.owner = {f"mcp__{re.sub(r'[^A-Za-z0-9_-]', '_', name)}__{tool['name']}": (name, tool)
-                      for name, server in self.servers.items() for tool in server.tools}
+        self.owner = {}
+        for name, server in self.servers.items():
+            # re.sub() turns any character a tool name can't hold into "_".
+            safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)
+            for tool in server.tools:
+                self.owner[f"mcp__{safe}__{tool['name']}"] = (name, tool)
 
     def tools(self) -> list[dict]:
         return [tool | {"name": full_name} for full_name, (_, tool) in self.owner.items()]

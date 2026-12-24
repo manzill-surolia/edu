@@ -32,8 +32,12 @@ def points_inside(lines: dict[int, str]) -> list[dict]:
 
 def facts_in(lines: dict[int, str]) -> list[dict]:
     facts = [{"about": "dates", "says": line, "line": n} for n, line in lines.items() if re.search(r"\d{4}-\d\d-\d\d", line)]
-    return facts + [{"about": subject, "says": line, "line": n} for n, line in lines.items()
-                    for subject, word in SUBJECT_WORDS.items() if word in line.lower()]
+    # Then each line once for every subject whose word from SUBJECT_WORDS it holds.
+    for n, line in lines.items():
+        for subject, word in SUBJECT_WORDS.items():
+            if word in line.lower():
+                facts.append({"about": subject, "says": line, "line": n})
+    return facts
 
 
 def points_between(facts: list[dict]) -> list[dict]:

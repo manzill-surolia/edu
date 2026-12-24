@@ -291,8 +291,14 @@ class ChangeTest(ExplorationTest):
         self.assertTrue(exploration.ask(NEXT_DAY).startswith("No."))
         first = exploration.client.requests[0]["messages"][0]["content"]
         self.assertNotIn("compares the match_key and nothing else", first)
-        read = [b.input["file"] for r in exploration.client.requests for m in r["messages"] if m["role"] == "assistant"
-                for b in m["content"] if b.type == "tool_use" and b.name == "read_file"]
+        # Every file that Claude asked read_file for, in every request.
+        read = []
+        for r in exploration.client.requests:
+            for m in r["messages"]:
+                if m["role"] == "assistant":
+                    for b in m["content"]:
+                        if b.type == "tool_use" and b.name == "read_file":
+                            read.append(b.input["file"])
         self.assertEqual({*read}, {"orders/double.py"})
         self.assertNotIn("NOT ANSWERED", self.manifest().text())
 
