@@ -16,9 +16,10 @@
   Two more kinds of page use it, made from the library's own pages (DATA.sections):
   - case studies  one complete project per case study of a scenario's library page, each in its own top folder of the
                   tree; the right pane has a section per case study: its problem, then how its project works;
-  - domain        one project with one program per task statement; the right pane has a section per task: its program
-                  and what it covers of the task's library page; then how the project works.
-  The section of the open file opens by itself, and Run starts that section's program.
+  - domain        one project with one program per task statement; the right pane is only how the project works, each
+                  step of its logic tagged with the task it shows (a link to that task's program). The sections stay
+                  as data: Run starts the program of the open file's task, and the tree tags each task's folder.
+  On a case-studies page the section of the open file opens by itself, and Run starts that section's program.
 
   The look is the CCAF Code Explorer's (src/ccaf-code/viewer.html, which this page started from):
   - left    the project's folders and files, as a tree: the top-level folders start open, one level deep;
@@ -244,6 +245,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .wf > li:not(:last-child)::after { content: ""; position: absolute; left: 10.25px; top: 24px; bottom: 2px; width: 1.5px; background: var(--guide); }
 .wf > li > b { display: block; color: var(--ink); font-weight: 650; }
 .wf .wf-where { margin: 1px 0 4px; font-size: 13px; color: var(--read); }
+.about .wf .task { display: inline-block; margin: 0 6px 2px 0; padding: 0 7px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font: 600 11px/18px var(--sans); color: var(--clay-text); text-decoration: none; white-space: nowrap; }
+.about .wf .task:hover, .about .wf .task:focus-visible { border-color: var(--clay); background: var(--clay-soft); }
 .wf .wf-tag { display: inline-block; margin: 0 0 2px; font: 600 11px/1.4 var(--sans); letter-spacing: .02em; color: var(--label); }
 .wf .why { margin: 2px 0 0; }
 .wf .why > i { font-style: normal; font-weight: 650; color: var(--label); margin-right: 4px; }
@@ -551,13 +555,24 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       return Object.prototype.hasOwnProperty.call(FILES, p) || (p && isDir(p)) ? link("ph", p, esc(t)) : "<code>" + esc(t) + "</code>";
     }).join("");
   };
+  // On a domain page, a step of the logic names the task(s) whose folders its paths are in: a tag that opens the program.
+  function taskTags(s, base) {
+    if (DATA.kind !== "domains") return "";
+    var seen = [];
+    (s.match(/`[^`]+`/g) || []).forEach(function (t) {
+      var i = sectionOf(under(base, t.slice(1, -1).replace(/\/$/, "")));
+      if (i >= 0 && seen.indexOf(i) < 0) seen.push(i);
+    });
+    return seen.map(function (i) { var x = SECTIONS[i];
+      return '<a class="task" ' + 'href="#/' + x.program + '" title="' + esc(x.kicker + ": " + x.title).replace(/"/g, "&quot;") + " \u00b7 open " + esc(x.program) + '">' + esc(x.kicker) + "</a>"; }).join("");
+  }
   function about(a, base) {
     if (!a) return "";
     var folders = Object.keys(a.structure).sort(function (x, y) { return x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" }); });
     return '<section class="about" aria-label="How this project works"><h2>How this project works</h2>' +
       "<h3>The project</h3><p>" + inline(a.project, base) + "</p>" +
       "<h3>The backend</h3><p>" + inline(a.backend, base) + "</p>" +
-      (a.flow ? '<h3>The logic, step by step</h3><ol class="wf">' + a.flow.map(function (s) { return "<li>" + inline(s, base) + "</li>"; }).join("") + "</ol>" : "") +
+      (a.flow ? '<h3>The logic, step by step</h3><ol class="wf">' + a.flow.map(function (s) { return "<li>" + taskTags(s, base) + inline(s, base) + "</li>"; }).join("") + "</ol>" : "") +
       '<h3>Code structure</h3><dl class="struct">' + folders.map(function (f) { return "<dt>" + inline("`" + f + "`", base) + "</dt><dd>" + inline(a.structure[f], base) + "</dd>"; }).join("") + "</dl></section>";
   }
   var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
@@ -619,7 +634,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       '<div class="sec-b">' + body + about(s.about, s.base) + "</div></details>";
   }
   var lead = DATA.kind === "domains"
-    ? '<p class="lead"><b>' + DATA.brief.weight + "% of the exam.</b> " + DATA.brief.tasks + " task statements, one program each, in one project. Open a task below or its folder on the left, then press Run.</p>"
+    ? '<p class="lead"><b>' + DATA.brief.weight + "% of the exam.</b> " + DATA.brief.tasks + " task statements, one program each, in one project. Each step below names its task: open it, then press Run.</p>"
     : "";
   briefEl.innerHTML = "<h1>" + esc(DATA.label + ": " + DATA.title) + "</h1>" + (DATA.kind === "domains" ? lead : exercise
     ? "<p><b>Objective:</b> " + esc(DATA.brief.objective) + "</p><p><b>Steps:</b></p>" + '<ol class="points">' + DATA.brief.steps.map(function (s) {
@@ -627,7 +642,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
     : "<p>" + words(DATA.brief.text[0]) + '</p><ol class="points">' + DATA.brief.text.slice(1).map(function (s) { return "<li>" + words(s) + "</li>"; }).join("") + "</ol>") +
     (DATA.kind === "domains" ? "" : "<p" + (SECTIONS.length ? ' class="lead"' : "") + "><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>") +
-    SECTIONS.map(section).join("") + about(DATA.about) + (SECTIONS.length ? "" : programs());
+    (DATA.kind === "domains" ? "" : SECTIONS.map(section).join("")) + about(DATA.about) + (SECTIONS.length ? "" : programs());
   var secEls = briefEl.querySelectorAll("details.sec"), secAt = -1;
   // A page of several projects shows all of them on its first page (the README beside them). With one open, the tree and
   // this pane show only that project; the buttons above the tree switch to another one, or back to all.
