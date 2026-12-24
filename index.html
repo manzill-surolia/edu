@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI Education</title>
-<meta name="description" content="AI Education teaches artificial intelligence through classroom programs for school students, college students, working professionals and teachers.">
+<meta name="description" content="AI Education study libraries: CCAF (Claude Certified Architect: Foundations), AZ-305 and AZ-700.">
 <link rel="canonical" href="https://edu.manzill.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AI Education">
 <meta property="og:title" content="AI Education">
-<meta property="og:description" content="Learn artificial intelligence, from first concepts to working projects.">
+<meta property="og:description" content="Study libraries for CCAF, AZ-305 and AZ-700.">
 <meta property="og:url" content="https://edu.manzill.com/">
 <meta name="theme-color" content="#1a2049">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a2049'/%3E%3Cpath d='M16 6 26 16 16 26 6 16Z' fill='none' stroke='%234fd1c0' stroke-width='2'/%3E%3Ccircle cx='16' cy='6' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='26' cy='16' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='16' cy='26' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='6' cy='16' r='2.6' fill='%234fd1c0'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffffff'/%3E%3C/svg%3E">
@@ -34,47 +34,35 @@
 }
 </script>
 <style>
-/* Layout: one 1120px column. A deep indigo hero band carries a diamond lattice that doubles as a neural network, with a lit path to a destination node. Calm light sections follow. */
+/* Layout: three panes and no header bar.
+   Left: empty. Middle: one section per study library.
+   Right: a rising arrow climbing through a neural lattice. */
 :root {
   --bg: #f6f7fb;
   --surface: #ffffff;
   --ink: #171d36;
-  --muted: #555e7e;
-  --line: #dde1ec;
+  --ink-2: #2f3756;
+  --line: #d6dbe8;
   --accent: #0d7a70;
-  --accent-strong: #095e56;
   --accent-soft: #e2f2ef;
-  --on-accent: #ffffff;
   --band: #1a2049;
-  --band-raised: #232a5a;
-  --on-band: #f3f4fb;
-  --on-band-muted: #bcc2e0;
   --lattice: #4fd1c0;
 
   --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --font-body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-
-  --max: 1120px;
-  --radius: 10px;
-  --header-h: 64px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0d1120;
     --surface: #151a2e;
-    --ink: #e7e9f3;
-    --muted: #a3aac4;
-    --line: #273050;
+    --ink: #f3f5f8;
+    --ink-2: #c9cfe0;
+    --line: #2a3356;
     --accent: #3cc2b2;
-    --accent-strong: #66d6c8;
     --accent-soft: #12302e;
-    --on-accent: #05211e;
     --band: #111634;
-    --band-raised: #1b2148;
-    --on-band: #f3f4fb;
-    --on-band-muted: #b3badb;
     --lattice: #3cc2b2;
     color-scheme: dark;
   }
@@ -82,623 +70,271 @@
 :root[data-theme="dark"] {
   --bg: #0d1120;
   --surface: #151a2e;
-  --ink: #e7e9f3;
-  --muted: #a3aac4;
-  --line: #273050;
+  --ink: #f3f5f8;
+  --ink-2: #c9cfe0;
+  --line: #2a3356;
   --accent: #3cc2b2;
-  --accent-strong: #66d6c8;
   --accent-soft: #12302e;
-  --on-accent: #05211e;
   --band: #111634;
-  --band-raised: #1b2148;
-  --on-band: #f3f4fb;
-  --on-band-muted: #b3badb;
   --lattice: #3cc2b2;
   color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 8px); }
-@media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-}
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
+  min-height: 100vh; min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr);
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1.0625rem;
-  line-height: 1.6;
+  line-height: 1.55;
 }
-img, svg { max-width: 100%; }
-a { color: var(--accent); }
-a:hover { color: var(--accent-strong); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; }
-p { margin: 0; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
-.wrap {
-  max-width: var(--max); margin-inline: auto;
-  padding-left: max(clamp(16px, 4vw, 32px), env(safe-area-inset-left, 0px));
-  padding-right: max(clamp(16px, 4vw, 32px), env(safe-area-inset-right, 0px));
+/* Middle pane: the three libraries */
+.pane-middle {
+  display: flex; flex-direction: column; justify-content: center; gap: 18px;
+  padding: clamp(28px, 6vh, 64px) clamp(18px, 4vw, 40px);
+  padding-left: max(clamp(18px, 4vw, 40px), env(safe-area-inset-left, 0px));
 }
-.skip { position: absolute; left: 16px; top: -60px; z-index: 20; background: var(--surface); color: var(--ink); padding: 11px 14px; border-radius: 6px; }
-.skip:focus { top: 8px; }
+.wordmark {
+  margin: 0 0 6px;
+  display: flex; align-items: center; gap: 10px;
+  font: 700 1.15rem/1.2 var(--font-display);
+  color: var(--ink);
+}
+.wordmark svg { width: 32px; height: 32px; flex: none; }
+.exam {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px;
+  padding: clamp(20px, 3.4vh, 30px) clamp(20px, 3vw, 28px);
+  background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 14px;
+  color: var(--ink); text-decoration: none;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.exam:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.exam-code {
+  font: 700 clamp(1.9rem, 4.2vw, 2.6rem)/1 var(--font-display);
+  letter-spacing: -0.015em;
+}
+.exam-name { grid-column: 1; font-weight: 600; font-size: 1.05rem; color: var(--ink); }
+.exam-what { grid-column: 1; font-size: 0.98rem; color: var(--ink-2); }
+.exam-go {
+  grid-column: 2; grid-row: 1 / span 3;
+  display: grid; place-items: center;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent);
+  transition: background-color .18s ease, color .18s ease;
+}
+.exam-go svg { width: 22px; height: 22px; }
+.exam:hover .exam-go { background: var(--accent); color: var(--surface); }
 
-/* Inline phone links: keep the text in flow but give it a 44px+ tap area. */
-a[href^="tel:"]:not(.btn) { display: inline-block; position: relative; white-space: nowrap; }
-a[href^="tel:"]:not(.btn)::after { content: ""; position: absolute; inset: -11px 0; }
-
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-/* Buttons */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 48px; padding: 0 22px;
-  border-radius: 999px; border: 1.5px solid transparent;
-  font: 600 1rem/1 var(--font-body); text-decoration: none;
-  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
-}
-.btn-primary { background: var(--lattice); color: #08201d; }
-.btn-primary:hover { background: #7fe0d3; color: #08201d; }
-.btn-ghost { border-color: color-mix(in srgb, var(--on-band) 45%, transparent); color: var(--on-band); }
-.btn-ghost:hover { border-color: var(--on-band); color: var(--on-band); background: color-mix(in srgb, var(--on-band) 8%, transparent); }
-.btn-solid { background: var(--accent); color: var(--on-accent); }
-.btn-solid:hover { background: var(--accent-strong); color: var(--on-accent); }
-.btn-outline { background: var(--surface); border-color: var(--line); color: var(--ink); }
-.btn-outline:hover { border-color: var(--accent); color: var(--ink); }
-.btn svg { width: 18px; height: 18px; flex: none; }
-
-/* Header */
-.site-header {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10;
-  background: var(--bg);
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: saturate(1.4) blur(10px);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
-  border-bottom: 1px solid var(--line);
-}
-.site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--header-h); }
-.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; min-width: 0; }
-.brand:hover { color: var(--ink); }
-.brand-mark { width: 36px; height: 36px; flex: none; }
-.brand-text { display: grid; line-height: 1.15; min-width: 0; }
-.brand-name { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
-
-.nav-toggle {
-  display: none;
-  align-items: center; justify-content: center;
-  width: 44px; height: 44px; flex: none;
-  border: 1px solid var(--line); border-radius: 8px;
-  background: var(--surface); color: var(--ink); cursor: pointer;
-}
-.nav-toggle svg { width: 22px; height: 22px; }
-.site-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
-.site-nav a {
-  display: block; padding: 10px 12px; border-radius: 6px; white-space: nowrap;
-  color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.97rem;
-}
-.site-nav a:hover { background: var(--accent-soft); color: var(--ink); }
-.site-nav .nav-lib { margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line); }
-
-/* Eight tabs fit on one line from about 1060px; below that they move into the menu. */
-@media (max-width: 1060px) {
-  .nav-toggle { display: inline-flex; }
-  .site-nav {
-    display: none;
-    position: absolute; left: 0; right: 0; top: 100%;
-    background: var(--bg); border-bottom: 1px solid var(--line);
-    padding: 8px max(clamp(16px, 4vw, 32px), env(safe-area-inset-right, 0px)) 16px max(clamp(16px, 4vw, 32px), env(safe-area-inset-left, 0px));
-    max-height: calc(100vh - var(--header-h));
-    max-height: calc(100dvh - var(--header-h));
-    overflow-y: auto; overscroll-behavior: contain;
-  }
-  .site-nav.is-open { display: block; }
-  .site-nav ul { flex-direction: column; }
-  .site-nav .nav-lib { margin: 8px 0 0; padding: 8px 0 0; border-left: 0; border-top: 1px solid var(--line); }
-  .site-nav a { padding: 12px; }
-}
-
-/* Hero */
-.hero {
-  position: relative; overflow: hidden;
-  background: var(--band); color: var(--on-band);
-}
-.hero-lattice {
-  position: absolute; top: 0; right: 0; height: 100%; width: min(64%, 780px);
+/* Right pane: the rising arrow */
+.pane-right {
+  position: sticky; top: 0;
+  height: 100vh; height: 100dvh;
+  overflow: hidden;
+  background: var(--band);
   color: var(--lattice);
-  -webkit-mask-image: linear-gradient(to left, #000 55%, transparent);
-          mask-image: linear-gradient(to left, #000 55%, transparent);
-  pointer-events: none;
 }
-.hero-lattice .grid { opacity: .22; }
-.hero-lattice .route { fill: none; stroke: var(--lattice); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.hero-lattice .node { fill: var(--lattice); }
-.hero-lattice .goal { fill: #ffffff; }
-.hero-lattice .goal-ring { fill: none; stroke: var(--lattice); stroke-width: 2; }
+.pane-right svg { display: block; width: 100%; height: 100%; }
+.grid { opacity: .18; }
+.edge { stroke: var(--lattice); stroke-width: 1.4; opacity: .16; }
+.node { fill: var(--lattice); opacity: .35; }
+.node-ring { fill: none; stroke: var(--lattice); stroke-width: 1.6; opacity: 0; }
+.trail { stroke: url(#trail-fade); stroke-width: 5; stroke-linecap: round; }
+.arrow-head { fill: #ffffff; }
+.arrow-glow { fill: var(--lattice); opacity: .35; filter: url(#blur); }
+.spark { fill: var(--lattice); opacity: 0; }
+.goal { fill: #ffffff; }
+.goal-ring { fill: none; stroke: var(--lattice); stroke-width: 2; opacity: 0; }
+.label { font: 500 12px/1 var(--font-mono); letter-spacing: .12em; fill: var(--lattice); opacity: .7; }
+
+/* One climb takes 4s. The head starts at y=720 and ends at y=100;
+   each layer of nodes flashes as the head passes it. */
+.arrow { transform: translateY(0); }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-lattice .route { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.6s .3s ease-in-out forwards; }
-  .hero-lattice .goal-ring { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s 2.9s ease-out infinite; opacity: 0; }
+  .arrow { animation: climb 4s linear infinite; }
+  .node.hit { animation: flash 4s ease-out infinite; }
+  .node-ring.hit { transform-box: fill-box; transform-origin: center; animation: ring 4s ease-out infinite; }
+  .edge.hit { animation: wire 4s ease-out infinite; }
+  .spark { animation: rise 5s linear infinite; }
+  .goal-ring { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-out infinite; }
 }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes pulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.4); } }
-
-.hero-inner { position: relative; padding-block: clamp(56px, 9vw, 104px) clamp(40px, 6vw, 64px); }
-.hero .eyebrow { color: var(--lattice); }
-.hero h1 {
-  margin-top: 14px;
-  font-size: clamp(2.25rem, 11vw, 4.6rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+@media (prefers-reduced-motion: reduce) {
+  .arrow { transform: translateY(-560px); }
+  .node, .edge { opacity: .7; }
 }
-.hero-lede { margin-top: 20px; max-width: 34rem; font-size: clamp(1.1rem, 2.2vw, 1.3rem); color: var(--on-band); }
-.hero-actions { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px; }
-.hero-facts {
-  margin-top: clamp(40px, 6vw, 64px);
-  display: flex; flex-wrap: wrap; gap: 10px 28px;
-  padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--on-band) 18%, transparent);
-  color: var(--on-band-muted); font-size: 0.97rem;
+@keyframes climb {
+  0%   { transform: translateY(0);      opacity: 0; }
+  6%   { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateY(-620px); opacity: 0; }
 }
-.hero-facts span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.hero-facts svg { width: 18px; height: 18px; flex: none; color: var(--lattice); }
-.hero-facts a { color: var(--on-band); text-decoration: none; font-variant-numeric: tabular-nums; }
-.hero-facts a:hover { color: var(--lattice); }
-
-@media (min-width: 761px) and (max-width: 960px) {
-  .hero-lede { max-width: 24rem; }
-  .hero-lattice { width: 46%; }
-  .hero-lattice .route { opacity: .6; }
+@keyframes flash { 0% { opacity: 1; } 30% { opacity: .35; } 100% { opacity: .35; } }
+@keyframes ring { 0% { opacity: .9; transform: scale(1); } 25% { opacity: 0; transform: scale(3.2); } 100% { opacity: 0; } }
+@keyframes wire { 0% { opacity: .9; } 30% { opacity: .16; } 100% { opacity: .16; } }
+@keyframes rise {
+  0%   { transform: translateY(0);      opacity: 0; }
+  15%  { opacity: .8; }
+  100% { transform: translateY(-420px); opacity: 0; }
 }
-@media (max-width: 760px) {
-  .hero-lattice { width: 100%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%); mask-image: linear-gradient(to bottom, transparent, #000 70%); opacity: .55; }
+@keyframes pulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.6); } }
+
+/* Tablet: the empty left pane folds away */
+@media (max-width: 960px) {
+  body { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
+  .pane-left { display: none; }
 }
-
-/* Sections */
-.section { padding-block: clamp(56px, 8vw, 96px); }
-.section + .section { border-top: 1px solid var(--line); }
-.section-head { display: grid; gap: 12px; max-width: 44rem; }
-.section-head h2, .section-title { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 700; letter-spacing: -0.01em; }
-.section-head p { color: var(--muted); font-size: 1.1rem; }
-
-/* About */
-.about-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(32px, 6vw, 72px); align-items: start; }
-.about-copy { display: grid; gap: 16px; max-width: 38rem; }
-.about-copy p { color: var(--ink); }
-.audience { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
-.audience h3 { font-size: 1.05rem; font-family: var(--font-mono); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
-.audience ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; }
-.audience li { display: grid; gap: 2px; padding-block: 14px; border-top: 1px solid var(--line); }
-.audience li:first-child { border-top: 0; padding-top: 0; }
-.audience strong { font-weight: 600; }
-.audience span { color: var(--muted); font-size: 0.97rem; }
-
-/* Programs */
-.programs-grid { margin-top: 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.program {
-  display: flex; flex-direction: column; gap: 12px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 24px; min-width: 0;
-}
-.program .level { align-self: flex-start; font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
-.program h3 { font-size: 1.3rem; font-weight: 600; }
-.program .for { color: var(--muted); font-size: 0.97rem; }
-.program ul { margin: 4px 0 0; padding-left: 1.1rem; display: grid; gap: 6px; font-size: 0.97rem; }
-.program li::marker { color: var(--accent); }
-.program-cta { background: var(--band); border-color: var(--band); color: var(--on-band); justify-content: space-between; }
-.program-cta h3 { color: var(--on-band); }
-.program-cta p { color: var(--on-band-muted); }
-.program-cta .btn { align-self: flex-start; }
-
-@media (max-width: 960px) { .programs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 620px) { .programs-grid { grid-template-columns: minmax(0, 1fr); } }
-
-/* Approach */
-.approach-grid { margin-top: 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
-.approach-item { display: grid; gap: 8px; align-content: start; padding-top: 18px; border-top: 2px solid var(--accent); min-width: 0; }
-.approach-item h3 { font-size: 1.15rem; font-weight: 600; }
-.approach-item p { color: var(--muted); font-size: 0.97rem; }
-@media (max-width: 900px) { .approach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .approach-grid { grid-template-columns: minmax(0, 1fr); } }
-
-/* Admissions */
-.steps { margin: 40px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: step; }
-.steps li { counter-increment: step; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.steps li::before {
-  content: counter(step);
-  display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px;
-  border-radius: 50%; background: var(--accent); color: var(--on-accent);
-  font: 600 1.05rem/1 var(--font-display);
-}
-.steps h3 { font-size: 1.15rem; font-weight: 600; }
-.steps p { color: var(--muted); font-size: 0.97rem; }
-.steps a { font-variant-numeric: tabular-nums; }
-@media (max-width: 760px) { .steps { grid-template-columns: minmax(0, 1fr); } }
-
-/* Contact */
-.contact-card {
-  margin-top: 40px;
-  display: grid; grid-template-columns: 1.3fr 1fr; gap: 0;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
-}
-.contact-details { margin: 0; padding: clamp(24px, 4vw, 40px); display: grid; gap: 20px; }
-.contact-details div { display: grid; gap: 4px; }
-.contact-details dt { font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.contact-details dd { margin: 0; font-size: 1.1rem; }
-.contact-details .phone { font-family: var(--font-display); font-weight: 600; font-size: 1.6rem; text-decoration: none; font-variant-numeric: tabular-nums; }
-.contact-side {
-  display: grid; align-content: center; gap: 16px;
-  padding: clamp(24px, 4vw, 40px);
-  background: var(--band); color: var(--on-band);
-}
-.contact-side h3 { font-size: 1.3rem; font-weight: 600; color: var(--on-band); }
-.contact-side p { color: var(--on-band-muted); }
-.contact-side .btn { justify-self: start; }
-@media (max-width: 760px) { .contact-card { grid-template-columns: minmax(0, 1fr); } }
-
-/* Footer */
-.site-footer { border-top: 1px solid var(--line); padding-block: 32px; color: var(--muted); font-size: 0.93rem; }
-.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; }
-.site-footer strong { color: var(--ink); font-weight: 600; }
-.site-footer a { color: var(--muted); font-variant-numeric: tabular-nums; }
-
-@media (max-width: 900px) {
-  .about-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* Quick actions bar: phones only */
-.action-bar { display: none; }
-@media (max-width: 760px) {
-  .action-bar {
-    display: flex; gap: 10px;
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
-    padding: 10px max(clamp(16px, 4vw, 32px), env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(clamp(16px, 4vw, 32px), env(safe-area-inset-left, 0px));
-    background: var(--bg);
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
-    backdrop-filter: saturate(1.4) blur(10px);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
-    border-top: 1px solid var(--line);
-  }
-  .action-bar .btn { flex: 1 1 0; min-width: 0; padding: 0 14px; }
-  body { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
-  html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
-}
-
-/* Phones */
-@media (max-width: 600px) {
-  .hero-inner { padding-block: 40px 28px; }
-  .hero-lede { margin-top: 16px; }
-  .hero-actions { margin-top: 28px; flex-direction: column; gap: 10px; }
-  .hero-actions .btn { width: 100%; min-height: 52px; }
-  .hero-lattice {
-    top: auto; bottom: 0; height: 42%; opacity: .4;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 60%);
-            mask-image: linear-gradient(to bottom, transparent, #000 60%);
-  }
-  .hero-facts { margin-top: 28px; padding-top: 12px; flex-direction: column; gap: 0; }
-  .hero-facts span { min-height: 44px; }
-
-  .section { padding-block: 44px; }
-  .section-head { gap: 10px; }
-  .section-head h2, .section-title { font-size: clamp(1.6rem, 7.5vw, 2.5rem); }
-  .section-head p { font-size: 1.05rem; }
-  .programs-grid, .approach-grid, .steps, .contact-card { margin-top: 28px; }
-  .programs-grid { gap: 14px; }
-  .approach-grid { gap: 22px; }
-  .program, .audience { padding: 20px; }
-  .contact-details, .contact-side { padding: 22px 20px; }
-  .contact-side .btn { justify-self: stretch; }
-  .site-footer { padding-block: 24px; }
+/* Phone: one column, the animation below the cards */
+@media (max-width: 640px) {
+  body { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .pane-middle { justify-content: start; gap: 14px; padding-top: max(28px, env(safe-area-inset-top, 0px)); }
+  .pane-right { position: relative; height: 260px; margin: 6px 16px max(20px, env(safe-area-inset-bottom, 0px)); border-radius: 14px; }
 }
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<div class="pane pane-left" aria-hidden="true"></div>
 
-<header class="site-header">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="AI Education, home">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <rect width="32" height="32" rx="7" fill="#1a2049"/>
-        <path d="M16 6 26 16 16 26 6 16Z" fill="none" stroke="#4fd1c0" stroke-width="2"/>
-        <circle cx="16" cy="6" r="2.6" fill="#4fd1c0"/>
-        <circle cx="26" cy="16" r="2.6" fill="#4fd1c0"/>
-        <circle cx="16" cy="26" r="2.6" fill="#4fd1c0"/>
-        <circle cx="6" cy="16" r="2.6" fill="#4fd1c0"/>
-        <circle cx="16" cy="16" r="2" fill="#ffffff"/>
-      </svg>
-      <span class="brand-text">
-        <span class="brand-name">AI Education</span>
-      </span>
-    </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-    </button>
-    <nav class="site-nav" id="site-nav" aria-label="Main">
-      <ul>
-        <li><a href="#about">About</a></li>
-        <li><a href="#programs">Programs</a></li>
-        <li><a href="#approach">How we teach</a></li>
-        <li><a href="#admissions">Admissions</a></li>
-        <li><a href="#contact">Contact</a></li>
-        <li class="nav-lib"><a href="/CCAF/">CCAF</a></li>
-        <li><a href="/AZ-305/">AZ-305</a></li>
-        <li><a href="/AZ-700/">AZ-700</a></li>
-      </ul>
-    </nav>
-  </div>
-</header>
-
-<main id="main">
-  <section class="hero" id="top" aria-labelledby="hero-title">
-    <svg class="hero-lattice" viewBox="0 0 704 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-        <pattern id="lattice" width="44" height="44" patternUnits="userSpaceOnUse">
-          <path d="M22 0 44 22 22 44 0 22Z" fill="none" stroke="currentColor" stroke-width="1"/>
-          <circle cx="22" cy="0" r="2.4" fill="currentColor"/>
-          <circle cx="0" cy="22" r="2.4" fill="currentColor"/>
-          <circle cx="44" cy="22" r="2.4" fill="currentColor"/>
-          <circle cx="22" cy="44" r="2.4" fill="currentColor"/>
-          <circle cx="22" cy="22" r="1.3" fill="currentColor"/>
-        </pattern>
-      </defs>
-      <rect class="grid" width="704" height="440" fill="url(#lattice)"/>
-      <path class="route" pathLength="1" d="M176 418 198 396 220 374 242 352 264 330 242 308 264 286 286 264 308 242 330 220 352 198 374 176 396 154 418 132 440 110 462 132 484 110 506 88 528 66 550 44"/>
-      <circle class="node" cx="176" cy="418" r="5"/>
-      <circle class="node" cx="264" cy="330" r="4"/>
-      <circle class="node" cx="374" cy="176" r="4"/>
-      <circle class="node" cx="440" cy="110" r="4"/>
-      <circle class="goal-ring" cx="550" cy="44" r="9"/>
-      <circle class="goal" cx="550" cy="44" r="6.5"/>
+<main class="pane pane-middle" id="main">
+  <p class="wordmark">
+    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="7" fill="#1a2049"/>
+      <path d="M16 6 26 16 16 26 6 16Z" fill="none" stroke="#4fd1c0" stroke-width="2"/>
+      <circle cx="16" cy="6" r="2.6" fill="#4fd1c0"/>
+      <circle cx="26" cy="16" r="2.6" fill="#4fd1c0"/>
+      <circle cx="16" cy="26" r="2.6" fill="#4fd1c0"/>
+      <circle cx="6" cy="16" r="2.6" fill="#4fd1c0"/>
+      <circle cx="16" cy="16" r="2" fill="#ffffff"/>
     </svg>
+    AI Education
+  </p>
 
-    <div class="wrap hero-inner">
-      <p class="eyebrow">AI Education Institute</p>
-      <h1 id="hero-title">AI Education</h1>
-      <p class="hero-lede">Learn artificial intelligence, from first concepts to working projects, in a classroom with an instructor beside you.</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#programs">Explore programs</a>
-        <a class="btn btn-ghost" href="tel:+911416655323">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>
-          Call 0141 6655323
-        </a>
-      </div>
-      <p class="hero-facts">
-        <span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>
-          20, Navdurga Colony, Malviya Nagar, Jaipur
-        </span>
-        <span>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>
-          <a href="tel:+911416655323">0141 6655323</a>
-        </span>
-      </p>
-    </div>
-  </section>
+  <a class="exam" href="/CCAF/">
+    <span class="exam-code">CCAF</span>
+    <span class="exam-name">Claude Certified Architect: Foundations</span>
+    <span class="exam-what">Scenarios, task statements by domain, exercises and practice assessments, with live code.</span>
+    <span class="exam-go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </a>
 
-  <section class="section" id="about" aria-labelledby="about-title">
-    <div class="wrap about-grid">
-      <div class="about-copy">
-        <p class="eyebrow">About the institute</p>
-        <h2 id="about-title" class="section-title">An institute dedicated to teaching AI</h2>
-        <p>AI Education teaches artificial intelligence through in-person classes at our centre. Our aim is to bring each learner to a clear, practical command of AI.</p>
-        <p>Our programs start from first principles and build towards projects learners make themselves. Classes are taught in person, combining concept sessions with hands-on lab work, and every program covers the responsible and ethical use of AI.</p>
-      </div>
-      <aside class="audience" aria-labelledby="audience-title">
-        <h3 id="audience-title">Who we teach</h3>
-        <ul>
-          <li><strong>School students</strong><span>Classes 6 to 12, starting with AI concepts and beginner coding.</span></li>
-          <li><strong>College students and graduates</strong><span>Python, machine learning and project work for further study or a career.</span></li>
-          <li><strong>Working professionals</strong><span>Generative AI skills to apply in their own field.</span></li>
-          <li><strong>Teachers and educators</strong><span>Using AI in teaching, and teaching AI to students.</span></li>
-        </ul>
-      </aside>
-    </div>
-  </section>
+  <a class="exam" href="/AZ-305/">
+    <span class="exam-code">AZ-305</span>
+    <span class="exam-name">Designing Microsoft Azure Infrastructure Solutions</span>
+    <span class="exam-what">The architect design library: domains, foundations, case studies and practice assessments.</span>
+    <span class="exam-go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </a>
 
-  <section class="section" id="programs" aria-labelledby="programs-title">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">Programs</p>
-        <h2 id="programs-title">Programs of study</h2>
-        <p>Classroom programs held at the institute. Call us for current batch timings.</p>
-      </div>
-      <div class="programs-grid">
-        <article class="program">
-          <span class="level">Beginner</span>
-          <h3>AI Foundations</h3>
-          <p class="for">For anyone starting out with AI: Class 12 students, graduates and working adults.</p>
-          <ul>
-            <li>What AI, machine learning and deep learning mean</li>
-            <li>How data is used to train a model</li>
-            <li>Using AI tools well, and knowing their limits</li>
-            <li>Building a first model without code</li>
-          </ul>
-        </article>
-        <article class="program">
-          <span class="level">Intermediate</span>
-          <h3>Python &amp; Machine Learning</h3>
-          <p class="for">For college students, graduates and career switchers.</p>
-          <ul>
-            <li>Python with NumPy and pandas</li>
-            <li>Regression, classification and clustering with scikit-learn</li>
-            <li>Evaluating and improving models</li>
-            <li>A capstone project on real data</li>
-          </ul>
-        </article>
-        <article class="program">
-          <span class="level">Intermediate</span>
-          <h3>Generative AI &amp; Prompt Engineering</h3>
-          <p class="for">For professionals, creators and developers.</p>
-          <ul>
-            <li>How large language models work</li>
-            <li>Prompt design for reliable results</li>
-            <li>Embeddings and retrieval-augmented generation (RAG)</li>
-            <li>Building a simple AI assistant</li>
-          </ul>
-        </article>
-        <article class="program">
-          <span class="level">Classes 6–12</span>
-          <h3>AI for School Students</h3>
-          <p class="for">For school students in Classes 6 to 12.</p>
-          <ul>
-            <li>AI ideas through games and activities</li>
-            <li>Block coding, then beginner Python</li>
-            <li>Small projects with image and text data</li>
-            <li>Using AI safely and honestly</li>
-          </ul>
-        </article>
-        <article class="program">
-          <span class="level">All levels</span>
-          <h3>AI for Educators</h3>
-          <p class="for">For school and college teachers.</p>
-          <ul>
-            <li>AI tools for lesson planning and assessment</li>
-            <li>Classroom activities that teach AI concepts</li>
-            <li>Guiding students on responsible use</li>
-            <li>Academic integrity when AI is everywhere</li>
-          </ul>
-        </article>
-        <article class="program program-cta">
-          <h3>Not sure which program fits?</h3>
-          <p>Call us. We will talk through your background and goals and suggest where to start.</p>
-          <a class="btn btn-primary" href="tel:+911416655323">Call 0141 6655323</a>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="approach" aria-labelledby="approach-title">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">How we teach</p>
-        <h2 id="approach-title">Learning by building</h2>
-      </div>
-      <div class="approach-grid">
-        <div class="approach-item">
-          <h3>Small batches</h3>
-          <p>Every learner gets time with the instructor and help when they are stuck.</p>
-        </div>
-        <div class="approach-item">
-          <h3>Hands-on labs</h3>
-          <p>Each session pairs a concept with practice on a computer, so ideas turn into skills.</p>
-        </div>
-        <div class="approach-item">
-          <h3>Project-based</h3>
-          <p>Learners finish each program with projects they built themselves and can show.</p>
-        </div>
-        <div class="approach-item">
-          <h3>Responsible AI</h3>
-          <p>Bias, privacy and honest use are taught alongside the technology itself.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="admissions" aria-labelledby="admissions-title">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">Admissions</p>
-        <h2 id="admissions-title">How to enrol</h2>
-        <p>Enrolling takes three steps.</p>
-      </div>
-      <ol class="steps">
-        <li>
-          <h3>Call or visit</h3>
-          <p>Call <a href="tel:+911416655323">0141 6655323</a> or visit us at the address below.</p>
-        </li>
-        <li>
-          <h3>Counselling</h3>
-          <p>We discuss your background and goals, then recommend a program and batch.</p>
-        </li>
-        <li>
-          <h3>Enrol and begin</h3>
-          <p>Complete your enrolment and join your batch at the institute.</p>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="section" id="contact" aria-labelledby="contact-title">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">Contact</p>
-        <h2 id="contact-title">Visit or call us</h2>
-      </div>
-      <div class="contact-card">
-        <dl class="contact-details">
-          <div>
-            <dt>Institute</dt>
-            <dd>AI Manzill [AI Education Institute]</dd>
-          </div>
-          <div>
-            <dt>Address</dt>
-            <dd>20, Navdurga Colony, Malviya Nagar,<br>Jaipur, Rajasthan, India</dd>
-          </div>
-          <div>
-            <dt>Phone</dt>
-            <dd><a class="phone" href="tel:+911416655323">0141 6655323</a></dd>
-          </div>
-        </dl>
-        <div class="contact-side">
-          <h3>Planning a visit?</h3>
-          <p>Please call ahead so we can set a time for counselling.</p>
-          <a class="btn btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=20%2C%20Navdurga%20Colony%2C%20Malviya%20Nagar%2C%20Jaipur%2C%20Rajasthan" target="_blank" rel="noopener">Get directions</a>
-        </div>
-      </div>
-    </div>
-  </section>
+  <a class="exam" href="/AZ-700/">
+    <span class="exam-code">AZ-700</span>
+    <span class="exam-name">Designing and Implementing Microsoft Azure Networking Solutions</span>
+    <span class="exam-what">The networking study guide: skills, workflows, cheat sheets, case studies and assessments.</span>
+    <span class="exam-go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </a>
 </main>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <p><strong>AI Education</strong><br>20, Navdurga Colony, Malviya Nagar, Jaipur, Rajasthan</p>
-    <p>Phone: <a href="tel:+911416655323">0141 6655323</a><br>© 2026 AI Education. All rights reserved.</p>
-  </div>
-</footer>
+<aside class="pane pane-right" aria-hidden="true">
+  <svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <defs>
+      <pattern id="lattice" width="44" height="44" patternUnits="userSpaceOnUse" x="2" y="0">
+        <path d="M22 0 44 22 22 44 0 22Z" fill="none" stroke="currentColor" stroke-width="1"/>
+        <circle cx="22" cy="0" r="2" fill="currentColor"/>
+        <circle cx="0" cy="22" r="2" fill="currentColor"/>
+        <circle cx="44" cy="22" r="2" fill="currentColor"/>
+        <circle cx="22" cy="44" r="2" fill="currentColor"/>
+      </pattern>
+      <linearGradient id="trail-fade" gradientUnits="userSpaceOnUse" x1="200" y1="742" x2="200" y2="880">
+        <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+        <stop offset=".25" stop-color="#4fd1c0" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#4fd1c0" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="blur" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="9"/></filter>
+    </defs>
 
-<nav class="action-bar" aria-label="Quick actions">
-  <a class="btn btn-solid" href="tel:+911416655323" aria-label="Call 0141 6655323">
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>
-    Call
-  </a>
-  <a class="btn btn-outline" href="https://www.google.com/maps/search/?api=1&amp;query=20%2C%20Navdurga%20Colony%2C%20Malviya%20Nagar%2C%20Jaipur%2C%20Rajasthan" target="_blank" rel="noopener">
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>
-    Directions
-  </a>
-</nav>
+    <rect class="grid" x="-400" width="1200" height="800" fill="url(#lattice)"/>
 
-<script>
-  (function () {
-    var toggle = document.querySelector('.nav-toggle');
-    var nav = document.getElementById('site-nav');
-    function setOpen(open) {
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      nav.classList.toggle('is-open', open);
-    }
-    toggle.addEventListener('click', function () {
-      setOpen(toggle.getAttribute('aria-expanded') !== 'true');
-    });
-    nav.addEventListener('click', function (e) {
-      if (e.target.closest('a')) setOpen(false);
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') setOpen(false);
-    });
-    document.addEventListener('click', function (e) {
-      if (nav.classList.contains('is-open') && !nav.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
-    });
-    var wide = window.matchMedia('(min-width: 1061px)');
-    function closeWhenWide(e) { if (e.matches) setOpen(false); }
-    if (wide.addEventListener) wide.addEventListener('change', closeWhenWide);
-    else if (wide.addListener) wide.addListener(closeWhenWide);
-  })();
-</script>
+    <!-- Wires: each side node joins the centre node below it and the one above.
+         A wire lights when the head reaches its upper end. -->
+    <g>
+      <line class="edge hit" style="animation-delay:.52s"  x1="90"  y1="580" x2="200" y2="640"/>
+      <line class="edge hit" style="animation-delay:.52s"  x1="310" y1="580" x2="200" y2="640"/>
+      <line class="edge hit" style="animation-delay:1.29s" x1="90"  y1="580" x2="200" y2="520"/>
+      <line class="edge hit" style="animation-delay:1.29s" x1="310" y1="580" x2="200" y2="520"/>
+      <line class="edge hit" style="animation-delay:1.29s" x1="120" y1="460" x2="200" y2="520"/>
+      <line class="edge hit" style="animation-delay:1.29s" x1="280" y1="460" x2="200" y2="520"/>
+      <line class="edge hit" style="animation-delay:2.06s" x1="120" y1="460" x2="200" y2="400"/>
+      <line class="edge hit" style="animation-delay:2.06s" x1="280" y1="460" x2="200" y2="400"/>
+      <line class="edge hit" style="animation-delay:2.06s" x1="90"  y1="340" x2="200" y2="400"/>
+      <line class="edge hit" style="animation-delay:2.06s" x1="310" y1="340" x2="200" y2="400"/>
+      <line class="edge hit" style="animation-delay:2.84s" x1="90"  y1="340" x2="200" y2="280"/>
+      <line class="edge hit" style="animation-delay:2.84s" x1="310" y1="340" x2="200" y2="280"/>
+      <line class="edge hit" style="animation-delay:2.84s" x1="120" y1="220" x2="200" y2="280"/>
+      <line class="edge hit" style="animation-delay:2.84s" x1="280" y1="220" x2="200" y2="280"/>
+      <line class="edge hit" style="animation-delay:3.61s" x1="120" y1="220" x2="200" y2="160"/>
+      <line class="edge hit" style="animation-delay:3.61s" x1="280" y1="220" x2="200" y2="160"/>
+      <line class="edge" x1="200" y1="160" x2="200" y2="90"/>
+    </g>
+
+    <!-- Side nodes -->
+    <g>
+      <circle class="node" cx="90"  cy="580" r="4"/>
+      <circle class="node" cx="310" cy="580" r="4"/>
+      <circle class="node" cx="120" cy="460" r="4"/>
+      <circle class="node" cx="280" cy="460" r="4"/>
+      <circle class="node" cx="90"  cy="340" r="4"/>
+      <circle class="node" cx="310" cy="340" r="4"/>
+      <circle class="node" cx="120" cy="220" r="4"/>
+      <circle class="node" cx="280" cy="220" r="4"/>
+    </g>
+
+    <!-- Centre nodes: head at y=720 climbs 155 units a second -->
+    <g>
+      <circle class="node-ring hit" style="animation-delay:.52s"  cx="200" cy="640" r="6"/>
+      <circle class="node-ring hit" style="animation-delay:1.29s" cx="200" cy="520" r="6"/>
+      <circle class="node-ring hit" style="animation-delay:2.06s" cx="200" cy="400" r="6"/>
+      <circle class="node-ring hit" style="animation-delay:2.84s" cx="200" cy="280" r="6"/>
+      <circle class="node-ring hit" style="animation-delay:3.61s" cx="200" cy="160" r="6"/>
+      <circle class="node hit" style="animation-delay:.52s"  cx="200" cy="640" r="6"/>
+      <circle class="node hit" style="animation-delay:1.29s" cx="200" cy="520" r="6"/>
+      <circle class="node hit" style="animation-delay:2.06s" cx="200" cy="400" r="6"/>
+      <circle class="node hit" style="animation-delay:2.84s" cx="200" cy="280" r="6"/>
+      <circle class="node hit" style="animation-delay:3.61s" cx="200" cy="160" r="6"/>
+    </g>
+
+    <!-- Goal at the top -->
+    <circle class="goal-ring" cx="200" cy="72" r="10"/>
+    <circle class="goal" cx="200" cy="72" r="7"/>
+    <text class="label" x="200" y="40" text-anchor="middle">AI</text>
+
+    <!-- Sparks drifting upward -->
+    <g>
+      <circle class="spark" style="animation-delay:0s"   cx="60"  cy="760" r="2"/>
+      <circle class="spark" style="animation-delay:.7s"  cx="150" cy="790" r="1.6"/>
+      <circle class="spark" style="animation-delay:1.4s" cx="250" cy="770" r="2.2"/>
+      <circle class="spark" style="animation-delay:2.1s" cx="340" cy="790" r="1.6"/>
+      <circle class="spark" style="animation-delay:2.8s" cx="105" cy="700" r="1.8"/>
+      <circle class="spark" style="animation-delay:3.5s" cx="295" cy="720" r="2"/>
+      <circle class="spark" style="animation-delay:4.2s" cx="230" cy="800" r="1.4"/>
+      <circle class="spark" style="animation-delay:1s"   cx="20"  cy="640" r="1.6"/>
+      <circle class="spark" style="animation-delay:3s"   cx="380" cy="660" r="1.8"/>
+    </g>
+
+    <!-- The arrow: head tip at y=720, trail below it -->
+    <g class="arrow">
+      <circle class="arrow-glow" cx="200" cy="740" r="22"/>
+      <line class="trail" x1="200" y1="742" x2="200" y2="880"/>
+      <path class="arrow-head" d="M200 720 L218 752 L200 744 L182 752 Z"/>
+    </g>
+  </svg>
+</aside>
 </body>
 </html>
