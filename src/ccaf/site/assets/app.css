@@ -287,6 +287,7 @@ body.drawer-open { overflow: hidden; }
   border-left: 2px solid transparent;
   transition: background .12s, border-color .12s;
 }
+.nav-link[id] { scroll-margin-top: 33vh; } /* reached by its address: not at the very edge of the menu */
 .nav-link:hover { background: var(--bg-sunken); }
 .nav-serial { font-size: 12px; font-weight: 600; color: var(--nav-label); letter-spacing: .02em; }
 .nav-title { font-size: 14px; font-weight: 450; line-height: 1.4; color: var(--text); }

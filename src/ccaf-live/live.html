@@ -102,6 +102,13 @@ a { color: var(--clay-text); }
 .filter input { width: 100%; font: inherit; font-size: .88rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
 .filter input:focus { outline: 2px solid var(--ring); border-color: var(--clay); }
 .tree { padding: 6px 0 24px; font-size: 13.2px; }
+/* A page of several projects (case studies): all of them on the first page, then only the chosen one. */
+.cases { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); flex: none; }
+.cases[hidden] { display: none; }
+.cases button { height: 26px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 13px; font-size: 12px; font-weight: 550; color: var(--read); }
+.cases button:hover { background: var(--hover); color: var(--ink); }
+.cases button[aria-pressed="true"] { border-color: var(--clay); background: var(--clay-soft); color: var(--clay-text); }
+.off { display: none !important; }
 /* A tree that reads as one: each level 18px in, a line down from its folder and a short elbow to every row (├─ └─);
    the last row's line stops at that row. The folder of the open file has its line in the accent colour. */
 .node { position: relative; }
@@ -329,6 +336,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       </button>
     </div>
     <div class="filter"><input type="search" id="filter" placeholder="Filter files  ( / )" aria-label="Filter files" autocomplete="off" spellcheck="false"></div>
+    <div class="cases" id="cases" role="group" aria-label="Case study" hidden></div>
     <div class="scroll"><div class="tree" id="tree" role="tree" aria-label="Files"></div></div>
   </aside>
   <div class="split" data-split="left" role="separator" aria-orientation="vertical" aria-label="Resize file tree"></div>
@@ -464,6 +472,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   tree.addEventListener("click", function (e) {
     var row = e.target.closest(".row"); if (!row) return;
     var path = row.parentNode.dataset.path;
+    if (CASES && secAt < 0 && sectionOf(path) >= 0) { show(path, { from: "case" }); return; } // from all the projects into one
     if (isDir(path)) { setOpen(path, !open[path]); return; }
     show(path, { from: "tree" });
   });
@@ -535,6 +544,31 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     (DATA.studyPage ? '<p class="go study"><a class="out" ' + 'href="' + DATA.studyPage + '">Study page and questions \u2197</a></p>' : "") +
     SECTIONS.map(section).join("") + about(DATA.about);
   var secEls = briefEl.querySelectorAll("details.sec"), secAt = -1;
+  // A page of several projects shows all of them on its first page (the README beside them). With one open, the tree and
+  // this pane show only that project; the buttons above the tree switch to another one, or back to all.
+  var CASES = !!(SECTIONS[0] && SECTIONS[0].base), casesEl = $("#cases");
+  if (CASES) {
+    casesEl.hidden = false;
+    casesEl.innerHTML = [{ path: "README.md", name: "All", note: "All the case studies" }].concat(SECTIONS.map(function (s) {
+      return { path: s.base, name: TAGS[s.base] || s.kicker, note: s.kicker + ": " + s.title }; })).map(function (c) {
+      return '<button type="button" aria-pressed="false" data-path="' + c.path + '" title="' + esc(c.note).replace(/"/g, "&quot;") + '">' + esc(c.name) + "</button>"; }).join("");
+    casesEl.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "case" }); });
+  }
+  function showProject(path) {
+    if (!CASES || !path) return; // a closed file leaves its project open
+    var at = sectionOf(path), base = at >= 0 ? SECTIONS[at].base : "";
+    Array.prototype.forEach.call(tree.children, function (n) { n.classList.toggle("off", !!base && n.dataset.path !== base); });
+    secEls.forEach(function (d, i) { d.classList.toggle("off", at >= 0 && i !== at); });
+    casesEl.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.path === (base || "README.md"))); });
+    if (at < 0) { secAt = -1; secEls.forEach(function (d) { d.open = false; d.classList.remove("cur"); }); }
+  }
+  // A click on a case study's or a task's title opens its files too; on the open one it folds the text.
+  briefEl.addEventListener("click", function (e) {
+    var sum = e.target.closest("details.sec > summary"); if (!sum) return;
+    var i = Array.prototype.indexOf.call(secEls, sum.parentNode); if (i === secAt) return;
+    e.preventDefault();
+    show(SECTIONS[i].base || SECTIONS[i].program, { from: "section" });
+  });
   // The section a path belongs to: a case study's project folder, or the folder of a task's program.
   function sectionOf(path) {
     for (var i = 0; i < SECTIONS.length; i++) {
@@ -545,8 +579,10 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   }
   function openSection(i) {
     secAt = i;
+    if (DATA.kind === "domains") $(".home-link").setAttribute("href", SECTIONS[i].href); // back to the open task in the library's menu
     secEls.forEach(function (d, k) { d.open = k === i; d.classList.toggle("cur", k === i); });
-    if (secEls[i] && side.scrollTop > secEls[i].offsetTop) side.scrollTop = Math.max(0, secEls[i].offsetTop - 8);
+    var off = secEls[i] ? secEls[i].getBoundingClientRect().top - side.getBoundingClientRect().top : 0; // its title, from the pane's top
+    if (CASES || off < 0) side.scrollTop += off;
   }
   side.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return;
@@ -660,6 +696,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var current = null, curText = "", editor = $("#editor"), codePane = $(".code-pane"), codeScroll = $("#code-scroll");
   function readmeOf(dir) { var n = DIRS[dir]; if (!n) return null; var r = n.files.filter(function (f) { return /^readme\.md$/i.test(f.name); })[0]; return r ? r.path : null; }
 
+  // The README a closed file leads back to: the open project's, else the page's.
+  function frontPage() { return CASES && secAt >= 0 ? SECTIONS[secAt].base + "/README.md" : "README.md"; }
+
   // An address from before the files were sorted into folders (#/01_agent_loop.py) still opens the right file.
   function movedTo(path) {
     var chain = [path].concat(ancestors(path));
@@ -670,7 +709,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   // Mark a path in the tree and bring it into view.
   function mark(path, from) {
     if (from === "tree") ancestors(path).forEach(function (a) { setOpen(a, true); });
-    else focusTree(path, from === "load" || from === "start");
+    else focusTree(path, from === "load" || from === "start" || (CASES && path === "README.md"));
     tree.querySelectorAll(".row.active, .row.trail").forEach(function (r) { r.classList.remove("active", "trail", "flash"); });
     tree.querySelectorAll(".kids.cur").forEach(function (k) { k.classList.remove("cur"); });
     ancestors(path).forEach(function (a) { if (rows[a]) rows[a].classList.add("trail"); });
@@ -692,6 +731,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     }
     current = path;
     if (!opt.keepWalk) walkStop();
+    showProject(path);
     if (path) mark(path, opt.from);
     else tree.querySelectorAll(".row.active, .row.trail, .kids.cur").forEach(function (r) { r.classList.remove("active", "trail", "flash", "cur"); });
     codePane.toggleAttribute("data-empty", !path);
@@ -712,13 +752,13 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     $("#tab").innerHTML = path ? icon(name) + '<span class="nm">' + esc(name) + '</span><button class="x" type="button" data-act="close" title="Close" aria-label="Close ' + esc(name) + '">×</button>' : "";
     curText = path ? FILES[path] : "";
     var r = path ? renderCode(curText, langOf(path)) : null;
-    editor.innerHTML = r ? r.html : '<p class="empty">No file is open. Pick one in the tree, or open <a href="#/README.md" data-act="readme">README.md</a>.</p>';
+    editor.innerHTML = r ? r.html : '<p class="empty">No file is open. Pick one in the tree, or open <a ' + 'href="#/' + frontPage() + '" data-act="readme">README.md</a>.</p>';
     $("#st-lang").textContent = r ? LANG[ext(path)] || "Plain text" : "";
     $("#st-lines").textContent = r ? r.count + " lines" : "";
     codeScroll.scrollTop = 0; codeScroll.scrollLeft = 0;
     var hash = "#/" + path;
     if (location.hash !== hash && opt.from !== "load" && opt.from !== "start") history.replaceState(null, "", hash);
-    if (path && opt.from !== "step" && opt.from !== "start") showPane("code");
+    if (path && opt.from !== "step" && opt.from !== "start" && opt.from !== "section") showPane("code"); // on a phone, a section's text stays in view
   }
 
   $("#crumbs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.path, { from: "crumb" }); });
@@ -728,7 +768,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (act === "run") run();
     else if (act === "stop") stop("Stopped.");
     else if (act === "close") { show("", { from: "close" }); $("#editor .empty a").focus(); } // as an editor with no file open; the tree stays as it is
-    else if (act === "readme") { e.preventDefault(); show("README.md", { from: "text" }); } // like the right pane's links: no extra history entry
+    else if (act === "readme") { e.preventDefault(); show(frontPage(), { from: "text" }); } // like the right pane's links: no extra history entry
     else if (act === "walk") { if (walk) walkStop(); else walkStart(); }
     else if (act === "wrap") { var on = !editor.classList.contains("wrap"); editor.classList.toggle("wrap", on); b.setAttribute("aria-pressed", on); }
     else if (act === "collapse") { Object.keys(rows).forEach(function (p) { if (isDir(p)) setOpen(p, false); }); }

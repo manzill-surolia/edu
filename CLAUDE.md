@@ -26,7 +26,8 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   → how it works → the rest. The README keeps its own structure; the project's explanation goes in the right pane.
 - **Left pane, a real tree:** top-level folders open one level on load; guide lines you can see (3:1 or more) with
   elbows; 18px per level; folder names semibold with an item count; open and closed folder icons; the active file's
-  folder line in the accent colour; a tooltip saying what each folder is for.
+  folder line in the accent colour; a tooltip saying what each folder is for. On a case-study page the first page lists
+  all projects; with one case study chosen, only its files and its text show.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
   step, the code structure, with links into the tree). Running text bright enough to read: `#d6dbe2` on dark, `#3a424c`
   on light, never faint grey (4.5:1 or more).
