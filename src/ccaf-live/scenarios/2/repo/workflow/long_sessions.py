@@ -64,13 +64,13 @@ def compact_command() -> str:
 def changed_since(saved: dict[str, str]) -> list[str]:
     # Step 4: Before you resume, find the changes to previously analyzed files by comparing their fingerprints.
     #
-    #   On Monday Claude read the four files in src/refunds/; by Tuesday ledger.ts has changed. The resumed conversation still holds Monday's ledger.ts, and Claude Code can note a change to a file Claude edited, but you can't count on it for a file Claude only read, like this one.
+    #   On Monday Claude read the four files in src/refunds/; by Tuesday ledger.ts has changed. The resumed conversation still holds Monday's ledger.ts: a resume brings back the old messages and tool results, not today's files, so you have to say which files to read again.
     #
     #   Good practice: before you resume a session, check which files changed since, and tell Claude to read those again, because the old conversation holds their old contents.
     #   Bad practice: resuming straight away after a teammate changed a file: Claude reasons from the version it read last time and gives answers that no longer fit the code.
     #
     #   So each file's fingerprint, saved at the end of Monday's session, is compared with the file today (in git, git diff --name-only says the same): changed_since(saved).
-    # A file has changed when it is gone, or when fingerprint(name), the start of its SHA-256, differs from the saved one.
+    # A file has changed when it is gone, or when fingerprint(name), a short code worked out from its text (the start of a SHA-256 hash), differs from the saved one.
     return [name for name, old in saved.items() if not (PROJECT / name).is_file() or fingerprint(name) != old]
 
 

@@ -21,6 +21,9 @@ from review.sources import FIRST_PUSH, as_text, python_files
 from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 
+# Asks Claude for new tests for one file, showing it the tests the shop already has.
+# Called as suggest_tests("shop/cart.py") in show_suggestions() below and in tests/test_suggest_tests.py.
+# By hand it is one headless run: claude -p "<prompt>" --output-format json --json-schema '<schema>'.
 def suggest_tests(file: str) -> list[dict]:
     # Step 4: Provide existing test files in context so test generation avoids suggesting duplicate scenarios.
     #

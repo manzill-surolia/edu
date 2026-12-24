@@ -9,6 +9,8 @@ It lives in memory here.
 from __future__ import annotations
 
 
+# The downstream system: the ledger that accepted records are posted to.
+# Made as Ledger() and called as self.ledger.post(done.record) in review/routing.py.
 class Ledger:
     def __init__(self):
         self.entries: dict[tuple, dict] = {}

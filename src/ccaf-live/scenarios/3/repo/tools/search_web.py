@@ -10,6 +10,9 @@ from __future__ import annotations
 from tools.errors import SearchLog
 from tools.schema import tool
 
+# What Claude sees of search_web: its name, when to use it, and its one input, query.
+# TOOLBOX in tools/scoped.py pairs it with search_web(query); TOOLS_FOR gives it to web-search only.
+# In Claude Code, tools/mcp_server.py serves it as mcp__research__search_web (started by .mcp.json).
 SEARCH_WEB = tool(
     "search_web",
     "Search web pages by keywords. Returns up to 3 pages with title, publisher, url, publication date and text. An "

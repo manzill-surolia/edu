@@ -24,6 +24,9 @@ def without(*names: str) -> dict[str, dict]:
     return {name: schema for name, schema in FIELDS.items() if name not in names}
 
 
+# The three tools Claude may call to record a document, one per document type.
+# Called as extract(client, as_document(read_document(doc_id)), BY_TYPE, log=say)
+# in extraction/extract.py, which sends them as the "tools" list of the request.
 # Step 1: Define extraction tools with JSON schemas as input parameters, one strict tool per document type.
 #
 #   Claude doesn't write the record as free text here: it "calls" a tool, and what it passes in is the record, so the JavaScript Object Notation (JSON) schemas of these tools are the shape of every record. Claude picks a tool by its description, so the pick tells us the type as well: Kestrel Bearings' bill goes to record_invoice, a hardware shop's till slip to record_receipt.

@@ -28,6 +28,9 @@ def ask(client, messages: list[dict]):
     return client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=TOOLS, messages=messages)
 
 
+# An old loop that stops when Claude's text says "completed", and never looks at stop_reason.
+# Called as old_loops.reads_the_words(client, "CL-301") in loop/agent_loop.py and tests/test_loop.py.
+# The loop of today, process_claim() in loop/agent_loop.py, ends on stop_reason "end_turn" instead.
 def reads_the_words(client, claim_id: str) -> str:
     """Claude says "sent to payment", the loop waits for "completed". So it sends the finished claim back in."""
     messages = [{"role": "user", "content": request_for(claim_id)}]

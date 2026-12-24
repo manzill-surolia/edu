@@ -30,9 +30,9 @@
   "integrating Claude Code": "S5.1",
   "Continuous Integration/Continuous Deployment (CI/CD) pipeline": "S5.6",
   "automated code reviews": "S5.4",
-  "generates test cases": "review/suggest_tests.py",
+  "generates test cases": "review/suggest_tests.py#suggest_tests",
   "feedback on pull requests": "S5.5",
-  "design prompts": "prompts/README.md",
+  "design prompts": "prompts/README.md#prompts · Every prompt as a file",
   "actionable feedback": "S5.3",
   "minimize false positives": "S5.2"
  },

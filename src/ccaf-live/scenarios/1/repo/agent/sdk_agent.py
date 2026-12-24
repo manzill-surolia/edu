@@ -24,6 +24,10 @@ GUARDED = f"{PREFIX}(lookup_order|process_refund)"  # PreToolUse: the calls that
 RECORDED = f"{PREFIX}.*"  # PostToolUse: every result, because the case facts come from all four tools
 
 
+# Runs one customer message on the Claude Agent SDK: query() with ClaudeAgentOptions, the four
+# tools as an in-process MCP server (create_sdk_mcp_server) and PreToolUse / PostToolUse hooks.
+# Called through ask() below, by main() here and in hooks/refund_guard.py:
+# ask(refund_replies.REQUEST, before_tool=guard.before_tool, after_tool=guard.after_tool).
 async def _ask(message: str, tools, before_tool, after_tool) -> str:
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher, ResultError, ResultMessage, create_sdk_mcp_server, query, tool
 

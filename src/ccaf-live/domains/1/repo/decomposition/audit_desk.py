@@ -69,6 +69,8 @@ def claim_job(claim_id: str) -> Job:
     return Job(claim_id, task, True, (INSIDE, BETWEEN) if count > 1 else (INSIDE,))
 
 
+# The desk's three jobs: CL-306's file is a chain, the open question Q-1 an adaptive plan, CL-304 one pass.
+# main() below runs each one through handle(client, job); shape_of(job) picks the pattern before any call.
 JOBS = (claim_job("CL-306"), Job(QUESTION_ID, f"answer a question. {question()}", steps_known=False), claim_job("CL-304"))
 
 

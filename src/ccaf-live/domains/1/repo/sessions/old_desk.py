@@ -25,6 +25,9 @@ class OldDesk(LongClaim):
         return []
 
 
+# Resumes Monday's session after three documents were replaced, and tells Claude nothing about it.
+# Run by just_resume() and leave_it_to_claude() below, which main() in sessions/long_claim.py calls.
+# In Claude Code this is claude --resume cl-313 with no word on the files that changed.
 def wednesday(client, message: str) -> str:
     """Monday's session goes on after three documents were replaced. Nobody says so."""
     desk = OldDesk(client)

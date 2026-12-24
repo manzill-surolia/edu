@@ -51,7 +51,7 @@ def ask(client, messages: list[dict]):
     for _ in range(MAX_ASKS):
         # Step 2: Call Claude with tool_use for structured output: one call of the tool, whose input is the record.
         #
-        #   The report goes in with the extract_financial_data tool, and the three figures come back as the input of a tool call, already in the schema's shape; but Claude is only asked to call the tool, not forced, so it may answer in plain text instead.
+        #   The report goes in with the extract_financial_data tool, and the three figures come back as the input of a tool call, held to the schema's shape because TOOL is strict; but Claude is only asked to call the tool, not forced, so it may answer in plain text instead.
         #
         #   Good practice: when a reply has no tool call, read stop_reason first: ask again after end_turn, but stop on refusal or max_tokens, since the same request would stop the same way.
         #   Bad practice: reading response.content[0] as the tool call: Claude may write text before the call, or make none, and the code crashes or reads the wrong block.

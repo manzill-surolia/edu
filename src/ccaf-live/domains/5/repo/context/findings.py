@@ -72,6 +72,8 @@ def investigate(client, issue: str, log=quiet) -> list[dict]:
     return []
 
 
+# Writes the one text the planner reads: context/long_case.py calls text = overview(found), and
+# plan(client, text) sends it to Claude, key findings first, each under its own ## header.
 def overview(found: dict[str, list[dict]]) -> str:
     """One short text for the planner. Key findings summaries stand at the beginning of aggregated inputs, where Claude
     reads best: the counts, then every finding, most urgent first, with explicit section headers (## severity: issue)."""

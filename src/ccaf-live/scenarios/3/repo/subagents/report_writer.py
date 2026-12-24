@@ -14,6 +14,9 @@ from subagents.runner import Subagent, run_subagent
 from tools.schema import IDS, TEXT, json_format, obj
 from tools.scoped import TOOLS_FOR
 
+# The report-writer subagent: it writes from the points in its prompt, with no tools at all.
+# Run as run_subagent(client, REPORT_WRITER, prompt, REPORT) in write_report() below.
+# In Claude Code it is .claude/agents/report-writer.md; in the Agent SDK, an AgentDefinition.
 REPORT_WRITER = Subagent(
     name="report-writer",
     description="Turns a finished synthesis into a short report for city staff.",

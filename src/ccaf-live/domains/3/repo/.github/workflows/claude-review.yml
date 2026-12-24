@@ -68,6 +68,8 @@ jobs:
       # One version, tried once. With a later one, -p may start as --bare: then CLAUDE.md, the rules and /review-pr are missing.
       - run: npm install -g @anthropic-ai/claude-code@2.1.358
 
+      # The run: claude in print mode, with no person, answers as JSON shaped by ci/findings-schema.json.
+      # The next step, The comments, reads that answer from review.json with ci/result.py.
       # This step has the key and no GitHub token. A run that fails goes on to the next step, which says why it is no result.
       - name: The run
         env:

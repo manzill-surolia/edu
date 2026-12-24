@@ -92,6 +92,9 @@ def about_the_phone(messages: list[dict], asked: str, results: dict) -> object:
     return says("Please give me one more detail, such as your email address, phone number or account number.")
 
 
+# The scripted Claude's answer to the angry message: support() calls it for "MY MONEY", and
+# SupportDesk(get_client(SCRIPT)) in escalation/support_desk.py plays it. Her later ask for a
+# colleague is handed over by support(), not here.
 def about_the_dispute(messages: list[dict], results: dict) -> object:
     if "read_records" not in results:
         return asks_for(messages, ("read_records", {"kind": "disputes"}))

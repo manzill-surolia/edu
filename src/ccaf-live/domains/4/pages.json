@@ -87,7 +87,7 @@
     "s3": {"step": 8, "words": ["a particular extraction runs before enrichment steps"], "why": "extract_metadata forced, no thinking; its kind picks the one tool sent next"},
     "s4": {"step": 4, "words": ["optional (nullable) when source documents may not contain the information"], "why": "po_number and tax_id are null when not printed, so nothing is made up to fit"},
     "s5": {"step": 6, "words": ["\"other\" + detail fields for extensible categorization"], "why": "The kind enum gets 'other' plus kind_detail for a kind nobody listed"},
-    "s6": {"file": "extraction/request.py", "words": ["format normalization rules"], "why": "SYSTEM prompt: dates as YYYY-MM-DD, 1.250,00 as 1250.00, beside strict tools"}
+    "s6": {"file": "extraction/request.py", "at": "SYSTEM", "words": ["format normalization rules"], "why": "SYSTEM prompt: dates as YYYY-MM-DD, 1.250,00 as 1250.00, beside strict tools"}
    },
    "say": {"JSON syntax errors": 1, "fabricating values to satisfy required fields": 3},
    "files": ["extraction/record_desk.py", "extraction/tools.py", "extraction/request.py", "extraction/old_desk.py"],
@@ -129,7 +129,7 @@
    "title": "The batch desk: half the price for work that can wait a day",
    "tasks": ["4.5"],
    "guide": {
-    "k1": {"file": "batches/plan.py", "words": ["Message Batches API", "50% cost savings", "no guaranteed latency SLA"], "why": "BATCH_PRICE 0.5 and BATCH_LIMIT 24 hours: most end in an hour, nobody promises"},
+    "k1": {"file": "batches/plan.py", "at": "BATCH_LIMIT", "words": ["Message Batches API", "50% cost savings", "no guaranteed latency SLA"], "why": "BATCH_PRICE 0.5 and BATCH_LIMIT 24 hours: most end in an hour, nobody promises"},
     "k2": {"step": 2, "words": ["non-blocking, latency-tolerant workloads"], "why": "way() sends work needed within 25 hours now, and the rest in a batch"},
     "k3": {"step": 2, "words": ["does not support multi-turn tool calling within a single request"], "why": "Work that needs our own tools goes now: nobody runs our code inside a batch"},
     "k4": {"step": 4, "words": ["custom_id fields for correlating batch request/response pairs"], "why": "One request per document, its custom_id naming it; results come in any order"},
@@ -157,7 +157,7 @@
     "k1": {"step": 2, "words": ["retains reasoning context from generation", "less likely to question its own decisions"], "why": "The author session reviews its own change with its reasons in view and finds 1 of 7"},
     "k2": {"step": 4, "words": ["Independent review instances", "without prior reasoning context"], "why": "The cross-file pass gets no author notes or earlier findings, and finds what they missed"},
     "k3": {"step": 3, "words": ["per-file local analysis passes", "attention dilution and contradictory findings"], "why": "One request per file: same attention everywhere, same verdict for the same line"},
-    "s1": {"file": "review/instances.py", "words": ["second independent Claude instance", "without the generator's reasoning context"], "why": "alone() and check_request(): each reviewer is a fresh request with no history"},
+    "s1": {"file": "review/instances.py", "at": "alone", "words": ["second independent Claude instance", "without the generator's reasoning context"], "why": "alone() and check_request(): each reviewer is a fresh request with no history"},
     "s2": {"step": 4, "words": ["separate integration passes for cross-file data flow analysis"], "why": "After the per-file passes, one request with all files asks only: do they fit?"},
     "s3": {"step": 5, "words": ["calibrated review routing", "self-reports confidence alongside each finding"], "why": "The check reports a confidence per verdict; below its measured limit a person looks first"}
    },

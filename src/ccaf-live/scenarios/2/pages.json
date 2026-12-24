@@ -29,7 +29,7 @@
   "code generation": "S2.5",
   "refactoring": "S2.4",
   "debugging": "S2.6",
-  "documentation": "src/api/openapi.yaml",
+  "documentation": "src/api/openapi.yaml#paths",
   "custom slash commands": "S2.3",
   "CLAUDE.md": "S2.1",
   "configurations": "S2.2",

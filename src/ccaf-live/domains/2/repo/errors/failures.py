@@ -42,6 +42,11 @@ class Failure(Exception):
     partial_results: dict | None = None  # what is known or still possible in spite of the error
     suggested_alternatives: list[str] | None = None  # what can be done instead
 
+    # Turns a Failure into the tool result Claude reads: isError true, the fields as JSON text.
+    # Called as failure.as_result(action) in call_tool(), errors/payout_tools.py,
+    # and in errors/recovery.py.
+    # In the Agent SDK, a @tool handler returns the same shape:
+    # {"content": [...], "is_error": True}.
     def as_result(self, attempted_action: str) -> dict:
         """The error as an MCP tool result. isError stays on the result; everything else is JSON inside it."""
         error = {"errorCategory": self.category.value, "isRetryable": self.is_retryable, "user_message": self.user_message,

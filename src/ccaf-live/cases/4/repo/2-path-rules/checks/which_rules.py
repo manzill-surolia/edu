@@ -48,6 +48,8 @@ def write_a_new_test(setup: Setup, file: str, create_first: bool) -> tuple[str, 
     #
     #   So /generate-test first creates the file with one comment line, which brings the rule in, and then writes the tests: write_a_new_test(setup, file, create_first) plays both ways.
     # With create_first, a Write with only a comment line comes first: session.use("Write", file) brings the rule in.
+    # The memory docs say a Write on a matching file loads its rule, without singling out a new file;
+    # a Read of the file right after creating it is a safe extra step.
     if create_first:
         session.use("Write", file)
     # names(session) is what Claude had while it wrote the tests; session.use() for the tests' own call returns the rules that came too late.

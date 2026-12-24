@@ -32,6 +32,10 @@ from tools.claim_tools import fail, ok, read_result, text_in
 from tools.risk_tools import failure
 
 ALLOWED_TOOLS = ("Agent", "hand_to_person")
+# The coordinator's system prompt. It asks for subagent prompts with the goal and what a good answer
+# needs, not a list of steps.
+# NoteDesk(client, claim_id) takes it as system=SYSTEM and passes it to run_agent() in write().
+# subagents/sdk_team.py gives the same text to the SDK: ClaudeAgentOptions(system_prompt=SYSTEM).
 SYSTEM = """You prepare approval notes at the claims desk of Brightwater Insurance, a small insurer for homes and shops. A \
 person has to approve a payment and wants to check every point of the note.
 

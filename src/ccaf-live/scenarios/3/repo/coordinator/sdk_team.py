@@ -53,6 +53,9 @@ async def coordinator_only_delegates(hook_input, _tool_use_id, _context) -> dict
                                    "permissionDecisionReason": "Research is done by subagents: use the Agent tool."}}
 
 
+# The whole team as Agent SDK options: one AgentDefinition per subagent, each with its own tools.
+# Called as query(prompt=question, options=build_options()) in ask() below. In Claude Code the same
+# team is the files in .claude/agents/, or a session's claude --agents '{...}' JSON.
 def build_options():
     from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions, HookMatcher, create_sdk_mcp_server
 

@@ -26,13 +26,13 @@
   }
  },
  "links": {
-  "Claude Agent SDK": "coordinator/sdk_team.py",
+  "Claude Agent SDK": "coordinator/sdk_team.py#build_options",
   "coordinator agent delegates": "S3.1",
   "specialized subagents": "S3.3",
-  "searches the web": "tools/search_web.py",
-  "analyzes documents": "subagents/documents.py",
-  "synthesizes findings": "subagents/synthesis.py",
-  "generates reports": "subagents/report_writer.py",
+  "searches the web": "tools/search_web.py#SEARCH_WEB",
+  "analyzes documents": "subagents/documents.py#DOCUMENT_ANALYSIS",
+  "synthesizes findings": "subagents/synthesis.py#SYNTHESIS",
+  "generates reports": "subagents/report_writer.py#REPORT_WRITER",
   "researches topics": "S3.6",
   "comprehensive": "S3.2",
   "cited reports": "S3.4"

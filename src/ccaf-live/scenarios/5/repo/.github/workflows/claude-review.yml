@@ -64,7 +64,7 @@ jobs:
       #
       #   The checkout is the pull request's own code, and a pull request can change files Claude Code reads by itself: a hook in .claude/settings.json runs any command, and its env block could send the API key to another server. So the review trusts none of the checkout's settings, and the rules it needs, shop/CLAUDE.md and REVIEW.md, come in as text from the step before.
       #
-      #   Good practice: In CI, start Claude Code without the checkout's own settings (--bare) and pass your rules in as text, because a pull request can change the files it would load.
+      #   Good practice: In CI, start Claude Code without the checkout's own hooks, CLAUDE.md and settings (--bare and --setting-sources user) and pass your rules in as text, because a pull request can change the files it would load.
       #   Bad practice: Letting CI Claude Code load the pull request's .claude/settings.json: a hook added there runs any command it likes, with the API key in reach.
       #
       #   So this step runs `claude --bare -p` with --setting-sources user and the rules added by --append-system-prompt, and leaves the decision to the next step: python3 -m ci.gate review.json.

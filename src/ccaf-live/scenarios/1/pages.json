@@ -27,14 +27,14 @@
  },
  "links": {
   "customer support resolution agent": "S1.1",
-  "Claude Agent SDK": "agent/sdk_agent.py",
+  "Claude Agent SDK": "agent/sdk_agent.py#_ask",
   "high-ambiguity requests": "S1.4",
-  "returns, billing disputes, and account issues": "evals/tickets.json",
-  "your backend systems": "backend/store.py",
+  "returns, billing disputes, and account issues": "evals/score.py#Ticket",
+  "your backend systems": "backend/store.py#process_refund",
   "custom Model Context Protocol (MCP) tools": "S1.2",
   "lookup_order": "S1.5",
   "process_refund": "S1.3",
-  "80%+ first-contact resolution": "evals/score.py",
+  "80%+ first-contact resolution": "evals/score.py#TARGET",
   "knowing when to escalate": "S1.4"
  },
  "moved": {

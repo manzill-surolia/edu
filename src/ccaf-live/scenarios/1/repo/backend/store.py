@@ -75,6 +75,8 @@ def refunded(order_id: str) -> float:
     return sum(r["amount"] for r in REFUNDS if r["order_id"] == order_id)
 
 
+# The backend's refund system: it pays back an order after checking owner, delivery, 30 days, total.
+# Reached as the process_refund MCP tool (HANDLERS in mcp_server/server.py), never by Claude directly.
 def process_refund(customer_id: str, order_id: str, amount: float) -> dict:
     """All refunds of an order together can't exceed its total. That also makes a repeated full refund
     harmless, for example after a timeout. The policy's 30 days are checked here too, in code, because this

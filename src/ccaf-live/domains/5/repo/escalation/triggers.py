@@ -14,6 +14,7 @@ from tools.desk_tools import REASONS, percent
 
 # Few-shot examples of both sides: escalating immediately when a customer explicitly demands it,
 # versus offering to resolve when the issue is straightforward, however upset the customer sounds.
+# criteria() puts them into SYSTEM, the desk's system prompt in escalation/support_desk.py.
 EXAMPLES = [
     ('"Hi, Tom Baker here, please send me a new PIN." Two customers are called Tom Baker.',
      "Ask for one more detail. Don't take the older customer, and don't hand it over."),
@@ -25,6 +26,9 @@ EXAMPLES = [
 ]
 
 
+# Called as {criteria()} at the end of SYSTEM, the desk's system prompt in escalation/support_desk.py.
+# In Claude Code the same text could go in CLAUDE.md or claude --append-system-prompt; in the Agent SDK,
+# in the system_prompt option.
 def criteria() -> str:
     """The part of the system prompt about handing over: explicit escalation criteria with few-shot examples, which show
     when to escalate versus resolve autonomously."""

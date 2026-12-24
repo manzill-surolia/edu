@@ -38,7 +38,7 @@ def extract(client, form: str, tool: dict, system: str) -> dict:
     for _ in range(MAX_TRIES):
         # Step 4: Ask for one extract_claim call per form, and take the structured data from the tool_use response.
         #
-        #   When Claude calls a tool, the claim arrives as the tool's input, already in the shape its schema sets, so there is no JSON to cut out of a sentence; but Claude is only asked to call it, not forced, so it may still answer in plain text.
+        #   When Claude calls a tool, the claim arrives as the tool's input, so there is no JSON to cut out of a sentence; only a strict tool such as FLEXIBLE_TOOL is held to its schema (RIGID_TOOL is checked after), and Claude is only asked to call it, not forced, so it may still answer in plain text.
         #
         #   Good practice: take structured output from a tool_use block's input, and check the reply holds one before using it, because with tool_choice "auto" Claude may answer in text.
         #   Bad practice: asking for JSON in plain text and cutting it out of the reply: it breaks when Claude adds a sentence, and nothing holds the record to a schema.

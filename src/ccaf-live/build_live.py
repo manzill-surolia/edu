@@ -35,6 +35,7 @@ AUTHORING.md has the rules for the project's folders, READMEs and exam headers, 
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
@@ -170,6 +171,82 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
                         "comment": " ".join(texts + inline),
                         "text": texts[0] + (" " + SENTENCE.split(told["means"])[0] if told.get("means") else "")}
     return steps, problems
+
+
+def find_anchor(files: dict[str, str], path: str, at: str) -> tuple[int, int] | None:
+    """The lines a link lights in a file (1-based, inclusive), the comment right above them included: a Python def,
+    class or NAME = ("Manifest.save" for a method), whole; a Markdown heading and its section, or a key of its
+    frontmatter; a YAML or JSON key, or a list item by its first line ("name: The run"), with what sits under it."""
+    text = files.get(path, "")
+    lines = text.splitlines()
+    ext = path.rsplit(".", 1)[-1]
+
+    def with_comment(first: int, mark: str = "#") -> int:  # 0-based first line, moved up over the comment above it
+        while first > 0 and lines[first - 1].strip().startswith(mark) and not lines[first - 1].strip().startswith("---"):
+            first -= 1
+        return first
+
+    if ext == "py":
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            return None
+        *outer, name = at.split(".")
+        scope = tree.body
+        for part in outer:  # "Manifest.save": the method save of the class Manifest
+            scope = next((n.body for n in scope if isinstance(n, ast.ClassDef) and n.name == part), [])
+        for node in ast.walk(ast.Module(body=scope, type_ignores=[])) if not outer else scope:
+            hit = (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == name) or \
+                  (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets)) or \
+                  (isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name)
+            if hit:
+                first = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])]) - 1
+                return with_comment(first) + 1, node.end_lineno
+        return None
+
+    def keyed(lo: int, hi: int) -> tuple[int, int] | None:  # a YAML-like key or list item between lines lo and hi
+        for i in range(lo, hi):
+            body = lines[i].strip()
+            item = body[2:] if body.startswith("- ") else body
+            if not (item == at or item.startswith((at + ":", f'"{at}":', at + " ")) or (":" in at and item.startswith(at))):
+                continue
+            indent = len(lines[i]) - len(lines[i].lstrip())
+            end = i + 1
+            for j in range(i + 1, hi):
+                if lines[j].strip() and len(lines[j]) - len(lines[j].lstrip()) <= indent and not lines[j].strip().startswith(("]", "}")):
+                    break
+                end = j + 1
+            while end > i + 1 and not lines[end - 1].strip():
+                end -= 1
+            return with_comment(i) + 1, end
+        return None
+
+    if ext == "md":
+        top = 0
+        if lines and lines[0].strip() == "---":  # frontmatter: its keys can be named too
+            top = next((j for j in range(1, len(lines)) if lines[j].strip() == "---"), 0)
+            span = keyed(1, top)
+            if span:
+                return span
+            top += 1
+        fence = False
+        for i in range(top, len(lines)):
+            if lines[i].lstrip().startswith("```"):
+                fence = not fence
+            m = None if fence else re.match(r"^(#+)\s+(.*?)\s*$", lines[i])
+            if m and m.group(2) == at:
+                level, end, inner = len(m.group(1)), len(lines), False
+                for j in range(i + 1, len(lines)):
+                    if lines[j].lstrip().startswith("```"):
+                        inner = not inner
+                    if not inner and re.match(rf"^#{{1,{level}}}\s", lines[j]):
+                        end = j
+                        break
+                while end > i + 1 and not lines[end - 1].strip():
+                    end -= 1
+                return i + 1, end
+        return None
+    return keyed(0, len(lines))
 
 
 def names_code(how: str, here: str, files: dict[str, str]) -> bool:
@@ -484,8 +561,17 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
     first = {p["id"]: p["files"][0] for p in pages}
     owner = {f: p["id"] for p in reversed(pages) for f in p["files"]}
     problems, spans, lit = [], [], {}
+    spot: dict[str, tuple[int, int]] = {}
     for words, to in links.items():
+        to, _, anchor = to.partition("#")
         path = first.get(to, to).rstrip("/")
+        if to not in first and path in files:  # a file: the link lights the lines that show the words
+            span = find_anchor(files, path, anchor) if anchor else None
+            if span:
+                spot[words] = span
+            else:
+                problems.append(f"links: {words!r} leads to the file {path}: add #<function, class, heading or key> so its lines light up"
+                                + (f" ({anchor!r} is not one)" if anchor else ""))
         if text.count(words) != 1:
             problems.append(f"links: {words!r} is in the exam's text {text.count(words)} times, not once")
         elif path not in files and not any(f.startswith(path + "/") for f in files):
@@ -514,6 +600,8 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
             part = {"words": text[at:start]}, {"words": text[start:end], "to": path}
             if text[start:end] in lit:
                 part[1].update(zip(("page", "step", "to"), lit[text[start:end]]))
+            elif text[start:end] in spot:
+                part[1]["lines"] = list(spot[text[start:end]])
             parts += part
             at = end
         out.append([p for p in [*parts, {"words": text[at:stop]}] if p["words"]])
@@ -787,7 +875,14 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
             elif "file" in g and (g["file"] in files or any(f.startswith(g["file"].rstrip("/") + "/") for f in files)):
                 said = plain_text(g["file"], files)
                 problems += [f"{at}: words: {w!r} is not in {g['file']} (its header or its folder's README)" for w in words if norm(w) not in said]
-                out[key].append({"text": text, "to": g["file"], "why": g.get("why", ""), "words": words})
+                link = {"text": text, "to": g["file"], "why": g.get("why", ""), "words": words}
+                span = find_anchor(files, g["file"], g["at"]) if "at" in g else None
+                if g["file"] in files and not span:
+                    problems.append(f"{at}: \"at\": name the function, class, heading or key of {g['file']} that shows the bullet, "
+                                    "so its lines light up" + (f" ({g['at']!r} is not one)" if "at" in g else ""))
+                if span:
+                    link["lines"] = list(span)
+                out[key].append(link)
             else:
                 problems.append(f"{at}: give the step of this program or the file of the project that shows {text[:60]!r}…")
                 out[key].append({"text": text})

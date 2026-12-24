@@ -14,6 +14,10 @@ from subagents.runner import Subagent, quiet, run_subagent
 from tools.schema import TEXT, json_format
 from tools.scoped import TOOLS_FOR
 
+# The synthesis subagent: it gets every finding in its prompt and only the narrow verify_fact tool.
+# Run as run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call) in check_and_draft() below,
+# and with CONCLUSIONS_AND_GAPS in place of DRAFT in coordinator/pipeline.py.
+# In Claude Code it is .claude/agents/synthesis.md; in the Agent SDK, an AgentDefinition.
 SYNTHESIS = Subagent(
     name="synthesis",
     description="Combines findings into conclusions. It can't search: give it every finding in full.",

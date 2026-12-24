@@ -37,6 +37,8 @@ def plain(value) -> str:
     return " ".join(str(value).replace("<", "(").replace(">", ")").split())
 
 
+# Called as return trim(name, result) in LongCase.use_tool (context/long_case.py), after every call.
+# In Claude Code, a PostToolUse hook can do the same: its updatedToolOutput replaces what Claude sees.
 def trim(tool: str, result: dict) -> dict:
     # Step 2: Trim verbose tool outputs to only relevant fields before they accumulate in context.
     #
