@@ -633,7 +633,8 @@ def render_nav(pages: list[dict], current: str | None) -> str:
     """The left-rail index of all pages, grouped (Scenarios, one section per domain, …).
 
     `current` is the slug of the page being rendered (highlighted), or None for
-    the index page, whose links point into pages/ instead of beside it.
+    the index page, whose links point into pages/ instead of beside it. A scenario
+    or a task statement opens its code page (code_href), which links to its study page.
     """
     parts: list[str] = []
     last_group = None
@@ -649,7 +650,7 @@ def render_nav(pages: list[dict], current: str | None) -> str:
             )
             last_group = p["group"]
         cls = " is-current" if p["slug"] == current else ""
-        href = f'{p["slug"]}.html' if current else f'pages/{p["slug"]}.html'
+        href = code_href(p["slug"]) or (f'{p["slug"]}.html' if current else f'pages/{p["slug"]}.html')
         parts.append(
             f'<li><a class="nav-link{cls}" href="{href}" '
             f'data-search="{E((p["serial"] + " " + p["title"] + " " + p.get("search", "")).lower())}">'
@@ -967,8 +968,10 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
                 bits.append(f"{n_code} code block" + ("" if n_code == 1 else "s"))
             if n_table:
                 bits.append(f"{n_table} table" + ("" if n_table == 1 else "s"))
+        if code_href(p["slug"]):
+            bits = ["runs in the browser", "download the code"]
         cards.append(
-            f'<a class="card" href="pages/{p["slug"]}.html">'
+            f'<a class="card" href="{code_href(p["slug"]) or "pages/" + p["slug"] + ".html"}">'
             f'<span class="card-serial">{E(p["serial"])}</span>'
             f'<span class="card-title">{E(p["title"])}</span>'
             f'<span class="card-meta">{" \u00b7 ".join(bits) or "text only"}</span></a>'
@@ -997,8 +1000,7 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
         practice += (" Before the exam, review the cheat sheets, one per domain, and the Mindmap, "
                      "which shows every domain, task and scenario on one page.")
     if LIVE_EXAMPLES:
-        sets = [(len(LIVE_EXAMPLES), "scenario", "scenarios"), (len(CASE_CODE), "set of case studies", "sets of case studies"),
-                (len(DOMAIN_CODE), "domain", "domains"), (len(EXERCISES), "hands-on exercise", "hands-on exercises")]
+        sets = [(len(LIVE_EXAMPLES), "scenario", "scenarios"), (len(EXERCISES), "hands-on exercise", "hands-on exercises")]
         named = [f"{n} {one if n == 1 else many}" for n, one, many in sets if n]
         practice += f" The live examples are code you can run in the browser or download: {and_list(named)}."
     mm_btn = ('<a class="btn" href="pages/mindmap.html">See the whole map</a>'
@@ -1514,8 +1516,8 @@ def guides_cards() -> str:
 # ---------------------------------------------------------------- live examples and exercises
 
 # Runnable code pages built by src/ccaf-live/build_live.py (which also names their addresses, the same way):
-# one per scenario, one for each scenario's case studies, one per domain and one per hands-on exercise, together in
-# the group "Live examples" after the scenarios.
+# one per scenario and one per hands-on exercise, together in the group "Live examples" after the scenarios; one for
+# each scenario's case studies and one per domain, which the menu's Scenario and Task entries open (code_href).
 SCENARIO_GROUP = "Scenarios"  # the group name ccaf_parse gives the scenario sheets
 LIVE_GROUP = "Live examples"
 LIVE = Path(__file__).resolve().parent.parent / "ccaf-live"
@@ -1550,6 +1552,19 @@ def live_page(name: str) -> dict | None:
     return LIVE_KINDS[m[1]].get(int(m[2])) if m else None
 
 
+def code_href(slug: str) -> str | None:
+    """The code page that the left menu and the home page open for a scenario or a task statement: the scenario's case
+    studies in code, or the task's program in its domain's project. None for every other page."""
+    if m := re.fullmatch(r"scenario-(\d+)", slug):
+        g = CASE_CODE.get(int(m[1]))
+        return g["href"] if g else None
+    if m := re.fullmatch(r"task-(\d+)-(\d+)", slug):
+        g = DOMAIN_CODE.get(int(m[1]))
+        if g and int(m[2]) <= len(g["first"]):
+            return f'{g["href"]}#/{g["first"][int(m[2]) - 1]}'
+    return None
+
+
 def live_button(slug: str) -> str:
     """The way from a scenario page to its runnable code and to its case studies in code, and from a task
     statement's page to its program in the domain's project."""
@@ -1557,20 +1572,17 @@ def live_button(slug: str) -> str:
     out = ""
     if g := live_for(slug):
         out += cta(g["href"], "Live example", "The code for this scenario: read it, run it in the browser, download it")
-    if re.fullmatch(r"scenario-\d+", slug) and (g := CASE_CODE.get(int(slug[9:]))):
-        out += cta(g["href"], "Case studies in code", "Every case study on this page as a project you can run")
-    if m := re.fullmatch(r"task-(\d+)-(\d+)", slug):
-        g = DOMAIN_CODE.get(int(m[1]))
-        if g and int(m[2]) <= len(g["first"]):
-            out += cta(f'{g["href"]}#/{g["first"][int(m[2]) - 1]}', f"Task {m[1]}.{m[2]} in code",
-                       f"This task as a program in the Domain {m[1]} project: read it, run it in the browser, download it")
+    if slug.startswith("scenario-") and code_href(slug):
+        out += cta(code_href(slug), "Case studies in code", "Every case study on this page as a project you can run")
+    if (m := re.fullmatch(r"task-(\d+)-(\d+)", slug)) and code_href(slug):
+        out += cta(code_href(slug), f"Task {m[1]}.{m[2]} in code",
+                   f"This task as a program in the Domain {m[1]} project: read it, run it in the browser, download it")
     return out
 
 
 def live_items() -> list[tuple[str, dict]]:
-    """Every live example with its serial: Scenario 1-6, Case studies 1-6, Domain 1-5, then Exercise 1-4."""
-    return [(f"{word} {n}", g) for word, pages in (("Scenario", LIVE_EXAMPLES), ("Case studies", CASE_CODE), ("Domain", DOMAIN_CODE),
-                                                   ("Exercise", EXERCISES)) for n, g in pages.items()]
+    """Every live example with its serial: Scenario 1-6, then Exercise 1-4."""
+    return [(f"{word} {n}", g) for word, pages in (("Scenario", LIVE_EXAMPLES), ("Exercise", EXERCISES)) for n, g in pages.items()]
 
 
 def live_nav() -> str:

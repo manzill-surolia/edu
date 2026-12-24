@@ -222,6 +222,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 .sec-b > ul { margin: 0 0 8px; padding: 0 0 0 18px; }
 .sec-b > ul > li { margin: 0 0 4px; }
 .sec-b .go { margin: 0 0 4px; font-size: 13px; color: var(--read); }
+.brief .study { margin: 0 0 12px; font-size: 13px; }
 .sec-b .go a.ph, .sec-b .covers a.ph { font: 12px/1.4 var(--mono); }
 .sec-b .covers a.ph { white-space: nowrap; }
 .sec-b .quote { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--sunken); color: var(--ink); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -301,7 +302,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   <a class="brand" href="/CCAF/" title="CCAF library">
     <b>CCAF</b><span>Live example</span>
   </a>
-  <a class="home-link" href="/" title="Back to the AI Education home page">&larr; <span class="hide-s">AI Education</span><span class="show-s">Home</span></a>
+  __BACK__
   <div class="sp"></div>
   <nav aria-label="Site">
     <a class="hide-s" href="__LIBRARY__" id="lib-link">CCAF library</a>
@@ -511,7 +512,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     var file = function (p) { return p.slice(s.base ? s.base.length + 1 : 0); };
     var go = s.base
       ? "Project " + link("ph", s.base, esc(s.base + "/")) + " \u00b7 program " + link("ph", s.program, esc(file(s.program)))
-      : "Program " + link("ph", s.program, esc(s.program)) + ' \u00b7 <a class="out" href="' + s.href + '" title="Task ' + esc(s.kicker.slice(5)) + ' in the library">Task page \u2197</a>';
+      : "Program " + link("ph", s.program, esc(s.program)) + ' \u00b7 <a class="out" href="' + s.href + '" title="Task ' + esc(s.kicker.slice(5)) + ' in the library">Study page and questions \u2197</a>';
     var body = '<p class="go">' + go + "</p>";
     if (s.problem) body += "<h3>The problem</h3>" + s.problem.map(function (b) {
       return typeof b === "string" ? "<p>" + esc(b) + "</p>"
@@ -531,6 +532,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
     : "<p>" + words(DATA.brief.text[0]) + '</p><ol class="points">' + DATA.brief.text.slice(1).map(function (s) { return "<li>" + words(s) + "</li>"; }).join("") + "</ol>") +
     (DATA.kind === "domains" ? "" : "<p" + (SECTIONS.length ? ' class="lead"' : "") + "><b>" + (exercise ? "Domains reinforced:" : "Primary domains:") + "</b> " + esc(DATA.brief.domains.join(", ")) + "</p>") +
+    (DATA.studyPage ? '<p class="go study"><a class="out" ' + 'href="' + DATA.studyPage + '">Study page and questions \u2197</a></p>' : "") +
     SECTIONS.map(section).join("") + about(DATA.about);
   var secEls = briefEl.querySelectorAll("details.sec"), secAt = -1;
   // The section a path belongs to: a case study's project folder, or the folder of a task's program.
