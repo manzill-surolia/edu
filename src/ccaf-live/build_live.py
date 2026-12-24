@@ -13,7 +13,8 @@ Reads, for each scenarios/N/, exercises/N/, cases/N/ and domains/N/:
     repo/         the example project (real files in real folders; also the download). In cases/N/ it holds one
                   complete project per case study (repo/1-tool-ordering/ ...) under a short README.md
   and briefs.json the exam guide's own text of every scenario and exercise, shown word for word, one point per sentence
-      tasks.json  the exam guide's 30 task statements; a page names the ones it practises
+      tasks.json  the exam guide's 30 task statements, each with its Knowledge and Skills bullets word for word;
+                  a page names the ones it practises, and a domain page shows the open one
       live.html   the page template
       common/     .env.example, claude_env.py and explain.py: every project holds the same copies, because each
                   must work on its own once downloaded
@@ -692,6 +693,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
                 # to the library and a lecture's sample still go by the task the open file belongs to.
                 sections.append({"kicker": f"Task {t}", "title": tasks[t]["title"], "href": f"/CCAF/#nav-task-{slug}", "to": page["files"][0],
                                  "page": pages.index(page), "program": page["run"],
+                                 "statement": {k: tasks[t].get(k, []) for k in ("knowledge", "skills")},
                                  "lectures": [{"files": lecture_out(x)["files"]} for x in lectures[t]]})
         named = {m.split("/")[0] for step in (data.get("about") or {}).get("flow") or [] for m in re.findall(r"`([^`]+)`", step)}
         problems += [f"{where}: about.flow: no step names a file or folder of {tags[top]} ({top}/); each task's tag on the page comes from there"
@@ -702,7 +704,9 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             data["about"]["structure"]["course/"] = "The samples of the course lectures, one folder per course module, for the tasks of this domain."
             problems += [f"{where}: {f} has something that looks like a real API key" for f, text in extra.items() if KEY.search(text)]
         shown = {"weight": weights.get(title, 0), "tasks": len(mine)}
-        label, library = f"Domain {n}", (f"cheat-sheet{n}", f"Domain {n} cheat sheet")
+        problems += [f"{where}: tasks.json: Task {t} needs its \"knowledge\" and \"skills\" bullets, word for word from the exam guide"
+                     for t in mine if not (tasks[t].get("knowledge") and tasks[t].get("skills"))]
+        label, library = f"Domain {n}", ("", "")  # no link out: the right pane quotes the task statement itself
     else:
         brief, title, pages = briefs[where], briefs[where]["title"], data.get("pages", [])
         ok, bad = check_programs(where, kind, repo, files, pages, data.get("about"), [one(i) for i in range(1, spec["pages"] + 1)], pool, tasks, weights)
@@ -727,7 +731,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
     shown_pages = [page_out(p) for p in pages]
     live = [p["run"] for p in shown_pages if p.get("live", True) is not False]
     zip_path = f"/CCAF/{name}/{leaf}.zip"
-    to_library = f"/CCAF/{name}/{library[0]}" if library else f"/CCAF/{name}/live-case-studies{n}" if kind == "scenarios" else "/CCAF/"
+    to_library = (f"/CCAF/{name}/{library[0]}" if library[0] else "/CCAF/") if library else f"/CCAF/{name}/live-case-studies{n}" if kind == "scenarios" else "/CCAF/"
     shared = {"kind": kind, "title": data["title"], "label": label, "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
               "about": data.get("about"),
               "livePrograms": f"Programs that do call Claude: {', '.join(live)}." if live else "",
@@ -738,7 +742,8 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
         shared["libraryLabel"] = f"Case studies {n}"
     # The way back to this page's entry in the library's left menu, where every entry of a code page has an id
     # (render_nav and live_nav in ../ccaf/build_site.py). On a domain it follows the open task.
-    entry = f"/CCAF/#nav-scenario-{n}" if kind == "cases" else sections[0]["href"] if kind == "domains" else f"/CCAF/#nav-{leaf}"
+    # A live example has no menu entry of its own: it is reached from its scenario, so it goes back there.
+    entry = f"/CCAF/#nav-scenario-{n}" if kind in ("cases", "scenarios") else sections[0]["href"] if kind == "domains" else f"/CCAF/#nav-{leaf}"
     back = f'<a class="home-link" href="{entry}" title="Back to this page in the CCAF library\'s menu">&larr; CCAF<span class="hide-s"> library</span></a>'
     html = template
     for key, value in {"__TITLE__": data["title"], "__LABEL__": shared["label"], "__KIND__": spec["word"], "__TAB__": spec.get("tab", spec["word"]), "__INTRO__": data["intro"].replace('"', "&quot;"),

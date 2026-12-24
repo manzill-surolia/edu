@@ -178,7 +178,9 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   `python -c "import workbook; [print(h) for h in workbook.task_headings('1.1')]"`.
 - `pages.json` is as for a scenario (`title` is the domain's name, `intro`, `about`, `pages`, `moved`), without
   `links`. The README's title is `# Domain N: <name>`.
-- The right pane shows the domain and its weight, then only "How this project works". Each step of `about.flow` gets
+- The right pane shows the domain and its weight, the open task's statement word for word (`tasks.json`: `title`,
+  `knowledge`, `skills`, the exam guide v1.2's bullets; with no task open, the list of task titles), then
+  "How this project works". Each step of `about.flow` gets
   a "Task N.i" tag for every task folder its paths name, a link to that task's program, so `flow` must name every task's
   folder at least once (the build checks it). The task's problem, fix and lectures are in the library, not here.
 - **`course/` is added by the build**, in the page and in the download: the samples of those lectures, from
