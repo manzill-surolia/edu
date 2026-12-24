@@ -64,7 +64,7 @@ Ask Claude to read a file, then look into `rules/loaded.jsonl`: one line per rul
 is in `.gitignore`. The command in the settings is written for Bash. On Windows that works when
 [Git for Windows](https://git-scm.com/downloads/win) is installed.
 
-The exam's answer is `/memory`. It shows the files that you can open and edit. The hook also says when a rule loaded, and for which file.
+`/memory` shows the files that you can open and edit. The hook also says when a rule loaded, and for which file.
 
 ## Three limits
 

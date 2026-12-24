@@ -1,6 +1,6 @@
 # Domain 5: Context Management & Reliability
 
-Reedmoor Bank is a made-up small bank. Its assistant answers customers over many messages, looks into complaints and reads long documents. The project is one application with one program per task statement of the domain (15% of the exam). Each program shows one way in which such work goes wrong when it gets long, and the code that keeps it reliable.
+Reedmoor Bank is a made-up small bank. Its assistant answers customers over many messages, looks into complaints and reads long documents. The project is one application with one program per task statement of the domain. Each program shows one way in which such work goes wrong when it gets long, and the code that keeps it reliable.
 
 ## Set up on your computer
 

@@ -1634,6 +1634,9 @@ def extra_pages(first_index: int) -> list[dict]:
             blocks.append({"kind": "table", "lines": [], "rows": [["Mistake", "Why it fails", "Fix"]] + [
                 [a["mistake"], a["why"], a["fix"]] for a in t["antipatterns"]]})
             blocks.append({"kind": "prose", "rows": [], "lines": [f'{e["name"]}: {e["note"]}' for e in t["exact"]]})
+            if t["versus"]:
+                blocks.append({"kind": "table", "lines": [], "rows": [["The exam's answer", "Today"]] + [
+                    [v["exam"], v["today"]] for v in t["versus"]]})
         out.append({
             "index": first_index + len(out), "serial": f"Cheat sheet {d}", "title": f"Domain {d}: {name}",
             "group": CHEAT_GROUP, "slug": f"cheatsheet-{d}", "domain": d,
@@ -1690,7 +1693,8 @@ class _Toc:
 def cheat_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> str:
     """A printable cheat sheet for one domain: the last-hour review, then per task
     what to know (one line per exam-guide item), when to use what, each
-    anti-pattern with its fix, the exact names to memorise and the traps."""
+    anti-pattern with its fix, where the exam's answer differs from Claude Code
+    today, the exact names to memorise and the traps."""
     d = p["domain"]
     titles = {q["slug"]: q["title"] for q in pages if is_content(q)}
     every = next((j for j in JOURNEYS if j["all_choices"]), None)
@@ -1733,6 +1737,16 @@ def cheat_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str) -> 
         )
         boxes.append('<div class="cs-box cs-anti"><h3>Anti-pattern → fix</h3><table><thead><tr>'
                      f'<th>Mistake, and why it fails</th><th>Fix</th></tr></thead><tbody>{anti}</tbody></table></div>')
+        if t["versus"]:
+            vs = "".join(
+                f'<tr><td class="cs-exam">{E(v["exam"])}</td><td>{E(v["today"])} <a class="cs-go" '
+                f'href="{href_of(v["to"])}" aria-label="Open the code">↗</a></td></tr>'
+                for v in t["versus"]
+            )
+            boxes.append('<div class="cs-box cs-vs"><h3>Exam answer vs Claude today</h3><p class="cs-use-how">'
+                         'On the exam, give the exam\'s answer. The code projects follow today\'s behaviour.</p>'
+                         '<table><thead><tr><th>The exam\'s answer</th><th>Today, and where the code shows it</th></tr>'
+                         f'</thead><tbody>{vs}</tbody></table></div>')
         exact = "".join(f'<li><code>{E(e["name"])}</code><span>{E(e["note"])}</span></li>' for e in t["exact"])
         boxes.append(f'<div class="cs-box cs-exact"><h3>Exact names</h3><ul>{exact}</ul></div>')
         body.append(f'<section class="cs-task cs-block" id="t-{slug[5:]}">{head}'

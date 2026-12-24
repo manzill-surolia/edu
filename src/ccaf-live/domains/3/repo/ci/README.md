@@ -81,15 +81,15 @@ Delete `pr.diff`, `request.txt` and the JSON files afterwards. On GitHub they ar
 `python -m ci.pipeline --live` does eight such runs on a copy of this project in a temporary folder. It needs Claude Code on your computer, and
 your key in `.env` or your login. Each run stops at 1 dollar. Your own `~/.claude/CLAUDE.md` is in these runs too. On GitHub's machine there is none.
 
-## The exam, and Claude Code today
+## Claude Code today, in CI
 
 Tried with version 2.1.358.
 
-| The exam says | Today |
+| Question | How it works today |
 | --- | --- |
-| Without `-p` the job waits for a person | It does when the job has a terminal. GitHub's machines have none. There, `claude` works as with `-p` even when you forget it. Write `-p` all the same: it is the documented way, on every machine |
-| CLAUDE.md gives the run its context | Yes. But `--bare` leaves out CLAUDE.md, the rules, the commands and the hooks, and the docs say that it will become the default for `-p`. `/review-pr` is then only a word. That is why the workflows install one fixed version. `--append-system-prompt-file .claude/CLAUDE.md` brings one file back, without its `@` imports |
-| Another session reviews better | A separate job makes sure of it. On one machine, a `claude -p` without `--continue` and `--resume` is a new session too |
+| Does a job without `-p` wait for a person? | It does when the job has a terminal. GitHub's machines have none. There, `claude` works as with `-p` even when you forget it. Write `-p` all the same: it is the documented way, on every machine |
+| Does CLAUDE.md give the run its context? | Yes. But `--bare` leaves out CLAUDE.md, the rules, the commands and the hooks, and the docs say that it will become the default for `-p`. `/review-pr` is then only a word. That is why the workflows install one fixed version. `--append-system-prompt-file .claude/CLAUDE.md` brings one file back, without its `@` imports |
+| Is the review a session of its own? | A separate job makes sure of it. On one machine, a `claude -p` without `--continue` and `--resume` is a new session too |
 
 GitHub has an action, `anthropics/claude-code-action`, that installs and starts Claude Code for you. These workflows show the steps that it hides.
 

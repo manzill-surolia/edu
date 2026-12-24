@@ -40,7 +40,7 @@ The approval note (`note_tools.py`), which also uses `search_incidents`, `read_p
 
 | Tool | Who has it | What it does |
 | --- | --- | --- |
-| `Agent` (the exam: `Task`) | the coordinator | Starts one subagent with `subagent_type`, `description` and `prompt`. The prompt is all it gets |
+| `Agent` (alias `Task`) | the coordinator | Starts one subagent with `subagent_type`, `description` and `prompt`. The prompt is all it gets |
 | `hand_to_person` | the coordinator | Gives the claim to a person when no note can be written |
 | `read_shop` | `shop-check` | The trade register's entries on a repair shop, each with its date |
 | `file_note` | `note-writer` | Files the note: per point the text, the source and the date |

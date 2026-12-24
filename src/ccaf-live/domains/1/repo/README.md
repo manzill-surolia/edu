@@ -1,6 +1,6 @@
 # Domain 1: Agentic Architecture & Orchestration
 
-The claims desk of Brightwater Insurance, a made-up small insurer for homes and shops. Customers send in claims with a repair invoice, and an agent decides where each one goes: to payment, or to a person. The project is one application with one program per task statement of the domain (27% of the exam). Each program is a part of that desk, and the later parts use the earlier ones.
+The claims desk of Brightwater Insurance, a made-up small insurer for homes and shops. Customers send in claims with a repair invoice, and an agent decides where each one goes: to payment, or to a person. The project is one application with one program per task statement of the domain. Each program is a part of that desk, and the later parts use the earlier ones.
 
 ## Set up on your computer
 

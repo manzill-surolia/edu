@@ -1285,7 +1285,7 @@ body.drawer-open { overflow: hidden; }
   font-size: var(--fs-read);
   line-height: 1.5;
 }
-.cs-know, .cs-use, .cs-anti, .cs-exact { grid-column: 1 / -1; }
+.cs-know, .cs-use, .cs-anti, .cs-vs, .cs-exact { grid-column: 1 / -1; }
 .prose .cs-box h3, .cs-box h3 {
   margin: 0 0 6px;
   font-size: var(--fs-label);
@@ -1323,6 +1323,7 @@ body.drawer-open { overflow: hidden; }
 .cs-bad { width: 52%; color: var(--problem-text); }
 .cs-bad small { display: block; margin-top: 2px; font-size: var(--fs-small); color: var(--text-soft); }
 .cs-fix { color: var(--correct-text); }
+.cs-exam { width: 42%; font-weight: 600; }
 .cs-exact li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 6px; }
 .cs-exact code {
   padding: 1px 6px;

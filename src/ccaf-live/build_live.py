@@ -194,6 +194,9 @@ def run_tests(repo: Path, where: str, least: int) -> list[str]:
 EXAM_TEXT = re.compile(r"WHAT THE EXAM TESTS|KEY IDEAS|Distractor:|(?<![\w.])[SCDE][1-6]\.\d{1,2}(?!\.?\w)|^\s*Domain \d \u00b7 .*\(\d+%\)", re.M)
 
 
+EXAM_NOTE = re.compile(r"\b(?:the )?exam(?:'s| guide| says| answer| names| uses)\b|\bof the exam\b|\(exam[:)]", re.I)
+
+
 def exam_text(files: dict[str, str]) -> list[str]:
     """The code is a real project's code: no exam notes, no distractors, no page ids. The exam's text is in the right
     pane, the cheat sheets and the practice assessments, once."""
@@ -202,6 +205,10 @@ def exam_text(files: dict[str, str]) -> list[str]:
         if m := EXAM_TEXT.search(text):
             line = text.count("\n", 0, m.start()) + 1
             problems.append(f"repo/{rel}:{line}: exam text or a page id in the code ({m[0].strip()!r}); the code says only what it does")
+        if rel.endswith(".md") and not rel.startswith("course/") and (m := EXAM_NOTE.search(text)):
+            line = text.count("\n", 0, m.start()) + 1
+            problems.append(f"repo/{rel}:{line}: '{m[0]}' in a README: where the exam's answer differs from today, "
+                            "it goes in the cheat sheet (src/ccaf/content/concepts.json, `versus`), once")
     return problems
 
 

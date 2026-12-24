@@ -23,7 +23,7 @@ One sign is enough. The number of files alone would be a bad judge: QB-252 needs
 | Sign | Ticket | Start |
 | --- | --- | --- |
 | The files depend on each other, it went wrong before, there are three ways | QB-252, the checks of the payment | plan mode |
-| Many files, and several kinds of use | QB-253, from moment to date-fns. The exam's story has 45 files and more, this shop has 6 | plan mode |
+| Many files, and several kinds of use | QB-253, from moment to date-fns. The case study's migration has 45 files and more, this shop has 6 | plan mode |
 | Nobody knows what is in there, and there is a lot to read | QB-254, tests for the old sign-in | plan mode, with the Explore subagent |
 | No sign: one function, and the error names it | QB-251, the delivery day | edit now |
 

@@ -1,5 +1,5 @@
 {
- "about": "The exam layer (build_site: cheat sheets, Mindmap, 'Where this fits'). Per task: one concept for each Knowledge (k) and Skills (s) item in section 6 of the exam guide, in our own words (only the item's ref is kept, never its text), the anti-patterns with why each fails and the fix, and the exact names to memorise. `to` is the page, the #step-n where its code shows it, or a file of a live project (live-example5#/REVIEW.md, exercise2#/CLAUDE.md). `guide` counts each task's k and s items, so the build can check that every one has a concept.",
+ "about": "The exam layer (build_site: cheat sheets, Mindmap, 'Where this fits'). Per task: one concept for each Knowledge (k) and Skills (s) item in section 6 of the exam guide, in our own words (only the item's ref is kept, never its text), the anti-patterns with why each fails and the fix, and the exact names to memorise. `to` is the page, the #step-n where its code shows it, or a file of a live project (live-example5#/REVIEW.md, exercise2#/CLAUDE.md). `guide` counts each task's k and s items, so the build can check that every one has a concept. `versus` lists where the exam's answer differs from Claude Code today, each linked to the code that shows today's way; the projects' READMEs don't repeat it.",
  "guide": {
   "1.1": [
    3,
@@ -487,6 +487,28 @@
     {
      "name": "disallowedTools",
      "note": "Current SDK: the way to stop an agent from spawning subagents"
+    }
+   ],
+   "versus": [
+    {
+     "exam": "Subagents are started with the Task tool.",
+     "today": "The tool is named Agent since Claude Code 2.1.63; Task still works as an alias.",
+     "to": "live-domain1#/subagents/README.md"
+    },
+    {
+     "exam": "allowedTools must include \"Task\", or no subagent starts.",
+     "today": "allowed_tools only approves calls in advance. tools (or disallowed_tools) decides what can be called at all.",
+     "to": "live-domain1#/subagents/README.md"
+    },
+    {
+     "exam": "A subagent never sees the coordinator's history.",
+     "today": "Still true, except for a fork subagent, which copies it.",
+     "to": "live-domain1#/subagents/README.md"
+    },
+    {
+     "exam": "Several Task calls in one response run in parallel.",
+     "today": "Still true; subagents also run in the background by default, so later calls can overlap with them.",
+     "to": "exercise4#/coordinator/README.md"
     }
    ]
   },
@@ -1427,6 +1449,18 @@
      "name": "calculateFees\\s*\\(",
      "note": "Regex for real calls, skipping lines that only mention the name"
     }
+   ],
+   "versus": [
+    {
+     "exam": "Grep and Glob are built-in tools.",
+     "today": "On Mac, Linux and WSL, Claude Code leaves them out unless you name them in tools; without them Claude runs grep and find through Bash.",
+     "to": "live-case-studies4#/3-explorer-loop/README.md"
+    },
+    {
+     "exam": "When Edit finds no unique match, fall back to Read + Write.",
+     "today": "Still works. First try sending more of the lines around it, or replace_all when every match should change.",
+     "to": "live-domain2#/builtin/README.md"
+    }
    ]
   },
   "task-3-1": {
@@ -1538,6 +1572,13 @@
     {
      "name": "/memory",
      "note": "Lists the memory and rule files loaded in the current session"
+    }
+   ],
+   "versus": [
+    {
+     "exam": "Check which memory files loaded with /memory.",
+     "today": "/memory opens and edits them and also lists places with no file yet; /context all shows what actually loaded. An InstructionsLoaded hook reports later loads, rules too.",
+     "to": "live-domain3#/memory/README.md"
     }
    ]
   },
@@ -1653,6 +1694,18 @@
     {
      "name": "description",
      "note": "Frontmatter line Claude uses to decide when a skill is relevant"
+    }
+   ],
+   "versus": [
+    {
+     "exam": "allowed-tools in a command or skill limits it to those tools.",
+     "today": "It only approves them ahead of time; every other tool still works under your permission rules. disallowed-tools blocks tools until the turn ends.",
+     "to": "live-domain3#/commands/README.md"
+    },
+    {
+     "exam": "Team commands live in .claude/commands/.",
+     "today": "Still works. A skill, .claude/skills/<name>/SKILL.md, makes the same slash command and the docs prefer it for new work; with the same name, the skill wins.",
+     "to": "live-domain3#/commands/README.md"
     }
    ]
   },
@@ -2067,6 +2120,28 @@
      "name": "--allowedTools",
      "note": "Pre-approves named tools in a -p run"
     }
+   ],
+   "versus": [
+    {
+     "exam": "Without -p the CI job waits for a person.",
+     "today": "Only when the job has a terminal, and CI machines have none. Write -p all the same: it is the documented way.",
+     "to": "live-domain3#/ci/README.md"
+    },
+    {
+     "exam": "CLAUDE.md gives the CI run its project context.",
+     "today": "Yes, but --bare leaves out CLAUDE.md, rules, commands and hooks, and is to become the default for -p. Pin a version, or bring a file back with --append-system-prompt-file.",
+     "to": "live-domain3#/ci/README.md"
+    },
+    {
+     "exam": "A separate session reviews better than the one that wrote the code.",
+     "today": "A separate job guarantees it; claude -p without --continue or --resume is a new session too.",
+     "to": "live-domain3#/ci/README.md"
+    },
+    {
+     "exam": "Avoid repeated CI comments by putting earlier findings in the prompt.",
+     "today": "Also works: compare file, line and category in code, so it doesn't depend on Claude.",
+     "to": "live-case-studies2#/5-ci-findings/README.md"
+    }
    ]
   },
   "task-4-1": {
@@ -2262,6 +2337,13 @@
      "name": "YYYY-MM-DD",
      "note": "ISO 8601 target the date examples normalize to"
     }
+   ],
+   "versus": [
+    {
+     "exam": "Use 2 to 4 examples.",
+     "today": "The docs say 3 to 5 for best results; both mean a few that differ, not many that are alike.",
+     "to": "live-domain4#/examples/README.md"
+    }
    ]
   },
   "task-4-3": {
@@ -2381,6 +2463,13 @@
     {
      "name": "stop_reason == \"tool_use\"",
      "note": "Confirm Claude called the tool before reading its input"
+    }
+   ],
+   "versus": [
+    {
+     "exam": "Force the call with tool_choice: \"any\" when several schemas fit, {\"type\": \"tool\", \"name\": ...} when one tool must run.",
+     "today": "Opus 5.6 and 5.5, Sonnet 5.6 and 5.5, Fable 5.2 and 5.1 answer both with a 400 error; Haiku 5.5 and Opus 5 accept them. The projects send auto with a strict tool and check that the call came.",
+     "to": "live-domain4#/extraction/README.md"
     }
    ]
   },

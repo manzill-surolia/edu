@@ -36,7 +36,7 @@ replies in `demo/`. How far a reason really carries over, only a `--live` run on
   reason. A layout that is read well already needs none.
 - **Take it from another case than the ones you compare on.** `borrowed()` looks for lines that are in both, and a test runs it
   on all three files.
-- **How many?** The exam's answer is 2 to 4. The docs say 3 to 5 for best results
+- **How many?** The docs say 3 to 5 for best results
   ([Use examples effectively](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#use-examples-effectively)).
   Both mean a few that differ, not many that are alike.
 - **Rules first.** The review keeps `criteria/rules.md`, and the tools have clear descriptions. Examples come behind them, for

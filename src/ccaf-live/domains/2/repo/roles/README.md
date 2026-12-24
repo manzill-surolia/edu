@@ -39,7 +39,7 @@ to `analyze_document`, which the researcher doesn't have.
 
 ## tool_choice
 
-| `tool_choice` | What Claude may do | Use it when (exam answer) |
+| `tool_choice` | What Claude may do | Use it when |
 | --- | --- | --- |
 | `{"type": "auto"}` | Call a tool, or answer in text | Text is a fine answer too |
 | `{"type": "any"}` | Call one of the tools, it picks which | You need a call, and more than one tool may be right |
@@ -75,7 +75,7 @@ the report leaves out. But a line with a checked figure always names its source,
 | `Role.tools` | `AgentDefinition(tools=[...])`. Without `tools` a subagent gets every tool that subagents can have |
 | A call that isn't on the list is refused | The same `tools` list. `allowed_tools` is something else: it approves calls in advance, and takes no tool away |
 | `must_wait()` | A `PreToolUse` hook that returns `permissionDecision: "deny"` with a reason |
-| `EventDesk` | A main agent that starts subagents with the `Agent` tool (the exam calls it `Task`). Here the order is always the same, so code does it |
+| `EventDesk` | A main agent that starts subagents with the `Agent` tool (alias `Task`). Here the order is always the same, so code does it |
 
 The library page reports 18% wrong picks before and 2% after. This project can't confirm that: its picks are scripted. With
 `--live`, real Claude does both parts, about 20 calls. Its old writer may leave the web alone; the list still lets it go there.

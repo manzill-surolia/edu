@@ -28,7 +28,7 @@ document + two strict tools --> Claude
 The left answers come from the scripted replies in `demo/`. The words of the request are the same in both runs, "never guess"
 included. A prompt can't help when the schema has no field for the truth.
 
-| `tool_choice` | What Claude may do | Use it when (exam answer) |
+| `tool_choice` | What Claude may do | Use it when |
 | --- | --- | --- |
 | `auto` | Call a tool, or answer in words | An answer in words is fine too |
 | `any` | Must call one of the tools | There are several schemas, and the kind of document is unknown |
