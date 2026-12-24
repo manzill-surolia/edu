@@ -100,13 +100,12 @@ def embed(data: object) -> str:
 def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
     """Where each step happens: {n: {file, from, to, action, means, fix, how, comment, text}}. A step's block is its
     comment and the code under it, up to the first blank line. The comment tells the step as a short story: the guide's
-    words, then three paragraphs split by an empty comment line: what that means in plain English, what the fix is, and
-    how the code below does it (one sentence a line, naming the functions and their parameters):
+    words, then three paragraphs split by an empty comment line (#): what that means in plain English (one line), what
+    the fix is (one line), and how the code below does it (one sentence a line, naming the functions and parameters):
 
         # Step 2: Tell access failures from valid empty results.
         #
-        #   When a tool comes back with nothing, there are two very different stories behind it.
-        #   ...
+        #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, ...
         #
         #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply.
         #
@@ -146,6 +145,7 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
             told = dict(zip(("means", "fix", "how"), texts[1:4]))
             steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], "means": told.get("means", ""),
                         "fix": told.get("fix", ""), "how": told.get("how", ""), "paragraphs": len(texts) - 1,
+                        "lines": [len(x) for x in paras if x][1:],
                         "said": said, "comment": " ".join(texts),
                         "text": texts[0] + (" " + SENTENCE.split(told["means"])[0] if told.get("means") else "")}
     return steps, problems
@@ -231,11 +231,15 @@ def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None
     if step["paragraphs"] != 3:
         problems.append(f"{where}: after the first line, three paragraphs split by an empty comment line: what the guide's "
                         f"words mean in plain English, what the fix is, how the code below does it ({step['paragraphs']} now)")
+    elif step["lines"][:2] != [1, 1]:
+        problems.append(f"{where}: the plain-English paragraph and the fix are one comment line each (the code pane wraps them)")
     elif files is not None and not names_code(step["how"], step["file"], files):
         problems.append(f"{where}: the third paragraph says how the code does it: name the function (with its parameters), "
                         f"class or file of the project: {step['how'][:60]!r}")
-    problems += [f"{where}: a comment line over 160 characters (one sentence a line is enough): {x[:50]!r}"
-                 for x in step.pop("said") if len(x) > 160][:1]
+    said = step.pop("said")
+    how_lines = said[len(said) - step["lines"][-1]:] if step.get("lines") else []
+    problems += [f"{where}: in the how paragraph, one sentence a line, at most 200 characters: {x[:50]!r}"
+                 for x in how_lines if len(x) > 200][:1]
     return problems
 
 

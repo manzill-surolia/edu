@@ -83,16 +83,11 @@ def after_tool(name: str, args: dict, raw, attempts: int = 1, partial_results=()
     """What Claude gets: the source's data unchanged, or its error in the one form."""
     # Step 2: Tell access failures from valid empty results.
     #
-    #   When a tool comes back with nothing, there are two very different stories behind it.
-    #   If the call timed out, the source never answered, so we still know nothing and a retry may be worthwhile.
-    #   That is an access failure.
-    #   If the search ran and matched zero records, the source did answer, and its answer was "none".
-    #   That is a valid empty result, and retrying it would be pointless.
+    #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, the source never answered, so we still know nothing and a retry may be worthwhile. That is an access failure. If the search ran and matched zero records, the source did answer, and its answer was "none". That is a valid empty result, and retrying it would be pointless.
     #
     #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply.
     #
     #   after_tool(name, args, raw, attempts, partial_results) receives the raw reply and hands it to the reader for that tool, READERS[name](raw).
-    #   A timeout never reaches the reader: it is an access failure straight away, of the category "transient".
     #   If the reader returns None, it found no error: the source answered, even if the answer is empty, and the result goes on as ok(data).
     #   If it returns an error category instead, we wrap it as fail(error(category, tool, args, raw_error, ...)).
     #   That structured error context always carries the same fields, so whatever handles it next can see what failed, what was tried, and whether to try again.

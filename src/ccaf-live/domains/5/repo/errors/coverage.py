@@ -77,11 +77,9 @@ def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     """One section for each area of the question."""
     # Step 7: Structure synthesis output with coverage annotations.
     #
-    #   A report that only says what was found can look complete when it isn't.
-    #   The reader must see which findings are well-supported, and which topic areas have gaps due to unavailable sources.
+    #   A report that only says what was found can look complete when it isn't. The reader must see which findings are well-supported, and which topic areas have gaps due to unavailable sources.
     #
-    #   So Claude writes the text only for areas where something was found, and code adds the coverage annotations to every area itself.
-    #   No gap depends on Claude remembering to mention it.
+    #   So Claude writes the text only for areas where something was found, and code adds the coverage annotations to every area itself. No gap depends on Claude remembering to mention it.
     #
     #   write_report(client, areas, log) asks Claude for one text per area with findings, through ask_in_shape(client, SYNTHESIS, ..., wanted).
     #   Then, for every area, code adds area.status, the calls that answered and area.gaps().

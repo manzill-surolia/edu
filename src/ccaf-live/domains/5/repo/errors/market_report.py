@@ -59,8 +59,7 @@ class MarketReport:
             return fail(f"{where} has had {MOST_STARTS} subagents. Go on with what there is.")
         # Step 6: Enable coordinator recovery: the coordinator decides what to try again.
         #
-        #   Only the coordinator sees the whole question, so only it can judge what is worth trying again, and how.
-        #   A subagent knows its own task; it doesn't know whether another source would do, or which chapters of a long text matter.
+        #   Only the coordinator sees the whole question, so only it can judge what is worth trying again, and how. A subagent knows its own task; it doesn't know whether another source would do, or which chapters of a long text matter.
         #
         #   So every error carries its alternatives, and the coordinator chooses: a subagent again with a narrower task, another source, or going on without that area.
         #
@@ -75,13 +74,9 @@ class MarketReport:
         self.tell_a_person(area)
         # Step 4: Return structured error context with the results, so the coordinator can make appropriate decisions.
         #
-        #   There are two easy ways to get this wrong.
-        #   One is silently suppressing errors: a failed area comes back as an empty list, which looks exactly like success with nothing found.
-        #   The other is terminating entire workflows because one call failed, so every other area's good results are thrown away too.
+        #   There are two easy ways to get this wrong. One is silently suppressing errors: a failed area comes back as an empty list, which looks exactly like success with nothing found. The other is terminating entire workflows because one call failed, so every other area's good results are thrown away too.
         #
-        #   Instead, each area goes up to the coordinator as one piece: its findings, its status and its errors side by side.
-        #   In error reporting, the status keeps "nothing found" apart from "partial" and "failed".
-        #   Every error says what was attempted, its partial results and the alternatives.
+        #   Instead, each area goes up to the coordinator as one piece: its findings, its status and its errors side by side. In error reporting, the status keeps "nothing found" apart from "partial" and "failed". Every error says what was attempted, its partial results and the alternatives.
         #
         #   Area.as_result() in coverage.py builds that piece from the calls the subagents made.
         #   call_tool(name, args) logs it and returns it to the coordinator as one tool result.
@@ -100,9 +95,7 @@ class MarketReport:
             if CATEGORIES[error["category"]].needs_person:
                 # Step 5: Errors they cannot resolve go to a person, at once.
                 #
-                #   Some errors no subagent can fix, however often it tries.
-                #   The bank may have no right to read a source, or a source may reply in a way nobody understands.
-                #   Waiting won't help, and neither will Claude guessing.
+                #   Some errors no subagent can fix, however often it tries. The bank may have no right to read a source, or a source may reply in a way nobody understands. Waiting won't help, and neither will Claude guessing.
                 #
                 #   So code writes a note for a person straight away, one note per failed call, and the error says who has it.
                 #

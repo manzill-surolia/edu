@@ -41,10 +41,7 @@ def old_report(client, questions: dict[str, str], log) -> str:
         run = run_agent(client, f"{question}\nTask: Find out.", system=agent.system, tools=[TOOLS[agent.tool]], call_tool=old_ask)
         # Step 1: The old way: generic error statuses hide valuable context.
         #
-        #   This is the "before" picture, kept so you can see what goes wrong.
-        #   Every failure comes back as the same "search failed".
-        #   A source that is down, a wrong query, a text that is too long and a missing right to read all look alike.
-        #   So the coordinator has no clue what happened, and can't choose a sensible next move.
+        #   This is the "before" picture, kept so you can see what goes wrong. Every failure comes back as the same "search failed". A source that is down, a wrong query, a text that is too long and a missing right to read all look alike. So the coordinator has no clue what happened, and can't choose a sensible next move.
         #
         #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix.
         #

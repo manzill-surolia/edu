@@ -82,10 +82,7 @@ class Sources:
         """One call, made again only when that can help."""
         # Step 3: Implement local recovery for transient failures.
         #
-        #   Some failures go away on their own: a timeout or a busy server may answer if we simply ask again a moment later.
-        #   These are transient failures.
-        #   Other failures won't change by waiting: a wrong input, a missing right to read, a text that is too long.
-        #   Retrying those only wastes time.
+        #   Some failures go away on their own: a timeout or a busy server may answer if we simply ask again a moment later. These are transient failures. Other failures won't change by waiting: a wrong input, a missing right to read, a text that is too long. Retrying those only wastes time.
         #
         #   So the subagent repairs what it can by itself, and will only propagate errors it cannot resolve, with what was attempted and its partial results.
         #
