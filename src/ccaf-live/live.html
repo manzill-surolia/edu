@@ -215,6 +215,17 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
 @media (max-width: 420px) { .about .struct { grid-template-columns: minmax(0, 1fr); gap: 0 0; } .about .struct dd { margin: 0 0 8px; } }
 /* Pages made from the library's own pages: one section per case study or task statement, one open at a time. */
 .brief .lead { margin-bottom: 12px; }
+/* A domain page: the open task statement, word for word from the exam guide (tasks.json). */
+.stmt { margin: 4px 0 2px; padding-top: 14px; border-top: 1px solid var(--line); }
+.stmt .stmt-k { margin: 0 0 4px; font: 650 11px/1.4 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--clay-text); }
+.stmt .stmt-k a { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.stmt h2 { margin: 0 0 8px; font: 650 1rem/1.35 var(--sans); letter-spacing: -.01em; }
+.stmt h3 { margin: 10px 0 4px; font: 650 13px/1.4 var(--sans); color: var(--label); }
+.stmt ul { margin: 0 0 6px; padding: 0 0 0 18px; font-size: 13.5px; line-height: 1.6; font-weight: 450; color: var(--read); }
+.stmt ul > li { margin: 0 0 6px; padding-left: 2px; }
+.stmt ul > li::marker { color: var(--clay-text); }
+.stmt .points a { color: var(--read); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.stmt .points a:hover { color: var(--clay-text); }
 .sec { margin: 0 -16px; padding: 0 16px; border-top: 1px solid var(--line); }
 .sec:last-of-type { border-bottom: 1px solid var(--line); }
 .sec > summary { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 10px 0; cursor: pointer; list-style: none; border-radius: 6px; }
@@ -634,9 +645,9 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
       '<div class="sec-b">' + body + about(s.about, s.base) + "</div></details>";
   }
   var lead = DATA.kind === "domains"
-    ? '<p class="lead"><b>' + DATA.brief.weight + "% of the exam.</b> " + DATA.brief.tasks + " task statements, one program each, in one project. Each step below names its task: open it, then press Run.</p>"
+    ? '<p class="lead"><b>' + DATA.brief.weight + "% of the exam.</b> " + DATA.brief.tasks + " task statements, one program each, in one project. Open a task, read what the exam guide asks of it, then press Run.</p>"
     : "";
-  briefEl.innerHTML = "<h1>" + esc(DATA.label + ": " + DATA.title) + "</h1>" + (DATA.kind === "domains" ? lead : exercise
+  briefEl.innerHTML = "<h1>" + esc(DATA.label + ": " + DATA.title) + "</h1>" + (DATA.kind === "domains" ? lead + '<section class="stmt" id="stmt" aria-live="polite"></section>' : exercise
     ? "<p><b>Objective:</b> " + esc(DATA.brief.objective) + "</p><p><b>Steps:</b></p>" + '<ol class="points">' + DATA.brief.steps.map(function (s) {
       var more = s.lines.slice(1).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("");
       return "<li>" + link("step", s.to, esc(s.lines[0]) + (more ? "<ul>" + more + "</ul>" : "")) + "</li>"; }).join("") + "</ol>"
@@ -678,8 +689,26 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     }
     return -1;
   }
+  // A domain page quotes the exam guide: the open task's statement with its Knowledge and Skills bullets, word for word;
+  // before a task is open, the domain's task statements, each a link to its program.
+  var stmtEl = $("#stmt");
+  function statement(i) {
+    if (!stmtEl) return;
+    var title = function (s) { return "Task Statement " + s.kicker.replace(/^Task /, "") + ": " + s.title; };
+    var bullets = function (xs) { return "<ul>" + xs.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"; };
+    if (i < 0) {
+      stmtEl.innerHTML = '<p class="stmt-k">From the exam guide</p><h2>Task statements</h2><ol class="points">' + SECTIONS.map(function (s) {
+        return "<li>" + link("", s.program, esc(title(s))) + "</li>"; }).join("") + "</ol>";
+      return;
+    }
+    var s = SECTIONS[i];
+    stmtEl.innerHTML = '<p class="stmt-k">From the exam guide \u00b7 program ' + link("ph", s.program, esc(s.program)) + "</p><h2>" + esc(title(s)) + "</h2>" +
+      "<h3>Knowledge of:</h3>" + bullets(s.statement.knowledge) + "<h3>Skills in:</h3>" + bullets(s.statement.skills);
+  }
+  statement(-1);
   function openSection(i) {
     secAt = i;
+    statement(i);
     if (DATA.kind === "domains") $(".home-link").setAttribute("href", SECTIONS[i].href); // back to the open task in the library's menu
     secEls.forEach(function (d, k) { d.open = k === i; d.classList.toggle("cur", k === i); });
     var off = secEls[i] ? secEls[i].getBoundingClientRect().top - side.getBoundingClientRect().top : 0; // its title, from the pane's top
@@ -690,6 +719,11 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     var href = a.getAttribute("href");
     if (href.indexOf("#/") !== 0) return; // a link out of this page (the task's page in the library)
     e.preventDefault();
+    if (a.classList.contains("task") && stmtEl) { // a Task tag: open its program and bring its statement into view
+      show(href.slice(2), { from: "text" });
+      side.scrollTop += stmtEl.getBoundingClientRect().top - side.getBoundingClientRect().top - 8;
+      return;
+    }
     if (!a.dataset.step) { show(href.slice(2), { from: "text" }); return; }
     var p = PAGES[+a.dataset.page]; // "Step n" of a task's program: open its file and light the step
     if (p !== page) { page = p; termReset(); }
@@ -1132,6 +1166,7 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   }
 
   /* ---------- Start: the file in the address, else no file ---------- */
+  if (DATA.kind === "domains") $("#lib-link").hidden = true; // "← CCAF library" is the way back
   $("#lib-link").textContent = DATA.libraryLabel || (DATA.kind === "exercises" ? "CCAF library" : DATA.label + " in the library");
   var fromHash = function () { return /^#\//.test(location.hash) ? decodeURIComponent(location.hash.slice(2)) : ""; }; // any other #anchor is an old page's
   var start = function (how) { var at = fromHash(); show(at || "README.md", { from: at ? how : "start" }); };

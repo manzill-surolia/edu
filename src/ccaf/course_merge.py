@@ -209,13 +209,14 @@ def _weights(course: dict) -> list[dict]:
     return sorted(out, key=lambda d: d["n"])
 
 
-def exam_box(course: dict) -> str:
+def exam_box(course: dict, domain_href=None) -> str:
     """"Exam at a glance" for the library home: format, then each domain's weight
-    with its cheat sheet (from the course guide's overview)."""
+    (from the course guide's overview) with a link to its task statements
+    (domain_href(n), the domain's code page)."""
     rows = "".join(
         f'<li><span class="glance-n">D{d["n"]}</span><span class="glance-name">{E(d["name"])}</span>'
         f'<span class="glance-w">{E(d["weight"])}</span>'
-        f'<a class="glance-link" href="cheatsheet-{d["n"]}.html">Cheat sheet</a></li>'
+        + (f'<a class="glance-link" href="{domain_href(d["n"])}">Tasks</a>' if domain_href else "") + "</li>"
         for d in _weights(course)
     )
     if not rows:
@@ -225,8 +226,6 @@ def exam_box(course: dict) -> str:
         '<h2 id="glance-title" class="glance-title">Exam at a glance</h2>'
         '<p class="glance-format">60 questions · two hours · five domains, weighted as below.</p>'
         f'<ol class="glance-list">{rows}</ol>'
-        f'<p class="glance-more">The <a href="{SYLLABUS}.html">course topic checklist</a> lists what each domain '
-        f'covers; the <a href="{LECTURES}.html">lecture finder</a> shows where every course lecture now lives.</p>'
         "</section>"
     )
 

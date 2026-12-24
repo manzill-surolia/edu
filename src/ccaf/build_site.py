@@ -977,44 +977,28 @@ def index_html(pages: list[dict], nav: str, ver: str) -> str:
             f'<span class="card-meta">{" \u00b7 ".join(bits) or "text only"}</span></a>'
         )
     cards.append("</div></section>")
-    if last_group == CHEAT_GROUP:
-        cards.append(guides_cards())
 
-    # The "How this library is built" explainer (the `pipeline` spec).
-    explainer = ""
-    if "pipeline" in WORKFLOWS:
-        explainer = (
-            '<section class="group"><h2 class="group-title">How this library is built</h2>'
-            f'{render_flow({"id": "pipeline", **WORKFLOWS["pipeline"]})}</section>'
-        )
+    explainer = ""  # the home page lists the exam guide's parts and the practice exams only (24 Dec 2026)
 
     n_content = sum(1 for p in pages if is_content(p))
     n_assess = sum(1 for p in pages if p["group"] == ASSESS_GROUP)
-    n_flows = sum(1 for p in pages if p["group"] == JOURNEY_GROUP)
-    practice = (f" Then test yourself with {n_assess} practice assessment{'s' if n_assess != 1 else ''} "
-                "built like the real exam.") if n_assess else ""
-    if n_flows:
-        practice += (f" {n_flows} animated workflows tie it together: what happens in what order, "
-                     "and which approach to pick when.")
-    if any(p["group"] == CHEAT_GROUP for p in pages):
-        practice += (" Before the exam, review the cheat sheets, one per domain, and the Mindmap, "
-                     "which shows every domain, task and scenario on one page.")
-    if LIVE_EXAMPLES:
-        sets = [(len(LIVE_EXAMPLES), "scenario", "scenarios"), (len(EXERCISES), "hands-on exercise", "hands-on exercises")]
-        named = [f"{n} {one if n == 1 else many}" for n, one, many in sets if n]
-        practice += f" The live examples are code you can run in the browser or download: {and_list(named)}."
-    mm_btn = ('<a class="btn" href="pages/mindmap.html">See the whole map</a>'
-              if any(p["group"] == MINDMAP_GROUP for p in pages) else "")
+    # Laid out as the exam guide is: its scenarios, its task statements by domain, its exercises; then the practice exams.
+    n_scen = sum(1 for p in pages if p["group"] == SCENARIO_GROUP)
+    n_task = sum(1 for p in pages if is_content(p) and p["group"] != SCENARIO_GROUP)
+    practice = (f" Its {n_scen} scenarios, its {n_task} task statements by domain and its {len(EXERCISES)} hands-on "
+                "exercises, each with the guide's own words beside the code.")
+    if n_assess:
+        practice += (f" Then test yourself with {n_assess} practice assessment{'s' if n_assess != 1 else ''} "
+                     "built like the real exam.")
+    mm_btn = ""
     main = f"""<div class="home">
   <header class="hero">
     <p class="eyebrow">Claude Certified Architect \u2014 Foundations</p>
-    <h1>Scenarios, task statements &amp; the course</h1>
-    <p class="lede">The whole syllabus as code you can run: {n_content} scenarios and task statements.
-    Each page has the project's files, the code, and beside it the problem, the developer steps that open
-    their file, and the course lectures on the topic with their samples.{practice}</p>
+    <h1>Scenarios, task statements &amp; exercises</h1>
+    <p class="lede">The whole syllabus as code you can run, laid out like the exam guide.{practice}</p>
     <div class="hero-actions">
       <a class="btn primary" href="pages/{pages[0]["slug"]}.html">Start at {E(pages[0]["serial"])}</a>
-      {mm_btn}<a class="btn" href="/ccaf-code/">Code explorer</a><a class="btn" href="data/index.json">View JSON index</a>
+      {mm_btn}
     </div>
     {COURSE_BOX}
   </header>
@@ -1049,11 +1033,17 @@ def is_content(p: dict) -> bool:
     workflow, a cheat sheet or the Mindmap)."""
     return p["group"] not in (ASSESS_GROUP, JOURNEY_GROUP, CHEAT_GROUP, MINDMAP_GROUP, COURSE_GROUP)
 
+# The menu follows the exam guide's three parts, then the practice exams (owner's choice, 24 Dec 2026): Scenarios,
+# the task statements by domain, Exercises, Practice Assessments. Nothing else is listed.
+UNLISTED = (JOURNEY_GROUP, "Cheat Sheets", "Mindmap", COURSE_GROUP)
+
+
 def listed(pages: list[dict]) -> list[dict]:
-    """The pages the left menu, the home page cards and the pager show. The Course Guide pages are left out
-    (owner's choice, 23 Dec 2026): they keep their addresses, and the task pages and the home page's exam box
-    still link to them. main() puts them last, so a listed page's index is its place among the listed ones."""
-    return [p for p in pages if p["group"] != COURSE_GROUP]
+    """The pages the left menu, the home page cards and the pager show. The workflows, cheat sheets, Mindmap and
+    Course Guide pages are left out (owner's choices, 23-24 Dec 2026): they keep their addresses, and old links still
+    open them. They come after every listed page (main() puts the course pages last), so a listed page's index is
+    its place among the listed ones."""
+    return [p for p in pages if p["group"] not in UNLISTED]
 
 
 ASSESS_TITLE = "Practice exam: full syllabus"  # also the address: /CCAF/full-syllabus/assessment<N>
@@ -1519,7 +1509,7 @@ def guides_cards() -> str:
 # one per scenario and one per hands-on exercise, together in the group "Live examples" after the scenarios; one for
 # each scenario's case studies and one per domain, which the menu's Scenario and Task entries open (code_href).
 SCENARIO_GROUP = "Scenarios"  # the group name ccaf_parse gives the scenario sheets
-LIVE_GROUP = "Live examples"
+LIVE_GROUP = "Exercises"  # the exam guide's hands-on exercises, after the task statements
 LIVE = Path(__file__).resolve().parent.parent / "ccaf-live"
 
 
@@ -1561,15 +1551,17 @@ def code_href(slug: str) -> str | None:
 
 
 def live_items() -> list[tuple[str, dict]]:
-    """Every live example with its serial: Scenario 1-6, then Exercise 1-4."""
-    return [(f"{word} {n}", g) for word, pages in (("Scenario", LIVE_EXAMPLES), ("Exercise", EXERCISES)) for n, g in pages.items()]
+    """The exam guide's hands-on exercises with their serials, Exercise 1-4. A scenario's live example has no entry:
+    it is reached from its scenario's case studies page (owner's choice, 24 Dec 2026: live examples merge into
+    the scenarios)."""
+    return [(f"Exercise {n}", g) for n, g in EXERCISES.items()]
 
 
 def live_nav() -> str:
-    """The Live examples section of the left menu."""
+    """The Exercises section of the left menu."""
     items = "".join(
         f'<li><a class="nav-link" id="nav-{g["href"].rsplit("/", 1)[1]}" href="{g["href"]}" '
-        f'data-search="{E((f"live example {serial} " + g["title"] + " hands-on code run").lower())}">'
+        f'data-search="{E((f"{serial} " + g["title"] + " hands-on exercise code run").lower())}">'
         f'<span class="nav-serial">{serial}</span><span class="nav-title">{E(g["title"])}</span></a></li>'
         for serial, g in live_items())
     return (f'<section class="nav-group"><h3 class="nav-group-title">{LIVE_GROUP}</h3>'
@@ -1577,7 +1569,7 @@ def live_nav() -> str:
 
 
 def live_cards() -> str:
-    """The Live examples card group on the home page."""
+    """The Exercises card group on the home page."""
     cards = "".join(
         f'<a class="card" href="{g["href"]}"><span class="card-serial">{serial}</span>'
         f'<span class="card-title">{E(g["title"])}</span>'
@@ -1588,8 +1580,9 @@ def live_cards() -> str:
 
 
 def group_after(group: str, guides, live) -> str:
-    """The hand-made group that follows a generated one: Live examples after the scenarios, Guides after the cheat sheets."""
-    return guides() if group == CHEAT_GROUP else live() if group == SCENARIO_GROUP else ""
+    """The hand-made group that follows a generated one: the Exercises after the last domain's task statements.
+    (The Guides are no longer listed; `guides` is kept for the callers' signature.)"""
+    return live() if group.startswith("Domain 5") else ""
 
 
 # Explainer lanes that show the mistake a page teaches; the Mindmap styles them as such.
@@ -1867,7 +1860,7 @@ def main() -> int:
     # The course's topic checklist and a finder for every lecture, then the exam box on the home page.
     pages += course_merge.reference_pages(course, cmap, len(pages) + 1, COURSE_GROUP)
     global COURSE_BOX
-    COURSE_BOX = course_merge.exam_box(course)
+    COURSE_BOX = course_merge.exam_box(course, lambda n: DOMAIN_CODE[n]["href"] if n in DOMAIN_CODE else "")
     course_warn = course_merge.check(course, cmap, {p["slug"] for p in pages})
     for p in pages:
         p["course"] = shown.get(p["slug"], [])
@@ -1892,8 +1885,8 @@ def main() -> int:
             if page:
                 SCENARIO_TASKS.setdefault(page, set()).add("task-" + it["task"].replace(".", "-"))
     pages += extra_pages(len(pages) + 1)
-    # The Course Guide pages are published but not listed: they go last, and every page counts on from 1.
-    pages = listed(pages) + [p for p in pages if p["group"] == COURSE_GROUP]
+    # The unlisted pages (workflows, cheat sheets, Mindmap, Course Guide) are published but go last; every page counts on from 1.
+    pages = listed(pages) + [p for p in pages if p["group"] in UNLISTED]  # built, at their addresses, but not listed
     for i, p in enumerate(pages, 1):
         p["index"] = i
     config = ai_config(load_env())
