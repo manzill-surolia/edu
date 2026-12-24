@@ -23,6 +23,9 @@ KEY IDEAS
   - Distractor: "add 'now check your own work' to the same session".
     Wrong: it tends to agree with itself. Independence needs a new
     session.
+  - Distractor: "give the pass across files the earlier findings, so it
+    doesn't repeat them". Wrong: it leans on what was already found.
+    Send only the code, and remove repeats afterwards.
   - Distractor: "review everything three times and keep what two runs
     agree on". Wrong: that drops real bugs that only one of the runs
     noticed.
@@ -44,6 +47,10 @@ from review.sources import FIRST_PUSH, as_text, labelled, python_files
 from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 
+def same_finding(a: dict, b: dict) -> bool:
+    return all(a[k] == b[k] for k in ("file", "line", "category"))
+
+
 class Review:
     """The findings so far, and the session each run had. Every pass works from the same rules: it runs in the
     shop's folder, which loads shop/CLAUDE.md, and gets REVIEW.md."""
@@ -58,6 +65,8 @@ class Review:
                        review_rules=True)
         self.sessions.append(envelope["session_id"])
         for finding in envelope["structured_output"]["findings"]:
+            if any(same_finding(finding, earlier) for earlier in self.findings):
+                continue  # a repeat: removed here, so no pass has to know what the others found
             self.findings.append({"id": f"R{len(self.findings) + 1}", **finding})
             note(f"{self.findings[-1]['id']} {finding['file']}:{finding['line']} {finding['issue']}")
 
@@ -74,10 +83,9 @@ class Review:
 
     def pass_across_files(self, files: list[str]) -> None:
         # Step 2: Then one run about the joins: units, return values and errors that cross from file to file.
-        # It gets the local findings so it doesn't repeat them.
+        # It gets the code and nothing else. With the first findings in its prompt it would look at the same places.
         self.say("[2] all files together, only how they connect")
-        prompt = f"{load_prompt('across_files')} {self.claims('file', 'line', 'issue')}"
-        self.one_pass(prompt, "across", as_text(FIRST_PUSH, files, numbers=True))
+        self.one_pass(load_prompt("across_files"), "across", as_text(FIRST_PUSH, files, numbers=True))
 
     def verify(self, files: list[str]) -> dict[str, dict]:
         # Step 3: A new session checks each finding against the code. Every plain `claude -p` starts fresh; only
