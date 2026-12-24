@@ -1,0 +1,94 @@
+"""
+D5.5 · What a confidence is worth: measured for each kind of form and each field, with forms that people have read
+
+A "segment" is one field on one kind of form, such as the income on handwritten forms. Every segment gets its own accuracy and its
+own threshold. Nobody types a threshold in: it belongs to one prompt, one model and one set of labels.
+"""
+
+from __future__ import annotations
+
+from backend.loan_forms import DAY
+from review.read_form import FIELDS, Value
+
+GOAL = 0.98  # how many of the values that no person sees have to be right
+FEWEST = 20  # labels above a threshold. With fewer, a good result can be luck
+NEAR = 0.2  # how far above a threshold these 20 may lie. One lucky guess far below them is no proof
+NEWEST = 50  # labels of a segment that count, so that old forms can't outvote new ones
+SEGMENTS = [(kind, field) for kind in DAY for field in FIELDS]
+
+
+def same(value, paper) -> bool:
+    """Is the value what stands on the paper? In words, capital letters and spaces don't matter."""
+    if isinstance(value, str) and isinstance(paper, str):
+        return value.casefold().split() == paper.casefold().split()
+    return value == paper
+
+
+class Labels:
+    """Values that a person has compared with the paper: how sure was Claude, and was it right?"""
+
+    def __init__(self):
+        self.checked: dict[tuple[str, str], list[tuple[float, bool]]] = {}
+
+    def add(self, value: Value, paper) -> bool:
+        """Returns whether it was right. A missing value always goes to a person, so it says nothing about a threshold."""
+        right = same(value.value, paper)
+        if value.value is not None:
+            self.checked.setdefault(value.segment, []).append((value.confidence, right))
+        return right
+
+    def start_again(self, segment, keep: int) -> None:
+        """Only the newest `keep` labels stay: the older ones don't describe today's forms any more."""
+        self.checked[segment] = self.checked[segment][-keep:]
+
+    def newest(self, segment) -> list[tuple[float, bool]]:
+        return self.checked.get(segment, [])[-NEWEST:]
+
+    def everything(self) -> list[tuple[float, bool]]:
+        return [label for segment in self.checked for label in self.newest(segment)]
+
+    def threshold(self, segment) -> float | None:
+        # Step 4: The lowest confidence from which on the values were right often enough. The average of all that lies
+        # above can hide a bad group right at the threshold. So the 20 nearest labels have to reach the goal as well.
+        # None: no threshold helps, because wrong values have the same confidence as right ones.
+        labels = sorted(self.newest(segment))
+        for limit in sorted({confidence for confidence, _ in labels}):
+            above = [label for label in labels if label[0] >= limit]
+            nearest = above[:FEWEST]
+            if (len(nearest) == FEWEST and nearest[-1][0] - limit <= NEAR
+                    and accuracy(nearest) >= GOAL and accuracy(above) >= GOAL):
+                return limit
+        return None
+
+    def thresholds(self) -> dict[tuple[str, str], float | None]:
+        return {segment: self.threshold(segment) for segment in self.checked}
+
+    def risk(self, segment, threshold: float | None) -> float:
+        """How often values of this segment that a person has to check were wrong so far. With no label at all: one in two."""
+        rights = [right for confidence, right in self.newest(segment) if threshold is None or confidence < threshold]
+        return (rights.count(False) + 1) / (len(rights) + 2)
+
+    def why(self, value: Value, thresholds: dict) -> str:
+        """Why a person looks at this value. Whoever knows how such values go wrong looks closer."""
+        threshold, rights = thresholds.get(value.segment), [right for _, right in self.newest(value.segment)]
+        if value.value is None:
+            return "Claude has no value"
+        if threshold is None:
+            return f"{value.confidence:.2f}, but {rights.count(False)} of {len(rights)} were wrong" if rights else "never measured"
+        return f"{value.confidence:.2f}, needs {threshold:.2f}" if value.confidence < threshold else f"{value.confidence:.2f}, sample"
+
+
+def doubtful(values: list[Value], thresholds: dict) -> list[Value]:
+    """The values that a person has to check."""
+    # Step 5: Every value is compared with the threshold of its own field on its own kind of form. What nobody has
+    # measured has no threshold, so a new kind of form goes to a person, however sure Claude is.
+    return [v for v in values if v.value is None or thresholds.get(v.segment) is None or v.confidence < thresholds[v.segment]]
+
+
+def accuracy(labels: list[tuple[float, bool]]) -> float:
+    return sum(right for _, right in labels) / len(labels) if labels else 0.0
+
+
+def stated(labels: list[tuple[float, bool]]) -> float:
+    """How sure Claude was on average."""
+    return sum(confidence for confidence, _ in labels) / len(labels) if labels else 0.0

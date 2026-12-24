@@ -1,0 +1,111 @@
+{
+ "title": "Context Management & Reliability",
+ "intro": "Domain 5 as one project: the assistant of a made-up bank, whose work gets long. Each task statement has its own program, and you can run every one in the browser.",
+ "about": {
+  "project": "Reedmoor Bank is a made-up small bank. Its assistant answers customers over many messages, looks into complaints and reads long documents. Such work goes wrong quietly: the answer still sounds right, but an amount, a cause or a page is missing. Here code keeps the exact facts, puts them where Claude reads them well, and says what is missing.",
+  "backend": "Pretend systems in memory: `backend/bank.py` has payments with 40 fields each and disputes, `backend/customers.py` the customers, `backend/rules.py` what the desk may decide. `backend/case_files.py` is a complaint's log, `backend/loan_contract.py` a contract, `backend/loan_forms.py` 500 loan forms a day, `backend/market.py` three sources about other banks, `backend/papers.py` seven papers about the market. `backend/core2/` is real code, to be explored. Claude reaches them only through `tools/` or gets their text.",
+  "flow": [
+   "Elena Marsh writes that she doesn't know payment T-7301. `context/long_case.py` sends her message to Claude, with a block of case facts right above it.",
+   "Claude opens a dispute. `context/case_facts.py` copies amount and day into the facts and cuts the look-up from 40 fields to 8. The answer to her twelfth message still has every amount and day, because the facts stand next to the question.",
+   "Her complaint has five issues. `context/findings.py` gives each one an investigator and checks the short findings against the log. One issue is her loan: `context/page_notes.py` reads the contract page by page, and code writes the page of every note.",
+   "She wants to change her phone number, but two customers have her name. `escalation/identify.py` asks for one more detail first. Then she wants a person: `escalation/triggers.py` checks her words, and `escalation/handover.py` writes a note with the exact amounts.",
+   "Another case is about the rate of Hillcrest Bank. So `errors/market_report.py` sends subagents to three sources. `errors/error_form.py` gives every error the same fields, and a subagent repairs what it can. `errors/coverage.py` writes into the report which area has a gap.",
+   "Why was her rent paid twice? `exploration/find_cause.py` sends explorers into the code of `backend/core2/`, one question each. `exploration/explorer.py` saves a finding only with a line that proves it. `exploration/manifest.py` keeps the notes through a crash and a changed file.",
+   "The bank also gets 500 loan forms a day, and people can check 50. `review/read_form.py` asks for a confidence for each field, and `review/calibration.py` measures what it is worth. `review/worklist.py` puts the most risky forms on the day's list.",
+   "Should the bank pay more on savings? `provenance/read_paper.py` turns seven papers into findings with source, quote and date. `provenance/compare.py` finds sources that disagree or only repeat each other. `provenance/synthesis.py` checks Claude's report against them, so it shows every conflict and gap."
+  ],
+  "structure": {
+   ".claude/": "Claude Code's settings for this project: the tests and the scripted programs run without asking, and Claude's file tools can't read .env.",
+   "agent/": "How every program talks to Claude: the agent loop, and one question with an answer as text or in fixed fields.",
+   "backend/": "The bank's pretend systems in memory: customers, payments, rules, a complaint's log, a contract, loan forms, sources and papers about the market, a planning table, and a small code base.",
+   "context/": "Task 5.1: cut look-ups, a block of exact facts, short findings and page notes; and the same jobs as they were before.",
+   "demo/": "The customers' messages and a scripted Claude for each program, so everything runs without a key.",
+   "errors/": "Task 5.3: a coordinator and its subagents, one form for every error, and a report that names its gaps; and the report as it was before.",
+   "escalation/": "Task 5.2: how code makes sure who is writing, the three reasons for a hand-over, and the note for the person; and the desk as it was before.",
+   "exploration/": "Task 5.4: a coordinator that sends explorers into a code base, and notes on disk that outlive a crash; and the long session as it was before.",
+   "provenance/": "Task 5.6: papers become findings that keep source, quote and date; code compares them, and the report shows conflicts and gaps; and the report as it was before.",
+   "review/": "Task 5.5: which values of a loan form a person checks: labels, a threshold for each field and kind of form, a daily sample; and the old rule.",
+   "tests/": "One test file per task; python -m unittest runs them all offline.",
+   "tools/": "The tools Claude can call: for a known customer, for somebody who isn't known yet, for research at three sources, and for a folder of code."
+  }
+ },
+ "moved": {},
+ "pages": [
+  {
+   "id": "D5.1",
+   "title": "Long cases: the exact facts stay where Claude reads well",
+   "tasks": ["5.1"],
+   "files": ["context/long_case.py", "context/case_facts.py", "context/findings.py", "context/page_notes.py", "context/old_case.py"],
+   "covers": [
+    {"name": "Customer Support Agent Context Degradation", "step": 4},
+    {"name": "Multi-Issue Session Context Explosion", "step": 6},
+    {"name": "Lost-in-the-Middle with Tool Result Accumulation", "step": 7}
+   ]
+  },
+  {
+   "id": "D5.2",
+   "title": "Hand over for a reason code can check, never guess who writes",
+   "tasks": ["5.2"],
+   "files": ["escalation/support_desk.py", "escalation/identify.py", "escalation/triggers.py", "escalation/handover.py", "escalation/old_desk.py", "tools/desk_tools.py"],
+   "covers": [
+    {"name": "Multiple Customer Match Ambiguity", "step": 2},
+    {"name": "Implement Ambiguity Detection Hook", "step": 3},
+    {"name": "Sentiment vs. Actual Complexity", "step": 4},
+    {"name": "Triage Across a Mixed Queue", "step": 4},
+    {"name": "Create Escalation Handoff Template", "step": 5},
+    {"name": "Policy Gap Escalation", "step": 6}
+   ]
+  },
+  {
+   "id": "D5.3",
+   "title": "Errors go up with the results, and the report names its gaps",
+   "tasks": ["5.3"],
+   "files": ["errors/market_report.py", "errors/error_form.py", "errors/subagents.py", "errors/coverage.py", "errors/old_report.py", "tools/market_tools.py"],
+   "covers": [
+    {"name": "Multi-Agent System Configuration", "step": 2},
+    {"name": "Web Search Subagent - Distinguishing Error Types", "step": 3},
+    {"name": "Document Research Pipeline - Structured Error Context", "step": 4},
+    {"name": "Multi-Subagent Pipeline - Partial Results & Propagation", "step": 7}
+   ]
+  },
+  {
+   "id": "D5.4",
+   "title": "Exploring a code base: notes in a file, the reading in subagents",
+   "tasks": ["5.4"],
+   "files": ["exploration/find_cause.py", "exploration/explorer.py", "exploration/manifest.py", "exploration/old_session.py", "tools/code_tools.py"],
+   "covers": [
+    {"name": "Context Degradation in Extended Sessions", "step": 1},
+    {"name": "Context Window Exhaustion in Extended Exploration", "step": 2},
+    {"name": "Create exploration-state/findings.md (Scratchpad)", "step": 3},
+    {"name": "Subagent Delegation for Context Isolation", "step": 4},
+    {"name": "Crash Recovery with Structured State", "step": 5},
+    {"name": "Session Resumption vs. Fresh Start", "step": 7}
+   ]
+  },
+  {
+   "id": "D5.5",
+   "title": "Measure what confidence is worth, then the queue fits the day",
+   "tasks": ["5.5"],
+   "files": ["review/review_day.py", "review/read_form.py", "review/calibration.py", "review/worklist.py", "review/old_rule.py"],
+   "covers": [
+    {"name": "Implement extraction with field-level confidence", "step": 2},
+    {"name": "Create validation dataset structure", "step": 3},
+    {"name": "Extraction with Multi-Field Confidence Scoring", "step": 4},
+    {"name": "Configure segment-specific review routing", "step": 5},
+    {"name": "Implement stratified sampling and measurement", "step": 6},
+    {"name": "Human Review Routing with Capacity Constraints", "step": 7}
+   ]
+  },
+  {
+   "id": "D5.6",
+   "title": "Every figure keeps its source and its date, and doubt stays visible",
+   "tasks": ["5.6"],
+   "files": ["provenance/board_report.py", "provenance/read_paper.py", "provenance/compare.py", "provenance/synthesis.py", "provenance/old_synthesis.py"],
+   "covers": [
+    {"name": "Research Report - Lost Attribution During Synthesis", "step": 1},
+    {"name": "Information Provenance", "step": 2},
+    {"name": "Multi-Source Synthesis", "step": 5}
+   ]
+  }
+ ]
+}
