@@ -623,7 +623,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     return (tag ? '<span class="wf-tag">' + esc(tag) + "</span><br>" : "") +
       '<a class="st-go" ' + 'href="#/' + st.file + '" data-page="' + pg + '" data-step="' + n + '" title="Show step ' + n + ' in the code (' + esc(st.file) + ')">[' + n + "]</a>" +
       "<b>" + inline(st.action, base) + "</b>" +
-      ["means", "fix", "how"].map(function (k) { return st[k] ? '<p class="why">' + inline(st[k], base) + "</p>" : ""; }).join("");
+      ["means", "fix"].map(function (k) { return st[k] ? '<p class="why">' + inline(st[k], base) + "</p>" : ""; }).join("") +
+      (st.how && st.how.length ? "<ul>" + st.how.map(function (m) { return "<li>" + inline(m, base) + "</li>"; }).join("") + "</ul>" : "");
   }
   // A program's steps in run order, as one timeline (a task's program, or one program of a scenario or an exercise).
   function programFlow(pg, base, tags) {

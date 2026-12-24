@@ -61,14 +61,12 @@ class MarketReport:
         #
         #   Only the coordinator sees the whole question, so only it can judge what is worth trying again, and how. A subagent knows its own task; it doesn't know whether another source would do, or which chapters of a long text matter.
         #
-        #   So every error carries its alternatives, and the coordinator chooses: a subagent again with a narrower task, another source, or going on without that area.
-        #
-        #   call_tool(name, args) handles the coordinator's start_subagent call and runs run_subagent(client, who, task, area, given_up, log, wait) for that area.
-        #   For a text that was too long, the error's alternatives list its chapters, so the new task can name only the ones the question needs.
-        #   Code limits only how often: after MOST_STARTS (3) starts, the area is told to go on with what it has.
+        #   So every error carries its alternatives, and the coordinator chooses: a subagent again with a narrower task, another source, or going on without that area. call_tool(name, args) carries out that choice; code only limits how often, with MOST_STARTS (3) starts per area, checked just above.
+        # Count this start of the area: a second start means the coordinator is trying again.
         area, self.starts[where] = self.areas[where], self.starts[where] + 1
         if self.starts[where] > 1:
             self.log(f"[6] coordinator, again {where}: {task}")
+        # run_subagent(client, who, task, area, given_up, log, wait) does the coordinator's task; for a text that was too long, the task can name only the chapters the error listed.
         run_subagent(self.client, who, task, area, self.given_up, self.log, self.wait)
 
         self.tell_a_person(area)
@@ -76,18 +74,17 @@ class MarketReport:
         #
         #   There are two easy ways to get this wrong. One is silently suppressing errors: a failed area comes back as an empty list, which looks exactly like success with nothing found. The other is terminating entire workflows because one call failed, so every other area's good results are thrown away too.
         #
-        #   Instead, each area goes up to the coordinator as one piece: its findings, its status and its errors side by side. In error reporting, the status keeps "nothing found" apart from "partial" and "failed". Every error says what was attempted, its partial results and the alternatives.
-        #
-        #   Area.as_result() in coverage.py builds that piece from the calls the subagents made.
-        #   call_tool(name, args) logs it and returns it to the coordinator as one tool result.
-        #   It sets "isError" to True only when the whole area failed, so one failed call never hides the rest.
+        #   Instead, each area goes up to the coordinator as one piece: its findings, its status and its errors side by side. In error reporting, the status keeps "nothing found" apart from "partial" and "failed", and every error says what was attempted, its partial results and the alternatives. call_tool(name, args) sends that piece back.
+        # Area.as_result() in coverage.py builds the piece from the calls the subagents made.
         result = area.as_result()
         self.log(f"[4] result for {where}: {area.status}" + "".join(f", {e['person']} is with a person" for e in result["errors"] if "person" in e))
+        # The log shows what each error gives the coordinator: what was attempted, its category, is_retryable, partial results and alternatives.
         for call, error in area.errors.items():
             if "person" not in error:
                 self.log(f"    attempted: {call}, {error['attempts']}x\n"
                          f"    category: {error['category']}, is_retryable: {json.dumps(error['is_retryable'])}\n"
                          f"    partial_results: {', '.join(error['partial_results']) or 'none'}\n    alternatives: {error['alternatives']}")
+        # One tool result for the whole area; "isError" is True only when the whole area failed, so one failed call never hides the rest.
         return {"content": [{"type": "text", "text": json.dumps(result)}], "isError": area.status == "failed"}
 
     def tell_a_person(self, area: Area) -> None:
@@ -97,16 +94,15 @@ class MarketReport:
                 #
                 #   Some errors no subagent can fix, however often it tries. The bank may have no right to read a source, or a source may reply in a way nobody understands. Waiting won't help, and neither will Claude guessing.
                 #
-                #   So code writes a note for a person straight away, one note per failed call, and the error says who has it.
-                #
-                #   tell_a_person(area) looks at each error of the area.
-                #   If CATEGORIES[category].needs_person is True, it calls customers.hand_over({...}) with the date, the reason, the call and what it is needed for.
-                #   self.notes remembers the note for each call, so the same problem is never handed over twice.
+                #   So code writes a note for a person straight away, one note per failed call, and the error says who has it: tell_a_person(area) does it for each error whose CATEGORIES[category].needs_person is True.
+                # self.notes remembers the note for each call, so the same problem is never handed over twice.
                 if call not in self.notes:
+                    # customers.hand_over({...}) gives the note to a person: the date, the reason, the call, what it is needed for and what to do.
                     self.notes[call] = customers.hand_over({
                         "date": bank.today(), "why": f"{error['category']}: {error['raw_error']}", "call": call,
                         "needed for": area.question, "please": error["alternatives"]})
                     self.log(f"[5] {as_text(self.notes[call])}")
+                # The error now says who has it, so the coordinator and the report know.
                 error["person"] = self.notes[call]
 
     def write(self) -> list[dict]:

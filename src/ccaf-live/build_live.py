@@ -100,16 +100,17 @@ def embed(data: object) -> str:
 def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
     """Where each step happens: {n: {file, from, to, action, means, fix, how, comment, text}}. A step's block is its
     comment and the code under it, up to the first blank line. The comment tells the step as a short story: the guide's
-    words, then three paragraphs split by an empty comment line (#): what that means in plain English (one line), what
-    the fix is (one line), and how the code below does it (one sentence a line, naming the functions and parameters):
+    words, then two paragraphs split by an empty comment line (#): what that means in plain English (one line), and what
+    the fix is (one line). How the code does it is said in the code itself, a comment above each part ("how"):
 
         # Step 2: Tell access failures from valid empty results.
         #
         #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, ...
         #
-        #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply.
-        #
-        #   after_tool(name, args, raw, attempts, partial_results) receives the raw reply ...
+        #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply: ...
+        if isinstance(raw, TimeoutError):
+            # A timeout means the source never answered: an access failure, worth a retry.
+            problem = ("transient", str(raw))
     """
     steps: dict[int, dict] = {}
     problems = []
@@ -132,21 +133,28 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
                 while j < len(lines) and lines[j].strip().startswith(mark) and not STEP.match(lines[j]):
                     said.append(lines[j].strip()[len(mark):].strip())
                     j += 1
+            start, inline = j, []  # the code under the comment; a comment line in it says what the line below does
             while j < len(lines) and lines[j].strip() and not STEP.match(lines[j]):
+                code = lines[j].strip()
+                if code.startswith(mark):
+                    inline.append(code[len(mark):].replace("-->", "").strip())
                 j += 1
             said = [x.replace("-->", "").strip() for x in said]
             paras: list[list[str]] = [[]]  # the action (it may run on), then the paragraphs, split by empty lines
-            for x in said:
+            for k, x in enumerate(said):
+                if len(paras) == 3 and paras[2]:  # the fix is one line: what follows it is the code's first comment
+                    inline[:0] = [y for y in said[k:] if y]
+                    break
                 if x:
                     paras[-1].append(x)
                 elif paras[-1]:
                     paras.append([])
             texts = [" ".join(p) for p in paras if p]
-            told = dict(zip(("means", "fix", "how"), texts[1:4]))
+            told = dict(zip(("means", "fix"), texts[1:3]))
             steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], "means": told.get("means", ""),
-                        "fix": told.get("fix", ""), "how": told.get("how", ""), "paragraphs": len(texts) - 1,
+                        "fix": told.get("fix", ""), "how": [x for x in inline if x], "paragraphs": len(texts) - 1,
                         "lines": [len(x) for x in paras if x][1:],
-                        "said": said, "comment": " ".join(texts),
+                        "said": said, "comment": " ".join(texts + inline),
                         "text": texts[0] + (" " + SENTENCE.split(told["means"])[0] if told.get("means") else "")}
     return steps, problems
 
@@ -223,23 +231,21 @@ def statement_text(page: dict, tasks: dict) -> list[str]:
 
 
 def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None) -> list[str]:
-    """A step comment is the guide's words and three paragraphs: what they mean in plain English, the fix, and how the
-    code below does it, naming real code (see find_steps)."""
+    """A step comment is the guide's words and two one-line paragraphs: what they mean in plain English, and the fix.
+    The code under it says how, line by line: a comment above each part, naming real code (see find_steps)."""
     where, problems = f"{pid}: {step['file']}:{step['from']} Step {n}", []
     if not step["action"] or len(step["action"]) > 120:
         problems.append(f"{where}: the first line is the guide's words, at most 120 characters ({len(step['action'])})")
-    if step["paragraphs"] != 3:
-        problems.append(f"{where}: after the first line, three paragraphs split by an empty comment line: what the guide's "
-                        f"words mean in plain English, what the fix is, how the code below does it ({step['paragraphs']} now)")
-    elif step["lines"][:2] != [1, 1]:
-        problems.append(f"{where}: the plain-English paragraph and the fix are one comment line each (the code pane wraps them)")
-    elif files is not None and not names_code(step["how"], step["file"], files):
-        problems.append(f"{where}: the third paragraph says how the code does it: name the function (with its parameters), "
-                        f"class or file of the project: {step['how'][:60]!r}")
-    said = step.pop("said")
-    how_lines = said[len(said) - step["lines"][-1]:] if step.get("lines") else []
-    problems += [f"{where}: in the how paragraph, one sentence a line, at most 200 characters: {x[:50]!r}"
-                 for x in how_lines if len(x) > 200][:1]
+    if step["paragraphs"] != 2 or step["lines"] != [1, 1]:
+        problems.append(f"{where}: after the first line, two paragraphs of one comment line each, split by an empty '#' line: "
+                        "what the guide's words mean in plain English, then what the fix is")
+    if not step["how"]:
+        problems.append(f"{where}: say how the code does it inside the code: a comment line above each part of it")
+    elif files is not None and not names_code(" ".join([step["fix"], *step["how"]]), step["file"], files):
+        problems.append(f"{where}: the comments in the code name no function (with its parameters), class or file of the project")
+    step.pop("said")
+    problems += [f"{where}: a comment in the code is one sentence or two, at most 200 characters: {x[:50]!r}"
+                 for x in step["how"] if len(x) > 200][:1]
     return problems
 
 

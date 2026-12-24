@@ -43,14 +43,13 @@ def old_report(client, questions: dict[str, str], log) -> str:
         #
         #   This is the "before" picture, kept so you can see what goes wrong. Every failure comes back as the same "search failed". A source that is down, a wrong query, a text that is too long and a missing right to read all look alike. So the coordinator has no clue what happened, and can't choose a sensible next move.
         #
-        #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix.
-        #
-        #   old_ask(name, args) asks the source and, on any failure, returns fail({"error": "search failed"}).
-        #   old_report(client, questions, log) then reads last.get("results", []), so the error even turns into an empty list.
-        #   The error is lost twice: first its reason, then the fact that there was an error at all.
+        #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. old_report(client, questions, log) runs the old team, whose old_ask(name, args) answers any failure with fail({"error": "search failed"}).
+        # The last tool result of the area: the old "search failed", or the results.
         last = read_result(run.calls[-1].result) if run.calls else {}
+        # .get("results", []) turns that error into an empty list, so the error is lost a second time: now not even the fact that there was one is left.
         results[area] = last.get("results", [])
         log(f"[1] {area}: {last.get('error', 'answered')}, goes on as {len(results[area])} results")
+    # The synthesis gets only lists, so a failed area reads like an area where nothing was found.
     report = ask(client, OLD_SYNTHESIS, json.dumps(results)) or "[no report]"
     log("report:\n" + "\n".join(f"  {line}" for line in report.splitlines()))
     return report

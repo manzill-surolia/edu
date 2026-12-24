@@ -79,15 +79,14 @@ def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     #
     #   A report that only says what was found can look complete when it isn't. The reader must see which findings are well-supported, and which topic areas have gaps due to unavailable sources.
     #
-    #   So Claude writes the text only for areas where something was found, and code adds the coverage annotations to every area itself. No gap depends on Claude remembering to mention it.
-    #
-    #   write_report(client, areas, log) asks Claude for one text per area with findings, through ask_in_shape(client, SYNTHESIS, ..., wanted).
-    #   Then, for every area, code adds area.status, the calls that answered and area.gaps().
-    #   An area nobody could answer still gets its section, with its gaps.
+    #   So Claude writes the text only for areas where something was found, and code adds the coverage annotations to every area itself, so no gap depends on Claude remembering to mention it: write_report(client, areas, log) builds the report.
+    # Only the areas with findings get a text from Claude.
     found = [area for area in areas if area.findings]
     wanted = shape(**{area.name: TEXT for area in found})
+    # ask_in_shape(client, SYNTHESIS, ..., wanted) asks Claude for one text per area with findings, and shows it every area's status and gaps.
     texts = ask_in_shape(client, SYNTHESIS, json.dumps([area.as_result() | {"gaps": area.gaps()} for area in areas]), wanted) if found else None
     log(f"[7] the report: {len(areas)} areas, {len(found)} with findings")
+    # Code adds the coverage annotations to every area: its status, the calls that answered and its gaps; an area nobody could answer still gets its section.
     return [{"area": area.name, "status": area.status,
              "text": one_line((texts or {}).get(area.name) or " ".join(area.findings)),
              "asked": [f"{call}: {what}" for call, (_, what) in area.answers.items()], "gaps": area.gaps()} for area in areas]
