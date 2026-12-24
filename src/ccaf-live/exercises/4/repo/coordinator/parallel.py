@@ -157,7 +157,7 @@ def main() -> None:
     # We print the heading of the sequential run.
     say("[1] sequential run: at most one call per response")
 
-    # demo.ONE_BY_ONE has scripted replies with one Agent call each, and tool_choice=ONE_AT_A_TIME allows at most one call per response; measure() returns the run's Timing as slow.
+    # In demo.ONE_BY_ONE each scripted coordinator reply has one Agent call, and tool_choice=ONE_AT_A_TIME allows at most one call per response; measure() returns the run's Timing as slow.
     slow = measure(get_client(demo.ONE_BY_ONE), demo.QUESTION, seconds, log=say, tool_choice=ONE_AT_A_TIME)
 
     #   Good practice: tell the model in the prompt to make independent tool calls in the same response, and leave disable_parallel_tool_use off when you want them together.

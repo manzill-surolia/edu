@@ -15,6 +15,8 @@ A team of four builds the loan desk app of a town library. Dana wrote a good `/r
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 2-team-commands/
 ├── .claude/                          the team's Claude Code files, shared by git
@@ -75,6 +77,7 @@ A team of four builds the loan desk app of a town library. Dana wrote a good `/r
 ├── CLAUDE.md                         for whoever adds a command: where it goes
 ├── claude_env.py                     scripted replies or real Claude (--live)
 ├── explain.py                        prints the # lines above each step
+├── READING_PYTHON.md                 how to read the Python here
 ├── requirements.txt                  the one package for --live
 └── README.md                         this file
 ```

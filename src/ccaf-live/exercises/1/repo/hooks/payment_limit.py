@@ -50,7 +50,7 @@ def limit_hook(tool_name: str, tool_input: dict, log=lambda line: None) -> dict:
 
         # We try to open the ticket; if the ticket system is down (TimeoutError or ConnectionError), the except part runs instead, and the block still holds.
         try:
-            # escalate(expense_id, reason, recommended_action) from escalation/workflow.py opens a ticket with the facts of the claim on record.
+            # escalate(expense_id, reason, recommended_action) from escalation/workflow.py opens a ticket with the facts of the claim on record, or adds to the one already open for it.
             ticket = escalate(claim["expense_id"], f"${claim['amount']:,.2f} is over the ${LIMIT} limit.",
                               "Approve or refuse the payment.")
 
@@ -94,7 +94,7 @@ def guard(call_tool, hook=limit_hook, log=lambda line: None):
         # hook(name, args, log) answers like an Agent SDK PreToolUse hook and we keep its "hookSpecificOutput" ({} if none); if it crashes, the run stops, so nothing is paid.
         decision = hook(name, args, log).get("hookSpecificOutput", {})
 
-        # On "deny", fail("business", False, reason) goes back to the model instead of a result: the tool never runs.
+        # On "deny", fail("business", False, reason) goes back to the model instead of the tool's result: the tool never runs.
         if decision.get("permissionDecision") == "deny":
             return fail("business", False, decision["permissionDecisionReason"])
 

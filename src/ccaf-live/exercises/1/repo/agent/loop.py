@@ -125,7 +125,7 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
             # We append the final reply to messages too, so the conversation can go on.
             messages.append({"role": "assistant", "content": response.content})
 
-            # Run(stop_reason, answer, calls) is what the caller gets: here with stop_reason "end_turn" and the text as the answer.
+            # We set run.stop_reason to "end_turn" and run.answer to the text (words) in one line (`a, b = x, y` sets both); this Run is what the caller gets.
             run.stop_reason, run.answer = reason, words
 
             # We log the answer.

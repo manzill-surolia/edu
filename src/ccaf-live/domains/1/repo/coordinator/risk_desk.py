@@ -129,7 +129,7 @@ class RiskDesk:
         # We run the subagent with run_subagent(); partial() fixes case as the first argument of self.subagent_tool. We get back its result and the tools it used.
         result, used = run_subagent(self.client, who, brief, partial(self.subagent_tool, case))
 
-        # If synthesis filed a report or didn't fail, we take the result from self.filed(case): the report itself, whatever synthesis says about it, or when it says nothing.
+        # If synthesis filed a report or didn't fail, self.filed(case) gives the result: the filed report, or an "unfinished" error when none was filed, whatever synthesis said.
         if subagent == "synthesis" and (case.report or not result["isError"]):
             result = self.filed(case)
 

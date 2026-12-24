@@ -24,7 +24,7 @@ def listing(items: dict) -> dict:
 
 # Step 1:
 
-# FINDINGS_SCHEMA, built with obj() and listing(): each finding keeps content (claim, evidence word for word) apart from metadata (source, date or null); conflicts lists sources that disagree.
+# FINDINGS_SCHEMA (made with obj() and listing()) is a research subagent's output: findings keep content (claim, evidence) apart from metadata (source, date or null); conflicts lists sources at odds.
 FINDINGS_SCHEMA = obj(findings=listing(obj(
     content=obj(claim={"type": "string", "description": "One claim, in your own words"},
                 evidence={"type": "string", "description": "The passage that supports it, copied word for word"}),

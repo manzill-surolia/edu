@@ -44,7 +44,7 @@ def not_in_source(found: dict, document: str) -> list[str]:
     # flat(text) puts the paper on one line, in small letters, with "1,204" written as 1204, so a value is found however the paper writes it.
     text = flat(document)
 
-    # We define has(): it tells (-> bool) whether a value, flattened the same way, stands in the text as a whole word: (?<!\w) and (?!\w) mean no letter or digit touches it.
+    # We define has(): it tells (-> bool) whether a value, flattened the same way, stands in the text as a whole word: (?<!\w) and (?!\w) mean no letter, digit or _ touches it.
     def has(value) -> bool:
         # re.search() looks for the value in the text (re.escape makes a dot or bracket in it a plain character); a match means it is there.
         return re.search(rf"(?<!\w){re.escape(flat(str(value)))}(?!\w)", text) is not None

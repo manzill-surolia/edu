@@ -65,7 +65,7 @@ def extract(client, form: str, tool: dict, system: str) -> dict:
         if why in ("refusal", "max_tokens", "model_context_window_exceeded"):
             break
 
-        # Otherwise we add FIRMER to the request ("Your whole reply must be one tool call. No text.") and try again.
+        # Otherwise we add FIRMER to the request ("Your whole reply must be one tool call. No text.") and the loop tries again if a try is left.
         ask += FIRMER
 
     # No try gave a record: we raise NoRecord with the reason in why.

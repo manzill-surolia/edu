@@ -15,6 +15,8 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 1-tool-ordering/
 ├── .claude/
@@ -44,6 +46,7 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 ├── CLAUDE.md                  Claude Code reads it first: the "verify first" rule for whoever edits
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md          how to read the Python here
 ├── requirements.txt           the two packages for --live
 └── README.md                  this file
 ```

@@ -110,7 +110,7 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
 
     # We go through each piece of work and the concerns it stands under.
     for work, where in under.items():
-        # If it stands under two concerns, it is the same work, so we refuse the plan with a ValueError that tells the model to list it once.
+        # If it stands under more than one concern, it is the same work, so we refuse the plan with a ValueError that tells the model to list it once.
         if len(where) > 1:
             raise ValueError(f"{work} stands under concerns {' and '.join(map(str, where))}. It is the same work: list it once.")
 

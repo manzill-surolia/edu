@@ -15,6 +15,8 @@ A CI job lets Claude Code review every pull request. Its prompt said "bugs, erro
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 1-review-criteria/
 ├── .claude/
@@ -57,6 +59,7 @@ A CI job lets Claude Code review every pull request. Its prompt said "bugs, erro
 ├── CONVENTIONS.md                    how this team writes its API: sent with the standards
 ├── claude_env.py                     reads .env and sets the model; the switch for --live
 ├── explain.py                        prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md                 how to read the Python here
 ├── requirements.txt                  the one package that claude_env.py can use
 └── README.md                         this file
 ```

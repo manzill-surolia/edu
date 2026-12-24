@@ -15,6 +15,8 @@ A swim club wants one Python function that cleans its sign-up forms: dates, spac
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 4-example-driven/
 ├── .claude/
@@ -48,6 +50,7 @@ A swim club wants one Python function that cleans its sign-up forms: dates, spac
 ├── CLAUDE.md                    the cases decide, and Claude doesn't change them
 ├── claude_env.py                scripted replies or real Claude (--live)
 ├── explain.py                   prints the # lines above each step
+├── READING_PYTHON.md            how to read the Python here
 ├── requirements.txt             the one package for --live
 └── README.md                    this file
 ```

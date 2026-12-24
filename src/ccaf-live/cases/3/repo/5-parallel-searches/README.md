@@ -15,6 +15,8 @@ A coordinator researches "AI regulation in healthcare" with four search subagent
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 5-parallel-searches/
 ├── .claude/
@@ -50,6 +52,7 @@ A coordinator researches "AI regulation in healthcare" with four search subagent
 ├── CLAUDE.md                  Claude Code reads it first: the two rules for whoever edits
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md          how to read the Python here
 ├── requirements.txt           the package for --live
 └── README.md                  this file
 ```

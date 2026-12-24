@@ -15,6 +15,8 @@ Reedmoor Bank is a made-up small bank. Its assistant answers customers over many
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-live-domain5/
 ├── .claude/
@@ -111,6 +113,7 @@ ccaf-live-domain5/
 ├── CLAUDE.md                 Claude Code reads it first: how to run, test and extend
 ├── claude_env.py             scripted replies or real Claude (--live); reads .env
 ├── explain.py                prints the # lines above each step of a run
+├── READING_PYTHON.md         how to read the Python here
 ├── requirements.txt          the package for --live
 └── README.md                 this file
 ```

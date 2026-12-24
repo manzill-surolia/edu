@@ -48,7 +48,7 @@ def build_requests(only: list[str] | None = None) -> list[dict]:
         # The prompt is prompts/suggest_tests.md (load_prompt()) with the file's name, then the shared text, then the file itself with its name (labelled()).
         prompt = f"{load_prompt('suggest_tests')} {file}\n\n{shared}\n\n{labelled(FIRST_PUSH, file)}"
 
-        # output_config asks for JSON in the shape of schemas/tests.json, from load_schema("tests"), as --json-schema does for claude -p.
+        # output, sent below as output_config, asks for JSON in the shape of schemas/tests.json, from load_schema("tests"), as --json-schema does for claude -p.
         output = {"format": {"type": "json_schema", "schema": load_schema("tests")}}
 
         # We append one request: its custom_id beside the params of one Messages API call (the model, max_tokens, output_config and the user message with the prompt).

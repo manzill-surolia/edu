@@ -105,7 +105,7 @@ def post(review: dict, shown: set[tuple[str, int]], github: GitHub) -> Posted:
     # summary_text(review, done) counts the levels and lists what is not on a line.
     done.summary = summary_text(review, done)
 
-    # github.comment(body) posts the summary once, as a comment on the pull request.
+    # github.comment(done.summary) posts the summary once, as a comment on the pull request.
     github.comment(done.summary)
 
     # We return what went where.

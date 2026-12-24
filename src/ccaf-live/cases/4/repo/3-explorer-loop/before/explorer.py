@@ -42,7 +42,7 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
             # We log under step 1 that the word is in the text, so the loop returns.
             log(f'[1] round {round_no}: "summary" is in the text, so it returns')
 
-            # calls_in(response) still holds the tool calls of that reply, and we log how many: none of them ever runs.
+            # We log the text, and how many tool calls calls_in(response) still finds in that reply: none of them ever runs.
             log(f'    "{run.answer}"\n    calls of that reply that never run: {len(calls_in(response))}')
 
             # finished = True calls half a trace an answer, so the engineer can't tell it from a full one.

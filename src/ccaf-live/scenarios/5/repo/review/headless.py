@@ -51,7 +51,7 @@ def review_command() -> list[str]:
     # load_schema("findings") reads schemas/findings.json, the shape every finding must have.
     schema = load_schema("findings")
 
-    # load_prompt("review_diff") is the prompt without its notes for people; the run may look things up (Read,Grep,Glob) but change nothing, in 15 turns and $2 at most, with REVIEW.md.
+    # We return build_command() with load_prompt("review_diff"), the prompt without its notes; the run may look things up (Read,Grep,Glob) but change nothing, in 15 turns and $2 at most, with REVIEW.md.
     return build_command(load_prompt("review_diff"), schema, tools="Read,Grep,Glob", max_turns=15, max_usd=2,
                          review_rules=True)
 
@@ -83,7 +83,7 @@ def why_unfinished(envelope: dict) -> str | None:
     if envelope.get("subtype") != "success":
         return envelope.get("subtype") or "no output"
 
-    # A sign-in or API error can still say "success" in subtype, so if is_error is set we return it with the result text.
+    # A sign-in or API error can still say "success" in subtype, so if is_error is set we return "is_error:" with the result text.
     if envelope.get("is_error"):
         return f"is_error: {envelope.get('result')}"
 

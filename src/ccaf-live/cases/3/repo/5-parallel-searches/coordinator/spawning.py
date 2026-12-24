@@ -62,7 +62,7 @@ def held_back(calls: list, coverage: Coverage) -> dict[str, str]:
     # missing lists every name in coverage.open that no search of this reply covers.
     missing = [name for name in coverage.open if name not in names]
 
-    # If one is missing, none of the reply's usable calls starts, and the reason asks for all of them in one reply (`|` merges two dicts).
+    # If the reply has searches and one is missing, none of the reply's usable calls starts, and the reason asks for all of them in one reply (`|` merges two dicts).
     if searches and missing:
         return reasons | {c.id: f"Not started. These need a search too: {', '.join(missing)}. Send all of them in one reply"
                           for c in good}

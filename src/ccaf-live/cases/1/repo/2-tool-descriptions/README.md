@@ -15,6 +15,8 @@ A support agent with two order look-ups: `lookup_order` (one order) and `lookup_
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 2-tool-descriptions/
 ├── .claude/
@@ -47,6 +49,7 @@ A support agent with two order look-ups: `lookup_order` (one order) and `lookup_
 ├── CLAUDE.md                  Claude Code reads it first: the rule for whoever edits a description
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md          how to read the Python here
 ├── requirements.txt           the one package for --live
 └── README.md                  this file
 ```

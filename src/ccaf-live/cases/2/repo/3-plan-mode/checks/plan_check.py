@@ -89,7 +89,7 @@ def check_plan(plan: object, shop: dict[str, str]) -> list[str]:
     if forgotten := [name for name, kind in kinds.items() if name not in (in_tests if kind == "tests" else in_files)]:
         found.append(f"in no phase: {short(forgotten)}")
 
-    # We go through the phases from last to first (reversed), so each file keeps the first phase that changes it; app.js changes in every phase, so it is left out.
+    # We go through the phases from last to first (reversed), so each file keeps the first phase that changes it; app.js can change in many phases, so it is left out.
     moves = {name: n for n, phase in reversed(list(enumerate(phases, 1))) for name in phase["files"] if name != APP}
 
     # We start an empty dict, late: for each shared part, the phases that need it before it moves.

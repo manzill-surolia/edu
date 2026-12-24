@@ -111,7 +111,7 @@ def never_reach(teammate: list[Path], me: list[Path]) -> list[str]:
 
 #   Bad practice: writing "Never read .env" only in CLAUDE.md: the model usually obeys, but nothing stops it the one time it doesn't.
 
-# We define enforced(): it reads settings.json as a dict and returns, as lines of text, what Claude Code enforces.
+# We define enforced(): it takes the contents of settings.json as a dict and returns, as lines of text, what Claude Code enforces.
 def enforced(settings: dict) -> list[str]:
     # Step 7:
 

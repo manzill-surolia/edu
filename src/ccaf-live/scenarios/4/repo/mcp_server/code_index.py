@@ -84,7 +84,7 @@ def find_callers(function: str, root: Path = ROOT) -> list[dict]:
 
         # We go through each module and its syntax tree again.
         for module, tree in trees.items():
-            # imported_names(tree) maps each imported name to what it stands for, so `calc as price_it` adds shop.nightly.price_it.
+            # imported_names(tree) maps each imported name to what it stands for, e.g. price_it to shop.compat.calc in shop/nightly.py.
             names = imported_names(tree)
 
             # Every imported name whose target is already in same is one more name for the function (`|=` adds to the set).

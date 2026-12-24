@@ -15,6 +15,8 @@ A support agent that handles returns, billing disputes and account issues throug
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-live-example1/
 ├── .claude/
@@ -54,6 +56,7 @@ ccaf-live-example1/
 ├── CLAUDE.md                   Claude Code reads it first: how to run, test and extend the project
 ├── claude_env.py               scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                  prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md           how to read the Python here
 ├── requirements.txt            the packages for --live and the MCP server
 └── README.md                   this file
 ```

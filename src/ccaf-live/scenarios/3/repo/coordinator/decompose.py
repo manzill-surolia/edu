@@ -97,7 +97,7 @@ class ParallelResearch:
 
     #   Bad practice: running independent subagents one after another: in the scripted run five of them take 160 s in a row instead of 45 s side by side.
 
-    # We define side_by_side(): it runs all the calls at once and returns each result with the seconds it took (-> list[tuple[dict, float]]).
+    # We define side_by_side(): it runs all the calls (at the same time with --live, with pretended times in the scripted run) and returns each result with its seconds (-> list[tuple[dict, float]]).
     def side_by_side(self, calls: list) -> list[tuple[dict, float]]:
         # Step 4:
 

@@ -44,7 +44,7 @@ def memory_at_launch(person: str) -> list[tuple[str, Path, str]]:
     # The two places, user-level first: the person's ~/.claude/CLAUDE.md (home-example/ stands in for the home folder), then the project's CLAUDE.md at the root.
     places = [("user", HOMES / person / ".claude" / "CLAUDE.md"), ("project", PROJECT / "CLAUDE.md")]
 
-    # We return level, path and text of each file that exists (path.is_file(); Carla has no home folder yet); re.sub() takes out each HTML comment, as Claude Code does before the model sees the file.
+    # We return level, path and text of each file that exists (path.is_file(); Carla has no home folder yet); re.sub() takes out each HTML comment that starts a line, as Claude Code does.
     return [(level, path, re.sub(r"^<!--.*?-->\n?", "", path.read_text(encoding="utf-8"), flags=re.S | re.M))
             for level, path in places if path.is_file()]
 
@@ -217,7 +217,7 @@ def main() -> None:
     # typed holds what Carla types after /test-first: a path, and a quoted phrase that counts as one argument.
     typed = 'src/lib/nights.ts "one night too many"'
 
-    # fill() puts the typed words into the text of Carla's test-first command file; we print the first line of the prompt the model gets.
+    # fill() puts the typed words into the text of the team's test-first command file, as Carla gets it; we print the first line of the prompt the model gets.
     say(f"[6] /test-first {typed}\n      Claude gets: {fill(commands['carla']['test-first'][1], typed).splitlines()[0]}")
 
     # We collect the text of every project-level file that was loaded, to check below that the maintainers' comment is not in it.

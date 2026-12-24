@@ -175,7 +175,7 @@ class CodeIndex:
             # self._uses() walks every name in the file's code and gives its line, how it is used and what it stands for; we add (+=) those that stand for target.
             uses += [(line, how) for line, how, full in self._uses(tree, self.module[file]) if full == target]
 
-            # We keep one place per file and line: setdefault adds it only the first time, and self._place() adds how it is used and the text of the line.
+            # We keep one place per file and line: setdefault adds it only the first time, and self._place() builds it with how it is used and the text of the line.
             for line, how in uses:
                 places.setdefault((file, line), self._place(file, line, how=how))
 

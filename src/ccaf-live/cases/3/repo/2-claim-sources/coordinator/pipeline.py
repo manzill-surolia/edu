@@ -98,7 +98,7 @@ def after(client, brief: Brief, log=quiet) -> Outcome:
             # contract.check() keeps the findings that keep the contract and lists what is wrong with the others.
             kept, problems = contract.check(text, sources, finding)
 
-            # We log how many findings were accepted and how many problems there are (many() adds the s for more than one).
+            # We log how many findings were accepted and how many problems there are (many() adds the s unless the number is 1).
             log(f"[3] {name}: {many(len(kept), 'finding')} accepted, {many(len(problems), 'problem')}")
 
             # We log each problem on a line of its own.

@@ -77,7 +77,7 @@ RECEIPT = strict_tool(
 # TOOLS lists both tools; read_post() in record_desk.py offers them together, so the model picks the one that fits the document.
 TOOLS = [SUPPLIER_PAPER, RECEIPT]
 
-# strict_tool() builds extract_metadata: only the head of a document, its kind (receipt too), supplier, number and date, with fields taken from KIND and VALUES.
+# strict_tool() builds extract_metadata: only the head of a document, a kind enum of its own (receipt too), then kind_detail, supplier, number and date from KIND and VALUES.
 METADATA = strict_tool(
     "extract_metadata", "Records only the head of a document: what kind it is, who wrote it, its number and its date. "
     "Amounts and lines are recorded later, with the tool for that kind.",

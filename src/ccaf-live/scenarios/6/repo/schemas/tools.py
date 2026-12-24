@@ -34,7 +34,7 @@ def without(*names: str) -> dict[str, dict]:
 
 # Step 1:
 
-# BY_TYPE holds one strict tool per type, whose name gives doc_type; a receipt has no due_date or po_number; record_other is short, as the other two use the 16 nullable fields models up to 5.5 allow.
+# BY_TYPE: one strict tool per type, its name giving doc_type; a receipt has no due_date or po_number; record_other is short: the other two use all 16 nullable fields per request (models up to 5.5).
 BY_TYPE = [
     strict_tool("record_invoice", "Record a supplier invoice: a request for payment.",
                 **without("doc_type", "doc_type_detail")),

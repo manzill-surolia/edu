@@ -105,7 +105,7 @@ class Coordinator:
 
             # If the model asked for tools (stop_reason "tool_use"), we run its calls.
             if response.stop_reason == "tool_use":
-                # self.run_call() runs each Agent call of the reply and gives its tool result (the brackets are a short for loop).
+                # self.run_call() runs each tool call of the reply and gives its tool result (the brackets are a short for loop).
                 results = [self.run_call(block) for block in response.content if block.type == "tool_use"]
 
                 #   Good practice: add only compact summaries as tool results to the coordinator, and watch its context size each round, so a long session stays within budget.

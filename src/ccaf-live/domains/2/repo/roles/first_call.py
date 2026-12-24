@@ -81,7 +81,7 @@ def run_first(client, request: str, first: str, *, log, first_choice: dict | Non
 
 #   Bad practice: Leaving tool_choice on auto where a step must call a tool: the model may reply with text alone, as the researcher's first reply to the claim form does here.
 
-# We define must_call_a_tool(): one request that may only be answered with a tool call; it returns the model and the reply, or the API's reason for a 400 refusal as text.
+# We define must_call_a_tool(): one request that may only be answered with a tool call; it returns the model and the reply, or the model and the API's reason for a 400 refusal as text.
 def must_call_a_tool(client, request: str, *, system: str, tools: list[dict], model: str = MODEL):
     # Step 7:
 

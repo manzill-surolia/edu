@@ -92,7 +92,7 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
     # We write the checklist: one numbered line per concern (enumerate counts from 1), and "\n".join puts the lines one under another.
     checklist = "\n".join(f"{i}. {c['request']}" for i, c in enumerate(concerns, 1))
 
-    # The order is an f-string: the employee's message, then the checklist and the request for one reply that covers all of it.
+    # The order is an f-string: the employee's message, then the request to handle each item and send one reply that covers all of them, then the checklist.
     order = f"{message}\n\nHandle each of these, then send one reply that covers all of them:\n{checklist}"
 
     # The conversation starts with the order as the user's message; agent_tools() puts the payment hook and RetryCap(call_tool) in front of the tools, as for every run.

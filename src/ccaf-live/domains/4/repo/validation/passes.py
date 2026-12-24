@@ -39,7 +39,7 @@ class ByPage(NamedTuple):
     pages: list[Checked]
 
 
-# We define read_by_page(): it reads both pages of one invoice, each in its own request and each checked, and returns them as a ByPage.
+# We define read_by_page(): it reads page 1 of one invoice and, if no error is left on it, page 2, each in its own checked request, and returns a ByPage.
 def read_by_page(client, document: str) -> ByPage:
     # pages_of(document) gives the text of its two pages.
     first, second = pages_of(document)

@@ -14,6 +14,8 @@ A pipeline that turns short research papers into study records: title, study typ
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-exercise3/
 ├── batch/                        100 papers through the Message Batches API, within the deadline
@@ -57,6 +59,7 @@ ccaf-exercise3/
 ├── CLAUDE.md                     Claude Code reads it first: how to run, test and add a field
 ├── claude_env.py                 the switch between scripted replies and real Claude (--live)
 ├── explain.py                    prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md             how to read the Python here
 ├── requirements.txt              anthropic for --live, jsonschema for the checks
 └── README.md                     this file
 ```

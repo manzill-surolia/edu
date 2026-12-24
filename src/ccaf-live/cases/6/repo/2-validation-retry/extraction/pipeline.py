@@ -76,7 +76,7 @@ def ask(client, messages: list[dict]):
         if why in ("refusal", "max_tokens", "model_context_window_exceeded"):
             break
 
-        # Otherwise we append AGAIN as a user message ("Your last reply had no usable record. Call the ... tool now.") and ask once more.
+        # Otherwise we append AGAIN as a user message ("Your last reply had no usable record. Call the ... tool now.") for the next ask, if one is left.
         messages.append({"role": "user", "content": AGAIN})
 
     # No ask gave a record: we raise NoRecord with the reason in why.

@@ -51,7 +51,7 @@ class Router:
     def route(self, doc_id: str, done: Checked, source: str) -> None:
         # Step 4:
 
-        # The reasons are the checks' problems plus, when there is a record, reasons_to_review(): a GATED field that is null or below its threshold, or a currency that is unclear or other.
+        # The reasons are the checks' problems plus, when there is a record, reasons_to_review(): a GATED field that is null, has no threshold or is below it, or a currency that is unclear or other.
         reasons = done.problems + (reasons_to_review(done.record, self.limits) if done.record else [])
 
         # If there is any reason, a person takes the document.

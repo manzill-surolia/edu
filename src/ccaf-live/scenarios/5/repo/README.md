@@ -16,6 +16,8 @@ A CI pipeline that uses Claude Code to review pull requests and suggest tests. T
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-live-example5/
 ├── .github/
@@ -95,6 +97,7 @@ ccaf-live-example5/
 ├── REVIEW.md                         rules for reviews: report, skip, a line of code per level
 ├── claude_env.py                     reads .env; the switch between saved replies and real Claude
 ├── explain.py                        prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md                 how to read the Python here
 ├── requirements.txt                  anthropic, only for ci/nightly_batch.py
 └── README.md                         this file
 ```

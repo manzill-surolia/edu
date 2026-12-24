@@ -107,12 +107,12 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
                 # We print the field and its new value.
                 log(f"[3]   {field}: fixed -> {again.get(field)}")
 
-            # A missing value still null after being asked for by name is not in the source: it is absent and leaves the loop.
+            # A missing value still null after being asked for by name is not in the source: it is absent, and no retry asks for it again.
             elif kind == "missing" and again.get(field) is None:
                 # We append the field and its kind to the absent list.
                 result["absent"].append((field, kind))
 
-                # pop() takes the field out of later, so no retry asks for it again.
+                # pop() takes the field out of later, the errors the next retry carries.
                 later.pop(field)
 
                 # We print that the field stays null and we stop asking for it.

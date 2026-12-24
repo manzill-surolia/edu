@@ -68,7 +68,7 @@ def read_result(stdout: str) -> tuple[dict | None, str]:
     # The review comes from structured_output, never from the text in result.
     review = envelope["structured_output"]
 
-    # schema_errors(review) checks it once more; if the review breaks the schema, we return the first mistake, cut to 120 characters.
+    # schema_errors(review) checks it once more; if the review breaks the schema, we return None and the first mistake, cut to 120 characters.
     if errors := schema_errors(review):
         return None, f"not what the schema says: {errors[0][:120]}"
 

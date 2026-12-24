@@ -15,6 +15,8 @@ Parcelo is a made-up parcel tracking shop. Its team uses Claude Code for new cod
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-live-example2/
 ├── .claude/                            the team's Claude Code files: git shares them
@@ -116,6 +118,7 @@ ccaf-live-example2/
 ├── CLAUDE.local.md                     Priya's own notes for this project; not in git
 ├── claude_env.py                       the switch between scripted replies and real Claude (--live)
 ├── explain.py                          prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md                   how to read the Python here
 ├── package.json                        the app's packages and scripts: start, test, typecheck
 ├── requirements.txt                    the package for --live: anthropic
 ├── tsconfig.json                       TypeScript settings for src/

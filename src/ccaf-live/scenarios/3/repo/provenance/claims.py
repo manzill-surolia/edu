@@ -24,7 +24,7 @@ from tools.scoped import TOOLBOX
 
 # Step 1:
 
-# FINDINGS, made by json_format(), asks for one record per claim: the claim, a word-for-word excerpt, source_name, url, the source's published date, and measure, value, data_year and method to compare.
+# FINDINGS, made by json_format(), asks for one record per claim: the claim, a word-for-word excerpt, source_name, url, the source's published date, measure and value to compare, data_year and method.
 FINDINGS = json_format(findings={"type": "array", "items": obj(
     claim=TEXT,
     excerpt={"type": "string", "description": "Copied word for word from the source, no changes"},

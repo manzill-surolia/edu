@@ -15,6 +15,8 @@ Quillgate Books, a made-up online bookshop: web pages in React, an API in Python
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 ccaf-live-domain3/
 ├── .claude/                  the team's set-up for Claude Code, in git
@@ -191,6 +193,7 @@ ccaf-live-domain3/
 ├── REVIEW.md                 for reviews only: what to report, what to leave out, how serious
 ├── claude_env.py             scripted replies or real Claude (--live); reads .env
 ├── explain.py                prints the # lines above each step of a run
+├── READING_PYTHON.md         how to read the Python here
 ├── package.json              the web pages: packages, npm test
 ├── requirements.txt          jsonschema, and anthropic for --live
 ├── tsconfig.json             the TypeScript settings of the web pages

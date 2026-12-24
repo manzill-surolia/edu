@@ -61,7 +61,7 @@ def prompt_for(command: Command, typed: str) -> str:
         if backslashes == "\\":
             return f"${token}"
 
-        # A number followed by a letter or by .digits (NO_PLACE.match right after it), such as $1.00, is a price, so it stays as it is.
+        # A number followed by a letter or by .digits (NO_PLACE.match right after it), such as the price $1.00, is no placeholder, so it stays as it is.
         if token.isdigit() and NO_PLACE.match(found.string, found.end()):
             return found[0]
 

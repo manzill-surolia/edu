@@ -28,7 +28,7 @@ def verify_fact(url: str, value: str) -> dict:
     if source is None:
         raise ToolError(errorCategory="validation", isRetryable=False, message=f"{url} is not one of our sources")
 
-    # whole is a regex for the value alone: re.escape makes it literal, (?<![\d.,]) bars a digit, dot or comma before it, (?!\d|[.,]\d) more digits after, so "12" is not found in "412".
+    # whole is a regex for the value alone: re.escape makes it literal, (?<![\d.,]) bars a digit, dot or comma before it, (?!\d|[.,]\d) a digit or a decimal after it: "12" is not in "412", nor "1" in "1.6".
     whole = rf"(?<![\d.,]){re.escape(value)}(?!\d|[.,]\d)"
 
     # re.search(whole, source["text"]) looks for it in the source's text; found is True when it matched (is not None).

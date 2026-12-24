@@ -136,7 +136,7 @@ class Research:
 
         # Step 8:
 
-        # website.publish() puts out the topic, the draft (`**` lays out its fields), the time on the clock (minutes) and self.coverage.state() of every area and region.
+        # website.publish() puts out the topic, the draft (`**` copies its keys into this dict), the time on the clock (minutes) and self.coverage.state() of every area and region.
         self.published = website.publish({
             "topic": self.brief.topic, **self.coverage.report, "minutes": minutes(self.clock.elapsed()),
             "coverage": {name: self.coverage.state(name) for name in self.brief.needs}})

@@ -36,7 +36,7 @@ NEW_PROMPT = ("Review the pull request diff on stdin with the explicit criteria 
 def build_command(prompt: str, standards: str = "") -> list[str]:
     # Step 5:
 
-    # We return the command: --bare skips CLAUDE.md, so --append-system-prompt adds standards (`*` lays it out); no tools, no project settings (--setting-sources user), turn and cost caps, JSON per schema.
+    # We return the command: --bare skips CLAUDE.md, so --append-system-prompt adds the standards if there are any (`*` lays the list out); no tools, user settings only, turn and cost caps, JSON per schema.
     return ["claude", "--bare", "-p", prompt,
             *(["--append-system-prompt", standards] if standards else []),
             "--tools", "", "--setting-sources", "user",

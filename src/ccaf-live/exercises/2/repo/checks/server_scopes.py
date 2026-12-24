@@ -32,7 +32,7 @@ def load(path) -> dict:
 
 #   Bad practice: pasting a real token into .mcp.json: anyone who can read the repository has it, and it stays in the git history even after you remove it.
 
-# We define literal_secrets(): it lists (-> list[str]) the settings whose name says "secret" and that hold plain text, also as the default in ${VAR:-default}.
+# We define literal_secrets(): it lists (-> list[str]) the settings whose name looks like a credential (SECRET_NAME) and that hold plain text, also as the default in ${VAR:-default}.
 def literal_secrets(servers: dict) -> list[str]:
     # Step 1:
 

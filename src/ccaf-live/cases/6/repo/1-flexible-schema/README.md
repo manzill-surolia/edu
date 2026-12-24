@@ -15,6 +15,8 @@ An insurer takes claims from three sources: online forms saved as PDFs, scanned 
 
 ## Project structure
 
+New to Python? `READING_PYTHON.md` explains the shortcuts this code uses, such as a for loop in brackets, each with a real line.
+
 ```text
 1-flexible-schema/
 ├── .claude/
@@ -55,6 +57,7 @@ An insurer takes claims from three sources: online forms saved as PDFs, scanned 
 ├── CLAUDE.md                    Claude Code reads it first: no claim rejected, no date guessed
 ├── claude_env.py                scripted replies or real Claude (--live); reads .env and the model
 ├── explain.py                   prints the # lines above each step, so a run explains itself
+├── READING_PYTHON.md            how to read the Python here
 ├── requirements.txt             jsonschema, and anthropic for --live
 └── README.md                    this file
 ```

@@ -80,12 +80,12 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             # One reply can ask for several tools, so we collect their results in the list results and send them back together.
             results = []
 
-            # We go through the reply's tool_use blocks only (the round brackets make a generator that skips every other block, such as text).
+            # We go through the reply's tool_use blocks only (the round brackets make a generator that leaves out all other blocks, such as text).
             for block in (b for b in response.content if b.type == "tool_use"):
                 # We log the tool the model asks for, with its input written as JSON by json.dumps().
                 log(f"    Claude asks for {block.name}({json.dumps(block.input)})")
 
-                # use_tool(block, call_tool, hooks) runs the PreToolUse hooks, the tool, then, if it worked, the PostToolUse hooks; with no hooks (hooks or {}) nothing is checked.
+                # use_tool() runs the PreToolUse hooks, the tool, then, if it worked, the PostToolUse hooks, and returns the result and whether a hook blocked it; with no hooks (hooks or {}) nothing is checked.
                 result, blocked = use_tool(block, call_tool, hooks or {})
 
                 # We append the tool's name to run.calls, the list of every call the model asked for, in order.

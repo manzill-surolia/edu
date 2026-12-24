@@ -80,7 +80,7 @@ def run_tools(response, call_tool, log=quiet, run_calls=one_by_one) -> list[dict
 
 #   Bad practice: sending only the newest message each round: the model has lost the request and everything found so far, and starts over or guesses.
 
-# We define run_agent(): it loops until the model ends its turn and returns a Run (-> Run); call_tool(name, input) is the one place a tool runs, and `history` is an earlier run's messages to go on from.
+# We define run_agent(): it loops while the model asks for tools, then returns a Run (-> Run); call_tool(name, input) is the one place a tool runs, and `history` holds an earlier run's messages.
 def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool, history: list[dict] | None = None,
               max_rounds: int = MAX_ROUNDS, log=quiet, run_calls=one_by_one) -> Run:
     # Step 1:

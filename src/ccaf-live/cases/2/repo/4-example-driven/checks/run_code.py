@@ -153,7 +153,7 @@ def run_cases(function, cases: list[dict]) -> list[Result]:
         # call(function, case["input"]) runs the version on a copy of the case's input, and gives back the exception if it stops.
         got = call(function, case["input"])
 
-        # compare(got, want) lists every key whose value differs from the expected one, or is missing, or should not be there; we append a Result with that list.
+        # compare(got, case["output"]) lists every key whose value differs from the expected one, is missing, or should not be there; we append a Result with that list.
         results.append(Result(number, case, got, compare(got, case["output"])))
 
     # We return the results of all cases.

@@ -63,7 +63,7 @@ def who_gets(standards: dict[str, list[str]], machines: list[Machine]) -> list[R
         # bullets(at_launch(machine)) gives the set of standard lines this person has at the start of a session.
         start = bullets(at_launch(machine))
 
-        # We list the code files in this person's copy of src/, leaving out Markdown files (the ones that don't end in ".md").
+        # We list the code files in this person's copy of src/, leaving out Markdown files (we keep only the names that don't end in ".md").
         code = [name for name in machine.repo.files("src") if not name.endswith(".md")]
 
         # For each code file we keep the start lines plus the lines on_open() adds when it is opened (`|` joins two sets; the braces are a short for loop that builds a dict).
