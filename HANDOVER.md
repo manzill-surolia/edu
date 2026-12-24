@@ -42,6 +42,17 @@ unexplained. Fix it with **comments only**: no change to what any code does.
     paragraphs of one comment line each" check around line 330). Make it accept the three-line block and still require
     Good and Bad practice; tie `say` / `words` to the code another way (e.g. the section's one-line comment, or the
     step number alone).
+  - **What a click on "Step N" in the right pane lights (owner):** exactly from `# Step N:` down to the last code line of
+    that step: the Good and Bad lines, the empty lines, every section comment and its code, and nothing before the Step
+    line. In `failures()` (domains/3 `refine/check.py`), Step 4 lights from `# Step 4:` to the end of the `return`, and
+    not `wrong = …` / `if not wrong:` above it. **Today `build_live.py` (around lines 131–145) ends the Step comment at
+    the first line not starting with `#`, and the lit code at the first EMPTY line**, so with the new layout a click
+    would light only `# Step 4:` and Good practice, and Bad practice would be read as code. Change both: the comment
+    is `# Step N:` plus the Good and Bad lines (empty lines between them allowed); the lit range ends before the next
+    `# Step`, or at the first line indented less than the `# Step` line (end of the function or block), trailing
+    empty lines left out. For a `# Step` at module level (indent 0), end it before the next top-level `def`, `class`
+    or decorator. Check several steps of each kind in the browser, including module-level ones (e.g. Step 1 of
+    `domains/2` `descriptions/old_tools.py`).
   - **The right pane and the walk-through must not lose text.** Before stripping, find what `build_live.py` and
     `explain.py` (common/, prints `#` notes above each `[n]` line of a run, fed by `say` in each program) take from these
     comments, and move that text to `pages.json` first, so the pages read the same.
