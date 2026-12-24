@@ -28,15 +28,18 @@ def start(who: str, repo: dict, homes: dict) -> Session:
     return Session(repo | homes.get(who, {}), on_load=hook)
 
 
-#   Good practice: check first that the person's session has a standard in context (/context lists the memory files loaded) when Claude ignores it: unseen text can't be followed.
+#   Good practice: check first that the person's session has a standard in context (/context lists the memory files loaded) when the model ignores it: unseen text can't be followed.
 
 #   Bad practice: testing the set-up only on the laptop of the person who wrote it: that person has every file, so a newcomer's missing standards stay invisible.
 
+# We define missing(): it gives the standards for a file that a session doesn't have in context, as a list of texts (-> list[str]).
 def missing(session: Session, path: str) -> list[str]:
     # Step 8:
 
+    # session.lines() gives every line of instructions in this session's context, as a set, in `have`.
     have = session.lines()
-    # store.standards_for(path) is what the team agreed on for this file; each one that isn't in `have` is missing.
+
+    # store.standards_for(path) is what the team agreed on for this file; we return each one that isn't in `have` (the brackets are a short for loop).
     return [text for text in store.standards_for(path) if text not in have]
 
 
@@ -53,20 +56,31 @@ def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> dict[
 
 #   Good practice: check the onboarding page's list of memory files against a new developer's fresh session, so the page can't promise files that don't load.
 
-#   Bad practice: writing the list once and trusting it: add a rule next month and the page goes stale, and a newcomer believes Claude has instructions it lacks.
+#   Bad practice: writing the list once and trusting it: add a rule next month and the page goes stale, and a newcomer believes the model has instructions it lacks.
 
+# We define onboarding_gaps(): it compares the onboarding page with a new developer's session and gives each difference as a line of text (-> list[str]).
 def onboarding_gaps(page: str, session: Session) -> list[str]:
     # Step 9:
 
+    # For "at the start" we keep two sets: the files the page lists as "- `name`" lines (re.findall), and the files the session loaded (session.names()).
     seen = {"at the start": (set(re.findall(r"^- `([^`]+)`$", page, re.M)), set(session.names()))}
-    # Each table row names a file and what it brings; session.open_file(path) shows what really comes with it.
+
+    # Each table row of the page names a file and what it brings; we go through the rows with re.findall.
     for path, brings in re.findall(r"^\| `([^`]+)` \| (.+) \|$", page, re.M):
+        # For that file we keep the names the row promises, and the files that session.open_file(path) really brings.
         seen[path] = set(re.findall(r"`([^`]+)`", brings)), {e["file_path"] for e in session.open_file(path)}
-    # promised ^ loaded keeps the names on one side only: promised but not loaded, or loaded but not on the page.
+
+    # We start an empty list for the gaps.
     gaps = []
+
+    # We go through each moment (the start, or a file) with its two sets: promised and loaded.
     for when, (promised, loaded) in seen.items():
+        # promised ^ loaded keeps the names on one side only: promised but not loaded, or loaded but not on the page; we go through them in sorted order.
         for name in sorted(promised ^ loaded):
+            # We append one line: "does not load" for a promised name, "is not on the page" for one that only loaded.
             gaps.append(f"{when}: {name} {'does not load' if name in promised else 'is not on the page'}")
+
+    # We return the list of gaps; an empty list means the page and the session agree.
     return gaps
 
 

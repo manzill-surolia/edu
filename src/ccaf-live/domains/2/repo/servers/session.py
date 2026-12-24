@@ -40,24 +40,37 @@ class Server:
 class Session:
     #   Good practice: Run /mcp in Claude Code at the start of a session to see which servers connected and which failed, because a failed server's tools are simply missing.
 
-    #   Bad practice: Assuming every configured server is working: when one fails, say for a missing token, Claude carries on without its tools and may answer without that data.
+    #   Bad practice: Assuming every configured server is working: when one fails, say for a missing token, the model carries on without its tools and may answer without that data.
 
+    # We define __init__(): it starts every server of the entries with start(), notes the ones that fail, and names each tool after its server.
     def __init__(self, entries: dict[str, Entry], start: Callable[[dict], Server]):
         # Step 5:
 
+        # We start an empty dict for the servers that started, by name.
         self.servers: dict[str, Server] = {}
+
+        # We start an empty dict for the servers that failed, each with its reason.
         self.failed: dict[str, str] = {}
-        # start(entry.settings) starts one server and returns what it offers; a ConnectionError leaves the others running.
+
+        # We go through every entry, one server each.
         for name, entry in entries.items():
+            # start(entry.settings) starts one server and returns what it offers.
             try:
                 self.servers[name] = start(entry.settings)
+
+            # A ConnectionError only notes the reason in self.failed, and leaves the others running.
             except ConnectionError as problem:
                 self.failed[name] = str(problem)
-        # The full name mcp__<server>__<tool> keeps apart two servers' tools of the same name, and says whose each one is.
+
+        # We start an empty dict, self.owner, that gives for each tool's full name its server's name and the tool.
         self.owner = {}
+
+        # We go through the servers that started.
         for name, server in self.servers.items():
             # re.sub() turns any character a tool name can't hold into "_".
             safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)
+
+            # The full name mcp__<server>__<tool> keeps apart two servers' tools of the same name, and says whose each one is.
             for tool in server.tools:
                 self.owner[f"mcp__{safe}__{tool['name']}"] = (name, tool)
 

@@ -29,54 +29,83 @@ Use no number that isn't in the findings of the entry, also no difference betwee
 or findings in the text: the program writes the source and the dates next to every figure."""
 
 
-#   Good practice: give Claude's report a fixed shape with a required list each for established, contested and unknown, so every part must be answered, even if empty.
+#   Good practice: give the model's report a fixed shape with a required list each for established, contested and unknown, so every part must be answered, even if empty.
 
-#   Bad practice: asking for a free-text report: Claude can smooth over a conflict or skip what is unknown, and the reader takes the answer as settled.
+#   Bad practice: asking for a free-text report: the model can smooth over a conflict or skip what is unknown, and the reader takes the answer as settled.
 
+# We define report_shape(): it builds the report's fixed shape (a JSON schema, as a dict) for these questions: one required list for each part of PARTS.
 def report_shape(questions) -> dict:
     # Step 5:
 
+    # An entry's question must be one of the questions' keys (an "enum"; `*` lays the keys out as a list).
     question = {"type": "string", "enum": [*questions]}
-    # Each entry has its text, its findings by number (MF-1, ...) and its question; the sources themselves stay in code.
+
+    # Each entry has its text, its findings by number (MF-1, ...) and its question; the sources themselves stay in code (a lambda is a short function; `**more` adds extra fields).
     entries = lambda **more: list_of(shape(text=TEXT, **more, findings=list_of(TEXT), question=question))
+
     # One required list per part of PARTS, contested entries with why_they_differ: a part with nothing in it says so with [].
     return shape(**{part: entries(why_they_differ=TEXT) if part == "contested" else entries() for part in PARTS})
 
 
+# We define problems(): it checks the model's draft against the findings and returns, for each question, what is wrong with its entry (question -> list of reasons).
 def problems(draft: dict | None, questions: dict[str, str], found: dict[str, list[Finding]]) -> dict[str, list[str]]:
-    """question -> what is wrong with its entry"""
+    # If no usable draft came back (None), every question gets the same reason (the braces are a short for loop that builds a dict).
     if draft is None:
         return {question: ["there was no complete answer"] for question in questions}
+
+    # We start with no problems.
     wrong = {}
+
+    # We go through each question with its findings.
     for question, findings in found.items():
+        # part_of(findings) says in which part the question belongs, decided by code.
         part = part_of(findings)
+
+        # We collect every entry of the draft about this question, in any part, with the part it stands in.
         mine = [(place, entry) for place in PARTS for entry in draft[place] if entry["question"] == question]
+
+        # The question needs exactly one entry, in its own part; if not, we note it and go on to the next question (continue).
         if [place for place, _ in mine] != [part]:
+            # We note that it needs one entry, in that part.
             wrong[question] = [f"it needs one entry, in {part}"]
+
+            # continue skips the checks below for this question.
             continue
 
-        #   Good practice: check each entry of Claude's structured output against its sources in code; a schema guarantees the fields, not that the numbers are true.
+        #   Good practice: check each entry of the model's structured output against its sources in code; a schema guarantees the fields, not that the numbers are true.
 
         #   Bad practice: trusting a draft because it fits the schema: a valid draft can still drop figures or add an average that no source has, as draft 1 does.
 
         # Step 6:
 
+        # We take the one entry (mine[0] is its (part, entry) pair).
         entry = mine[0][1]
+
+        # We read its text and why_they_differ (get() gives '' when the entry has none).
         text, why = entry["text"], entry.get("why_they_differ", "")
-        # known is every number of the question and of its findings, their dates too; no other number may stand in the text.
+
+        # We put together each finding's claim, quote, method and dates (the brackets make a generator, a short for loop that runs when it is used).
         behind = (f"{f.claim} {f.quote} {f.method} {f.measured} {f.published}" for f in findings)
+
+        # known is every number of the question and of its findings, their dates too; no other number may stand in the text.
         known = numbers(" ".join([questions[question], *behind]))
-        # missing is a figure the text dropped; own is a number no finding has: an average, a guess, or something from elsewhere.
+
+        # missing is a figure the text dropped; own is a number no finding has: an average, a guess, or something from elsewhere (`-` takes one set from another).
         missing, own = {f.value for f in findings} - numbers(text), numbers(f"{text} {why}") - known
-        # The entry must name exactly its findings' numbers, leave out no figure, add no number of its own, and have a text.
+
+        # The entry must name exactly its findings' numbers, leave out no figure, add no number of its own, and have a text: each check is a pair (passed?, reason).
         checks = [
             (sorted(entry["findings"]) == sorted(f.number for f in findings),
              "it has to name " + (", ".join(f.number for f in findings) or "no findings")),
             (not missing, f"the text leaves out {' and '.join(f'{n:g}%' for n in sorted(missing))}"),
             (not own, f"no finding has {' or '.join(f'{n:g}' for n in sorted(own))}"),
             (bool(text.strip()) and (part != "contested" or bool(why.strip())), "a text is empty")]
+
+        # We keep the reasons of the checks that failed; if there are any (`:=` stores them and checks them), they go under the question.
         if bad := [problem for good, problem in checks if not good]:
             wrong[question] = bad
+
+    # We return what is wrong, question by question ({} when all is right).
     return wrong
 
 

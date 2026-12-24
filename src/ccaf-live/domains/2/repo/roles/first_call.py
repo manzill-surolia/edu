@@ -45,46 +45,64 @@ def worked(run: Run, name: str) -> bool:
 
 #   Good practice: To make one tool run first, force it with tool_choice {"type": "tool", "name": ...} where the model accepts it; else ask for it by name and check in code it ran.
 
-#   Bad practice: Only writing "begin with record_event" in the request and trusting it: with auto, Claude may answer in text or call another tool first, and nothing notices.
+#   Bad practice: Only writing "begin with record_event" in the request and trusting it: with auto, the model may answer in text or call another tool first, and nothing notices.
 
+# We define run_first(): it runs an agent that must call the tool first, asks once more in code if that tool didn't work, and returns the Run (-> Run).
 def run_first(client, request: str, first: str, *, log, first_choice: dict | None = None, **agent) -> Run:
     # Step 3:
 
+    # We run the request with run_agent(), adding "Begin with the tool ...", with first_choice, or {"type": "auto"} when none is given (`**agent` passes the agent's other settings).
     run = run_agent(client, f"{request}\n\nBegin with the tool {first}.", first_choice=first_choice or {"type": "auto"}, **agent)
-    # worked(run, first) looks for a call of that tool that came back without an error; a cut-off or refused reply ends the asking.
+
+    # TRIES is 2, the request and one reminder, so the loop runs TRIES - 1 times: at most one reminder.
     for _ in range(TRIES - 1):
-        if worked(run, first) or run.stopped_by != "end_turn":  # a cut-off or refused reply would most likely end so again
+        # worked(run, first) looks for a call of that tool without an error; a cut-off or refused reply (not "end_turn") would most likely end so again, so we stop.
+        if worked(run, first) or run.stopped_by != "end_turn":
             break
+
+        # We log that the reply ended without the tool, so code asks again.
         log(f"[3] the reply ended without {first}, so code asks again")
-        # One reminder, with history=run.messages, so that Claude goes on in the same conversation.
+
+        # One reminder, with history=run.messages, so that the model goes on in the same conversation.
         more = run_agent(client, f"{first} has not been called yet. Call it now, then go on with the request.",
                          history=run.messages, **agent)
+
+        # We put the calls of the first run before the new ones, so the Run holds all of them.
         more.calls = run.calls + more.calls
+
+        # The longer Run becomes the one we keep.
         run = more
+
+    # We return the Run.
     return run
 
 
-#   Good practice: Use tool_choice "any" when a reply must be a tool call, not text; Claude still picks which tool, and the API doesn't allow it with extended thinking on.
+#   Good practice: Use tool_choice "any" when a reply must be a tool call, not text; the model still picks which tool, and the API doesn't allow it with extended thinking on.
 
-#   Bad practice: Leaving tool_choice on auto where a step must call a tool: Claude may reply with text alone, as the researcher's first reply to the claim form does here.
+#   Bad practice: Leaving tool_choice on auto where a step must call a tool: the model may reply with text alone, as the researcher's first reply to the claim form does here.
 
+# We define must_call_a_tool(): one request that may only be answered with a tool call; it returns the model and the reply, or the API's reason for a 400 refusal as text.
 def must_call_a_tool(client, request: str, *, system: str, tools: list[dict], model: str = MODEL):
-    """One request that may only be answered with a tool call.
-
-    Returns the model that got it, and the reply; or, when that model
-    refuses "any" with a 400 error, the API's reason as text.
-    """
     # Step 7:
 
-    taken = model.startswith(THINKING_OFF) and not model.startswith(NO_FORCING)  # claude-opus-5-6 starts like claude-opus-5
-    # Any other model is swapped for FORCING_MODEL, which takes both.
+    # A model is taken if its name starts with one in THINKING_OFF and with none in NO_FORCING (startswith() takes a tuple; claude-opus-5-6 starts like claude-opus-5, so both are needed).
+    taken = model.startswith(THINKING_OFF) and not model.startswith(NO_FORCING)
+
+    # Any other model is swapped for FORCING_MODEL, which takes both tool_choice "any" and thinking "disabled" (`if … else`).
     model = model if taken else FORCING_MODEL
-    # client.messages.create(...) with tool_choice {"type": "any"} and thinking {"type": "disabled"}; a 400 refusal comes back as text.
+
+    # We send the request and return the model with the reply; a 400 refusal is caught below.
     try:
+        # client.messages.create() goes out with tool_choice {"type": "any"} and thinking {"type": "disabled"}.
         return model, client.messages.create(
             model=model, max_tokens=1024, system=system, tools=tools, tool_choice={"type": "any"},
             thinking={"type": "disabled"}, messages=[{"role": "user", "content": request}])
-    except Exception as refused:  # anthropic.BadRequestError; the package is imported only with --live
+
+    # We catch any Exception, since anthropic.BadRequestError's package is imported only with --live.
+    except Exception as refused:
+        # Anything but a 400 error (status_code, read with getattr) is raised again.
         if getattr(refused, "status_code", None) != 400:
             raise
+
+        # A 400 refusal comes back as text, with the model it was sent to.
         return model, str(refused)

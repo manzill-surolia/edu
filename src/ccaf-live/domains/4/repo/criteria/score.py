@@ -42,15 +42,24 @@ def decision_for(pr: str, finding: dict) -> dict | None:
 
 #   Bad practice: judging a new prompt by fewer comments: it can look better only because it now misses real problems too.
 
+# We define score(): it counts the findings of these reviews against the team's decisions and returns one Score for all of them.
 def score(reviews: dict[str, list[dict]]) -> Score:
     # Step 1:
 
+    # We start an empty Score that adds up every review.
     total = Score()
+
+    # We go through each pull request and its findings (items() gives both).
     for pr, findings in reviews.items():
+        # We go through the findings of this pull request one by one.
         for finding in findings:
             # decision_for(pr, finding) looks up what the team decided about this file and line in backend/decisions.py.
             decision = decision_for(pr, finding)
+
+            # Every finding counts as posted, whatever the team decided.
             total.posted += 1
+
+            # We sort the finding by the decision: none, a real problem, or no problem.
             if decision is None:
                 # No decision of the team fits this line and category, so a person has to look: it counts neither way.
                 total.undecided.append(finding)
@@ -60,8 +69,11 @@ def score(reviews: dict[str, list[dict]]) -> Score:
             else:
                 # A false positive: the team said it is no problem, and why.
                 total.no_problem.append((finding, decision["why"]))
-        # The problems the team knows of that no finding named count as missed, so a quiet review can't look good.
+
+        # The problems the team knows of that no finding named count as missed, so a quiet review can't look good (the brackets are a short for loop).
         total.missed += [d["problem"] for d in DECISIONS.get(pr, []) if d["problem"] and d["problem"] not in total.found]
+
+    # We return the Score of all the reviews together.
     return total
 
 

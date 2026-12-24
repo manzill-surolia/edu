@@ -43,28 +43,43 @@ class PlanSession(Conversation):
         self.messages.append(user(text + PLAN_MODE_IS_ON))
         return work(self.client, self, self.messages, None, PLAN_TOOLS)
 
+    # We define use(): it decides what happens to one tool call of the model in plan mode, and returns the result's text and whether it failed (-> tuple[str, bool]).
     def use(self, block, command, tools) -> tuple[str, bool]:
+        # We take the call's input (block.input) if it is a dict, or an empty dict, so .get() below always works.
         given = block.input if isinstance(block.input, dict) else {}
+
+        # If the tool is not in this call's tools, Conversation.use() (super()) answers as usual, with "no such tool": a subagent has no ExitPlanMode and starts no other subagent.
         if block.name not in [t["name"] for t in tools]:
-            return super().use(block, command, tools)  # a subagent has no ExitPlanMode and starts no other subagent
+            return super().use(block, command, tools)
 
-        #   Good practice: explore an unfamiliar change in plan mode, where Claude can read and search but not edit, so its plan rests on the real code before anything changes.
+        #   Good practice: explore an unfamiliar change in plan mode, where the model can read and search but not edit, so its plan rests on the real code before anything changes.
 
-        #   Bad practice: letting Claude edit while it is still learning the code: here it reached for card.ts before any plan, so its edits would rest on half the picture.
+        #   Bad practice: letting the model edit while it is still learning the code: here it reached for card.ts before any plan, so its edits would rest on half the picture.
 
         # Step 4:
 
+        # If plan mode is on (self.planning) and the call is Edit or Write, we refuse it.
         if self.planning and block.name in ("Edit", "Write"):
-            # The refused call is noted, and Claude gets an error as the tool result, so it can go on planning.
+            # We note the refused call in self.calls as "denied".
             self.calls.append((block.name, str(given.get("file_path")), "denied"))
+
+            # We pass the refusal to self.log(), the function the session was given to show its progress (by default it shows nothing).
             self.log(f"      refused: {block.name} {given.get('file_path')}")
+
+            # The model gets an error as the tool result (True), so it can go on planning.
             return f"Cannot write to {given.get('file_path')} while in plan mode.", True
 
+        # We go through the fields this tool must have: plan for ExitPlanMode, prompt and subagent_type for Agent; any other tool needs none (get gives []).
         for name in {"ExitPlanMode": ["plan"], "Agent": ["prompt", "subagent_type"]}.get(block.name, []):
+            # If a field is missing or empty, we return an error that names it (`!r` prints the value the way Python writes it).
             if not isinstance(given.get(name), str) or not given[name].strip():
                 return f"{block.name} needs {name}, not {given.get(name)!r}.", True
+
+        # ExitPlanMode shows the plan to the person: self.show(plan) gives the answer.
         if block.name == "ExitPlanMode":
             return self.show(given["plan"])
+
+        # Agent starts the subagent with self.explore(); every other tool runs as in a conversation, with super().use() (if ... else picks one).
         return self.explore(given["prompt"], given["subagent_type"]) if block.name == "Agent" else super().use(block, command, tools)
 
     def show(self, plan: str) -> tuple[str, bool]:
@@ -78,16 +93,21 @@ class PlanSession(Conversation):
 
     #   Good practice: hand big read-only searches to the Explore subagent, so the files it reads stay in its own context and only its summary joins your conversation.
 
-    #   Bad practice: thinking plan mode keeps reading out of your context: it only stops edits, and each file Claude reads in your conversation stays there for every later message.
+    #   Bad practice: thinking plan mode keeps reading out of your context: it only stops edits, and each file the model reads in your conversation stays there for every later message.
 
+    # We define explore(): it runs the Explore subagent with a prompt and returns its answer and whether it failed (-> tuple[str, bool]).
     def explore(self, prompt: str, kind: str) -> tuple[str, bool]:
         # Step 7:
 
+        # If the model asks for any kind other than Explore, we return an error that says to use Explore.
         if kind != "Explore":
             return f"There is no subagent {kind!r} here. Use Explore.", True
-        # The subagent's messages start with its prompt and nothing else: it doesn't see this conversation.
+
+        # The subagent's messages start with its prompt and nothing else: it doesn't see this conversation; we keep them in self.forks.
         self.forks.append([user(prompt)])
-        # work(client, talk, messages, None, AGENT_TOOLS["Explore"]) runs it with Explore's tools, which have no Edit and no Write.
+
+        # work(client, talk, messages, None, AGENT_TOOLS["Explore"]) runs it in those messages (self.forks[-1], the last list) with Explore's tools, which have no Edit and no Write.
         answer = work(self.client, self, self.forks[-1], None, AGENT_TOOLS["Explore"])
-        # Only the answer goes back as the result of the Agent call; one that stopped early is marked as an error.
+
+        # Only the answer goes back as the result of the Agent call; one that stopped early (it starts with "[stopped") is marked as an error.
         return answer, answer.startswith("[stopped")

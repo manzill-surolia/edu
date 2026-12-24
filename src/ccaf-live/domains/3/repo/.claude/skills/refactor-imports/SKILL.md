@@ -22,7 +22,7 @@ arguments: [old, new]
 
 #   Good practice: list the tools a skill must never use under disallowed-tools in its frontmatter, so Claude Code enforces the limit instead of trusting a sentence.
 
-#   Bad practice: writing "don't move or delete files" in the skill's text and stopping there: it is a request Claude may not follow, and the command still runs.
+#   Bad practice: writing "don't move or delete files" in the skill's text and stopping there: it is a request the model may not follow, and the command still runs.
 
 # Step 7:
 

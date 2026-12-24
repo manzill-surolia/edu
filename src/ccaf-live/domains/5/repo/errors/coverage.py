@@ -73,25 +73,39 @@ class Area:
                 "errors": [*self.errors.values()], "repaired": self.repaired}
 
 
-#   Good practice: add coverage notes (what was answered, what has gaps) to a report in code, so a missing area never depends on Claude remembering to say so.
+#   Good practice: add coverage notes (what was answered, what has gaps) to a report in code, so a missing area never depends on the model remembering to say so.
 
-#   Bad practice: letting Claude write the whole report from its findings: an area with no findings can simply be left out, and the report looks complete.
+#   Bad practice: letting the model write the whole report from its findings: an area with no findings can simply be left out, and the report looks complete.
 
+# We define write_report(): it builds one section for each area of the question and returns them as a list of dicts.
 def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
-    """One section for each area of the question."""
     # Step 7:
 
+    # We keep the areas that have findings (the brackets are a short for loop).
     found = [area for area in areas if area.findings]
+
+    # shape() builds the answer's fixed shape: one text field per area with findings (`**` passes the dict as named arguments).
     wanted = shape(**{area.name: TEXT for area in found})
-    # ask_in_shape(client, SYNTHESIS, ..., wanted) asks Claude for one text per area with findings, and shows it every area's status and gaps.
+
+    # ask_in_shape(client, SYNTHESIS, ..., wanted) asks the model for one text per area with findings, and shows it each area's result and gaps as JSON (`a | b` merges dicts); None if none has findings.
     texts = ask_in_shape(client, SYNTHESIS, json.dumps([area.as_result() | {"gaps": area.gaps()} for area in areas]), wanted) if found else None
+
+    # We log how many areas there are and how many have findings.
     log(f"[7] the report: {len(areas)} areas, {len(found)} with findings")
+
     # Code adds the coverage annotations to every area: its status, the calls that answered and its gaps; an area nobody could answer still gets its section.
     sections = []
+
+    # We go through every area, also those without findings.
     for area in areas:
-        # Claude's text for the area, or else its findings, put on one line by one_line().
+        # The model's text for the area (get() on texts, or {} if no answer came back), or else its findings, put on one line by one_line().
         text = one_line((texts or {}).get(area.name) or " ".join(area.findings))
-        # area.answers holds each call that answered and what it said.
+
+        # area.answers holds each call that answered and what it said; we write each as "call: what" (the brackets are a short for loop).
         asked = [f"{call}: {what}" for call, (_, what) in area.answers.items()]
+
+        # We append the area's section: its name, status, text, the calls that answered and its gaps from area.gaps().
         sections.append({"area": area.name, "status": area.status, "text": text, "asked": asked, "gaps": area.gaps()})
+
+    # We return the sections, one per area.
     return sections

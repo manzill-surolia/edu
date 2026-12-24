@@ -44,9 +44,11 @@ class SavedSessions:
 
     #   Bad practice: saving only the messages: when a document is replaced, nothing shows that the conversation still works from its old numbers.
 
+    # We define save(): it stores the whole session (its messages, the versions it read and its findings) as one JSON text under its name.
     def save(self, session: Session) -> None:
         # Step 1:
 
+        # We turn the session's fields (vars) into JSON text with json.dumps; default=as_data turns each block of a reply into plain data.
         self.texts[session.name] = json.dumps(vars(session), default=as_data)
 
     def load(self, name: str) -> Session:
@@ -63,14 +65,18 @@ class SavedSessions:
 
     #   Bad practice: working out two options one after the other in one conversation: the second borrows from the first, as the third old version gave replacing the repair's 30 days.
 
-    # Called as self.saved.fork(session.name, f"{session.name}-{way}") in sessions/long_claim.py,
-    # once for each way to settle; in Claude Code: claude --resume cl-313 --fork-session.
+    # We define fork(): it copies a saved session under a new name (-> Session); sessions/long_claim.py calls it once for each way to settle. In Claude Code: claude --resume cl-313 --fork-session.
     def fork(self, name: str, new_name: str) -> Session:
         # Step 6:
 
+        # We load a new copy of the saved session with load(name).
         branch = self.load(name)
+
         # free_name(new_name) gives the fork a name that no session has yet, and parent records where it came from.
         branch.name, branch.parent = self.free_name(new_name), name
+
         # save(session) stores the fork as a session of its own, which can be resumed by its name.
         self.save(branch)
+
+        # We return the fork.
         return branch

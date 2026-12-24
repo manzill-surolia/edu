@@ -95,9 +95,12 @@ class NoteDesk:
             store.hand_over(self.claim_id, f"no approval note: {run.stopped_by}")
         return run
 
+    # We define run_calls(): it runs all the calls of one reply and returns (-> list) their results; the findings are taken in when the whole reply is done, in the order of its calls.
     def run_calls(self, call_tool, calls: list) -> list[dict]:
-        """All the calls of one reply. The findings are taken in when the whole reply is done, in the order of its calls."""
+        # We list the subagent_type of every Agent call in the reply: the subagents it asks for (the brackets are a short for loop).
         names = [str(call.input.get("subagent_type")) for call in calls if call.name == "Agent"]
+
+        # If the reply asked for subagents, we add their list to self.replies, one list per reply of the coordinator.
         self.replies += [names] if names else []
 
         #   Good practice: ask the coordinator in its prompt to start independent subagents in the same reply, and have your code run those calls at the same time.
@@ -106,39 +109,57 @@ class NoteDesk:
 
         # Step 3:
 
+        # We log how many calls the one reply holds (`'s' * (n > 1)` adds the s only for more than one) and the subagents, or the first call's tool name.
         self.log(f"[3] one reply, {len(calls)} call{'s' * (len(calls) > 1)}: {', '.join(names) or calls[0].name}")
+
         # side_by_side(call_tool, calls) gives each call a thread of its own with --live; the results keep the order of the calls.
         results = side_by_side(call_tool, calls)
-        # run_tools() then sends every one of these results back to the coordinator in one user message.
+
+        # If there was more than one call, we log that all the results go back in one message: run_tools() sends them to the coordinator as one user message.
         if len(calls) > 1:
             self.log(f"[3] {len(results)} results go back, in one message")
 
+        # We go through the results that worked (the brackets make a generator, a short for loop).
         for result in (r for r in results if not r["isError"]):
+            # We read the findings from the result with read_result() and get().
             found = read_result(result["content"]).get("findings")
-            self.findings += found if isinstance(found, list) else []  # old_team.py's researchers send sentences
+
+            # We add them to self.findings when they are a list; old_team.py's researchers send sentences, which add nothing.
+            self.findings += found if isinstance(found, list) else []
+
+        # We return the results, in the order of the calls.
         return results
 
-    #   Good practice: when a coordinator's job is to delegate, put the Agent tool on its allowed tools, because Claude starts every subagent by calling that one tool.
+    #   Good practice: when a coordinator's job is to delegate, put the Agent tool on its allowed tools, because the model starts every subagent by calling that one tool.
 
     #   Bad practice: telling the coordinator to delegate but leaving Agent off its list, as the first old version does: it plans the whole note, and no subagent ever starts.
 
+    # We define call_tool(): it runs the coordinator's two tools, Agent and hand_to_person, and returns (-> dict) a tool result.
     def call_tool(self, name: str, args: dict) -> dict:
-        """The coordinator's two tools."""
         # Step 2:
 
+        # If the tool is not in self.allowed_tools, we return fail() and nothing runs.
         if name not in self.allowed_tools:
             return fail(f"the tool {name} is not allowed for this agent")
 
+        # We try to run the tool; a missing input or an unknown subagent raises KeyError.
         try:
+            # If the tool is Agent, we start the subagent it names with the prompt the coordinator wrote, read by text_in().
             if name == "Agent":
                 return self.start(text_in(args, "subagent_type"), text_in(args, "prompt"))
+
+            # Any other allowed tool runs with claim_tools.call_tool(), with this desk's claim_id added to its input (`**` lays the input's keys into the new dict).
             return claim_tools.call_tool(name, {**args, "claim_id": self.claim_id})
         except KeyError as missing:
+            # We return fail() with what was missing.
             return fail(f"the input has no {missing}, or it names no such subagent")
 
+    # We define start(): it runs one subagent on the prompt of one Agent call and returns (-> dict) its result.
     def start(self, name: str, prompt: str) -> dict:
-        """Run one subagent on the prompt of one Agent call."""
+        # We look up the subagent's definition in self.team.
         who = self.team[name]
+
+        # If it is the note-writer, we first check that its prompt holds every finding.
         if name == "note-writer":
             #   Good practice: paste every earlier finding, unchanged, into the prompt of a subagent that builds on them, and check in code before it starts that none is missing.
 
@@ -146,9 +167,13 @@ class NoteDesk:
 
             # Step 6:
 
+            # We find with left_out() the findings the prompt doesn't carry word for word, and count the findings so far.
             missing, so_far = left_out(self.findings, prompt), len(self.findings)
+
+            # We log how many findings there are and how many the prompt holds.
             self.log(f"[6] findings so far: {so_far}, in the prompt for {name}: {so_far - len(missing)}")
-            # A prompt that leaves out a finding, or comes before any are back, is refused, and fail(message) says what is missing.
+
+            # If the prompt leaves out a finding, or comes before any are back, we refuse it: fail(message) says what is missing, as JSON text (json.dumps).
             if missing or not so_far:
                 return fail(f"{name} did not start. Its prompt must hold every finding of the researchers, unchanged. "
                             f"Missing: {json.dumps(missing) if missing else 'all, because no findings are back yet'}")
@@ -159,14 +184,20 @@ class NoteDesk:
 
         # Step 4:
 
+        # We log that the subagent gets one message, and its length (`:,` writes the number with commas).
         self.log(f"[4]   {name} gets 1 message, {len(prompt):,} characters")
-        # self.prompts keeps each prompt, so you can check later what a subagent was told.
+
+        # We keep each prompt in self.prompts, so you can check later what a subagent was told.
         self.prompts[name] = prompt
-        # run_subagent(client, who, prompt, call_tool, toolbox) starts a new history with the prompt as its only message.
+
+        # run_subagent(client, who, prompt, call_tool, toolbox) starts a new history with the prompt as its only message; partial() fixes who as subagent_tool's first argument.
         result, _ = run_subagent(self.client, who, prompt, partial(self.subagent_tool, who), note_tools.NOTE_TOOLS)
 
+        # If the note-writer filed a note or didn't fail, we return self.filed(): what the backend holds, whatever its last message says.
         if name == "note-writer" and (self.claim_id in store.NOTES or not result["isError"]):
             return self.filed()
+
+        # We return an error as it is; otherwise as_fields() checks the researcher's last message and turns it into data (`if ... else`).
         return result if result["isError"] else self.as_fields(name, read_result(result["content"])["findings"])
 
     def as_fields(self, name: str, last_message: str) -> dict:
@@ -181,27 +212,38 @@ class NoteDesk:
         self.log(f"[5]   {name}: {len(found)} finding{'s' * (len(found) != 1)} back, {dated} with a date")
         return ok({"subagent": name, **report})
 
+    # We define subagent_tool(): it runs the subagents' tools and returns (-> dict) a tool result; each subagent can use the ones in its own definition, and no others.
     def subagent_tool(self, who, name: str, args: dict) -> dict:
-        """The subagents' tools. Each subagent can use the ones in its own definition, and no others."""
+        # If the tool is not in the subagent's own who.tools, we return fail() and nothing runs.
         if name not in who.tools:
             return fail(f"the tool {name} is not allowed for {who.name}")
+
+        # If the tool is not file_note, it only reads, so note_tools.call_tool(name, args) runs it.
         if name != "file_note":
             return note_tools.call_tool(name, args)
+
+        # We try to file the note; a note in the wrong shape raises one of the errors below.
         try:
-            #   Good practice: check in code that each point of a final document traces to a source that really came back, and mark the rest, because Claude can write a source that doesn't exist.
+            #   Good practice: check in code that each point of a final document traces to a source that really came back, and mark the rest, because the model can write a source that doesn't exist.
 
             #   Bad practice: trusting the sources the writer typed: a made-up or missing source looks as solid as a real one, and the person who approves can't tell them apart.
 
             # Step 7:
 
+            # We rebuild each point with its text, source and date, and traced(p, findings) marks whether its source and date belong to a finding that really came back.
             points = [{"text": p["text"], "source": p.get("source"), "date": p.get("date"), "traced": traced(p, self.findings)}
                       for p in args["points"]]
+
             # store.file_note(claim_id, points) files the note with each point's traced mark, for the person who approves.
             filed = store.file_note(self.claim_id, points)
+
+            # We log how many points the note has and how many lead back to a finding (sum() counts the True marks).
             self.log(f"[7] the note has {len(points)} points, {sum(p['traced'] for p in points)} lead back to a finding")
+
+            # We return ok() with what was filed.
             return ok(filed)
-        # A note in the wrong shape is not filed, and the writer gets the reason back.
         except (KeyError, TypeError, ValueError) as problem:
+            # A note in the wrong shape is not filed, and we return fail() with the reason for the writer.
             return fail(f"the note was not filed: {problem}")
 
     def filed(self) -> dict:

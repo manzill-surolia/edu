@@ -171,8 +171,12 @@ class Toolbox:
         self.read.add(name)
         return "\n".join(f"{n}\t{line}" for n, line in enumerate(self.copy.files[name].splitlines(), 1)) or "The file is empty."
 
+    # We define Edit(): it swaps one piece of a file (old_string) for new_string and says, as text (-> str), how many places changed.
     def Edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> str:
+        # We check the path with known(), which refuses a file that is not in the copy, and keep its tidied name.
         name = self.known(file_path)
+
+        # We take the file's whole text from the working copy (self.copy.files).
         text = self.copy.files[name]
 
         #   Good practice: When an Edit fails because its text is there more than once, add the lines around it until it is unique; use replace_all only when every copy should change.
@@ -181,45 +185,63 @@ class Toolbox:
 
         # Step 5:
 
+        # We count with places() how often old_string is in the text; places that overlap count too.
         found = places(text, old_string)
-        # Not there at all: old_string has to be copied from the file with every space.
+
+        # If old_string is not there at all (found == 0), we refuse with Refused: it has to be copied from the file with every space.
         if found == 0:
             raise Refused(f"old_string is not in {name}. It has to be the same text, with every space")
-        # There more than once, and replace_all not set: Refused says to take more lines along, or to set replace_all.
+
+        # If it is there more than once and replace_all is not set, Refused says to take more lines along, or to set replace_all.
         if found > 1 and not replace_all:
             raise Refused(f"old_string is in {name} {found} times.\nTake more of the lines around it along, until it is there once.\n"
                           "Or set replace_all, if every place should change.")
 
+        # If old_string and new_string are the same, we refuse, because nothing would change.
         if old_string == new_string:
             raise Refused("old_string and new_string are the same, so nothing would change")
 
         #   Good practice: Prefer Edit with a short unique piece over rewriting a whole file, so the rest of the file can't change by mistake, and run the tests after it.
 
-        #   Bad practice: Having Claude send back a whole file for a one-line fix: any line it copies wrong changes too, and the change is hard to review.
+        #   Bad practice: Having the model send back a whole file for a one-line fix: any line it copies wrong changes too, and the change is hard to review.
 
         # Step 6:
 
+        # We swap the old text for the new one with replace(); the checks above made sure it is there only once, unless replace_all is set.
         self.copy.files[name] = text.replace(old_string, new_string)
-        # The answer says how many places were changed, so Claude can see that it was one.
+
+        # We report how many places changed, so the model can see it was one (`'s' * (found > 1)` adds the s only for more than one).
         return f"{name}: {found} place{'s' * (found > 1)} changed"
 
+    # We define Write(): it creates a file, or replaces all of one, with content, and says, as text (-> str), how many lines it wrote.
     def Write(self, file_path: str, content: str) -> str:
+        # We tidy the path with posixpath.normpath(), so ./portal/web.py and portal/web.py become one name.
         name = posixpath.normpath(file_path)
+
+        # We collect the folder of every file in the copy with posixpath.dirname() (the braces make a set with a short for loop).
         folders = {posixpath.dirname(known) for known in self.copy.files}
+
+        # If the name is not plain (re.fullmatch: a letter, digit or _, then at most 150 of those, dots, spaces, / or -), is a folder, or its folder is a file, we refuse.
         if not re.fullmatch(r"(?a:\w[\w. /-]{,150})", name) or name in folders or posixpath.dirname(name) in self.copy.files:
             raise Refused(f"{file_path} can't be a file of this project")
 
-        #   Good practice: When no short text is unique, have Claude Read the whole file, then Write it back with the change; Claude Code's Write refuses a file that exists and wasn't read.
+        #   Good practice: When no short text is unique, have the model Read the whole file, then Write it back with the change; Claude Code's Write refuses a file that exists and wasn't read.
 
         #   Bad practice: Writing over a file without reading it first: Write replaces everything, so every line that isn't in the new content is lost.
 
         # Step 7:
 
+        # If the file exists but was not opened with Read yet (it is not in self.read), we refuse, because its text would be lost.
         if name in self.copy.files and name not in self.read:
             raise Refused(f"{name} exists, and it was not opened yet. Read it first, or its text is lost")
-        # The whole file becomes content, and it counts as read, so another Write may follow.
+
+        # We make content the whole file in the working copy.
         self.copy.files[name] = content
+
+        # We add the name to self.read, so the file counts as read and another Write may follow.
         self.read.add(name)
+
+        # We report the file's name and how many lines it has now (len() of content.splitlines()).
         return f"{name} written, {len(content.splitlines())} lines"
 
     def Bash(self, command: str) -> str:

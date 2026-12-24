@@ -61,20 +61,28 @@ class Talk(Conversation):
         return "\n".join(f"Question: {question}\nAnswer: {answer}" for question, answer in new), False
 
 
-#   Good practice: ask Claude to put its questions to you before it writes any file, where the code doesn't explain the area, because it can't know what you never wrote down.
+#   Good practice: ask the model to put its questions to you before it writes any file, where the code doesn't explain the area, because it can't know what you never wrote down.
 
-#   Bad practice: asking Claude to build at once: it fills the gaps with guesses, such as how old a cached number may be, and you find out from a second version.
+#   Bad practice: asking the model to build at once: it fills the gaps with guesses, such as how old a cached number may be, and you find out from a second version.
 
+# We define ask_first(): it sends a request that asks for questions before any code, answers them, and returns the model's last answer, as text (-> str).
 def ask_first(talk: Talk, request: str, path: str) -> str:
     # Step 7:
 
+    # talk.say() sends the request with ASK_FIRST added below it, and gives back what the model says once its turn is over.
     said = talk.say(f"{request}\n\n{ASK_FIRST}")
-    # Claude can also ask in plain text, without the tool: up to MAX_IN_TEXT (3) times, the program answers that too.
+
+    # The model can also ask in plain text, without the tool: up to MAX_IN_TEXT (3) times, the program answers that too.
     for _ in range(MAX_IN_TEXT):
-        # The loop ends once the file is written, or when Claude stopped early.
+        # The loop ends (break) once the file is written (path is in talk.files), or when the model stopped early.
         if path in talk.files or said.startswith("[stopped"):
             break
-        # talk.answer(said) is what Kofi says, and it goes back to Claude as the next message.
+
+        # talk.answer(said) is what Kofi says; we keep the question and his answer in talk.asked.
         talk.asked.append((said, talk.answer(said)))
+
+        # His answer (talk.asked[-1][1], the last pair's second part) goes back to the model as the next message.
         said = talk.say(talk.asked[-1][1])
+
+    # We return what the model said last.
     return said

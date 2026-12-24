@@ -87,14 +87,27 @@ class PrintSession(Conversation):
         self.data: dict | None = None
         self.system = SYSTEM  # recorded on the first run; a --continue keeps it
 
+    # We define use(): it carries out one tool call of the model (block) and returns the result's text and whether it failed (-> tuple[str, bool]).
     def use(self, block, command, tools) -> tuple[str, bool]:
+        # If the model calls StructuredOutput, it hands in its final answer as data.
         if block.name == "StructuredOutput":
+            # Draft202012Validator checks block.input against the run's schema; next(..., None) takes the first error, or None when it fits or there is no schema.
             problem = next(Draft202012Validator(self.schema).iter_errors(block.input), None) if self.schema else None
-            if problem:  # Claude reads what is wrong and calls the tool again
+
+            # If it doesn't fit, we return where (problem.path) and what is wrong as a failed result (True), so the model reads it and calls the tool again.
+            if problem:
                 return f"Output does not match required schema: /{'/'.join(map(str, problem.path))}: {problem.message}", True
+
+            # It fits, so we keep the answer in self.data.
             self.data = block.input
+
+            # We return the text of success, with False: the call did not fail.
             return "Structured output provided successfully", False
+
+        # Every other tool runs as in a conversation: super().use() (the use() of Conversation) gives its text and whether it failed.
         text, failed = super().use(block, command, tools)
+
+        # If the tool read, edited or wrote a file and did not fail, the instruction files that load for that file are added.
         if block.name in ("Read", "Edit", "Write") and not failed:
             #   Good practice: run Claude Code in CI from inside the repository, so CLAUDE.md and the rules load as they do for a person and the prompt never repeats a standard.
 
@@ -102,10 +115,15 @@ class PrintSession(Conversation):
 
             # Step 3:
 
+            # self.context.open_file(file_path) gives one event for each CLAUDE.md or rule that loads now for that file; we go through them.
             for event in self.context.open_file(block.input["file_path"]):
+                # We take the instruction file's name from the event.
                 name = event["file_path"]
-                # Each one is added to the tool result as a system-reminder (context Claude Code adds, not words of the user), as visible_text(name, text) gives it: no comments, no frontmatter.
+
+                # We add it to the tool result as a system-reminder (context Claude Code adds, not words of the user), as visible_text(name, text) gives it: no comments, no frontmatter.
                 text += f"\n<system-reminder>\nContents of {name}:\n\n{visible_text(name, self.disk[name])}</system-reminder>"
+
+        # We return the tool's text, with any instruction files added, and whether it failed.
         return text, failed
 
 

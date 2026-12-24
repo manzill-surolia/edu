@@ -65,17 +65,21 @@ def move(repo: dict[str, str], part: str, rule: str, paths: list[str]) -> dict[s
     return repo | {CLAUDE_MD: repo[CLAUDE_MD].replace("\n" + part, ""), rule: f"---\npaths:\n{front}---\n{part}"}
 
 
-#   Good practice: move one part of CLAUDE.md into a rule with paths: at a time, then check which files load it, so a wrong pattern shows before Claude misses a standard.
+#   Good practice: move one part of CLAUDE.md into a rule with paths: at a time, then check which files load it, so a wrong pattern shows before the model misses a standard.
 
 #   Bad practice: moving every part at once: when a pattern such as src/api/*.py misses subfolders, nobody can tell which rule left which files without their standards.
 
+# We define move_and_check(): it moves one part of CLAUDE.md into a rule, checks it, and returns the set-up to keep with the check's result (-> tuple[dict, Check]).
 def move_and_check(repo: dict[str, str], part: str, rule: str, paths: list[str], files: list[str]) -> tuple[dict, Check]:
     # Step 3:
 
+    # move(repo, part, rule, paths) gives the set-up in which the part is out of CLAUDE.md and in a new rule with these paths.
     moved = move(repo, part, rule, paths)
+
     # check(moved, rule, files) opens every file in a new session: which ones bring the rule in, which lack it, which get it for nothing.
     result = check(moved, rule, files)
-    # Clean means it loads somewhere, nobody lacks it and nobody gets it without needing it; otherwise the old set-up stays.
+
+    # Clean means it loads somewhere, nobody lacks it and nobody gets it without needing it: then we return the moved set-up; otherwise the old one stays (if ... else).
     return (moved if result.clean else repo), result
 
 
@@ -91,18 +95,24 @@ def load_together(repo: dict[str, str], files: list[str]) -> dict[tuple[str, ...
     return meet
 
 
-#   Good practice: count, for a sample file, how many loaded standards are meant for it, so you can see that path-scoped rules keep Claude's context to what applies.
+#   Good practice: count, for a sample file, how many loaded standards are meant for it, so you can see that path-scoped rules keep the model's context to what applies.
 
 #   Bad practice: judging a set-up only by whether the standards load: one long CLAUDE.md gives every file all of them, here 18 for a Terraform file that needs 6.
 
+# We define carries(): it counts, for one file, the team's standards in context and how many of them are meant for that file (-> tuple[int, int]).
 def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
     # Step 7:
 
+    # We start a new session (Session) on this set-up.
     session = Session(repo)
+
+    # session.open_file(path) brings in what loads for that file.
     session.open_file(path)
-    # store.STANDARDS are the team's standards; the ones in session.lines() are in context now.
+
+    # store.STANDARDS are the team's standards; we keep the ones that are in context now, in session.lines() (& keeps what both sets have).
     have = {s["text"] for s in store.STANDARDS} & session.lines()
-    # store.standards_for(path) are the ones meant for this file; the gap between the two numbers is what the file doesn't need.
+
+    # We return two numbers: all of them, and those of store.standards_for(path), meant for this file; the gap between the two is what the file doesn't need.
     return len(have), len(have.intersection(store.standards_for(path)))
 
 

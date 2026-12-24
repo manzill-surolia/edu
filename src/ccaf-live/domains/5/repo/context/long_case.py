@@ -45,40 +45,56 @@ class LongCase:
         self.facts.after_tool(name, args, result)
         return trim(name, result)
 
+    # We define send(): it sends one message of the customer, with the facts block, and returns the answer as text (-> str).
     def send(self, message: str) -> str:
-        """One message of the customer. Returns the answer."""
-        message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)  # only our code writes a facts block
+        # Only our code writes a facts block, so re.sub() turns any "case_facts" the customer typed into "case facts" (IGNORECASE: in any letter case).
+        message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)
 
-        #   Good practice: send a fresh block of key facts, written by code, with every user message, right above their words, where Claude reads a long request best.
+        #   Good practice: send a fresh block of key facts, written by code, with every user message, right above their words, where the model reads a long request best.
 
-        #   Bad practice: stating the facts once, early, and hoping Claude keeps them: in a long history they get buried, and a later answer can blur amounts or dates.
+        #   Bad practice: stating the facts once, early, and hoping the model keeps them: in a long history they get buried, and a later answer can blur amounts or dates.
 
         # Step 4:
 
+        # The request is two text blocks: first the facts block from self.facts.block(), then the customer's words.
         request = [{"type": "text", "text": self.facts.block()}, {"type": "text", "text": message}]
-        # The tools are picked once, with the first message, by fit_tools(client, job, system, messages, log) of Step 8.
+
+        # The tools are picked once, with the first message (while self.tools is still empty), by fit_tools() of Step 8.
         if not self.tools:
+            # We build the conversation as it will be sent: the earlier messages (`*` lays the list out) and this request as a user message.
             first = [*self.messages, {"role": "user", "content": request}]
+
+            # fit_tools(client, job, system, messages, log) picks the support job's tools for that conversation, and we keep them in self.tools.
             self.tools = fit_tools(self.client, "support", SUPPORT, first, self.log)
-        # run_agent(..., history=self.messages) sends the whole earlier conversation, then this message with its block.
+
+        # run_agent(..., history=self.messages) sends the whole earlier conversation, then this message with its block; call_tool=self.use_tool runs each tool.
         run = run_agent(self.client, request, system=SUPPORT, tools=self.tools, call_tool=self.use_tool, history=self.messages)
+
+        # We keep in self.last_request, as one text (as_text()), what the model was sent last: every message but its answer if the run finished ([:-1] leaves out the last one), else all.
         self.last_request = as_text(run.messages[:-1] if run.finished else run.messages)
+
         # Only a finished run becomes the history; the facts of a run that broke off are kept all the same, in self.facts.
         if run.finished:
             self.messages = run.messages
+
+        # We return the run's answer text.
         return run.answer
 
     #   Good practice: start a new conversation from facts checked again at the source, not from a recap of yesterday's talk, since yesterday's words may no longer be true.
 
     #   Bad practice: carrying the old history, or a summary of it, into a new day: it keeps growing, and still says D-503 is open after it was paid back.
 
+    # We define next_day(): it goes on with a new conversation and returns what has changed at the bank meanwhile, as a list of texts.
     def next_day(self) -> list[str]:
-        """Go on with a new conversation. Returns what has changed at the bank meanwhile."""
         # Step 5:
 
+        # self.facts.read_again() asks the bank for every dispute as it is now, and returns the lines of what changed.
         changed = self.facts.read_again()
+
         # The history is emptied, so the next send(message) starts a new conversation that holds only the facts block.
         self.messages = []
+
+        # We return the list of changes.
         return changed
 
 

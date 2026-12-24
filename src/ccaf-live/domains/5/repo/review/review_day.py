@@ -66,43 +66,69 @@ class FormDesk:
 
     #   Bad practice: labelling a plain random sample of all documents: rare kinds get only a few labels, and their errors disappear in the overall score.
 
+    # We define learn(): it reads forms that people have read too, and turns every value into a label; it returns nothing (-> None).
     def learn(self, forms: list[Form]) -> None:
         # Step 3:
 
+        # We go through every form of the labelled set.
         for form in forms:
+            # read_form(self.client, form) gives one Value per field, with the model's confidence.
             for value in read_form(self.client, form):
-                # self.labels.add(value, self.look_up(value)) keeps Claude's confidence and whether the value matched the paper, under its segment.
+                # self.labels.add(value, self.look_up(value)) keeps the model's confidence and whether the value matched the paper, under its segment.
                 self.labels.add(value, self.look_up(value))
 
+    # We define check_sample(): it has a person compare some of the values that would go on by themselves, and returns the forms of the sample, as a set.
     def check_sample(self, readings: dict[str, list[Value]], thresholds: dict) -> set[str]:
-        """Compare some of the values that would go on by themselves. Returns the forms of the sample."""
+        # We will group the form numbers by kind of form.
         kinds: dict[str, list[str]] = {}
+
+        # We go through every form read today, with its values.
         for form_id, values in readings.items():
+            # A form with at least one value that would go on by itself (fewer doubtful values than values) joins its kind's list (setdefault makes the list if it isn't there).
             if len(doubtful(values, thresholds)) < len(values):
                 kinds.setdefault(values[0].kind, []).append(form_id)
+
+        # We start an empty sample.
         sampled: list[str] = []
+
+        # For each kind we add up to SAMPLE forms, spread evenly by self.pick(), and never more than room is left (min() takes the smallest).
         for form_ids in kinds.values():
             sampled += self.pick(form_ids, min(SAMPLE, len(form_ids), self.room - len(sampled)))
+
+        # We log how many forms the sample has.
         self.log(f"[6] sample, before anything goes on: {len(sampled)} forms")
 
-        #   Good practice: keep a person checking a few of Claude's high-confidence answers of each kind every day, to catch new error patterns the old labels can't show.
+        #   Good practice: keep a person checking a few of the model's high-confidence answers of each kind every day, to catch new error patterns the old labels can't show.
 
-        #   Bad practice: trusting high-confidence values for good once thresholds are set: when the documents change, Claude can be sure and wrong, and nobody sees it.
+        #   Bad practice: trusting high-confidence values for good once thresholds are set: when the documents change, the model can be sure and wrong, and nobody sees it.
 
         # Step 6:
 
+        # We will group the compared values by segment (kind of form and field).
         compared: dict[tuple, list[Value]] = {}
+
+        # We go through every value of the sampled forms that is not doubtful, so it would have gone on by itself, and add it to its segment's list.
         for value in (v for form_id in sampled for v in readings[form_id] if v not in doubtful(readings[form_id], thresholds)):
             compared.setdefault(value.segment, []).append(value)
+
+        # We go through each segment, (kind, name), with its values.
         for (kind, name), values in compared.items():
-            # self.labels.add(v, self.look_up(v)) compares each one with the paper, so each sampled value becomes a label too.
+            # self.labels.add(v, self.look_up(v)) compares each one with the paper, so each sampled value becomes a label too; we keep the wrong ones.
             wrong = [v for v in values if not self.labels.add(v, self.look_up(v))]
+
+            # We log each wrong value: the form, the field, what the model read and how sure it was (`:.2f` writes two decimals), and what is on paper.
             for v in wrong:
                 self.log(f"    wrong: {v.form_id} {name} {shown(v.value)} ({v.confidence:.2f}), on paper {shown(self.look_up(v))}")
-            # TOO_MANY (2) wrong in one field is no chance: labels.start_again(segment, keep) keeps only today's, so the threshold goes and people check all.
+
+            # TOO_MANY (2) wrong in one field is no chance: the segment starts again, so the threshold goes and people check all.
             if len(wrong) >= TOO_MANY:
+                # labels.start_again(segment, keep) keeps only today's labels of this segment.
                 self.labels.start_again((kind, name), len(values))
+
+                # We log that people check all of this field on this kind of form.
                 self.log(f"    {name}, {kind}: {len(wrong)} of {len(values)} wrong, people check all")
+
+        # We return the sampled forms as a set (`*` lays the list out inside the braces).
         return {*sampled}
 
     def day(self, readings: dict[str, list[Value]]) -> Day:

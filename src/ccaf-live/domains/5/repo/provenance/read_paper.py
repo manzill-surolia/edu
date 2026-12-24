@@ -35,7 +35,7 @@ def findings_shape(questions) -> dict:
                                         value={"type": "number"}, question={"type": "string", "enum": [*questions]})))
 
 
-#   Good practice: have Claude return each claim in fixed fields (claim, value, quote, month measured), and let code add the source, which it already knows.
+#   Good practice: have the model return each claim in fixed fields (claim, value, quote, month measured), and let code add the source, which it already knows.
 
 #   Bad practice: leaving the date or source inside a sentence: the next summary shortens it away, and figures from different years look like a conflict.
 
@@ -106,38 +106,61 @@ def named_in(quote: str, paper: Paper) -> str:
     return next((p.name for p in PAPERS if p.name != paper.name and p.name.casefold() in quote.casefold()), "")
 
 
+# We define read_paper(): it turns one paper into findings and returns them with why the paper or a part of it was not read; ([], "") means it answers none of the questions.
 def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, log=quiet) -> tuple[list[Finding], str]:
-    """(findings, why the paper or a part of it was not read). ([], "") means that it answers none of the questions."""
+    # open_paper(paper) gives the paper's text, and why it can't be read ('' when it can).
     text, closed = open_paper(paper)
+
+    # If the paper can't be read, we return no findings and the reason.
     if closed:
         return [], closed
+
+    # We list the questions one per line, each with its key (the brackets of join are a short for loop).
     asked = "\n".join(f"- {key}: {question}" for key, question in questions.items())
+
+    # The message is one f-string: the questions, then the paper's name and text.
     message = f"QUESTIONS\n{asked}\n\nPAPER: {paper.name}\n{text}"
+
+    # The reader gets two tries at most (`_` because the count itself is not needed).
     for _ in range(2):
+        # ask_in_shape(client, READ, message, findings_shape(questions)) has the model return its findings in fixed fields (claim, quote, value, measured, ...), or None.
         answer = ask_in_shape(client, READ, message, findings_shape(questions))
 
-        #   Good practice: check in code that every quote Claude gives is in the source word for word and holds its figure; send a failing answer back once with the reason.
+        #   Good practice: check in code that every quote the model gives is in the source word for word and holds its figure; send a failing answer back once with the reason.
 
-        #   Bad practice: trusting a quote because it looks right: Claude can misquote a source or give a figure it doesn't hold, and the report cites words nobody wrote.
+        #   Bad practice: trusting a quote because it looks right: the model can misquote a source or give a figure it doesn't hold, and the report cites words nobody wrote.
 
         # Step 3:
 
+        # problems(answer, paper, text) checks each finding against the paper: one per question, the quote word for word, the value in the quote, the month; it returns question -> what is wrong.
         wrong = problems(answer, paper, text)
+
+        # If nothing is wrong, we stop trying (break).
         if not wrong:
             break
+
         # The reasons go into the next request; a finding still wrong after that is left out, and the report names the paper under NOT READ.
         reasons = "; ".join(f"{question}: {', '.join(bad)}" for question, bad in wrong.items())
+
+        # We log that the answer was not accepted, and why.
         log(f"[3] {paper.name} not accepted, {reasons}")
+
+        # We add the reasons at the end of the message (+=) for the next try.
         message += f"\n\nYour last answer was not accepted. {reasons}."
 
-    # The source comes from the code, never from Claude.
-    # If a quote names another paper of the list, the figure counts as
-    # taken from there, also when Claude hasn't said so.
+    # We start with an empty list of findings.
     found = []
+
+    # We go through each finding whose question has nothing wrong (none when there is no answer: `answer or {"findings": []}`).
     for f in (f for f in (answer or {"findings": []})["findings"] if f["question"] not in wrong):
+        # The source comes from the code, never from the model: Finding gets the paper's name, address and day; if a quote names another paper of the list, named_in() makes the figure count as taken from there.
         found.append(Finding(
             number=f"MF-{first + len(found)}", question=f["question"], claim=one_line(f["claim"]), value=f["value"], quote=one_line(f["quote"]),
             method=one_line(f["method"]), measured=f["measured"] or "", repeats=one_line(f["repeats"] or "") or named_in(f["quote"], paper),
             source=paper.name, url=paper.url, published=paper.published or bank.today(), read_on=bank.today()))
+
+        # We log the new finding: its number (MF-1, ...), question, value, paper and day.
         log(f"[2] {found[-1].number} {f['question']} {f['value']:g}%, {paper.name}, {found[-1].published}")
+
+    # We return the findings, and, if some stayed wrong, the reason ('' when all were accepted).
     return found, f"no usable answer for {reasons}" if wrong else ""

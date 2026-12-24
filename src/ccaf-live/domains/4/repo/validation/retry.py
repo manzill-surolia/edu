@@ -61,16 +61,20 @@ class Conversation:
             self.add("user", ASK_AGAIN)
         raise NoRecord(why)
 
-    #   Good practice: retry in the same conversation: keep the document and Claude's failed answer, and return the exact errors as an is_error tool_result for that call.
+    #   Good practice: retry in the same conversation: keep the document and the model's failed answer, and return the exact errors as an is_error tool_result for that call.
 
-    #   Bad practice: starting a new request that says "something is wrong": Claude has neither its old answer nor the error, so it guesses again.
+    #   Bad practice: starting a new request that says "something is wrong": the model has neither its old answer nor the error, so it guesses again.
 
+    # We define send_back(): it adds the exact errors of a record to the conversation, as the result of the call that brought the record.
     def send_back(self, call, found: list[Found]) -> None:
         # Step 4:
 
+        # We write one line per finding, "- " and the sentence it says; "\n".join puts the lines one under another.
         errors = "\n".join(f"- {f.says}" for f in found)
+
         # NOT_FILED asks for the whole record again, never a value changed only to end an error; KEEP_BOTH is added when the tool has conflict_detected.
         words = NOT_FILED.format(errors=errors) + (KEEP_BOTH if "conflict_detected" in call.input else "")
+
         # The error goes back as an is_error tool_result for call.id, at the end of the messages, and check() runs on the next record again.
         self.add("user", [{"type": "tool_result", "tool_use_id": call.id, "is_error": True, "content": words}])
 

@@ -53,22 +53,28 @@ def by_id(judged: list[dict], claims: list[dict]) -> dict[str, dict]:
             for entry in judged if entry["id"] in known}
 
 
-#   Good practice: let the severity level decide where a finding goes, and use Claude's self-reported confidence only to send unsure ones to a person, never to hide them.
+#   Good practice: let the severity level decide where a finding goes, and use the model's self-reported confidence only to send unsure ones to a person, never to hide them.
 
-#   Bad practice: filtering findings on one confidence number: it tracks how sure Claude is, not how much the problem matters, so serious, hard-to-prove ones get hidden.
+#   Bad practice: filtering findings on one confidence number: it tracks how sure the model is, not how much the problem matters, so serious, hard-to-prove ones get hidden.
 
+# We define route(): it returns where one finding goes and why (-> tuple of two texts), decided by the check's verdict and the finding's level.
 def route(finding: dict, verdict: dict | None, limits: dict[str, float | None]) -> tuple[str, str]:
     # Step 5:
 
+    # takes(finding) says whether it takes one file or two to see the problem; limits.get() gives the confidence measured for that, or None.
     limit = limits.get(takes(finding))
+
     # No verdict from the check: a person looks first.
     if verdict is None:
         return PERSON, "no verdict"
+
     # No limit, or a confidence below it: a person looks first, whatever the verdict.
     if limit is None or verdict["confidence"] < limit:
         return PERSON, f"{verdict['verdict']}, but only {verdict['confidence']:.2f} sure"
+
     # Rejected and sure enough: dropped, with the check's reason in the log.
     if verdict["verdict"] == "rejected":
         return DROPPED, verdict["why"]
+
     # Confirmed and sure enough: BY_LEVEL[level] decides; high closes the merge, medium and low are a comment.
     return BY_LEVEL[finding["level"]], ""

@@ -57,18 +57,22 @@ def gaps(text: str) -> list[str]:
     return found
 
 
-#   Good practice: put few-shot examples in <example> tags after an unchanged instruction, and the real input on its own, so Claude never takes a sample's values for today's.
+#   Good practice: put few-shot examples in <example> tags after an unchanged instruction, and the real input on its own, so the model never takes a sample's values for today's.
 
 #   Bad practice: rewriting the instruction while adding examples: if the results change, nobody can tell whether the words or the examples did it.
 
+# We define with_examples(): it builds the system prompt for one kind of work, the same text in every request of that kind (-> str).
 def with_examples(system: str, path: Path) -> str:
-    """The system prompt for one kind of work. It is the same text in every request of that kind."""
     # Step 4:
 
+    # without_notes(path) reads the example file and takes out the <!-- notes for people -->.
     text = without_notes(path)
-    # gaps(text) finds an example without its reason or answer, which would show one answer and nothing to carry over.
+
+    # gaps(text) finds an example without its reason or answer (`:=` keeps the list in `missing`); then SystemExit stops the run.
     if missing := gaps(text):
         raise SystemExit(f"{path.name} is not complete: {'; '.join(missing)}")
+
+    # We return the instruction as it was, an empty line, then the examples (an f-string).
     return f"{system}\n\n{text}"
 
 

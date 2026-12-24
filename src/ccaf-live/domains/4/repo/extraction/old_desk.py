@@ -21,7 +21,7 @@ from extraction.tools import NUMBER, TEXT, misfits, strict_tool
 IN_WORDS = INVOICE_TASK + "\nAnswer only with JSON: supplier, invoice_number, invoice_date and total, a number."
 
 
-#   Good practice: get structured data through a strict tool or the structured outputs format, so the API holds Claude to the schema; a line in the prompt holds nothing.
+#   Good practice: get structured data through a strict tool or the structured outputs format, so the API holds the model to the schema; a line in the prompt holds nothing.
 
 #   Bad practice: relying on "answer only with JSON", as read_by_words does: nothing enforces it, so some replies fail json.loads or give a number as text.
 
@@ -42,7 +42,7 @@ def read_by_words(client, document: str) -> tuple[dict | None, str]:
     return (None, wrong[0]) if wrong else (record, "")
 
 
-#   Good practice: leave room in a strict schema for the truth (null for "not there", "other" for a new kind), since Claude's answer must fit it even when nothing true does.
+#   Good practice: leave room in a strict schema for the truth (null for "not there", "other" for a new kind), since the model's answer must fit it even when nothing true does.
 
 #   Bad practice: closing the schema, as CLOSED_TOOL does: missing order numbers come back invented, a statement is filed as an invoice, and every record still passes.
 

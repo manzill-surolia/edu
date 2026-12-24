@@ -115,23 +115,30 @@ def plain(value: object) -> str:
     return text if len(text) <= 300 else text[:297] + "..."
 
 
+# We define failures(): it writes the next message to the model, as text (-> str): for each failing case, what went in, what has to come out, and what came out.
 def failures(job: Job, results: list[Result]) -> str:
-    """The next message to Claude: what went in, what has to come out, and what came out."""
+    # We go through every result and keep only the failed ones in `wrong` (the brackets are a short for loop).
     wrong = [result for result in results if not result.right]
+
+    # If nothing failed, there is nothing to report, so we return an empty text.
     if not wrong:
         return ""
+
+    # If the code couldn't run at all (NotRun), every case has the same reason, so we say it once.
     if isinstance(wrong[0].got, NotRun):
         return f"I could not run {job.path}: {wrong[0].got}."
 
-    #   Good practice: send back each failing case with its input, expected and actual output, and ask Claude to fix the rule behind them, not only those inputs.
+    #   Good practice: send back each failing case with its input, expected and actual output, and ask the model to fix the rule behind them, not only those inputs.
 
-    #   Bad practice: replying "it still gets some titles wrong": Claude can't see which cases fail or how, so it guesses again.
+    #   Bad practice: replying "it still gets some titles wrong": the model can't see which cases fail or how, so it guesses again.
 
     # Step 4:
 
+    # For each failed case we write one block: the job's name, what the case shows, its input and the expected result (`!r` prints a value the way Python writes it), and what came out (plain()).
     blocks = [f"{job.name}: {result.case.shows}\n  input:    {result.case.given!r}\n  expected: {result.case.want!r}\n  got:      {plain(result.got)}"
               for result in wrong]
-    # The count comes first, and the message asks for the rule behind the cases, not a patch for these inputs only.
+
+    # We return the message: the count comes first, then the blocks, and it asks for the rule behind the cases, not a patch for these inputs only.
     return "\n".join([f"{len(wrong)} of {len(results)} cases fail:", *blocks,
                       "Repair the rule behind them, not only these inputs. Keep the other cases right."])
 

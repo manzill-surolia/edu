@@ -35,12 +35,22 @@ def write(path: Path, text: str) -> None:
 class Manifest:
     """The notes of one exploration."""
 
+    # We define __init__(): it sets up the notes of one exploration, kept in manifest.json in folder, about the code in code; if the file is there, it loads it.
     def __init__(self, folder: Path, code: CodeFolder):
+        # We keep the path of manifest.json and the code folder (two names set on one line).
         self.path, self.code = Path(folder) / "manifest.json", code
-        self.questions: list[dict] = []  # number, question, files (name -> version as it was read), answer ('' = not yet)
-        self.findings: list[dict] = []  # file, version, where, quote, finding
-        self.changed: list[str] = []  # files that were read once and are different now
-        self.files_there = code.files()  # to notice new ones later
+
+        # Each question is a dict: its number, the question, the files read (name -> version as it was read), and its answer ('' = not yet).
+        self.questions: list[dict] = []
+
+        # Each finding is a dict: file, version, where, quote, finding.
+        self.findings: list[dict] = []
+
+        # The files that were read once and are different now.
+        self.changed: list[str] = []
+
+        # code.files() lists the files there now, to notice new ones later.
+        self.files_there = code.files()
 
         #   Good practice: write an agent's progress to a file at a known path as it works, so a new run can load it after a crash and ask only what is still open.
 
@@ -48,12 +58,16 @@ class Manifest:
 
         # Step 5:
 
+        # If manifest.json is there from an earlier run (is_file()), we load it.
         if self.path.is_file():
+            # We read it inside try, because the file may be broken.
             try:
-                # Every question with its answer, every finding (also of an explorer that never finished) and the files seen come back, by KEYS.
+                # json.loads() turns the file's text back into a dict.
                 state = json.loads(self.path.read_text(encoding="utf-8"))
+
+                # Every question with its answer, every finding (also of an explorer that never finished) and the files seen come back, by KEYS (the brackets are a short for loop).
                 self.questions, self.findings, self.changed, self.files_there = (state[key] for key in KEYS)
-            # A file that can't be read stops the run with a clear message, rather than going on from half the notes.
+            # A file that can't be read stops the run with a clear message (raise ValueError; `from None` hides the first error), rather than going on from half the notes.
             except (KeyError, TypeError, ValueError) as problem:
                 raise ValueError(f"{self.path} can't be read ({problem}). Delete it to start again") from None
 
@@ -94,27 +108,44 @@ class Manifest:
 
     # --- what is still true
 
-    #   Good practice: store each finding with a fingerprint of the file it came from, and drop it when the file changes, so Claude never builds on code that is gone.
+    #   Good practice: store each finding with a fingerprint of the file it came from, and drop it when the file changes, so the model never builds on code that is gone.
 
     #   Bad practice: reusing yesterday's notes after the code changed: an answer built on them describes a version of orders/double.py that no longer exists.
 
+    # We define drop_changed(): it drops what rests on files that changed, and returns those files, how many findings and how many answers no longer count.
     def drop_changed(self) -> tuple[list[str], int, int]:
-        """Returns the files that have changed, and how many findings and answers no longer count."""
         # Step 7:
 
+        # We collect every (file, version) pair that was used: those of the findings, and those of the files each question read (`|` joins two sets).
         read = {(f["file"], f["version"]) for f in self.findings} | {pair for q in self.questions for pair in q["files"].items()}
+
         # self.code.version(file) is a fingerprint of the file's text today; a pair with another version is old.
         old = {(file, version) for file, version in read if self.code.version(file) != version}
+
+        # The changed files, each once (a set), in order (sorted()).
         changed = sorted({file for file, _ in old})
-        # The findings on an old version are taken out, and so are the answers whose files have changed.
+
+        # The findings on an old version are taken out: we keep only the others.
         findings = [f for f in self.findings if (f["file"], f["version"]) not in old]
+
+        # The answers whose files have changed no longer count (`&` keeps what the two sets share).
         answers = [q for q in self.questions if q["answer"] and old & set(q["files"].items())]
+
+        # We go through every question's entry.
         for entry in self.questions:
+            # An answer that no longer counts is emptied (''), so the question is open again.
             entry["answer"] = "" if entry in answers else entry["answer"]
+
+            # Its old file versions are taken out of its files (the braces are a short for loop that builds a dict), so they no longer count as read.
             entry["files"] = {file: version for file, version in entry["files"].items() if (file, version) not in old}
-        # self.changed puts the files in the notes as CHANGED, so the next explorer reads them; self.save() writes both files.
+
+        # We count the dropped findings, keep the rest, and add the files to self.changed, which puts them in the notes as CHANGED (three names set on one line).
         gone, self.findings, self.changed = len(self.findings) - len(findings), findings, sorted({*changed, *self.changed})
+
+        # self.save() writes both files.
         self.save()
+
+        # We return the changed files, how many findings went, and how many answers.
         return changed, gone, len(answers)
 
     def new_files(self) -> list[str]:

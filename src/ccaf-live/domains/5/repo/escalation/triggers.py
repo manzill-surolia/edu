@@ -41,20 +41,25 @@ def criteria() -> str:
 
 #   Good practice: hand over at once when the user asks for a person; accept other hand-overs only with a proof code can check: the rules read, or a count of failures.
 
-#   Bad practice: accepting any reason Claude gives, such as "the customer seems upset": a mood can't be checked, and the wrong cases go to people.
+#   Bad practice: accepting any reason the model gives, such as "the customer seems upset": a mood can't be checked, and the wrong cases go to people.
 
+# We define proof(): it returns what code can show for this hand-over reason, as text, or '' when there is nothing.
 def proof(case: Case, reason: str, words: str) -> str:
-    """What code can show for this reason. '' when there is nothing."""
     # Step 4:
 
+    # Asked for a person: the proof is the customer's own words, in quotes.
     if reason == "asked for a person":
         return f'"{words}"'
-    # Not decided by the rules: the proof is the rules read in this conversation, so a gap is claimed only after a look.
+
+    # Not decided by the rules: the proof is the rules read in this conversation, so a gap is claimed only after a look ('' if none were read).
     if reason == "not decided by the rules":
         return f"{', '.join(case.rules_read)} read" if case.rules_read else ""
-    # No progress: Claude has asked who is writing and it is still not certain, or the same tool has failed twice.
+
+    # No progress: the model has asked who is writing and it is still not certain; the proof says how often, and how many customers have the name.
     if case.unclear and case.asked:
         return f"asked {case.asked} time{'' if case.asked == 1 else 's'} who is writing, {len(case.same_name)} customers have this name"
+
+    # Or the same tool has failed twice or more: next() takes the first such tool from case.failed, or '' when there is none.
     return next((f"{tool} did not work {times} times" for tool, times in case.failed.items() if times >= 2), "")
 
 
@@ -66,22 +71,32 @@ FIRST = {  # what is missing when there is no proof
 
 #   Good practice: when no rule covers a request, have the agent hand over instead of deciding, and check each action against its rule in code before it runs.
 
-#   Bad practice: letting Claude decide where the policy is silent: it may say yes or no to matching a competitor's rate, and neither is its call to make.
+#   Bad practice: letting the model decide where the policy is silent: it may say yes or no to matching a competitor's rate, and neither is its call to make.
 
+# We define rule_against(): it returns why no rule allows this action, as text, or '' when one does.
 def rule_against(name: str, args: dict, customer_id: str) -> str:
-    """Why no rule allows this action. '' when one does."""
     # Step 6:
 
+    # read_records only reads, so no rule is needed: we return ''.
     if name == "read_records":
         return ""
+
     # An action that rules.ALLOWS doesn't list has no rule at all.
     if name not in rules.ALLOWS:
         return f"No rule allows {name}."
+
     # R-4 fits change_rate only when the booked rate differs from the price list, and only for the listed rate; a rule that is close doesn't count.
     if name == "change_rate" and customer_id in customers.SAVINGS:
+        # We read the customer's booked rate and the price list's rate for savings (two names set on one line).
         booked, listed = customers.SAVINGS[customer_id]["rate"], customers.PRICE_LIST["savings"]
+
+        # If the booked rate is the price list's rate, nothing was booked wrongly, so R-4 does not fit.
         if booked == listed:
             return f"R-4 is for a wrongly booked rate, and {booked}% is the one in the price list."
+
+        # If the new rate (percent() reads it as a number) is not the listed one, R-4 does not allow it either.
         if percent(args["new_rate"]) != listed:
             return f"R-4 corrects the rate to {listed}%, the one in the price list, and to no other."
+
+    # Otherwise a rule allows the action, so we return ''.
     return ""

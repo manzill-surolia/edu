@@ -33,25 +33,29 @@ IN_CI = "This run is in CI, and nobody answers a question. Put the whole answer 
 
 #   Bad practice: starting claude without -p in CI: it waits for a message that never comes until the job times out; and a run without limits can keep spending.
 
+# We define command(): it builds one claude command line for the pipeline, as a list of words (-> list[str]), from a command's name, a schema file and any prompt files.
 def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     # Step 1:
 
+    # We start the list with claude, -p (print mode: one answer, then it ends) and the slash command, such as /review-pr, made with an f-string.
     cmd = ["claude", "-p", f"/{name}"]
-    # --output-format json --json-schema makes the answer data in the schema's form; the schema goes in as its text, not the file's name.
+
+    # We add --output-format json and --json-schema, so the answer is data in the schema's form; the schema goes in as its text (read_text), not the file's name.
     cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]
 
     #   Good practice: add your instructions with --append-system-prompt, which keeps Claude Code's built-in system prompt and its rules for tools and safety.
 
-    #   Bad practice: using --system-prompt for a coding run: it replaces the whole default prompt, so Claude loses its built-in guidance for tools, edits and safety.
+    #   Bad practice: using --system-prompt for a coding run: it replaces the whole default prompt, so the model loses its built-in guidance for tools, edits and safety.
 
     # Step 8:
 
+    # We add IN_CI with --append-system-prompt: the line that says nobody answers in CI goes after Claude Code's own system prompt, which stays.
     cmd += ["--append-system-prompt", IN_CI]
-    # Each prompt file, such as REVIEW.md for the review, comes after Claude Code's own prompt and before the line for CI.
+
+    # For each prompt file, such as REVIEW.md, we add --append-system-prompt-file and its name; it comes after Claude Code's own prompt and before the line for CI (the brackets are a short for loop).
     cmd += [word for file in prompt_files for word in ("--append-system-prompt-file", file)]
 
-    # Nobody can answer a question either. So the run gets one tool,
-    # what needs a yes is refused, and turns and money have an end.
+    # Nobody can answer a question either, so we return cmd with one tool (Read), dontAsk (what needs a yes is refused), at most 20 turns, at most 1 dollar, and the model MODEL.
     return cmd + ["--tools", "Read", "--permission-mode", "dontAsk", "--max-turns", "20", "--max-budget-usd", "1", "--model", MODEL]
 
 
@@ -59,9 +63,11 @@ def command(name: str, schema: str, *prompt_files: str) -> list[str]:
 
 #   Bad practice: putting what a review should flag into CLAUDE.md: every coding session then carries review rules it doesn't need.
 
+# We define review_command(): it gives the command line of the review run, as a list of words (-> list[str]).
 def review_command() -> list[str]:
     # Step 9:
 
+    # We call command() with /review-pr, the findings schema and REVIEW.md, so only the review run gets REVIEW.md appended to its system prompt.
     return command("review-pr", "findings-schema.json", "REVIEW.md")
 
 
@@ -72,7 +78,9 @@ def tests_command() -> list[str]:
 class Job:
     """One job on GitHub, with the repository on its machine. `files` is the code in src/, pull request included."""
 
+    # We define __init__(): it sets up one job with the client (the connection to the model) and the shop's code in src/ (files).
     def __init__(self, client, files: dict[str, str]):
+        # We keep the client and the files on the job (self).
         self.client, self.files = client, files
 
         #   Good practice: review code in a new session, not the one that wrote it, because the author's session reads the code through its own reasons for each line.
@@ -81,8 +89,10 @@ class Job:
 
         # Step 6:
 
+        # A new job starts with no earlier session (self.last is None), so a run on it can't continue the one that wrote the code.
         self.last = None
-        # --live only: a copy of the project, made at the first real run.
+
+        # self.folder is used with --live only: a copy of the project, made at the first real run; until then it is None.
         self.folder = None
 
     def run(self, cmd: list[str], stdin: str = "") -> Run:

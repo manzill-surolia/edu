@@ -45,24 +45,40 @@ class Start:
 
 #   Good practice: look, before the first edit, for many files that share values, several valid approaches, or an earlier failed try: any one means start in plan mode.
 
-#   Bad practice: letting Claude edit at once on a change that spans files with no approach chosen: it silently picks one, and undoing it costs more than a plan.
+#   Bad practice: letting the model edit at once on a change that spans files with no approach chosen: it silently picks one, and undoing it costs more than a plan.
 
+# We define choose(): it looks at what a ticket touches and picks how to start it, plan mode or direct edits, as a Start (-> Start).
 def choose(ticket: dict, files: dict[str, str]) -> Start:
     # Step 2:
 
+    # touched(ticket, files) gives the files the ticket is about, without their tests.
     paths = touched(ticket, files)
-    # needs_package(files, package) says how each file needs a package: directly, with a part of it, or through another file.
+
+    # needs_package(files, package) says how each file needs a package: directly, with a part of it, or through another file; Counter counts the files for each way ({} when the ticket names no package).
     use = Counter(needs_package(files, ticket["imports"]).values()) if "imports" in ticket else {}
+
     # used_together(files) lists the values that more than one of these files uses.
     together = used_together({path: files[path] for path in paths})
-    # The signs: MANY (5) files or more, shared values, a package used in more than one way, ways with none chosen, a failed try.
+
+    # The first sign: MANY (5) files or more belong together; with fewer, the list of signs starts empty (if ... else).
     signs = [f"{len(paths)} files belong together"] if len(paths) >= MANY else []
+
+    # If the files share values, that is a sign: += adds a line with how many.
     signs += [f"they share {len(together)} values"] if together else []
+
+    # If the package is used in more than one way (len(use) > 1), that is a sign: we add each way with its number of files.
     signs += [f"{ticket['imports']}: " + ", ".join(f"{n} {how}" for how, n in sorted(use.items()))] if len(use) > 1 else []
+
+    # If the ticket names more than one way to do it and none is chosen, that is a sign too.
     signs += [f"{len(ticket['ways'])} ways, none is chosen"] if len(ticket["ways"]) > 1 else []
+
+    # An earlier failed try (ticket["tried"]) is the last sign.
     signs += [f"before: {ticket['tried']}"] if ticket["tried"] else []
 
+    # much is True when the files hold more than READ_HERE (5,000) characters together (sum of len): then a subagent does the reading.
     much = sum(len(files[path]) for path in paths) > READ_HERE
+
+    # Any sign means "plan", none means "direct"; we return the choice with its signs, the files and much.
     return Start("plan" if signs else "direct", signs, paths, much)
 
 
@@ -71,15 +87,18 @@ def request(ticket: dict, start: Start) -> str:
     return f"{ticket['id']}: {ticket['title']}. {ticket['text']}" + (" Let the Explore subagent do the reading." if start.explore else "")
 
 
-#   Good practice: let Claude edit straight away when the bug's place and its fix are already known, then read the small diff it made.
+#   Good practice: let the model edit straight away when the bug's place and its fix are already known, then read the small diff it made.
 
 #   Bad practice: putting every small fix through plan mode: a round of reading and approval with nothing left to decide only slows simple work.
 
+# We define edit_now(): it starts a ticket with direct edits and returns the conversation and its answer (-> tuple[Conversation, str]).
 def edit_now(client, text: str) -> tuple[Conversation, str]:
     # Step 3:
 
+    # We start a conversation with the files in git (in_git()), in the permission mode accept edits (accept_edits=True): edits in the project run without a question.
     talk = Conversation(in_git(), accept_edits=True)
-    # type_in(client, talk, text) sends the ticket; Claude reads, edits, and answers.
+
+    # type_in(client, talk, text) sends the ticket; the model reads, edits, and answers; we return the conversation with that answer.
     return talk, type_in(client, talk, text)
 
 
@@ -93,28 +112,39 @@ class Review:
     say: Callable[[str], None] = print
     seen: int = 0
 
-    #   Good practice: check that Claude's plan names every file you know is involved before you approve it: a missing file costs a sentence now, and rework after the edits.
+    #   Good practice: check that the plan names every file you know is involved before you approve it: a missing file costs a sentence now, and rework after the edits.
 
     #   Bad practice: approving the first plan because it reads well: here it left out gift-card.ts, the file that had broken twice, and the edits would have missed it.
 
+    # We define __call__(): a Review is called like a function with a plan, and it returns whether it approves and its answer (-> tuple[bool, str]).
     def __call__(self, plan: str) -> tuple[bool, str]:
         # Step 5:
 
+        # We count this plan in self.seen (+= 1).
         self.seen += 1
+
+        # holes keeps each file or function in self.must that the plan doesn't name (names(plan, word)).
         holes = [word for word in self.must if not names(plan, word)]
-        # No hole gets the fixed yes; a hole gets "No, keep planning", and after MAX_PLANS (3) plans a person has to talk to Claude.
+
+        # No hole gets the fixed yes (self.yes); a hole gets "No, keep planning" with the missing names, and from plan MAX_PLANS (3) on, the answer says stop, so a person takes over.
         if not holes:
             answer = self.yes
         elif self.seen < MAX_PLANS:
             answer = f"No, keep planning. The plan says nothing about {', '.join(holes)}."
         else:
             answer = "No. Stop here and end your turn. We have to talk about it."
-        # The run shows how much the plan names; the answer goes back to Claude as the result of its ExitPlanMode call.
+
+        # The run shows how many of the files or functions in self.must the plan names, with self.say().
         self.say(f"[5] plan {self.seen} names {len(self.must) - len(holes)} of {len(self.must)} {self.what}")
+
+        # If the plan has no hole, we also show its first "Way" line, the way it advises (re.search finds it, := keeps it in way).
         if not holes and (way := re.search(r"^\W*(Way \w\b.*)", plan, re.M)):
             self.say(f"      {way[1]}")
+
+        # textwrap.fill() wraps the answer at 58 characters a line, and self.say() shows it.
         self.say(textwrap.fill(f"      answer: {answer}", 58, subsequent_indent=" " * 14, break_long_words=False, break_on_hyphens=False))
-        # Approved only with no hole, and only when the work starts now (start_now): then PlanSession.show(plan) ends plan mode.
+
+        # Approved only with no hole, and only when the work starts now (start_now): then PlanSession.show(plan) ends plan mode; the answer goes back to the model as the result of ExitPlanMode.
         return self.start_now and not holes, answer
 
 
@@ -126,12 +156,16 @@ def changed(before: dict[str, str], after: dict[str, str]) -> list[str]:
 
 #   Bad practice: approving the plan and never comparing the edits with it: a change to a file the plan never named slips through unreviewed.
 
+# We define check(): it compares the files that really changed with the approved plan, and gives each surprise and loose end as a line of text (-> list[str]).
 def check(plan: str, before: dict[str, str], after: dict[str, str]) -> list[str]:
     # Step 6:
 
+    # changed(before, after) gives every file whose text is different after the change, sorted.
     paths = changed(before, after)
+
     # A changed file that names(plan, path) can't find in the plan is a surprise.
     surprises = [f"{path} changed, and the plan doesn't name it" for path in paths if not names(plan, path)]
+
     # No change at all is reported too, and loose_ends(before, after) from Step 1 adds what the change left behind.
     return (surprises if paths else ["nothing has changed"]) + loose_ends(before, after)
 

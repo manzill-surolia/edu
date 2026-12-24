@@ -41,48 +41,67 @@ RESOURCES = [{"uri": CATALOG, "name": "All policies", "mimeType": "application/j
                              "from the day in as_of: for one payout use the tool verify_claim_against_policy."}]
 
 
-#   Good practice: Say in an MCP tool's description what it finds that built-in tools such as Grep can't, because Claude picks among all its tools by their descriptions.
+#   Good practice: Say in an MCP tool's description what it finds that built-in tools such as Grep can't, because the model picks among all its tools by their descriptions.
 
-#   Bad practice: Leaving the search tool's text plain: Claude uses Grep on data that isn't in files, gets "No matches", and reports it as a true answer.
+#   Bad practice: Leaving the search tool's text plain: the model uses Grep on data that isn't in files, gets "No matches", and reports it as a true answer.
 
+# We define beside_grep(): it adds to a tool's description what the tool finds that Claude Code's Grep can't, and returns the tool (-> dict).
 def beside_grep(tool: dict) -> dict:
     # Step 8:
 
+    # We take the tool's three sentences from BEYOND_GREP with get(), or three empty texts for a tool that has none.
     purpose, use_when, returns = BEYOND_GREP.get(tool["name"], ("", "", ""))
-    # Each sentence goes at the end of its own line; the one for RETURNS stands in brackets, so check.py still reads just the fields.
+
+    # Each sentence goes at the end of its own line (PURPOSE, USE WHEN, RETURNS); the one for RETURNS stands in brackets, so check.py still reads just the fields.
     lines = [line + (f" {purpose}" if line.startswith("PURPOSE: ") and purpose else "")
              + (f" Or: {use_when}" if line.startswith("USE WHEN: ") and use_when else "")
              + (f" {returns}" if line.startswith("RETURNS: ") and returns else "") for line in tool["description"].splitlines()]
-    # The same tool with the longer description; SERVED holds all six.
+
+    # We return the same tool with the longer description (`|` merges two dicts); SERVED holds all six.
     return tool | {"description": "\n".join(lines)}
 
 
 SERVED = [beside_grep(tool) for tool in TOOLS]  # what tools/list sends: the contracts, and what Grep can't see
 
 
-#   Good practice: Offer a short, seldom-changing list as an MCP resource that Claude reads once, instead of making it call a tool for each item just to see what exists.
+#   Good practice: Offer a short, seldom-changing list as an MCP resource that the model reads once, instead of making it call a tool for each item just to see what exists.
 
-#   Bad practice: Making Claude call a tool ten times only to see what each of ten policies pays: slow and costly, when one read of a resource would show it all.
+#   Bad practice: Making the model call a tool ten times only to see what each of ten policies pays: slow and costly, when one read of a resource would show it all.
 
+# We define catalog(): the resource policy://catalog; it returns every policy with a short copy of its covers, dated as_of (-> dict).
 def catalog() -> dict:
     # Step 6:
 
+    # We read the full terms of every policy in the store, one by one, with documents.policy_terms() (the brackets are a short for loop).
     policies = [documents.policy_terms(policy_id) for policy_id in store.POLICIES]
-    # For each kind of cover in policy["covers"], the copy keeps only the limit, the deductible and what is not covered.
+
+    # We start an empty list for the shorter policies.
     result = []
+
+    # We go through the policies one by one.
     for policy in policies:
+        # We start an empty dict for this policy's covers.
         covers = {}
+
+        # For each kind of cover in policy["covers"], we go through its name and its terms with items().
         for cover, terms in policy["covers"].items():
+            # The copy keeps only the limit, the deductible and what is not covered.
             covers[cover] = {
                 "limit": terms["limit"],
                 "deductible": terms["deductible"],
                 "not_covered": terms["not_covered"],
             }
+
         # policy.copy() leaves the policy's own text as it is; only the copy gets the shorter covers.
         new_policy = policy.copy()
+
+        # We put the shorter covers into the copy.
         new_policy["covers"] = covers
+
+        # We add the copy to the result with append.
         result.append(new_policy)
-    # as_of dates the copy, as it can be old by the time Claude reads it.
+
+    # We return the policies with as_of (payouts.TODAY), which dates the copy, as it can be old by the time the model reads it.
     return {"as_of": payouts.TODAY, "policies": result}
 
 

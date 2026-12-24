@@ -24,30 +24,39 @@ class Category(str, Enum):
 
 @dataclass(eq=False)
 class Failure(Exception):
-    #   Good practice: Return tool errors in one fixed form: a category, a yes or no on retrying, a message for the customer and one for the agent, so Claude and your code can act on them.
+    #   Good practice: Return tool errors in one fixed form: a category, a yes or no on retrying, a message for the customer and one for the agent, so the model and your code can act on them.
 
-    #   Bad practice: Sending a raw exception or a bare code as the error: Claude can't tell whether a retry may help, and may pass internal details on to the customer.
+    #   Bad practice: Sending a raw exception or a bare code as the error: the model can't tell whether a retry may help, and may pass internal details on to the customer.
 
     # Step 2:
 
+    # Every Failure has a category, one of the five kinds in Category (transient, validation, business, permission, unknown).
     category: Category
-    # user_message and system_message are the two human-readable descriptions: one for the customer, one for the agent.
-    user_message: str  # for the customer: no codes, no names of systems
-    system_message: str  # for the agent and the ticket: what exactly happened
-    # is_retryable is False unless the code that raises the Failure knows that the same call may work a moment later.
-    is_retryable: bool = False  # could the very same call work a moment later?
-    partial_results: dict | None = None  # what is known or still possible in spite of the error
-    suggested_alternatives: list[str] | None = None  # what can be done instead
 
-    # Turns a Failure into the tool result Claude reads: isError true, the fields as JSON text.
-    # Called as failure.as_result(action) in call_tool(), errors/payout_tools.py,
-    # and in errors/recovery.py.
-    # In the Agent SDK, a @tool handler returns the same shape:
-    # {"content": [...], "is_error": True}.
+    # user_message is the description for the customer, in plain words: no codes, no names of systems.
+    user_message: str
+
+    # system_message is the description for the agent and the ticket: what exactly happened.
+    system_message: str
+
+    # is_retryable is False unless the code that raises the Failure knows the very same call may work a moment later.
+    is_retryable: bool = False
+
+    # partial_results holds what is known or still possible in spite of the error; None when there is nothing.
+    partial_results: dict | None = None
+
+    # suggested_alternatives lists what can be done instead; None when there is nothing.
+    suggested_alternatives: list[str] | None = None
+
+    # We define as_result(): it turns a Failure into the MCP tool result the model reads (-> dict); call_tool() in errors/payout_tools.py and errors/recovery.py call it.
     def as_result(self, attempted_action: str) -> dict:
-        """The error as an MCP tool result. isError stays on the result; everything else is JSON inside it."""
+        # We gather the fields in a dict under the names our agent expects (errorCategory, isRetryable, ...), with the action that was tried.
         error = {"errorCategory": self.category.value, "isRetryable": self.is_retryable, "user_message": self.user_message,
                  "system_message": self.system_message, "attempted_action": attempted_action,
                  "partial_results": self.partial_results, "suggested_alternatives": self.suggested_alternatives}
+
+        # We keep only the fields that have a value, leaving out the ones that are None (the braces are a short for loop).
         filled = {name: value for name, value in error.items() if value is not None}
+
+        # We return the MCP shape: the fields as JSON text (json.dumps) in content, and isError True on the result itself.
         return {"content": [{"type": "text", "text": json.dumps(filled)}], "isError": True}

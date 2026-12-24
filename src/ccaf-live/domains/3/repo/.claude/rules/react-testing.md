@@ -10,9 +10,9 @@
 #   - Parts: the three standards.
 # Claude Code takes these lines off before the rule reaches Claude.
 
-#   Good practice: split a big CLAUDE.md into topic rule files in .claude/rules/ with paths:, so each topic loads only when Claude works on the files it is about.
+#   Good practice: split a big CLAUDE.md into topic rule files in .claude/rules/ with paths:, so each topic loads only when Claude Code works on the files it is about.
 
-#   Bad practice: keeping every topic in one CLAUDE.md: the test standards load even when Claude edits a SQL query, using context on rules that don't apply.
+#   Bad practice: keeping every topic in one CLAUDE.md: the test standards load even when Claude Code edits a SQL query, using context on rules that don't apply.
 
 # Step 6:
 

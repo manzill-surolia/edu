@@ -50,26 +50,39 @@ class BoardReport:
     def write(self) -> None:
         self.entries = write_entries(self.client, self.questions, self.found, self.not_read, self.log)
 
-    #   Good practice: write each figure's source and date in code from the structured findings, not Claude's draft; give people cited text and programs data rows.
+    #   Good practice: write each figure's source and date in code from the structured findings, not the model's draft; give people cited text and programs data rows.
 
-    #   Bad practice: copying citations from Claude's draft: a source or a date can be dropped or mixed up, and the reader can't tell where a figure came from.
+    #   Bad practice: copying citations from the model's draft: a source or a date can be dropped or mixed up, and the reader can't tell where a figure came from.
 
+    # We define as_text(): it writes the report as a list of lines; it is complete without the model's words too: every figure, every conflict and every gap is there.
     def as_text(self) -> list[str]:
-        """The report. It is complete without Claude's words too: every figure, every conflict and every gap is there."""
         # Step 7:
 
+        # We start with an empty list of lines.
         lines = []
+
+        # We go through the parts of the report in PARTS' order, each with what it means.
         for part, meaning in PARTS.items():
-            # part_of(findings) decides each question's part from its findings again, not from Claude's draft.
+            # part_of(findings) decides each question's part from its findings again, not from the model's draft; we keep the questions of this part.
             here = [question for question, findings in self.found.items() if part_of(findings) == part]
+
+            # If the part has questions, we add its heading in capitals ("well_established" becomes "WELL ESTABLISHED"), with what it means.
             lines += [f"{part.replace('_', ' ').upper()}: {meaning}"] if here else []
+
+            # We go through each question of this part.
             for question in here:
-                # Claude's text for the question, or the question itself when no entry passed the check.
+                # The model's entry for the question, or {} when no entry passed the check (get() with a default).
                 entry = self.entries.get(question, {})
+
+                # We add the entry's text, or the question itself when there is none.
                 lines += [f"  {entry.get('text') or self.questions[question]}"]
+
                 # cite(f) writes each figure with its source, date, data month and whom it repeats, from the Finding itself.
                 lines += [f"    {cite(f)}" for f in self.found[question]]
+
+                # If the entry says why the figures differ, we add that line too.
                 lines += [f"    Why they differ: {entry['why_they_differ']}"] if entry.get("why_they_differ") else []
+
         # Every paper that could not be read is named at the end, with why.
         return lines + [f"NOT READ: {paper}: {why}" for paper, why in self.not_read.items()]
 

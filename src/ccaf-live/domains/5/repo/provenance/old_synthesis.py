@@ -30,7 +30,7 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
             continue
         answer = ask_in_shape(client, OLD_READ, f"{json.dumps(questions)}\n\n{text}", shape(findings=list_of(shape(claim=TEXT, **FIGURE))))
 
-        #   Good practice: keep each claim tied to its source and date through every summary step, because Claude can't name a source it was never given.
+        #   Good practice: keep each claim tied to its source and date through every summary step, because the model can't name a source it was never given.
 
         #   Bad practice: pooling bare numbers without their sources, as old_synthesis.py does: the report can invent an average and mistake old figures for a conflict.
 

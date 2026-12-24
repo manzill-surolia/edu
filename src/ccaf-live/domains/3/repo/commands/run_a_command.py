@@ -96,20 +96,35 @@ def work(client, talk: Conversation, messages: list[dict], command: Command | No
     return f"[stopped: {MAX_ROUNDS} rounds without an end]"
 
 
+# We define type_in(): it is what happens when somebody types a line, and it returns the answer, as text (-> str).
 def type_in(client, talk: Conversation, line: str) -> str:
-    """What happens when somebody types a line. Returns the answer."""
+    # If the line doesn't start with "/", it is a plain message: we append it to the conversation and return what work() answers.
     if not line.startswith("/"):
+        # We append the line to the conversation's messages as the user's message.
         talk.messages.append(user(line))
+
+        # work() lets the model call tools until it answers, and we return that answer.
         return work(client, talk, talk.messages)
+
+    # partition(" ") cuts the line after the slash at its first space: the command's name, and what is typed after it.
     name, _, typed = line[1:].partition(" ")
+
+    # If this person has no command of that name in talk.commands, we return the message "Unknown command".
     if name not in talk.commands:
         return f"Unknown command: /{name}"
+
+    # We take the command from talk.commands by its name.
     command = talk.commands[name]
+
+    # prompt_for() gives the command's text with the typed words filled in, and talk.shell_line() runs each !`...` line in it (lambda passes the command along).
     try:
         text = prompt_for(command, typed.strip(), lambda shell: talk.shell_line(shell, command))
+
+    # If a !`...` line can't run (ShellLineFailed), we return its message, and the command stops there.
     except ShellLineFailed as problem:
         return str(problem)
 
+    # If the command's context field is not "fork", it runs in your own conversation.
     if command.fields.get("context") != "fork":
         #   Good practice: run a skill that reads little in your own conversation and fork one that reads a lot, because all it reads stays there and goes with every later message.
 
@@ -117,19 +132,28 @@ def type_in(client, talk: Conversation, line: str) -> str:
 
         # Step 3:
 
+        # We append the command's text to your conversation's messages, as a user message.
         talk.messages.append(user(text))
-        # work(client, talk, messages, command) lets Claude call tools until it answers; each tool result is added to the same messages.
+
+        # work(client, talk, messages, command) lets the model call tools until it answers; each tool result is added to the same messages.
         return work(client, talk, talk.messages, command)
 
-    # With `context: fork` a subagent does the work, in messages of its own.
-    #   - They start with this text and nothing else.
-    #   - A subagent other than Explore and Plan also gets the CLAUDE.md files.
-    #   - Your conversation gets only the answer.
+    # With `context: fork` a subagent does the work, in messages of its own; we read its kind from the agent field, "general-purpose" when there is none (get).
     agent = command.fields.get("agent", "general-purpose")
+
+    # Its messages start with this text and nothing else for Explore and Plan; any other subagent also gets the CLAUDE.md files (talk.instructions).
     own = [user(text)] if agent in ("Explore", "Plan") else [user(talk.instructions), user(text)]
+
+    # We append the subagent's messages (own) to talk.forks, which keeps them apart from your conversation.
     talk.forks.append(own)
+
+    # work() runs the subagent in its own messages, with the tools of its kind (AGENT_TOOLS: Explore and Plan get no Edit or Write).
     answer = work(client, talk, own, command, AGENT_TOOLS.get(agent, TOOLS))
+
+    # Your conversation gets only the line you typed and the answer (+= adds both to the list).
     talk.messages += [user(line), user(answer)]
+
+    # We return the subagent's answer.
     return answer
 
 

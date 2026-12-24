@@ -60,15 +60,18 @@ def called(record: dict) -> str:
     return f'"{(record["kind_detail"] or "").strip() or "a kind without a name"}"'
 
 
-#   Good practice: have Claude copy printed values as they are and check in code that they agree, because a schema checks each value's type, never that values fit together.
+#   Good practice: have the model copy printed values as they are and check in code that they agree, because a schema checks each value's type, never that values fit together.
 
 #   Bad practice: trusting a record because it passed the strict schema: a total that isn't the sum of its lines is still a valid number, and it gets paid.
 
+# We define with_sum(): it returns the record with one value more, calculated_total, the sum of its lines worked out in code (-> dict).
 def with_sum(record: dict) -> dict:
     # Step 7:
 
+    # We take the amount of every line of the record (the brackets are a short for loop).
     amounts = [line["amount"] for line in record["lines"]]
-    # A line without an amount leaves calculated_total None, so a total is never checked against half of its lines.
+
+    # We add calculated_total to the record (`a | b` merges two dicts), rounded to cents; with no lines, or a line without an amount, it is None, so a total is never checked against half of its lines.
     return record | {"calculated_total": round(sum(amounts), 2) if amounts and None not in amounts else None}
 
 

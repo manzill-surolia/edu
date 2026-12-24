@@ -25,17 +25,22 @@ LOOK_UPS = ("retrieve_external_url", "retrieve_internal_document", "query_docume
 
 #   Bad practice: Trusting the prompt to keep the order: in the run the researcher opens a page before record_event, and the writer tries to file with four figures unchecked.
 
+# We define must_wait(): it checks a call before its tool runs, and returns as text (-> str) the call to make first, or "" when it may go on.
 def must_wait(work: Work, name: str, args: dict) -> str:
     # Step 4:
 
+    # If a look-up (LOOK_UPS) comes before record_event has taken down the event (work.event is empty), we say record_event comes first.
     if name in LOOK_UPS and not work.event:
         return "record_event comes first. It says which pages belong to the event"
-    # A report is filed once; work.report_id says that it was.
+
+    # A report is filed once; if work.report_id is set, it was, and nothing is left to do.
     if name == "file_report" and work.report_id:
         return f"{work.report_id} is filed already. Nothing is left to do"
-    # unchecked(work, text) lists every figure of the report that verify_fact hasn't found in its own line's source.
+
+    # unchecked(work, text) lists every figure of the report that verify_fact hasn't found in its own line's source (`:=` keeps that list in left).
     if name == "file_report" and (left := unchecked(work, args["text"])):
         return f"not checked yet: {', '.join(left)}. Use verify_fact, with the source in the brackets of that line"
+
     # Nothing speaks against the call, so its tool may run.
     return ""
 

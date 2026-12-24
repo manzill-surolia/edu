@@ -27,11 +27,10 @@ def with_format(who: Subagent) -> Subagent:
 
 # Step 1:
 
+# We build the team as a dict by name: two risk-desk subagents reused by with_format() so findings come back as fields, shop-check with only read_shop, and note-writer with only file_note.
 NOTE_TEAM = {who.name: who for who in [
-    # with_format(who) reuses two subagents of the risk desk, with FORMAT added to their prompt so findings come back as fields.
     with_format(TEAM["incident-search"]),
     with_format(TEAM["policy-analysis"]),
-    # shop-check's only tool is read_shop: it reads what the trade register has on the shop, and knows nothing of the damage.
     Subagent(name="shop-check",
              description="reads what the trade register has on the shop that sent the invoice. For every claim with a repair "
                          "invoice. It knows nothing about the damage or the policy.",
@@ -39,7 +38,6 @@ NOTE_TEAM = {who.name: who for who in [
                     "each with its date. If there is none, say so." + RULES + FORMAT,
              tools=("read_shop",),
              if_it_fails="A note without the shop is possible. Tell note-writer that the shop was not checked."),
-    # note-writer's only tool is file_note: it can't search, so all it knows must be in the prompt it is started with.
     Subagent(name="note-writer",
              description="writes the approval note and files it. Start it last, in a later reply than the researchers: it can't "
                          "search, so it needs all of their findings in its prompt.",
@@ -50,5 +48,6 @@ NOTE_TEAM = {who.name: who for who in [
              tools=("file_note",),
              if_it_fails="Start it once more. If it fails again, give the claim to a person."),
 ]}
-# RESEARCHERS are the three that find things out; note-writer comes after them.
+
+# We list as RESEARCHERS the three that find things out; note-writer comes after them.
 RESEARCHERS = [name for name in NOTE_TEAM if name != "note-writer"]

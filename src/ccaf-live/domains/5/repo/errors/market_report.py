@@ -51,10 +51,16 @@ class MarketReport:
                      "task and the area's question")
         self.tools = [choose(choose(start, "subagent", [*TEAM]), "area", [*questions])]
 
+    # We define call_tool(): it runs the coordinator's one tool, start_subagent, for one area, and returns the area's result as a tool result dict.
     def call_tool(self, name: str, args: dict) -> dict:
+        # We read the three inputs with get(), so a missing one is None (the brackets are a short for loop, unpacked into three names).
         who, where, task = (args.get(field) for field in ("subagent", "area", "task"))
+
+        # If it is not start_subagent, the task is no text or empty, or the subagent or area is unknown, we return fail() with what a right call looks like.
         if name != "start_subagent" or not isinstance(task, str) or not task.strip() or str(who) not in TEAM or str(where) not in self.areas:
             return fail(f"Use start_subagent with a task, subagent {' or '.join(TEAM)}, and area {' or '.join(self.areas)}.")
+
+        # If this area has had MOST_STARTS subagents already, we return fail(), so the coordinator goes on with what there is.
         if self.starts[where] == MOST_STARTS:
             return fail(f"{where} has had {MOST_STARTS} subagents. Go on with what there is.")
 
@@ -64,12 +70,17 @@ class MarketReport:
 
         # Step 6:
 
+        # We take the Area object for this area, and add 1 to its count of subagents in self.starts (two names set on one line).
         area, self.starts[where] = self.areas[where], self.starts[where] + 1
+
+        # If this is not the first subagent for the area, we log that the coordinator tries it again, and with what task.
         if self.starts[where] > 1:
             self.log(f"[6] coordinator, again {where}: {task}")
+
         # run_subagent(client, who, task, area, given_up, log, wait) does the coordinator's task; for a text that was too long, the task can name only the chapters the error listed.
         run_subagent(self.client, who, task, area, self.given_up, self.log, self.wait)
 
+        # tell_a_person(area) hands each error that needs a person to one, in code (Step 5).
         self.tell_a_person(area)
 
         #   Good practice: send the coordinator each subagent's findings, status and errors together, so it can tell "nothing found" from "partial" and "failed".
@@ -78,33 +89,46 @@ class MarketReport:
 
         # Step 4:
 
+        # area.as_result() puts the area's status, findings, answered calls, errors and repaired calls in one dict.
         result = area.as_result()
+
+        # We log the area's status, and for each error a person has, its note number (the brackets of join are a short for loop).
         self.log(f"[4] result for {where}: {area.status}" + "".join(f", {e['person']} is with a person" for e in result["errors"] if "person" in e))
+
         # The log shows what each error gives the coordinator: what was attempted, its category, is_retryable, partial results and alternatives.
         for call, error in area.errors.items():
+            # An error that a person has is left out; for the others we log the fields, one per line (json.dumps writes True as true).
             if "person" not in error:
                 self.log(f"    attempted: {call}, {error['attempts']}x\n"
                          f"    category: {error['category']}, is_retryable: {json.dumps(error['is_retryable'])}\n"
                          f"    partial_results: {', '.join(error['partial_results']) or 'none'}\n    alternatives: {error['alternatives']}")
+
         # One tool result for the whole area; "isError" is True only when the whole area failed, so one failed call never hides the rest.
         return {"content": [{"type": "text", "text": json.dumps(result)}], "isError": area.status == "failed"}
 
+    # We define tell_a_person(): it gives every error of the area that needs a person to one, at once, and returns nothing (-> None).
     def tell_a_person(self, area: Area) -> None:
+        # We go through each call of the area that ended in an error.
         for call, error in area.errors.items():
+            # CATEGORIES says for the error's category whether only a person can solve it (needs_person).
             if CATEGORIES[error["category"]].needs_person:
-                #   Good practice: send errors no retry can fix (no right to read, a reply nobody understands) to a person in code at once, instead of letting Claude retry or guess.
+                #   Good practice: send errors no retry can fix (no right to read, a reply nobody understands) to a person in code at once, instead of letting the model retry or guess.
 
-                #   Bad practice: letting the agent keep retrying or working around an access error: it can't succeed, and Claude may fill the gap with a guess.
+                #   Bad practice: letting the agent keep retrying or working around an access error: it can't succeed, and the model may fill the gap with a guess.
 
                 # Step 5:
 
+                # If no person has a note for this call yet, we write one.
                 if call not in self.notes:
-                    # customers.hand_over({...}) gives the note to a person: the date, the reason, the call, what it is needed for and what to do.
+                    # customers.hand_over({...}) gives the note to a person: the date, the reason, the call, what it is needed for and what to do; it returns the note's number.
                     self.notes[call] = customers.hand_over({
                         "date": bank.today(), "why": f"{error['category']}: {error['raw_error']}", "call": call,
                         "needed for": area.question, "please": error["alternatives"]})
+
+                    # We log the note, written out as text by as_text().
                     self.log(f"[5] {as_text(self.notes[call])}")
-                # The error now says who has it, so the coordinator and the report know.
+
+                # The error now says who has it (the note's number), so the coordinator and the report know.
                 error["person"] = self.notes[call]
 
     def write(self) -> list[dict]:

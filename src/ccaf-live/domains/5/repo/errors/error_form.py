@@ -79,24 +79,29 @@ def error(category: str, tool: str, args: dict, raw_error: str, attempts: int = 
             "attempts": attempts, "raw_error": one_line(raw_error)[:200], "partial_results": [*partial_results], "alternatives": instead}
 
 
-#   Good practice: make your tool tell "the source did not answer" apart from "it answered: nothing found", because Claude can only report what the tool result says.
+#   Good practice: make your tool tell "the source did not answer" apart from "it answered: nothing found", because the model can only report what the tool result says.
 
-#   Bad practice: returning an empty list on a timeout: Claude then reports "no results" for a source that never answered, and nobody tries again.
+#   Bad practice: returning an empty list on a timeout: the model then reports "no results" for a source that never answered, and nobody tries again.
 
+# We define after_tool(): it decides what the model gets from one call to a source (raw): the source's data unchanged, or its error in the one form, as a tool result dict.
 def after_tool(name: str, args: dict, raw, attempts: int = 1, partial_results=()) -> dict:
-    """What Claude gets: the source's data unchanged, or its error in the one form."""
     # Step 2:
 
+    # isinstance() checks whether the source's reply is a TimeoutError.
     if isinstance(raw, TimeoutError):
-        # A timeout means the source never answered: an access failure, worth a retry.
+        # A timeout means the source never answered: an access failure, worth a retry, so the category is "transient".
         problem = ("transient", str(raw))
     else:
-        # Any other reply goes to the reader for that tool, READERS[name](raw).
+        # Any other reply goes to the reader for that tool, READERS[name](raw), which returns None, or a category and the error's words.
         problem = READERS[name](raw)
+
+    # If the reader found no error (None), the source answered, even if the answer is empty.
     if problem is None:
-        # The reader found no error: the source answered, even if the answer is empty, so the result goes on as ok(data).
+        # So the result goes on as ok(data): the "hits" list for search_rates, the whole reply for the other sources.
         return ok(raw["hits"] if name == "search_rates" else raw)
-    # It returned an error category instead, so we wrap it as fail(error(category, tool, args, raw_error, ...)).
-    # That structured error context always carries the same fields, so whatever handles it next can see what failed, what was tried, and whether to try again.
+
+    # For a context_exceeded error we take the list of chapters from the reply with get(), so the alternative can name them; other errors get None.
     chapters = raw.get("chapters") if problem[0] == "context_exceeded" else None
+
+    # We wrap the error as fail(error(category, tool, args, raw_error, ...)): the same fields every time, so whoever handles it sees what failed, what was tried, and whether to try again.
     return fail(json.dumps(error(problem[0], name, args, problem[1], attempts, partial_results, chapters)))

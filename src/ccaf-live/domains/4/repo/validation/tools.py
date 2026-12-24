@@ -15,30 +15,32 @@ from __future__ import annotations
 
 from extraction.tools import DATE_OR_NULL, KIND, NUMBER, SUPPLIER_PAPER, TEXT, TEXT_OR_NULL, VALUES, shape, strict_tool
 
-#   Good practice: give Claude a conflict flag and room for both values when a document contradicts itself, so it reports the clash instead of picking one.
+#   Good practice: give the model a conflict flag and room for both values when a document contradicts itself, so it reports the clash instead of picking one.
 
-#   Bad practice: retrying until the record agrees with itself: when the document itself is wrong, every retry fails, or Claude changes a value just to end the error.
+#   Bad practice: retrying until the record agrees with itself: when the document itself is wrong, every retry fails, or the model changes a value just to end the error.
 
 # Step 5:
 
+# CONFLICT lets the model set conflict_detected and list each value with the words beside it; when in_conflict(record) is true, file_checked() hands both_values(record) to a person.
 CONFLICT = {
-    # Claude sets conflict_detected; when in_conflict(record) is true, file_checked() in validation/check_desk.py hands both_values(record) to a person.
     "conflict_detected": {"type": "boolean", "description": "true when the document gives two values for one thing, for "
                           "example a total that is not the sum of its lines, or two due dates"},
-    # conflicting_values keeps each value with the words beside it, so a person sees both and code never picks one.
     "conflicting_values": {"type": "array", "description": "Each of these values, also a sum that you added up. [] without a conflict",
                            "items": shape(where=TEXT | {"description": "The words beside it in the document"}, value=TEXT)},
 }
 
+# PAPER is the strict tool of extraction/tools.py, same name and description, with due_date and the CONFLICT fields added (`**` passes a dict as named arguments).
 PAPER = strict_tool(
     SUPPLIER_PAPER["name"], SUPPLIER_PAPER["description"], **KIND, **VALUES,
     due_date=DATE_OR_NULL | {"description": "The day by which it has to be paid. null if the document names no day"}, **CONFLICT)
 
+# DELIVERIES, for page 1: the head of the invoice and every delivery (what, shop, delivered_on, amount), as a strict tool.
 DELIVERIES = strict_tool(
     "record_deliveries", "Records the first page of an invoice: who wrote it, and every delivery.",
     supplier=VALUES["supplier"], invoice_number=VALUES["invoice_number"], invoice_date=VALUES["invoice_date"],
     deliveries={"type": "array", "items": shape(what=TEXT, shop=TEXT, delivered_on=DATE_OR_NULL, amount=NUMBER)})
 
+# CREDITS, for page 2: every credit with the id of its delivery (for_delivery, null if the page doesn't show it), and the stated total.
 CREDITS = strict_tool(
     "record_credits", "Records the last page of an invoice: every credit, and the total to pay.",
     credits={"type": "array", "items": shape(

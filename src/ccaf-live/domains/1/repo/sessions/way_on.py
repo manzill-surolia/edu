@@ -29,20 +29,27 @@ def replaced_since(session: Session) -> list[str]:
 
 #   Good practice: before you resume a session, check in code which documents changed since it was saved: resume if little changed, start fresh from a summary if most did.
 
-#   Bad practice: deciding by habit, always resume or always restart: you either keep stale results Claude can't spot, or throw away work that still holds.
+#   Bad practice: deciding by habit, always resume or always restart: you either keep stale results the model can't spot, or throw away work that still holds.
 
+# We define way_on(): it chooses in code how to go on with a saved session (-> Way); `compare` means the next question has several answers that should not influence each other.
 def way_on(session: Session, compare: bool = False) -> Way:
-    """`compare`: the next question has several answers that should not influence each other."""
     # Step 2:
 
+    # We list the documents this session knows in an older version, with replaced_since(session).
     replaced = replaced_since(session)
-    # shaky holds the subjects of the findings that rest on a replaced document.
+
+    # We keep the subjects of the findings that rest on a replaced document (`&` keeps what two sets share).
     shaky = [about for about, f in session.findings.items() if set(f["documents"]) & set(replaced)]
+
+    # If documents were replaced, we choose between starting fresh and resuming with their names.
     if replaced:
-        # Half of the findings or more means start fresh, fewer means resume and name it; half is this desk's own rule.
+        # Half of the findings or more counts as most; half is this desk's own rule.
         most = 2 * len(shaky) >= len(session.findings)
+
+        # We return FRESH when most findings are shaky, else NAME_CHANGES (`if ... else`), with the replaced documents and the shaky subjects.
         return Way(FRESH if most else NAME_CHANGES, replaced, shaky)
-    # Nothing replaced: resume, or fork when the next question has answers that should not influence each other.
+
+    # Nothing was replaced, so we return RESUME, or FORK when the next question has answers that should not influence each other.
     return Way(FORK if compare else RESUME, [], [])
 
 

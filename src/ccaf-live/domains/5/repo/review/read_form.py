@@ -65,13 +65,16 @@ def usable(field: str, part) -> tuple[str | int | None, float]:
     return (value, float(confidence)) if good and type(confidence) in (int, float) and 0 <= confidence <= 1 else (None, 0.0)
 
 
-#   Good practice: ask Claude for a value and a confidence for each field in a fixed shape, and check both in code, so only the doubtful value goes to a person.
+#   Good practice: ask the model for a value and a confidence for each field in a fixed shape, and check both in code, so only the doubtful value goes to a person.
 
 #   Bad practice: asking for one confidence per form: either the whole form goes to a person for one unsure field, or a wrong field goes on unchecked.
 
+# We define read_form(): it reads one loan form with the model and returns one Value for each field: the value and how sure the model is.
 def read_form(client, form: Form) -> list[Value]:
     # Step 2:
 
+    # ask_in_shape(client, READ, form.text, FORM) has the model return each field with a value and a confidence; `or {}` gives an empty dict when nothing usable came back.
     answer = ask_in_shape(client, READ, form.text, FORM) or {}
-    # usable(field, part) turns a value in the wrong form, or a confidence outside 0 to 1, into (None, 0.0): not read, so a person checks it.
+
+    # usable(field, part) turns a value in the wrong form, or a confidence outside 0 to 1, into (None, 0.0): not read, so a person checks it (`*` lays the pair out as two arguments).
     return [Value(form.form_id, form.kind, field, *usable(field, answer.get(field))) for field in FIELDS]

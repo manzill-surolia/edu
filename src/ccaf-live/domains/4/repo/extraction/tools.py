@@ -30,14 +30,14 @@ def strict_tool(name: str, description: str, **fields: dict) -> dict:
     return {"name": name, "description": description, "strict": True, "input_schema": shape(**fields)}
 
 
-#   Good practice: end every category enum with "other" plus a free-text detail field, so Claude can say a document fits none of your kinds instead of forcing it into one.
+#   Good practice: end every category enum with "other" plus a free-text detail field, so the model can say a document fits none of your kinds instead of forcing it into one.
 
 #   Bad practice: an enum of only the kinds you thought of: a document that fits none, like a statement of account, gets a wrong kind and can be paid as an invoice.
 
 # Step 6:
 
+# KIND is the document's kind, an enum that ends with "other", a real value that file_document() hands to a person, named by called(record), and kind_detail, its own name or null.
 KIND = {
-    # "other" is a real value of the enum: called(record) in extraction/record_desk.py sends it to a person with its kind_detail.
     "kind": {"type": "string", "enum": ["invoice", "credit_note", "other"],
              "description": "invoice: asks for money for goods or work. credit_note: gives money back. other: neither of the two"},
     "kind_detail": TEXT_OR_NULL | {"description": "What the document calls itself, when kind is other. Else null"},
@@ -49,8 +49,8 @@ KIND = {
 
 # Step 4:
 
+# VALUES are the fields of a record: TEXT_OR_NULL ({"type": ["string", "null"]}) lets a value be null, but shape() still makes every key required (`a | b` adds the description).
 VALUES = {
-    # TEXT_OR_NULL is {"type": ["string", "null"]}: the value may be null, but shape() still makes the key required.
     "supplier": TEXT_OR_NULL | {"description": "The firm that wrote the document"},
     "invoice_number": TEXT_OR_NULL | {"description": "The document's own number, as the supplier writes it"},
     "invoice_date": DATE_OR_NULL | {"description": "The day the document was written"},
@@ -62,15 +62,22 @@ VALUES = {
     "already_paid": NUMBER_OR_NULL | {"description": "A deposit or a part that is paid. null if the document names none"},
 }
 
+# strict_tool() builds the strict tool record_supplier_paper from the fields of KIND and VALUES (`**` passes a dict as named arguments).
 SUPPLIER_PAPER = strict_tool(
     "record_supplier_paper", "Records what a supplier wrote about money that is owed: an invoice, a credit note, or another "
     "paper such as a reminder. Not for a purchase that was paid at the till.", **KIND, **VALUES)
+
+# strict_tool() builds record_receipt, for a till or card receipt, with fields of its own: merchant, receipt_number, receipt_date, total, paid_with.
 RECEIPT = strict_tool(
     "record_receipt", "Records a till or card receipt: the shop has paid already and has the goods. Not for a paper that asks "
     "for money.",
     merchant=TEXT_OR_NULL, receipt_number=TEXT_OR_NULL, receipt_date=DATE_OR_NULL, total=NUMBER_OR_NULL,
     paid_with=TEXT_OR_NULL | {"description": "As printed: cash, or the kind of card. null if it isn't there"})
+
+# TOOLS lists both tools; read_post() in record_desk.py offers them together, so the model picks the one that fits the document.
 TOOLS = [SUPPLIER_PAPER, RECEIPT]
+
+# strict_tool() builds extract_metadata: only the head of a document, its kind (receipt too), supplier, number and date, with fields taken from KIND and VALUES.
 METADATA = strict_tool(
     "extract_metadata", "Records only the head of a document: what kind it is, who wrote it, its number and its date. "
     "Amounts and lines are recorded later, with the tool for that kind.",

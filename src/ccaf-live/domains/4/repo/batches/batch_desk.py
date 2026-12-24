@@ -56,11 +56,18 @@ class Night:
         return next(document for document, ids in self.made_of.items() if custom_id in ids)
 
 
+# We define run_night(): it carries every document to its end, a record on the pay list or a person who has it, and returns the Night (`needed_in` is the time left from now).
 def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lambda line: None) -> Night:
-    """These documents to the end: a record on the pay list, or a person has it. `needed_in` counts from now."""
+    # check_names(documents) makes sure every name can be a custom_id; if one can't, it raises ValueError before anything is sent.
     check_names(documents)
+
+    # We start a Night whose made_of gives each document a list with its own name, and keep the time left in `left`.
     night, left = Night({document: [document] for document in documents}), needed_in
+
+    # We build one request per document with document_request(), keyed by its name (the braces are a short for loop that makes a dict).
     waiting = {document: document_request(document) for document in night.made_of}
+
+    # We go round at most MAX_ROUNDS (3) times, counting the rounds in `tries` from 1.
     for tries in range(1, MAX_ROUNDS + 1):
         #   Good practice: keep every batch answer that came back and resend only what failed, by batch or normal calls depending on the time left before the deadline.
 
@@ -68,18 +75,33 @@ def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lam
 
         # Step 6:
 
+        # way(left) picks "now" or "batch" from the time left; `begin`, the start of the log lines, is "[4]" in round one, later "[6]" and hours(left) (`if ... else`).
         go, begin = way(left), "[4]" if tries == 1 else f"[6] {hours(left)} hours left:"
-        # send(client, waiting, go, sleep, log) sends only `waiting`; after the first round read_round() has left just what failed in it.
+
+        # send() sends only `waiting`, the way `go` says, and the lambda puts `begin` in front of each log line; after the first round read_round() has left just what failed in it.
         sent = send(client, waiting, go, sleep, lambda line: log(f"{begin} {line}"))
+
+        # We take the time the round took (sent.took, 0 for ordinary calls) off the time left.
         left -= sent.took
+
+        # We log what send() said about the round (sent.said).
         log(f"    {sent.said}")
 
+        # We count the results of type "succeeded" under this way (each True counts as 1 in sum): the others are not billed.
         night.paid[go] += sum(result.type == "succeeded" for result in sent.results.values())
+
+        # read_round() takes the results in and returns the requests that go out again; after the last round (tries == MAX_ROUNDS) none.
         waiting = read_round(night, waiting, sent.results, tries == MAX_ROUNDS, log)
+
+        # If nothing waits, we leave the loop early with break.
         if not waiting:
             break
+
+    # We end every document with file_night(): it checks the record and files it, or hands the document to a person.
     for document in night.made_of:
         file_night(night, document)
+
+    # We return the night, with everything the rounds brought.
     return night
 
 

@@ -79,15 +79,18 @@ def both_values(record: dict) -> str:
     return sums_disagree(record) or values or "a conflict without its values"
 
 
-#   Good practice: log each error in Claude's first answers by pattern, and whether the retry fixed it; turn the ones that keep coming back into prompt examples.
+#   Good practice: log each error in the model's first answers by pattern, and whether the retry fixed it; turn the ones that keep coming back into prompt examples.
 
 #   Bad practice: only retrying and never counting: you pay a retry for the same mistake every day, and never learn that it belongs in the prompt.
 
+# We define log_findings(): it logs each finding of the first answer by its pattern, and whether the retry repaired it.
 def log_findings(document: str, got: Checked) -> None:
     # Step 7:
 
+    # We collect the fields still wrong after the retry (the braces are a short for loop that makes a set).
     left = {f.field for f in got.left}
-    # store.log_check(document, pattern, field, repaired) records each first finding; a conflict never counts as repaired.
+
+    # store.log_check(document, pattern, field, repaired) records each first finding; it is repaired when its field isn't left, and a conflict never counts as repaired.
     for f in got.found:
         store.log_check(document, f.pattern, f.field, repaired=f.field not in left and not in_conflict(got.record))
 

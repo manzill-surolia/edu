@@ -30,11 +30,13 @@ GAPS = (24, 12, 8, 6, 4, 3, 2, 1)  # hours between two batches, so that they lea
 
 #   Good practice: send work to the Batch API only when it can wait up to 24 hours and needs no tool calls along the way; send the rest as normal calls.
 
-#   Bad practice: batching a task where Claude calls your tools: a batch request gets one answer, so each tool turn would need a new batch and a new wait.
+#   Bad practice: batching a task where the model calls your tools: a batch request gets one answer, so each tool turn would need a new batch and a new wait.
 
+# We define way(): it decides how one kind of work is sent, "now" or "batch", as text (-> str).
 def way(needed_in: timedelta, own_tools: bool = False) -> str:
     # Step 2:
 
+    # If the work calls our own tools (own_tools), or needs its result sooner than BATCH_LIMIT (24 hours) plus REPAIR (1 hour), we return NOW; else BATCH (`if ... else`).
     return NOW if own_tools or needed_in < BATCH_LIMIT + REPAIR else BATCH
 
 
@@ -48,9 +50,11 @@ def cost(work: Work, go: str) -> float:
 
 #   Bad practice: planning with the hour a batch usually takes: the API only promises 24 hours, so one slow batch breaks the deadline.
 
+# We define slack(): it gives the time left for repairs (-> timedelta) when a batch may take the full 24 hours.
 def slack(needed_in: timedelta, waits: timedelta = timedelta(0)) -> timedelta:
     # Step 7:
 
+    # We count back from the deadline (needed_in): minus the wait for the next batch (waits), minus the full BATCH_LIMIT.
     return needed_in - waits - BATCH_LIMIT
 
 

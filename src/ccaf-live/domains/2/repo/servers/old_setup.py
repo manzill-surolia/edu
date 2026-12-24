@@ -12,7 +12,7 @@ from __future__ import annotations
 from backend import issue_tracker
 from descriptions.contracts import schema
 
-#   Good practice: Keep the team's MCP servers in one shared .mcp.json in the project, so every Claude session sees the same tools with the same descriptions.
+#   Good practice: Keep the team's MCP servers in one shared .mcp.json in the project, so every Claude Code session sees the same tools with the same descriptions.
 
 #   Bad practice: Each developer keeping a private server list, as OLD_HOMES does: the copies drift apart, one holds a plain-text token, and one question gets three answers.
 
