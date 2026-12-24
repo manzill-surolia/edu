@@ -46,6 +46,7 @@ ccaf-live-domain5/
 │   ├── case_facts.py         cuts each look-up; copies exact values into a block
 │   ├── findings.py           investigators that return short, checked fields
 │   ├── page_notes.py         a contract read page by page, with notes
+│   ├── tool_budget.py        counts what tool definitions take; picks a job's tools
 │   ├── old_case.py           the same jobs before, each in one long request
 │   └── README.md
 ├── course/                   the course lectures' samples, one folder per course module

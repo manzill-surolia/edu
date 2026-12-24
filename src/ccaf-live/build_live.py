@@ -623,6 +623,21 @@ They are separate from the project: each file runs on its own, and the Python fi
     return files
 
 
+def imported_folders(top: str, files: dict) -> list[str]:
+    """The other top-level folders a task folder's Python imports from, and theirs in turn: its own page shows them."""
+    tops = {p.split("/")[0] for p in files if "/" in p}
+    seen, todo = set(), [top]
+    while todo:
+        here = todo.pop()
+        for path, text in files.items():
+            if path.startswith(here + "/") and path.endswith(".py"):
+                for name in re.findall(r"^\s*(?:from|import)\s+([A-Za-z_]\w*)", text, re.M):
+                    if name in tops and name != top and name not in seen:
+                        seen.add(name)
+                        todo.append(name)
+    return sorted(seen)
+
+
 def statement_links(page: dict, task: dict, files: dict, problems: list[str]) -> dict:
     """A task's Knowledge and Skills bullets, word for word, each with where its program shows it: pages.json "guide"
     on the task's page, {"k1": {"step": 2}, "s3": {"file": "loop/old_loops.py"}} (k: knowledge, s: skills, from 1).
@@ -684,6 +699,8 @@ def task_pages(template: str, shared: dict, sections: list[dict], spec: dict, da
         out = SITE / f"{href}.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html, encoding="utf-8")
+        if not (out.parent / "index.html").exists():  # the task's folder on its own leads to its page
+            (out.parent / "index.html").write_text(redirect_page(out.stem), encoding="utf-8")
         made += 1
     return f" + {made} task pages"
 
@@ -750,7 +767,8 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
                 sections.append({"kicker": f"Task {t}", "title": tasks[t]["title"], "href": f"/CCAF/#nav-task-{slug}", "to": page["files"][0],
                                  "page": pages.index(page), "program": page["run"],
                                  "statement": statement_links(page, tasks[t], files, problems),
-                                 "lectures": [{"files": lecture_out(x)["files"]} for x in lectures[t]]})
+                                 "lectures": [{"id": x["id"], "files": lecture_out(x)["files"]} for x in lectures[t]],
+                                 "uses": imported_folders(page["files"][0].split("/")[0], files)})
         named = {m.split("/")[0] for step in (data.get("about") or {}).get("flow") or [] for m in re.findall(r"`([^`]+)`", step)}
         problems += [f"{where}: about.flow: no step names a file or folder of {tags[top]} ({top}/); each task's tag on the page comes from there"
                      for top in tags if top not in named]

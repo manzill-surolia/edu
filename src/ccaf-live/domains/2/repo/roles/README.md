@@ -5,7 +5,7 @@
 | `event_desk.py` | The program: the same findings for the old writer, then the whole team. `EventDesk` is the coordinator |
 | `team.py` | `TEAM`: the three agents, each with its prompt and its short list of tools |
 | `team_tools.py` | Four new tools: `record_event`, `verify_fact`, `ask_coordinator`, `file_report` |
-| `first_call.py` | What each `tool_choice` allows, and how to get the first call without forcing it |
+| `first_call.py` | What each `tool_choice` allows, how to get the first call without forcing it, and `must_call_a_tool()`, which sends `any` |
 | `gate.py` | Which call has to wait, and for what |
 | `old_team.py` | The writer as it was: ten tools, and no check before a report is filed |
 
@@ -50,6 +50,12 @@ to `analyze_document`, which the researcher doesn't have.
 - Claude Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5 and the Fable and Mythos 5.1 and 5.2 models answer the last two with a 400 error
   ([docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools)). So this project sends auto, names the tool in the request
   and checks that it was called. With another model you can hand `run_first()` the forced choice as `first_choice`.
+- `must_call_a_tool()` really sends `{"type": "any"}`: the reply is a `tool_use` block, with no text before it, and Claude picks the
+  tool. It sends `thinking: {"type": "disabled"}`, which only some models take ([docs](https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off)):
+  when `CLAUDE_MODEL` refuses `any` or that setting (Opus 5.6, the Fable and Mythos models, ...), it goes to Claude Haiku 5.5.
+  `any` also fails with a thinking budget (`"type": "enabled"`); with adaptive thinking Claude simply skips the thinking. Step 7 of the
+  run shows the first reply with auto, then the reply with `any`: one `tool_use` block, no text (in the scripted run a call of
+  `record_event`; with `--live` Claude picks the tool).
 - `strict: true` on `record_event` holds the input to its schema. It doesn't make Claude call the tool, and it doesn't make the values right:
   code compares them with the form.
 - The library page takes a tool off the list once it was used. Don't do that inside a conversation: Opus 5.6 can answer with a 400 error

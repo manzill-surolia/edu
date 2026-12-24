@@ -6,6 +6,7 @@
 | `case_facts.py` | `trim()` cuts a look-up to the fields that are needed. `CaseFacts` copies exact values and writes the block |
 | `findings.py` | Investigators that return short fields, the check of what they return, and one overview for the planner |
 | `page_notes.py` | A contract read page by page. Code writes the page number of every note. Under the answer it adds what a person has to check: a page that was not read, or a quote that is not in its clause |
+| `tool_budget.py` | `fit_tools()` counts how many tokens the tool definitions take of a request, with the token counting endpoint (a guess without a key), and gives the conversation only the tools of its job: 5 of the assistant's 18 |
 | `old_case.py` | The same three jobs before, each with everything in one long request |
 
 ```
@@ -31,6 +32,12 @@ right above the question. On the next day it stands at the start, because the ne
 
 The block is sent with every message, also when nothing in it is new. A few hundred characters keep it close to the question.
 Otherwise it would move to the middle as well.
+
+## What the tools take
+
+Every tool's name, description and schema go with every request, and the API adds its own tool-use prompt when there are
+tools. `fit_tools()` counts the same request with and without them; the difference is what they take. The support conversation
+gets the desk's five tools, picked once: tools stand at the start of a request, so with prompt caching on (this project leaves it off) a new list would throw away the cached part.
 
 ## What a new day loses
 

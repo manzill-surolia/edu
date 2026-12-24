@@ -2,10 +2,10 @@
 
 | File | What it does |
 | --- | --- |
-| `server_desk.py` | The program: three developers and their servers, before and after; then the catalog, and GitHub's server |
+| `server_desk.py` | The program: three developers and their servers, before and after; the catalog; GitHub's server; Grep beside our search |
 | `scopes.py` | Who gets which server, how `${VAR}` is filled in, and a search for secrets in the files |
 | `session.py` | `Session`: connects to every server and puts all their tools on one list |
-| `claims_server.py` | Our own MCP server: the six tools of `descriptions/`, and `policy://catalog` with all policies |
+| `claims_server.py` | Our own MCP server: the six tools of `descriptions/`, what the search finds that Grep can't, and `policy://catalog` |
 | `old_setup.py` | The set-up as it was: three home folders with their own lists, and an issue search that we had built |
 | `try_server.py` | Starts the real servers and asks them for their tools: `python -m servers.try_server`, no key |
 | `variables.example` | Names the variables that `.mcp.json` needs, and says where each value comes from |
@@ -94,6 +94,26 @@ and the tools of that server are missing. The other servers work.
 The old `find_issue` reads the first page of the list, 30 of 41 entries, and takes pull requests for issues. Both are
 [how GitHub's list works](https://docs.github.com/en/rest/issues/issues#list-repository-issues), and easy to miss. Connect only to servers
 that you trust: what they return goes to Claude.
+
+## Next to Claude Code's own tools
+
+In Claude Code, Grep, Glob and Read are on the same list as the servers' tools, and Grep is the habit for "where does it say ...?".
+But Grep only reads files, and our documents are in the claims system. It answers "No matches found", and that looks like an answer.
+
+| | The text of Task 2.1 | With `BEYOND_GREP` |
+| --- | --- | --- |
+| PURPOSE of `query_document_index` | Finds out which of our documents mention something | The same, and: they are no files, so Grep, Glob and Read can't see them; it searches all of them |
+| USE WHEN | Nobody gave a number | The same, and: someone asks where our documents say something |
+| RETURNS | query, matches (document_id, title, a sentence), total | The same, and: no file paths as from Grep; each document_id opens with `retrieve_internal_document` |
+| Picked for "Where does it say that bags left unattended are not covered?" | `Grep`: no match, so "no document says that" | `query_document_index`: LT-204, LT-207, LT-211 |
+
+- `beside_grep()` in `claims_server.py` adds the three sentences to the contract; `SERVED` is what `tools/list` sends. The texts stay one
+  contract each: `python -m descriptions.check` and the tests run them as before.
+- With tool search on, Claude Code loads only the tools' names and the server's `instructions` at the start
+  ([docs](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search)). So `INSTRUCTIONS` says it too: our documents are no files.
+  Claude Code cuts instructions after 4,096 characters, and a description that is searched for after 16,384: put the important words first.
+- The picks of the scripted run come from the words each text shares with the question (`demo/desk_questions.py`). They show what the
+  texts say, not how often real Claude reaches for Grep. `--live` sends the same lists to real Claude.
 
 ## In the Agent SDK
 

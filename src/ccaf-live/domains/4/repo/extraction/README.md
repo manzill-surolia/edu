@@ -2,9 +2,9 @@
 
 | File | What it does |
 | --- | --- |
-| `record_desk.py` | The program. `read_post()` records today's documents, `file_document()` says where each record goes |
-| `tools.py` | The two strict tools, field by field, and `misfits()`, which holds a value against a schema |
-| `request.py` | `tool_request()` builds one request, `read_call()` reads the reply, `record_of()` asks a second time if no call came |
+| `record_desk.py` | The program. `read_post()` records today's documents, `file_document()` says where each record goes, `then_tool()` picks the tool after the head, `head_then_rest()` asks for the head and then the rest with that tool |
+| `tools.py` | The two strict tools, field by field, `extract_metadata` for the head of a document, and `misfits()`, which holds a value against a schema |
+| `request.py` | `tool_request()` builds one request, `read_call()` reads the reply, `record_of()` asks a second time if no call came, `choice_for()` and `metadata_of()` force `extract_metadata` first |
 | `old_desk.py` | The desk before: JSON on request, then a tool that wants a text in every field |
 
 ```
@@ -39,6 +39,13 @@ included. A prompt can't help when the schema has no field for the truth.
 ([Forcing tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use)). `auto` works on
 all of them, together with three things: `strict: true` on the tools, a message that asks for the call, and code that checks for it.
 If one step must come first, offer only that tool in the first request.
+
+**One extraction before the rest (step 8):** `metadata_of()` sends `extract_metadata` alone to `claude-haiku-5-5` (or
+`CLAUDE_FIRST_MODEL=` in `.env`) with `tool_choice: {"type": "tool", "name": "extract_metadata"}` and no `thinking` field: a forced
+call skips thinking, and `"enabled"` would make it a 400 error. `choice_for()` gives `any` when several tools are offered, and
+`auto` on the models that refuse both. The kind in the head then picks the one tool for the rest, or a person:
+`head_then_rest()` sends a second request with only that tool, so the enrichment always comes after the head. The run
+prints it as `CH-5521  receipt  -> record_receipt, total $37.45, asked twice`.
 
 - **What strict promises:** when Claude stops with `tool_use`, the input fits the schema. After any other stop reason don't use a
   call. `schema_enforcement_failed` is rare and worth a second try.

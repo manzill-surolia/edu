@@ -7,6 +7,7 @@
 | `send.py` | `review_now()` with its time limit, `run_batch()`, and `send_now()` for the failures when there is no time for a batch |
 | `failures.py` | Why a request gave no record that can be used, and what goes out instead |
 | `pages.py` | A document that is too long: a request for each page, and one record of all of them |
+| `sample.py` | `try_on_sample()` sends a new prompt to three documents as calls; `full_batch()` builds the batch only when all pass |
 | `old_desk.py` | The desk before: one batch for everything, results by their position, and all of it again |
 
 ```
@@ -55,8 +56,10 @@ work --> way(): needed in less than 25 hours, or with our own tools on the way?
 - **Why does the error go into the next batch?** Your code can't act in the middle of a batch request. So the check runs when the
   batch has ended, and the next request holds the whole conversation. Anthropic's own server tools, such as web search, do run
   inside a batch request.
-- **What is billed:** only `succeeded`. That includes an answer that was cut off or is wrong. So try a new prompt on a few documents
-  first, for example with `python -m validation.check_desk --live`: a mistake in it costs a whole batch, and up to a day.
+- **What is billed:** only `succeeded`. That includes an answer that was cut off or is wrong. So a new prompt goes to a few documents
+  first (step 8): `try_on_sample()` sends it to `SAMPLE` as ordinary calls, the check of `validation/` reads each first answer,
+  and `full_batch()` returns no requests while one of them fails. A mistake in a prompt would cost a whole batch, and up to a day.
+  In the run, one rule more for dates with dots turns 2 of 3 first answers that pass into 3 of 3.
 - **The review has a limit of its own:** two tries of 140 seconds. Without an answer the merge stays closed. An empty list of
   comments would say "reviewed, nothing found", and that is not true.
 - **Limits:** 100,000 requests or 256 MB for one batch, and the results are there for 29 days

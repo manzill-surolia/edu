@@ -7,16 +7,16 @@ import unittest
 
 from backend import documents, issue_tracker, store
 from claude_env import ScriptedClient
-from demo.server_sessions import (ENV, ISSUE_QUESTION, LENAS_TOKEN, MORNING, MORNING_REQUEST, PRIYAS_HOME, QUESTION, SERVERS,
-                                  scripted_claude, start, verdict)
-from descriptions.check import pulls
+from demo.server_sessions import (ENV, GREP_QUESTION, ISSUE_QUESTION, LENAS_TOKEN, MORNING, MORNING_REQUEST, PRIYAS_HOME, QUESTION,
+                                  SERVERS, scripted_claude, start, start_with_first_texts, verdict)
+from descriptions.check import check_tools, pulls
 from descriptions.contracts import TOOLS
-from descriptions.lookups import read_result
+from descriptions.lookups import call_tool, read_result
 from servers import claims_server
 from servers.claims_server import CATALOG, read_resource
 from servers.old_setup import OLD_HOMES, find_issue
 from servers.scopes import PROJECT, documented, load, secret_findings, servers_for, variables_in
-from servers.server_desk import SYSTEM, ask, came_back, outcome, verdicts
+from servers.server_desk import SYSTEM, ask, came_back, in_claude_code, outcome, verdicts
 from servers.session import Session
 
 TEAM = load(PROJECT / ".mcp.json")
@@ -191,6 +191,27 @@ class CommunityServerTest(Fresh):
     def test_the_team_file_asks_github_only_for_reading_issues(self):
         self.assertTrue(TEAM["mcpServers"]["github"]["url"].endswith("/x/issues/readonly"))
         self.assertIn(TEAM["mcpServers"]["github"]["url"], SERVERS)
+
+
+
+class BesideGrepTest(Fresh):
+    def test_the_search_tool_says_what_grep_cannot_see_and_stays_a_contract(self):
+        served = {tool["name"]: tool["description"] for tool in claims_server.SERVED}
+        self.assertIn("Grep", served["query_document_index"].split("\n")[0])  # in PURPOSE, the part a search reads first
+        returns = next(line for line in served["query_document_index"].split("\n") if line.startswith("RETURNS: "))
+        self.assertIn("retrieve_internal_document", returns)  # what Claude does with a match: open it by its document_id
+        self.assertEqual([name for name in served if served[name] != next(t["description"] for t in TOOLS if t["name"] == name)],
+                         ["query_document_index"])
+        self.assertEqual(check_tools(claims_server.SERVED, call_tool), [])
+        self.assertTrue(all(len(text) <= 4096 for text in [*served.values(), claims_server.INSTRUCTIONS]))  # Claude Code cuts longer ones
+
+    def test_with_the_new_text_the_search_tool_is_chosen_over_grep(self):
+        before = Session(servers_for(TEAM, {}, LENA), start_with_first_texts)
+        for session, tool, found in ((before, "Grep", False), (self.lena, "mcp__claims__query_document_index", True)):
+            run = in_claude_code(self.client, session, GREP_QUESTION["ask"])
+            self.assertEqual([call.name for call in run.calls], [tool])
+            self.assertEqual(all(word in came_back(run) for word in GREP_QUESTION["needs"]), found)
+        self.assertIn("Grep", self.client.requests[0]["tools"][0]["name"])  # Claude Code's own tools come first
 
 
 if __name__ == "__main__":

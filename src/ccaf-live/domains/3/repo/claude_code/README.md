@@ -9,7 +9,7 @@ calls neither Claude nor Claude Code. The programs that call Claude do so themse
 | `files.py` | Reads the instruction files: what a clone has, frontmatter, comments, `@path` imports |
 | `globs.py` | Which files a pattern under `paths:` stands for. For `[` and a leading `!` it gives an error, not a guess |
 | `skills.py` | Commands and skills: who can type which, the text that Claude gets, and whether a tool call runs, asks or is denied |
-| `print_mode.py` | `start(...)`: one `claude -p` of a script. The prompt with stdin, the turns, the data by a schema, the JSON and the exit code |
+| `print_mode.py` | `start(...)`: one `claude -p` of a script. The system prompt, the prompt with stdin, the turns, the data by a schema, the JSON and the exit code |
 | `tools.py` | The tools Read, Glob, Grep, Edit, Write and Bash on a copy of `src/` in memory |
 
 ```
@@ -43,7 +43,7 @@ Claude starting a skill by itself, the fields `model`, `effort`, `hooks` and `pa
 that always get a question, such as `.git/`. A shell command that consists of several gets a question too, where Claude Code would look
 at each part.
 
-What it leaves out about `claude -p`: other flags than the ones in `print_mode.py`, the cost, `--max-budget-usd`, a second try after an error of the
+What it leaves out about `claude -p`: other flags than the ones in `print_mode.py` (it knows the four that set the system prompt), the cost, `--max-budget-usd`, a second try after an error of the
 API, `@path` in a text on stdin (Claude Code adds that file), and that Claude Code keeps the typed words beside the command's text.
 
 Plan mode is in `planning/plan_mode.py`, because it is a state of a conversation: Edit and Write are refused, and everything else goes by `verdict()`.

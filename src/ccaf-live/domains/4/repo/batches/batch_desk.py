@@ -4,11 +4,13 @@ The batch desk: half the price for work that can wait a day.
 Sends today's work now or in a batch, and repairs what failed.
   - The blocking review goes now; documents go in a batch.
   - Results are matched by custom_id; each failure gets its repair.
+  - A new prompt is tried on a few documents before its batch.
 
 Run:
   python -m batches.batch_desk          scripted, no key needed
-  python -m batches.batch_desk --live   real Claude: 1 review now, and
-                                        a real batch of 8 documents
+  python -m batches.batch_desk --live   real Claude: 1 review now,
+                                        a real batch of 8 documents,
+                                        and 3 calls for a new prompt
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from backend.workloads import MONTH
 from batches.failures import Answer, instead, read_result
 from batches.pages import document_request, join
 from batches.plan import BATCH, NOW, cost, every, for_repairs, hours, in_words, slack, way
+from batches.sample import DAY_FIRST, SAMPLE, TOMORROW, full_batch, passed, try_on_sample
 from batches.send import check_names, review_now, send
 from examples.example_desk import shown
 from validation.check_desk import file_checked, log_findings, outcome, wrapped
@@ -143,6 +146,7 @@ def main() -> None:
         5: "Each result is found by its name. The cause says what changes before it goes out again.",
         6: "Only what failed goes again: in a batch if 25 hours are left, else as ordinary calls.",
         7: "Count back with the full 24 hours. What is left is for the requests that failed.",
+        8: "A new prompt goes to a few documents as calls first. The batch is built only if all pass.",
     })
     print(f"{CHANGE} waits for its review, and {len(TODAY)} documents came in.\n")
     print("BEFORE, all of it in one batch at 8 PM, because a batch\ncosts half:")
@@ -193,6 +197,19 @@ def main() -> None:
         f"{n} at {'half the' if go == BATCH else 'the full'} price" for go, n in night.paid.items()))
     for item in store.HANDOVERS:
         wrapped(f"to a person: {item['what']}, {item['reason']}")
+
+    print("\nNEXT, one rule more for tomorrow's prompt:")
+    print(f'    "{DAY_FIRST}"')
+    today = {d: night.first[d] for d in SAMPLE if d in night.first}
+    tried = try_on_sample(client, TOMORROW)
+    say(f"[8] tried on {len(tried)} documents first, as ordinary calls")
+    print(f"    first answers that pass: {len(passed(today))} of {len(today)} today,"
+          f" {len(passed(tried))} of {len(tried)} now")
+    for document, got in tried.items():
+        if document not in passed(tried):
+            print(f"    {document:<13}{got.why or got.found[0].pattern}")
+    batch = full_batch(TOMORROW, TODAY, tried)
+    print(f"    tomorrow's batch: {len(batch)} requests, the new prompt" if batch else "    no batch yet: fix the prompt first")
     if not LIVE:
         print("\nScripted replies and times (demo/batch_day.py): they show\nwhat the code sends and does, not how fast a batch is.")
 

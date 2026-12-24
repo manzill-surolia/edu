@@ -56,7 +56,7 @@
    "title": "The payout desk: errors that say what to do next",
    "tasks": ["2.2"],
    "guide": {
-    "k1": {"step": 2, "why": "as_result(): isError on the MCP result, the error's fields as JSON inside it"},
+    "k1": {"file": "errors/failures.py", "why": "as_result(): isError on the MCP result, the error's fields as JSON inside it"},
     "k2": {"step": 3, "why": "run_tool names validation and permission failures where they happen; rules and bank follow"},
     "k3": {"step": 1, "why": "The old desk turns every failure, even \"no claims\", into \"Operation failed\""},
     "k4": {"step": 5, "why": "Only isRetryable errors are repeated, up to three times, then marked \"no more\""},
@@ -86,7 +86,7 @@
     "s2": {"step": 5, "why": "verify_fact replaces the writer's open look-ups: no search field, no address"},
     "s3": {"step": 6, "why": "verify_fact for small checks; new research goes via ask_coordinator to the coordinator"},
     "s4": {"step": 3, "why": "record_event first: forced choice where allowed, else auto plus a check; later turns auto"},
-    "s5": {"step": 3, "why": "allows() shows \"any\" forces some tool call; the run prints what each choice permits"}
+    "s5": {"step": 7, "why": "must_call_a_tool() sends tool_choice any, thinking off: the reply is a tool_use block, no text"}
    },
    "files": ["roles/event_desk.py", "roles/team.py", "roles/team_tools.py", "roles/first_call.py", "roles/gate.py", "roles/old_team.py"],
    "covers": [
@@ -102,13 +102,13 @@
    "title": "The team's MCP servers: one shared file, no secret in it, one catalog",
    "tasks": ["2.4"],
    "guide": {
-    "k1": {"step": 2, "why": ".mcp.json in git gives the whole team the same servers; personal ones stay out"},
+    "k1": {"step": 4, "why": ".mcp.json (project, in git) for the team; ~/.claude.json (user, or local) for your own servers"},
     "k2": {"step": 3, "why": "${GITHUB_PAT} is filled from each person's environment; missing ones are reported"},
     "k3": {"step": 5, "why": "The session connects to every server at start and puts all their tools on one list"},
     "k4": {"step": 6, "why": "policy://catalog: all policies as one resource, read once instead of many look-ups"},
     "s1": {"step": 2, "why": "The team's servers in .mcp.json, checked for any token that isn't just ${NAME}"},
     "s2": {"step": 4, "why": "Personal servers in ~/.claude.json: user scope at top level, local under a project"},
-    "s3": {"file": "servers/claims_server.py", "why": "Server instructions and full contract texts steer Claude to these tools"},
+    "s3": {"step": 8, "why": "Its text says Grep can't see our documents, and each match gives a document_id to open"},
     "s4": {"step": 7, "why": "A home-built issue search misses pages and pull requests; use GitHub's own server"},
     "s5": {"step": 6, "why": "The catalog is listed by resources/list so Claude sees every policy without calls"}
    },

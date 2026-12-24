@@ -8,13 +8,14 @@ import unittest
 from backend.github import PullRequest
 from backend.store import standards_for
 from ci import old_jobs
-from ci.claude_cli import CI, Job, review_command, tests_command
+from ci.claude_cli import CI, IN_CI, Job, review_command, tests_command
 from ci.request import BOT, diff_lines, earlier_findings, functions_of, review_request, tests_in, tests_request
 from ci.result import NoResult, add_tests, by_status, data_of, gate, github_review
 from claude_code.files import PROJECT, in_git
-from claude_code.print_mode import ends, options_of, start
+from claude_code.print_mode import ends, options_of, start, system_prompt
 from claude_code.tools import copy_of_the_shop
 from claude_env import ScriptedClient, reply, text, tool_use
+from commands.run_a_command import SYSTEM
 from demo.payment_pull_request import FIRST_PUSH, HANDLER, SECOND_PUSH, TESTS
 from demo.payment_review import SCRIPT
 
@@ -210,6 +211,21 @@ class TheContext(unittest.TestCase):
         bare = sent([*review_command(), "--bare"])
         self.assertEqual([s for s in standards_for(HANDLER) if s in bare], [])
         self.assertNotIn("Review this pull request", bare)  # /review-pr is only a word there
+
+    def test_the_runs_extend_claude_codes_prompt_and_only_the_review_gets_review_md(self):
+        rules = in_git()["REVIEW.md"]
+        _, client = run(data(CLEAN))
+        self.assertEqual(client.requests[0]["system"], f"{SYSTEM}\n\n{rules}\n\n{IN_CI}")  # the file first, then the text
+        self.assertNotIn(rules, system_prompt(options_of(tests_command()), in_git()))
+        replaced = system_prompt(options_of(old_jobs.review_with_its_own_prompt()), in_git())
+        self.assertNotIn(SYSTEM, replaced)
+        self.assertTrue(replaced.startswith("You review pull requests"))
+        _, client = run(data(CLEAN), cmd=old_jobs.review_with_its_own_prompt())
+        self.assertIn(in_git()["CLAUDE.md"].splitlines()[-1], client.requests[0]["messages"][0]["content"])  # CLAUDE.md still loads
+        _, client = run(data(CLEAN), cmd=[*review_command(), "--bare"])
+        self.assertIn(rules, client.requests[0]["system"])  # a file you name is read with --bare too
+        with self.assertRaisesRegex(ValueError, "no such file: REVIEW.md"):
+            system_prompt(options_of(review_command()), {})
 
     def test_a_new_job_has_no_session_to_go_on_with(self):
         files = copy_of_the_shop() | SECOND_PUSH

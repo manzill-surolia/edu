@@ -4,7 +4,7 @@ It is not a measurement of Claude, and its times are made up. What a request get
 exception: the courier's slip meets a server error in the first batch. A document of more than 800 characters is "too long",
 so that three short pages can play a file of hundreds. The results of a batch come back with the shortest request first.
 The answers are those of the other days: check_day.py reads the invoices, and Noordzee's date is still wrong until the exact
-error comes back. review_day.py reviews the pull request."""
+error comes back, or until the prompt says that a date with dots puts the day first. review_day.py reviews the pull request."""
 
 import re
 from collections import Counter
@@ -15,6 +15,8 @@ from claude_env import reply, tool_use
 from demo.check_day import CASES, paper, scripted_claude
 from demo.record_day import READ, facts, line
 from demo.review_day import scripted_review
+
+DAY_FIRST = "puts the day first"  # words of the rule in batches/sample.py: with it, Noordzee's date is read right at once
 
 MOST = 800  # characters of a document that this stand-in takes. A real request holds hundreds of pages
 FOUR_O_CLOCK, EIGHT_O_CLOCK = (datetime(2026, 4, 1, hour, 0, tzinfo=timezone.utc) for hour in (16, 20))
@@ -52,7 +54,8 @@ def answer(**request):
         return reply("tool_use", tool_use("t1", name, PAGES[page[1]]))
     if record := next((record for words, record in [*TWO_MORE.items(), ("Pier Freight", WHOLE)] if words in message), None):
         return reply("tool_use", tool_use("t1", name, record))
-    if case := next((case for case in CASES if case[0] in message and case[0] in RIGHT_AT_ONCE), None):
+    right_now = RIGHT_AT_ONCE + (("Noordzee Linnen",) if DAY_FIRST in request["system"] else ())
+    if case := next((case for case in CASES if case[0] in message and case[0] in right_now), None):
         _, record, repairs, _ = case
         for better in repairs.values():
             record = record | better

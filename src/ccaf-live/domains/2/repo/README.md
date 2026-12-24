@@ -70,15 +70,15 @@ ccaf-live-domain2/
 │   ├── event_desk.py         the program: a team of three writes a report on one event
 │   ├── team.py               who is in the team, each with a prompt and a short list of tools
 │   ├── team_tools.py         four new tools, among them the narrow verify_fact
-│   ├── first_call.py         what each tool_choice allows; the first call without forcing it
+│   ├── first_call.py         what each tool_choice allows; no forcing first; any, where it's taken
 │   ├── gate.py               which call has to wait, and for what
 │   ├── old_team.py           the writer before: ten tools, no check of its report
 │   └── README.md
 ├── servers/                  Task 2.4: the team's MCP servers, shared and personal
-│   ├── server_desk.py        the program: who has which server; a catalog; GitHub's own server
+│   ├── server_desk.py        the program: who has which server; a catalog; GitHub's server; Grep
 │   ├── scopes.py             puts the two files together, fills in ${VAR}, looks for secrets
 │   ├── session.py            connects to every server: all their tools on one list
-│   ├── claims_server.py      our own MCP server: the six tools, and all policies as a resource
+│   ├── claims_server.py      our MCP server: six tools, all policies as a resource; beside Grep
 │   ├── old_setup.py          three lists in three home folders; an issue search we had built
 │   ├── try_server.py         starts the real servers and asks for their tools, no key
 │   ├── variables.example     which variables .mcp.json needs, and where their values come from

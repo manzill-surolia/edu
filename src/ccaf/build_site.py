@@ -1138,7 +1138,7 @@ def assessment_html(p: dict, pages: list[dict], nav: str, config: dict, ver: str
         if it["kind"] == "guide":
             exempt.add(it["k"])
             badge = f'<span class="mcq-badge" title="{A(it["label"])}">Official sample · Exam Guide Q{it["guide"]}</span>'
-        link = f' <a href="{sc["page"]}.html">Scenario and case studies ↗</a>' if sc["page"] else ""
+        link = f' <a href="{sc["page"]}.html">Scenario {sc["id"]} in code ↗</a>' if sc["page"] else ""
         tag = (f'<details class="mcq-scn"><summary>Scenario {sc["id"]} · {E(sc["title"])}</summary>'
                f'<p>{E(sc["intro"])}{link}</p></details>')
         where = f'<a href="{it["href"]}">{E(it["label"].split(", Question")[0])} in code ↗</a>' if it["href"] else E(it["label"])

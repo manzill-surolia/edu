@@ -18,7 +18,8 @@ from backend import bank, case_files
 from context.case_facts import CaseFacts, quiet, trim
 from context.findings import investigate, overview, plan, without_cause
 from context.page_notes import clauses_in, read_contract, wrong_pages
-from tools.bank_tools import TOOLS, call_tool
+from context.tool_budget import fit_tools
+from tools.bank_tools import call_tool
 
 SUPPORT = """You answer customers at the support desk of Reedmoor Bank, a small bank. Every message of the customer comes with a \
 <case_facts> block, written by the bank's own code: the disputes of this case with exact amounts and days. Only the newest \
@@ -33,7 +34,9 @@ class LongCase:
 
     def __init__(self, client, log=quiet):
         self.client = client
+        self.log = log
         self.facts = CaseFacts(log)
+        self.tools: list[dict] = []  # picked with the first message, then the same
         self.messages: list[dict] = []
         self.last_request = ""  # what Claude was sent with the newest message, as text
 
@@ -50,7 +53,10 @@ class LongCase:
         #   - The older blocks stay where they are: an earlier part of a
         #     conversation must not change.
         request = [{"type": "text", "text": self.facts.block()}, {"type": "text", "text": message}]
-        run = run_agent(self.client, request, system=SUPPORT, tools=TOOLS, call_tool=self.use_tool, history=self.messages)
+        if not self.tools:
+            first = [*self.messages, {"role": "user", "content": request}]
+            self.tools = fit_tools(self.client, "support", SUPPORT, first, self.log)
+        run = run_agent(self.client, request, system=SUPPORT, tools=self.tools, call_tool=self.use_tool, history=self.messages)
         self.last_request = as_text(run.messages[:-1] if run.finished else run.messages)
         if run.finished:  # a run that broke off is no history to go on from, but its facts are kept
             self.messages = run.messages
@@ -83,6 +89,7 @@ def main() -> None:
         5: "A new conversation needs no old history. Code reads the disputes again first.",
         6: "Short fields instead of a report. Code checks the length and the source.",
         7: "One page per request, plus the notes. Code writes the page number down.",
+        8: "Tool definitions go with every request. Code counts them and sends only this job's tools.",
     })
 
     def show(answer: str) -> None:

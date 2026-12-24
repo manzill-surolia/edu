@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import json
 import re
+import textwrap
 
 from agent.loop import Run, run_agent
 from descriptions.lookups import read_result
-from servers.claims_server import CATALOG
+from servers.claims_server import BEYOND_GREP, CATALOG
 from servers.old_setup import OLD_HOMES
 from servers.scopes import PROJECT, documented, load, secret_findings, servers_for, variables_in
 from servers.session import Session
@@ -40,6 +41,22 @@ def ask(client, session: Session, question: str, *resources: tuple[str, str]) ->
     attached = "".join(f'<resource server="{server}" uri="{uri}">\n{session.read(server, uri)}\n</resource>\n\n'
                        for server, uri in resources)
     return run_agent(client, attached + question, system=SYSTEM, tools=session.tools(), call_tool=session.call_tool)
+
+
+def in_claude_code(client, session: Session, question: str) -> Run:
+    """The question in a Claude Code session in the portal's folder.
+
+    Claude Code's own Grep, Glob and Read come first on the list,
+    then the tools of every server.
+    """
+    from builtin.toolbox import Toolbox
+    from builtin.working_copy import WorkingCopy
+
+    box = Toolbox(WorkingCopy(), ("Grep", "Glob", "Read"))
+
+    def call_tool(name: str, args: dict) -> dict:
+        return box.call_tool(name, args) if name in box.tools else session.call_tool(name, args)
+    return run_agent(client, question, system=SYSTEM, tools=[*box.tools.values(), *session.tools()], call_tool=call_tool)
 
 
 def came_back(run: Run) -> str:
@@ -64,8 +81,8 @@ def verdicts(answer: str) -> dict[str, str]:
 def main() -> None:
     from backend import documents, issue_tracker, store
     from claude_env import LIVE, get_client
-    from demo.server_sessions import (ENV, ISSUE_QUESTION, LENAS_TOKEN, MORNING, MORNING_REQUEST, PRIYAS_HOME, QUESTION,
-                                      scripted_claude, start)
+    from demo.server_sessions import (ENV, GREP_QUESTION, ISSUE_QUESTION, LENAS_TOKEN, MORNING, MORNING_REQUEST, PRIYAS_HOME,
+                                      QUESTION, scripted_claude, start, start_with_first_texts)
     from explain import explained
 
     say = explained({
@@ -76,6 +93,7 @@ def main() -> None:
         5: "A session connects to all servers and puts their tools on one list.",
         6: "A resource is read once and then stands in the message. A tool is asked each time.",
         7: "GitHub looks after a server for its issues. Our own copy of that is work and has gaps.",
+        8: "Grep only sees files. The search tool's text says what it has that Grep can't, so Claude can choose it.",
     })
     client = get_client([scripted_claude] * 60)  # the scripted stand-in answers whatever the code sends
     who = "Claude" if LIVE else "scripted"
@@ -150,6 +168,16 @@ def main() -> None:
         run = ask(client, session, ISSUE_QUESTION["ask"])
         say(f"[7] {label}\n    {outcome(run, ISSUE_QUESTION['needs'])}")
     print(f"  #7 is on page 2 of the list. Our server reads page 1: {len(issue_tracker.page())} of {len(issue_tracker.ENTRIES)} entries.")
+
+    print(f'\nIn Claude Code, with Grep on the list: "{GREP_QUESTION["ask"]}"')
+    for label, session in (("BEFORE, the search tool's text of Task 2.1", Session(entries["Lena"], start_with_first_texts)),
+                           ("AFTER, the text says what Grep can't see", lena)):
+        run = in_claude_code(client, session, GREP_QUESTION["ask"])
+        say(f"[8] {label}\n    {outcome(run, GREP_QUESTION['needs'])}\n    {who}: {run.answer}")
+    for part, sentence in zip(("PURPOSE", "USE WHEN", "RETURNS"), BEYOND_GREP["query_document_index"]):
+        print(f"  the sentence added to its {part}:")
+        for line in textwrap.wrap(sentence, 72):
+            print(f"    {line}")
     if not LIVE:
         print("\nClaude's part is scripted. Add --live to see what Claude does with these servers.")
 

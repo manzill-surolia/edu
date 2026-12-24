@@ -5,7 +5,7 @@
   "project": "Reedmoor Bank is a made-up small bank. Its assistant answers customers over many messages, looks into complaints and reads long documents. Such work goes wrong quietly: the answer still sounds right, but an amount, a cause or a page is missing. Here code keeps the exact facts, puts them where Claude reads them well, and says what is missing.",
   "backend": "Pretend systems in memory: `backend/bank.py` has payments with 40 fields each and disputes, `backend/customers.py` the customers, `backend/rules.py` what the desk may decide. `backend/case_files.py` is a complaint's log, `backend/loan_contract.py` a contract, `backend/loan_forms.py` 500 loan forms a day, `backend/market.py` three sources about other banks, `backend/papers.py` seven papers about the market. `backend/core2/` is real code, to be explored. Claude reaches them only through `tools/` or gets their text.",
   "flow": [
-   "Elena Marsh writes that she doesn't know payment T-7301. `context/long_case.py` sends her message to Claude, with a block of case facts right above it.",
+   "Elena Marsh writes that she doesn't know payment T-7301. `context/long_case.py` sends her message to Claude, with a block of case facts right above it. `context/tool_budget.py` counts what tool definitions take and sends only the desk's five tools.",
    "Claude opens a dispute. `context/case_facts.py` copies amount and day into the facts and cuts the look-up from 40 fields to 8. The answer to her twelfth message still has every amount and day, because the facts stand next to the question.",
    "Her complaint has five issues. `context/findings.py` gives each one an investigator and checks the short findings against the log. One issue is her loan: `context/page_notes.py` reads the contract page by page, and code writes the page of every note.",
    "She wants to change her phone number, but two customers have her name. `escalation/identify.py` asks for one more detail first. Then she wants a person: `escalation/triggers.py` checks her words, and `escalation/handover.py` writes a note with the exact amounts.",
@@ -18,7 +18,7 @@
    ".claude/": "Claude Code's settings for this project: the tests and the scripted programs run without asking, and Claude's file tools can't read .env.",
    "agent/": "How every program talks to Claude: the agent loop, and one question with an answer as text or in fixed fields.",
    "backend/": "The bank's pretend systems in memory: customers, payments, rules, a complaint's log, a contract, loan forms, sources and papers about the market, a planning table, and a small code base.",
-   "context/": "Task 5.1: cut look-ups, a block of exact facts, short findings and page notes; and the same jobs as they were before.",
+   "context/": "Task 5.1: cut look-ups, a block of exact facts, short findings, page notes and only the tools a job needs; and the same jobs as they were before.",
    "demo/": "The customers' messages and a scripted Claude for each program, so everything runs without a key.",
    "errors/": "Task 5.3: a coordinator and its subagents, one form for every error, and a report that names its gaps; and the report as it was before.",
    "escalation/": "Task 5.2: how code makes sure who is writing, the three reasons for a hand-over, and the note for the person; and the desk as it was before.",
@@ -40,7 +40,7 @@
     "k2": {"step": 1, "why": "Old desk: whole look-ups pile up and push the disputes into the middle of the request"},
     "k3": {"file": "context/case_facts.py", "why": "NEEDED keeps 8 of each record's 40 fields; trim() says how many it left out"},
     "k4": {"file": "agent/loop.py", "why": "Every run sends the whole earlier history and only ever appends to it"},
-    "k5": {"step": 7, "why": "One contract page per request plus the notes so far: a window that slides over the pages"},
+    "k5": {"step": 8, "why": "Counts what the 18 tool definitions take vs the job's 5 and sends 5; step 7 slides a page window"},
     "s1": {"step": 4, "why": "The <case_facts> block goes with every message, next to the question, outside the history"},
     "s2": {"step": 3, "why": "CaseFacts keeps each dispute's number, amount, due date and status in a layer of its own"},
     "s3": {"step": 2, "why": "trim() cuts a look-up to the needed fields before it first enters the conversation"},
@@ -48,7 +48,7 @@
     "s5": {"step": 7, "why": "Each note carries its page number (written by code) and the exact quote of the clause"},
     "s6": {"step": 6, "why": "Investigators return short cause/evidence/action/source/severity fields, not reports"}
    },
-   "files": ["context/long_case.py", "context/case_facts.py", "context/findings.py", "context/page_notes.py", "context/old_case.py"],
+   "files": ["context/long_case.py", "context/case_facts.py", "context/findings.py", "context/page_notes.py", "context/tool_budget.py", "context/old_case.py"],
    "covers": [
     {"name": "Customer Support Agent Context Degradation", "step": 4},
     {"name": "Multi-Issue Session Context Explosion", "step": 6},
@@ -164,7 +164,7 @@
     "s2": {"step": 5, "why": "Required report parts: well established, contested (with why_they_differ), gaps..."},
     "s3": {"step": 4, "why": "Conflicting figures are all kept and sorted as contested; none of them is picked"},
     "s4": {"step": 2, "why": "measured (data month) and published (paper date) are fields of their own"},
-    "s5": {"step": 7, "why": "The report gives text with cited figure lines for people and rows for the planning table"}
+    "s5": {"step": 7, "why": "One form per reader: cited text lines for people, data rows for the planning table (not a table per type)"}
    },
    "files": ["provenance/board_report.py", "provenance/read_paper.py", "provenance/compare.py", "provenance/synthesis.py", "provenance/old_synthesis.py"],
    "covers": [

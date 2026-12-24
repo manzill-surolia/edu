@@ -29,12 +29,14 @@ The tools and look-ups that Claude uses for the claims team of a travel insurer.
   another one often needs a small part of it, give that one a narrow tool; for the rest it asks the coordinator.
 - **What has to come first is held by code**, in `must_wait()` in `roles/gate.py`. It reads the result of the earlier call, not
   that there was one, and its error names the call to make.
-- Don't send `tool_choice` `any` or `tool`: the default model answers them with a 400 error. Use `run_first()` in
-  `roles/first_call.py`. Never change `tools` or `system` inside a conversation.
+- Don't send `tool_choice` `any` or `tool` yourself: the default model answers them with a 400 error. Use `run_first()` in
+  `roles/first_call.py`, or `must_call_a_tool()` there, which sends `any` to a model that takes it. Never change `tools` or
+  `system` inside a conversation.
 - **MCP servers for everybody stand in `.mcp.json`**, one that you only try out in your own `~/.claude.json`. A secret is a `${NAME}`
   without a default, and `servers/variables.example` explains it.
-- `servers/claims_server.py` offers `TOOLS` from `descriptions/contracts.py`; write no second description there. After a change run
-  `python -m servers.try_server`. Give it only what no existing server has: issues belong to GitHub's.
+- `servers/claims_server.py` offers `TOOLS` from `descriptions/contracts.py`; write no second description there. Only what a tool
+  finds that Claude Code's Grep can't see is added, in `BEYOND_GREP`. After a change run `python -m servers.try_server`. Give it
+  only what no existing server has: issues belong to GitHub's.
 - A list to read, such as all policies, is a resource. What must be right at this moment, or changes something, is a tool.
 - `builtin/claims-portal/` is the code that the agent of `builtin/portal_desk.py` works on. Issue #7 in `portal/letters.py`, the second names in
   `portal/wording.py`, the failing test and the three equal slips are there on purpose; don't repair them. A run changes a copy in memory.

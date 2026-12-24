@@ -44,7 +44,7 @@ ccaf-live-domain3/
 │   └── README.md
 ├── ci/                       Task 3.6: Claude Code in a pipeline
 │   ├── pipeline.py           the program: a pull request in the pipeline, before and after
-│   ├── claude_cli.py         the two claude -p commands, and a new machine for every job
+│   ├── claude_cli.py         the two claude -p commands, what they append, a new machine per job
 │   ├── request.py            what a run gets: the diff, the earlier findings, the tests there are
 │   ├── result.py             what comes out: is it a result, which comments, is the check green
 │   ├── old_jobs.py           the same jobs before, each with one mistake
@@ -188,6 +188,7 @@ ccaf-live-domain3/
 ├── .env.example              copy to .env and paste your key (only for --live)
 ├── .gitignore                keeps .env and your own Claude Code files out of git
 ├── CLAUDE.md                 Claude Code reads it first: how to run, test and extend
+├── REVIEW.md                 for reviews only: what to report, what to leave out, how serious
 ├── claude_env.py             scripted replies or real Claude (--live); reads .env
 ├── explain.py                prints the # lines above each step of a run
 ├── package.json              the web pages: packages, npm test

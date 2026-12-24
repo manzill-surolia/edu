@@ -2,7 +2,8 @@
 
 The stand-in is not Claude. It makes four slips on purpose, so that the run shows what the code does about each: the
 researcher first answers in text, then opens a page too early, and later copies a figure wrong; the writer files its draft
-before it has checked anything. With the old list it does what the list allows: it opens the sources again by itself."""
+before it has checked anything. With the old list it does what the list allows: it opens the sources again by itself.
+Sent tool_choice "any", it keeps the API's rule: the reply is a tool call, with no text before it."""
 
 import json
 import re
@@ -35,7 +36,16 @@ def scripted_claude(**request):
                      for use, result in zip(uses, came_back["content"])]
     play = {TEAM["researcher"].job: researcher, TEAM["claims checker"].job: claims_checker, TEAM["writer"].job: writer}
     names = {tool["name"] for tool in request["tools"]}
-    return play[request["system"]](messages, done, names)
+    answer = play[request["system"]](messages, done, names)
+    if request.get("tool_choice", {}).get("type") == "any" and answer.stop_reason != "tool_use":
+        return calls(done, ("record_event", facts_in(messages[0]["content"])))  # the API's rule: with "any" a call, no text
+    return answer
+
+
+def facts_in(request: str) -> dict:
+    """What the stand-in reads off a claim form for record_event."""
+    flight, date, place = (re.search(p, request)[0] for p in (r"\bTA\d+", r"\d{4}-\d\d-\d\d", r"Porto"))
+    return {"flight": flight, "date": date, "place": place, "cause": "strike"}
 
 
 def calls(done: list, *wanted: tuple):
@@ -60,8 +70,7 @@ def researcher(messages, done, _):
         return calls(done, ("retrieve_external_url", {"url": STATUS}))
     name, _, data, failed = done[-1]
     if failed:
-        flight, date, place = (re.search(p, request)[0] for p in (r"\bTA\d+", r"\d{4}-\d\d-\d\d", r"Porto"))
-        return calls(done, ("record_event", {"flight": flight, "date": date, "place": place, "cause": "strike"}))
+        return calls(done, ("record_event", facts_in(request)))
     if name == "record_event":
         return calls(done, ("retrieve_external_url", {"url": data["pages"][0]}), ("query_document_index", {"query": "Porto strike"}))
     page, found = done[-2][2], data["matches"][-1]

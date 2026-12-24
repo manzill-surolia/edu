@@ -11,6 +11,7 @@ from context.case_facts import CaseFacts, trim
 from context.findings import LONGEST, investigate, overview, plan, problems, without_cause
 from context.long_case import SUPPORT, LongCase
 from context.page_notes import PageNotes, clauses_in, read_contract, wrong_pages
+from context.tool_budget import EVERY_TOOL, JOBS, count_tokens
 from demo.long_day import FOUND, LAST, MESSAGES, SCRIPT
 from tools.bank_tools import TOOLS, call_tool, fail, ok, read_result
 
@@ -204,6 +205,27 @@ class PageNotesTest(unittest.TestCase):
         notes = PageNotes(ScriptedClient([reply("refusal"), reply("end_turn", text("Nothing costs more."))]))
         notes.read(3)
         self.assertIn("page 3: NOT READ", notes.answer())
+
+
+class ToolBudgetTest(unittest.TestCase):
+    def test_the_conversation_sends_only_the_support_tools_every_time(self):
+        bank.reset()
+        client = ScriptedClient(SCRIPT)
+        case = LongCase(client)
+        for message in MESSAGES:
+            case.send(message)
+        sent = {tuple(t["name"] for t in r["tools"]) for r in client.requests}
+        self.assertEqual(sent, {tuple(t["name"] for t in TOOLS)})
+
+    def test_every_tool_costs_more_than_the_tools_of_one_job(self):
+        client = ScriptedClient([])
+        request = {"system": SUPPORT, "messages": [{"role": "user", "content": "Hi"}]}
+        bare, counted = count_tokens(client, **request)
+        every, _ = count_tokens(client, **request, tools=EVERY_TOOL)
+        support, _ = count_tokens(client, **request, tools=JOBS["support"])
+        self.assertFalse(counted)
+        self.assertGreater(every - bare, 2 * (support - bare))
+        self.assertEqual(len({t["name"] for t in EVERY_TOOL}), len(EVERY_TOOL))
 
 
 class LoopTest(unittest.TestCase):

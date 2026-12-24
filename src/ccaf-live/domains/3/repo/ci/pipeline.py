@@ -3,7 +3,8 @@ A run in CI: it ends, returns data, and knows only what you send.
 
 Runs the review and the test jobs, first as before, then as now.
   - The jobs before each have one mistake (ci/old_jobs.py).
-  - Now: -p, a JSON schema, a request with what came before.
+  - Now: -p, a JSON schema, a request with what came before,
+    and REVIEW.md after Claude Code's own system prompt.
 
 Run:
   python -m ci.pipeline          scripted replies, no key
@@ -19,10 +20,11 @@ import textwrap
 from backend.github import PullRequest
 from backend.store import standards_for
 from ci import old_jobs
-from ci.claude_cli import Job, review_command, tests_command
+from ci.claude_cli import IN_CI, Job, review_command, tests_command
 from ci.request import functions_of, review_request, tests_in, tests_request
 from ci.result import NoResult, add_tests, by_status, data_of, gate, github_review
 from claude_code.files import in_git
+from claude_code.print_mode import options_of, system_prompt
 from claude_code.session import Session
 from memory.who_gets_what import missing
 
@@ -54,6 +56,26 @@ def in_context(disk: dict[str, str], path: str) -> str:
     return f"{everything - len(missing(session, path))} of {everything}"
 
 
+def prompt_of(cmd: list[str]) -> str:
+    """What the system prompt of a run is made of: Claude Code's own, or only the text that replaced it."""
+    from commands.run_a_command import SYSTEM
+
+    given, disk = options_of(cmd), in_git()
+    text = system_prompt(given, disk)
+    parts = [("Claude Code's own", SYSTEM), ("the line for CI", IN_CI), ("REVIEW.md", disk["REVIEW.md"]),
+             ("your own text", given.get("--system-prompt") or "\0")]
+    there = sorted((text.index(part), name) for name, part in parts if part in text)
+    return ", then ".join(name for _, name in there) + ("" if SYSTEM in text else ". Claude Code's own: gone")
+
+
+def review_rules(cmd: list[str]) -> str:
+    """The sections of REVIEW.md that are in the system prompt of a run."""
+    rules = in_git()["REVIEW.md"]
+    if rules not in system_prompt(options_of(cmd), in_git()):
+        return "none of it"
+    return ", ".join(line[3:] for line in rules.splitlines() if line.startswith("## "))
+
+
 def main() -> None:
     from claude_code.tools import copy_of_the_shop
     from claude_env import ScriptedClient
@@ -70,6 +92,8 @@ def main() -> None:
         5: "A path says that tests exist, not which cases they cover. The request lists them.",
         6: "The author's session still has its reasons for the code. A new session has only the code.",
         7: "A run that stopped early has no findings either. First ask whether it is a result.",
+        8: "Appending keeps Claude Code's prompt, with its rules for tools and safety. Replacing drops all of it.",
+        9: "REVIEW.md is for reviews only. Code Review reads it; our /review-pr gets it appended.",
     })
     client = ScriptedClient(SCRIPT)  # with --live, a job starts the real claude and doesn't use it
     shop, name = copy_of_the_shop(), HANDLER.rpartition("/")[2]
@@ -86,7 +110,7 @@ def main() -> None:
         print(f"      findings: {len(findings)}")
         list_of(findings)
 
-    print("BEFORE: the pipeline, with four mistakes\n")
+    print("BEFORE: the pipeline, with five mistakes\n")
     run = Job(client, shop).run(old_jobs.command_without_print())
     say('[1] claude "Review this pull request."')
     print("      it answers, then waits for a person until time is up" if run.exit_code is None else "      it ended")
@@ -114,6 +138,10 @@ def main() -> None:
     run = author.run(old_jobs.review_in_the_same_session(), review_request(with_tests.diff(), []))
     say('\n[6] The author reviews them: claude -p ... --continue')
     reviewed(run)
+
+    say('\n[8] The review: --system-prompt "You review ..."')
+    print(f"      its system prompt: {prompt_of(old_jobs.review_with_its_own_prompt())}")
+    print("      CLAUDE.md still loads: it comes in the conversation")
 
     print("\nAFTER: the same pipeline, repaired\n")
     say('[1] claude -p "/review-pr" < request.txt')
@@ -155,6 +183,13 @@ def main() -> None:
     say(f"\n[7] The gate of the pull request\n      its last review: {words[gate(second.stdout, comments)]}")
     print(f"      a run that stops after 1 turn: {words[gate(stopped.stdout, comments)]}")
     print(f"      a gate that only counts findings: {words[old_jobs.gate_that_counts(stopped.stdout)]}")
+
+    say(f'\n[8] --append-system-prompt "{IN_CI.partition(",")[0]} ..."')
+    print(f"      the review's system prompt: {prompt_of(review_command())}")
+    print(f"      the system prompt of the tests: {prompt_of(tests_command())}")
+    say("\n[9] --append-system-prompt-file REVIEW.md")
+    print(f"      in the review's system prompt: {review_rules(review_command())}")
+    print(f"      in the prompt of the run that writes tests: {review_rules(tests_command())}")
 
 
 if __name__ == "__main__":

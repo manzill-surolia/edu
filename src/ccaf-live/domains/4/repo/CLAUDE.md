@@ -27,8 +27,8 @@ One program per folder.
 - **What a record looks like is written in `extraction/tools.py`.** Every field is required, and a value that a document may not have can
   be null. An enum ends with "other" and has a field for the detail. Keep `minimum`, `oneOf` and `nullable` out: the API answers them
   with a 400 error in a strict tool.
-- Send `tool_choice` `auto`, never `any` or a named tool: the default model refuses both. `record_of()` in `extraction/request.py`
-  checks that a call came. Only an invoice whose lines agree with its total may reach `file_record()`. In `validation/` one
+- Send `tool_choice` `auto` to the default model, never `any` or a named tool: it refuses both. `record_of()` in `extraction/request.py`
+  checks that a call came. Only `choice_for()` there forces a tool, and only on a model that takes it, never with `thinking` "enabled". Only an invoice whose lines agree with its total may reach `file_record()`. In `validation/` one
   without any line amounts may too, because `check()` has looked for them in the document.
 - **A record is checked by `check()` in `validation/checks.py`**, and an error goes back through `checked_record()` in
   `validation/retry.py`. A new check names the field and both values, and gives the finding a pattern. Ask again only when

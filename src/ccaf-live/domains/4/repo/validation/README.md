@@ -7,6 +7,7 @@
 | `retry.py` | One conversation per document. The error goes back as the result of the failed call, once |
 | `tools.py` | The tool of Task 4.3 with `due_date`, `conflict_detected` and `conflicting_values`, and two tools for an invoice read by page |
 | `passes.py` | An invoice read page by page: code gives each delivery an id, and each credit names one |
+| `dismissals.py` | Reviews whose findings name a `detected_pattern`, and the count of what the team dismissed, by pattern |
 | `old_desk.py` | The desk before: any error, and the same question again |
 
 ```
@@ -49,7 +50,11 @@ record --> check()
   its request says. An enum with today's ids in the schema would also keep out a wrong one. But then every invoice has a schema
   of its own, and the API has to compile each one first. So code checks the id.
 - **From a retry to a better prompt:** `store.CHECKS` holds the pattern of each finding. If `date_order` comes back every day, add an
-  example (`examples/invoices.md` has one for such dates) or a better description in the tool. Reviews use the same idea: a field `detected_pattern` in each finding shows which kind people keep dismissing.
+  example (`examples/invoices.md` has one for such dates) or a better description in the tool.
+- **The same loop for reviews (steps 8 and 9):** `dismissals.py` adds `detected_pattern`, an enum of code constructs, to every
+  finding of a review, and holds the findings against `backend/decisions.py`. With the prompt from before the rules, all 3
+  `naming` findings were dismissed and all 3 `silent_skip` ones were problems: so the first rule leaves out names and keeps
+  the silent skips. `criteria/rules.md` has that rule now, `names_and_layout`. The counts come from the scripted replies.
 
 The scripted Claude makes these mistakes on purpose. With `--live` Claude may read all five documents right the first time, and then
 nothing is asked again.
