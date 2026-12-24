@@ -20,6 +20,9 @@ the reasons there.
 
 Invoices come as scans with O for 0, as mails with four dates in one text, and with dots where the day may come first. Without an example Claude guesses there: it leaves the scan's date null, or picks the wrong date, which is how hallucination creeps into extraction. Reducing hallucination in extraction tasks means showing each of these varied document structures once, with the right answer and the reason.
 
+Good practice: add one worked example, with the right answer and its reason, for each hard layout where Claude would otherwise guess; skip layouts it already reads well.
+Bad practice: giving only instructions, like "dates as YYYY-MM-DD", for messy documents: Claude leaves a readable date null or picks the wrong one of several dates.
+
 So invoices.md holds one example per hard layout (scan, mail, dots), each with <invoice>, <why> and <answer>, and none for a plain invoice that is read well: with_examples(INVOICE_TASK, prompt.INVOICES) puts them behind the instruction.
 -->
 <example layout="scan" shows="letters where digits belong">

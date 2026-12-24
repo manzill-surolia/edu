@@ -33,6 +33,9 @@ def old_conversation(client, messages: list[str], log=quiet) -> str:
     #
     #   Models reliably process information at the beginning and end of long inputs, but may omit findings from middle sections. Elena Marsh's three disputes are opened in the first half of a talk of twelve messages; every later payment look-up, 40 fields each, lands after them, so her amounts and days drift into the middle of the request, and the answer to her last message can miss them.
     #
+    #   Good practice: keep requests short and put the facts that count at the start or end, because Claude can miss details buried in the middle of a long input.
+    #   Bad practice: keeping every 40-field look-up whole in the history, as old_case.py does: the disputes drift to the middle, and the last answer can miss them.
+    #
     #   There is no fix in this step: it only shows the problem, and Steps 2 to 8 are the fix. old_conversation(client, messages, log) sends every message with the whole history, and nothing in it marks the facts that count.
     # The history starts empty and only grows; nothing in it says which of its facts matter.
     history, answer = [], ""

@@ -14,6 +14,9 @@ argument-hint: "[area]"
 #
 #   Mapping the loans code takes many searches and reads; with context: fork they happen in a second conversation that starts without Dana's messages, so none of them lands in hers.
 #
+#   Good practice: add context: fork, and agent: Explore for read-only tools, to the frontmatter of an exploring skill, and write everything it needs in the skill's text.
+#   Bad practice: forking a skill whose text says 'as discussed above': the subagent never saw your conversation, so it starts without whatever the text leaves out.
+#
 #   Claude Code starts that subagent when somebody types /analyze-codebase, and the check does the same: run_skill(client, skill, typed, conversation) reads this field.
 # context: fork gives the skill a conversation of its own, with the text below as its first message.
 context: fork

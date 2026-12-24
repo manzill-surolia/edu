@@ -20,6 +20,9 @@ from backend.expenses import PolicyError
 #
 #   When a tool fails, Claude needs to know what kind of failure it was. A timeout may pass in a moment; a claim id that doesn't exist never will; a colleague's claim is off limits; a missing receipt is a company rule saying no. Each needs a different next move, so the three categories need a fourth, "business".
 #
+#   Good practice: Map every failure your tool can raise to one category (transient, validation, permission, business), so Claude can tell retry, fix, refuse and explain apart.
+#   Bad practice: Putting every failure in one bucket, or calling a rule's no a validation error: Claude retries what can't change, or tries to fix input that was fine.
+#
 #   So KINDS maps each exception the expense system raises to its errorCategory and whether the same call may work later (isRetryable): explain(exc) looks the exception up there.
 # KINDS maps an exception to (errorCategory, isRetryable); a timeout or a lost connection is transient, so the same call may work in a moment.
 KINDS = {
@@ -38,6 +41,9 @@ NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
     #
     #   A transient error is a hiccup: the expense system didn't answer in time, but nothing is wrong with the call. Asking again for EX-204 a moment later can work, and isRetryable true says so.
     #
+    #   Good practice: Tell Claude in the system prompt what to do for each kind of error, starting with: retry a transient error only while isRetryable is true.
+    #   Bad practice: Sending the error fields with no instruction: Claude may give up at the first timeout, or keep retrying after isRetryable turns false.
+    #
     #   So the system prompt tells Claude to make the same call again while isRetryable is true, and to stop once it is false; main() tests it with a first lookup set to time out. next_moves() puts this line in the prompt.
     # NEXT_MOVE["transient"]: the same call again while isRetryable is true; RetryCap(call_tool) makes it false on the third failure of the same call.
     "transient": "if isRetryable is true, make the same call again. If it is false, stop: they can try later.",
@@ -45,6 +51,9 @@ NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
     # Step 5: Handle validation errors (invalid input): correct the input instead of repeating the call.
     #
     #   A validation error means the input itself is wrong, like EX-240 when the employee meant EX-204. Asking again for EX-240 fails the same way every time, so a retry only wastes a round.
+    #
+    #   Good practice: Tell Claude to correct a bad input, for example by searching for the right id, and name the tool that finds it in the error's description.
+    #   Bad practice: Retrying a validation error unchanged: an id that doesn't exist fails the same way every time, and each try wastes a round.
     #
     #   So the prompt tells Claude to correct the input, for example to find the right id with search_expenses, which the error's own description names; next_moves() puts this line in the prompt.
     # NEXT_MOVE["validation"]: fix the input; own_claim(expense_id) in backend/expenses.py names search_expenses in its error for an unknown id.
@@ -54,6 +63,9 @@ NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
     #
     #   A permission error means the claim exists but belongs to someone else, like a colleague's hotel claim EX-301. Even a polite refusal that mentions its $320 amount would leak what the employee may not see.
     #
+    #   Good practice: On a permission error, have Claude say only that there is no access, and keep the error itself free of the record's details.
+    #   Bad practice: A polite refusal that repeats what it shouldn't, such as the amount of someone else's claim: the user learns what access control was meant to hide.
+    #
     #   So the prompt tells Claude only to say that they have no access, with no details such as the amount; a retry wouldn't change the answer. next_moves() puts this line in the prompt.
     # NEXT_MOVE["permission"]: no access and no details; own_claim(expense_id) raises the PermissionError for a claim of another employee.
     "permission": "say that they have no access. Give away no details of the claim, such as its amount.",
@@ -61,6 +73,9 @@ NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
     # Step 7: Explain business errors to the user: the rule that says no, and what they can do next.
     #
     #   A business error means nothing is broken: the request is clear and allowed, but a company rule says no, like the $64 taxi claim EX-211 that has no receipt. A retry can't change a rule, but the employee needs to hear why, and what would make it work.
+    #
+    #   Good practice: On a business-rule error, have Claude name the rule and the step that would make it work, such as adding a receipt, instead of retrying or just saying no.
+    #   Bad practice: Treating a rule's no like an outage and retrying, or replying only "it failed": the rule won't change, and the user doesn't learn how to fix it.
     #
     #   So the prompt tells Claude to explain the rule and the way forward, such as adding a receipt; next_moves() puts this line in the prompt.
     # NEXT_MOVE["business"]: explain the rule; approve_reimbursement(expense_id, amount) raises PolicyError for a missing receipt or a claim already paid.
@@ -86,6 +101,9 @@ def fail(category: str, retryable: bool, description: str) -> dict:
     # Step 2: Add structured error responses to your tools: errorCategory, isRetryable boolean, and human-readable descriptions.
     #
     #   A tool that only says "Operation failed" leaves Claude guessing: try again, fix the id, or tell the employee no? Three fields answer that: what kind of failure it was, whether the same call can work later, and a sentence a person can read, like "There is no claim EX-999."
+    #
+    #   Good practice: Return a tool failure as a result with isError set and a JSON body (errorCategory, isRetryable, a plain sentence), so Claude can choose its next move.
+    #   Bad practice: Returning "Operation failed" or a raw exception: Claude can't tell an outage from a wrong id or a rule, so it guesses.
     #
     #   So every failure comes back as a normal MCP result, with those three fields as JSON in its content and isError set: fail(category, retryable, description) builds it.
     # The error object holds errorCategory, isRetryable and description, the three fields that next_moves() explains to Claude in the system prompt.
@@ -127,6 +145,9 @@ class RetryCap:
         # Step 3: Prevent wasted retry attempts: cap the retries of a transient failure in code.
         #
         #   Retrying transient errors is right, but an outage can last longer than a few tries, and Claude may keep asking for the same get_expense call again and again. Each try costs a round and still fails.
+        #
+        #   Good practice: Cap retries of the same failing call in code, then answer "not retryable", because Claude may keep retrying a long outage, one round each time.
+        #   Bad practice: Leaving retries to Claude with no cap: during a long outage it can repeat the same call until the loop's round limit, and each try still fails.
         #
         #   So code counts the failures of each exact call; the third comes back as not retryable and is kept, so the same call again gets that error without running the tool: RetryCap(call_tool) does it, called as (name, args).
         # read_result(result) opens the error object of the failed call, to see whether it may be retried.

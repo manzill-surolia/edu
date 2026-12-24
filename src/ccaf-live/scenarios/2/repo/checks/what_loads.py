@@ -94,6 +94,9 @@ def never_reach(teammate: list[Path], me: list[Path]) -> list[str]:
     #
     #   Priya and Tom work on the same repository, yet Tom's Claude never hears "Every API error uses the shape { code, message, requestId }", because that line sits in Priya's user-level file on her laptop. Nothing warns either of them: Tom simply gets answers that don't follow the team's standard.
     #
+    #   Good practice: compare what a fresh clone loads with what loads for you, because Claude follows only the instructions that reach it, and a missing rule gives no error.
+    #   Bad practice: assuming teammates get the same instructions you do: a rule in your user file never reaches their Claude, and their answers quietly break the standard.
+    #
     #   So we compare what loads for each of them, line by line, and list the rules only Priya has, for a person to sort into her own taste or a team standard in the wrong file: never_reach(teammate, me).
     # Every line Tom's Claude sees, from the files that load_at_launch(home, fresh_clone=True) found for him.
     theirs = [line for f in teammate for line in visible_text(f).splitlines()]
@@ -107,6 +110,9 @@ def enforced(settings: dict) -> list[str]:
     # Step 7: Turn a prohibition, or an action that must run every time, into settings permission rules and hooks.
     #
     #   CLAUDE.md is advice: Claude usually follows "Fix what it reports", but it may not. "Never read .env" is a prohibition and "check the types after every edit" is an action that must run every time, so both live in .claude/settings.json, where Claude Code carries them out whatever Claude decides.
+    #
+    #   Good practice: turn a "never" that must hold into a deny rule and an "every time" into a hook in settings.json, because Claude Code enforces those; CLAUDE.md is only advice.
+    #   Bad practice: writing "Never read .env" only in CLAUDE.md: Claude usually obeys, but nothing stops it the one time it doesn't.
     #
     #   So the deny rule and the PostToolUse hook sit in .claude/settings.json, and the hook exits with 2 on a type error, so Claude sees the errors and can fix them; enforced(settings) lists both.
     # Each deny rule: Claude's file tools can never read ./.env. A script that opens the file itself isn't stopped; for that, turn on the sandbox.

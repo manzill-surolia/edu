@@ -43,6 +43,9 @@ def condense(client, messages: list[dict], log) -> str:
     #
     #   A long conversation can't grow for ever, so older messages are replaced by a short recap that Claude writes. A recap is short on purpose, and that is the risk: "charged $47.50 too much, refund R-001" becomes "they were overcharged", and the next recap is made from this one, so a value lost once stays lost.
     #
+    #   Good practice: When a long conversation gets shortened (compaction in Claude Code and the Agent SDK), keep exact amounts, IDs, dates and statuses in a block that is never cut.
+    #   Bad practice: Counting on a better recap prompt to keep every number: each new recap is made from the last one, so a single dropped amount or reference is gone for good.
+    #
     #   So this is where the problem lives, and the fix does not try to make the recap perfect: condense(client, messages, log) recaps the talk, and the exact values travel beside it.
     # Claude gets the old messages as plain text with the RECAP prompt; nothing here can promise an amount survives.
     answer = client.messages.create(model=MODEL, max_tokens=16000, system=RECAP, messages=[{"role": "user", "content": old}])

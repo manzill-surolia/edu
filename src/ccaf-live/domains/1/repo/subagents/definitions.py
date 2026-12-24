@@ -25,6 +25,9 @@ def with_format(who: Subagent) -> Subagent:
 #
 #   A subagent type is set up once, in a definition, and used each time it is started. The description tells the coordinator when to pick it ("For every claim with a repair invoice"), the system prompt tells the subagent how to work, and the tool restrictions keep it to one job: shop-check can read the trade register and nothing else, and note-writer can file the note but can't search.
 #
+#   Good practice: give each subagent a description saying when to use it, a prompt saying how to work, and only the tools its job needs; the coordinator picks by the description.
+#   Bad practice: leaving tools out of an AgentDefinition: in the Agent SDK it then inherits every tool, so a writer meant only to file a note can search too.
+#
 #   So each subagent is a Subagent(name, description, prompt, tools, if_it_fails), the parts of the Agent SDK's AgentDefinition, and none has the Agent tool, so only the coordinator starts others: NOTE_TEAM holds the four.
 NOTE_TEAM = {who.name: who for who in [
     # with_format(who) reuses two subagents of the risk desk, with FORMAT added to their prompt so findings come back as fields.

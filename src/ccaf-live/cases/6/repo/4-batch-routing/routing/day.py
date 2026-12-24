@@ -106,6 +106,9 @@ def show_result(claims: list[Claim], labels: dict[str, dict], log=quiet) -> None
     #
     #   A claim whose result got lost, or went to the wrong claim, leaves no trace among the results themselves; counted from the nine claims of the inbox, a lost one shows as lost, and the records a person made show a mix-up.
     #
+    #   Good practice: count outcomes from the list of inputs you sent, not from the results that came back, so a lost or mismatched result shows up.
+    #   Bad practice: counting only the results that came back: a request with no result leaves no trace, and the report says everything worked.
+    #
     #   So every claim must end saved or with a person, and each saved record is compared with its label: show_result(claims, labels, log) prints the count and what was paid.
     # The ids come from the claims that came in, so a claim with no result at all is still counted.
     ids = [claim.claim_id for claim in claims]

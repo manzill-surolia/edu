@@ -68,6 +68,9 @@ class SupportDesk:
         #
         #   Every tool but find_customer, read_rules and hand_to_person reads or changes a customer's records. If Claude calls change_phone before Elena Marsh has said which Elena Marsh she is, the change would land on a guess, so the call has to wait.
         #
+        #   Good practice: block tools that read or change records in code until the user is identified, rather than relying on the prompt, since Claude may call a tool early.
+        #   Bad practice: relying only on a prompt line such as "identify the customer first": a prompt guides Claude but doesn't enforce, and one early call changes the wrong record.
+        #
         #   So code stops such a call until the customer is certain, and the call itself names no customer: SupportDesk.call_tool(name, args) fills in the number from case.customer.
         # case.customer is filled in only by identify(case, name, detail, log); without it no record is read or changed.
         if case.customer is None:
@@ -144,6 +147,9 @@ class SupportDesk:
         # Step 7: Hand over when the desk can't make meaningful progress: after two answers that got no further.
         #
         #   A customer who can say no more than a name would otherwise be asked for a detail again and again. In the morning's third talk, somebody who gives only the name Elena Marsh has no papers with her and asks "Can't you just look?": the talk goes in circles, and only a person can help.
+        #
+        #   Good practice: count turns that make no progress in code and hand over after a set number, so the agent doesn't keep asking the same thing forever.
+        #   Bad practice: leaving it to Claude to notice that it is going in circles: it keeps asking for the same thing, and the customer never reaches someone who can help.
         #
         #   So code counts the answers sent while it is not certain who is writing, and at MOST_QUESTIONS (2) it hands the case over itself: SupportDesk.send(message) calls by_code(shown) with the proof.
         # Two answers already went out without a certain customer: by_code(...) hands over with proof(case, "no progress", "").

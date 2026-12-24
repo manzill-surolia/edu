@@ -53,6 +53,9 @@ Test the case that the pull request was made for. In billing it is usually one o
 
 "Test rounding" leaves the values open: a tenth of 20.00 is 2.00 with the old code and with the new, so a test with those values passes both times and finds nothing, however good its name is. An example with values the old code gets wrong, like a third of 20.00 that must be 6.67 and not 6.666, shows what the words left open.
 
+Good practice: When Claude reads a rule more than one way, add an input and output example with values that only the right reading gets right.
+Bad practice: Leaving it as prose ("test rounding") lets Claude pick values that give the same result with old and new code, so the test proves nothing.
+
 So when a kind of problem comes back despite its words, refine(client, sample, log) adds this section, which standards(sections) in refine/standards.py puts into the prompt.
 -->
 <!-- The first line is the rule; each example below gives an input and the output that only the new code gives. -->

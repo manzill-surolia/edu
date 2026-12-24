@@ -19,6 +19,9 @@ from roles.team_tools import Work, file_report
 #
 #   The writer's job is to write up what its colleagues found, and of these tools it needs only file_report. The old writer got all ten tools of the company, six of the document desk and three of the payout desk, and each extra tool adds to the decision complexity of every call. None of them checks a single figure, so in the scripted run it opens the pages again and writes $2,000 and $200, amounts that no colleague had found.
 #
+#   Good practice: Give one agent only the handful of tools its job needs, because every extra tool is one more choice Claude has to weigh on every call.
+#   Bad practice: Handing one agent every tool, as ALL_TOOLS does: the writer does the research again and writes $2,000 and $200, figures no colleague had found.
+#
 #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. ALL_TOOLS holds the ten tools, and old_call_tool(name, args) runs them and files whatever the report says.
 # The names of every tool there is: the six look-ups in lookups.HANDLERS, the payout desk's three, and file_report.
 NAMES = [*lookups.HANDLERS, *payout_tools.SCHEMAS, "file_report"]

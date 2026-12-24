@@ -14,6 +14,9 @@ Claude Code takes comments like this one out, so they cost no context.
 
      "Never swallow an error" holds in every file of the shop, so it goes here, in the one file that reaches every session of every developer. What an error says in full is a page of its own, docs/error-contract.md: this file names it with an @ and its path, and that page loads together with this file, at the start.
 
+     Good practice: keep CLAUDE.md to short lines that hold everywhere and @import the longer pages, knowing that an imported page still loads at the start.
+     Bad practice: thinking @import saves context: the imported page loads with the file when the session starts, so a long import costs as much as pasting it in.
+
      So the standards for every file are written here as short lines, and each longer page is imported with @path, a path that starts from this file's folder, .claude/: imports(name, text) in claude_code/files.py finds each one, and Session.load() loads it.
 -->
 <!-- Two standards for every file of the shop, in every session. -->

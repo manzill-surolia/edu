@@ -37,6 +37,9 @@ def limits(values: dict[str, dict[str, list[Rows]]], target: float) -> dict[Segm
     #
     #   "95% are right" is an average of 4,000 values, and it hides a kind that comes in seldom: a scan is right only about half the time. And 0.80 isn't the same promise everywhere, since it is Claude's own guess; only answers a person has read show what it is worth.
     #
+    #   Good practice: measure how often Claude's confidence is right on answers a person has checked, per document kind and per field, before letting any value skip review.
+    #   Bad practice: trusting one overall accuracy figure, or one 0.80 limit everywhere: a rare kind, like scans, can be wrong half the time behind a good average.
+    #
     #   So the values people read again are counted for each kind and each field, and each gets the lowest confidence from which on the target is met: limits(values, target) builds the rule.
     # limit(rows, target) returns None where no confidence is good enough, so a person reads every such value.
     return {(kind, field): limit(rows, target) for kind, fields in values.items() for field, rows in fields.items()}
@@ -65,6 +68,9 @@ def alarms(samples: dict[Segment, tuple[int, ...]]) -> list[Segment]:
     # Step 7: Keep running verification passes on a sample of the values nobody has to check any more.
     #
     #   A field that was right for months can go wrong in one: a new supplier, a new form, another model. Confidence doesn't show it, because these were the sure ones. In May the supplier of a mail went from 1 wrong in 100 to 6.
+    #
+    #   Good practice: keep a person checking a small sample of the values Claude now handles alone, and stop automating a field as soon as its errors jump.
+    #   Bad practice: stopping all checks once a field looks safe: a new supplier, form or model can break it, and Claude's confidence stays high while it is wrong.
     #
     #   So a person keeps reading a sample of every kind, and a field whose mistakes jump stops being automatic until the cause is found: alarms(samples) names those fields.
     # An alarm needs at least AT_LEAST (3) wrong values this month, and more than JUMP (3) times the months before on average.

@@ -28,6 +28,9 @@ class Failure(Exception):
     #
     #   An error is a message to whoever acts next, and it has several readers. Code and Claude need a category and a yes or no: may this very call be repeated? The customer needs a sentence without codes, such as "We can pay $500.00 a week", and the agent and the person who takes over need what exactly happened: "Weekly limit $500.00, this week so far $0.00, asked for $565.00."
     #
+    #   Good practice: Return tool errors in one fixed form: a category, a yes or no on retrying, a message for the customer and one for the agent, so Claude and your code can act on them.
+    #   Bad practice: Sending a raw exception or a bare code as the error: Claude can't tell whether a retry may help, and may pass internal details on to the customer.
+    #
     #   So every Failure has the same fields, and as_result(attempted_action) sends it in the MCP isError flag pattern for communicating tool failures back to the agent: isError true on the result says "this call failed", and the fields go inside it as JSON text.
     # category is one of the five values of Category; as_result() sends it as errorCategory.
     category: Category

@@ -21,6 +21,9 @@ def pick(pulls: list[Pull]) -> list[Pull]:
     #
     #   The team made the 200 pull requests one fix after the other, each fix for all 40 clients, so the five newest are all journal fixes. A prompt that writes good tests for those five can still fail on logins, refunds, payments and reports, and the batch would be the first to find out. A sample is only worth something if it looks like the whole backlog.
     #
+    #   Good practice: Test a prompt on a sample that covers every kind of input in the real workload, not on the newest few, so its gaps show before the batch.
+    #   Bad practice: Testing on the five newest pull requests, all journal fixes, hides how the prompt does on logins, refunds, payments and reports.
+    #
     #   So the sample takes one pull request of each of the five areas, each from another place in its list, so the five belong to five clients, in pick(pulls).
     # The pull requests are grouped by area, the billing file they change, in the order they come.
     areas: dict[str, list[Pull]] = {}
@@ -64,6 +67,9 @@ def enough(found: dict[int, list[Problem]]) -> bool:
     # Step 6: Let the batch go only when it is approved for batch processing after 90%+ success on samples.
     #
     #   The gate is a number written down before the first round, NEEDED = 0.9, so nobody lowers it when a deadline is near. In a sample of five, 90% means all five: four good test files out of five is 80%, and the batch would carry that gap into about 40 of the 200 requests.
+    #
+    #   Good practice: Write the pass mark down before the first sample round and send the batch only when the sample reaches it, so a deadline can't lower it.
+    #   Bad practice: Letting 4 of 5 (80%) through carries the prompt's gap into about 40 of the 200 batch requests.
     #
     #   So the batch may go only when at least 90% of the sample's pull requests have no problem at all, in enough(found).
     # good(found) counts the pull requests without any problem; an empty sample never lets the batch go.

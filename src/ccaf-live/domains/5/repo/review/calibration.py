@@ -55,6 +55,9 @@ class Labels:
         #
         #   Claude says about 0.95 for handwritten incomes, which were right only 60% of the time: a confidence means nothing until labels show how often it is right. For routing review attention, each segment needs the lowest confidence above which its labelled values reach GOAL, 98% right.
         #
+        #   Good practice: treat Claude's stated confidence as a raw score: set each field's threshold from labelled answers that show how often Claude is right at that score.
+        #   Bad practice: reading a stated 0.95 as "95% right" and letting such values skip review: Claude can be very sure of values it often gets wrong.
+        #
         #   The labels nearest the threshold must reach the goal too, so a bad group just above it can't hide in a good average: Labels.threshold(segment) returns the threshold, or None.
         # self.newest(segment) is this segment's newest 50 labels, here sorted by confidence.
         labels = sorted(self.newest(segment))
@@ -93,6 +96,9 @@ def doubtful(values: list[Value], thresholds: dict) -> list[Value]:
     # Step 5: Compare each value with its own segment's threshold, before automating high-confidence extractions.
     #
     #   A threshold learned for the income on online forms says nothing about handwritten ones, and a new kind of form has no labels at all. Validating accuracy by document type and field segment comes first, so a value goes on by itself only where its own segment was measured.
+    #
+    #   Good practice: let a value skip human review only where its own field and kind of document has a measured threshold; anything unmeasured goes to a person.
+    #   Bad practice: reusing a threshold learned on one kind of form for another, or for a new kind with no labels: unmeasured values go on unchecked.
     #
     #   So a segment without a threshold sends its values to a person, however sure Claude is: doubtful(values, thresholds) returns the values that a person has to check.
     # A value is doubtful when Claude has none, its segment has no threshold, or its confidence is under thresholds[v.segment].

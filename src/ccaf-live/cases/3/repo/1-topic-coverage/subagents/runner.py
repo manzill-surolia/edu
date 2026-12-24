@@ -41,6 +41,9 @@ def run_subagent(client, who: Definition, prompt: str) -> Result:
     #
     #   A search subagent such as search-clinical-operations does its own task well, but it sees neither the map nor the other subagents, so it can't notice a domain that was given to nobody.
     #
+    #   Good practice: write each subagent's prompt so it stands alone, because a subagent never sees the coordinator's conversation: all it knows of the task is in its prompt.
+    #   Bad practice: expecting a subagent to know the plan or what the others cover: it starts with an empty conversation, so only the coordinator can spot a domain given to nobody.
+    #
     #   The fix is a definition file for each search subagent in .claude/agents/ (search-any-domain takes a domain no other one has), each run in a conversation that holds only the coordinator's prompt: run_subagent(client, who, prompt).
     # The only message is the prompt the coordinator wrote: subagents do not inherit the coordinator's conversation history automatically.
     messages = [{"role": "user", "content": prompt}]

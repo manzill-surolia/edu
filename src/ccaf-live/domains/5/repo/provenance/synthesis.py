@@ -34,6 +34,9 @@ def report_shape(questions) -> dict:
     #
     #   A report in free text can quietly leave out what is uncomfortable: the conflict about savings rates, or that nobody could read the credit union table. The board must see what is well established, what is contested and why, and what is not known.
     #
+    #   Good practice: give Claude's report a fixed shape with a required list each for established, contested and unknown, so every part must be answered, even if empty.
+    #   Bad practice: asking for a free-text report: Claude can smooth over a conflict or skip what is unknown, and the reader takes the answer as settled.
+    #
     #   So the report has a fixed shape with a required list for every part, and a contested entry says why_they_differ from the sources' methods, preserving their methodological context: report_shape(questions) builds it.
     # question can only be one of the report's question keys, so every entry belongs to a question that was asked.
     question = {"type": "string", "enum": [*questions]}
@@ -57,6 +60,9 @@ def problems(draft: dict | None, questions: dict[str, str], found: dict[str, lis
         # Step 6: Check that the synthesis keeps the structured claim-source mappings: compare each entry with its findings.
         #
         #   The synthesis agent must preserve and merge the claim-source mappings when it combines findings, but a fixed shape only guarantees the fields, not the truth. Here draft 1 leaves out 2.4% and 3.1% and writes 2.75, an average that no paper has.
+        #
+        #   Good practice: check each entry of Claude's structured output against its sources in code; a schema guarantees the fields, not that the numbers are true.
+        #   Bad practice: trusting a draft because it fits the schema: a valid draft can still drop figures or add an average that no source has, as draft 1 does.
         #
         #   So code compares each entry with the findings behind it, and write_entries() sends a draft with a problem back once: problems(draft, questions, found) says what is wrong.
         # The one entry of this question: its text and, for a contested one, why_they_differ.

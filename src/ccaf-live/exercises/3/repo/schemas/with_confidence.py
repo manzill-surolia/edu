@@ -14,6 +14,9 @@ SCORED = ("study_type", "published", "sample_size", "funder")
 #
 #   A record is not all right or all wrong: a paper's month can be a guess while its study type is plain to read. If Claude gives a score from 0 to 1 for each of the four fields, a person can check just the doubtful value, say a month scored 0.55, instead of the whole record. A null needs a score too, since "not stated" can be wrong as well.
 #
+#   Good practice: ask for a confidence score per field inside the same tool call, so a person checks only the doubtful values; calibrate the scores on labelled data first.
+#   Bad practice: one score for the whole record: one doubtful month sends every field to a person, and values that were plain to read get checked again.
+#
 #   So the record_study tool gets one more field, confidence, with a number for each field in SCORED, filled in the same call: read_values(client, papers) in review/accuracy.py sends SCORED_TOOL.
 # One number for each field in SCORED; a strict schema can't hold a minimum or maximum, so the description says 0 to 1.
 CONFIDENCE = {"type": "object", "additionalProperties": False, "required": list(SCORED),

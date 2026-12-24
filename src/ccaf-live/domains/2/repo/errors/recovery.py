@@ -92,6 +92,9 @@ class Recovery:
         #
         #   There are retryable and non-retryable errors. A bank that gave no answer may answer a moment later, but a wrong claim number or a weekly limit stays the same however often we ask, and repeating a payment is a risk. Because every error says isRetryable, returning structured metadata prevents wasted retry attempts.
         #
+        #   Good practice: Retry in code only the errors marked retryable, a few times with growing waits, then give Claude the last error and how many tries were made.
+        #   Bad practice: Retrying every error: a wrong claim number or a weekly limit fails again each time, and a payment sent again without the same transfer key could pay twice.
+        #
         #   So code repeats only a call whose error says isRetryable, after 1 s and then 2 s, and after the third failure only the final error goes up to Claude, with what was attempted and "Tried 3 times": Recovery.repeat(name, args) does it.
         # Up to TRIES (3) calls of call_tool(name, args, customer_id), the very same call each time.
         for attempt in range(1, TRIES + 1):
@@ -123,6 +126,9 @@ class Recovery:
         # Step 7: Hand errors that cannot be resolved locally to the team that can solve them.
         #
         #   Some errors no second try and no new input can fix: a locked account needs the security team, a customer who wants more than the weekly limit needs a claims manager, a bank that stayed silent three times needs the payments team. In one shared queue, each would wait until somebody read the whole conversation to learn what happened.
+        #
+        #   Good practice: Route errors that need a person to the right team in code, by the error's category, with what happened on the ticket, so nobody has to read the whole chat.
+        #   Bad practice: Sending every escalation to one shared queue, as the old desk does: each ticket waits until somebody reads the conversation to learn who should act.
         #
         #   So the error's category picks the team in code, from MOVES, and the ticket carries the error's facts: open_ticket(about, claim_id, note) opens one ticket per claim.
         # self.unsolved holds the last error about this claim, or about none, as Recovery.call_tool() kept it.

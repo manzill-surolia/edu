@@ -59,6 +59,9 @@ def unbacked(entry: dict, findings: dict[str, dict]) -> list[str]:
     #
     #   The first draft said "trials finish sooner and cost less", which reads well, but no finding says it: it is synthesis's own idea, and a reader would take it for research.
     #
+    #   Good practice: reject every claim in Claude's draft that cites no real finding id, or holds a number its findings don't have, however well it reads.
+    #   Bad practice: publishing a draft because it reads well: Claude can draw its own conclusion from two findings and state it as if a source had said it.
+    #
     #   The fix refuses a claim whose ids lead to no finding, or that has a number its findings don't have: unbacked(entry, findings) checks each claim of the draft.
     # supporting_findings and contradicting_findings hold ids such as F1, the only link from a claim to its sources.
     claim, behind, against = entry["claim"], entry["supporting_findings"], entry["contradicting_findings"]
@@ -85,6 +88,9 @@ def write(draft: Draft, findings: dict[str, dict]) -> list[str]:
         # Step 7: Organize by credibility and show both with publication dates and source types: code writes the sources.
         #
         #   For "blockchain reduces trial enrollment time" there are a journal of 2024 and a start-up's undated advert, and against it a study of 2022; a reader needs all three, with kind and date, to judge the claim.
+        #
+        #   Good practice: write each claim's sources in code from the findings, most credible first, with type and date, and flag conflicts, so the reader can weigh the claim.
+        #   Bad practice: asking Claude to settle conflicting sources in prose: the opposing study and the dates drop out, and an advert reads like peer-reviewed research.
         #
         #   The fix writes each source of a claim from its finding, the most credible first, with a CONFLICT line when findings disagree: write(draft, findings) does it for every claim.
         # evidence(f) shows each finding's kind, date, url, title and excerpt, for and against, in the order that ranked(ids, findings) gave.
@@ -131,6 +137,9 @@ def traced(claims: list[str], sources: dict[str, dict]) -> int:
     # Step 8: Check that developers can reconstruct claim-to-source mappings: count the claims that name a source.
     #
     #   When developers asked where "blockchain reduces trial enrollment time" came from, the report before the fix named none of the 5 sources that were read, so nobody could say.
+    #
+    #   Good practice: measure how many claims in a report name a source a subagent really read, before and after a change, so you know the fix worked.
+    #   Bad practice: counting any url in the text as a source: Claude can write a plausible url it never read, so the number looks good while the trail is broken.
     #
     #   The fix is one count for the prose report and for the report of findings, so the two can be compared: traced(claims, sources) counts them.
     # named_in(claim, sources) looks for the url or title of a source that a subagent really read, so a made-up url doesn't count.

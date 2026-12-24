@@ -55,6 +55,9 @@ def audit(tools: list[dict]) -> list[str]:
     #
     #   Claude picks a tool by reading its description. Production had lookup_order "Retrieves order details" and lookup_customer_order_history "Retrieves order information": two lines that say the same thing, so for "check my order O-13072" Claude had nothing to choose by and often fetched the whole history. Before rewriting, write down what each description lacks.
     #
+    #   Good practice: Before rewriting tool descriptions, list what each lacks (input, result, when to use it, which tool instead) and which two read alike, because Claude picks by them.
+    #   Bad practice: Rewriting descriptions by feel, with no written list of what is missing: the new words can still read alike, and Claude keeps picking the wrong tool.
+    #
     #   So the audit checks every description for its input, its result, when to use it, an example and the other tool's name, and compares each pair's words: audit(tools).
     findings = []
     for tool in tools:

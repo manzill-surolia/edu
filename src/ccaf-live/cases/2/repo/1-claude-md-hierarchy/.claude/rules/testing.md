@@ -9,6 +9,9 @@
 #
 #   The tests sit beside the code in three folders, src/components, src/api and src/reports, so a CLAUDE.md per folder would mean three copies; one rule that matches every test file covers them all.
 #
+#   Good practice: put a convention for one kind of file in .claude/rules/ with paths such as **/*.test.tsx, so Claude gets it when it opens a matching file in any folder.
+#   Bad practice: copying the same rules into a CLAUDE.md in every test folder: the copies drift apart, and a new test folder gets none.
+#
 #   The rule loads only when Claude opens a file its paths match, as the audit works out: on_open(machine, opened) tries each pattern with matches(pattern, path).
 # Each pattern is quoted, so YAML keeps the * as text; **/ lets it match a test file in any folder, such as src/components/UserCard.test.tsx.
 paths: ["**/*.test.tsx", "**/*.test.ts", "**/*.spec.js"]

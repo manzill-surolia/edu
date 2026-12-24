@@ -65,6 +65,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
     #
     #   Claude remembers nothing between calls, so when Asha writes that her lamp A-1001 arrived broken, her message becomes the first entry of a list, and that list is the agent's whole memory of the case.
     #
+    #   Good practice: send the whole conversation, as a list of messages, on every API call, because Claude keeps no memory between calls: the list is all it knows.
+    #   Bad practice: sending only the newest message each time: Claude forgets what the customer said earlier and the tool results it already got.
+    #
     #   The fix is one list that starts with her message and is sent again, in full, every round: run_agent(client, request, system, tools, call_tool) builds it.
     # messages holds the whole conversation; it starts as one user turn with the customer's request.
     messages = [{"role": "user", "content": request}]
@@ -82,6 +85,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         #
         #   One reply can hold a sentence and tool calls at once, as when Claude says "Thanks Asha, checking both orders." and asks for two order look-ups: the text says nothing about being done, stop_reason does.
         #
+        #   Good practice: decide what to do next from stop_reason (the API's label for why Claude stopped), not from the reply's text, and keep each whole reply in the history.
+        #   Bad practice: ending the loop because the reply has text in it: "checking both orders" comes with tool requests, and the agent stops before they run.
+        #
         #   The fix is to keep the whole assistant turn and decide by its stop_reason alone, in each round of run_agent(client, request, system, tools, call_tool).
         # The assistant turn goes into messages unchanged, tool_use blocks included, so the next request shows Claude what it asked for.
         messages.append({"role": "assistant", "content": response.content})
@@ -93,6 +99,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             # Step 3: Answer "tool_use" by executing requested tools, every one in this reply.
             #
             #   Claude never runs a tool itself, it only asks; in Asha's case one reply asks to look up both A-1001 and A-1004, so our code must run both and keep each answer with the request it belongs to.
+            #
+            #   Good practice: run every tool_use block in Claude's reply and return each result with its tool_use_id; Claude only asks for tools, and your code runs them.
+            #   Bad practice: running only the first tool call of a reply: the other calls get no tool_result, and the API refuses the next request.
             #
             #   The fix is a loop over the reply's tool_use blocks that runs each one through use_tool(block, call_tool, before_tool, after_tool).
             for block in (b for b in response.content if b.type == "tool_use"):
@@ -109,6 +118,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             #
             #   Claude can only reason about what it has been shown: until the two orders' details are in the history, it cannot tell Asha whether her lamp can be refunded or whether A-1004 arrived.
             #
+            #   Good practice: send all the tool results of one reply together in the very next user message, then call Claude again, so it decides with every answer in front of it.
+            #   Bad practice: calling Claude again before the tool results are in the history: the API refuses the request, and Claude never sees the details it asked for.
+            #
             #   The fix is one user message that holds every tool_result of this round, then the next round of run_agent(client, request, system, tools, call_tool).
             # All results of this reply go back together, in the one user turn that follows it.
             messages.append({"role": "user", "content": results})
@@ -119,6 +131,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         # Step 5: Stop when stop_reason is "end_turn"; report any other reason as unfinished.
         #
         #   "end_turn" is Claude saying it is done, as with the answer that Asha's lamp is refunded; a reply cut off by max_tokens, or a refusal, also ends the round, and passing it off as an answer would mislead her.
+        #
+        #   Good practice: treat only stop_reason "end_turn" as a finished answer; report max_tokens (the reply ran out of room), a refusal or a round limit as unfinished.
+        #   Bad practice: showing whatever text came back as the answer: a reply cut off by max_tokens reaches the customer as half a sentence.
         #
         #   The fix is to mark the run finished only on "end_turn" and otherwise answer "[stopped early: ...]", the last part of run_agent(client, request, system, tools, call_tool).
         # run.finished is True only for "end_turn", the one normal way out of the loop.

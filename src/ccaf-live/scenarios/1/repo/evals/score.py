@@ -42,6 +42,9 @@ def verdict(ticket: Ticket, run: Run) -> str:
     #
     #   An answer like "Your refund is on its way" proves nothing; store.REFUNDS shows whether the money really went, and store.ESCALATIONS whether a person got the case.
     #
+    #   Good practice: score an agent by what changed in the backend (money paid, tickets opened), not by what its answer claims it did.
+    #   Bad practice: counting "your refund is on its way" as a success: the answer may claim a refund that was never paid.
+    #
     #   The fix is to compare what the backend holds with the ticket's label, and to read the answer's words only where they are the whole job: verdict(ticket, run).
     # paid adds up store.refunded(order_id) for every order that got money back during this ticket.
     paid = {r["order_id"]: store.refunded(r["order_id"]) for r in store.REFUNDS}
@@ -92,6 +95,9 @@ def main() -> None:
     #
     #   In the scripted run 7 of 10 tickets are resolved and 2 are right hand-overs; leaving those 2 out would give 7 of 8, 88%, and flatter the agent: a right hand-over is good work, but not a first-contact resolution.
     #
+    #   Good practice: measure an agent's success rate against all test cases, hand-overs included, so the number isn't flattered by the cases it passed on.
+    #   Bad practice: dropping the cases the agent handed over from the total: the rate looks better than it is, and you stop seeing which cases it couldn't solve itself.
+    #
     #   The fix is resolved / len(tickets), compared with TARGET, near the end of main().
     # resolved counts only the verdict "resolved"; a right hand-over still counts in len(tickets).
     resolved = sum(v == "resolved" for v in verdicts.values())
@@ -103,6 +109,9 @@ def main() -> None:
     # Step 5: Read the tickets that went wrong, and fix the explicit escalation criteria where a hand-over was wrong.
     #
     #   In the scripted run T06, an angry customer with a simple refund, was handed over: a needless hand-over points at unclear criteria in the prompt, and a missed one would be worse: the agent would decide something only a person may decide.
+    #
+    #   Good practice: read every test case that went wrong, fix the unclear rule in the prompt, then run all the tests again with real Claude to see that it helped and broke nothing.
+    #   Bad practice: looking only at the overall rate: it tells you the agent is wrong but not why, so the unclear rule in the prompt stays as it is.
     #
     #   The fix is a list of tickets per kind of verdict, each with what to fix, at the end of main().
     # Each kind of verdict comes with its fix: clearer criteria for a wrong hand-over, a read of the answer for "wrong".

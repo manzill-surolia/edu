@@ -171,6 +171,9 @@ class Toolbox:
         #
         #   The line that adds the deductible stands in two letters of portal/letters.py: the payout letter, where it is wrong, and the refusal letter, where it is right. An Edit that took the first place it found would be guessing, and here it could spoil the refusal letter.
         #
+        #   Good practice: When an Edit fails because its text is there more than once, add the lines around it until it is unique; use replace_all only when every copy should change.
+        #   Bad practice: Setting replace_all just to get past the error: every copy changes, so the refusal letter's line, which was right, is changed along with the wrong one.
+        #
         #   So Edit changes nothing unless old_string is there exactly once, and its refusal names the ways on, while Edit's NOT FOR adds Read + Write as a fallback: Toolbox.Edit(file_path, old_string, new_string, replace_all) does it.
         # places(text, old_string) counts every place, overlapping ones too, so "the first one" is never a guess.
         found = places(text, old_string)
@@ -189,6 +192,9 @@ class Toolbox:
         #
         #   Taken together with the line above it, the deductible line is there only once, in the payout letter. Only that piece goes to Edit, and nobody resends the rest of the file, so nothing else in it can change by mistake; then Bash runs the tests.
         #
+        #   Good practice: Prefer Edit with a short unique piece over rewriting a whole file, so the rest of the file can't change by mistake, and run the tests after it.
+        #   Bad practice: Having Claude send back a whole file for a one-line fix: any line it copies wrong changes too, and the change is hard to review.
+        #
         #   So the second try sends a longer old_string, and only that piece of the file is swapped: Toolbox.Edit(file_path, old_string, new_string, replace_all) does it.
         # text.replace(old_string, new_string) changes the piece; the checks above allow more than one place only with replace_all.
         self.copy.files[name] = text.replace(old_string, new_string)
@@ -203,6 +209,9 @@ class Toolbox:
         # Step 7: Use Read to load full file contents followed by Write when Edit cannot find unique anchor text.
         #
         #   forms/claim_slip.txt holds three equal slips, and only the lowest one is for the office. Its last line is there three times, and the shortest text with it that is there only once is 11 of the 15 lines, too long to copy exactly. So Edit can't be given a short anchor that is unique.
+        #
+        #   Good practice: When no short text is unique, have Claude Read the whole file, then Write it back with the change; Claude Code's Write refuses a file that exists and wasn't read.
+        #   Bad practice: Writing over a file without reading it first: Write replaces everything, so every line that isn't in the new content is lost.
         #
         #   Write replaces the whole file, and what isn't in content is gone, so a file that exists may be written only after it was Read in this conversation: Toolbox.Write(file_path, content) holds to that.
         # self.read holds the files opened with Read in this conversation; an unread file would lose its text.

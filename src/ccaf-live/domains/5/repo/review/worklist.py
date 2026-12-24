@@ -39,6 +39,9 @@ def worklist(checks: list[Check], room: int) -> tuple[list[Check], list[Check]]:
     #
     #   People can check 50 forms a day, and opening a form is what takes the time. Every form with a value of low model confidence goes to human review, but limited reviewer capacity sets how many fit: when more forms are doubtful than fit, the list decides which come first.
     #
+    #   Good practice: when reviewers can't check everything, order the doubtful items by priority and let the rest wait; never lower a threshold to make the list fit.
+    #   Bad practice: sending on unchecked what doesn't fit today, as old_rule.py does, or lowering the threshold: Claude's doubtful values go on with nobody looking.
+    #
     #   What has no room waits for the next day; no threshold is lowered to make it fit, and nothing goes on unchecked: worklist(checks, room) returns today's list and the forms that wait.
     # Sorted by (not sampled, came_on, -risk, form_id): the sample watches all that goes on, and risk is how many wrong values to expect.
     order = sorted(checks, key=lambda check: (not check.sampled, check.came_on, -check.risk, check.form_id))

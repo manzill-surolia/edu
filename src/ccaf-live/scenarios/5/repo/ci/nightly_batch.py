@@ -29,6 +29,9 @@ def build_requests(only: list[str] | None = None) -> list[dict]:
     #
     #   A batch hands its results back in any order, so each answer must say which question it belongs to: the custom_id tests-cart brings back the test ideas for shop/cart.py. A batch request also loads no CLAUDE.md and has none of our tools, so all Claude needs goes into the prompt.
     #
+    #   Good practice: Give every batch request a custom_id and put all it needs in its prompt, because results come back in any order and a batch loads no CLAUDE.md.
+    #   Bad practice: Matching batch results to requests by their position: results come back in any order, so the test ideas for one file land on another.
+    #
     #   So build_requests(only) builds one request per shop file, or only for the custom_ids to send again, each with the testing standards, the tests and that file in its prompt.
     # shared is what every request needs and a batch can't load by itself: labelled(SHOP, "CLAUDE.md") and the existing tests.
     shared = labelled(SHOP, "CLAUDE.md") + "\n\n" + as_text(FIRST_PUSH, python_files(FIRST_PUSH, "tests"))

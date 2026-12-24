@@ -123,6 +123,9 @@ def verify_fact(work: Work, source: str, words: str) -> dict:
     #
     #   Before a figure goes into the report, the writer wants to be sure of it: is it really $90 for TC-127? With an open look-up such as retrieve_external_url it could open any page and go researching. Replacing generic tools with a narrow one keeps the check small: verify_fact has no search field and no address.
     #
+    #   Good practice: For a routine check, give an agent a narrow tool that does just that, such as checking one figure in a known source, not an open look-up it could wander with.
+    #   Bad practice: Letting the writer check one figure with a general web or document look-up: it can open any page and start the research again, outside its job.
+    #
     #   It looks for one figure, with its unit, in a text the team has already opened, and notes each figure it finds for the gate: verify_fact(work, source, words) does it.
     # Only a source in work.sources, one the team has opened; for anything new the error points to ask_coordinator.
     if source not in work.sources:

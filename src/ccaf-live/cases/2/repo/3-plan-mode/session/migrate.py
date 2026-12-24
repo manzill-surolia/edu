@@ -45,6 +45,9 @@ class Review:
         #
         #   In the scripted run, the first plan forgets package.json and moves error-handler.js after the routes that need it; said now, that costs a sentence, while after the edits it would cost many files.
         #
+        #   Good practice: correct Claude's plan at the approval step, while no file has changed yet: one sentence now replaces fixing many files later.
+        #   Bad practice: approving the first plan as it is (demo/plan-1.json): it forgets package.json and moves the error handler too late, and both surface mid-migration.
+        #
         #   So the developer answers at the approval prompt, and the session stays in plan mode until a plan is clean: Review.__call__(plan) runs for each plan Claude presents.
         # The first plan always gets the developer's three answers; a plan with findings is never approved.
         if findings or self.plans == 1:

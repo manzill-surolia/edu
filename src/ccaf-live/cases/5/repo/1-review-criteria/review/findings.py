@@ -37,6 +37,9 @@ def findings(envelope: dict) -> list[dict] | None:
     #
     #   A review that fails, for example by running out of turns (error_max_turns) or with an API error, posts no findings either. If we read that as an empty list, a broken run would look like the best review of all, "No issues found", and the comparison would count it as one without false positives.
     #
+    #   Good practice: Check a Claude Code run's subtype and is_error before reading structured_output, so a run that failed is never read as "found nothing".
+    #   Bad practice: Reading a run that stopped at error_max_turns as an empty list posts "No issues found", and the broken run scores as the best review.
+    #
     #   So why_unfinished(envelope) is asked first, and findings(envelope) returns None for "it didn't finish" and a list for "it found these".
     # None means the review didn't finish; a finished run's structured_output["issues"] may be empty, and then it found nothing.
     return None if why_unfinished(envelope) else envelope["structured_output"]["issues"]

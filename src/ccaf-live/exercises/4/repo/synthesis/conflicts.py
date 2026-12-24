@@ -24,6 +24,9 @@ from synthesis.report import SECTIONS, render
 #
 #   Well established means two or more sources agree; contested means credible sources disagree. A report that lists every statement the same way hides this: fewer resignations, 28% in a trial and 25% in a survey, would look no surer than a figure that another study contradicts. For each statement, someone has to say whether its sources agree.
 #
+#   Good practice: add a required status field (established, contested, single source) to Claude's output schema, so it must judge whether its sources agree.
+#   Bad practice: asking for a plain summary: nothing makes Claude say whether its sources agree, so a disputed figure can read as settled.
+#
 #   So every statement the synthesis subagent writes must carry a status, established, contested or single_source, and difference says what may explain a contested one; synthesise(client, question, findings, instructions, schema, find_problems) asks for STATUS_SCHEMA.
 # Each statement has its text, a status, the ids of the findings it rests on, and difference.
 STATUS_SCHEMA = obj(statements=listing(obj(
@@ -45,6 +48,9 @@ def report_problems(statements: list[dict], findings: dict, conflicts: list[dict
     # Step 3: Verify the synthesis output preserves both values with source attribution rather than arbitrarily selecting one.
     #
     #   A silent choice is easy to miss: the scripted first draft calls "9% more tickets per hour" established, from F2 alone, and never uses F3, the study that found 6% fewer. An average of the two, a figure no source gave, would hide the conflict just as well.
+    #
+    #   Good practice: check Claude's synthesis in code for silent choices (a finding left uncited, a figure dropped, a number no source gave) and send it back with the problems.
+    #   Bad practice: trusting a draft because it reads well: picking one study, or averaging two, gives a clean answer that hides the conflict.
     #
     #   So code checks every draft for the signs of such a choice, and a draft with problems goes back to synthesis once; report_problems(statements, findings, conflicts) lists them.
     # citation_problems(statements, findings) already catches a finding nobody cites, and a percentage that no cited excerpt has, such as an average.
@@ -90,6 +96,9 @@ def research_report(client, question: str, briefs: list, log=quiet) -> tuple[lis
     # Step 1: Test with conflicting source data: the research subagent reports both values and marks the conflict.
     #
     #   Here two credible sources with different statistics: one study found fully remote agents close 9% more tickets per hour, another 6% fewer. A subagent that kept only one would make the question look settled, and nobody later would know the other study existed.
+    #
+    #   Good practice: test research agents with sources that disagree, and tell them to report every value and mark the conflict, so the choice is made later, with all the evidence.
+    #   Bad practice: testing only with sources that agree: you never see whether your agents keep a conflict or quietly pick one side.
     #
     #   So the brief tells the web-search subagent to return both studies and mark the conflict, picking no side, and combine() decides later what to do with it; research_report(client, question, briefs, log) starts the research.
     # collect(client, briefs) runs one research subagent per brief, checks each finding against its source, and keeps the conflicts they marked.

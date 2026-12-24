@@ -24,6 +24,9 @@ class Gate:
         #
         #   The prompt says "ALWAYS verify the sender with verify_customer before you do anything else", and most of the time Claude does. But a prompt only makes the order likely: in the first old version an email from an unknown address asks for $250, and pay_claim runs with no check at all. With money, one skip is one too many.
         #
+        #   Good practice: enforce a required order of tool calls in code that checks every call before it runs, because a prompt's "ALWAYS do X first" only makes it likely.
+        #   Bad practice: relying on the prompt alone for the order, as the first old version did: an unknown sender asked for $250, and the payment ran with no check at all.
+        #
         #   So every call passes this gate before its tool runs, and a call whose earlier steps aren't done goes back as an error that says what to do first: call_tool(name, args) asks why_closed(name, args).
         # why_closed(name, args) is the whole workflow: what is missing before this call, or '' when the way is open.
         if reason := self.why_closed(name, args):
@@ -76,6 +79,9 @@ class Gate:
             # Step 3: Make programmatic prerequisites read the result: only a verified customer opens the next step.
             #
             #   A prerequisite step has completed only when it says yes. verify_customer can answer verified_status false: the address isn't on file, or the policy number doesn't match. A gate that opened because the check was called would let that sender through. Programmatic prerequisites block downstream tool calls until prerequisite steps have completed with the right answer.
+            #
+            #   Good practice: open the next step only from the check's own result (verified true), never from Claude's words or from the check merely having been called.
+            #   Bad practice: opening the gate once verify_customer was called: a check that failed still lets an unverified sender's request through to payment.
             #
             #   So the gate learns from the check's own result: only verified_status true sets case.customer, and nothing Claude writes can set it. record(name, data) does it after each call that worked.
             # The check has answered, one way or the other, so why_closed() stops asking for it.

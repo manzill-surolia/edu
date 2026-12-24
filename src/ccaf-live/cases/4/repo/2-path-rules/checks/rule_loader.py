@@ -112,6 +112,9 @@ class Session:
         #
         #   Claude Code reads CLAUDE.md as soon as a session starts, before Claude has opened a single file. In the old setup that one file held the test conventions of all three areas, so a session about one React button carried the API and database sets too, needed or not.
         #
+        #   Good practice: Keep CLAUDE.md to what every session needs, because Claude Code loads all of it when the session starts, before Claude opens any file.
+        #   Bad practice: One CLAUDE.md with every area's test conventions puts the API and database rules into a session about a React button.
+        #
         #   To show what Claude has to go by, the code loads the files the way Claude Code does at that moment: Session(setup) starts self.context with CLAUDE.md and every rule that has no paths.
         # CLAUDE.md goes in whole, as setup.claude_md, which read_setup(folder) has already cleared of its <!-- --> comments.
         self.context = {"CLAUDE.md": setup.claude_md}
@@ -124,6 +127,9 @@ class Session:
         # Step 4: Let path-scoped rules load only when Claude edits files that match their globs, or reads or writes them.
         #
         #   When Claude opens src/models/User.test.js, Claude Code looks at its path, finds the one rule whose patterns match it, testing-database.md, and adds that rule with the tool's result. No inference needed: Claude doesn't guess the area from the file name, because the path has already chosen.
+        #
+        #   Good practice: Let the file's path choose which conventions load, with paths in a rule's frontmatter, instead of asking Claude to work out the area itself.
+        #   Bad practice: Writing "for model tests, use the database set" in CLAUDE.md leaves Claude to infer the area from the file name, and it can pick the wrong set.
         #
         #   A rule arrives once per session, and only with Claude's own file tools: use(tool, path) returns the rules that one tool call on one file brings in.
         # Only Read, Write and Edit bring a rule in (a change made with a shell command such as sed -i brings nothing), and only once.

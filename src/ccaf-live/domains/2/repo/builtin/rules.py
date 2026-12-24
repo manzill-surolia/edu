@@ -23,6 +23,9 @@ RULES = "\n".join([
     #
     #   Asked what pay_claim does, Claude can't know which files matter before it has seen any. Grep for content search finds a function without opening a file, searching file contents for patterns like function names: "def pay_claim" is in portal/payouts.py. Reading that file shows what it calls, and the next Grep says where those functions are, so the calls lead from file to file.
     #
+    #   Good practice: Let Claude work its way in: Grep for the function a flow starts with, Read that file, then follow its calls file by file, so it reads only what the question needs.
+    #   Bad practice: Opening files in no order, or all of them as READ_ALL does: Claude spends its context on files no call leads to, and still has to work out the order.
+    #
     #   So the first rule says: Grep for the function that a flow begins with, Read that file, then Grep for what it calls and Read those files in the order of the calls, to trace flows; work(client, request, names=LOOK) puts RULES in the prompt.
     # Grep and Read take turns, and the files that no call leads to stay closed.
     "- To understand a flow, Grep for the function that it begins with, and Read that file. Then Grep for the functions that it "
@@ -31,6 +34,9 @@ RULES = "\n".join([
     # Step 4: Find all callers of a function before changing it, by tracing function usage across wrapper modules.
     #
     #   A caller through a wrapper module never writes the name you searched for: portal/wording.py imports amount_lines as money_block; the statement calls money_block, and the reminder calls money_text, which calls money_block. Finding all callers of a function means first identifying all exported names of each wrapper, then a Grep for every one of them.
+    #
+    #   Good practice: Before Claude changes a function, have it find every caller, including files that pass the function on under another name, and search for those names too.
+    #   Bad practice: Searching only for the function's own name: callers that import it under another name are missed, and the change breaks them without a sign.
     #
     #   So the second rule starts with Glob, finding files matching naming patterns such as **/*.py, to see that the program is in portal/ and the tests in tests/; then Grep in portal/ only, Read each wrapper and Grep for its names: work(client, request) runs the issue with it.
     # Glob first, Grep in the program's folder, a match in a comment uses nothing, and every second name gets a Grep of its own.

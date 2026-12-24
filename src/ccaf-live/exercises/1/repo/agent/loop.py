@@ -46,6 +46,9 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
     #
     #   The API remembers nothing between calls: it reads each request as if for the first time. If round 3 sent only the newest tool result, Claude would no longer know that the employee asked about EX-204 at all.
     #
+    #   Good practice: Send the full message history, the system prompt and the tools on every Messages API call, because the API keeps no memory between requests.
+    #   Bad practice: Sending only the newest message or tool result: Claude loses the first question and the earlier results, and answers something else or asks again.
+    #
     #   So the loop keeps one growing messages list and sends all of it, with the system prompt and the four tools, at the start of every round: run_agent(client, messages, call_tool, log) runs the loop.
     # log(...) shows the employee's newest message, messages[-1], once before the first round.
     log(f"[1] employee: {messages[-1]['content']}")
@@ -59,6 +62,9 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
         #
         #   A reply can hold text and a tool call together, for example "Let me look that up." followed by a call to get_expense. A loop that took any text as the answer would stop before the look-up ran; stop_reason is the field that says what Claude wants next.
         #
+        #   Good practice: Decide the loop's next move from stop_reason, never from the text, because one reply can hold both text and a tool_use block.
+        #   Bad practice: Stopping when the reply has text, or looking for words like "done": the loop ends on "Let me look that up." and the tool call never runs.
+        #
         #   So the loop reads response.stop_reason first, and the branches below act on it; the text is kept only for the log and the final answer, inside run_agent(client, messages, call_tool, log).
         # response.stop_reason is Claude's own signal: "tool_use" (run tools), "end_turn" (finished), or another reason.
         reason = response.stop_reason
@@ -70,6 +76,9 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
             # Step 3: On "tool_use", continue tool execution: run every tool Claude asked for, each result with its call's id.
             #
             #   tool_use means Claude is waiting for answers, like a colleague who asked you to check two claims. Each call in the reply needs its own result, tagged with that call's id; a call left without one makes the API reject the next request with an error.
+            #
+            #   Good practice: Run every tool_use block in the reply and answer each with a tool_result carrying its tool_use_id, because Claude may ask for several tools at once.
+            #   Bad practice: Running only the first tool call of a reply: the others get no tool_result, and the API refuses the next request.
             #
             #   So every tool_use block runs through call_tool(name, input), and its answer becomes a tool_result with the call's id, its content and is_error, inside run_agent(client, messages, call_tool, log).
             # results collects one tool_result per call, to send back together in Step 4.
@@ -89,6 +98,9 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
             #
             #   Claude only knows what is in the messages it is sent. Its own reply must be there, unchanged, so the tool_use ids it answers are there too; then come the results. Results split over several messages teach Claude to stop asking for tools together.
             #
+            #   Good practice: Append Claude's reply unchanged, then one user message with all its tool_results, so every tool_use is answered in the very next message.
+            #   Bad practice: Sending each tool_result in a user message of its own: that history teaches Claude to stop asking for several tools at once, so each round does less.
+            #
             #   So messages gets Claude's reply as it was, then one user message with every tool_result, and the next round sends it all: run_agent(client, messages, call_tool, log) goes round again.
             # messages.append({"role": "assistant", ...}) keeps Claude's reply unchanged, with its tool_use blocks and their ids.
             messages.append({"role": "assistant", "content": response.content})
@@ -103,6 +115,9 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
             #
             #   end_turn is Claude saying "I'm done". Before it, any text is a note on the way, like "Let me check EX-204"; showing that to the employee as the answer would cut the work short.
             #
+            #   Good practice: Treat a reply as the final answer only when stop_reason is end_turn, and keep that reply in the history so the conversation can go on.
+            #   Bad practice: Showing the user the first text Claude writes: a note like "Let me check that claim" becomes the answer, and the work stops half done.
+            #
             #   So only this branch hands an answer back: it saves the reply, fills in the Run and returns it, the one normal exit of run_agent(client, messages, call_tool, log).
             # The final reply goes into messages too, so a caller can add a new message and run the loop again.
             messages.append({"role": "assistant", "content": response.content})
@@ -114,6 +129,9 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
         # Step 6: Handle the other stop reasons correctly too: stop, with no answer and no tool run.
         #
         #   Claude can also stop for other reasons, such as max_tokens (the reply was cut off) or refusal. A payment call cut off half way can look valid and still be wrong, so running it would be dangerous, and showing the half text as the answer would mislead.
+        #
+        #   Good practice: Handle every other stop_reason, such as max_tokens or refusal, by running no tool and showing no answer; then code decides to retry, raise max_tokens or report.
+        #   Bad practice: Treating max_tokens like end_turn or tool_use: the half text of a cut-off reply reaches the user, or a half-written tool call runs.
         #
         #   So the loop records the reason and returns at once, with no answer, and the caller decides what to do next: run_agent(client, messages, call_tool, log) leaves here.
         # run.stop_reason keeps the real reason (max_tokens, refusal ...), so the caller can see why there is no answer.

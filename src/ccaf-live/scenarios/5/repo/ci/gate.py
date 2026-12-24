@@ -35,6 +35,9 @@ def gate(envelope: dict) -> tuple[int, list[str]]:
     #
     #   A pre-merge check is a test a pull request must pass before it can be merged; once the check is required, a red one blocks the merge. Claude reports, but a script decides, so the same review always gets the same verdict, and the team changes what blocks a merge here, not in a prompt. The dangerous mistake is to read a missing findings field as "no findings": then every outage or failed sign-in would turn the check green.
     #
+    #   Good practice: Let Claude report and let code decide: block the merge by a fixed rule in a script, and fail any review that did not finish.
+    #   Bad practice: Asking Claude in the prompt whether to block the merge: the verdict can change from run to run, and changing the rule means editing a prompt.
+    #
     #   So gate(envelope) first asks why_unfinished(envelope), returns 2 for a run that did not finish, and otherwise turns each finding into a line that GitHub shows on the diff, next to the code, and returns 1 if any is high.
     # A review that did not finish gets exit code 2 and one ::error:: line that asks for a new run: it never passes.
     if why := why_unfinished(envelope):

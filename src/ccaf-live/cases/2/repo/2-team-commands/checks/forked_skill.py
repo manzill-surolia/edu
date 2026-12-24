@@ -76,6 +76,9 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
         #
         #   Without a fork, every Glob, Grep and Read that the skill does lands in Dana's own conversation, and Claude reads all of it again with each message she sends next.
         #
+        #   Good practice: run a skill that searches and reads many files with context: fork, so its tool results stay in a subagent and don't fill your own conversation.
+        #   Bad practice: running such a skill in your main session: every search and file it reads stays in your context, and each later message carries all of it.
+        #
         #   This is the run before the fix, the same skill with its context field emptied: run_skill(client, skill, typed, conversation) adds the prompt to her conversation.
         # The skill's prompt joins Dana's own messages, after what she said before.
         conversation.append({"role": "user", "content": prompt})
@@ -89,6 +92,9 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
     # Step 8: Bring back one message, as only the skill's summary returns to the main conversation.
     #
     #   The subagent may read every file of src/ to map the loans code, but Dana's conversation gets only its last answer, the short JSON summary that SKILL.md asks for, so her next message stays small.
+    #
+    #   Good practice: tell a forked skill to end with a short summary in a fixed shape, because only its final message comes back to your conversation.
+    #   Bad practice: asking a forked skill to 'look around' with no answer format: its last message may be a passing remark, and the findings stay behind in the subagent.
     #
     #   So the run hands back one message and leaves its own conversation behind: run_skill(client, skill, typed, conversation) appends only the command and that answer.
     # A run with no answer says so, because an empty message would look like "nothing found".

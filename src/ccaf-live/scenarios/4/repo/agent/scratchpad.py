@@ -39,6 +39,9 @@ class Scratchpad:
         #
         #   Claude has seen only the map, so its first plan is a best guess: pricing, then invoices, then labels. It may be wrong, but it only has to say where to start.
         #
+        #   Good practice: ask Claude to save a first plan before it reads any code, as a best guess it will revise, so the work has a starting order you can see.
+        #   Bad practice: letting Claude read code before it has any plan: it goes from file to file, and you can't see or check its order until the end.
+        #
         #   So SYSTEM asks Claude to call write_plan before it reads anything, and the plan is saved as version 1: write_plan(steps).
         # self.version is 1 only for the first call of write_plan, which the program prints as the first plan.
         if self.version == 1:
@@ -47,6 +50,9 @@ class Scratchpad:
         # Step 3: Rewrite the plan when a finding doesn't fit, so it adapts as dependencies are discovered.
         #
         #   After reading tax.py, Claude searches for RATE and finds that the nightly job changes tax.RATE and never puts it back. The map showed only that nightly imports tax, not that it changes it. A fixed list of steps would carry on in the old order.
+        #
+        #   Good practice: let Claude rewrite its plan through a tool when a finding doesn't fit, instead of making it follow a fixed list of steps.
+        #   Bad practice: hard-coding the order of the steps: when Claude finds that the nightly job changes tax.RATE, the work still goes on in the old order.
         #
         #   So Claude calls note with the finding, then write_plan again, and the new version replaces the old one: write_plan(steps).
         # A version above 1 means the plan has changed; the new order is printed under it.
@@ -61,6 +67,9 @@ class Scratchpad:
         # Step 4: Write the notes to disk after every change: a structured summary that outlives the conversation.
         #
         #   A crash, or a conversation shortened to make room, would lose the plan and what was found. A file on disk keeps them, so a later session can pick up from there.
+        #
+        #   Good practice: have Claude save its plan and findings to a file after every change, because a crash or a shortened conversation loses anything kept only in its context.
+        #   Bad practice: keeping the plan only in the conversation, or saving it once at the end: a crash or a compacted conversation midway loses what was learned.
         #
         #   So write_plan, note and every Read call save() at once, not at the end, and load() reads the file back: save().
         # self.ws.Write(NOTES, ...) writes NOTES.md: the plan, the findings, and each file read with its fingerprint; here it goes with the throwaway copy.

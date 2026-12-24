@@ -57,6 +57,9 @@ def start(client, manifest: Manifest, log=quiet) -> None:
     #
     #   In the scripted run the connection is lost after task T1: if the plan lived only in a conversation, run 2 would plan from nothing and research trees again; in manifest.json the plan and what is done survive the crash.
     #
+    #   Good practice: save the plan and each task's status to a file before any work starts, and read that file first on every run, so a crash resumes instead of starting over.
+    #   Bad practice: keeping the plan only in Claude's conversation: a crash loses it, and the next run plans from nothing and pays again for work already done.
+    #
     #   So a run that finds manifest.json goes on from it, and a new run has the planner split the question and saves the tasks first: start(client, manifest, log) does both.
     # manifest.found is True when an earlier process left manifest.json behind; then nothing is planned again.
     if manifest.found:
@@ -96,6 +99,9 @@ def conclude(client, findings: dict, no_answer: list[str], log=quiet) -> dict:
     #
     #   After run 2 the saved findings cover trees, roofs and cooling centres, but none says what the measures cost: synthesis can see that this part of the question has no answer yet, and name it as a gap instead of guessing.
     #
+    #   Good practice: ask the synthesis agent to list, in a field of their own, the parts of the question no finding answers, so gaps are named instead of filled with guesses.
+    #   Bad practice: asking only for conclusions: Claude may cover a part with no evidence, such as the cost, with a plausible guess, and the report reads as complete.
+    #
     #   So synthesis gets every saved finding with its id, the conflicts and what got no answer, and returns points and gaps: conclude(client, findings, no_answer, log) asks for them.
     # compare(findings)[0] finds the conflicts, so synthesis is told to keep both values in one point.
     conflicts = compare(findings)[0]
@@ -134,6 +140,9 @@ def research_until_covered(client, manifest: Manifest, log=quiet) -> tuple[list,
         # Step 4: Turn each gap into a new task: the coordinator re-delegates to search and analysis subagents with targeted queries.
         #
         #   The system researches topics in rounds: the gap on cost becomes task T4, document-analysis reads eastvale-budget.pdf, and synthesis runs again, while T1 to T3 are done and don't run a second time.
+        #
+        #   Good practice: turn each gap into a new, narrow task, run only the tasks still open, and cap the follow-up rounds so the research loop always ends.
+        #   Bad practice: re-running the whole research for one gap repeats finished tasks and pays twice; with no cap on rounds, the loop may never stop.
         #
         #   So each gap is saved as an open task, and the loop goes round until no gap is left or MAX_FOLLOW_UPS rounds are used: research_until_covered(client, manifest, log) runs it.
         # The round is counted in the manifest, so the limit holds across a restart too.

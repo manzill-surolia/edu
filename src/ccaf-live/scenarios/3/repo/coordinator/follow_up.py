@@ -20,6 +20,9 @@ def follow_up(client, question: str, draft: dict, log=quiet) -> tuple[dict, int]
         #
         #   The cooling-centre question needs a new search, and handing synthesis search_web just this once would be easy; but then synthesis would hold a tool outside its specialization, and could search instead of combining.
         #
+        #   Good practice: send new research to the search subagent, and keep the synthesis agent without a search tool, so each agent sticks to the one job it was made for.
+        #   Bad practice: letting the agent that combines findings search for itself when a gap turns up: it drifts off its one job, and the coordinator no longer knows what was researched.
+        #
         #   So the coordinator, which here is this code, gives each open question to the web-search subagent, whose job it is: follow_up(client, question, draft, log) does it.
         # Each question from draft["open_questions"] becomes the whole prompt of a new web-search subagent.
         log(f"[5] to web-search: {open_question}")
@@ -33,6 +36,9 @@ def follow_up(client, question: str, draft: dict, log=quiet) -> tuple[dict, int]
     # Step 6: Start synthesis again, the subagent that synthesizes findings, with the new answers and its own draft.
     #
     #   A subagent remembers nothing of its first run: started again with only the cooling-centre answer, synthesis would lose the corrected 298 and the urls of its first draft.
+    #
+    #   Good practice: when you run a subagent again, put its earlier draft back into the new prompt; each run starts blank, so whatever you leave out is gone.
+    #   Bad practice: restarting synthesis with only the new answer: the corrected numbers and sources of its first draft are lost, and it may repeat the old mistakes.
     #
     #   So its own draft goes in as a finding beside each web-search answer, and synthesis checks and concludes once more: follow_up(client, question, draft, log) does it.
     # The first draft, with its numbers already corrected and its urls, becomes a finding marked "your first draft".

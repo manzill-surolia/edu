@@ -39,6 +39,9 @@ def review_now(client, pr: str) -> bool:
     #
     #   A developer can't merge PR-61 before its review is there. In a batch it could take a day, so this one request is worth the full price. And no answer in time is not "nothing found": it must never look like an empty review.
     #
+    #   Good practice: run a check that blocks people as a normal call with a time limit, and treat no answer as "not reviewed", never as "nothing found".
+    #   Bad practice: putting a check people wait on in a batch to save half the price, or posting an empty review when the call fails: they wait a day, or merge unchecked.
+    #
     #   So the review goes as an ordinary call with a time limit, and a failure goes to a person: review_now(client, pr) returns True only when the comments are posted.
     try:
         # client.with_options(timeout=ONE_TRY, max_retries=1) gives review(client, pr) 140 seconds and one more try.
@@ -65,6 +68,9 @@ def run_batch(client, requests: dict[str, dict], sleep: Callable[[float], None],
     # Step 4: Send one request per document, with custom_id fields for correlating batch request/response pairs.
     #
     #   Results come back in any order, so each request needs a name that its result carries back. A number like request-3 says nothing; the document's own name, HP-4417-mail, says whose result it is.
+    #
+    #   Good practice: name each batch request after its document in custom_id, so every result says whose it is when it comes back.
+    #   Bad practice: numbers like request-3 as custom_id: the result is tied to a request, but nothing says which document it was, so a mix-up is hard to find.
     #
     #   So the batch has one entry per document, named after it, and the program waits until the whole batch has ended: run_batch(client, requests, sleep, log) sends it and reads the results.
     # client.messages.batches.create(requests=...) gets each body under its custom_id, the key of `requests`; run_night() checks every name first with check_names(documents).

@@ -28,6 +28,9 @@ def plans(same_day: int = SAME_DAY) -> list[tuple[str, float, str]]:
     #
     #   With all 50,000 claims in batches the $500 a day becomes $250, but a reviewer may then wait up to 24 hours for a same-day claim; with only the backlog in batches, if 15,000 claims are same-day, it costs $325 and nobody waits.
     #
+    #   Good practice: price each plan beside its waiting time before you choose, because the Message Batches API halves the cost, but a batch can take up to 24 hours to finish.
+    #   Bad practice: choosing the cheapest plan on price alone: all in batches saves the most on paper, and the cost moves to reviewers who wait a day for their claims.
+    #
     #   So the price and the waiting time of each plan stand side by side, worked out from the number of claims: plans(same_day) returns them, priced by cost_a_day(in_batches).
     # cost_a_day(0) is every claim now; cost_a_day(CLAIMS_A_DAY) is all in batches, the cheapest, but its last column says a reviewer waits.
     return [("all now", cost_a_day(0), "in seconds"),

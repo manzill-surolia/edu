@@ -109,6 +109,9 @@ class EventDesk:
         #
         #   Agents with tools outside their specialization tend to misuse them: a writer that could search would do the research again, as the old writer did in Step 1. Its everyday small check is verify_fact, one of the scoped cross-role tools for high-frequency needs, but a question that no finding answers, such as the weather in Porto that day, is new research.
         #
+        #   Good practice: Send work outside an agent's role back to the coordinator, which starts the right subagent, instead of giving that agent the other role's tools.
+        #   Bad practice: Giving the writer search tools just in case: like the old writer in Step 1, it redoes the research itself and writes figures nobody found.
+        #
         #   So the writer calls ask_coordinator, and the coordinator, this code, starts the researcher and hands back only its answer and sources, routing complex cases through the coordinator: find_out(question) does it.
         # At most MOST_QUESTIONS (3) questions for one report, so the writer can't hand all its work back.
         if self.questions == MOST_QUESTIONS:

@@ -43,6 +43,9 @@ def score(reviews: dict[str, list[dict]]) -> Score:
     #
     #   A false positive is a comment about something that is no problem, like "dueInvoices should be due_invoices" on a line the team is happy with. Fewer comments alone prove nothing: the review could simply have missed more real problems, such as a database that is never closed.
     #
+    #   Good practice: before changing a review prompt, score its comments against your team's own decisions, counting false positives and missed problems.
+    #   Bad practice: judging a new prompt by fewer comments: it can look better only because it now misses real problems too.
+    #
     #   So every review is held against what the team itself decided about each line, before any prompt is changed: score(reviews) counts the comments, the false positives and the problems missed.
     total = Score()
     for pr, findings in reviews.items():

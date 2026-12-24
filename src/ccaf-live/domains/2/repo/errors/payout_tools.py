@@ -65,6 +65,9 @@ def find_claims(customer_id: str, since: str) -> dict:
     #
     #   When the claims archive answers and holds no claims of Ines since 1 December, the empty list is the true answer, and Claude can tell her "there are no claims". When the archive can't be reached, nobody knows whether there are claims, and an empty list would be a wrong answer that looks exactly like the true one.
     #
+    #   Good practice: Return "found nothing" as a normal result and "could not reach it" as an error, because Claude passes an empty list on as a true "there are none".
+    #   Bad practice: Returning an empty list when the archive didn't answer: Claude tells the customer she has no claims, a wrong answer that looks just like the true one.
+    #
     #   So an empty list goes back as a normal result, with isError false, and only an archive that didn't answer becomes a transient Failure that may be repeated: find_claims(customer_id, since) does it.
     try:
         # store.claims_of(customer_id) reads the archive; a list with no claim in it is still an answer.
@@ -127,6 +130,9 @@ def check_rules(customer_id: str, claim_id: str, amount: float) -> None:
     #
     #   The desk may pay one customer at most $500 a week, and Ines asks for $565 for TC-118. A rule says no, and no second try will change that. A bare "no" would leave Claude nothing true to tell her, so it might guess, or simply give up.
     #
+    #   Good practice: Give a rule's "no" a plain sentence for the customer and the options still open, so Claude can offer what is possible instead of guessing or giving up.
+    #   Bad practice: Sending a bare "not allowed" for a rule: Claude has nothing true to tell the customer, so it may make up a reason or retry a call that can't work.
+    #
     #   So the error is a business error that is not retryable, its user_message explains the limit and offers $500 now or a manager for all of it, and partial_results and suggested_alternatives let the agent communicate appropriately: check_rules(customer_id, claim_id, amount) raises it.
     # payouts.this_week(customer_id, besides=claim_id) is what this customer got this week, a payout still waiting for the bank too, but not this claim's own one.
     had = payouts.this_week(customer_id, besides=claim_id)
@@ -152,6 +158,9 @@ def run_tool(name: str, args: dict, customer_id: str) -> dict:
     # Step 3: Name the failure where it happens: transient errors, validation errors, business errors, permission errors.
     #
     #   Only the code that fails knows why, so that is where the category is chosen. A claim number "127" without "TC-" is a validation error: change the input. A locked account is a permission error: a specialist decides. $565 over the weekly limit is a business error: a rule says no. A bank that doesn't answer is a transient error: the same call may work later.
+    #
+    #   Good practice: Choose each error's category in the code where it fails, because only there is the cause known, and Claude can act only on the kind it is told.
+    #   Bad practice: Guessing the kind later from the message text, or leaving it to Claude: a locked account can then look like a slow system and be retried, not sent to a person.
     #
     #   The checks run in order, the input's form, the account, the rules and last the bank, and the first one that fails raises its Failure: run_tool(name, args, customer_id) does the first two itself and hands the rest to the tool.
     # A tool that isn't in HANDLERS is a validation error: there is nothing to repeat.

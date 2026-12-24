@@ -49,6 +49,9 @@ class CaseFacts:
             #
             #   Every order from the shop's system comes with a dozen extra fields of warehouse, tracking, box and payment data; a refund case needs five fields, and the rest would ride along in every later request.
             #
+            #   Good practice: trim tool results to the fields the task needs before Claude reads them, because every tool result stays in the history and is sent again with each later request.
+            #   Bad practice: passing the full record from the shop's system: a dozen warehouse and payment fields fill the context and bury the few that matter.
+            #
             #   The fix is a PostToolUse hook, code that runs after each tool and before Claude reads the result, that keeps only the KEEP fields: CaseFacts.after_tool(event).
             # Only the five KEEP fields stay; cutting here, before Claude reads it, means no history already sent has to be edited later.
             short = {k: data[k] for k in KEEP}
@@ -61,6 +64,9 @@ class CaseFacts:
         # Step 2: Normalize heterogeneous data formats (Unix timestamps, ISO 8601, numeric status codes) and save exact values.
         #
         #   The refund system answers "status": 2 and "created": 1797292800, while orders use words and dates like "2026-12-02"; Claude shouldn't have to guess that 2 means approved, and the facts should hold one format.
+        #
+        #   Good practice: turn codes and timestamps into words and dates before Claude reads them, so it never has to guess what a status number or a Unix time means.
+        #   Bad practice: handing Claude raw values like "status": 2: it may guess the wrong meaning and tell the customer a refund was declined.
         #
         #   The fix is to turn the refund's numbers into the orders' words and dates and save it, with a verified customer and each hand-over: CaseFacts.after_tool(event) does it.
         # A refund comes in the refund system's own format, so it is normalized before Claude reads it.
@@ -104,6 +110,9 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     #
     #   A recap line like "agent: The hub was delivered on 2026-12-08. The chair refund needs a..." has lost words, and a summary can lose amounts or dates too; that is safe only because the case facts hold every exact value.
     #
+    #   Good practice: let a recap shorten the earlier talk, but keep every exact amount, date and id in a separate facts block that no summary rewrites.
+    #   Bad practice: making a summary the only place a value lives: shortened lines drop words, and an amount or a date is gone for good.
+    #
     #   The fix is one short line per earlier message, wrapped in <earlier_messages>: next_request(facts, recap, message) adds it to the request.
     # Each line of recap was cut by shorten(words, limit) in Conversation.send(message); here they are joined into one block.
     earlier = "<earlier_messages>\n" + "\n".join(recap) + "\n</earlier_messages>"
@@ -111,6 +120,9 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     # Step 4: Send the persistent "case facts" block first in each prompt, then the recap, then the new message.
     #
     #   Models read the start and the end of a long input best and can miss the middle, the "lost in the middle" effect; so Asha's exact refunds and orders go first, and her new question goes last.
+    #
+    #   Good practice: put the key facts at the top of a long prompt and the new question at the end, because models can miss details buried in the middle of a long input.
+    #   Bad practice: appending everything in the order it came: the exact values end up mid-history, and Claude can overlook them ("lost in the middle").
     #
     #   The fix is a request of three parts in that order, without the old tool results, while the system prompt stays the same: next_request(facts, recap, message) builds it.
     # facts.block() writes the customer, the orders, the refunds and the hand-overs as one <case_facts> block.
@@ -123,6 +135,9 @@ def not_in_facts(answer: str, facts: CaseFacts) -> list[str]:
     # Step 5: Compare the order IDs, amounts and other ids in the answer with the case facts.
     #
     #   If an answer says "$78.00 for the chair" or names a ticket H-002 that doesn't exist, the value was worked out, misremembered, made up or only claimed by the customer, and code can spot it because the facts hold every real value.
+    #
+    #   Good practice: check every amount and id in Claude's answer against the values your tools returned, and flag any you can't find before the answer goes out.
+    #   Bad practice: sending Claude's answer as it is: a misremembered amount or a ticket number that doesn't exist reaches the customer as fact.
     #
     #   The fix is to pull every dollar amount and every A-, R- or H- id out of the answer and look for it in the facts: not_in_facts(answer, facts) returns those it can't find.
     # known holds every order total, refund amount and REFUND_LIMIT from the facts, written with two decimals.

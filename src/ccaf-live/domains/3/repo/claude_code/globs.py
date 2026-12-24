@@ -20,6 +20,9 @@ from functools import lru_cache
 #
 #   A glob pattern is a path with wildcards in it. In a pattern, * stays inside one folder and ** goes through any number of them. So src/api/*.py finds nothing in src/api/handlers/, and a list of today's folders such as src/{checkout,components,orders,shared,signin}/ misses src/gift-cards/, which somebody adds next month. A kind of file in many folders needs **/*.test.tsx, which finds every test wherever it sits.
 #
+#   Good practice: scope a rule with a pattern for a kind of file, such as **/*.test.tsx, so Claude Code applies it wherever such a file sits, in new folders too.
+#   Bad practice: listing today's folders, or using * where ** is needed: src/api/*.py skips src/api/handlers/, and a folder added next month never gets the rule.
+#
 #   So this model reads a pattern the way the Claude Code docs do, and the check in Step 3 catches a pattern that is too narrow or too wide: regex_of(pattern) turns it into a regular expression, with PART and MEANS.
 # PART splits a pattern at its wildcards: **/ first, then **, * and ?.
 PART = re.compile(r"(\*\*/|\*\*|\*|\?)")

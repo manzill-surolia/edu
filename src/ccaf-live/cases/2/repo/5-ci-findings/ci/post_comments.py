@@ -50,6 +50,9 @@ def takes_comment(issue: dict, shown: set[tuple[str, int]]) -> bool:
     #
     #   Claude may read more files than the pull request changes; in the scripted run its issue in src/lib/db.js, line 6, is on no line of the diff, where GitHub answers 422 to an inline comment.
     #
+    #   Good practice: check each finding's file and line against the diff before posting it inline, since Claude may report on files the pull request didn't change.
+    #   Bad practice: posting every finding as an inline comment: GitHub refuses a line outside the diff, and that finding is lost unless it goes in the summary.
+    #
     #   So each issue is checked against the lines that the diff shows before anything is posted: takes_comment(issue, shown) says whether it can go on its line.
     # shown holds a (path, line) pair for every line of the new files that the diff shows.
     return (issue["path"], issue["line"]) in shown
@@ -59,6 +62,9 @@ def has_comment(issue: dict, comments: list[dict]) -> bool:
     # Step 7: Avoid duplicate comments when re-running reviews after new commits: skip an issue that has its comment.
     #
     #   The job runs after every push, so the SQL injection on line 10 of src/api/auth.js would get a second comment each time, however Claude words it.
+    #
+    #   Good practice: before posting, skip a finding that already has a comment on the same file, line and category; don't compare wording, as Claude words an issue differently each run.
+    #   Bad practice: posting every finding again after each push: the same SQL injection gets a new comment every time, and comparing comment text won't catch it.
     #
     #   So code, not Claude, compares the issue with the comments from earlier pushes: has_comment(issue, comments) looks for the same file, line and category.
     # The category is matched in the "[SEVERITY] category: " start of the comment, as comment_text(issue) writes it.
@@ -79,6 +85,9 @@ def post(review: dict, shown: set[tuple[str, int]], github: GitHub) -> Posted:
         # Step 6: Workflow posts inline comments at specific lines: one comment per issue, on its file and line.
         #
         #   An issue on its line is seen where the code is: the developer opens src/api/auth.js in the pull request and finds the comment on its SQL injection right under line 10.
+        #
+        #   Good practice: post one inline comment per finding, on its file and line, most serious first, so the developer sees each of Claude's issues right where the code is.
+        #   Bad practice: posting the whole review as one long comment: the developer must match each issue to its line by hand, and minor ones bury the serious ones.
         #
         #   So every issue that takes a comment gets one call, with the commit its line number belongs to: post(review, shown, github) goes through them, the most serious first.
         # github.comment_on_line(path, line, body) posts comment_text(issue) and returns False when GitHub refuses the line with a 422.

@@ -50,6 +50,9 @@ class Night:
         #
         #   "ended" says that every request of the batch is finished, not that it worked: in the pretend run 180 succeeded and 20 errored. The results come in any order, pr-1003 first and then pr-1103, so the tenth result is not the tenth pull request. Its custom_id is the one way back, and an answer that worked is kept, so nobody pays for it twice.
         #
+        #   Good practice: Match every batch result to its request by custom_id, never by position, and keep each good answer so you never pay for it twice.
+        #   Bad practice: Reading the tenth result as the tenth pull request gives answers to the wrong files, since batch results return in any order.
+        #
         #   So each result is matched to its pull request by its custom_id, judged, and added to what became of that request, in read(results).
         came = []
         for entry in results:
@@ -81,6 +84,9 @@ class Night:
         # Step 7: Merge Original + Retry Results: put the chunks of a pull request together again.
         #
         #   "succeeded" only says that a request ran: in the pretend run pr-1104-chunk-2of3 succeeded, but its answer was cut off, so that pull request has two good chunks and one hole. A pull request in chunks is done when all its chunks are good, not before. And for each request the rule is: if the original succeeded, use it; if original failed + retry succeeded, use retry.
+        #
+        #   Good practice: Count a split item done only when every chunk has a whole answer: "succeeded" only means the request ran, and its answer may be cut off at max_tokens.
+        #   Bad practice: Counting a chunked pull request done when one chunk's answer was cut off leaves a hole in its tests that nobody sees.
         #
         #   So the test files of a pull request are its whole-file answer, or one good file per chunk, or nothing while a chunk is missing, in tests(number).
         # good(unit) is the first good answer of that request; if the whole file had one, that is the pull request's test.
@@ -130,6 +136,9 @@ class Night:
         # Step 4: Resubmit failures with appropriate modifications: pick the fix from the cause of each failure.
         #
         #   The same request again helps only when nothing was wrong with it, after a server error or an expired request. More max_tokens helps an answer that was cut off, but not an input that is too long: max_tokens caps the answer, so that file needs chunks. And a request with a mistake fails every time, so it is marked "manual review needed" for a person.
+        #
+        #   Good practice: Pick each retry's fix from its cause: the same request after a server error, more max_tokens for a cut-off answer, chunks for a too-long input.
+        #   Bad practice: Retrying every failure the same way, or raising max_tokens for a too-long input: max_tokens caps only the answer, so the input still doesn't fit.
         #
         #   So FIX maps each cause to its fix, and every failed request gets new requests or a reason for a person, in fix(unit).
         # FIX[cause] names the fix; an unknown cause, or MAX_TRIES (3) tries already, goes to a person.

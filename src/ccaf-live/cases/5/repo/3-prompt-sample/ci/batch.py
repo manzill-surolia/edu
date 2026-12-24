@@ -34,6 +34,9 @@ def batch_requests(pulls: list[Pull], text: str) -> list[dict]:
     #
     #   A batch returns its 200 results in any order, so a result must say which pull request it belongs to: "pr-1053" leads back to pull request 1053. Each request carries the refined CLAUDE.md testing standards exactly as they passed on the sample, and nothing changes them between the sample and the batch.
     #
+    #   Good practice: Send the batch with the exact prompt text that passed the sample, and a custom_id of its own on each request, as results come back in any order.
+    #   Bad practice: Editing the standards between the sample and the batch: the batch then sends a prompt nobody tested, and the sample's result says nothing about it.
+    #
     #   So each pull request gets a request from request_for(pull, standards), the text that passed, and a custom_id of its own, in batch_requests(pulls, text).
     # Each custom_id is different because each pull request has its own number; collect() finds the pull request by it.
     return [{"custom_id": f"pr-{pull.number}", "params": request_for(pull, text)} for pull in pulls]
@@ -43,6 +46,9 @@ def cost(rounds: list[dict[int, list[Problem]]], everything: int) -> str:
     # Step 8: Show how the sample helps maximize first-pass success rates and reduce iterative resubmission costs.
     #
     #   The rounds on the sample are direct requests, which cost twice as much as batch requests, so the sample is not free. But a gap in the prompt is in every request: without the sample, each round would be a batch, first of all 200 and then of every pull request that failed, and each batch can take up to 24 hours.
+    #
+    #   Good practice: Refine a prompt on a few direct requests before sending a big batch: a gap in the prompt is repeated in every request of the batch.
+    #   Bad practice: Iterating on the full batch pays for all 200 requests each round and can wait up to 24 hours per round for the results.
     #
     #   So code compares both ways for the same rounds: each round on five at the direct price and then one batch, or each round on all, in cost(rounds, everything).
     # The rounds on the sample cost 2 per request; without a sample, the first batch would hold every pull request.

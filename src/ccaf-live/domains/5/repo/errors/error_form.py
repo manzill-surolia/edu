@@ -85,6 +85,9 @@ def after_tool(name: str, args: dict, raw, attempts: int = 1, partial_results=()
     #
     #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, the source never answered, so we still know nothing and a retry may be worthwhile. That is an access failure. If the search ran and matched zero records, the source did answer, and its answer was "none". That is a valid empty result, and retrying it would be pointless.
     #
+    #   Good practice: make your tool tell "the source did not answer" apart from "it answered: nothing found", because Claude can only report what the tool result says.
+    #   Bad practice: returning an empty list on a timeout: Claude then reports "no results" for a source that never answered, and nobody tries again.
+    #
     #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply: after_tool(name, args, raw, attempts, partial_results) receives the raw reply.
     if isinstance(raw, TimeoutError):
         # A timeout means the source never answered: an access failure, worth a retry.

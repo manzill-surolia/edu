@@ -28,6 +28,9 @@ def read_findings(last_message: str) -> dict:
     #
     #   A sentence such as "Hale Roofing was warned for sending one invoice twice. (trade register, 2021-05-10)" mixes the fact with where it came from, and the next agent that retells it drops the brackets: the third old version's writer got the warning without its source. With the claim and its evidence in fields of their own, and the source and date in others, attribution survives being passed on.
     #
+    #   Good practice: ask subagents for findings as JSON fields (claim, evidence, source, date) and check the shape in code as each arrives, so the source survives every hand-off.
+    #   Bad practice: accepting findings as sentences with the source in brackets: the next agent retells the fact and drops the source, as the third old version's writer did.
+    #
     #   So every researcher's prompt ends with FORMAT, JSON with claim, evidence, source, date and confidence, and code reads it the moment it arrives, refusing sentences: read_findings(last_message) does it.
     # The JSON is cut out of the last message, from its first { to its last }.
     try:

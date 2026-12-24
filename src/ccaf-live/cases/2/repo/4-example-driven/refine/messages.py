@@ -33,6 +33,9 @@ def with_examples(examples: list[dict]) -> str:
     #
     #   "Validate email addresses" can mean an exception, a True or False flag or an empty field; Example 2 shows the one meant: invalid.email@ gives email None and the error "Invalid email format".
     #
+    #   Good practice: before asking for code, show Claude concrete inputs with their exact outputs, an invalid one included, so a word like 'validate' has one meaning.
+    #   Bad practice: asking in one sentence, such as 'validate email addresses': Claude must guess whether a bad one raises an error, returns False or empties the field.
+    #
     #   So three of the four cases in examples/cases.json go into the first request, and the same data tests every version later: with_examples(examples) writes the message.
     # as_example(number, case) writes one case as Example n, with its input and its exact output.
     shown = [as_example(number, case) for number, case in enumerate(examples, 1)]
@@ -49,6 +52,9 @@ def failing_cases(results: list[Result], passed_before: set[int]) -> str:
     # Step 5: Share failures: each failing case itself goes back, with input, expected and actual, all in one message.
     #
     #   In the scripted run case 4, 31/13/2023, came back as 2023-13-31; sending that exact case shows Claude what is wrong, where "the dates are not right" would not, and one message keeps repairs that touch each other together.
+    #
+    #   Good practice: send each failing case back with its input, expected and actual result, list the cases that pass, and put it all in one message.
+    #   Bad practice: vague feedback such as 'the dates are not right': Claude has nothing exact to fix, and one issue per message lets each fix undo the last.
     #
     #   The message names the cases that pass too, so a repair keeps them passing: failing_cases(results, passed_before) writes it.
     parts = []

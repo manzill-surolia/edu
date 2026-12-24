@@ -30,6 +30,9 @@ def code_map(ws: CodingTools) -> str:
     #
     #   The job is "plan tests for this legacy code", and nobody knows where to start. A module that many others depend on, like shop.pricing, costs the most when it breaks, so it is a high-impact area.
     #
+    #   Good practice: give Claude a short map of who depends on what before it plans, because it starts knowing nothing about your code, and the full code costs far more context.
+    #   Bad practice: asking for a test plan with no map: Claude guesses where to start, or reads file after file to find out, and the plan may start in the wrong place.
+    #
     #   So before Claude plans anything, code counts the modules that depend on each one, directly or not, in a map far shorter than the files: code_map(ws).
     # modules(root) gives every module of the copy and the project modules it imports.
     listing = {m["module"]: m["uses"] for m in modules(ws.root)}
@@ -54,6 +57,9 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
     #
     #   Between the two sessions a colleague fixed return_fee in shop/pricing.py. The old conversation still holds that file as it was, and a stale tool result like that does more harm than good.
     #
+    #   Good practice: name the changed files when you resume a session after code changed, so Claude reads them again; if much changed, start fresh from saved notes.
+    #   Bad practice: resuming without a word about the changes: the old tool results still show the old code, and Claude treats them as current.
+    #
     #   So each file read is compared with its fingerprint, a short hash of its contents saved in the notes: at most half changed, resume and name the changed ones; more, start anew from the notes: pick_up(history, pad, log).
     # pad.changed() lists the files whose fingerprint no longer matches, or that are gone, since Claude read them.
     changed = pad.changed()
@@ -73,6 +79,9 @@ def fork(client, history: list, pad: Scratchpad, idea: str) -> str:
     # Step 6: Use fork_session for creating independent branches from a shared analysis baseline, one per idea.
     #
     #   The team can't decide: first write tests that record what the code does today, or first fix the tax rate? Each idea should be weighed with all that was learned, without one answer colouring the other.
+    #
+    #   Good practice: fork the session (fork_session in the Agent SDK) once per idea, so each starts from the same findings and neither answer can colour the other.
+    #   Bad practice: asking about both ideas one after the other in one conversation: the first answer stays in the context and shapes the second.
     #
     #   So each idea gets its own copy of the history, and the original stays as it was, so it can still be resumed: fork(client, history, pad, idea).
     # The question goes into [*history, ...], a new list, so only this branch gets it and history stays as it was.

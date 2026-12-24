@@ -33,6 +33,9 @@ def way_on(session: Session, compare: bool = False) -> Way:
     #
     #   Resuming keeps all that the session read and worked out, which is right while the prior context is mostly valid. On Wednesday the report, the quote and the offer were replaced, and 4 of 6 findings rest on them: when prior tool results are stale, the conversation holds two versions of nearly everything. Claude can't see the change itself.
     #
+    #   Good practice: before you resume a session, check in code which documents changed since it was saved: resume if little changed, start fresh from a summary if most did.
+    #   Bad practice: deciding by habit, always resume or always restart: you either keep stale results Claude can't spot, or throw away work that still holds.
+    #
     #   So code compares the versions before the day's first message: nothing replaced, resume; a part, resume and name it; half of the findings or more, start fresh; ways to compare, fork. way_on(session, compare) decides.
     # replaced_since(session) lists the documents whose version in the folder is newer than the one this session read.
     replaced = replaced_since(session)

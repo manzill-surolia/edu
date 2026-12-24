@@ -30,6 +30,9 @@ def hooks_for(guard, log=quiet) -> dict:
     #
     #   A hook is our own function that runs around a tool call: a PreToolUse hook runs before the tool and can stop it, a PostToolUse hook runs after it and reads its result. Our rule needs both: before lookup_order or process_refund it must ask "who is verified?", and after get_customer it must note who was found. get_customer itself must never be blocked, or nobody could ever be verified.
     #
+    #   Good practice: Tie each hook only to its own tools, by the full tool name (mcp__<server>__<tool> for an MCP tool): PreToolUse to stop a call, PostToolUse to read a result.
+    #   Bad practice: Matching the guard to every tool, get_customer too: it then blocks the one call that can verify a customer, so no order can ever be looked up or refunded.
+    #
     #   So one table ties each hook to a pattern of tool names, and agent/loop.py and the Agent SDK both read it: hooks_for(guard, log) builds it.
     # GUARDED matches lookup_order and process_refund, so guard.before_tool(event) runs before each of them.
     # RECORDED matches only get_customer, so guard.after_tool(event) runs after the one tool that can verify a customer.

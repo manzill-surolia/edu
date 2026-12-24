@@ -31,6 +31,9 @@ def compare(findings: dict[str, dict]) -> tuple[list, list]:
     #
     #   Northfield Climate Lab found 1.6 °C of cooling under street trees and Harbour University 0.7 °C: two credible sources, two values, a conflict to keep; but 412 ambulance calls in 2022 and 298 in 2024, both from the heat plan, are a change over time.
     #
+    #   Good practice: compare findings on the same measure in code: two sources with different values are a conflict, one source in two different years is a change over time.
+    #   Bad practice: treating every pair of different numbers as a contradiction: a fall from 412 to 298 in one plan over two years reads as a dispute, not a trend.
+    #
     #   So code pairs findings of one measure with different values, keeping temporal differences from being misinterpreted as contradictions: compare(findings) returns the conflicts and the changes over time.
     # Two lists come back: pairs of finding ids that conflict, and pairs that show a change over time.
     conflicts, changes = [], []
@@ -74,6 +77,9 @@ def write_conclusions(client, findings: dict, conflicts: list, changes: list, lo
         #
         #   Synthesis can keep the two tree studies apart only if it sees both records whole, with their methods, and knows that code found F1 and F2 in conflict; told less, it might settle on one of the two values.
         #
+        #   Good practice: give the synthesis agent every finding in full, the conflicts code found, and separate sections for settled and contested points, so it doesn't pick one value.
+        #   Bad practice: giving synthesis short summaries without the conflicts marked: it may settle on one study's number and state it as fact.
+        #
         #   So the prompt holds every finding with its id, the conflicts and the changes over time, and CONCLUSIONS has an established and a contested list: write_conclusions(client, findings, conflicts, changes, log) asks.
         # Every finding goes in whole, as JSON under its id, followed by the pairs that compare(findings) found.
         prompt = ("Write the conclusions from these findings. Use every finding. "
@@ -90,6 +96,9 @@ def write_conclusions(client, findings: dict, conflicts: list, changes: list, lo
         # Step 5: Check that each draft keeps both sides of a conflict, rather than arbitrarily selecting one value.
         #
         #   The first draft in the scripted run puts one tree study among the established points and leaves the other out: the conflict has quietly lost a side, and the report would state one number as settled.
+        #
+        #   Good practice: check each draft in code for conflicts that lost a side or findings left out, and send it back with the problems named, up to a set number of tries.
+        #   Bad practice: accepting the first draft because it reads well: a contested number can end up stated as settled, and the source that disagreed simply disappears.
         #
         #   So code checks that each conflict sits under one contested topic, that no contested finding is also stated as established, and that every finding is used: problems_in(conclusions, findings, conflicts) lists what isn't.
         # problems_in(draft, findings, conflicts) names each conflict without both sides, each contested finding stated as settled, and each finding left out.

@@ -60,6 +60,9 @@ def find_callers(function: str, root: Path = ROOT) -> list[dict]:
     #
     #   find_callers is one of the team's developer productivity tools, and it must find the calls a Grep for shipping_fee can't: labels.py writes compat.calc and nightly.py writes price_it, and both are shipping_fee.
     #
+    #   Good practice: build a tool for the questions text search answers badly, such as calls under other names, so Claude gets exact answers instead of guessing from Grep.
+    #   Bad practice: relying on Grep for "who calls shipping_fee?": it misses labels.py's compat.calc and nightly.py's price_it, and Claude can't tell they are missing.
+    #
     #   So instead of the text, the code reads Python's syntax tree (the code broken down into imports, names and calls) and gathers every name that stands for the function: find_callers(function, root).
     # The while loop repeats until a pass adds no name, because a new name can be renamed again: nightly's price_it is compat's calc.
     before = 0

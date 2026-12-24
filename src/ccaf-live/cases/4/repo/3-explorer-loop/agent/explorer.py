@@ -102,6 +102,9 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
         #
         #   stop_reason is a field of every reply with a few fixed values, made to say why Claude stopped writing. "tool_use" means Claude waits for the results of its calls, even when the same reply has text such as "Summary so far", so no word can end the loop by mistake.
         #
+        #   Good practice: Let stop_reason drive the loop: on "tool_use", run the calls and send the results back, even when the reply also has text.
+        #   Bad practice: Deciding from Claude's text, or from a reply with no tool call, whether to go on: the loop stops too early or hands out a cut-off answer.
+        #
         #   The new loop, explore_codebase(client, question, max_rounds, log), reads stop_reason from each reply of ask(client, messages), and lets it alone decide whether the loop goes on.
         # The round, stop_reason and words(response) go into the Exploration, so the report can say what ended the run; the if below acts on stop_reason.
         run.rounds, run.stopped_by, run.answer = round_no, response.stop_reason, words(response)
@@ -114,6 +117,9 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
             # Step 6: Append to conversation context: Claude's reply unchanged, then all its results in one message.
             #
             #   The API remembers nothing between requests: Claude knows only what the messages list holds. If the three files read in round 4 were left out of it, round 5 would start blind: Claude couldn't see what it had already read, and would ask for the same files again.
+            #
+            #   Good practice: Send the whole conversation every round: Claude's reply unchanged, then all its tool results in one user message, because the API remembers nothing.
+            #   Bad practice: Leaving the reply or its results out of the messages list: the API refuses the request, or Claude starts blind and asks for the same files again.
             #
             #   So after the tools have run, explore_codebase(client, question, max_rounds, log) appends the reply and then one user message with every tool_result, and goes round again.
             # response.content goes back unchanged, with its tool_use blocks, so each result has the call it answers.
@@ -129,6 +135,9 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
         #
         #   A reply can also end because it reached its length limit (max_tokens), was refused, or came back empty. The cut-off answer in this project stops in the middle of the fourth of six steps, and it has no tool call either, so a loop that took "no tool call" as done would hand it out as the answer.
         #
+        #   Good practice: Treat a reply as the answer only when stop_reason is "end_turn" and it has text; report max_tokens or a refusal as unfinished.
+        #   Bad practice: Taking "no tool call" as done (waits_for_no_tool_call) hands out an answer cut off mid-sentence by max_tokens.
+        #
         #   Only "end_turn" with a text counts as finished, and every other end goes back as an unfinished run: explore_codebase(client, question, max_rounds, log) returns it, and Exploration.report() warns.
         # finished is True only for "end_turn" with a text; max_tokens, a refusal or an empty reply leave it False.
         run.finished = response.stop_reason == "end_turn" and bool(run.answer)
@@ -141,6 +150,9 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
     # Step 8: Avoid arbitrary iteration caps as the primary stopping mechanism: the round limit is only a safety net.
     #
     #   The old loop stopped after 10 rounds and called whatever it had the answer. Here MAX_ROUNDS is 40, far above the 7 rounds the scripted login trace takes, so it only stops a run that never ends, and protects the budget.
+    #
+    #   Good practice: Keep a round limit far above a normal run, only as a safety net, and report hitting it as unfinished, never as an answer.
+    #   Bad practice: Using a cap of 10 rounds as the way to stop (MAX_ITERATIONS in before/) returns whatever Claude said last as if it were the answer.
     #
     #   Reaching it leaves the run unfinished, so the engineer gets a warning and not half an answer: explore_codebase(client, question, max_rounds, log) returns it after the last round.
     # stopped_by names the limit and finished stays False, so report() says UNFINISHED.

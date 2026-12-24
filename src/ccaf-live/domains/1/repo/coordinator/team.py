@@ -81,6 +81,9 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
     #
     #   A subagent is a fresh conversation. It does not inherit the coordinator's conversation history automatically: all that policy-analysis knows about CL-303 is the brief it was sent. It works the other way too: the policy text it reads stays in its own run, and only its last message goes back, so the coordinator's history stays short.
     #
+    #   Good practice: treat every subagent as a fresh conversation: it knows only its brief and its system prompt, and only its last message comes back to you.
+    #   Bad practice: assuming a subagent saw the coordinator's conversation and writing "check the claim we discussed": it can't know which one, so it guesses.
+    #
     #   So each subagent is run_agent() of loop/agent_loop.py again, with the brief as its first message, its own prompt and only its own tools: run_subagent(client, who, brief, call_tool, toolbox) runs it.
     # run_agent(client, brief, system, tools, call_tool) starts a new history from the brief; watched(name, args) notes each call's result.
     run = run_agent(client, brief, system=who.prompt, tools=[toolbox[t] for t in who.tools], call_tool=watched)
@@ -88,6 +91,9 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
     # Step 6: Give the coordinator consistent error handling: a source that never answered comes back as an error.
     #
     #   When the incident archive doesn't answer, a subagent might say so, or might write "no incidents found", which reads like a clean result. If every subagent told failures in its own words, the coordinator couldn't tell a failed search from an empty one. Routing all subagent communication through the coordinator only helps if what arrives there always has the same shape.
+    #
+    #   Good practice: build each subagent failure in code from the tool's own error, in one fixed shape (kind, query, tries, partial results), so the coordinator can decide.
+    #   Bad practice: letting each subagent report failures in its own words: a search that never ran can come back as "no incidents found", which reads like a clean result.
     #
     #   So code, not the subagent, writes the error from the tool's own failed result: its kind, the query tried, the tries, what was found anyway and what is still possible. run_subagent(client, who, brief, call_tool) returns it.
     # failed holds each call whose last result was an error, and watched(name, args) has counted its attempts.

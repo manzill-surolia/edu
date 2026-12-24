@@ -51,6 +51,9 @@ class PlanSession(Conversation):
         #
         #   In plan mode Claude reads and searches the code and shows a plan, but changes nothing until somebody approves it. In the scripted run Claude tries to edit card.ts for QB-252 before that, and the edit is refused. Reading and searching still work, so the plan is built on the real code, preventing costly rework.
         #
+        #   Good practice: explore an unfamiliar change in plan mode, where Claude can read and search but not edit, so its plan rests on the real code before anything changes.
+        #   Bad practice: letting Claude edit while it is still learning the code: here it reached for card.ts before any plan, so its edits would rest on half the picture.
+        #
         #   So the program, not Claude or the prompt, refuses every Edit and Write while plan mode is on, whatever settings.json allows: PlanSession.use(block, command, tools) answers the call with an error instead of running it.
         # self.planning is True until the plan is approved. Only Edit and Write stop here; a shell command goes by the usual rules.
         if self.planning and block.name in ("Edit", "Write"):
@@ -79,6 +82,9 @@ class PlanSession(Conversation):
         # Step 7: Use the Explore subagent for verbose discovery phases, so its reading stays out of the main conversation.
         #
         #   QB-254 asks what the old sign-in in src/signin/ does before any test is written: eight files to read. Plan mode decides when files change, not what fills the context, so all that reading would stay in the conversation and travel with every later message, on the way to context window exhaustion in a task of several phases.
+        #
+        #   Good practice: hand big read-only searches to the Explore subagent, so the files it reads stay in its own context and only its summary joins your conversation.
+        #   Bad practice: thinking plan mode keeps reading out of your context: it only stops edits, and each file Claude reads in your conversation stays there for every later message.
         #
         #   So a big search uses both, plan mode and a subagent that reads, isolating verbose discovery output to preserve main conversation context: PlanSession.explore(prompt, kind) runs Explore in messages of its own and returns only its answer.
         # Only the Explore subagent is here; for any other kind Claude gets an error and can ask again.

@@ -53,6 +53,9 @@ def ask(client, messages: list[dict]):
         #
         #   The report goes in with the extract_financial_data tool, and the three figures come back as the input of a tool call, already in the schema's shape; but Claude is only asked to call the tool, not forced, so it may answer in plain text instead.
         #
+        #   Good practice: when a reply has no tool call, read stop_reason first: ask again after end_turn, but stop on refusal or max_tokens, since the same request would stop the same way.
+        #   Bad practice: reading response.content[0] as the tool call: Claude may write text before the call, or make none, and the code crashes or reads the wrong block.
+        #
         #   So the request asks in words for one call, and the reply is checked for a tool_use block: ask(client, messages) returns the reply and its call, or raises NoRecord(why).
         # client.messages.create(...) offers only TOOL. TOOL_CHOICE is "auto": forcing it with {"type": "tool", ...} gives a 400 error on newer models, the default here too.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=[TOOL],
@@ -96,6 +99,9 @@ def extract_with_retry(client, report: str, max_retries: int = MAX_RETRIES, log=
             # Step 4: Retry with error feedback that has the original document, the failed extraction, and specific validation errors.
             #
             #   Told only "try again", Claude has no reason to read FR-101 differently; told that revenue minus expenses is 2,000,000 while netIncome is 1,500,000, with the report's three lines to read again, it can see which value it misread and correct it.
+            #
+            #   Good practice: on a retry keep the source and Claude's failed tool call in the conversation, and answer that call with a tool_result, is_error true, naming each exact error.
+            #   Bad practice: sending a bare "try again" with no error named: Claude can't tell what was wrong, so it often returns the same misread figure.
             #
             #   So the report and the failed call stay in the conversation, and the error goes back as that call's tool_result with is_error: extract_with_retry(client, report, max_retries, log) adds both.
             # retries counts the second looks, which decide(record, found, before, retries, max_retries) holds to MAX_RETRIES.
@@ -146,6 +152,9 @@ def outcomes(report_ids, labels: dict, rest: str) -> dict[str, str]:
     # Step 7: Check what was saved against what a person read: a record that passed schema validation can still be wrong.
     #
     #   Fewer rejections are good news only if the saved figures are right: a record can fit the schema and pass a check and still hold a misread figure, and a wrong figure that was saved does more harm than a report that waits for a person.
+    #
+    #   Good practice: judge an extraction pipeline by comparing the saved values with what a person read, not by how few records it rejected.
+    #   Bad practice: counting only rejections: a change that saves more records looks better even when some saved figures are wrong, and nobody finds out.
     #
     #   So both runs are held against reports/labels.json, the figures a person read in each report: outcomes(report_ids, labels, rest) says whether each was saved as printed, saved but wrong, or not saved.
     # store.SAVED holds what was saved; a report that isn't there gets rest: "rejected" before the change, "waits for a person" after it.

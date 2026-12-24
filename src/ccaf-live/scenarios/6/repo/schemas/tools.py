@@ -28,6 +28,9 @@ def without(*names: str) -> dict[str, dict]:
 #
 #   Claude doesn't write the record as free text here: it "calls" a tool, and what it passes in is the record, so the JavaScript Object Notation (JSON) schemas of these tools are the shape of every record. Claude picks a tool by its description, so the pick tells us the type as well: Kestrel Bearings' bill goes to record_invoice, a hardware shop's till slip to record_receipt.
 #
+#   Good practice: have Claude return structured data by calling a tool with a JSON schema, and set strict: true so the tool's input always matches that schema.
+#   Bad practice: asking for the record as free text and parsing it: field names and formats drift from one reply to the next, and nothing holds them to one shape.
+#
 #   So we write three strict tools (the API holds Claude's input to the schema), one for invoices, one for receipts and a short record_other for anything else, such as a pro forma: strict_tool(name, description, **fields) builds each one.
 BY_TYPE = [
     # An invoice asks to be paid: it gets every field but doc_type and doc_type_detail, because the tool's name already gives the type.

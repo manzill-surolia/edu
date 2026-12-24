@@ -91,6 +91,9 @@ def loose_ends(before: dict[str, str], after: dict[str, str]) -> list[str]:
     #
     #   Tomas starts QB-252 the old way, with one file: "Start with card.ts: checkCard gives its result back. The other files come later." card.ts is right on its own, but it no longer writes cardOk and cardType, which postcode.ts and problem.ts still read, so they now get an old value. The type check can't see it, because the value is still there.
     #
+    #   Good practice: check a change by reading the files it touched and the files that still read each shared value, not by Claude's summary of what it did.
+    #   Bad practice: starting a change that spans files with one file "for now": that file looks right, while files reading its old values break, and the type check can miss it.
+    #
     #   So code looks at the files, not at what Claude says it did: loose_ends(before, after) compares the files that write each shared value before and after the change, and names every reader left behind.
     # shared_values(files) gives, for each value of `state`, the files that write it and the files that read it.
     old, found = shared_values(before), []

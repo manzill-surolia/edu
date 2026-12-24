@@ -26,6 +26,9 @@ def finding_format(domains: list[str]) -> dict:
     #
     #   Before the fix, web search handed over "studies and vendors agree that blockchain speeds up enrollment a lot", and in that sentence the journal, the start-up's advert and their dates were gone for good; structured claim-source mappings keep them together.
     #
+    #   Good practice: have subagents return each claim as one structured record with its source url, excerpt and date, so the link between claim and source can't be lost on the way.
+    #   Bad practice: asking subagents for "a short summary" (prompts/before_the_fix.md): the sources blend into one sentence, and nobody can tell which source said what.
+    #
     #   The fix is one format for every subagent's findings, .claude/schemas/structured_finding.json, where claim, evidence_excerpt, source_url and publication_date are fields of one record: finding_format(domains) loads it.
     # The schema file is shared: this code checks with it, Claude replies in it, and CLAUDE.md imports it for Claude Code.
     schema = json.loads((PROJECT / SCHEMA_FILE).read_text(encoding="utf-8"))
@@ -55,6 +58,9 @@ def check(text: str, sources: dict[str, dict], finding: dict) -> tuple[list[dict
         # Step 3: Verify source_url is accessible and correct: check every finding against its source when it is handed over.
         #
         #   In the scripted run, web search quoted a sentence that is not in its page word for word and gave a source_url that doesn't fit; if that finding went on, the report would cite words that no source wrote.
+        #
+        #   Good practice: check each finding against what the tool really returned, its url, title, date and quoted sentence, at hand-over, before any other step builds on it.
+        #   Bad practice: accepting a quote because it looks right: Claude can paraphrase a sentence or attach the wrong url, and the report then cites words no source wrote.
         #
         #   The fix checks each finding at hand-over, its format first and then its source: a url it read, that source's own title and date, and one of its sentences: check(text, sources, finding).
         # misfits(entry, finding) checks the fields against the schema; only when they fit does untrue(entry, sources) compare them with what the tool returned.

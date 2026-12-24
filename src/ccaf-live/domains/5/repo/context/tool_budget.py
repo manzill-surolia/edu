@@ -44,6 +44,9 @@ def fit_tools(client, job: str, system: str, messages: list[dict], log=quiet) ->
     #
     #   Every tool's name, description and schema go with each request, used or not, and the API adds its own tool-use prompt when there are tools. The bank's assistant has 18 tools and the support desk needs 5 of them, so the other 13 would take room in every request of Elena Marsh's long talk.
     #
+    #   Good practice: give each job only the tools it needs, because every tool definition is sent with every request and takes context, used or not.
+    #   Bad practice: giving every job the full list of tools: the unused definitions take room in every request, and Claude has more wrong tools to choose from.
+    #
     #   So code counts the same request without tools, with every tool and with the job's tools, and gives the talk only the job's: fit_tools(client, job, system, messages, log) returns JOBS[job].
     # count_tokens(client, system=system, messages=messages) counts the request with no tools: by the API's counting endpoint, or a guess offline.
     bare, counted = count_tokens(client, system=system, messages=messages)

@@ -28,6 +28,9 @@ def try_on_sample(client, system: str, sample: list[str] = SAMPLE) -> dict[str, 
     #
     #   A mistake in a new prompt would cost a whole batch, and up to a day before anyone sees it, then the resubmission costs again. A few documents sent now show in minutes whether the first answers pass, which is how you maximize first-pass success rates.
     #
+    #   Good practice: try a new prompt on a few hard documents as normal calls before sending a big batch, and send the batch only when they all pass.
+    #   Bad practice: trusting a changed prompt because it reads well and batching every document with it: a new mistake repeats in every answer you paid for.
+    #
     #   So the new prompt goes first to SAMPLE, three hard documents, as ordinary calls, and full_batch() builds the batch only when all pass: try_on_sample(client, system, sample) returns their first answers.
     # send_now(client, requests) sends each sample document with the new system prompt, at the full price but only for three.
     sent = send_now(client, {d: document_request(d) | {"system": system} for d in sample})

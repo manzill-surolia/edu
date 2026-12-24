@@ -16,6 +16,9 @@ allowed-tools: Bash(git diff *)
 #
 #   /pr-check is in git, so the whole team has it, and it must work for any change: Priya types /pr-check src/api security, and Claude Code puts "src/api security" where the text says $ARGUMENTS. The hint "[path] [focus]" shows while she types, so nobody has to remember what goes there.
 #
+#   Good practice: turn a check you repeat into a project slash command in git, with $ARGUMENTS for what changes each time, so every teammate's Claude runs the same check.
+#   Bad practice: typing the pull request checklist by hand each time: the wording drifts, steps get skipped, and each teammate's Claude checks something different.
+#
 #   So the text has one $ARGUMENTS and the frontmatter an argument-hint; checks/commands_and_skills.py fills the words in as Claude Code does, with prompt_for(command, typed).
 # The hint shows after /pr-check while you type; the words you type then take the place of $ARGUMENTS in the text below.
 argument-hint: "[path] [focus]"

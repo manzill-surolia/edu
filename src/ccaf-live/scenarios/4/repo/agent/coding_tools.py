@@ -25,6 +25,9 @@ class CodingTools(Workspace):
         #
         #   The bug report is about returns, so the agent can guess a word in the code, return_fee, but not which of Depot's files holds it. Of the built-in tools (Read, Write, Bash, Grep, Glob), Grep is the one made to look inside every file for a word like that.
         #
+        #   Good practice: have Claude search the contents for a word it expects in the code and get back file names only, so a broad search fills little of its context.
+        #   Bad practice: asking for every matching line of the whole project at once: the output floods Claude's context before it knows which file matters.
+        #
         #   So the agent's first call is a search of the contents, and it gets back only the names of the files that match, which keeps a broad search cheap: Grep(pattern, path, output_mode).
         try:
             # re.compile(pattern) turns the search into a regular expression; a broken one goes back to Claude as a ToolError.
@@ -50,6 +53,9 @@ class CodingTools(Workspace):
         #
         #   Before changing anything, the developer wants to know if Depot has tests at all. "Is there a test file?" is a question about names, like **/*test*.py, and the answer is in the folder list, not inside any file.
         #
+        #   Good practice: have Claude answer "which files exist?" with a name pattern (Glob), so it finds them without opening a single file.
+        #   Bad practice: searching contents or reading files to learn whether tests exist: it spends tool calls and context on text, when the answer is in the file names.
+        #
         #   So the agent asks for a name pattern, and the tool matches paths without ever opening a file: Glob(pattern).
         # self.root.glob(pattern) matches the paths of the copy; only files count, and __pycache__ folders are left out.
         hits = sorted(p.relative_to(self.root).as_posix() for p in self.root.glob(pattern)
@@ -61,6 +67,9 @@ class CodingTools(Workspace):
         # Step 3: Use Read to load full file contents of the one file that matters, not every file of the project.
         #
         #   Grep said return_fee is in shop/pricing.py, but an edit needs the exact text and the lines around it. A list of file names can't show those, and reading all of Depot would only fill the context.
+        #
+        #   Good practice: have Claude Read only the file a search pointed to; every file it reads stays in its limited context, and a fuller context costs more and can make it miss details.
+        #   Bad practice: reading every file of the project up front: the context fills with code that has nothing to do with the bug.
         #
         #   So the agent opens just that one file and sees every line of it, numbered: Read(file_path).
         # self.text(file_path) reads the file from the copy, and each line gets its number and a tab in front, as Claude Code's Read shows it.
@@ -77,6 +86,9 @@ class CodingTools(Workspace):
         #
         #   The agent asks to change "fee += 9" to "fee += 4", but that text is in two functions, shipping_fee and return_fee. Edit won't guess which one was meant, because only the return price is wrong.
         #
+        #   Good practice: make your own edit tools refuse an ambiguous match and say in the error how to fix the call, because Claude reads the error and can retry correctly.
+        #   Bad practice: an edit tool that guesses which match was meant, or changes them all: "fee += 9" is also in shipping_fee, which was right, so normal shipping would break.
+        #
         #   So the edit is refused with the reason and the two ways out: add surrounding lines, or set replace_all. Edit(file_path, old_string, new_string, replace_all) does it.
         # If body.count(old_string) found more than one match and replace_all is false, a ToolError goes back to Claude as an error result, and the file stays as it was.
         if count > 1 and not replace_all:
@@ -86,6 +98,9 @@ class CodingTools(Workspace):
         # Step 5: Use Edit for targeted modifications using unique text matching: retry with the lines above the change.
         #
         #   Only return_fee should change, not the normal shipping price. Its line "fee = ZONES[zone] / 2" is found nowhere else, so with that line in front, the text matches exactly once.
+        #
+        #   Good practice: retry an edit that matched twice with nearby lines that occur only once; rewrite the whole file only when no unique text exists.
+        #   Bad practice: jumping to Write for a small change: rewriting the whole file risks losing or changing lines Claude never meant to touch.
         #
         #   So the agent retries with a longer old_string; if no unique text existed, it would use Read to load full file contents followed by Write, the fallback: Edit(file_path, old_string, new_string).
         # Here count is 1, so body.replace(old_string, new_string) changes just that place (with replace_all, every match) and writes the file back to the copy.
@@ -104,6 +119,9 @@ class CodingTools(Workspace):
         # Step 6: Select and apply built-in tools: Bash runs Depot's tests, to show that the fix works.
         #
         #   The edit went through, but that only proves the file changed. Grep, Glob, Read, Edit and Write can't run code, so only Bash can show that heavy returns now cost 4 extra and nothing else broke.
+        #
+        #   Good practice: end every coding task by having Claude run the tests, because a successful edit only proves the file changed, not that the fix works.
+        #   Bad practice: taking Claude's "fixed" at its word with no test run: the edit may change the wrong price or break another one, and nobody sees it.
         #
         #   So the agent finishes with one command, python tests.py, on the copy: Bash(command).
         # This small Bash allows only TEST_COMMAND; any other command is refused with a ToolError.

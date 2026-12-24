@@ -39,6 +39,9 @@ def verdict(bug: dict, requests: list[str], issues: list[dict]) -> str:
     #
     #   The bug between reservations.py and orders.py can only be found by a request that holds both files. Pass 1 never sends them together, so there it "can't see" the bug: no prompt and no model could have found it. Only when some request held every file does "found" or "missed" say something about the review.
     #
+    #   Good practice: Before blaming the prompt for a missed bug, check that some request actually held every file the bug needs.
+    #   Bad practice: Counting a bug as "missed" by a pass that never got both files blames Claude for context it was never given.
+    #
     #   So the requests really sent are read first, before the answers, and then each issue is compared with the bug from labels.json, in verdict(bug, requests, issues).
     # paths_in(text) lists the files of a request; if none holds all of the bug's files, it can't be seen there.
     if not any(set(paths_in(text)) >= {at["file"] for at in bug["places"]} for text in requests):

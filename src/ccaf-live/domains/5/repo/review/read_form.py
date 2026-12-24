@@ -70,6 +70,9 @@ def read_form(client, form: Form) -> list[Value]:
     #
     #   A loan form has four values, and Claude may be sure of three and unsure of one: on form F-2758 the name is clear, but the amount reads "74,000 (fourteen thousand)". One confidence for the whole form would send all four values to a person, or none of them.
     #
+    #   Good practice: ask Claude for a value and a confidence for each field in a fixed shape, and check both in code, so only the doubtful value goes to a person.
+    #   Bad practice: asking for one confidence per form: either the whole form goes to a person for one unsure field, or a wrong field goes on unchecked.
+    #
     #   So Claude fills in a value and a confidence for each field, and code checks both; calibrating review thresholds using labeled validation sets comes after, in calibration.py: read_form(client, form) returns one Value per field.
     # ask_in_shape(client, READ, form.text, FORM) asks for each field's value and confidence; no usable answer becomes {}.
     answer = ask_in_shape(client, READ, form.text, FORM) or {}

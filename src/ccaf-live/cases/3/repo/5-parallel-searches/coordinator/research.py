@@ -125,6 +125,9 @@ class Research:
         #
         #   Before the fix the report went out at 9:00 with no source from the EU, and nothing said so; a reader should see when it went out and how many sources stand behind each area and region.
         #
+        #   Good practice: publish a report with when it was made and how many sources back each area, so a reader can check its coverage instead of trusting it.
+        #   Bad practice: publishing Claude's text alone: a report with no source for one region looks just as complete as one with sources everywhere.
+        #
         #   The fix publishes the last draft with its time and a coverage line for each name in brief.needs, once not_yet() has no reason left: Research.publish(too_early).
         # website.publish(report) stores the draft, minutes(self.clock.elapsed()) and self.coverage.state(name) for every area and region.
         self.published = website.publish({
@@ -150,6 +153,9 @@ class Research:
             # Step 7: Send the gap a search of its own, with targeted queries, and keep the findings from before.
             #
             #   The EU sources use other words, so only a search that names the EU finds them; the 10 findings on devices, patient data, liability and daily use are kept, so nobody searches or pays for them again.
+            #
+            #   Good practice: send each gap a narrow search of its own with targeted queries, and keep the earlier findings, so nothing already found is searched or paid for again.
+            #   Bad practice: rerunning the whole research for one gap: every area is searched again, and the broad queries that missed the gap the first time miss it again.
             #
             #   The fix is a narrow search for the gap alone, as held_back(calls, coverage) refuses one for an area that has its search: Research.report_start(calls, reasons) shows it in the run.
             # After a draft, the searches that start are for gaps only; their names come from each call's covers.

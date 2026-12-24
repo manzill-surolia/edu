@@ -48,6 +48,9 @@ def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
     #
     #   The person who takes over can't see this conversation: human agents lack access to the conversation transcript, and can't ask Claude. A free-text note like "Payment looks fine, amount still open. Customer is upset." leaves out who wrote, which claim, how much was paid and why a person has it, as in the third old version.
     #
+    #   Good practice: fill a handoff note's facts from the records in code, and let Claude write only the judgement fields, because the person taking over can't see the conversation.
+    #   Bad practice: a free-text note written by Claude, as in the third old version: it left out who wrote, which claim, how much was paid and why a person has it.
+    #
     #   So the note is a HandOver with fixed fields: code fills them the same way for every email, and Claude only the root cause, the range and the rationale: write_note(case, said) builds it.
     # HandOver(...) gets the customer, the claim, paid_so_far, the findings, why_a_person and earlier_emails from the records.
     note = HandOver(

@@ -26,6 +26,9 @@ def must_wait(work: Work, name: str, args: dict) -> str:
     #
     #   A prompt or a forced first call only makes the order likely: Claude may still open a page before record_event has said which pages belong to the event, or file a report whose figures nobody has checked. In the scripted run the researcher calls retrieve_external_url too early, and the writer tries file_report with four figures unchecked.
     #
+    #   Good practice: When tools must run in a set order, enforce it in code that checks earlier results before each call runs; a prompt or a forced first call only makes it likely.
+    #   Bad practice: Trusting the prompt to keep the order: in the run the researcher opens a page before record_event, and the writer tries to file with four figures unchecked.
+    #
     #   So every call passes the gate before its tool runs, and the gate reads results, not calls: must_wait(work, name, args) returns "" when the call may go on, or an error that names the call to make first.
     # work.event is filled only by a record_event that worked, so a failed one opens no look-up.
     if name in LOOK_UPS and not work.event:

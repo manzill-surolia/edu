@@ -33,6 +33,9 @@ def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
     #
     #   The agent integrates with Model Context Protocol (MCP) servers, small programs that give Claude extra tools, and the team wants all of its developers to get the same two: code-index and github. A file committed to git at the project's root reaches everyone who clones it.
     #
+    #   Good practice: put the MCP servers your whole team needs in the project's .mcp.json and commit it, so everyone's Claude Code gets the same tools.
+    #   Bad practice: having each developer add the team's servers by hand: setups drift, so Claude has different tools, and works differently, on each machine.
+    #
     #   So the team's servers are read from .mcp.json, which Claude Code asks you to approve once in an interactive session: servers_by_scope(home, project_path).
     # load(ROOT / ".mcp.json") reads the committed file, and its "mcpServers" key holds one entry per server name.
     project = load(ROOT / ".mcp.json")["mcpServers"]
@@ -40,6 +43,9 @@ def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
     # Step 2: Load user-level (~/.claude.json) for personal/experimental servers, from the developer's home folder.
     #
     #   Asha uses a memory server of her own and is trying a new version of code-index. No teammate should get those, so they live in a file in her home folder that git never sees.
+    #
+    #   Good practice: keep personal or experimental MCP servers in your own ~/.claude.json, so you can try them without giving them to everyone who clones the project.
+    #   Bad practice: adding a trial server to the committed .mcp.json: every teammate is offered it in their next session, untested.
     #
     #   So her servers are read from home, the contents of her ~/.claude.json (here home-example/.claude.json): servers_by_scope(home, project_path).
     # Servers at the top level of the file load in every project: the "user" scope.
@@ -54,6 +60,9 @@ def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
     #
     #   Asha's new code-index and the team's code-index have the same name, so only one can load. She wants to test hers in this project without changing the file her teammates share.
     #
+    #   Good practice: test your own version of a team MCP server by adding one with the same name at local scope; local wins, and the team's .mcp.json stays as it is.
+    #   Bad practice: editing the shared .mcp.json to try your version: every teammate gets your untested server too, and it is easy to forget to change it back.
+    #
     #   So for each name the narrowest scope wins, and its whole entry is used, with nothing mixed in from the others: merge(scopes).
     # The scopes are laid on top of each other from widest to narrowest, so a later one replaces a server of the same name.
     merged = {}
@@ -66,6 +75,9 @@ def expand(value, env: dict[str, str], missing: set[str]):
     # Step 4: Use environment variable expansion in .mcp.json, for credential management without committing secrets.
     #
     #   The github server needs a token, but .mcp.json is committed, so anyone could read a token written there. The file holds ${GITHUB_PAT} instead, and each developer's own environment fills it in.
+    #
+    #   Good practice: write secrets in .mcp.json as ${VAR}, so the file can be committed and shared, and each developer's environment supplies their own key.
+    #   Bad practice: pasting the GitHub token into the committed .mcp.json: anyone who can read the repository can use it, and it stays in the git history.
     #
     #   So every ${VAR} and ${VAR:-default} in an entry is filled in from the environment when the servers load: expand(value, env, missing).
     # fill(match) does one ${...}: the variable's value when it is set.
@@ -90,6 +102,9 @@ def agent_options(entry: dict) -> dict:
     # Step 6: Give the agent one server, as tools from all configured MCP servers are discovered at connection time.
     #
     #   Every server an agent connects to adds its tools, and they are all available simultaneously to the agent, named mcp__<server>__<tool>. An agent that only answers who calls what needs code-index and nothing else.
+    #
+    #   Good practice: connect an agent only to the MCP servers its job needs: every connected server adds tools Claude may choose, and each extra one is a chance of a wrong pick.
+    #   Bad practice: letting the agent load every configured server: tools it doesn't need, like github's, are offered too and can be picked by mistake.
     #
     #   So the Agent SDK options name that one server and approve its tools by name: agent_options(entry).
     # strict_mcp_config keeps every other configured server out of the run, and "dontAsk" refuses any tool not approved here.

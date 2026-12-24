@@ -58,6 +58,9 @@ def route(finding: dict, verdict: dict | None, limits: dict[str, float | None]) 
     #
     #   The check is a verification pass where the model self-reports confidence alongside each finding. "Post it from 0.85 on, else hide it" would hide a serious problem because it is hard to prove, and post a small one because it is easy to see.
     #
+    #   Good practice: let the severity level decide where a finding goes, and use Claude's self-reported confidence only to send unsure ones to a person, never to hide them.
+    #   Bad practice: filtering findings on one confidence number: it tracks how sure Claude is, not how much the problem matters, so serious, hard-to-prove ones get hidden.
+    #
     #   So the level decides the place, and a confidence below its measured limit only calls a person, never hides a finding: route(finding, verdict, limits) gives where it goes and why.
     # takes(finding) says if it takes one file or two to see; each has its own limit, measured on earlier verdicts.
     limit = limits.get(takes(finding))

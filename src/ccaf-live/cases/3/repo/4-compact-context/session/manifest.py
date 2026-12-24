@@ -71,6 +71,9 @@ class Manifest:
         #
         #   After 2 hours the coordinator told synthesis that fraud detection and risk analysis were uncovered, though they had 6 and 9 findings; what is covered must be written down, not remembered.
         #
+        #   Good practice: record each subagent's coverage in a file the moment it hands over, because in a long session Claude can misremember what is already done.
+        #   Bad practice: relying on the coordinator's memory of a long session: it can call a domain uncovered that already has findings, and send the work out twice.
+        #
         #   The fix is projects/<session>/subagent_findings_manifest.json: it tracks which subagents completed and records coverage status: Manifest.record(who, compact_output, findings_by_domain).
         # The entry keeps the summary and the number of findings on each domain, which count(domain) and open() add up.
         self.outputs[who] = {"compact_output": compact_output, "findings_by_domain": findings_by_domain}
@@ -145,6 +148,9 @@ class Manifest:
         # Step 6: The manifest prevents duplicate searches: compare a new start with the record, not with memory.
         #
         #   Late in the session the coordinator asked web-search again for error correction, which web-search-1 had finished with 6 findings; the same kind of subagent on the same domain reads the same pages.
+        #
+        #   Good practice: check each new subagent start against the written record of finished work, and answer a repeat with where the findings already are.
+        #   Bad practice: trusting the coordinator not to repeat itself: late in a long session it restarts a finished search, and the same pages are read and paid for twice.
         #
         #   The fix refuses the call and says in one line who finished the domain and where its findings are: Manifest.refusal(kind, domains) returns that, or "" to go ahead.
         # finished_by(domain) lists who looked at a domain to the end; only the same kind_of(who) counts, as another kind reads other sources.

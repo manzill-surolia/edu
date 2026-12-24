@@ -30,6 +30,9 @@ def citation_problems(statements: list[dict], findings: dict) -> list[str]:
     #
     #   Sources get lost when findings are combined: a statement that merges two findings can drop one, or keep a number and pin it on the wrong study. In the scripted run the first draft states the 20% less written feedback with no finding given, and leaves F3 unused.
     #
+    #   Good practice: check in code that each combined statement cites its findings and that its numbers are in them, because merging is where sources get dropped or misplaced.
+    #   Bad practice: accepting the synthesis draft as written: a statement can keep a number and lose its source, and a whole finding can vanish, with nothing to flag it.
+    #
     #   So code checks every link between statements and findings, and says what is wrong in words the subagent can act on; citation_problems(statements, findings) does it.
     # cited is every finding id that some statement names.
     cited = {i for s in statements for i in s["finding_ids"]}
@@ -51,6 +54,9 @@ def cite(finding: dict) -> str:
     # Step 6: Write each citation's source URL/document name and publication date from the stored metadata.
     #
     #   A citation is what a reader uses to go and check a claim. If Claude typed sources into its text, it could get a date wrong or name a study that doesn't exist, and nothing would show it.
+    #
+    #   Good practice: build citations in code from stored metadata and let Claude choose only the id, so it can't invent a source or a date.
+    #   Bad practice: letting Claude type the source and date into its text: a wrong date, or a study that doesn't exist, looks exactly like a real citation.
     #
     #   So code writes each citation from the metadata stored with the finding: Claude only chose the id, so it never retyped an address or a date. cite(finding) does it.
     # finding["metadata"] holds the source and date that Research.add(output) checked; a finding without a date says "no date".

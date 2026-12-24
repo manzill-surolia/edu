@@ -41,6 +41,9 @@ class ParallelResearch:
         #
         #   The first plan in the scripted run puts all three subagents on greenery (street trees, parks, tree species) and none on buildings, streets, people or cost: the answer would sound complete and miss four areas.
         #
+        #   Good practice: check in code that the coordinator's plan covers every area the question needs before any subagent starts, because the answer of a narrow plan still sounds complete.
+        #   Bad practice: starting whatever subagents the coordinator asks for: a plan with every subagent on one area still runs and costs money, and the other areas get no research.
+        #
         #   So code holds back every call until the calls' area fields cover all of AREAS, and asks Claude to send the full set again: ParallelResearch.run_calls(calls) checks it.
         # An area counts once a call of this reply names it, or a subagent of an earlier reply has already covered it (self.covered).
         missing = [area for area in AREAS if area not in self.covered | set(areas)]
@@ -69,6 +72,9 @@ class ParallelResearch:
         #
         #   The coordinator's reply held five Agent calls, so Claude expects five answers in the next message, each tied to its call; and a subagent that stopped early must not count its area as covered.
         #
+        #   Good practice: send back one result for every Agent call, all in the next message, each tied to its call's id, and count an area as covered only if its subagent finished.
+        #   Bad practice: leaving a call without its result makes the API refuse the next request; counting an area whose subagent stopped early hides a gap.
+        #
         #   So the results go back as one list for one user message, and only the areas whose call didn't fail join self.covered: run_calls(calls) returns them.
         # Each result was made by tool_result(call, ...), whose tool_use_id ties it to its call.
         results = [result for result, _ in done]
@@ -81,6 +87,9 @@ class ParallelResearch:
         # Step 4: Run every call of the coordinator's one reply at the same time: spawning parallel subagents.
         #
         #   One after the other, the five subagents of the scripted run would take 160 seconds; side by side, the wait is only as long as the slowest of them, the 45 seconds of the streets search.
+        #
+        #   Good practice: let Claude put several Agent calls in one reply and run them side by side, so the wait is the slowest subagent, not all of them added up.
+        #   Bad practice: running independent subagents one after another: in the scripted run five of them take 160 s in a row instead of 45 s side by side.
         #
         #   So with --live all the calls of one reply run together in a thread pool; the scripted run uses pretend times instead, so it needs no threads: side_by_side(calls) does both.
         # In the scripted run delegate(self.client, call) runs the calls in turn, each paired with its pretend time from pretend_seconds.
@@ -108,6 +117,9 @@ def research(client, log=quiet, pretend_seconds: dict | None = None) -> tuple[An
     #
     #   "How do cities cut heat in summer?" is broad: a comprehensive answer needs roofs, streets, older residents and cost as well as trees, and a coordinator left to itself may split it into three tree topics.
     #
+    #   Good practice: name every area a broad question must cover in the coordinator's request, and ask for all subagents in one reply; left alone, Claude may split it too narrowly.
+    #   Bad practice: passing on only the bare question, such as "how do cities cut heat in summer?": Claude may split it into tree topics only, and roofs, people and cost get no research.
+    #
     #   So the request names all five AREAS from coordinator/brief.py and asks for every subagent in one reply: research(client, log, pretend_seconds) writes it.
     # Each area goes into the request with what it covers, such as "buildings (roofs and homes)".
     areas = "; ".join(f"{name} ({about})" for name, about in AREAS.items())
@@ -122,6 +134,9 @@ def research(client, log=quiet, pretend_seconds: dict | None = None) -> tuple[An
     # Step 6: Make sure the system produces comprehensive reports: list the areas the answer has no research behind.
     #
     #   The coordinator's answer can read as complete while an area had no finished subagent behind it, for example when the cost subagent stopped early; nothing in the text would show it.
+    #
+    #   Good practice: list in code, next to the answer, every area no finished subagent covered, because the tone of the answer never shows a gap.
+    #   Bad practice: publishing the coordinator's smooth answer as it is: when one subagent stopped early, nothing in the text says that area has no research.
     #
     #   So code compares the areas the subagents finished, team.covered, with the full list in AREAS: research(client, log, pretend_seconds) returns the ones left over with the answer.
     # Every area of AREAS that no finished subagent covered goes on the list.

@@ -28,6 +28,9 @@ TICKETS = json.loads((PROJECT / "mcp_servers" / "tickets.json").read_text(encodi
 #
 #   The three tickets in mcp_servers/tickets.json differ in two ways you can see before any code is written: how many files they touch, and how many right answers they have. PW-31 changes one line of nights.ts, PW-32 replaces moment wherever it is used, and PW-33 could be built in two ways that are both correct.
 #
+#   Good practice: before you hand Claude a task, ask how many files it touches and whether it has more than one right answer; the two answers decide plan or direct.
+#   Bad practice: handing every task over the same way: a one-line fix gets a needless plan, and a multi-file change goes ahead with no plan to catch a missed file.
+#
 #   So each task records its ticket, a `scope` pattern that finds the files it touches, and the `approaches` that would all be correct; request(task) turns it into what Claude is asked.
 TASKS = {
     # PW-31: the `+ 1;` it removes is in one file, and there is one way to fix it.
@@ -49,6 +52,9 @@ def choose_mode(task: dict, files: dict[str, str]) -> tuple[str, str]:
     #
     #   The bug fix changes one line in one file and has one right answer, so a plan would only repeat the ticket. The migration touches four files and the feature has two valid approaches, so a plan first lets you catch a missed file or make the choice yourself.
     #
+    #   Good practice: use plan mode when a change spans several files or has several valid designs, and go direct for a one-file fix with one right answer.
+    #   Bad practice: going direct on a multi-file migration: in this scripted run the direct way left moment in 2 files that the plan listed.
+    #
     #   So we count the files the task's scope finds and the approaches it lists, and plan when either is more than one: choose_mode(task, files).
     # re.search(task["scope"], body) finds each file the task would touch; the feature has no scope, so it finds none.
     touched = [path for path, body in files.items() if task["scope"] and re.search(task["scope"], body)]
@@ -67,6 +73,9 @@ def run(replies: list, files: dict[str, str], messages: list, planning: bool) ->
         # Step 3: Refuse every edit while planning: plan mode enables safe codebase exploration and design before committing to changes.
         #
         #   While Claude plans, it may read and search Pinewood as much as it likes, but no file may change until you approve; in the scripted bug fix Claude tries an edit while planning, and it is refused. The gate is in the code around Claude, not in the prompt, so it can't be talked around.
+        #
+        #   Good practice: use Claude Code's plan mode (Shift+Tab) to explore before any change: Claude Code itself refuses edits until you approve, which a prompt can't promise.
+        #   Bad practice: only writing 'plan first, don't edit yet' in the prompt: Claude can still try an edit, as in the scripted bug fix, and a prompt alone would let it through.
         #
         #   So the function that runs Claude's tool calls refuses Edit and Write while planning and lets every other tool run: use_tool(name, args) inside run(replies, files, messages, planning).
         # While planning, an Edit or Write is refused with an error Claude reads, and counted in seen["blocked"].
@@ -88,6 +97,9 @@ def plan_then_build(ticket: str, plan: list, build: list, approval: str, files: 
     # Step 4: Combine plan mode for investigation with direct execution for implementation, in one conversation.
     #
     #   For the migration, Claude first searches the project for moment in plan mode and answers with a plan: 4 files, and how the date formats change. You read it while changing your mind is still free, and your reply, "Approved." or a choice such as "Hold it for the first person.", carries the decision.
+    #
+    #   Good practice: approve or redirect Claude's plan in the same conversation, so the build still has the files it found and the plan in context.
+    #   Bad practice: starting a fresh session to build with only 'do the migration': Claude has lost what it explored and the plan, and repeats or skips the search.
     #
     #   So one message list holds the ticket, the planning, your reply and the build, which still has the exploration and the plan in context: plan_then_build(ticket, plan, build, approval, files).
     # The conversation starts with the ticket, the same request a direct run gets.
@@ -134,6 +146,9 @@ def main() -> None:
     # Step 5: Observe when plan mode provides value: compare both ways of doing each task, in this scripted run.
     #
     #   For the bug fix both ways end with the same file, so the plan only cost an approval. For the migration the scripted direct run left moment in 2 files and the planned one in none, and for the feature you chose the 24-hour hold instead of Claude choosing for you.
+    #
+    #   Good practice: judge plan mode by what it caught (a missed file, a choice you wanted to make) and skip it for tasks where it only adds an approval.
+    #   Bad practice: planning every task, or none: a one-line fix pays for an extra approval, and the direct feature run let Claude pick the design for you.
     #
     #   So we compare the files each way left behind in `after`, task by task, and print what the plan bought; these are scripted replies, so they show what the code compares, not how often real Claude misses a file.
     # The bug fix: `same` is True when both ways left every file the same, so the plan added only an approval.

@@ -65,6 +65,9 @@ def with_sum(record: dict) -> dict:
     #
     #   Strict JSON schemas via tool use eliminate syntax errors but do not prevent semantic errors: LC-310 prints $421.00 while its lines add up to $412.00, and both are valid numbers. Only a second value can show that one is wrong.
     #
+    #   Good practice: have Claude copy printed values as they are and check in code that they agree, because a schema checks each value's type, never that values fit together.
+    #   Bad practice: trusting a record because it passed the strict schema: a total that isn't the sum of its lines is still a valid number, and it gets paid.
+    #
     #   So stated_total stays as printed, and code adds calculated_total beside it; disagrees(record) then holds them against each other: with_sum(record) adds the sum.
     amounts = [line["amount"] for line in record["lines"]]
     # A line without an amount leaves calculated_total None, so a total is never checked against half of its lines.

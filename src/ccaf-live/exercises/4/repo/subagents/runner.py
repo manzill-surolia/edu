@@ -29,6 +29,9 @@ def run_subagent(client, name: str, brief: str, run_tool=tools.run_tool, **extra
     #
     #   A subagent does not see the coordinator's conversation. When web-search starts, it knows nothing of the question, the other subagents or what they found, except what its brief says, so the brief must carry everything it needs.
     #
+    #   Good practice: start each subagent with a complete brief, its own system prompt and only its tools, because it sees none of the coordinator's conversation.
+    #   Bad practice: a brief that assumes the subagent knows the question or the other agents' results: it starts with nothing else, so it guesses or searches the wrong thing.
+    #
     #   So every subagent runs in a conversation of its own, with its own system prompt and tools and the brief as its one message; run_subagent(client, name, brief, run_tool) starts it.
     # talk(client, system, tools, prompt, run_calls) starts a new list of messages that holds the brief alone, with only the tools named in the subagent's definition.
     # What the subagent reads stays in here: talk() returns only its final text, and that is the report the coordinator gets.

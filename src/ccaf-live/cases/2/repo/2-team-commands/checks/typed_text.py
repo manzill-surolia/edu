@@ -62,6 +62,9 @@ def prompt_for(command: Command, typed: str) -> str:
     #
     #   Developers spent 5 minutes writing the same review prompt and naming the files each time; now Ben types /review src/api/loans.ts, and that path takes the place of $ARGUMENTS in review.md.
     #
+    #   Good practice: turn a prompt you keep retyping into a command file with $ARGUMENTS where the file name goes; then /review path/to/file asks the same way every time.
+    #   Bad practice: retyping the review prompt by hand each time: it costs minutes, and each person's wording asks Claude for something slightly different.
+    #
     #   So one command file serves every file or ticket somebody names: prompt_for(command, typed) puts the typed words into the command's text.
     # PLACEHOLDER.sub(fill, command.text) puts in all the words for $ARGUMENTS, one word for $0 or $1, and a word for each name in the arguments field.
     prompt = PLACEHOLDER.sub(fill, command.text)

@@ -66,6 +66,9 @@ class Conversation:
         #
         #   "Something is wrong" leaves Claude to guess again. Specific validation errors guide the model toward correction: "invoice_date and due_date can't both be right: written 2026-04-03, due 2026-03-18" says which field to read again.
         #
+        #   Good practice: retry in the same conversation: keep the document and Claude's failed answer, and return the exact errors as an is_error tool_result for that call.
+        #   Bad practice: starting a new request that says "something is wrong": Claude has neither its old answer nor the error, so it guesses again.
+        #
         #   So the conversation goes on: the document and Claude's failed record stay in it, and the exact errors are appended as the result of that call: Conversation.send_back(call, found) adds them.
         # Each Found's says sentence names the field and what is wrong with it, and becomes one line of the list.
         errors = "\n".join(f"- {f.says}" for f in found)
