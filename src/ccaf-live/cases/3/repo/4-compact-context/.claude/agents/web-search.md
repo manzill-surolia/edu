@@ -1,10 +1,12 @@
 ---
-# C3.4 · Subagent: searches the web, saves everything in a file, hands over a summary
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: subagents/runner.py for the program. In Claude Code, the coordinator starts it
-#   when its description fits; the format of the summary reaches it through CLAUDE.md.
-# tools: Claude Code's own. The program gives it search and save_findings instead
-#   (subagents/research.py). These # lines are not sent.
+# Subagent: searches the web, saves all in a file, hands over a summary.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: subagents/runner.py for the program. In Claude Code, the
+#     coordinator starts it when its description fits.
+#   - The format of the summary reaches it there through CLAUDE.md.
+#   - tools: Claude Code's own. The program gives it search and
+#     save_findings (subagents/research.py).
+#   - These # lines are not sent.
 name: web-search
 description: Searches the web for 1 to 3 domains of a topic. Saves the full findings in a file and returns a short summary. Name the topic, the domains and the session folder.
 tools: WebSearch, WebFetch, Read, Write

@@ -1,8 +1,8 @@
 # ci · The commands of the jobs
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `job.py` | C5.4 | `submit`, `wait`, `recover` and `collect`; hands the id of a batch to the next job |
+| File | What it does |
+| --- | --- |
+| `job.py` | `submit`, `wait`, `recover` and `collect`; hands the id of a batch to the next job |
 
 | Job in the workflow | Command | What the next job needs from it |
 | --- | --- | --- |

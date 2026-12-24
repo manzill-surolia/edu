@@ -26,8 +26,8 @@ An extraction system reads three figures out of financial reports: total revenue
 │   ├── scripted_reports.py      the scripted Claude replies: a first try, and after the error
 │   └── README.md
 ├── extraction/
-│   ├── pipeline.py        C6.2  the program: the request, the retry loop, before and after
-│   ├── prompts.py         C6.2  the system prompt, the first request, the text of the error
+│   ├── pipeline.py              the program: the request, the retry loop, before and after
+│   ├── prompts.py               the system prompt, the first request, the text of the error
 │   └── README.md
 ├── reports/                     four invented financial reports as text
 │   ├── FR-101.txt               the case study's figures, with the year before in the next column
@@ -38,19 +38,19 @@ An extraction system reads three figures out of financial reports: total revenue
 │   ├── reader.py                reads the reports as text, and the labels
 │   └── README.md
 ├── schemas/
-│   ├── financial_tool.py  C6.2  the record as a strict tool, and the check against its schema
+│   ├── financial_tool.py        the record as a strict tool, and the check against its schema
 │   └── README.md
 ├── tests/
 │   ├── test_figures.py          fifteen tests of the check
 │   ├── test_retry.py            thirteen tests of the loop
 │   └── README.md
 ├── validation/
-│   ├── figures.py         C6.2  is each figure in the report, and do the three belong together?
-│   ├── decide.py          C6.2  save, retry, or a person
+│   ├── figures.py               is each figure in the report, and do the three belong together?
+│   ├── decide.py                save, retry, or a person
 │   └── README.md
 ├── .env.example                 copy to .env and paste your key (only for --live)
 ├── .gitignore                   keeps .env out of git
-├── CLAUDE.md              C6.2  Claude Code reads it first: when to retry, when to escalate
+├── CLAUDE.md                    Claude Code reads it first: when to retry, when to escalate
 ├── claude_env.py                scripted replies or real Claude (--live); reads .env and the model
 ├── explain.py                   prints the # lines above each step, so a run explains itself
 ├── requirements.txt             jsonschema, and anthropic for --live
@@ -71,15 +71,15 @@ report --> Claude --> record --> validation/figures.py: is it printed there? doe
                                     |-- a figure is not in the report -----------> a person, at once
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| The schema of the extraction | `TOOL` in `schemas/financial_tool.py` |
-| The check that the figures are consistent | `check()` in `validation/figures.py` |
-| The first extraction, as a tool call | `ask()` in `extraction/pipeline.py`, with `first_request()` from `extraction/prompts.py` |
-| The retry: a `tool_result` with `is_error` and the feedback | `extract_with_retry()` in `extraction/pipeline.py` |
-| The error feedback template | `feedback()` in `extraction/prompts.py` |
-| The limit, then human review | `decide()` in `validation/decide.py`, then `hand_over()` in `backend/store.py` |
-| `CLAUDE.md`: when to retry, when to escalate | `CLAUDE.md`, and as code in `validation/decide.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| The schema of the extraction | `TOOL` in `schemas/financial_tool.py` | 1 |
+| The check that the figures are consistent | `check()` in `validation/figures.py` | 3 |
+| The first extraction, as a tool call | `ask()` in `extraction/pipeline.py`, with `first_request()` from `extraction/prompts.py` | 2 |
+| The retry: a `tool_result` with `is_error` and the feedback | `extract_with_retry()` in `extraction/pipeline.py` | 4 |
+| The error feedback template | `feedback()` in `extraction/prompts.py` | – |
+| The limit, then human review | `decide()` in `validation/decide.py`, then `hand_over()` in `backend/store.py` | 5, 6, 7 |
+| `CLAUDE.md`: when to retry, when to escalate | `CLAUDE.md`, and as code in `validation/decide.py` | – |
 
 **Remember:** retry what Claude misread, with the exact error. Never retry what the report doesn't say.
 

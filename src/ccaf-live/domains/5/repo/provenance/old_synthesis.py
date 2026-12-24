@@ -1,8 +1,9 @@
-"""
-D5.6 · The report as it was: a claim and a number from each paper, and nothing about where they come from
+"""The report as it was: a claim and a number from each paper, no source.
 
-It runs with scripted replies only. The papers are the same as today. What differs is what goes from one step to the next: the
-readers hand over no source, and the report's data have no date.
+It runs with scripted replies only. The papers are the same as today.
+  - What differs is what goes from one step to the next.
+  - The readers hand over no source.
+  - The report's data have no date.
 """
 
 from __future__ import annotations
@@ -28,8 +29,10 @@ def old_report(client, papers: list[Paper], questions: dict[str, str], log) -> d
         if closed:
             continue
         answer = ask_in_shape(client, OLD_READ, f"{json.dumps(questions)}\n\n{text}", shape(findings=list_of(shape(claim=TEXT, **FIGURE))))
-        # Step 1: Here it is still known which paper has said this. The next line puts it on one pile with all the others,
-        # so the synthesis gets numbers without a source. No prompt can make it name what it never got.
+        # Step 1: Show the old way: all findings go on one pile.
+        #   Why: the synthesis then gets numbers without a source.
+        #   - Here it is still known which paper said this.
+        #   - No prompt can make it name what it never got.
         everything += answer["findings"] if answer else []
     for question in questions:
         figures = [f"{f['value']:g}%" for f in everything if f["question"] == question]

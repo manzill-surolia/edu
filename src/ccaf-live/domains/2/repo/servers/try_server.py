@@ -1,10 +1,13 @@
 """
-D2.4 · Start the real servers of Priya's list and ask each one what Claude Code would ask
+Start the real servers of Priya's list and ask what Claude Code would.
 
-  python -m servers.try_server   needs: pip install -r requirements.txt. No key: Claude has no part in it
+  python -m servers.try_server   needs: pip install -r requirements.txt
+                                 No key: Claude has no part in it
 
-It reads .mcp.json and home-example/.claude.json, starts the programs in them and talks to them over stdin and stdout. GitHub's
-server is left out: it is on the internet and wants your own token. Run it after a change to servers/claims_server.py.
+It reads .mcp.json and home-example/.claude.json.
+  - It starts the programs in them, talking over stdin and stdout.
+  - GitHub's server is left out: it is online and wants your own token.
+Run it after a change to servers/claims_server.py.
 """
 
 from __future__ import annotations

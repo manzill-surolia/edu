@@ -1,10 +1,10 @@
 # rules · Task 3.3: standards that load for one kind of file
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `move_to_rules.py` | D3.3 | The program. It moves the parts of one long CLAUDE.md into rules, one at a time, and opens every file after each move |
-| `old_setup.py` | D3.3 | The set-up before: everything in one CLAUDE.md, three quick repairs that change nothing, and a copy that hides a mistake |
-| `log-loaded-rules.json` | D3.3 | Settings for the real Claude Code: write down every rule that loads, with the pattern and the file |
+| File | What it does |
+| --- | --- |
+| `move_to_rules.py` | The program. It moves the parts of one long CLAUDE.md into rules, one at a time, and opens every file after each move |
+| `old_setup.py` | The set-up before: everything in one CLAUDE.md, three quick repairs that change nothing, and a copy that hides a mistake |
+| `log-loaded-rules.json` | Settings for the real Claude Code: write down every rule that loads, with the pattern and the file |
 
 The rules themselves are in `.claude/rules/`, because Claude Code looks there. `memory/` shows **who** gets a standard. This folder shows
 **when**: with the old set-up every developer had all the standards, and every session carried them all.

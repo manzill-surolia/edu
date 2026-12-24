@@ -1,4 +1,4 @@
-"""C3.5: independent searches start in one reply, and no report goes out while a gap has had no search."""
+"""Independent searches start in one reply, and no report goes out while a gap has had no search."""
 
 import json
 import threading
@@ -242,7 +242,7 @@ class LoopTest(Test):
         for name in ("research-coordinator", "web-search", "synthesis"):
             prompt = system_prompt(name)
             self.assertTrue(prompt)
-            self.assertNotIn("C3.5", prompt)  # the comment stays here
+            self.assertNotIn("Loaded by", prompt)  # the comment stays here
         self.assertIn("tools: Agent(web-search, synthesis)", (AGENTS / "research-coordinator.md").read_text(encoding="utf-8"))
         kinds = tools(demo.BRIEF)[0]["input_schema"]["properties"]["subagent_type"]["enum"]
         self.assertEqual(kinds, ["web-search", "synthesis"])

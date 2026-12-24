@@ -1,8 +1,9 @@
 """
-C3.5 · The loop that runs one subagent, in a conversation of its own
+The loop that runs one subagent, in a conversation of its own.
 
-A subagent sees its system prompt and one message, nothing else. Several of these loops can run at the same time, because
-none of them reads or changes what another one has.
+A subagent sees its system prompt and one message, nothing else.
+  - Several of these loops can run at the same time:
+    none reads or changes what another one has.
 """
 
 from __future__ import annotations

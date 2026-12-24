@@ -1,4 +1,4 @@
-"""E3.5: thresholds come from labels, and a segment without a safe one always goes to a person."""
+"""Thresholds come from labels, and a segment without a safe one always goes to a person."""
 
 import unittest
 

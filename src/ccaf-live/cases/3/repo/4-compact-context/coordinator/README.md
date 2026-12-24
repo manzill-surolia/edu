@@ -1,9 +1,9 @@
 # coordinator · Decides from summaries
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `research.py` | C3.4 | The program. `Coordinator`: its loop, its one tool `Agent`, and the start from a manifest |
-| `before.py` | C3.4 | The team before the fix, kept to compare: the same loop, but a subagent's whole conversation comes back |
+| File | What it does |
+| --- | --- |
+| `research.py` | The program. `Coordinator`: its loop, its one tool `Agent`, and the start from a manifest |
+| `before.py` | The team before the fix, kept to compare: the same loop, but a subagent's whole conversation comes back |
 
 | After a summary | What the coordinator does |
 | --- | --- |

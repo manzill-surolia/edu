@@ -1,4 +1,4 @@
-"""D2.2: every failure has the right category, only a transient one is repeated, nothing is paid twice, and the right team
+"""Every failure has the right category, only a transient one is repeated, nothing is paid twice, and the right team
 takes over. Claude's part is scripted, so these tests hold the code: the tools, the repeats, the tickets and the money."""
 
 import json

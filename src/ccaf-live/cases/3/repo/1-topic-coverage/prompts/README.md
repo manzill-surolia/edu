@@ -1,10 +1,10 @@
 # prompts · What the coordinator is told, in files
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `decomposition_template.md` | C3.1 | The first message for a topic: go through every angle, map, then start |
-| `coordinator_before.md` | | The system prompt before the fix. It never says that the subtasks must cover the topic |
-| `files.py` | | Reads these files and the agent files, and cuts off the comments |
+| File | What it does |
+| --- | --- |
+| `decomposition_template.md` | The first message for a topic: go through every angle, map, then start |
+| `coordinator_before.md` | The system prompt before the fix. It never says that the subtasks must cover the topic |
+| `files.py` | Reads these files and the agent files, and cuts off the comments |
 
 | Prompt | Where it is | Changes with the topic? |
 | --- | --- | --- |

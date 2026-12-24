@@ -1,9 +1,9 @@
 # refine · The conversation with Claude
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `loop.py` | C2.4 | The program: the run without examples, the run with them, then both functions on the club's forms |
-| `messages.py` | C2.4 | Every message: the sentence, the examples, "please fix it", and the failing case |
+| File | What it does |
+| --- | --- |
+| `loop.py` | The program: the run without examples, the run with them, then both functions on the club's forms |
+| `messages.py` | Every message: the sentence, the examples, "please fix it", and the failing case |
 
 | | Without examples | With examples |
 | --- | --- | --- |

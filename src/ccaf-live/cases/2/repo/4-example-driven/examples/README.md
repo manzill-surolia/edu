@@ -1,8 +1,8 @@
 # examples · What should come out
 
-| File | Exam page | What it is |
-| --- | --- | --- |
-| `cases.json` | C2.4 | Four cases. `refine/messages.py` puts three of them into the request, `checks/run_code.py` runs all four |
+| File | What it is |
+| --- | --- |
+| `cases.json` | Four cases. `refine/messages.py` puts three of them into the request, `checks/run_code.py` runs all four |
 
 Each case has four fields:
 

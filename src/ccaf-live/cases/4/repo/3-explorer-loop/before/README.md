@@ -1,8 +1,8 @@
 # before · The two old loops
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `explorer.py` | C4.3 | `waits_for_a_word()` and `waits_for_no_tool_call()`: the same agent, with another way to end |
+| File | What it does |
+| --- | --- |
+| `explorer.py` | `waits_for_a_word()` and `waits_for_no_tool_call()`: the same agent, with another way to end |
 
 | Bug | In the code | What happens |
 | --- | --- | --- |

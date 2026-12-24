@@ -1,4 +1,4 @@
-"""C3.2: a claim and its source travel together, from the subagent that read the source to the report."""
+"""A claim and its source travel together, from the subagent that read the source to the report."""
 
 import copy
 import json
@@ -212,7 +212,7 @@ class BeforeAndAfterTest(unittest.TestCase):
             request = prompts_to(client, name)[0]
             sent = request["system"] + request["messages"][0]["content"]
             self.assertIn(demo.TOPIC, sent)
-            for own in ("C3.2", "<!--", "Step ", "\n## "):
+            for own in ("Loaded by", "<!--", "Step ", "\n## "):
                 self.assertNotIn(own, sent)
             self.assertIsNone(re.search(r"\{\w+\}", sent))
         for name in TEAM:

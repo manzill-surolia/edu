@@ -1,9 +1,9 @@
 # mcp_server · The two order look-ups
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `order_tools.py` | C1.2 | The definitions Claude reads: `BEFORE` (vague) and `AFTER` (clear), with the same names and inputs |
-| `lookups.py` | C1.2 | The code that runs a call (`call_tool`) and counts the orders in a result (`orders_in`) |
+| File | What it does |
+| --- | --- |
+| `order_tools.py` | The definitions Claude reads: `BEFORE` (vague) and `AFTER` (clear), with the same names and inputs |
+| `lookups.py` | The code that runs a call (`call_tool`) and counts the orders in a result (`orders_in`) |
 
 | Tool | Input | Returns |
 | --- | --- | --- |

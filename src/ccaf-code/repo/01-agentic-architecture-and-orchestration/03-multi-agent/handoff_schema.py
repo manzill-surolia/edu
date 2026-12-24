@@ -1,24 +1,13 @@
 """
-Topic 1.9 · Agent communication, handoff schemas, and error propagation
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Passes work between agents as checked, structured handoffs.
 
-WHAT THE EXAM TESTS
-  - Agents should hand off STRUCTURED messages (a schema), not free prose, so the receiver
-    can validate them and code can route on fields.
-  - A handoff carries: task id, status, result payload, confidence/evidence, and errors.
-  - Error propagation: a failed subagent returns a structured error (type, retryable, detail)
-    instead of raising through the whole system or silently returning partial text.
-  - The receiver decides: retry, use a fallback, continue with partial results, or escalate.
+  - A handoff carries task id, status, result, evidence and errors.
+  - A failed subagent returns a classified error, not an empty string.
+  - The receiver validates each handoff and picks: retry, fallback,
+    carry on with partial results, or escalate.
 
-KEY IDEAS
-  - Validate at every boundary; reject malformed handoffs early (fail fast, close to the cause).
-  - Keep the failure's context (which agent, which input) so the orchestrator can act on it.
-  - Distractor: "the subagent should catch all errors and return an empty string". The caller
-    then cannot tell 'nothing found' from 'tool crashed'.
-  - Distractor: "pass raw exception tracebacks to the next agent". Pass a classified, concise error.
-
-RUN
-  python 03-multi-agent/handoff_schema.py     # offline
+Run:
+  python 03-multi-agent/handoff_schema.py     offline
 """
 
 from __future__ import annotations

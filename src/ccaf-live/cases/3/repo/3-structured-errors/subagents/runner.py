@@ -1,8 +1,10 @@
 """
-C3.3 · The loop that runs one subagent, and what the coordinator gets from it
+The loop that runs one subagent, and what the coordinator gets from it.
 
-Claude searches and writes down what the documents say. Everything about a failure comes from the recorded searches, so a
-subagent can't forget to mention one, and can't turn one into "nothing found".
+Claude searches and writes down what the documents say.
+  - Everything about a failure comes from the recorded searches.
+  - So a subagent can't forget to mention one,
+    and can't turn one into "nothing found".
 """
 
 from __future__ import annotations
@@ -69,8 +71,9 @@ def run_subagent(client, section: str, task: str, log=quiet) -> HandOver:
             break
         messages.append({"role": "user", "content": "Please go on: write down what the documents say."})  # an empty reply
 
-    # Step 3: Code writes the error into the hand-over, from the searches it recorded. Findings and error travel
-    # together: the coordinator gets what is there, what is not there, and why.
+    # Step 3: Write the error into the hand-over, from the recorded searches.
+    #   Why: the coordinator gets what is there, what is not, and why.
+    #   - Findings and error travel together.
     done = hand_over(section, done.searches, text, response.stop_reason, wrong_call)
     report(section, done, log)
     return done

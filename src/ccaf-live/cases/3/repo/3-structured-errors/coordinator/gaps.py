@@ -1,8 +1,10 @@
 """
-C3.3 · What each section has, what it lacks and why: the notes under the report, and the answer to a later question
+What each section has, what it lacks, and why.
 
-A Section collects every search that was made for it. The gap is worked out from them: the years that no source answered.
-Nobody has to remember it, and no sentence in the report can hide it.
+Used for the notes under the report and for later questions.
+  - A Section collects every search that was made for it.
+  - The gap is worked out from them: the years no source answered.
+  - Nobody has to remember it, and no sentence can hide it.
 """
 
 from __future__ import annotations
@@ -60,8 +62,10 @@ class Section:
 
 def notes(section: Section, text: str) -> list[str]:
     """The lines under the text of one section. Code writes them, not Claude."""
-    # Step 7: Write under each section what was read, and name every gap with its reason. "Nothing published" and
-    # "not reached" are two different lines. A reader can see which one it is, and what a person could do.
+    # Step 7: Write under each section what was read, and name every gap.
+    #   Why: a reader sees which gap it is, and what a person could do.
+    #   - Each gap comes with its reason.
+    #   - "Nothing published" and "not reached" are two different lines.
     read = [year for year in YEARS if year not in section.missing]
     names = [d["id"] for d in section.documents]
     lines = ["Answered: no year"]
@@ -98,8 +102,10 @@ def to_do(failures: list[Search]) -> str:
 
 def why(section: Section, year: int) -> str:
     """Somebody finds a document later: why is this year not in the report?"""
-    # Step 8: The records answer it, without a guess: this year was read, it was searched and nothing was
-    # published, or it was not reached, with the failure and the search that failed.
+    # Step 8: Answer from the records what happened to each year.
+    #   Why: the records know, so the answer is never a guess.
+    #   - Read; searched, and nothing was published; or not reached.
+    #   - Not reached names the failure and the search that failed.
     if year in section.missing:
         reasons = [s.error["failure_description"] for s in section.failures(year)]
         return f"not reached: {'; '.join(reasons) or 'nobody searched'}"

@@ -1,4 +1,4 @@
-"""S4.4: the tool is better than Grep for one kind of question, and its description says so."""
+"""The tool is better than Grep for one kind of question, and its description says so."""
 
 import importlib
 import sys

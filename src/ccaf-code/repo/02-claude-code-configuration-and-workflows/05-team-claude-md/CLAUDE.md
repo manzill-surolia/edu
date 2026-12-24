@@ -1,30 +1,13 @@
 <!--
-Topic 2.5 · Writing effective CLAUDE.md instructions for teams
-Domain 2 · Claude Code Configuration & Workflows (20%)
+Team instructions for a payments API, loaded by Claude Code every session.
 
-WHAT THE EXAM TESTS
-  - Specific, verifiable instructions beat general advice ("use 2-space indent" beats
-    "format code properly").
-  - CLAUDE.md is loaded into every session, so length has a cost: keep it lean, move
-    detail into @imports, path-scoped rules or skills.
-  - Put in what Claude can't discover itself: exact commands, non-obvious conventions,
-    project decisions and their reasons, known traps.
-  - Treat CLAUDE.md as code: commit it, review changes, prune stale lines.
-  - Know when an instruction is the wrong tool: must-never rules need enforcement.
+  - Exact commands for setup, tests, lint and the local server.
+  - How the team works: branches, failing test first, PR size.
+  - Short and specific; compare with before-CLAUDE.md in this folder.
 
-KEY IDEAS
-  - Write instructions as you would brief a capable new teammate on day one.
-  - Give the reason with a rule when the reason is not obvious; Claude then applies the
-    rule sensibly to cases the rule did not name.
-  - Distractor: "Paste the whole style guide into CLAUDE.md." Wrong: it bloats every
-    session; link it with @docs/style.md or a path-scoped rule.
-  - Distractor: "Write IMPORTANT before every rule." Wrong: when everything is emphasised,
-    nothing is. Reserve it for one or two rules.
-  - Distractor: "Add 'never commit to main' to CLAUDE.md and you are safe." Wrong: add a
-    deny rule `Bash(git push origin main:*)` or a hook too.
-
-RUN
-  Reference file. Copy into a repository root and run /memory to confirm it loads.
+Run:
+  Reference file. Copy into a repository root and run /memory to confirm
+  it loads.
 -->
 
 # Payments API · team instructions

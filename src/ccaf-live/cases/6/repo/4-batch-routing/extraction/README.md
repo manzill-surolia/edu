@@ -1,8 +1,8 @@
 # extraction · One request for one claim
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `request.py` | C6.4 | The strict tool `extract_claim`, the prompt, and the request for a text, a scan or a part |
+| File | What it does |
+| --- | --- |
+| `request.py` | The strict tool `extract_claim`, the prompt, and the request for a text, a scan or a part |
 
 | Field | Example | When it is null |
 | --- | --- | --- |

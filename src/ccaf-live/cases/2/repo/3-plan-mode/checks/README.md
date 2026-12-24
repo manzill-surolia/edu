@@ -1,9 +1,9 @@
 # checks · What code can check, before and after the edits
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `plan_check.py` | C2.3 | Finds holes in a plan while nothing has changed yet |
-| `contract.py` | C2.3 | Reads the 12 routes from the code, and compares them before and after a phase |
+| File | What it does |
+| --- | --- |
+| `plan_check.py` | Finds holes in a plan while nothing has changed yet |
+| `contract.py` | Reads the 12 routes from the code, and compares them before and after a phase |
 
 | `plan_check.py` asks | The first plan |
 | --- | --- |

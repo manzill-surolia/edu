@@ -1,9 +1,11 @@
 """
-C4.3 · The two loops the agent had before, with their four bugs
+The two loops the agent had before, with their four bugs.
 
-They are kept to compare with agent/explorer.py: the same prompt, tools and question, and another way to end. Both call
-whatever they return an answer, so the engineer can't tell a full trace from half of one. The numbers of the bugs are the
-case study's. BUG 2 is in both loops: nobody reads stop_reason.
+Kept to compare with agent/explorer.py:
+  - the same prompt, tools and question; another way to end.
+  - Both call whatever they return an answer,
+    so the engineer can't tell a full trace from half of one.
+  - BUG 2 is in both loops: nobody reads stop_reason.
 """
 
 from __future__ import annotations
@@ -21,16 +23,20 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
         response = ask(client, messages)
         run.rounds, run.answer = round_no, words(response)
 
-        # Step 1: BUG 1, the words decide. "Summary so far" is no end: the same reply asks for more files.
-        # The loop returns before those calls run, and half a trace goes out as the answer.
+        # Step 1: Show bug 1: the words in the text decide when to stop.
+        #   Why: "Summary so far" is no end; the same reply asks for more files.
+        #   - The loop returns before those calls run.
+        #   - Half a trace goes out as the answer.
         if "summary" in run.answer.lower():
             log(f'[1] round {round_no}: "summary" is in the text, so it returns')
             log(f'    "{run.answer}"\n    calls of that reply that never run: {len(calls_in(response))}')
             run.stopped_by, run.finished = "the word", True
             return run
 
-        # Step 2: BUG 2, stop_reason is not read. Claude has ended its turn with the full answer, but the
-        # word is missing. So the loop sends "Continue.", and Claude can only search for the same again.
+        # Step 2: Show bug 2: stop_reason is never read.
+        #   Why: Claude ended its turn with the answer, but without the word.
+        #   - So the loop sends "Continue.".
+        #   - Claude can only search for the same again.
         results = run_calls(response, run)
         messages.append({"role": "assistant", "content": response.content})
         messages.append({"role": "user", "content": results or "Continue."})
@@ -40,7 +46,8 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
         elif asked_again:
             log(f"    round {round_no}: {run.calls[-1]}")
 
-    # BUG 4: a number ends the run, and the last sentence is returned as if it were the answer.
+    # BUG 4: a number ends the run.
+    # The last sentence is returned as if it were the answer.
     run.stopped_by, run.finished = f"the cap of {MAX_ITERATIONS}", True
     return run
 

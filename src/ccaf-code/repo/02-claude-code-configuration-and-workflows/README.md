@@ -33,7 +33,7 @@ Claude Code has two kinds of configuration:
 - **Enforcement** (permission rules in settings.json, hooks, `--allowedTools`, sandbox).
   The harness applies it in code, every time, whatever the model "wants".
 
-Exam questions in this domain very often reduce to: *is this a job for guidance or for
+Questions in this area very often reduce to: *is this a job for guidance or for
 enforcement?* Anything that must never happen belongs in enforcement.
 
 ## Running the examples

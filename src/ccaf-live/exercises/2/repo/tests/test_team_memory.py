@@ -1,4 +1,4 @@
-"""E2.1: the project's CLAUDE.md and commands reach everyone, personal ones only their owner, and two needs are enforced."""
+"""The project's CLAUDE.md and commands reach everyone, personal ones only their owner, and two needs are enforced."""
 
 import tempfile
 import unittest
@@ -69,7 +69,7 @@ class TeamMemoryTest(unittest.TestCase):
         self.assertTrue(fill(found["test-first"][1], 'src/lib/nights.ts "one night too many"').startswith(
             "Fix this bug in src/lib/nights.ts: one night too many."))
         self.assertTrue(fill(found["ticket"][1], "PW-31").startswith("Get ticket PW-31 with"))
-        self.assertNotIn("# E2.1", fill(found["ticket"][1], "PW-31"))  # the frontmatter and its comments stay out
+        self.assertNotIn("don't reach Claude", fill(found["ticket"][1], "PW-31"))  # the frontmatter and its comments stay out
 
 
 if __name__ == "__main__":

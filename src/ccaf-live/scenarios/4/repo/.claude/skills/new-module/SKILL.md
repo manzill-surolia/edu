@@ -1,14 +1,22 @@
 ---
-# S4.6 · A boilerplate agent that hooks keep in bounds
-# A project skill: Claude Code loads it from .claude/skills/, and you call it as a slash command, for example
-#   /new-module shop/return_labels.py "price_line(weight, zone)" "the price line for a RETURN parcel" return-label
-# $ARGUMENTS in the text below becomes the words after the command; argument-hint shows which words to type, and
-# description tells Claude when to use the skill without the command. Before Claude sees the text, Claude Code runs
-# the tail command in it and puts in only the last two lines of templates/new_module.md, so the note at the top of
-# the template never reaches Claude. allowed-tools approves that one command: one that isn't allowed stops the skill.
-# Steps 1-3 fill in those two lines and answer with the new code as text: the deny rule Edit(./legacy/**) in
-# .claude/settings.json keeps Edit and Write out of legacy/. Step 3 asks for the rules of hooks/house_rules.py, but
-# in Claude Code no hook checks them: the hooks run only around agent/boilerplate.py.
+# Drafts one more Depot module and its command from the team's template.
+# A project skill: Claude Code loads it from .claude/skills/. Call it as:
+#   /new-module shop/return_labels.py "price_line(weight, zone)"
+#     "the price line for a RETURN parcel" return-label
+# Its parts:
+#   - $ARGUMENTS below becomes the words typed after the command.
+#   - argument-hint shows which words to type.
+#   - description tells Claude when to use it without the command.
+#   - The tail command runs before Claude sees the text. It puts in only
+#     the last two lines of templates/new_module.md, so the template's
+#     note never reaches Claude.
+#   - allowed-tools approves that one command; any other stops the skill.
+# Points 1-3 fill in those two lines and answer with the code as text:
+#   - The deny rule Edit(./legacy/**) in .claude/settings.json keeps
+#     Edit and Write out of legacy/.
+#   - Point 3 asks for the rules of hooks/house_rules.py, but no hook
+#     checks them in Claude Code: the hooks run only around
+#     agent/boilerplate.py.
 name: new-module
 description: Draft one more Depot module and its command from the team's template. Use when someone asks for a module like the ones in shop/.
 argument-hint: "[module] [function] [purpose] [command]"

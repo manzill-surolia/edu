@@ -25,40 +25,40 @@ ccaf-live-example3/
 │   │   └── report-writer.md      report-writer: writes the report, no tools
 │   └── settings.json             the three tools run without asking; .env is never read
 ├── coordinator/                  plans and delegates; the only part that sees the whole run
-│   ├── loop.py             S3.1  Claude as coordinator: its one tool is Agent
-│   ├── agent_tool.py       S3.1  the Agent tool written out: only its prompt reaches the subagent
-│   ├── sdk_team.py         S3.1  the same team on the Claude Agent SDK, which runs the loops
-│   ├── decompose.py        S3.2  a plan must cover every area; its Agent calls run side by side
-│   ├── brief.py            S3.2  the question, the 5 areas to cover, the measures to compare
-│   ├── follow_up.py        S3.3  open questions go to web-search, then synthesis runs again
-│   ├── recovery.py         S3.5  reads a failure, tries another source, lists what stays open
-│   ├── pipeline.py         S3.6  plan, research, fill the gaps, report; a restart goes on
+│   ├── loop.py                   Claude as coordinator: its one tool is Agent
+│   ├── agent_tool.py             the Agent tool written out: only its prompt reaches the subagent
+│   ├── sdk_team.py               the same team on the Claude Agent SDK, which runs the loops
+│   ├── decompose.py              a plan must cover every area; its Agent calls run side by side
+│   ├── brief.py                  the question, the 5 areas to cover, the measures to compare
+│   ├── follow_up.py              open questions go to web-search, then synthesis runs again
+│   ├── recovery.py               reads a failure, tries another source, lists what stays open
+│   ├── pipeline.py               plan, research, fill the gaps, report; a restart goes on
 │   └── README.md
 ├── demo/                         scripted Claude replies and sample questions (7 files)
 ├── provenance/                   where every claim comes from
-│   ├── claims.py           S3.4  the record each finding needs, checked against its source
-│   ├── conflicts.py        S3.4  finds where sources disagree; sends back conclusions that hide it
+│   ├── claims.py                 the record each finding needs, checked against its source
+│   ├── conflicts.py              finds where sources disagree; sends back conclusions that hide it
 │   └── README.md
 ├── sources/                      the invented library behind the tools
 │   ├── library.py                five web pages, two city PDFs, a keyword search, an outage switch
 │   └── README.md
 ├── state/                        what is done, in files
-│   ├── manifest.py         S3.6  every task and its state, next to each task's saved findings
+│   ├── manifest.py               every task and its state, next to each task's saved findings
 │   └── README.md
 ├── subagents/                    the four subagents, each in a conversation of its own
-│   ├── runner.py           S3.1  runs one subagent: it starts empty, only its last message returns
+│   ├── runner.py                 runs one subagent: it starts empty, only its last message returns
 │   ├── search.py                 web-search: published evidence on one subtopic
 │   ├── documents.py              document-analysis: exact numbers from the city PDFs
-│   ├── synthesis.py        S3.3  synthesis: conclusions with checked numbers, open questions
-│   ├── report_writer.py    S3.6  report-writer: sentences with finding ids; code adds sources
+│   ├── synthesis.py              synthesis: conclusions with checked numbers, open questions
+│   ├── report_writer.py          report-writer: sentences with finding ids; code adds sources
 │   ├── team.py                   the four by name, for the coordinator, the SDK and the tests
 │   └── README.md
 ├── tests/                        one test file per page, one for .claude/agents/ (7 files)
 ├── tools/                        the three tools, which role may use which, the MCP server
-│   ├── scoped.py           S3.3  one tool list per role; a call outside it is refused
-│   ├── verify_fact.py      S3.3  checks one value in a source the team has; it can't search
-│   ├── errors.py           S3.5  retries a timeout, accepts an empty result, describes a failure
-│   ├── search_web.py       S3.5  search_web: an empty list means "nothing matched", not "no answer"
+│   ├── scoped.py                 one tool list per role; a call outside it is refused
+│   ├── verify_fact.py            checks one value in a source the team has; it can't search
+│   ├── errors.py                 retries a timeout, accepts an empty result, describes a failure
+│   ├── search_web.py             search_web: an empty list means "nothing matched", not "no answer"
 │   ├── read_document.py          read_document: opens a city PDF by name
 │   ├── schema.py                 helpers that write JSON schemas for tools and replies
 │   ├── mcp_server.py             the same three tools as an MCP server, for Claude Code

@@ -1,8 +1,9 @@
-"""
-D5.1 · A long contract, read page by page with notes
+"""A long contract, read page by page with notes.
 
-Every page gets a request of its own: the notes so far, then this page. Claude says which clause matters and copies its
-words. Code compares the words with the page and writes the page number down, so a note can't name the wrong page.
+Every page gets a request of its own: the notes so far, then this page.
+  - Claude says which clause matters and copies its words.
+  - Code compares the words with the page and writes the page number
+    down, so a note can't name the wrong page.
 """
 
 from __future__ import annotations
@@ -47,8 +48,10 @@ class PageNotes:
         message = f"NOTES SO FAR\n{self.text()}\n\n{page}\n\n{QUESTION}"
         self.longest = max(self.longest, len(message))
         answer = ask_in_shape(self.client, READ_PAGE, message, CLAUSES)
-        # Step 7: Write a note only when its quote stands in that clause of this page. The page number comes from
-        # the code, which knows what it has just sent. What fails is noted as well, so a person looks at the page.
+        # Step 7: Note a clause only when its quote stands on this page.
+        #   Why: a note with a wrong quote or page would mislead later.
+        #   - The page number comes from code, which knows what it sent.
+        #   - What fails is noted too, so a person looks at the page.
         if answer is None:
             self.notes.append(f"page {number}: NOT READ, a person has to check this page")
         for c in answer["clauses"] if answer else []:

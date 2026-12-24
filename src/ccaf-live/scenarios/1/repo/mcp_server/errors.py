@@ -1,13 +1,15 @@
 """
-S1.2 · Tool results Claude can act on: ok(), and fail() with a category, isRetryable and a next move
+Tool results Claude can act on: ok(), and fail() with a category.
 
-  errorCategory   example                              what the agent should do
-  transient       the order system timed out           send the same call once more
-  validation      order_id "1001"                      correct the call, or ask the customer
-  validation      order A-9999 doesn't exist           ask the customer for the number
-  business        the refund is above the order total  explain the rule to the customer
-                  or more than 30 days after delivery
-  permission      the order is someone else's          stop, and don't share its details
+fail() also says if the same call can work again, and what to do instead.
+
+errorCategory  example                       what the agent should do
+transient      the order system timed out    send the same call once more
+validation     order_id "1001"               correct it, or ask the customer
+validation     order A-9999 doesn't exist    ask the customer for the number
+business       refund above the order total  explain the rule
+               or 30+ days after delivery
+permission     the order is someone else's   stop; don't share its details
 """
 
 from __future__ import annotations

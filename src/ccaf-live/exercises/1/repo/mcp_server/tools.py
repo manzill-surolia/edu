@@ -1,31 +1,10 @@
-"""
-E1.1 · Four MCP tools, two of them easy to confuse
-Domain 2 · Tool Design & MCP Integration (18%)
+"""Four MCP tools for expense claims, two of them easy to confuse.
 
-WHAT THE EXAM TESTS
-  - Claude picks a tool by its description, so that is where a wrong
-    choice gets fixed.
-  - A good description gives the purpose, input formats, example
-    queries, edge cases, what comes back, and when to use the other
-    tool.
-  - Two similar tools each name the other one: "for the status or
-    receipt of a claim use get_expense".
+Each description says what the tool is for and when to use the other.
+  - Two tools look up claims, two change something.
+  - A test sends sample messages and checks which tool Claude picks.
 
-KEY IDEAS
-  - Rewriting two descriptions is the cheapest fix, and it removes the
-    cause: with near-identical descriptions the choice is unreliable.
-  - Distractor: "add a routing layer that picks the tool from keywords".
-    Wrong as the first fix: it is more code to maintain, and it takes
-    the choice away from Claude, which understands the message better
-    than a keyword list.
-  - Distractor: "add 5-8 few-shot examples of the right choice to the
-    prompt". Wrong as the first fix: more tokens in every request, and
-    the descriptions stay vague.
-  - Distractor: "merge both into one lookup tool". Wrong as the first
-    fix: it can work, but it takes far more effort than two better
-    descriptions.
-
-RUN
+Run:
   python -m mcp_server.tools          scripted choices, no key needed
   python -m mcp_server.tools --live   real Claude picks
 """
@@ -42,12 +21,15 @@ def tool(name: str, description: str, **props: dict) -> dict:
                             "additionalProperties": False}}
 
 
-# Step 1: The vague version, kept to compare with. Both tools "get expense information", so only their
-# names and inputs hint at the difference, and Claude's choice is unreliable.
+# Step 1: Don't describe both look-up tools as "gets expense information".
+#   Why: then only names and inputs differ, so Claude's pick is unreliable.
+#   - Kept here to compare with the clear version.
 VAGUE = {"get_expense": "Gets expense information.", "search_expenses": "Gets expense information for an employee."}
 
-# Step 2: The clear version of the similar pair. Each states its purpose, an example question, its input
-# format, what comes back, the edge case, and when the OTHER tool is right.
+# Step 2: Describe each similar tool fully, and name the other one.
+#   Why: Claude picks a tool by its description alone.
+#   - Purpose, an example question, input format, what comes back.
+#   - The edge case, and when the OTHER tool is the right one.
 SIMILAR = [
     tool("get_expense",
          "Get ONE expense claim when you already have its id, for example 'What is the status of EX-204?'. Input: "
@@ -63,8 +45,10 @@ SIMILAR = [
          month={"type": "string", "description": "Month as YYYY-MM"}),
 ]
 
-# Step 3: The two tools that change something. Their limits are in the description so Claude can plan
-# around them; hooks/payment_limit.py enforces the $500 in code, because a description can't.
+# Step 3: State the limits of the two tools that change something.
+#   Why: Claude can plan around a limit it has been told about.
+#   - A description can't enforce the $500 limit.
+#   - hooks/payment_limit.py enforces it in code.
 ACTIONS = [
     tool("approve_reimbursement",
          "Pay back one claim. Input: expense_id and the exact amount in dollars. Works up to $500; larger amounts "
@@ -82,15 +66,20 @@ TOOLS = SIMILAR + ACTIONS
 
 
 def for_claude(tools: list[dict]) -> list[dict]:
-    """The same tools for the Messages API, which calls the schema input_schema. strict makes Claude's inputs
-    match it. With an MCP server the Agent SDK and Claude Code do this translation for you."""
+    """The same tools for the Messages API, which calls the schema input_schema.
+
+    strict makes Claude's inputs match it.
+    With an MCP server, the Agent SDK and Claude Code translate for you.
+    """
     return [{"name": t["name"], "description": t["description"], "input_schema": t["inputSchema"], "strict": True}
             for t in tools]
 
 
 def pick_tool(client, message: str, tools: list[dict]) -> str:
-    # Step 4: Send a test message with all four tools and look at which one comes back. Without --live the
-    # reply is scripted, so only a --live run, which tries both versions, tells you how well they work.
+    # Step 4: Send a test message with all four tools, see which one is used.
+    #   Why: only a real pick shows whether the descriptions work.
+    #   - Without --live the reply is scripted.
+    #   - A --live run tries both versions, vague and clear.
     response = client.messages.create(model=MODEL, max_tokens=16000, tools=for_claude(tools),
                                       messages=[{"role": "user", "content": message}])
     return next((b.name for b in response.content if b.type == "tool_use"), "no tool")

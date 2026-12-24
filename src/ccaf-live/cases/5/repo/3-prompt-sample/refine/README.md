@@ -1,11 +1,11 @@
 # refine · The sample and the prompt
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `loop.py` | C5.3 | The program: a round, the missing section, the next round, then the batch |
-| `sample.py` | C5.3 | `pick()` takes one pull request of every area, `try_sample()` is one round, `enough()` is the gate |
-| `request.py` | C5.3 | The request for one pull request, and the reading of the answer |
-| `standards.py` | C5.3 | The old three lines, and `.claude/CLAUDE.md` with the sections that are named |
+| File | What it does |
+| --- | --- |
+| `loop.py` | The program: a round, the missing section, the next round, then the batch |
+| `sample.py` | `pick()` takes one pull request of every area, `try_sample()` is one round, `enough()` is the gate |
+| `request.py` | The request for one pull request, and the reading of the answer |
+| `standards.py` | The old three lines, and `.claude/CLAUDE.md` with the sections that are named |
 
 | The checks say | Section that is added | If that is not enough |
 | --- | --- | --- |

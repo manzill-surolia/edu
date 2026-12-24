@@ -1,33 +1,11 @@
 """
-D4.2 · The example desk: show a few hard choices, and say why
-Domain 4 · Prompt Engineering & Structured Output (20%)
+The example desk: show a few hard choices, and say why.
 
-WHAT THE EXAM TESTS
-  - The instruction is clear and the results are still uneven: add 2-4
-    worked examples, picked for the cases that go wrong.
-  - Each example gives the reason for its answer, also against the
-    likely other one. Claude can use a reason in a case it hasn't seen.
-  - Documents in several layouts: one example per hard layout. It helps
-    when a field comes back null although the document has it.
-  - In a review, show code that is fine next to a real problem. That
-    lowers the false positives and keeps the real findings.
-  - A request fits two tools: show which one comes first, and why the
-    other doesn't fit.
+Reads invoices, reviews a change and picks tools, before and after.
+  - Before: the instructions alone. After: the same, plus examples.
+  - Counted field by field against what a person read.
 
-KEY IDEAS
-  - An example also fixes the form of the answer: show the record or
-    the finding exactly as you want to get it.
-  - Distractor: "use a larger model for the bad scans". Wrong: nobody
-    has told it either which of four dates is meant.
-  - Distractor: "ask again when the date is null". Wrong as the first
-    repair: the words are as vague as before, and a wrong date isn't
-    null.
-  - Distractor: "one prompt per layout". Wrong: the choice is open
-    inside every layout, and now there are three prompts to keep.
-  - Distractor: "force a tool call". Wrong: that makes sure that a tool
-    is called, not that it is the right one.
-
-RUN
+Run:
   python -m examples.example_desk          scripted replies, no key needed
   python -m examples.example_desk --live   real Claude: 20 short answers
 """
@@ -64,8 +42,10 @@ def read_post(client, system: str) -> dict[str, dict]:
 
 
 def file_record(document: str, record: dict) -> None:
-    # Step 2: Only a complete record goes on the pay list, and one invoice goes on it once. So a null costs a
-    # person's time. A wrong date in a complete record costs more: here nothing looks wrong, and nobody checks it.
+    # Step 2: Put only complete records on the pay list, each invoice once.
+    #   Why: a null costs a person's time; a wrong date costs more.
+    #   - A null is handed over to a person.
+    #   - A wrong date in a complete record looks fine, and nobody checks it.
     if reason := gap(record):
         store.hand_over(document, reason)
     elif store.put_on_list(record) == "differs":
@@ -84,17 +64,20 @@ def gap(record: dict) -> str:
 
 
 def wrong_fields(records: dict[str, dict]) -> list[tuple[str, str]]:
-    # Step 1: Measure first, on documents that a person has read too. Count field by field: "the date, in the
-    # scan and in the mail" says what an example has to show. One figure for the whole prompt doesn't.
+    # Step 1: Measure first, field by field, on documents a person has read too.
+    #   Why: the wrong fields say what an example has to show.
+    #   - "The date, in the scan and in the mail" points at the example.
+    #   - One figure for the whole prompt doesn't.
     return [(document, field) for document, record in records.items() for field in FIELDS
             if store.as_compared(record[field]) != store.as_compared(INVOICES[document]["right"][field])]
 
 
 def compare(before: dict[str, dict], after: dict[str, dict]) -> list[tuple[str, str, list[str], list[str]]]:
     """[(document, its layout, wrong fields before, wrong fields after)]"""
-    # Step 5: Send the same documents with the same words and the same schema. Only the examples are new. Claude's
-    # answers also vary a little from run to run, so a real comparison needs more documents than these five. A
-    # document that one of the two runs didn't read is left out of both counts.
+    # Step 5: Send the same documents, words and schema, plus the examples.
+    #   Why: then a change in the count comes from the examples.
+    #   - Answers vary from run to run: a real test needs more than five.
+    #   - A document one run didn't read is left out of both counts.
     old, new = wrong_fields(before), wrong_fields(after)
     return [(d, INVOICES[d]["layout"], [f for x, f in old if x == d], [f for x, f in new if x == d]) for d in TODAY if d in before and d in after]
 

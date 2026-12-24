@@ -1,11 +1,14 @@
 """
-S3.1 · The same team on the Claude Agent SDK, which has the Agent tool and the subagent loops built in
+The same team on the Claude Agent SDK, with Agent and subagents built in.
 
+The other files run the subagents with the plain Messages API,
+so that you can see every step.
+  - In a real project the SDK does that work; you describe the team.
+
+Run:
   python -m coordinator.sdk_team          prints the team, no key needed
-  python -m coordinator.sdk_team --live   real Claude: needs `pip install claude-agent-sdk` and the key in .env
-
-The other files run the subagents with the plain Messages API, so that you can see every step. In a real project the
-SDK does that work, and you only describe the team.
+  python -m coordinator.sdk_team --live   real Claude: needs the key in
+                                          .env and claude-agent-sdk
 """
 
 from __future__ import annotations
@@ -38,8 +41,12 @@ def sdk_tool(name: str):
 
 
 async def coordinator_only_delegates(hook_input, _tool_use_id, _context) -> dict:
-    """The research tools belong to the session, so the coordinator could call them too. agent_id is only
-    present inside a subagent: without it the call comes from the coordinator, and it is refused."""
+    """Refuse a research tool call that comes from the coordinator.
+
+    The research tools belong to the session, so the coordinator could
+    call them too. agent_id is only present inside a subagent: without it
+    the call comes from the coordinator, and it is refused.
+    """
     if hook_input.get("agent_id"):
         return {}
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -53,7 +60,7 @@ def build_options():
         model=MODEL,
         system_prompt=SYSTEM,
         tools=["Agent"],  # the only built-in tool in this session: no Bash, no files
-        # allowed_tools pre-approves calls, it doesn't restrict them. The exam's version of this line has "Task".
+        # allowed_tools pre-approves calls, it doesn't restrict them. Older versions call Agent "Task".
         allowed_tools=["Agent", *(full_name(name) for name in TOOLBOX)],
         # A "fork" would copy the whole conversation and get every research tool, so this team never starts one.
         disallowed_tools=["Agent(fork)"],

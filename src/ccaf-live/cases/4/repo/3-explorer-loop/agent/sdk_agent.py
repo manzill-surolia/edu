@@ -1,11 +1,13 @@
 """
-C4.3 · The same agent in the Claude Agent SDK, which runs the loop for you
+The same agent in the Claude Agent SDK, which runs the loop for you.
 
-  python -m agent.sdk_agent          prints what the SDK is given, no key needed
-  python -m agent.sdk_agent --live   real Claude explores with the real Grep, Glob and Read
+You write no loop here, but the rule stays:
+  - read how the run ended before you call its text an answer.
+
+Run:
+  python -m agent.sdk_agent          what the SDK is given, no key
+  python -m agent.sdk_agent --live   real Claude, real Grep, Glob, Read
   python -m agent.sdk_agent --live "Where is a booking saved?"
-
-You write no loop here, but the rule stays: read how the run ended before you call its text an answer.
 """
 
 from __future__ import annotations
@@ -36,7 +38,8 @@ async def _explore(question: str) -> Exploration:
                     run.calls.append(in_short(block))
                     print(f"  {run.calls[-1]}")
             elif isinstance(message, ResultMessage):
-                # "success" only says that the loop ended. A refusal has it too, so read stop_reason and is_error as well.
+                # "success" only says that the loop ended.
+                # A refusal has it too, so read stop_reason and is_error as well.
                 run.answer, run.rounds = message.result or "", message.num_turns
                 run.stopped_by = str(message.stop_reason) if message.subtype == "success" else message.subtype
                 run.finished = bool(run.answer) and not message.is_error and run.stopped_by == "end_turn"

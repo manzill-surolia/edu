@@ -1,4 +1,4 @@
-"""D2.4: who gets which server, no secret in the team's file, all tools on one list, and the catalog says what the tools say.
+"""Who gets which server, no secret in the team's file, all tools on one list, and the catalog says what the tools say.
 
 GitHub's server and the old ones are stand-ins (demo/server_sessions.py). `python -m servers.try_server` starts the real ones."""
 

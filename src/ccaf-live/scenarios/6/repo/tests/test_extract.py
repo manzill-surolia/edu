@@ -1,4 +1,4 @@
-"""S6.1: a record is only read from a real tool call."""
+"""A record is only read from a real tool call."""
 
 import json
 import unittest

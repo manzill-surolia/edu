@@ -1,8 +1,9 @@
-"""
-D5.1 · The same three jobs as they were before, each with everything in one long request
+"""The same three jobs as before, each with everything in one request.
 
-They run with scripted replies only. Nothing here is too long for Claude's context window. The facts are all there, but in
-the middle of a long text, and that is the part a model reads least well.
+They run with scripted replies only.
+  - Nothing here is too long for Claude's context window.
+  - The facts are all there, but in the middle of a long text,
+    the part a model reads least well.
 """
 
 from __future__ import annotations
@@ -15,7 +16,8 @@ from context.findings import plan
 from context.page_notes import QUESTION
 from tools.bank_tools import TOOLS, call_tool
 
-# An instruction to be exact. It doesn't help, because it doesn't move the facts out of the middle.
+# An instruction to be exact. It doesn't help:
+# it doesn't move the facts out of the middle.
 OLD_SUPPORT = """You answer customers at the support desk of Reedmoor Bank, a small bank. Use the tools. Look a payment up before you \
 dispute it. Always name the exact amounts and days. Keep the answers short."""
 
@@ -27,8 +29,10 @@ Write each clause as "clause 7 (page 2)", with a few words about it."""
 
 
 def old_conversation(client, messages: list[str], log=quiet) -> str:
-    # Step 1: Every look-up goes into the history with all its fields and stays there. Nothing marks the few
-    # facts that count. The newer look-ups push them into the middle of the request.
+    # Step 1: Show the old desk: every look-up stays whole in the history.
+    #   Why: the few facts that count end up where a model reads least well.
+    #   - Nothing marks the few facts that count.
+    #   - Newer look-ups push them into the middle of the request.
     history, answer = [], ""
     for message in messages:
         run = run_agent(client, message, system=OLD_SUPPORT, tools=TOOLS, call_tool=call_tool, history=history)

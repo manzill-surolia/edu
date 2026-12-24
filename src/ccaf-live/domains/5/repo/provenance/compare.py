@@ -1,8 +1,9 @@
-"""
-D5.6 · What the figures for one question say together: agreed, contested, changed over time, one source, or nothing
+"""What the figures for one question say together.
 
-Code compares, because values, dates and names can be compared exactly. Why two sources differ is for Claude to describe and
-for people to judge.
+Agreed, contested, changed over time, one source, or nothing.
+  - Code compares: values, dates and names compare exactly.
+  - Why two sources differ is for Claude to describe,
+    and for people to judge.
 """
 
 from __future__ import annotations
@@ -44,8 +45,11 @@ def origins(findings: list[Finding]) -> set[str]:
 
 def part_of(findings: list[Finding]) -> str:
     """The part of the report in which a question belongs."""
-    # Step 4: Equal figures need two sources of their own to be well established. Different figures are contested when
-    # they are about the same time. No figure wins here: not the newest, not the one that is repeated most.
+    # Step 4: Sort the figures by how far they agree; let none of them win.
+    #   Why: picking one would hide the doubt from the reader.
+    #   - Equal figures need two sources of their own to be established.
+    #   - Different figures about the same time are contested.
+    #   - Not the newest wins, nor the one repeated most.
     if not findings:
         return "coverage_gaps"
     if len({f.value for f in findings}) == 1:

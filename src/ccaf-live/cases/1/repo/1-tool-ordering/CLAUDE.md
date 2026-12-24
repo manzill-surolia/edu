@@ -1,8 +1,10 @@
 <!--
-C1.1 · The project's memory for Claude Code: the "verify first" rule
-What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the
-agent keeps the rule. It is guidance for the person or model who edits the code; it enforces nothing.
-What enforces the rule at run time: hooks/verify_first.py. Parts: how to run, the rule, where each thing goes.
+The project's memory for Claude Code: the "verify first" rule.
+  - Loaded by: Claude Code, at the start of every session in this folder.
+  - So a change to the agent keeps the rule.
+  - It guides whoever edits the code; it enforces nothing.
+  - What enforces the rule at run time: hooks/verify_first.py.
+  - Parts: how to run, the rule, where each thing goes.
 -->
 # Support agent: verify first
 

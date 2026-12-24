@@ -1,32 +1,10 @@
-"""
-D5.2 · Hand over for a reason code can check, never guess who writes
-Domain 5 · Context Management & Reliability (15%)
+"""Hand over for a reason code can check, never guess who writes.
 
-WHAT THE EXAM TESTS
-  - A case goes to a person for three reasons: the customer asks for
-    one, the rules have a gap, or the agent makes no progress.
-  - Asked for a person: hand over at once, without looking into the
-    case first.
-  - A search finds several customers: ask for one more detail. Never
-    choose by age, by activity or by the order of the list.
-  - Upset about a simple case: say that you see it, then solve it.
-  - The reasons stand in the system prompt, with examples of both
-    sides. What has to hold every time is checked in code.
+The support desk: Claude answers, code decides what may run.
+  - No tool touches a record until it is certain who is writing.
+  - A hand-over needs a reason with a proof that code can check.
 
-KEY IDEAS
-  - Each reason is something that code can check: the customer's own
-    words, the rules that were read, a count.
-  - Distractor: "choose the customer who was active last". Wrong: a
-    better guess is still a guess, and some will be strangers.
-  - Distractor: "send every angry customer to a person". Wrong: mood
-    says nothing about how hard a case is. Calm customers can have the
-    hard ones.
-  - Distractor: "hand over when Claude feels less than 60% sure".
-    Wrong: a model can be sure and wrong.
-  - Distractor: "no rule allows it, so the answer is no". Wrong: a gap
-    is not a ban. Somebody has to decide it.
-
-RUN
+Run:
   python -m escalation.support_desk          scripted replies, no key
   python -m escalation.support_desk --live   real Claude (key in .env)
 """
@@ -86,8 +64,10 @@ class SupportDesk:
         if name == "hand_to_person":
             return self.hand_over(args)
 
-        # Step 3: Everything else reads or changes a customer's records, so it runs only when it is certain who
-        # is writing. The call names no customer. Code fills in the number, and Claude can't get it wrong.
+        # Step 3: Run a record tool only when it is certain who is writing.
+        #   Why: every other tool reads or changes a customer's records.
+        #   - The call names no customer: code fills in the number,
+        #     so Claude can't get it wrong.
         if case.customer is None:
             case.unclear = True
             self.log(f"[3] {name} STOPPED: it is not certain who is writing")
@@ -157,8 +137,10 @@ class SupportDesk:
             return self.by_code(f"the answer broke off: {run.stopped_by}")
         self.messages = run.messages
 
-        # Step 7: Code counts the answers that did not get further. After two of them it hands the case over itself.
-        # Otherwise a customer who can't prove who they are would be asked again and again.
+        # Step 7: Count the answers that got no further; hand over after two.
+        #   Why: else a customer who can't prove who they are is asked
+        #   again and again.
+        #   - Code counts and hands the case over itself.
         if case.unclear and case.asked == MOST_QUESTIONS:
             self.log(f"[7] asked {case.asked} times, still not certain: code hands the case over")
             return self.by_code(proof(case, "no progress", ""))

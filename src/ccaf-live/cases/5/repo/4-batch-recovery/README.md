@@ -21,9 +21,9 @@ Every night a CI job sends one batch to Claude: write the missing tests for 200 
 │   └── settings.json              Claude Code: the tests don't ask first; no Read of .env
 ├── .github/
 │   └── workflows/
-│       └── test-generation-batch-recovery.yml  C5.4  four jobs: send, wait, recover, put together
+│       └── test-generation-batch-recovery.yml        four jobs: send, wait, recover, put together
 ├── ci/
-│   ├── job.py               C5.4  the commands of the jobs: submit, wait, recover, collect
+│   ├── job.py                     the commands of the jobs: submit, wait, recover, collect
 │   └── README.md
 ├── demo/
 │   ├── pretend_api.py             a pretend Claude API, and which requests go wrong on it
@@ -32,13 +32,13 @@ Every night a CI job sends one batch to Claude: write the missing tests for 200 
 │   ├── backlog.py                 200 pretend pull requests: price lists for 40 countries
 │   └── README.md
 ├── recovery/                      the recovery itself
-│   ├── batches.py           C5.4  the first batch, waiting for its end, counting tokens
-│   ├── causes.py            C5.4  why a request failed, and the fix for each cause
-│   ├── chunks.py            C5.4  cuts a long file between its functions
-│   ├── night.py             C5.4  all results of a night, the next batch, what is done
-│   ├── report.py            C5.4  how many pull requests are done, and what is open
-│   ├── request.py           C5.4  one request, its custom_id, the reading of its answer
-│   ├── run.py               C5.4  the program: the wrong way, then the recovery
+│   ├── batches.py                 the first batch, waiting for its end, counting tokens
+│   ├── causes.py                  why a request failed, and the fix for each cause
+│   ├── chunks.py                  cuts a long file between its functions
+│   ├── night.py                   all results of a night, the next batch, what is done
+│   ├── report.py                  how many pull requests are done, and what is open
+│   ├── request.py                 one request, its custom_id, the reading of its answer
+│   ├── run.py                     the program: the wrong way, then the recovery
 │   └── README.md
 ├── tests/
 │   ├── helpers.py                 shared by the tests
@@ -49,7 +49,7 @@ Every night a CI job sends one batch to Claude: write the missing tests for 200 
 │   └── README.md
 ├── .env.example                   copy to .env and paste your key (only for --live)
 ├── .gitignore                     keeps .env and the results of a night out of git
-├── CLAUDE.md                C5.4  Claude Code reads it first: the rules of the recovery
+├── CLAUDE.md                      Claude Code reads it first: the rules of the recovery
 ├── claude_env.py                  scripted replies or real Claude (--live); sets the model
 ├── explain.py                     prints the # lines above each step of a run
 ├── requirements.txt               the one package for --live
@@ -74,16 +74,16 @@ One long file, from the failure to its tests: `pr-1064` is the freight list of F
 | First batch | `pr-1064` | `errored`, `invalid_request_error`. The input has 4,496 tokens, the pretend window holds 4,000 |
 | Retry batch | `pr-1064-chunk-1of3`, `-2of3`, `-3of3` | Three test files. Together they test all 95 functions |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Prepare and submit the batch | `first_batch()` in `recovery/batches.py` |
-| Poll the batch status | `wait()` in `recovery/batches.py` |
-| Analyze the results, group the failures by type | `judge()` in `recovery/causes.py` |
-| Chunk large files for the retry | `chunks()` in `recovery/chunks.py` |
-| Submit the retry batch, with only the failed requests | `next_batch()` in `recovery/night.py`, `retry()` in `recovery/run.py` |
-| Store the metadata of both batches | `save()` in `ci/job.py`, which writes `night.json` |
-| Merge the original and the retry results | `tests()` in `recovery/night.py`, `report()` in `recovery/report.py` |
-| The four jobs of the workflow | `.github/workflows/test-generation-batch-recovery.yml` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Prepare and submit the batch | `first_batch()` in `recovery/batches.py` | 1 |
+| Poll the batch status | `wait()` in `recovery/batches.py` | – |
+| Analyze the results, group the failures by type | `judge()` in `recovery/causes.py` | 2, 3 |
+| Chunk large files for the retry | `chunks()` in `recovery/chunks.py` | 5 |
+| Submit the retry batch, with only the failed requests | `next_batch()` in `recovery/night.py`, `retry()` in `recovery/run.py` | 4, 6 |
+| Store the metadata of both batches | `save()` in `ci/job.py`, which writes `night.json` | – |
+| Merge the original and the retry results | `tests()` in `recovery/night.py`, `report()` in `recovery/report.py` | 7, 8 |
+| The four jobs of the workflow | `.github/workflows/test-generation-batch-recovery.yml` | – |
 
 **Remember:** find the failures by `custom_id`, fix the cause, and send only those again. A pull request in chunks is done when all its chunks are.
 

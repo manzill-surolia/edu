@@ -1,4 +1,4 @@
-"""D1.2: judge first, start only who is needed, brief with one claim, and send back a failure that can be acted on."""
+"""Judge first, start only who is needed, brief with one claim, and send back a failure that can be acted on."""
 
 import json
 import unittest

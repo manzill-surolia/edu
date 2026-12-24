@@ -1,31 +1,11 @@
 """
-S3.6 · The whole pipeline: fill gaps, cite everything, survive a crash
-Domain 5 · Context Management & Reliability (15%)
+The whole pipeline: fill gaps, cite everything, survive a crash.
 
-WHAT THE EXAM TESTS
-  - Crash recovery: finished work is saved to files, and a manifest
-    lists every task and its state. On restart the coordinator reads it
-    and carries on from there.
-  - The coordinator checks the synthesis for gaps, sends targeted
-    follow-up tasks, and starts synthesis again until coverage is
-    sufficient.
-  - Every sentence in the report leads back to a source.
+Plan, research, follow-up rounds, report, restart.
+  - The manifest in state/ records what is done.
+  - Gaps become new tasks; every sentence of the report is cited.
 
-KEY IDEAS
-  - Structured state in files is small and exact, and a new process can
-    read it.
-  - Put a limit on the rounds. Some gaps never close: the report states
-    them.
-  - Distractor: "start the whole run again after a crash". Wrong: it
-    pays a second time for work that was finished.
-  - Distractor: "resume the long conversation, it holds everything".
-    Wrong: it may be gone or too long, and old tool results in it may be
-    out of date.
-  - Distractor: "run the whole pipeline again when a topic is missing".
-    Wrong: only the gap needs work. One targeted task, then synthesis
-    again, is enough.
-
-RUN
+Run:
   python -m coordinator.pipeline          run 1 loses its connection,
                                           run 2 finishes (scripted)
   python -m coordinator.pipeline --live   real Claude; Ctrl+C stops it
@@ -55,9 +35,12 @@ from tools.scoped import with_log
 PROJECT = Path(__file__).resolve().parents[1]
 MAX_FOLLOW_UPS = 2  # rounds of extra research, so the loop always ends
 
-# The steps are fixed here, so the coordinator is this script, and Claude does the planning, research and writing.
-# In S3.1, S3.2 and S3.5 Claude is the coordinator. S3.2 checks the plan before the work starts; this page checks
-# the findings afterwards, which also catches what looked covered in the plan. A real system can do both.
+# The steps are fixed here, so the coordinator is this script.
+# Claude does the planning, the research and the writing.
+# In coordinator/loop.py, decompose.py and recovery.py Claude coordinates.
+# decompose.py checks the plan before the work starts; this file checks
+# the findings afterwards, which also catches what only looked covered.
+# A real system can do both.
 TASKS = {"type": "array", "items": obj(
     agent={"type": "string", "enum": ["web-search", "document-analysis"]}, prompt=TEXT)}
 PLAN = json_format(tasks=TASKS)
@@ -70,8 +53,8 @@ PLANNER = Subagent(
 
 
 def start(client, manifest: Manifest, log=quiet) -> None:
-    # Step 1: Read the manifest if there is one; otherwise plan the work and write it down before doing
-    # any of it. From here on the manifest, not a conversation, is the record of what is done.
+    # Step 1: Read the manifest if there is one; else plan and write it down first.
+    #   Why: the manifest, not a conversation, is the record of what is done.
     if manifest.found:
         if manifest.data["question"] != QUESTION:
             raise SystemExit(f"{manifest.folder.name}/ holds a run for another question. Delete it to start this one.")
@@ -84,7 +67,7 @@ def start(client, manifest: Manifest, log=quiet) -> None:
 
 def do_open_tasks(client, manifest: Manifest, log=quiet) -> None:
     for task in manifest.open_tasks():
-        searches = SearchLog()  # S3.5: a search without an answer must not end up as "nothing found"
+        searches = SearchLog()  # a search without an answer must not end up as "nothing found"
         try:
             kept, dropped = collect(client, TEAM[task["agent"]], task["prompt"], toolbox=with_log(searches))
             why_failed = "timeout" if searches.failures and not kept else ""
@@ -102,8 +85,9 @@ def do_open_tasks(client, manifest: Manifest, log=quiet) -> None:
 
 
 def conclude(client, findings: dict, no_answer: list[str], log=quiet) -> dict:
-    """Points with finding ids, plus the gaps. Points that hide one side of a conflict go back, as in S3.4."""
-    # Step 3: Synthesis draws conclusions from the saved findings and lists what they can't answer.
+    """Points with finding ids, plus the gaps. Points that hide one side of a conflict go back (provenance/conflicts.py)."""
+    # Step 3: Let synthesis conclude from the saved findings and list the gaps.
+    #   Why: what the findings can't answer becomes the next round's work.
     conflicts = compare(findings)[0]
     prompt = (f"Question: {QUESTION}\n<findings>{json.dumps(findings, ensure_ascii=False)}</findings>\n"
               f"<conflicts>{conflicts}</conflicts>\n"
@@ -134,8 +118,9 @@ def research_until_covered(client, manifest: Manifest, log=quiet) -> tuple[list,
         if not result["gaps"] or manifest.data["follow_ups"] == MAX_FOLLOW_UPS:
             return result["points"], result["gaps"]
 
-        # Step 4: Turn each gap into a new, narrow task and go round again. Only the gap is researched; the
-        # finished tasks are not repeated. A gap still open after the last round is stated in the report.
+        # Step 4: Turn each gap into a new, narrow task, and go round again.
+        #   Why: only the gap needs work, so finished tasks are not run again.
+        #   - A gap still open after the last round is stated in the report.
         manifest.data["follow_ups"] += 1
         manifest.add(result["gaps"])
         log(f"[4]   follow-up {manifest.data['follow_ups']}: " + "; ".join(g["prompt"] for g in result["gaps"]))

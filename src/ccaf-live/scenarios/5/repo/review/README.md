@@ -1,14 +1,14 @@
 # review · What Claude is asked, and what the code does with the answer
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `headless.py` | S5.1 | Builds the `claude -p` command, checks that the run finished, reads the findings |
-| `criteria.py` | S5.2 | Measures the noise per category, and compares a vague prompt with an explicit one |
-| `severity.py` | S5.3 | Rates the same snippets twice without `REVIEW.md` and twice with it, to see whether the levels stay put |
-| `multi_pass.py` | S5.4 | A pass per file, a pass across files, then a fresh session that checks every finding |
-| `rerun.py` | S5.5 | After the next push: what is fixed, what is new, no repeated comments |
-| `suggest_tests.py` | S5.5 | Test ideas that the project doesn't have yet, with a check in code |
-| `sources.py` | | The code under review as text, with line numbers |
+| File | What it does |
+| --- | --- |
+| `headless.py` | Builds the `claude -p` command, checks that the run finished, reads the findings |
+| `criteria.py` | Measures the noise per category, and compares a vague prompt with an explicit one |
+| `severity.py` | Rates the same snippets twice without `REVIEW.md` and twice with it, to see whether the levels stay put |
+| `multi_pass.py` | A pass per file, a pass across files, then a fresh session that checks every finding |
+| `rerun.py` | After the next push: what is fixed, what is new, no repeated comments |
+| `suggest_tests.py` | Test ideas that the project doesn't have yet, with a check in code |
+| `sources.py` | The code under review as text, with line numbers |
 
 ```
 headless.py   ask() and review_diff(): one run, checked before anyone reads it

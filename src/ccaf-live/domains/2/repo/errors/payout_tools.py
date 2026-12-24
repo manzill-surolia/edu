@@ -1,11 +1,15 @@
 """
-D2.2 · The payout desk's three tools: what Claude reads about them, and the code that names a failure where it happens
+The payout desk's three tools, and the code that names each failure.
 
-  run_tool()   returns the tool's data, or raises a Failure with its category
-  call_tool()  turns both into an MCP tool result, so nothing ever crashes in front of Claude
+  run_tool()   returns the tool's data, or raises a Failure with its
+               category
+  call_tool()  turns both into an MCP tool result, so nothing ever
+               crashes in front of Claude
 
-The customer comes from the sign-in and is never an input of a tool. So Claude can't open or pay a claim of someone else.
-escalate_request is described here, but errors/recovery.py runs it: the right team depends on the errors before it.
+The customer comes from the sign-in and is never a tool's input.
+  - So Claude can't open or pay someone else's claim.
+escalate_request is described here, but errors/recovery.py runs it:
+  - the right team depends on the errors before it.
 """
 
 from __future__ import annotations
@@ -57,8 +61,10 @@ def find_claims(customer_id: str, since: str) -> dict:
         date.fromisoformat(since)
     except ValueError:  # 2026-02-31 has the right form, and a search from there would find "nothing"
         raise Failure(Category.VALIDATION, "From which day on should we look?", f"There is no day {since}.") from None
-    # Step 4: Keep "nothing there" and "not reached" apart. The archive answered: then an empty list is a true
-    # answer, and isError stays false. It didn't answer: then nobody knows, and the result has to say so.
+    # Step 4: Keep "nothing there" and "not reached" apart.
+    #   Why: an empty list is a true answer only if the archive answered.
+    #   - It answered: the empty list goes back, and isError stays false.
+    #   - It didn't: nobody knows, and the result has to say so.
     try:
         claims = [c for c in store.claims_of(customer_id) if c["date"] >= since]
     except (TimeoutError, ConnectionError) as problem:
@@ -113,8 +119,9 @@ def check_rules(customer_id: str, claim_id: str, amount: float) -> None:
                       f"Asked for ${amount:,.2f}, payable ${payable:,.2f}.", partial_results={"payable": payable},
                       suggested_alternatives=[f"send_payout with {payable:.2f} or less"])
 
-    # Step 6: A rule that says no should also say what is still possible. The tool knows the limit and what is
-    # left of it this week. So the agent can explain it and make an offer, before a person has to decide.
+    # Step 6: Say what is still possible when a rule says no.
+    #   Why: the agent can then explain and offer, before a person decides.
+    #   - The tool knows the limit and what is left of it this week.
     had = payouts.this_week(customer_id, besides=claim_id)
     left = max(0.0, round(WEEKLY_LIMIT - had, 2))
     if amount > left:
@@ -132,8 +139,10 @@ HANDLERS = {"find_claims": find_claims, "send_payout": send_payout}
 
 
 def run_tool(name: str, args: dict, customer_id: str) -> dict:
-    # Step 3: Name the failure where it happens, because only there is the reason known. The order counts: first
-    # the form of the input, then the account, then the rules, and the bank last, when everything else is right.
+    # Step 3: Name the failure where it happens.
+    #   Why: only there is the reason known.
+    #   - The order counts: the input's form, the account, then the rules.
+    #   - The bank comes last, when everything else is right.
     if name not in HANDLERS:
         raise Failure(Category.VALIDATION, "That can't be done here.", f"There is no tool {name}.")
     if problem := input_problem(SCHEMAS[name], args):

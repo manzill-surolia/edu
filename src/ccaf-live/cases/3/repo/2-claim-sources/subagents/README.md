@@ -1,9 +1,9 @@
 # subagents · One subagent at work
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `runner.py` | C3.2 | Runs one subagent in a conversation of its own, and sends its work back when `check` finds a problem |
-| `tools.py` | | `search_web`, `read_document` and `search_studies`: one tool per research subagent, on the pretend library |
+| File | What it does |
+| --- | --- |
+| `runner.py` | Runs one subagent in a conversation of its own, and sends its work back when `check` finds a problem |
+| `tools.py` | `search_web`, `read_document` and `search_studies`: one tool per research subagent, on the pretend library |
 
 ```
 system prompt (.claude/agents/) + the coordinator's prompt

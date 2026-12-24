@@ -1,6 +1,10 @@
 """
-S5.5 · Ideas for tests that the project doesn't have yet, checked before a person reads them
+Suggest tests the project doesn't have yet, and check them first.
 
+Claude gets the code and the existing tests; code checks each idea.
+  - review/rerun.py calls show_suggestions() at the end of its run.
+
+Run:
   python -m review.suggest_tests          saved reply, no key needed
   python -m review.suggest_tests --live   one real `claude -p` run
 """
@@ -17,8 +21,10 @@ from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 
 def suggest_tests(file: str) -> list[dict]:
-    # Step 4: Show the existing tests and the fixtures next to the code. The standards come from
-    # shop/CLAUDE.md, which Claude Code loads because it runs in the shop's folder.
+    # Step 4: Send the existing tests and fixtures along with the code.
+    #   Why: Claude can then suggest only tests that are missing.
+    #   - The standards come from shop/CLAUDE.md, which Claude Code
+    #     loads because it runs in the shop's folder.
     code = as_text(FIRST_PUSH, python_files(FIRST_PUSH) + python_files(FIRST_PUSH, "tests"))
     prompt = f"{load_prompt('suggest_tests')} {file}"
     reply = ask(prompt, load_schema("tests"), "rerun/suggested_tests", stdin=code, cwd=FIRST_PUSH)
@@ -32,8 +38,10 @@ def existing_names() -> set[str]:
 
 
 def why_reject(test: dict, names: set[str]) -> str | None:
-    # Step 5: Cheap checks before a person reads them: valid Python, a new name, and an assertion. A test
-    # that asserts nothing always passes. Then run them: one that fails may have found a real bug.
+    # Step 5: Check each test in code before a person reads it.
+    #   Why: a test that asserts nothing always passes, and proves nothing.
+    #   - Valid Python, a new name, and an assertion.
+    #   - Then run them: one that fails may have found a real bug.
     try:
         nodes = list(ast.walk(ast.parse(test["code"])))
     except SyntaxError:

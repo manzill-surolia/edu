@@ -1,14 +1,14 @@
 # builtin · Task 2.5: the tools that Claude Code brings along
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `portal_desk.py` | D2.5 | The program: a question, an issue and a small wish about the claims portal, first with the old rules, then with the new ones |
-| `rules.py` | D2.5 | The prompt: how to look, how to change something, how to find out that it works |
-| `old_rules.py` | D2.5 | The two sentences before: "open every file", and "search once, then change it" |
-| `toolbox.py` | D2.5 | Small versions of Grep, Glob, Read, Edit, Write and Bash, with the reasons why each one says no |
-| `working_copy.py` | D2.5 | The portal as a copy in memory: what was changed, and what the portal's tests say |
-| `story.py` | D2.5 | Prints the calls of a run in short |
-| `claims-portal/` | | The code to work on: a small part of the website on which the claims team pays claims. 24 files |
+| File | What it does |
+| --- | --- |
+| `portal_desk.py` | The program: a question, an issue and a small wish about the claims portal, first with the old rules, then with the new ones |
+| `rules.py` | The prompt: how to look, how to change something, how to find out that it works |
+| `old_rules.py` | The two sentences before: "open every file", and "search once, then change it" |
+| `toolbox.py` | Small versions of Grep, Glob, Read, Edit, Write and Bash, with the reasons why each one says no |
+| `working_copy.py` | The portal as a copy in memory: what was changed, and what the portal's tests say |
+| `story.py` | Prints the calls of a run in short |
+| `claims-portal/` | The code to work on: a small part of the website on which the claims team pays claims. 24 files |
 
 | What you know, or want | Tool | Here |
 | --- | --- | --- |

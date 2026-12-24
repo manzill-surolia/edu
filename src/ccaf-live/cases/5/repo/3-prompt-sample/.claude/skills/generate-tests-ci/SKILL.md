@@ -1,12 +1,17 @@
 ---
-# C5.3 · The skill that writes the tests for one change: for a developer, or for a CI job
-# Type /generate-tests-ci billing/reports.py, or let a job run: claude -p "/generate-tests-ci billing/reports.py"
-# (not with --bare, which finds no skills). $ARGUMENTS in the text below becomes what stands after the name.
-# context: fork starts a fresh subagent. It gets this text and .claude/CLAUDE.md, not your conversation, and only its
-# last answer comes back. That keeps the conversation short. It doesn't make the tests better: the standards do that.
-# allowed-tools: these calls run without a question. Everything else that needs approval is denied in a CI job,
-# because nobody is there to give it.
-# The batch doesn't use this skill. A batch request has no files and loads no skill, so ci/batch.py sends the text.
+# The skill that writes the tests for one change, for a developer or CI.
+#   - Type /generate-tests-ci billing/reports.py, or in a job:
+#     claude -p "/generate-tests-ci billing/reports.py"
+#     (not with --bare, which finds no skills).
+#   - $ARGUMENTS below becomes what stands after the name.
+#   - context: fork starts a fresh subagent. It gets this text and
+#     .claude/CLAUDE.md, not your conversation; only its last answer
+#     comes back. That keeps the conversation short.
+#   - It doesn't make the tests better: the standards do that.
+#   - allowed-tools: these calls run without a question. Anything else
+#     that needs approval is denied in CI: nobody is there to give it.
+#   - The batch doesn't use this skill: a batch request has no files and
+#     loads no skill, so ci/batch.py sends the text.
 name: generate-tests-ci
 description: Write the missing unittest tests for a changed file in billing/. Use it when a change there has no test yet.
 argument-hint: "[file in billing/]"

@@ -1,34 +1,11 @@
 """
-S3.2 · Cover the whole question, then research it in parallel
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Cover the whole question, then research it in parallel.
 
-WHAT THE EXAM TESTS
-  - A broad question needs subtopics that cover all of it. If the
-    coordinator only thinks of trees, every subagent can succeed and the
-    report still misses roofs, people and cost.
-  - Each subagent gets a different slice, so they don't repeat each
-    other's searches.
-  - Several Agent calls (the exam says Task calls) in ONE reply run side
-    by side. One call per turn runs them in a row.
-  - The coordinator picks subagents by what the question needs. "What
-    does one street tree cost?" needs one subagent, not the full
-    pipeline.
+The coordinator splits the question into one subtopic per area.
+  - Code holds the work back until every area has a subtopic.
+  - Then all the subagents of one reply run side by side.
 
-KEY IDEAS
-  - A missing area in the report? Look at the coordinator's list of
-    subtopics first.
-  - Distractor: "the search subagent should use broader queries". Wrong:
-    it did the job it was given. The gap was in the plan.
-  - Distractor: "tell synthesis to look for gaps instead". Wrong as the
-    fix: it can name a gap, but the cause is still the narrow plan.
-  - Distractor: "start one subagent per turn, to keep control". Wrong
-    for independent work: the waiting times add up. (That is the exam
-    answer. In today's Agent SDK and Claude Code a subagent starts in
-    the background by default, so calls from separate turns can
-    overlap; sdk_team.py sets CLAUDE_CODE_DISABLE_BACKGROUND_TASKS so
-    the coordinator waits for each report.)
-
-RUN
+Run:
   python -m coordinator.decompose          scripted, simulated times
   python -m coordinator.decompose --live   real Claude, measured times
 """
@@ -60,8 +37,10 @@ class ParallelResearch:
         areas = [call.input["area"] for call in calls]
         self.log(f"[2] the reply has {len(calls)} Agent calls: {', '.join(areas)}")
 
-        # Step 2: Check the plan before paying for it. If an area has no subtopic, nothing runs; every call
-        # gets an error result that says what is missing, so Claude can send a complete set.
+        # Step 2: Check the plan before paying for it: every area needs a subtopic.
+        #   Why: Claude can then send a complete set before anything runs.
+        #   - If an area has none, nothing runs.
+        #   - Every call gets an error result that says what is missing.
         missing = [area for area in AREAS if area not in self.covered | set(areas)]
         if missing:
             self.log(f"[2]   held back, no subtopic for: {', '.join(missing)}")
@@ -69,21 +48,25 @@ class ParallelResearch:
                     "missing ones, in one reply.")
             return [tool_result(call, note, failed=True) for call in calls]
 
-        # Step 3: The set is complete, so all of these calls are independent work that can start now.
+        # Step 3: Start every call of the complete set now.
+        #   Why: with the set complete, the calls are independent work.
         for call in calls:
             self.log(f"[3]   {call.input['area']}: {call.input['subagent_type']}, {call.input['description']}")
         done = self.side_by_side(calls)
 
-        # Step 5: Return all the results together, one per call, matched by id. The loop sends them in one
-        # user message. A subagent that stopped early has covered nothing.
+        # Step 5: Return all the results together, one per call, matched by id.
+        #   Why: the loop sends them back to Claude in one user message.
+        #   - A subagent that stopped early has covered nothing.
         results = [result for result, _ in done]
         self.covered |= {area for area, result in zip(areas, results) if not result["is_error"]}
         self.log(f"[5]   {len(results)} results sent back in 1 message")
         return results
 
     def side_by_side(self, calls: list) -> list[tuple[dict, float]]:
-        # Step 4: Run every call from the reply at the same time. The browser has no threads, so the scripted
-        # run takes them one by one and uses pretend times; --live really runs them side by side.
+        # Step 4: Run every call from the reply at the same time.
+        #   Why: independent calls need not wait for each other.
+        #   - The browser has no threads, so the scripted run takes them one by
+        #     one with pretend times; --live really runs them side by side.
         if self.pretend_seconds:
             done = [(delegate(self.client, call), self.pretend_seconds[call.input["area"]]) for call in calls]
         else:
@@ -102,7 +85,8 @@ class ParallelResearch:
 
 def research(client, log=quiet, pretend_seconds: dict | None = None) -> tuple[Answer, list[str]]:
     """Answer the question. Also returns the areas that no subagent finished."""
-    # Step 1: Ask for subtopics across the whole question, all in one reply, each with its own slice.
+    # Step 1: Ask for subtopics across the whole question, all in one reply.
+    #   Why: each subagent then gets its own slice, and no area is left out.
     areas = "; ".join(f"{name} ({about})" for name, about in AREAS.items())
     request = f"{QUESTION}\nCover every area: {areas}. Start all the subagents in one reply."
     log(f"[1] question: {QUESTION}")
@@ -111,8 +95,10 @@ def research(client, log=quiet, pretend_seconds: dict | None = None) -> tuple[An
     team = ParallelResearch(client, log, pretend_seconds)
     answer = run_coordinator(client, request, system=SYSTEM, tool=AGENT, run_calls=team.run_calls)
 
-    # Step 6: The coordinator answers from the subagents' findings. Nothing forces Claude to delegate, so code
-    # compares the finished areas with the list and says which ones the answer has no research behind.
+    # Step 6: List the areas the answer has no research behind.
+    #   Why: nothing forces Claude to delegate, so code checks it.
+    #   - The coordinator answers from the subagents' findings.
+    #   - Code compares the finished areas with the list.
     not_researched = [area for area in AREAS if area not in team.covered]
     log(f"[6] answer: {answer.text}")
     log(f"[6] areas without research: {', '.join(not_researched) or 'none'}")

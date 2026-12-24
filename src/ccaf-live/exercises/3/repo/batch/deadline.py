@@ -1,5 +1,8 @@
 """
-E3.4 · The service level agreement (SLA): how many hours are left, and which API fits in them
+Works out the hours left before the 30-hour deadline (the SLA).
+
+  - How often a new batch goes out.
+  - Which API the retries use: another batch, or the Messages API.
 """
 
 from __future__ import annotations
@@ -12,6 +15,8 @@ MAX_WINDOW = SLA_HOURS - BATCH_LIMIT  # collect for longer than this, and a slow
 
 
 def retry_route(hours_left: float) -> str:
-    # Step 5: A second batch can take 24 hours again. If less than that is left before the deadline, the failures
-    # go through the Messages API. They are few, so the full price hardly matters.
+    # Step 5: Send the failures through the Messages API when time is short.
+    #   Why: a second batch can take 24 hours again.
+    #   - Under 24 hours before the deadline: use the Messages API.
+    #   - The failures are few, so the full price hardly matters.
     return "batch" if hours_left >= BATCH_LIMIT else "messages"

@@ -19,29 +19,29 @@ A CI job reviews a pull request with 14 files in one request. The first files ge
 2-multi-pass-review/
 ├── .claude/
 │   ├── schemas/
-│   │   ├── integration-review.json  C5.2  an issue of pass 2: two places, from and to
-│   │   └── local-review.json        C5.2  an issue of pass 1: a file and a line
+│   │   ├── integration-review.json        an issue of pass 2: two places, from and to
+│   │   └── local-review.json              an issue of pass 1: a file and a line
 │   └── settings.json                      Claude Code: the tests don't ask first; no Read of .env
 ├── .github/
 │   └── workflows/
-│       └── review-multi-pass.yml    C5.2  the CI workflow: two jobs review, a third one joins
+│       └── review-multi-pass.yml          the CI workflow: two jobs review, a third one joins
 ├── ci/                                    what the jobs of the workflow run
-│   ├── job.py                       C5.2  one command per job: local, integration, merge
+│   ├── job.py                             one command per job: local, integration, merge
 │   └── README.md
 ├── demo/
 │   ├── stand_in.py                        a stand-in for the claude command: nine findings
 │   └── README.md
 ├── evals/                                 one pull request with known bugs
 │   ├── labels.json                        the eight bugs: six in one file, two between files
-│   ├── score.py                     C5.2  could a request see the bug, and was it found?
+│   ├── score.py                           could a request see the bug, and was it found?
 │   ├── stock_tracking.diff                the pull request, 14 files
 │   └── README.md
 ├── review/                                the passes and the merge
-│   ├── command.py                   C5.2  the claude -p command, and the check that it finished
+│   ├── command.py                         the claude -p command, and the check that it finished
 │   ├── diff.py                            cuts the diff into files and numbers the lines
-│   ├── merge.py                     C5.2  one comment from both passes, without repeats
-│   ├── multi_pass.py                C5.2  the program: the old single pass, then pass 1 and pass 2
-│   ├── prompts.py                   C5.2  the three prompts
+│   ├── merge.py                           one comment from both passes, without repeats
+│   ├── multi_pass.py                      the program: the old single pass, then pass 1 and pass 2
+│   ├── prompts.py                         the three prompts
 │   └── README.md
 ├── stock/                                 the code under review: 14 small files, bugs included
 │   ├── adjustments.py                     corrections after a count
@@ -66,7 +66,7 @@ A CI job reviews a pull request with 14 files in one request. The first files ge
 │   └── README.md
 ├── .env.example                           copy to .env and paste your key (only for --live)
 ├── .gitignore                             keeps .env out of git
-├── CLAUDE.md                        C5.2  Claude Code reads it first: what each pass may see
+├── CLAUDE.md                              Claude Code reads it first: what each pass may see
 ├── claude_env.py                          reads .env and sets the model; the switch for --live
 ├── explain.py                             prints the # lines above each step of a run
 ├── requirements.txt                       the one package that claude_env.py can use
@@ -87,13 +87,13 @@ after:   file 1   --> pass 1 --+
 
 A bug that needs two files: `reserve()` in `stock/reservations.py` used to raise `OutOfStock` and now returns `False`. `place()` in `stock/orders.py` still waits for the error, so it confirms orders without stock. Each file looks right on its own.
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. See that one pass over many files gets shallow | `one_pass()` in `review/multi_pass.py`, `disagreements()` in `review/merge.py` |
-| 2. Phase 1, local issues per file | `local_pass()` in `review/multi_pass.py`, `.claude/schemas/local-review.json` |
-| 2. Phase 2, cross-file impacts | `integration_pass()` in `review/multi_pass.py`, `.claude/schemas/integration-review.json` |
-| 3. GitHub Actions jobs, and one comment from both passes | `.github/workflows/review-multi-pass.yml`, `ci/job.py`, `review/merge.py` |
-| 4. Test on pull requests whose bugs you know | `evals/stock_tracking.diff`, `evals/labels.json`, `evals/score.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. See that one pass over many files gets shallow | `one_pass()` in `review/multi_pass.py`, `disagreements()` in `review/merge.py` | 1, 2 |
+| 2. Phase 1, local issues per file | `local_pass()` in `review/multi_pass.py`, `.claude/schemas/local-review.json` | 3, 4 |
+| 2. Phase 2, cross-file impacts | `integration_pass()` in `review/multi_pass.py`, `.claude/schemas/integration-review.json` | 5 |
+| 3. GitHub Actions jobs, and one comment from both passes | `.github/workflows/review-multi-pass.yml`, `ci/job.py`, `review/merge.py` | 6 |
+| 4. Test on pull requests whose bugs you know | `evals/stock_tracking.diff`, `evals/labels.json`, `evals/score.py` | 7 |
 
 **Remember:** one pass per file for depth, one pass across the files for what stands between them. Neither can do the other's work.
 

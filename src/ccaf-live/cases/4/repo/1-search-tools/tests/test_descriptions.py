@@ -1,4 +1,4 @@
-"""C4.1: the new descriptions tell the three tools apart, and only the descriptions changed."""
+"""The new descriptions tell the three tools apart, and only the descriptions changed."""
 
 import importlib.util
 import json

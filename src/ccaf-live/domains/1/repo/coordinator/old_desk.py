@@ -1,8 +1,11 @@
 """
-D1.2 · The risk desk as it was: every subagent for every claim, one long history, and the word TIMEOUT
+The risk desk as it was: every subagent, one history, the word TIMEOUT.
 
-Kept to compare with coordinator/risk_desk.py on the same queue; the tests hold what it does wrong. No real claim runs
-through it. Each call returns a line that says what it did; what became of the claim is in the backend.
+It started every subagent for every claim, in one long history.
+Kept to compare with coordinator/risk_desk.py on the same queue.
+  - The tests hold what it does wrong. No real claim runs through it.
+  - Each call returns a line saying what it did.
+  - What became of the claim is in the backend.
 """
 
 from __future__ import annotations

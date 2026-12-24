@@ -1,8 +1,8 @@
 """
 The same agent on the Claude Agent SDK: the real Read, Write, Edit, Grep and Glob, and real MCP servers
 
-  python -m mcp_server.which_servers --live   S4.3: an agent that uses the code-index server
-  python -m agent.boilerplate --live          S4.6: an agent whose writes go through the hooks
+  python -m mcp_server.which_servers --live   an agent that uses the code-index server
+  python -m agent.boilerplate --live          an agent whose writes go through the hooks
 
 You bring the prompt, the options and the hooks. The SDK calls Claude, runs the tools and sends the results back, so
 the loop in agent/loop.py and the tools in agent/coding_tools.py are not used here. Only the two hook functions are

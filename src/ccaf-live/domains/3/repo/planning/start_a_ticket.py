@@ -1,30 +1,11 @@
 """
-D3.4 · Plan first or edit now: what a ticket touches decides
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Plan first or edit now: what a ticket touches decides.
 
-WHAT THE EXAM TESTS
-  - Plan mode: many files, several good ways, files that depend on each
-    other, or a change that went wrong before. One sign is enough.
-  - Direct execution: a small, clear change, such as one check in the
-    function that the stack trace names.
-  - Both belong together: a plan first, then direct execution that
-    follows it.
-  - The Explore subagent does a search with a lot of output, and only
-    its summary comes back.
+Four tickets on Monday, each started the way its code calls for.
+  - Signs from the code pick plan mode or direct execution.
+  - An approved plan in git guides a later session, step by step.
 
-KEY IDEAS
-  - Ask what a wrong start costs. A plan is corrected with a sentence.
-    Six changed files are not.
-  - Distractor: "start with the riskiest file and plan when a test
-    fails". Wrong: the ticket already says that it went wrong twice.
-  - Distractor: "edit at once, with very exact instructions". Wrong:
-    for those you would have to know the design, and nobody does yet.
-  - Distractor: "plan mode keeps a big search out of the conversation".
-    Wrong: it decides when files change. The subagent keeps it out.
-  - Distractor: "plan everything, to be safe". Wrong: for one clear
-    line, the plan only repeats the ticket.
-
-RUN
+Run:
   python -m planning.start_a_ticket          scripted replies, no key
   python -m planning.start_a_ticket --live   real Claude does all four
                                              tickets, on a copy in
@@ -63,8 +44,11 @@ class Start:
 
 
 def choose(ticket: dict, files: dict[str, str]) -> Start:
-    # Step 2: Look at the ticket and at the code before the first edit. Each of these signs means that a wrong start is
-    # expensive, and one is enough for a plan. Without a sign, a plan would only repeat the ticket.
+    # Step 2: Look at the ticket and the code for signs before the first edit.
+    #   Why: each sign means a wrong start is expensive; one is enough to plan.
+    #   - Signs: many files that belong together, values they share,
+    #     a package used two ways, ways with none chosen, a failed try.
+    #   - Without a sign, a plan would only repeat the ticket.
     paths = touched(ticket, files)
     use = Counter(needs_package(files, ticket["imports"]).values()) if "imports" in ticket else {}
     together = used_together({path: files[path] for path in paths})
@@ -84,8 +68,10 @@ def request(ticket: dict, start: Start) -> str:
 
 
 def edit_now(client, text: str) -> tuple[Conversation, str]:
-    # Step 3: Direct execution. The mode is "accept edits", so Claude changes the file and its test in one go, and you
-    # read the result. That is right when the ticket names the place and the answer. Then there is nothing to decide.
+    # Step 3: Edit at once, in "accept edits" mode, when nothing is undecided.
+    #   Why: the ticket names the place and the answer; a plan adds nothing.
+    #   - Claude changes the file and its test in one go.
+    #   - You read the result.
     talk = Conversation(in_git(), accept_edits=True)
     return talk, type_in(client, talk, text)
 
@@ -101,8 +87,11 @@ class Review:
     seen: int = 0
 
     def __call__(self, plan: str) -> tuple[bool, str]:
-        # Step 5: Compare the plan with the code while nothing has changed. A hole costs one sentence now. "No, keep
-        # planning" leaves the session in plan mode, and Claude corrects the plan. A yes ends plan mode.
+        # Step 5: Compare the plan with the code while nothing has changed.
+        #   Why: a hole in the plan costs one sentence now.
+        #   - "No, keep planning" leaves the session in plan mode,
+        #     and Claude corrects the plan.
+        #   - A yes ends plan mode.
         self.seen += 1
         holes = [word for word in self.must if not names(plan, word)]
         if not holes:
@@ -123,9 +112,11 @@ def changed(before: dict[str, str], after: dict[str, str]) -> list[str]:
 
 
 def check(plan: str, before: dict[str, str], after: dict[str, str]) -> list[str]:
-    # Step 6: After the plan comes direct execution, and the plan is the measure for it. Did a file change that the plan
-    # doesn't name? Is a loose end left? This holds in the same session, and also for a later one that does one step of a
-    # plan in git.
+    # Step 6: Measure the edits against the approved plan.
+    #   Why: the plan says what may change, so a surprise shows.
+    #   - Did a file change that the plan doesn't name?
+    #   - Is a loose end left?
+    #   - Holds in the same session, and for a later one doing a step from git.
     paths = changed(before, after)
     surprises = [f"{path} changed, and the plan doesn't name it" for path in paths if not names(plan, path)]
     return (surprises if paths else ["nothing has changed"]) + loose_ends(before, after)

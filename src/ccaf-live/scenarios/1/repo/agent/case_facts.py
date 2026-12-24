@@ -1,38 +1,11 @@
 """
-S1.5 · Keep the case facts, drop the rest
-Domain 5 · Context Management & Reliability (15%)
+Keep the case facts, drop the rest.
 
-WHAT THE EXAM TESTS
-  - Tool results pile up in the context. A PostToolUse hook can cut each
-    one to the few fields the case needs, before Claude reads it.
-  - The same hook brings different formats into one: a Unix time becomes
-    an ISO date and a status number becomes a word.
-  - Summaries turn "$47.50 on 15 December" into "a recent refund". Keep
-    amounts, dates, ids and statuses in a separate block of case facts.
-    Send it with every request, at the start: the middle of a long input
-    is where details get lost.
-  - The API keeps nothing. Send the complete history, or replace the old
-    part on purpose with facts and a recap, as here. Dropping it
-    silently loses the thread.
-  - Tool definitions take context too, used or not. (Today the Agent
-    SDK's tool search, on by default, loads them only when needed.)
+A PostToolUse hook trims each result and saves its exact values.
+  - Later requests send the facts first, the talk as a short recap.
+  - Ids and amounts in an answer are checked against the facts.
 
-KEY IDEAS
-  - Code copies the facts from tool results; Claude never rewrites them,
-    so they can't drift.
-  - Distractor: "summarise the whole conversation as it grows". Wrong on
-    its own: amounts, dates and references are the first thing a summary
-    loses. Summarise the talk, but keep the exact values outside the
-    summary.
-  - Distractor: "send only the last ten messages" (a sliding window).
-    Wrong on its own: the order number from the first message slides out
-    of view.
-  - Distractor: "a bigger context window solves it". Wrong: the noise
-    still buries what matters, and is paid for again in every round.
-  - Distractor: "look everything up again for each message". Wrong:
-    slow, and it fills the context a second time.
-
-RUN
+Run:
   python -m agent.case_facts          scripted replies, no key needed
   python -m agent.case_facts --live   real Claude, the same messages
 """
@@ -72,16 +45,19 @@ class CaseFacts:
         name, data = short_name(event["tool_name"]), read_result(event["tool_response"])
         self.raw_size += len(json.dumps(data))
         if name == "lookup_order":
-            # Step 1: Trim the order BEFORE it enters the conversation. Cutting it out later would mean editing
-            # history that was already sent, which breaks prompt caching and can be refused by the API.
+            # Step 1: Trim the order BEFORE it enters the conversation.
+            #   Why: cutting it later means editing history that was already sent.
+            #   - That breaks prompt caching and can be refused by the API.
             short = {k: data[k] for k in KEEP}
             self.orders[short["order_id"]] = short
             self.log(f"[1] lookup_order {short['order_id']}: {len(json.dumps(data))} -> {len(json.dumps(short))} characters")
             return new_output(short)
 
-        # Step 2: Save exact values as they arrive, sorted by kind. (An order was saved above, in its short form.)
-        # The refund system sends a status number and a Unix time, orders use words and ISO dates. One format for
-        # both means Claude never has to guess what "status 2" is.
+        # Step 2: Save exact values as they arrive, by kind, in one format.
+        #   Why: Claude never has to guess what "status 2" is.
+        #   - Refunds come with a status number and a Unix time; they are
+        #     turned into the orders' words and ISO dates.
+        #   - An order was saved above, in its short form.
         if name == "process_refund":
             word = REFUND_STATUS.get(data["status"], "unknown")
             day = datetime.fromtimestamp(data["created"], timezone.utc).date().isoformat()
@@ -111,19 +87,23 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     if not recap:
         return message
 
-    # Step 3: The earlier talk shrinks to one short line per message. Values can get lost here, and that is
-    # fine, because none of them lives only here.
+    # Step 3: Shrink the earlier talk to one short line per message.
+    #   Why: losing a value here is fine: none of them lives only here.
     earlier = "<earlier_messages>\n" + "\n".join(recap) + "\n</earlier_messages>"
 
-    # Step 4: A new customer message starts a new request: facts first, then the recap, then the new
-    # question at the end. The old tool results are not sent again. The system prompt stays the same.
+    # Step 4: Build the next request: facts, then the recap, then the message.
+    #   Why: details get lost in the middle of a long input, so facts go first.
+    #   - A new customer message starts a new request; its question goes last.
+    #   - Old tool results are not sent again; the system prompt stays.
     facts.log(f"[4] sent: facts {len(facts.block())} + recap {len(earlier)} + message {len(message)} characters")
     return f"{facts.block()}\n\n{earlier}\n\n{message}"
 
 
 def not_in_facts(answer: str, facts: CaseFacts) -> list[str]:
-    # Step 5: Compare every id and amount in an answer with the facts. A value that isn't there was worked out,
-    # misremembered, made up, or only claimed by the customer: code can catch it before the customer reads it.
+    # Step 5: Compare every id and amount in the answer with the facts.
+    #   Why: code can catch a wrong value before the customer reads it.
+    #   - A value not in the facts was worked out, misremembered, made up,
+    #     or only claimed by the customer.
     known = {f"{n:.2f}" for n in [*(o["total"] for o in facts.orders.values()), *(r["amount"] for r in facts.refunds), REFUND_LIMIT]}
     amounts = [a.replace(",", "") for a in re.findall(r"\$(\d[\d,]*(?:\.\d\d)?)", answer)]
     ids, known_ids = (re.findall(r"\b[ARH]-\d+", words) for words in (answer, facts.block()))
@@ -146,7 +126,7 @@ def main() -> None:
         5: "Each id and amount in the last answer is compared with the facts, so a made-up value would show here.",
     })
     store.reset()
-    chat = Conversation(get_client([r for _, script in TURNS for r in script]), log=say)  # the full agent of S1.6
+    chat = Conversation(get_client([r for _, script in TURNS for r in script]), log=say)  # the full agent
     for n, (message, _) in enumerate(TURNS, 1):
         print(f"--- message {n}: {message}")
         run = chat.send(message)

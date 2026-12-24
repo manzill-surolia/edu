@@ -1,11 +1,11 @@
 # exploration · Task 5.4: a code base, explored with notes on disk
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `find_cause.py` | D5.4 | The program. `Exploration` is the coordinator: it sends explorers, one question each, and checks the answer against the notes |
-| `explorer.py` | D5.4 | A subagent for one question. It reads in a conversation of its own, saves each finding at once, and hands over a short answer |
-| `manifest.py` | D5.4 | What is known, on disk: `manifest.json` for the program, `findings.md` for Claude and for people |
-| `old_session.py` | D5.4 | The exploration as it was: one long session that reads everything itself |
+| File | What it does |
+| --- | --- |
+| `find_cause.py` | The program. `Exploration` is the coordinator: it sends explorers, one question each, and checks the answer against the notes |
+| `explorer.py` | A subagent for one question. It reads in a conversation of its own, saves each finding at once, and hands over a short answer |
+| `manifest.py` | What is known, on disk: `manifest.json` for the program, `findings.md` for Claude and for people |
+| `old_session.py` | The exploration as it was: one long session that reads everything itself |
 
 The tools are in `tools/code_tools.py`. The code base is `backend/core2/`, and `backend/core2_copy.py` copies it into a temporary folder.
 

@@ -1,4 +1,4 @@
-"""E2.5: the size of the task picks the mode, and planning changes no file."""
+"""The size of the task picks the mode, and planning changes no file."""
 
 import unittest
 

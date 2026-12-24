@@ -1,4 +1,4 @@
-"""C2.3: in plan mode nothing is written, and only an approved plan ends it."""
+"""In plan mode nothing is written, and only an approved plan ends it."""
 
 import unittest
 

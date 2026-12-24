@@ -1,28 +1,13 @@
 """
-Topic 1.10 · State and session management — in-context vs. external memory
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Carries an agent's state from one session to the next in external memory.
 
-WHAT THE EXAM TESTS
-  - The Messages API is stateless: the client resends the conversation each turn. The
-    conversation IS the in-context state.
-  - In-context memory: fast, visible to the model, but costs tokens every turn and is lost
-    when the session ends or is compacted.
-  - External memory (files, DB, key-value, vector store, the memory tool): survives sessions,
-    scales past the context window, but must be explicitly read back in.
-  - What to persist: durable facts, decisions and progress (task state), not raw transcripts.
+  - The conversation is the in-context state; it is lost when it ends.
+  - A small state object outside the model is written after each step.
+  - A new session starts by reading a compact view of it back in.
 
-KEY IDEAS
-  - Pattern: keep a small structured "state" object outside the model; write to it after each
-    step; inject a compact view of it at the start of a new session.
-  - For long agent runs, a progress file (what is done, what is next) lets a fresh session
-    resume after a crash or a context reset.
-  - Claude API memory tool: {"type": "memory_20250818", "name": "memory"} lets Claude itself
-    read/write files in a memory directory that your code stores.
-  - Distractor: "store everything in the prompt forever". Context grows, cost grows, and
-    important facts get lost in the middle.
-
-RUN
-  python 04-state/session_memory.py     # offline; simulates two sessions sharing external memory
+Run:
+  python 04-state/session_memory.py     offline; two sessions share
+                                        external memory
 """
 
 from __future__ import annotations

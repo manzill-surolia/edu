@@ -1,4 +1,4 @@
-"""S1.4: the criteria reach the prompt, and "stuck" is counted in code."""
+"""The criteria reach the prompt, and "stuck" is counted in code."""
 
 import unittest
 

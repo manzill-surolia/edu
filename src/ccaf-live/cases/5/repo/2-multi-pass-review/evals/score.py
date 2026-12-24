@@ -1,9 +1,12 @@
 """
-C5.2 · Which request could see which bug, and which bugs were found
+Which request could see which bug, and which bugs were found.
 
-stock_tracking.diff is a pull request with 14 files, and labels.json lists the eight bugs that were put in it on purpose:
-six inside one file, two between files. verdict() looks at the requests that were really sent, before it looks at the
-answers. Whether a request holds both files of a bug is a fact about our code. It doesn't depend on Claude.
+stock_tracking.diff is a pull request with 14 files.
+  - labels.json lists the eight bugs put in it on purpose:
+    six inside one file, two between files.
+verdict() looks at the requests really sent, before the answers.
+  - Whether a request holds both files of a bug is a fact about our
+    code. It doesn't depend on Claude.
 """
 
 from __future__ import annotations
@@ -32,8 +35,10 @@ def is_about(issue: dict, bug: dict) -> bool:
 
 
 def verdict(bug: dict, requests: list[str], issues: list[dict]) -> str:
-    # Step 7: First ask whether any request held every file that the bug needs. If none did, no prompt and no
-    # model could have found it there. Only then does "found" or "missed" say something about the review.
+    # Step 7: Check that some request held every file the bug needs.
+    #   Why: only then does "found" or "missed" say something about the
+    #   review.
+    #   - If none did, no prompt and no model could have found it there.
     if not any(set(paths_in(text)) >= {at["file"] for at in bug["places"]} for text in requests):
         return "can't see"
     return "found" if any(is_about(issue, bug) for issue in issues) else "missed"

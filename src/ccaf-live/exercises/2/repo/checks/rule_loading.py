@@ -1,30 +1,10 @@
-"""
-E2.2 · Rules that load only for matching files
-Domain 3 · Claude Code Configuration & Workflows (20%)
+"""Work out which rules in .claude/rules/ load, and for which files.
 
-WHAT THE EXAM TESTS
-  - A file in .claude/rules/ with `paths:` in its frontmatter loads only
-    when Claude works on a matching file. Without `paths:` it loads in
-    every session.
-  - A glob follows the file type wherever it is, so one rule covers
-    tests spread over many folders.
-  - A CLAUDE.md in a subfolder covers that one folder. It is the wrong
-    tool for `**/*.test.*`.
+A rule with `paths` waits for a matching file; one without loads at once.
+  - Globs are matched the way Claude Code matches them.
+  - A session is followed file by file, as Claude reads and edits.
 
-KEY IDEAS
-  - `paths` is the only field Claude Code reads in a rule. With another
-    name (`globs:`) the rule has no paths, so it isn't switched off: it
-    always loads.
-  - Distractor: "a CLAUDE.md in every folder that has tests". Wrong: the
-    same text in many places, and a new folder starts without it.
-  - Distractor: "one long root CLAUDE.md with a heading per area".
-    Wrong: all of it loads every time, and Claude has to work out which
-    part applies.
-  - Distractor: "a skill for each area". Wrong: a skill runs when
-    somebody calls it or Claude thinks of it. A rule loads because the
-    path matches.
-
-RUN
+Run:
   python -m checks.rule_loading          works out which rules load, no
                                          key needed
   python -m checks.rule_loading --live   real Claude Code reads three
@@ -50,9 +30,11 @@ def matches(pattern: str, file: str) -> bool:
     if brace:  # {ts,tsx} stands for one pattern per option
         return any(matches(pattern[:brace.start()] + option + pattern[brace.end():], file) for option in brace[1].split(","))
 
-    # Step 2: Turn the glob into a regular expression. `**/` is any number of folders, including none; a single `*`
-    # stays inside one folder. A pattern with no slash (*.md) matches at any depth, and one that matches a folder
-    # covers everything in it.
+    # Step 2: Turn the glob into a regular expression.
+    #   Why: a rule can then follow a file type wherever it is.
+    #   - `**/` is any number of folders, none too; `*` stays in one.
+    #   - No slash (*.md): it matches at any depth.
+    #   - A pattern that matches a folder covers everything in it.
     if "/" not in pattern:
         pattern = "**/" + pattern
     regex = ""
@@ -70,16 +52,20 @@ def run_session(actions: list[tuple[str, str]], rules: dict = RULES, log=print) 
     context = [name for name, paths in rules.items() if not paths]
     log(f"[3] launch: {len(memory_at_launch('carla'))} CLAUDE.md + {', '.join(context) or 'no rule'}")
     for tool, file in actions:
-        # Step 3: Reading, editing or writing a matching file brings the rule in, once per session. So does viewing
-        # one file with `cat` or `head` in Bash (left out here). Changing a file with a shell command such as sed -i
-        # does not, so a rule that must cover those changes needs to load at launch: leave out its `paths`.
+        # Step 3: Load a rule once, when Claude reads or edits a matching file.
+        #   Why: a scoped rule costs context only once its files are in play.
+        #   - Viewing one file with `cat` or `head` in Bash does too
+        #     (left out here).
+        #   - A shell change such as sed -i doesn't: a rule that must
+        #     cover it needs no `paths`, so it loads at launch.
         new = [n for n in rules_for(file, rules) if n not in context] if tool in ("Read", "Edit", "Write") else []
         context += new
         log(f"[3] {tool} {file}\n      -> {'loads ' + ', '.join(new) if new else 'nothing new'}")
     return context
 
 
-# Step 4: The test cases. The last two are the ones that prove something: no rule may load for them.
+# Step 4: List each file to try, with the rules that must load for it.
+#   Why: the last two prove the most: no rule may load for them.
 EXPECTED = {
     "src/api/bookings.ts": ["api.md"],
     "src/lib/nights.test.ts": ["testing.md"],

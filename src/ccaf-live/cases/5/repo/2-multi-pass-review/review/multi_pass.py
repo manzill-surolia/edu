@@ -1,31 +1,12 @@
 """
-C5.2 · One pass per file, then one pass across the files
-Domain 4 · Prompt Engineering & Structured Output (20%)
+One pass per file, then one pass across the files.
 
-WHAT THE EXAM TESTS
-  - Many files in one request get uneven attention: detailed comments
-    on some, shallow ones on others, and two verdicts on the same code.
-  - Split the review: first each file alone, for its local problems.
-    Then all files together, for what crosses from file to file. The
-    exam calls this second part the integration pass.
-  - No pass per file can see a broken contract between two files. The
-    changed function and its caller must be in the same request.
-  - The steps are known before the review starts, so a fixed chain
-    fits. An open-ended task needs a plan that changes on the way.
+A big pull request in one request gets an uneven review.
+  - Pass 1 sends each changed file alone, always with the same prompt.
+  - Pass 2 sends all files with one question: what breaks between them?
+  - Code merges both lists into one comment.
 
-KEY IDEAS
-  - What a pass can find depends on what its request holds. Look at the
-    requests first, then at the answers.
-  - Distractor: "take a model that can read more at once". Wrong: the
-    14 files fit already. More room doesn't spread attention evenly.
-  - Distractor: "review every file alone and join the comments". Wrong:
-    that ends the shallow comments, but nobody follows a value from
-    file to file.
-  - Distractor: "repeat the full review and keep what most runs agree
-    on". Wrong: every run is shallow in the same way, and a bug that
-    only one run saw is thrown away.
-
-RUN
+Run:
   python -m review.multi_pass          scripted replies, no key
   python -m review.multi_pass --live   16 real `claude -p` runs
 """
@@ -78,14 +59,17 @@ class Reviewer:
         return [text for name, text in self.sent.items() if name not in self.failed]
 
     def one_pass(self, files: dict) -> list[dict]:
-        # Step 1: The old way: one request with every file and every question. Nothing is cut off, all of it
-        # is there. But one answer has to cover 14 files, and it covers them unevenly.
+        # Step 1: Show the old job: every file and question in one request.
+        #   Why: one answer must cover 14 files, and covers them unevenly.
+        #   - Nothing is cut off: all of it is there.
         self.log(f"[1] one request with {len(files)} files")
         return self.ask(ONE_PROMPT, "local-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
 
     def local_pass(self, files: dict) -> list[dict]:
-        # Step 3: Pass 1: one request per changed file, with that file only and always the same prompt. The
-        # last file gets as much attention as the first. The code sets "file": it knows which one it sent.
+        # Step 3: Review each changed file in a request of its own.
+        #   Why: the last file then gets as much attention as the first.
+        #   - That file only, and always the same prompt.
+        #   - The code sets "file": it knows which one it sent.
         requests = {path: as_text({path: rows}) for path, rows in files.items()}
         answers = self.ask(LOCAL_PROMPT, "local-review", requests)
         self.log(f"[3] {len(requests)} requests, one file in each")
@@ -95,8 +79,10 @@ class Reviewer:
         if len(files) < 2:
             return []  # one file alone has nothing it could disagree with
 
-        # Step 5: Pass 2: one request with all files again, but with one question: what goes wrong between
-        # them? It doesn't get the list of pass 1, which would point it at places that are found already.
+        # Step 5: Send all files again, with one question: what breaks between them?
+        #   Why: only a request that sees both files can find a broken contract.
+        #   - It doesn't get the list of pass 1.
+        #   - That list would point it at places that are found already.
         self.log(f"[5] one request with {len(files)} files, one question")
         return self.ask(INTEGRATION_PROMPT, "integration-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
 

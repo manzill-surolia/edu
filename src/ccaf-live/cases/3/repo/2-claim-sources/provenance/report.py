@@ -1,8 +1,10 @@
 """
-C3.2 · The report: no claim without a finding, no finding without a place, every source written by code
+The report: every claim leads to findings, every source written by code.
 
-Synthesis returns claims and the ids of the findings behind them. This file checks that draft, writes the sources under
-each claim, and counts how many claims of a report lead to a source.
+Synthesis returns claims and the ids of the findings behind them.
+  - This file checks that draft.
+  - It writes the sources under each claim.
+  - It counts how many claims of a report lead to a source.
 """
 
 from __future__ import annotations
@@ -53,8 +55,10 @@ def read_draft(text: str, findings: dict[str, dict]) -> Draft:
 
 
 def unbacked(entry: dict, findings: dict[str, dict]) -> list[str]:
-    # Step 6: Follow each claim back to its findings. A claim that names none is synthesis's own idea, however well
-    # it reads. A finding in no claim (above) counts too: that is how the other side of a conflict gets lost.
+    # Step 6: Follow each claim back to its findings.
+    #   Why: a claim that names none is synthesis's own idea.
+    #   - However well it reads.
+    #   - A finding in no claim (above) counts too: a lost side of a conflict.
     claim, behind, against = entry["claim"], entry["supporting_findings"], entry["contradicting_findings"]
     if not behind:
         return [f'no finding behind "{claim}"']
@@ -73,8 +77,10 @@ def write(draft: Draft, findings: dict[str, dict]) -> list[str]:
     blocks = []
     for entry in draft.claims:
         yes, no = (ranked(entry[side], findings) for side in ("supporting_findings", "contradicting_findings"))
-        # Step 7: Code writes the sources from the findings, so no url, date or excerpt is typed again. The most
-        # credible source comes first. Sources that disagree stay under one claim, with the dates of both sides.
+        # Step 7: Write the sources in code, from the findings.
+        #   Why: then no url, date or excerpt is ever typed again.
+        #   - The most credible source comes first.
+        #   - Sources that disagree stay under one claim, with both sides' dates.
         lines = [f"- {entry['claim']}", *(f"  for: {evidence(f)}" for f in yes), *(f"  against: {evidence(f)}" for f in no)]
         lines += [f"  CONFLICT: for {dates(yes)}; against {dates(no)}"] if no else []
         kinds = Counter({f["source_url"]: f["source_type"] for f in yes + no}.values())  # a source counts once
@@ -112,6 +118,8 @@ def named_in(text: str, sources: dict[str, dict]) -> list[str]:
 
 
 def traced(claims: list[str], sources: dict[str, dict]) -> int:
-    # Step 8: Ask of every claim what a reader asks: where does this come from? It counts as traced when it names a
-    # source that a subagent really read. The same count works for a report in prose and for one made of findings.
+    # Step 8: Ask of every claim: where does this come from?
+    #   Why: that is what a reader asks.
+    #   - Traced: it names a source that a subagent really read.
+    #   - The same count works for prose and for a report of findings.
     return sum(bool(named_in(claim, sources)) for claim in claims)

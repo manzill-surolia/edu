@@ -1,30 +1,12 @@
 """
-Topic 2.10 · Useful hook patterns — logging, safety nets, and automation
-Domain 2 · Claude Code Configuration & Workflows (20%)
+Hook handlers for logging, safety nets, context and automation.
 
-WHAT THE EXAM TESTS
-  - Matching a need to the right event: audit logging -> PostToolUse; auto-format ->
-    PostToolUse on Edit|Write; context injection -> SessionStart / UserPromptSubmit
-    (stdout is added to Claude's context); "don't stop while tests fail" -> Stop with
-    exit 2; blocking risky calls -> PreToolUse (topic 2.9).
-  - Why a hook instead of a CLAUDE.md line: hooks run every time, deterministically.
-  - Loop safety: a Stop hook that blocks must check stop_hook_active, or Claude can be
-    sent back to work forever.
-  - Performance: slow, non-blocking work (logging) runs with "async": true.
+  - Each handler is matched to the event that fits its job.
+  - A Stop hook that blocks checks stop_hook_active, or it never ends.
+  - Slow work that must not block, such as logging, runs async.
 
-KEY IDEAS
-  - "Always format after editing" in CLAUDE.md is a request; a PostToolUse formatter is
-    a guarantee, and it saves the tokens Claude would spend formatting by hand.
-  - For SessionStart and UserPromptSubmit, plain stdout with exit 0 becomes extra
-    context. Keep it short: it costs tokens every time.
-  - Exit 2 from Stop: Claude is told why (stderr) and keeps working instead of stopping.
-  - Distractor: "Use a PreToolUse hook to log what each tool returned." PreToolUse runs
-    before the tool; results exist only in PostToolUse.
-  - Distractor: "Make the security guard async so it is faster." An async hook cannot
-    block anything; guards must be synchronous.
-
-RUN
-  python3 hook_patterns.py --demo                offline walkthrough of every handler
+Run:
+  python3 hook_patterns.py --demo    offline walkthrough of every handler
   echo '<event json>' | python3 hook_patterns.py <handler>
 """
 from __future__ import annotations

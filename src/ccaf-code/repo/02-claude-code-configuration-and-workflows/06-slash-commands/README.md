@@ -1,4 +1,4 @@
-# 06-slash-commands · Topic 2.6
+# 06-slash-commands
 
 ```
 .claude/commands/

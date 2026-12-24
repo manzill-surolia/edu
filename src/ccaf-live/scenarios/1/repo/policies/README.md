@@ -1,9 +1,9 @@
 # policies · What the support team decided
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `escalation.py` | S1.4 | Three triggers with examples for the prompt, and a counter for "stuck" |
-| `refund_policy.md` | | The refund rules in words; `agent/prompts.py` puts them in the system prompt |
+| File | What it does |
+| --- | --- |
+| `escalation.py` | Three triggers with examples for the prompt, and a counter for "stuck" |
+| `refund_policy.md` | The refund rules in words; `agent/prompts.py` puts them in the system prompt |
 
 | Hand over | Keep the case |
 | --- | --- |

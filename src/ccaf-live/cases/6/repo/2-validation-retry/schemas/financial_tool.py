@@ -1,7 +1,9 @@
 """
-C6.2 · The financial record as a strict tool: what a JSON schema can check, and what it can't
+The financial record as a strict tool: what a schema can check, and
+what it can't.
 
-Nothing runs when Claude calls this tool. The schema describes the record, and the call's input is that record.
+Nothing runs when Claude calls this tool.
+  - The schema describes the record; the call's input is that record.
 """
 
 from __future__ import annotations
@@ -26,8 +28,10 @@ FIELDS = {
                              "description": "How sure you are of the three figures."},
 }
 
-# Step 1: The record as a strict tool. The schema says which fields there are, and that a figure is a number or null.
-# It can't say that the figures belong together: a wrong net income is a number too, so it fits.
+# Step 1: Define the record as a strict tool: a figure is a number or null.
+#   Why: the API then holds every record to this shape.
+#   - It can't say that the figures belong together.
+#   - A wrong net income is a number too, so it fits.
 TOOL = {
     "name": "extract_financial_data",
     "description": "Record the three figures of one financial report. Use null for a figure the report doesn't give.",

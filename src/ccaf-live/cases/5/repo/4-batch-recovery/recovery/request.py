@@ -1,10 +1,11 @@
 """
-C5.4 · One request, its custom_id, and the reading of its answer
+One request, its custom_id, and the reading of its answer.
 
-  custom_id(1064)          "pr-1064"             the whole file of pull request 1064
-  custom_id(1064, 2, 3)    "pr-1064-chunk-2of3"  the second of three chunks of it
-  read_id(custom_id)       the way back: (1064, 2, 3), or (1064, 0, 0) for a whole file
-  read_tests(message)      (the test file, "") or ("", why there is none)
+  custom_id(1064)        "pr-1064": the whole file of pull request 1064
+  custom_id(1064, 2, 3)  "pr-1064-chunk-2of3": the 2nd of 3 chunks
+  read_id(custom_id)     the way back: (1064, 2, 3),
+                         or (1064, 0, 0) for a whole file
+  read_tests(message)    (the test file, "") or ("", why there is none)
 """
 
 from __future__ import annotations

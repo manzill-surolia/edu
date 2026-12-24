@@ -19,34 +19,34 @@ A research team writes a report on what regulators ask of clinical trials that k
 3-structured-errors/
 ├── .claude/
 │   ├── agents/                the team, one file each; the program reads the same files
-│   │   ├── research-coordinator.md  C3.3  starts the subagents, decides after an error
-│   │   ├── document-analysis.md     C3.3  reads documents, never hides a failure
-│   │   └── synthesis.md             C3.3  writes the report; has no tools
+│   │   ├── research-coordinator.md        starts the subagents, decides after an error
+│   │   ├── document-analysis.md           reads documents, never hides a failure
+│   │   └── synthesis.md                   writes the report; has no tools
 │   ├── schemas/
-│   │   └── structured_error.json    C3.3  the format of an error: 9 fields, 7 required
+│   │   └── structured_error.json  the format of an error: 9 fields, 7 required
 │   └── settings.json          Claude Code: tests, the scripted run and web search don't ask
 ├── backend/
 │   ├── sources.py             two invented sources: a slow year, an expired key, a missing file
 │   └── README.md
 ├── coordinator/
-│   ├── research.py      C3.3  the program: the coordinator's loop and the report
-│   ├── recovery.py      C3.3  the tool for a decision, and the limits in code
-│   ├── gaps.py          C3.3  what each section has, what it lacks and why
-│   ├── before.py        C3.3  the team before the fix: every failure is an empty success
+│   ├── research.py            the program: the coordinator's loop and the report
+│   ├── recovery.py            the tool for a decision, and the limits in code
+│   ├── gaps.py                what each section has, what it lacks and why
+│   ├── before.py              the team before the fix: every failure is an empty success
 │   └── README.md
 ├── demo/
 │   ├── scripted_claude.py     the question, and a stand-in for Claude
 │   └── README.md
 ├── subagents/
-│   ├── search.py        C3.3  the search tool: names a failure, keeps what has arrived
-│   ├── runner.py        C3.3  runs one subagent, writes the error into its hand-over
+│   ├── search.py              the search tool: names a failure, keeps what has arrived
+│   ├── runner.py              runs one subagent, writes the error into its hand-over
 │   └── README.md
 ├── tests/
 │   ├── test_structured_errors.py  27 tests of the rule: python -m unittest
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C3.3  Claude Code reads it first: the contract for errors
+├── CLAUDE.md                  Claude Code reads it first: the contract for errors
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           jsonschema, and anthropic for --live
@@ -77,14 +77,14 @@ after:   timeout ------> error: retryable, 2 documents, 2022-2024 missing --+
 | payments: nothing was ever published | success, `[]` | success, `[]`: "nothing published" |
 | inspections: the key has expired | success, `[]` | `access_denied`. The portal has summaries until 2023. 2024 is a named gap, with "renew the key" |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The format of a structured error | `.claude/schemas/structured_error.json`, checked by `structured_error()` in `subagents/search.py` |
-| 2. The document analysis subagent: errors, partial results, a valid empty result | `subagents/search.py` and `subagents/runner.py`; its prompt is `.claude/agents/document-analysis.md` |
-| 3. The coordinator's rules after an error | `.claude/agents/research-coordinator.md`; the limits are `no_use()` in `coordinator/recovery.py` |
-| 4. The tool `handle_subagent_error` | `HANDLE_TOOL` in `coordinator/recovery.py`, carried out by `recover()` in `coordinator/research.py` |
-| 5. The report names its gaps | `notes()` in `coordinator/gaps.py`; the rules for the text are in `.claude/agents/synthesis.md` |
-| 6. The contract in the project's memory | `CLAUDE.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The format of a structured error | `.claude/schemas/structured_error.json`, checked by `structured_error()` in `subagents/search.py` | 2 |
+| 2. The document analysis subagent: errors, partial results, a valid empty result | `subagents/search.py` and `subagents/runner.py`; its prompt is `.claude/agents/document-analysis.md` | 1, 3, 4 |
+| 3. The coordinator's rules after an error | `.claude/agents/research-coordinator.md`; the limits are `no_use()` in `coordinator/recovery.py` | 6 |
+| 4. The tool `handle_subagent_error` | `HANDLE_TOOL` in `coordinator/recovery.py`, carried out by `recover()` in `coordinator/research.py` | 5 |
+| 5. The report names its gaps | `notes()` in `coordinator/gaps.py`; the rules for the text are in `.claude/agents/synthesis.md` | 7, 8 |
+| 6. The contract in the project's memory | `CLAUDE.md` | – |
 
 **Remember:** "I could not look" and "I looked, and there is nothing" are two different answers. Only the place where it failed can tell them apart.
 

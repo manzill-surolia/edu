@@ -1,31 +1,11 @@
 """
-C1.2 · Two look-ups Claude can tell apart: fix the descriptions first
-Domain 2 · Tool Design & MCP Integration (18%)
+Two order look-ups Claude can tell apart: fix the descriptions first.
 
-WHAT THE EXAM TESTS
-  - Claude chooses between tools mainly by their descriptions. When
-    two of them mean the same, it can only guess.
-  - A useful description says what goes in, what comes back, when to
-    use the tool, and when another tool is the right one.
-  - The cheapest fix comes first: rewrite the descriptions. A few
-    examples in the prompt are a good second step.
-  - Few-shot examples work best for the unclear cases, and each one
-    says why that action was chosen.
+The run shows the problem, then fixes it one change at a time.
+  - Audit the vague descriptions, rewrite them, add a prompt.
+  - Then send every request through three set-ups and count.
 
-KEY IDEAS
-  - A wrong pick here is no error: the history tool answers with a
-    long list. Count what was called and what came back to see it.
-  - Distractor: "start with more examples in the prompt". Wrong as the
-    first fix: every request gets longer, and the two descriptions
-    still say the same thing.
-  - Distractor: "give the history tool a better name and leave the
-    rest". Wrong: a name is short. It can't say what comes back or
-    when the other tool is right.
-  - Distractor: "let code choose the tool by keywords". Wrong as the
-    first fix: new code to maintain, while the cause is two sentences
-    that nobody has rewritten yet.
-
-RUN
+Run:
   python -m evals.compare          scripted replies, no key needed
   python -m evals.compare --live   real Claude picks (key in .env)
 """
@@ -62,8 +42,10 @@ class Outcome:
 
 
 def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
-    # Step 5: Send one labelled request through the agent loop. Tools, prompt and request are all that
-    # changes. It is right when the run ended normally and called the labelled tool and no other.
+    # Step 5: Send one labelled request through the agent loop.
+    #   Why: one loop for every set-up, so a difference comes from the words.
+    #   - Right means: the run ended normally,
+    #     and it called the labelled tool and no other.
     run = run_agent(client, item["request"], system=system, tools=tools, call_tool=call_tool)
     wanted = {item["tool"]} if item["tool"] else set()  # no label means: call nothing, ask the customer
     return Outcome(run, right=run.finished and set(run.calls) == wanted,
@@ -72,8 +54,9 @@ def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
 
 
 def score(outcomes: list[Outcome]) -> str:
-    # Step 6: Count over all requests, both kinds of them. A description that wins every single-order
-    # request and loses the list requests has only moved the mistake.
+    # Step 6: Count the results over all requests, of both kinds.
+    #   Why: winning one kind and losing the other only moves the mistake.
+    #   - Count right picks, orders sent back and characters read.
     return (f"{sum(o.right for o in outcomes)} of {len(outcomes)} right, {sum(o.orders for o in outcomes)} orders, "
             f"{sum(o.size for o in outcomes):,} characters")
 

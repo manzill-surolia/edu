@@ -1,13 +1,14 @@
 """
-C2.2 · Which commands and skills one person can type, worked out from where the files are
+Which commands and skills one person can type, from where the files are.
 
-  commands_on(laptop)     every command and skill file this person has, with its /name and its level
-  menu(laptop)            {name: the file that runs}, when a name exists more than once
+  commands_on(laptop)     every command and skill file, its /name and level
+  menu(laptop)            {name: the file that runs}, for a name used twice
   runs(laptop, "review")  what happens when this person types /review
 
-It follows https://code.claude.com/docs/en/skills and never starts Claude Code. Left out, because this team has none
-of them: commands from the company, from plugins and from an account, and skills in a sub-folder's own .claude/.
-Your own home folder is never opened: the home folders are pretend ones in laptops/.
+It follows https://code.claude.com/docs/en/skills; it never runs Claude.
+  - Left out, as this team has none: commands from the company,
+    plugins or an account, and skills in a sub-folder's .claude/.
+  - Your own home folder is never opened: the homes are in laptops/.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from pathlib import Path
 from checks import config_files
 
 PROJECT = Path(__file__).resolve().parents[1]
-# Claude Code has a /review of its own: another name for its /code-review. Your file with that name comes first.
+# Claude Code has a /review of its own: another name for /code-review.
+# Your file with that name comes first.
 BUILT_IN = {"review": "code-review", "code-review": "code-review"}
 
 
@@ -43,8 +45,11 @@ class Command:
 
 def names_of(file: Path, base: Path, fields: dict) -> tuple[str, str]:
     """(name, second name) of a command or skill file."""
-    # Step 2: The path gives the name; nothing is registered anywhere. commands/review.md is /review, and a folder in
-    # between becomes a prefix: commands/test/missing.md is /test:missing. Only a skill can set `name`.
+    # Step 2: Name each command after its path; register nothing.
+    #   Why: Claude Code finds a command by where its file is.
+    #   - commands/review.md is /review.
+    #   - A folder in between is a prefix: test/missing.md is /test:missing.
+    #   - Only a skill can set `name`.
     if file.name == "SKILL.md":
         return file.parent.name, str(fields.get("name") or file.parent.name)
     name = ":".join(file.relative_to(base / "commands").with_suffix("").parts)
@@ -64,12 +69,14 @@ def commands_on(laptop: Laptop) -> list[Command]:
                 kind = "skill" if file.name == "SKILL.md" else "command"
                 found.append(Command(name, also, level, kind, shown + place, fields, text))
 
-    # Step 1: The personal level is ~/.claude/ on this person's own laptop. It is outside every repository, so git
-    # can't send it to anybody. These commands work in all projects this person opens.
+    # Step 1: Read the personal level, ~/.claude/ on this person's laptop.
+    #   Why: it is outside every repository, so git can't send it to anybody.
+    #   - These commands work in all projects this person opens.
     add("personal", laptop.home / ".claude", "~/", lambda place: True)
 
-    # Step 3: The project level is .claude/ in this person's copy of the repository. After a git pull everybody has
-    # the same files here, except what .gitignore leaves out.
+    # Step 3: Read the project level, .claude/ in this person's clone.
+    #   Why: after a git pull everybody has the same files here.
+    #   - Except what .gitignore leaves out.
     add("project", laptop.project / ".claude", "", lambda place: not config_files.hidden_by(laptop.left_out, place))
     return found
 
@@ -77,8 +84,10 @@ def commands_on(laptop: Laptop) -> list[Command]:
 def menu(laptop: Laptop) -> dict[str, Command]:
     """{name: the file that runs}. One name can be in two places; only one of them runs."""
     found = commands_on(laptop)
-    # Step 4: A skill comes before a command file, and then personal before project. So an old copy in ~/.claude/ hides
-    # the team's file, on that laptop only.
+    # Step 4: Pick what runs: skill over command, personal over project.
+    #   Why: one name can be in two places, and only one of them runs.
+    #   - So an old copy in ~/.claude/ hides the team's file,
+    #     on that laptop only: move a file, don't copy it.
     found.sort(key=lambda one: (one.kind != "skill", one.level != "personal"))
     first: dict[str, Command] = {}
     for one in found:

@@ -1,10 +1,10 @@
 # prompts · What Claude is told
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `flexible.md` | C6.1 | The prompt after the change: eight date rules, each with a reason |
-| `rigid.md` | | The prompt before the change: "mark it null", while the schema refuses null |
-| `load.py` | | Reads a prompt and cuts off the comments, which are for people |
+| File | What it does |
+| --- | --- |
+| `flexible.md` | The prompt after the change: eight date rules, each with a reason |
+| `rigid.md` | The prompt before the change: "mark it null", while the schema refuses null |
+| `load.py` | Reads a prompt and cuts off the comments, which are for people |
 
 | The schema says | The prompt says |
 | --- | --- |

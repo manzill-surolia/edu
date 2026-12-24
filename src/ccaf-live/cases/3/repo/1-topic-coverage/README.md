@@ -19,10 +19,10 @@ A coordinator researches "emerging blockchain applications in healthcare" with a
 1-topic-coverage/
 ├── .claude/
 │   ├── agents/                the team, one file each; the program reads the same files
-│   │   ├── research-coordinator.md        C3.1  the coordinator's system prompt
+│   │   ├── research-coordinator.md              the coordinator's system prompt
 │   │   ├── search-any-domain.md                 for a domain that has no specialist
 │   │   ├── search-blockchain-payments.md        payments, insurance claims
-│   │   ├── search-clinical-operations.md  C3.1  drug development, trials, supply
+│   │   ├── search-clinical-operations.md        drug development, trials, supply
 │   │   ├── search-compliance.md                 regulation, audit trails
 │   │   ├── search-data-management.md            medical records, privacy
 │   │   └── search-emerging.md                   new uses, such as telemedicine
@@ -31,20 +31,20 @@ A coordinator researches "emerging blockchain applications in healthcare" with a
 │   ├── library.py             12 invented sources, each with a hidden label for its domain
 │   └── README.md
 ├── coordinator/
-│   ├── research.py      C3.1  the program: the coordinator's loop, before and after the fix
-│   ├── topic_map.py     C3.1  the map tool, and the two checks before a subagent starts
-│   ├── coverage.py      C3.1  what the report covers, by domain; written by code
+│   ├── research.py            the program: the coordinator's loop, before and after the fix
+│   ├── topic_map.py           the map tool, and the two checks before a subagent starts
+│   ├── coverage.py            what the report covers, by domain; written by code
 │   └── README.md
 ├── demo/
 │   ├── scripted_claude.py     the topic, the narrow and the complete split, a stand-in for Claude
 │   └── README.md
 ├── prompts/
-│   ├── decomposition_template.md  C3.1  the first message: the topic and the angles to go through
+│   ├── decomposition_template.md  the first message: the topic and the angles to go through
 │   ├── coordinator_before.md  the system prompt before the fix
 │   ├── files.py               reads the prompt files and the agent files, without their comments
 │   └── README.md
 ├── subagents/
-│   ├── runner.py        C3.1  the loop that runs one subagent; what counts as a finding
+│   ├── runner.py              the loop that runs one subagent; what counts as a finding
 │   ├── tools.py               the two search tools, on the library
 │   └── README.md
 ├── tests/
@@ -79,14 +79,14 @@ after:   topic + 6 angles
          report + coverage: in the report / nothing found / not researched
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The coordinator's system prompt: name all major domains, no overlap | `.claude/agents/research-coordinator.md`, the text below its fields |
-| 2. The coordinator's definition, and the tool `think_about_decomposition` | The fields of the same file; the tool is `think_tool()` in `coordinator/topic_map.py` |
-| 3. The prompt template: go through the angles, then assign the domains | `prompts/decomposition_template.md` |
-| 4. The subagent definitions | `.claude/agents/search-*.md`, run by `subagents/runner.py` |
-| 5. The reply: all calls at once, one for each domain | `check_calls()` in `coordinator/topic_map.py`, called by `coordinator/research.py` |
-| Coverage notes for the gaps (at the end of its step 3) | `coordinator/coverage.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The coordinator's system prompt: name all major domains, no overlap | `.claude/agents/research-coordinator.md`, the text below its fields | – |
+| 2. The coordinator's definition, and the tool `think_about_decomposition` | The fields of the same file; the tool is `think_tool()` in `coordinator/topic_map.py` | 2 |
+| 3. The prompt template: go through the angles, then assign the domains | `prompts/decomposition_template.md` | 1 |
+| 4. The subagent definitions | `.claude/agents/search-*.md`, run by `subagents/runner.py` | 4 |
+| 5. The reply: all calls at once, one for each domain | `check_calls()` in `coordinator/topic_map.py`, called by `coordinator/research.py` | 3 |
+| Coverage notes for the gaps (at the end of its step 3) | `coordinator/coverage.py` | 5, 6, 7 |
 
 **Remember:** a subagent can only do the task it was given. If a report misses a whole domain, read the coordinator's split first.
 

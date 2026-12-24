@@ -1,10 +1,12 @@
 ---
-# E2.1 · A project CLAUDE.md that reaches the whole team
-# A team command for a rule in CLAUDE.md: every bug fix starts with a test that fails without the fix.
-# Type /test-first src/lib/nights.ts "one night too many". $0 is the file and $1 the bug: arguments
-# count from 0, and quotes keep words together. $ARGUMENTS would be everything typed after the name.
-# allowed-tools pre-approves `npx vitest run ...` and `npm run typecheck`, so Claude runs them without
-# asking. Editing the file still follows your permissions. These comment lines don't reach Claude.
+# A team command for a rule in CLAUDE.md: a bug fix starts with a test
+# that fails without the fix.
+#   - Call it: /test-first src/lib/nights.ts "one night too many"
+#   - $0 is the file, $1 the bug: arguments count from 0, and quotes
+#     keep words together. $ARGUMENTS would be everything typed.
+#   - allowed-tools pre-approves `npx vitest run ...` and
+#     `npm run typecheck`; editing still follows your permissions.
+#   - These comment lines don't reach Claude.
 description: Fix a bug the team's way, with a test that fails first and the fix after it
 argument-hint: "[file] [what goes wrong]"
 allowed-tools: Bash(npx vitest run *) Bash(npm run typecheck)

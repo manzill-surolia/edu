@@ -1,4 +1,4 @@
-"""S2.1: git shares the project level only, and the instructions fit the project."""
+"""Git shares the project level only, and the instructions fit the project."""
 
 import contextlib
 import io
@@ -64,7 +64,7 @@ class WhatLoadsTest(unittest.TestCase):
     def test_only_a_claude_md_loses_its_comments(self):
         self.assertNotIn("<!--", visible_text(PROJECT / "CLAUDE.md"))  # the memory docs promise this
         self.assertIn("<!--", visible_text(PROJECT / "docs" / "log-format.md"))  # and only for CLAUDE.md files
-        self.assertNotIn("S2.2", visible_text(PROJECT / ".claude" / "rules" / "security.md"))  # a rule loses its frontmatter
+        self.assertNotIn("costs context in every session", visible_text(PROJECT / ".claude" / "rules" / "security.md"))  # a rule loses its frontmatter
 
     def test_every_file_the_instructions_name_exists(self):
         files = [PROJECT / "CLAUDE.md", PROJECT / "legacy" / "CLAUDE.md", *(PROJECT / "docs").glob("*.md"),

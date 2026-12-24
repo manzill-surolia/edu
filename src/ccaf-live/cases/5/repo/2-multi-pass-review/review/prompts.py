@@ -1,10 +1,14 @@
 """
-C5.2 · The three prompts: the old one that asks for everything, and one for each pass
+The three prompts: the old one for everything, and one for each pass.
 
-ONE_PROMPT is the old job: one request for the whole pull request. LOCAL_PROMPT goes out once per changed file, always
-with the same words, so every file is judged in the same way. INTEGRATION_PROMPT goes out once, with all the files.
-Each new prompt says what the other pass does. Without that, a pass per file guesses about files it can't see, and the
-pass across the files looks for small bugs again.
+  ONE_PROMPT          the old job: one request for the whole pull request
+  LOCAL_PROMPT        once per changed file, always with the same words,
+                      so every file is judged in the same way
+  INTEGRATION_PROMPT  once, with all the files
+
+Each new prompt says what the other pass does.
+  - Else a pass per file guesses about files it can't see,
+  - and the pass across the files looks for small bugs again.
 """
 
 LINES = ("Each file starts with a line === path. A number stands before every line of the new version, "

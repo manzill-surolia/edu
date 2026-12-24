@@ -1,10 +1,13 @@
 """
-S4.6 · Two hooks around every write: one refuses it, one checks what was written
+Two hooks around every write: one refuses it, one checks what was written.
 
-  before_tool   PreToolUse    refuses a write to any file that was there before the agent started
-  after_tool    PostToolUse   checks the new file against hooks/house_rules.py and tells Claude what to fix
+  before_tool   PreToolUse    refuses a write to a file that existed
+                              before the agent started
+  after_tool    PostToolUse   checks the new file against
+                              hooks/house_rules.py, tells Claude what to fix
 
-Both take and return the same dicts as the Agent SDK's hooks. agent/loop.py calls them, and so does the real SDK.
+Both take and return the same dicts as the Agent SDK's hooks.
+agent/loop.py calls them, and so does the real SDK.
 """
 
 from __future__ import annotations
@@ -26,8 +29,10 @@ class WriteGuard:
         return (self.root / event["tool_input"]["file_path"]).resolve()
 
     def before_tool(self, event: dict) -> dict:
-        # Step 2: Before a write, look at the target. The path can be absolute or relative, so resolve it before
-        # comparing. New Python files inside shop/ are fine, and so are files this agent made itself.
+        # Step 2: Check the target path before every write.
+        #   Why: the agent may add files, never change existing ones.
+        #   - Resolve the path first: it can be absolute or relative.
+        #   - New .py files in shop/ are fine, and so are the agent's own.
         path = self.target(event)
         is_new = not path.exists() and path.suffix == ".py" and path.parent == self.root / "shop"
         allowed = is_new or path in self.created
@@ -35,8 +40,9 @@ class WriteGuard:
         if allowed:
             return {}  # no opinion: the normal permission rules decide
 
-        # Step 3: Refuse, and say what to do instead. Claude reads this reason as the tool's result. "Not
-        # allowed" alone invites it to try another way in.
+        # Step 3: Refuse the write, and say what to do instead.
+        #   Why: "not allowed" alone invites Claude to try another way in.
+        #   - Claude reads this reason as the tool's result.
         reason = ("This agent only adds new .py files in shop/. Existing files are changed by a person: "
                   "give the change you need as a snippet in your answer.")
         self.log(wrapped(reason, "[3]     told Claude: ", " " * 8))
@@ -44,8 +50,9 @@ class WriteGuard:
                                        "permissionDecisionReason": reason}}
 
     def after_tool(self, event: dict) -> dict:
-        # Step 4: After a write that worked, check the file on disk. The old modules are the pattern Claude was
-        # told to follow, so it also copies their bad habits. This is where that is caught.
+        # Step 4: Check the written file on disk against the house rules.
+        #   Why: Claude copies the old modules, bad habits included.
+        #   - This is where those habits are caught.
         path = self.target(event)
         self.created.add(path)
         found = problems_in(path.read_text(encoding="utf-8"))
@@ -53,8 +60,9 @@ class WriteGuard:
         if not found:
             return {}
 
-        # Step 5: Send the problems along with the tool's result. The hook changes nothing itself: Claude reads
-        # this right after its own write and corrects the file in the next round.
+        # Step 5: Send the problems back with the tool's result.
+        #   Why: Claude reads them right after its write and fixes the file.
+        #   - The hook changes nothing itself.
         self.log(wrapped("; ".join(found), "[5]     told Claude: ", " " * 8))
         advice = "Fix this in the file you just wrote: " + "; ".join(found)
         return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": advice}}

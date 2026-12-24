@@ -1,5 +1,5 @@
 <!--
-C3.1 · The project's memory for Claude Code: map first, then start the subagents
+The project's memory for Claude Code: map first, then start the subagents
 What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the project keeps
 the rule. It is guidance for the person or model who edits the files; it enforces nothing.
 What enforces the rule at run time: coordinator/topic_map.py. Parts: how to run, the rule, where each thing goes.

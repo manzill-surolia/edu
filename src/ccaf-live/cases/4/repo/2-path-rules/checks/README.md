@@ -1,10 +1,10 @@
 # checks · Which test conventions are in a session?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `which_rules.py` | C4.2 | The program: the old `CLAUDE.md`, then the three rules, for the same eight test files |
-| `rule_loader.py` | C4.2 | What Claude Code loads at the start of a session, and what a `Read`, `Write` or `Edit` brings in |
-| `coverage.py` | C4.2 | Does every test file get one rule, and the right one? Finds gaps, overlaps and patterns that match nothing |
+| File | What it does |
+| --- | --- |
+| `which_rules.py` | The program: the old `CLAUDE.md`, then the three rules, for the same eight test files |
+| `rule_loader.py` | What Claude Code loads at the start of a session, and what a `Read`, `Write` or `Edit` brings in |
+| `coverage.py` | Does every test file get one rule, and the right one? Finds gaps, overlaps and patterns that match nothing |
 
 ```
 Session(...)            CLAUDE.md, and rules without `paths`

@@ -1,11 +1,16 @@
 """
-C5.2 · Two lists become one comment: tagged by pass, without repeats
+Two lists become one comment: tagged by pass, without repeats.
 
-  merge(local, across, files)      one review from both passes: {"local": [...], "integration": [...], "dropped": [...]}
-  disagreements(review, files)     the same line of code, reported in one file and not in another
-  comment(review, open_ends, failed)   the text for the pull request
+  merge(local, across, files)
+      one review from both passes:
+      {"local": [...], "integration": [...], "dropped": [...]}
+  disagreements(review, files)
+      the same line of code, reported in one file and not in another
+  comment(review, open_ends, failed)
+      the text for the pull request
 
-The passes don't see each other's lists, so code puts them together afterwards. It needs no Claude for that.
+The passes don't see each other's lists.
+  - So code puts them together afterwards. It needs no Claude for that.
 """
 
 from __future__ import annotations
@@ -28,8 +33,10 @@ def places(issue: dict) -> list[Place]:
 
 
 def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict, Place]]:
-    # Step 2: Look for the reported line in the other files. If the same code stands there and nobody
-    # reported it, the review judged one line in two ways. Code can find that, a person has to settle it.
+    # Step 2: Look for each reported line in the other files.
+    #   Why: the same code reported in one file and not another was judged
+    #   two ways.
+    #   - Code can find that; a person has to settle it.
     reported = {at for issue in review["local"] + review["integration"] for at in places(issue)}
     found = []
     for issue in review["local"]:
@@ -42,9 +49,13 @@ def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict,
 
 
 def merge(local: list[dict], across: list[dict], files: dict[str, list[Row]]) -> dict:
-    # Step 6: Tag every issue with its pass, and drop what is there twice. Two bugs can sit on one line, so a repeat
-    # needs the same place, category and text. An issue of pass 2 about the same code in two files is a repeat when
-    # both lines are reported already. A broken contract never is: only pass 2 can see it.
+    # Step 6: Tag every issue with its pass, and drop what is there twice.
+    #   Why: the pull request gets one comment, without repeats.
+    #   - Two bugs can sit on one line: a repeat needs the same place,
+    #     category and text.
+    #   - Pass 2 on the same code in two files repeats only when both lines
+    #     are reported already.
+    #   - A broken contract never repeats: only pass 2 can see it.
     review = {"local": [], "integration": [], "dropped": []}
     known: set = set()
     for issue in sorted(local, key=lambda one: SEVERITY.index(one["severity"])):  # of two equal ones, keep the worse

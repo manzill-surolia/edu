@@ -1,7 +1,8 @@
-"""
-D5.4 · The tools for a code base: look around in it, save a finding, send an explorer
+"""The tools for a code base: look around, save a finding, send an explorer.
 
-CodeFolder can only read. No tool here changes the code, and none reads a file outside its folder.
+CodeFolder can only read.
+  - No tool here changes the code.
+  - None reads a file outside its folder.
 """
 
 from __future__ import annotations

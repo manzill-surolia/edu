@@ -1,4 +1,4 @@
-"""C4.3: a long result is cut, and what was cut can always be fetched."""
+"""A long result is cut, and what was cut can always be fetched."""
 
 import re
 import tempfile

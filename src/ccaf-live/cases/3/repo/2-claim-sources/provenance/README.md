@@ -1,9 +1,9 @@
 # provenance · Where each claim comes from
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `contract.py` | C3.2 | The format of a finding, and `check()`: which findings of a hand-over are accepted, and what is wrong with the others |
-| `report.py` | C3.2 | `read_draft()` checks synthesis's draft, `write()` writes the sources under each claim, `traced()` counts |
+| File | What it does |
+| --- | --- |
+| `contract.py` | The format of a finding, and `check()`: which findings of a hand-over are accepted, and what is wrong with the others |
+| `report.py` | `read_draft()` checks synthesis's draft, `write()` writes the sources under each claim, `traced()` counts |
 
 The format itself is `.claude/schemas/structured_finding.json`. JSON can't hold comments, so here is what each field is for:
 

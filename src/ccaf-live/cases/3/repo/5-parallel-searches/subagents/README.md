@@ -1,10 +1,10 @@
 # subagents · Two kinds, each with one job
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `runner.py` | C3.5 | The loop that runs one subagent in a conversation of its own |
-| `search.py` | C3.5 | web-search: one area or region, the tool `search_web`, findings with their sources |
-| `synthesis.py` | C3.5 | synthesis: the report, and its gaps in the field `coverage_gaps` |
+| File | What it does |
+| --- | --- |
+| `runner.py` | The loop that runs one subagent in a conversation of its own |
+| `search.py` | web-search: one area or region, the tool `search_web`, findings with their sources |
+| `synthesis.py` | synthesis: the report, and its gaps in the field `coverage_gaps` |
 
 | Subagent | Gets | Hands over |
 | --- | --- | --- |

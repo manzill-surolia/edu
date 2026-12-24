@@ -1,13 +1,13 @@
 # subagents · Four roles, each in a conversation of its own
 
-| File | Exam page | What it does | Tools |
-| --- | --- | --- | --- |
-| `runner.py` | S3.1 | The loop that runs one subagent: starts empty, returns one message | |
-| `search.py` | | web-search: published evidence on one subtopic | `search_web` |
-| `documents.py` | | document-analysis: exact numbers from the cities' PDFs | `read_document` |
-| `synthesis.py` | S3.3 | synthesis: conclusions with checked numbers, plus open questions | `verify_fact` |
-| `report_writer.py` | S3.6 | report-writer: plain sentences with finding ids; code adds the sources | none |
-| `team.py` | | The four by name | |
+| File | What it does | Tools |
+| --- | --- | --- |
+| `runner.py` | The loop that runs one subagent: starts empty, returns one message | |
+| `search.py` | web-search: published evidence on one subtopic | `search_web` |
+| `documents.py` | document-analysis: exact numbers from the cities' PDFs | `read_document` |
+| `synthesis.py` | synthesis: conclusions with checked numbers, plus open questions | `verify_fact` |
+| `report_writer.py` | report-writer: plain sentences with finding ids; code adds the sources | none |
+| `team.py` | The four by name | |
 
 | Known at the start | Not known |
 | --- | --- |

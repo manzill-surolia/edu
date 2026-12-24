@@ -1,35 +1,11 @@
 """
-E3.1 · A schema that lets Claude say "not in the document"
-Domain 4 · Prompt Engineering & Structured Output (20%)
+Turns one paper into a study record through a single tool call.
 
-WHAT THE EXAM TESTS
-  - An extraction tool's input_schema is the output format: the
-    arguments Claude sends ARE the data.
-  - A field the source may not state must be nullable. If the schema
-    demands a value, the only way to obey is to make one up.
-  - A closed list needs a way out: "other" plus a text field that says
-    what the other thing was.
-  - A strict schema stops syntax errors: broken JSON, wrong types,
-    missing keys. It doesn't stop semantic errors: a wrong value, or a
-    value in the wrong field.
-  - tool_choice "auto" may answer with text. "any" must call one of the
-    tools: for several schemas and an unknown document type. A named
-    tool is for an extraction that must run first.
+The record_study schema lets Claude say "not in the document" with null.
+  - The record is read only from a finished tool call.
+  - verify.py then checks that gaps stay null and values are in the text.
 
-KEY IDEAS
-  - Most current models answer "any" and a named tool with a 400 error.
-    Now use "auto", strict: true and a clear instruction, then check
-    that the call was made.
-  - Distractor: "make every field required and non-null, so the data is
-    complete". Wrong: that is what produces invented values.
-  - Distractor: "keep the fields non-null and write 'never invent
-    values' in the prompt". Wrong: the schema still demands a value, so
-    the two contradict each other.
-  - Distractor: "with strict: true the values are correct". Wrong: it
-    holds Claude to the shape. A made-up sample size of 120 is a valid
-    integer.
-
-RUN
+Run:
   python -m extraction.extract          scripted replies, no key needed
   python -m extraction.extract --live   real Claude reads three papers:
                                         3 calls
@@ -49,16 +25,20 @@ def ask(document: str) -> str:
 
 
 def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_tokens: int = 16000) -> dict:
-    # Step 4: "auto" is the only choice every current model accepts, so the prompt names it. strict holds the
-    # arguments to the schema. disable_parallel_tool_use keeps it to one record per document.
+    # Step 4: Ask for one strict tool call, with tool_choice "auto".
+    #   Why: "auto" is the only choice every current model accepts.
+    #   - auto allows a tool call but doesn't force it: the prompt asks.
+    #   - strict holds the arguments to the schema.
+    #   - disable_parallel_tool_use keeps it to one record per document.
     return {"model": MODEL, "max_tokens": max_tokens, "system": system, "tools": [tool],
             "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
             "messages": [{"role": "user", "content": content}]}
 
 
 def read_record(message) -> dict | None:
-    # Step 5: Use the arguments only when stop_reason is "tool_use". After max_tokens, refusal or
-    # schema_enforcement_failed the content can be cut short, so there is no record.
+    # Step 5: Read the arguments only when stop_reason is "tool_use".
+    #   Why: after any other stop the content can be cut short.
+    #   - max_tokens, refusal, schema_enforcement_failed: no record.
     if message.stop_reason != "tool_use":
         return None
     return next((b.input for b in message.content if b.type == "tool_use"), None)

@@ -1,4 +1,4 @@
-"""D2.1: descriptions keep their promises, wrong input is refused, and a word in the prompt that pulls is found.
+"""Descriptions keep their promises, wrong input is refused, and a word in the prompt that pulls is found.
 
 The picks are scripted (demo/desk_questions.py), so these tests hold the code: what is sent, run, checked and counted."""
 

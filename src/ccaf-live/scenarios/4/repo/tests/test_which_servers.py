@@ -1,4 +1,4 @@
-"""S4.3: who gets which server, and what happens to a secret."""
+"""Who gets which server, and what happens to a secret."""
 
 import unittest
 

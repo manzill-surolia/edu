@@ -1,4 +1,4 @@
-"""C6.2: the retry holds the report, the failed record and the exact error, and it stops when it can't help."""
+"""The retry holds the report, the failed record and the exact error, and it stops when it can't help."""
 
 import copy
 import unittest

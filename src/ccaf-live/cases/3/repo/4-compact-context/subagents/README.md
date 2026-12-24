@@ -1,10 +1,10 @@
 # subagents · What they read and think stays here
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `research.py` | C3.4 | One research subagent: searches its domains, saves findings, hands over a summary |
-| `runner.py` | C3.4 | The loop that runs any subagent in a conversation of its own |
-| `synthesis.py` | C3.4 | Opens the files with the full findings and writes the report |
+| File | What it does |
+| --- | --- |
+| `research.py` | One research subagent: searches its domains, saves findings, hands over a summary |
+| `runner.py` | The loop that runs any subagent in a conversation of its own |
+| `synthesis.py` | Opens the files with the full findings and writes the report |
 
 | Tool | Who has it | What it does |
 | --- | --- | --- |

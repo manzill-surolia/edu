@@ -1,10 +1,17 @@
-# C5.3 · Refine the prompt on 5 pull requests before a batch of 200
-# What it is for: it sends the batch for all pull requests without tests, and brings the results back later.
-#   submit    no batch_id given: tries the sample again, and sends the batch only if that passes. The log has the id
-#   collect   batch_id given: checks every result and keeps the good test files for a person to read
-# Two runs, because a batch can take 24 hours and a job on GitHub's machines ends after 6. Nothing waits in between.
-# To use it: Actions tab, this workflow, Run workflow. Do that again with the id when the batch has ended.
-# It needs the ANTHROPIC_API_KEY secret.
+# Refine the prompt on 5 pull requests before a batch of 200.
+#   - For: sending the batch for all pull requests without tests, and
+#     bringing the results back later.
+# Two runs:
+#   submit   no batch_id given: tries the sample again, and sends the
+#            batch only if that passes. The log has the id.
+#   collect  batch_id given: checks every result and keeps the good
+#            test files for a person to read.
+#   - A batch can take 24 hours; a job on GitHub's machines ends after 6.
+#   - Nothing waits in between.
+# To use it:
+#   - Actions tab, this workflow, Run workflow.
+#   - Again with the id when the batch has ended.
+#   - It needs the ANTHROPIC_API_KEY secret.
 name: Generate tests (batch)
 
 on:

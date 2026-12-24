@@ -1,9 +1,12 @@
 """
-D3.5 · A conversation in which Claude can ask you something: the tool AskUserQuestion, and who answers
+A conversation in which Claude can ask you: the tool AskUserQuestion.
 
-It is the conversation of commands/run_a_command.py with one more tool. In the real Claude Code the questions come as a list
-to choose from, with a row "Other" for an answer in your own words. Here the answers are always in somebody's own words.
-Every conversation of refine/ has the tool, as in Claude Code. Only one of them asks for questions first.
+The conversation of commands/run_a_command.py, with one more tool.
+  - In Claude Code the questions come as a list to choose from,
+    with "Other" for an answer in your own words.
+  - Here the answers are always in somebody's own words.
+  - Every conversation of refine/ has the tool, as in Claude Code.
+    Only one of them asks for questions first.
 """
 
 from __future__ import annotations
@@ -59,8 +62,10 @@ class Talk(Conversation):
 
 
 def ask_first(talk: Talk, request: str, path: str) -> str:
-    # Step 7: Let Claude ask before it builds. You know things about the stock that the code doesn't say, and you don't notice
-    # that you haven't said them. A question brings them up while an answer still costs one line and not a second version.
+    # Step 7: Let Claude ask its questions before it builds.
+    #   Why: an answer costs one line now, not a second version later.
+    #   - You know things about the stock that the code doesn't say.
+    #   - You don't notice that you haven't said them; a question finds them.
     said = talk.say(f"{request}\n\n{ASK_FIRST}")
     for _ in range(MAX_IN_TEXT):  # Claude can also ask in plain text, without the tool
         if path in talk.files or said.startswith("[stopped"):

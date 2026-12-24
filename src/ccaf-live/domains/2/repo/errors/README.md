@@ -1,12 +1,12 @@
 # errors · Task 2.2: errors that say what to do next
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `payout_desk.py` | D2.2 | The program: four customers' messages with the old error, then with errors that have fields |
-| `failures.py` | D2.2 | `Failure`: the one form of every error, and the categories |
-| `payout_tools.py` | D2.2 | The three tools, and the code that names each failure where it happens |
-| `recovery.py` | D2.2 | `Recovery`: repeats a call, or picks the team that takes over. `MOVES` says what each category means |
-| `old_payout.py` | D2.2 | The desk as it was: the same tools, and "Operation failed" for everything |
+| File | What it does |
+| --- | --- |
+| `payout_desk.py` | The program: four customers' messages with the old error, then with errors that have fields |
+| `failures.py` | `Failure`: the one form of every error, and the categories |
+| `payout_tools.py` | The three tools, and the code that names each failure where it happens |
+| `recovery.py` | `Recovery`: repeats a call, or picks the team that takes over. `MOVES` says what each category means |
+| `old_payout.py` | The desk as it was: the same tools, and "Operation failed" for everything |
 
 Customers who are signed in ask this desk for the money of a claim. It may pay each customer up to $500 a week.
 

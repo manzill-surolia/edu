@@ -1,13 +1,18 @@
 """
-C5.4 · What each job of the workflow runs
+What each job of the workflow runs.
 
-  python -m ci.job submit --live                 send the batch of the night, one request for each pull request
-  python -m ci.job wait <id> --live              wait until a batch has ended
-  python -m ci.job recover <id> --live           send again what failed, each with its fix
-  python -m ci.job collect <id> [<id>] --live    save the tests in generated/, and what is open in batch-metadata/
+  python -m ci.job submit --live
+      send the night's batch, one request for each pull request
+  python -m ci.job wait <id> --live
+      wait until a batch has ended
+  python -m ci.job recover <id> --live
+      send again what failed, each with its fix
+  python -m ci.job collect <id> [<id>] --live
+      save the tests in generated/, what is open in batch-metadata/
 
-`recover` and `collect` take every batch of the night, the first one first. After `recover <id>` came a retry batch,
-so `recover <id> <retry id>` sends only what failed there too.
+`recover` and `collect` take every batch of the night, the first first.
+  - After `recover <id>` came a retry batch, so `recover <id> <retry id>`
+    sends only what failed there too.
 """
 
 from __future__ import annotations

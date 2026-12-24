@@ -1,9 +1,10 @@
 ---
-# C3.2 · Subagent: merges findings by claim and keeps every source
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: prompts/files.py for the program. In Claude Code, the session starts this
-#   subagent with all the findings in its prompt.
-# tools: none, so it can't add a fact of its own from a search. These # lines are not sent.
+# Subagent: merges findings by claim and keeps every source.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: prompts/files.py for the program. In Claude Code, the
+#     session starts it with all the findings in its prompt.
+#   - tools: none, so it can't add a fact of its own from a search.
+#   - These # lines are not sent.
 name: synthesis
 description: "Merges findings from several subagents into the claims of a report. It has no tools: put every finding in its prompt, whole and with an id."
 tools: []

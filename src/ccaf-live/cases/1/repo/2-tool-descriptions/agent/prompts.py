@@ -1,8 +1,11 @@
 """
-C1.2 · The agent's system prompt: the decision tree and three examples, added after the descriptions are clear
+The agent's system prompt, with a decision tree and three examples.
 
-The descriptions tell the two tools apart. This text adds the case they leave open: what to do when neither fits.
-It goes in the system prompt because this agent calls the Claude API. A CLAUDE.md is read by Claude Code only.
+They are added after the descriptions are clear.
+  - The descriptions tell the two tools apart.
+  - This text adds the case they leave open: neither tool fits.
+  - It is in the system prompt because this agent calls the Claude API.
+  - A CLAUDE.md is read by Claude Code only.
 """
 
 from __future__ import annotations
@@ -10,16 +13,18 @@ from __future__ import annotations
 BASE = """You are a customer support agent for an online shop. Be brief and friendly.
 The customer is signed in. Their verified customer id is {customer_id}."""
 
-# Step 3: The decision tree. Rules 1 and 2 repeat the boundary of the descriptions in short. Rule 3 is
-# new: "check my order" without a number fits neither tool, and a guess would fetch the whole list.
+# Step 3: Add a decision tree to the system prompt.
+#   Why: "check my order" with no number fits neither tool.
+#   - Rules 1 and 2 repeat the descriptions' boundary in short.
+#   - Rule 3 is new: ask, because a guess would fetch the whole list.
 TREE = """<order_lookup>
 1. The customer gives an order number: call lookup_order, once for each number.
 2. No number, and they ask to see SEVERAL orders: call lookup_customer_order_history.
 3. Neither: call no tool. Ask for the order number, or offer to list all their orders.
 </order_lookup>"""
 
-# Step 4: A small set of examples, one per rule of the tree. Each gives the reason, so Claude can carry
-# the idea over to messages that look different.
+# Step 4: Add a small set of examples, one per rule of the tree.
+#   Why: with the reason given, Claude can carry the idea to new messages.
 EXAMPLES = [
     ("Can you check order O-12345? I haven't received it yet.", "lookup_order",
      "They gave the number. One order has the status and the tracking number they need."),

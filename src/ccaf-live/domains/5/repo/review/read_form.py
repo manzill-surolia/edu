@@ -1,8 +1,9 @@
-"""
-D5.5 · Read one loan form into fields, with a confidence for each field
+"""Read one loan form into fields, with a confidence for each field.
 
-The confidence is what Claude says about its own reading. Here it is only written down. What it is worth is measured in
-calibration.py, with forms that people have read.
+The confidence is what Claude says about its own reading.
+  - Here it is only written down.
+  - What it is worth is measured in calibration.py,
+    with forms that people have read.
 """
 
 from __future__ import annotations
@@ -65,7 +66,9 @@ def usable(field: str, part) -> tuple[str | int | None, float]:
 
 
 def read_form(client, form: Form) -> list[Value]:
-    # Step 2: Ask for a confidence next to every field, not one for the form. A person can then check one value and
-    # leave the others alone. No answer, a value in a wrong form or a confidence of 7 counts as "not read".
+    # Step 2: Ask for a confidence next to every field, not one per form.
+    #   Why: a person can then check one value and leave the others.
+    #   - No answer, a value in a wrong form, or a confidence of 7
+    #     counts as "not read".
     answer = ask_in_shape(client, READ, form.text, FORM) or {}
     return [Value(form.form_id, form.kind, field, *usable(field, answer.get(field))) for field in FIELDS]

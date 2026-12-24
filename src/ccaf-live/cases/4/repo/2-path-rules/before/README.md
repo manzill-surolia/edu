@@ -1,8 +1,8 @@
 # before · The old set-up, one file for everything
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `CLAUDE.md` | C4.2 | The project's `CLAUDE.md` before the change: the app, then the test conventions of all three areas |
+| File | What it does |
+| --- | --- |
+| `CLAUDE.md` | The project's `CLAUDE.md` before the change: the app, then the test conventions of all three areas |
 
 The program reads this folder as if it were the project's folder. Claude Code itself doesn't load the file when a
 session starts in the project, because it is in a sub-folder.

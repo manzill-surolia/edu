@@ -1,8 +1,10 @@
 """
-C3.4 · The compact hand-over: all that the coordinator gets to see of a subagent's work
+The compact hand-over: all the coordinator sees of a subagent's work.
 
-Code builds it from what it recorded while the subagent worked. Claude chooses the findings that matter most and writes
-one line of advice. It counts nothing, so it can't miscount, and it can't make the hand-over longer than BUDGET.
+Code builds it from what it recorded while the subagent worked.
+  - Claude picks the findings that matter most and adds one line of advice.
+  - Claude counts nothing, so it can't miscount.
+  - The hand-over never grows past BUDGET.
 """
 
 from __future__ import annotations
@@ -68,8 +70,11 @@ def compact(work: Work, location: str, chosen: object = (), guidance: object = "
                              for finding in key[:MAX_KEY_FINDINGS]],
         "external_reference": {"storage_location": location},
         "coordinator_guidance": textwrap.shorten(advice, 240, placeholder=" ...")}
-    # Step 3: Code holds the size, whatever the subagent wrote. Findings leave the summary from the end until it
-    # fits. Nothing is lost by that: the file has them all, and total_findings says how many there are.
+    # Step 3: Hold the summary's size in code, whatever the subagent wrote.
+    #   Why: the coordinator must get a summary, never the whole work.
+    #   - Findings leave the summary from the end until it fits.
+    #   - Nothing is lost: the file has them all.
+    #   - total_findings says how many there are.
     while tokens(output) > BUDGET and output["findings_compact"]:
         output["findings_compact"].pop()
     return output

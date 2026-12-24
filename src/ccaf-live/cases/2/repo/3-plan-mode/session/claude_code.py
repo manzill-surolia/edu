@@ -1,12 +1,15 @@
 """
-C2.3 · The same request in Claude Code's own plan mode, through the Claude Agent SDK
+The same request in Claude Code's own plan mode, via the Agent SDK.
 
-  python -m session.claude_code          prints what the SDK is given, no key needed
-  python -m session.claude_code --live   real Claude Code plans, gets the developer's answers, and plans again
+session/loop.py is a small copy of plan mode; this is the real one.
+  - permission_mode "plan" lets Claude read.
+  - Anything that needs a yes comes to decide(): a Write, ExitPlanMode.
+  - The run stops at the second plan, so no file of the shop changes;
+    the work is on a copy in out/plan-mode/.
 
-session/loop.py is a small copy of plan mode, so that you can see how it works. Here is the real one. permission_mode
-"plan" lets Claude read. Everything else that needs a yes comes to decide(): a Write, and ExitPlanMode with the plan.
-The run ends at the second plan, so no file of the shop is ever changed. The work is done on a copy in out/plan-mode/.
+Run:
+  python -m session.claude_code          what the SDK is given, no key
+  python -m session.claude_code --live   real Claude Code plans twice
 """
 
 from __future__ import annotations

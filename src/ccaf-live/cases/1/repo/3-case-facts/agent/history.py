@@ -1,9 +1,11 @@
 """
-C1.3 · The history, condensed: where exact values get lost
+The history, condensed: where exact values get lost.
 
-A long conversation doesn't fit in the context window for ever, so older messages are replaced by a recap that Claude
-writes. Claude Code and the Claude Agent SDK do the same by themselves and call it compaction. A recap is short on
-purpose. "You were charged $47.50 too much" can become "was overcharged", and the next recap is made from this one.
+A long conversation doesn't fit in the context window for ever.
+  - So older messages are replaced by a recap that Claude writes.
+  - Claude Code and the Agent SDK do the same: they call it compaction.
+  - A recap is short on purpose: "$47.50 too much" becomes "overcharged".
+  - And the next recap is made from this one.
 """
 
 from __future__ import annotations
@@ -37,8 +39,10 @@ def condense(client, messages: list[dict], log) -> str:
     if len(old) <= LIMIT:
         return ""
 
-    # Step 1: Claude writes the recap, and the recap takes the place of the old messages. Nothing here can
-    # promise that an exact amount is still in it. This recap is part of the next one, so a loss stays.
+    # Step 1: Replace the old messages with a recap that Claude writes.
+    #   Why: a long history doesn't fit in the context window for ever.
+    #   - Nothing here can promise an exact amount is still in the recap.
+    #   - This recap is part of the next one, so a loss stays.
     answer = client.messages.create(model=MODEL, max_tokens=16000, system=RECAP, messages=[{"role": "user", "content": old}])
     recap = "".join(b.text for b in answer.content if b.type == "text").strip()
     if answer.stop_reason != "end_turn" or not recap:

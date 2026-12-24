@@ -1,8 +1,10 @@
 """
-D1.5 · The PostToolUse hooks: each one turns the answer of one system into the desk's format
+PostToolUse hooks that turn each system's answer into the desk's format.
 
-A day is written YYYY-MM-DD and a status is a word. The payout register knows no time of day, so the other two are cut to
-the day as well: adding 00:00 would make up a time that nobody wrote down.
+A day is written YYYY-MM-DD, and a status is a word.
+  - The payout register knows no time of day.
+  - So the other two systems are cut to the day as well:
+    adding 00:00 would make up a time nobody wrote down.
 """
 
 from __future__ import annotations
@@ -44,12 +46,14 @@ class DeskFormat:
 
     def __call__(self, event: dict) -> dict:
         record, unread = read_result(event["tool_response"]), []
-        # Step 3: Turn the date into a day. The format can't be seen in the value: 12/04/2026 can be 4 December
-        # or 12 April. This hook knows, because it belongs to one tool and so to one system.
+        # Step 3: Turn the date into a day, read in this system's own format.
+        #   Why: the value can't show its format: 12/04/2026 is April or December.
+        #   - This hook belongs to one tool, so to one system, and knows its format.
         record[self.date_field] = self.convert("[3]", self.date_field, record, self.read_day, unread)
 
-        # Step 4: Turn the status into a word. A 1 or PD says nothing to Claude, and a guess would look
-        # like a fact. A code that is not on the list stays unknown and is named.
+        # Step 4: Turn the status code into a word.
+        #   Why: a 1 or PD says nothing to Claude, and a guess would look like a fact.
+        #   - A code that is not on the list stays unknown and is named.
         record["status"] = self.convert("[4]", "status", record, self.words.__getitem__, unread)
 
         return new_result(record | {"cannot_read": unread} if unread else record)

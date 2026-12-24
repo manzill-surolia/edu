@@ -1,28 +1,13 @@
 """
-C5.4 · Recover a batch: only what failed, each with its own fix
-Domain 4 · Prompt Engineering & Structured Output (20%)
+Recover a batch: only what failed, each with its own fix.
 
-WHAT THE EXAM TESTS
-  - Every result of a batch carries the custom_id of its request. That
-    is how you find what failed, in whatever order the results come.
-  - Send again only the failed requests. The answers you have are paid.
-  - Look at the cause first. An input over the context window fails the
-    same way each time, until you cut it into chunks.
-  - An expired request, or one the server could not do, goes out again
-    as it was. A request with a mistake needs a person.
-  - A batch costs half as much and may take up to 24 hours. A retry
-    batch takes its time too, so plan for it.
+One night's batch of test requests, then a retry batch.
+  - Code finds the cause of every failure: the result, and a token
+    count where the result can't tell.
+  - Only the failures go out again, each with the fix for its cause.
+  - A pull request is done when all of its parts have tests.
 
-KEY IDEAS
-  - A pull request in three chunks is done when all three are there.
-  - Distractor: "give the failed requests more max_tokens". Wrong here:
-    that is room for the answer. The input stays too long.
-  - Distractor: "run the whole batch once more, to be safe". Wrong: you
-    pay twice for the good answers, and what was too long still is.
-  - Distractor: "match the results by their position". Wrong: they come
-    in any order, so go by the custom_id.
-
-RUN
+Run:
   python -m recovery.run          a pretend API, no key needed
   python -m recovery.run --live   a small night, and its retry batch
                                   goes to real Claude
@@ -48,8 +33,10 @@ def count_words(words: list[str]) -> list[str]:
 
 
 def retry(client, night: Night, requests: list[dict], log=print):
-    # Step 6: The retry batch holds the failures and nothing else. A chunk has its place in its custom_id, so its
-    # answer finds the way back to its pull request, like every other one.
+    # Step 6: Send a retry batch with the failures and nothing else.
+    #   Why: what worked is kept; sending it again costs money for nothing.
+    #   - A chunk has its place in its custom_id, so its answer finds
+    #     the way back to its pull request, like every other one.
     batch = client.messages.batches.create(requests=requests)
     log(f"    sent: {batch.id} (most end within an hour)")
     batch = wait(client, batch.id)

@@ -1,4 +1,4 @@
-"""E1.5: the message is split, every concern is handled, and a gap in the reply is found by code."""
+"""The message is split, every concern is handled, and a gap in the reply is found by code."""
 
 import json
 import unittest

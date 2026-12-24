@@ -1,11 +1,15 @@
 """
-S1.1 · The same agent on the Claude Agent SDK, which runs the loop of agent/loop.py for you
+The same agent on the Claude Agent SDK, which runs the loop for you.
 
-  python -m agent.sdk_agent          prints what the SDK is given, no key needed
-  python -m agent.sdk_agent --live   real Claude works through one refund request
+You bring the tools, the prompt and the hooks.
+  - The SDK calls Claude, reads stop_reason, runs the tools
+    and sends the results back, as agent/loop.py does.
+  - So the tools, guard and case facts of agent/support_agent.py
+    fit here too.
 
-You bring the tools, the prompt and the hooks. The SDK calls Claude, reads stop_reason, runs the tools and sends the
-results back, which is why the tools, the guard and the case facts of agent/support_agent.py fit here too.
+Run:
+  python -m agent.sdk_agent          what the SDK is given, no key needed
+  python -m agent.sdk_agent --live   real Claude works on one refund
 """
 
 from __future__ import annotations

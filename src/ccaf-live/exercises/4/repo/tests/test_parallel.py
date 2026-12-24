@@ -1,4 +1,4 @@
-"""E4.2: calls of one response overlap, and their results go back together."""
+"""Calls of one response overlap, and their results go back together."""
 
 import threading
 import time

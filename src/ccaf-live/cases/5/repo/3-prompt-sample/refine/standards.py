@@ -1,12 +1,14 @@
 """
-C5.3 · The standards as Claude gets them: the old three lines, or .claude/CLAUDE.md with some or all of its sections
+The standards as Claude gets them: the old three lines, or the sections.
 
-  BEFORE                      what the team sent first
-  standards(["Fixtures"])     the start of .claude/CLAUDE.md and the sections that are named
-  standards()                 the whole file, as the CI jobs send it
+  BEFORE                   what the team sent first
+  standards(["Fixtures"])  the start of .claude/CLAUDE.md and the
+                           sections that are named
+  standards()              the whole file, as the CI jobs send it
 
-RULES says which section answers which problem. A person wrote the sections, after reading the tests that failed. The
-run only adds them one after the other, so that you can see what each one changes.
+RULES says which section answers which problem.
+  - A person wrote the sections, after reading the tests that failed.
+  - The run adds them one after the other, to show what each changes.
 """
 
 from __future__ import annotations

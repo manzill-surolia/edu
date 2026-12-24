@@ -1,10 +1,12 @@
 ---
-# C3.2 · Subagent: reads given documents and hands over findings, with the page
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: prompts/files.py for the program. In Claude Code, the session starts this
-#   subagent when its description fits; the format reaches it through CLAUDE.md.
-# tools: Claude Code's own Read. The program gives it read_document instead, on two pretend
-#   documents (subagents/tools.py). These # lines are not sent.
+# Subagent: reads given documents and hands over findings, with the page.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: prompts/files.py for the program. In Claude Code, the
+#     session starts it when its description fits.
+#   - The format of a finding reaches it there through CLAUDE.md.
+#   - tools: Claude Code's own Read. The program gives it read_document,
+#     on two pretend documents (subagents/tools.py).
+#   - These # lines are not sent.
 name: document-analysis
 description: Reads the documents you name. Hands over structured findings, each with its document and page. Name the topic, its domains and the files.
 tools: Read

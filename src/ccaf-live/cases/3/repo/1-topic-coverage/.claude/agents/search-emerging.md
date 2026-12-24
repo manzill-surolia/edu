@@ -1,10 +1,11 @@
 ---
-# C3.1 · Subagent: uses that are only starting
-# What it is for: one of the five specialists. It gets the domain that is about new uses, such as telemedicine.
-# Who loads it: prompts/files.py for the program. In Claude Code, the coordinator starts it
-#   when its description fits.
-# tools: Claude Code's own web tools. In the program the same two names lead to the pretend
-#   library (subagents/tools.py). These # lines are not sent.
+# Subagent: uses that are only starting.
+#   - One of five specialists, for: new uses, such as telemedicine.
+#   - Loaded by: prompts/files.py for the program. In Claude Code,
+#     the coordinator starts it when its description fits.
+#   - tools: Claude Code's web tools. In the program the same two names
+#     lead to the pretend library (subagents/tools.py).
+#   - These # lines are not sent.
 name: search-emerging
 description: Researches new uses that are only starting, such as telemedicine payments, genomic data sharing and patient-run networks.
 tools: WebSearch, WebFetch

@@ -1,8 +1,10 @@
 """
-C3.4 · A research subagent: reads whole pages, saves every finding in a file, hands over a summary
+A research subagent: read whole pages, save findings, hand over a summary.
 
-web-search and document-analysis both work like this, each with its own sources (backend/library.py). While one works,
-code records what it searched and what it saved. The compact hand-over is made from that record.
+web-search and document-analysis both work like this.
+  - Each has its own sources (backend/library.py).
+  - Code records what it searched and what it saved.
+  - The compact hand-over is made from that record.
 """
 
 from __future__ import annotations
@@ -71,8 +73,10 @@ def research(client, manifest: Manifest, kind: str, prompt: str, domains: list[s
         return {"isError": True, "error": f"Use save_findings, or search with one of these domains: {', '.join(domains)}"}
 
     def save(new: object) -> dict:
-        # Step 2: The findings go into a file while the subagent works, so they never have to pass through the
-        # coordinator. Date and kind come from the page that code has seen, and only from a page it has seen.
+        # Step 2: Save the findings to a file while the subagent works.
+        #   Why: they never have to pass through the coordinator.
+        #   - Date and kind come only from a page that code has seen.
+        #   - A finding from a page code has not seen is refused.
         ids, refused = [], []
         for item in new if isinstance(new, list) else [None]:
             claim, url = (item.get("claim"), item.get("source_url")) if isinstance(item, dict) else (None, None)

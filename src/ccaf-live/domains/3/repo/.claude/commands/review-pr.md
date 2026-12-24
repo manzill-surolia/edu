@@ -1,11 +1,14 @@
 ---
-# D3.6 · /review-pr: the review that runs on GitHub after every push to a pull request
-# .github/workflows/claude-review.yml starts it: claude -p "/review-pr" ... < request.txt
-# $ARGUMENTS in the text is the request on stdin. ci/request.py writes it: the findings from
-# earlier pushes, and the diff with line numbers.
-# The team's standards are not repeated here. CLAUDE.md and the rules load in a pipeline too.
-# The form of the answer is in ci/findings-schema.json.
-# disable-model-invocation: the pipeline or a person starts it, and Claude never by itself.
+# /review-pr: the review that runs on GitHub after every push.
+#   - .github/workflows/claude-review.yml starts it:
+#     claude -p "/review-pr" ... < request.txt
+#   - $ARGUMENTS is the request on stdin, from ci/request.py:
+#     earlier findings, and the diff with line numbers.
+#   - The team's standards aren't repeated: CLAUDE.md and the rules
+#     load in a pipeline too.
+#   - The form of the answer is in ci/findings-schema.json.
+#   - disable-model-invocation: the pipeline or a person starts it,
+#     never Claude by itself.
 description: Review a pull request in the pipeline. Findings as data, each on its line.
 argument-hint: "[the request that ci/request.py prints]"
 disable-model-invocation: true

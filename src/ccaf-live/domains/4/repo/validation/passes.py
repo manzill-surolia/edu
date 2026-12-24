@@ -1,9 +1,13 @@
 """
-D4.4 · An invoice that is read page by page: ids keep together what belongs together
+An invoice read page by page: ids keep together what belongs together.
 
-Page 1 of the lamp invoice has the deliveries to two shops, page 2 has the credits. Each page is a request of its own, and
-the second one knows nothing of the first. So code gives every delivery an id, page 2 is read with the list of the ids, and
-each credit names the one it belongs to. An id that doesn't exist is an error like any other: it goes back through retry.py.
+Page 1 of the lamp invoice has deliveries to two shops; page 2 credits.
+  - Each page is a request of its own; the second knows nothing
+    of the first.
+  - So code gives every delivery an id, page 2 is read with the list,
+    and each credit names the one it belongs to.
+  - An unknown id is an error like any other: it goes back through
+    retry.py.
 """
 
 from __future__ import annotations
@@ -39,9 +43,11 @@ def read_by_page(client, document: str) -> ByPage:
     """Both pages, each one checked. With an error left on page 1 there is nothing that page 2 could point to."""
     first, second = pages_of(document)
     page1 = checked_record(client, page_request(document, first, DELIVERIES, ASK_DELIVERIES), partial(check_deliveries, text=first))
-    # Step 6: Code numbers the deliveries, so no id is there twice or changes from run to run. The next request gets the
-    # list, and its schema has a field for the id. Then a credit can be joined to its delivery by code. With words alone,
-    # "2 desk lamps" fits two deliveries, and each went to another shop.
+    # Step 6: Number the deliveries in code, and send the ids with the next page.
+    #   Why: then a credit is joined to its delivery by code, not by words.
+    #   - No id is there twice or changes from run to run.
+    #   - The next schema has a field for the id.
+    #   - In words, "2 desk lamps" fits two deliveries to two shops.
     deliveries = {f"D{n}": delivery for n, delivery in enumerate(page1.record["deliveries"], 1)}
     if page1.left:
         return ByPage(deliveries, [], [page1])

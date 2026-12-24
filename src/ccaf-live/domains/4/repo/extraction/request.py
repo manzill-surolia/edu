@@ -1,9 +1,12 @@
 """
-D4.3 · What is sent for one document, and how the call is read
+What is sent for one document, and how the call is read.
 
-tool_request() builds the body of one request. read_call() gives the tool call of a reply only when Claude finished it.
-record_of() asks, and asks a second time when no usable call came. What is still missing then raises NoRecord, and a person
-takes the document. The old desk (old_desk.py) sends the same words, with its own tool.
+  tool_request()  builds the body of one request
+  read_call()     gives the tool call only when Claude finished it
+  record_of()     asks, and asks again when no usable call came
+
+  - What is still missing then raises NoRecord: a person takes it.
+  - old_desk.py sends the same words, with its own tool.
 """
 
 from __future__ import annotations
@@ -21,9 +24,12 @@ ASK = "Record this document. Call the tool that fits it, once."
 ASK_AGAIN = "Record this document. Your whole answer must be one tool call: without it there is no record."
 SAME_AGAIN = {"max_tokens", "refusal", "model_context_window_exceeded"}  # a second try would most likely end the same way
 
-# Step 5: Nobody knows yet what kind of document it is, so Claude picks the tool. The exam's answer is {"type": "any"}:
-# one of the tools must be called. The newest Opus, Sonnet and Fable models answer that with a 400 error. "auto" works
-# with every model, but allows an answer in words. So the message asks for the call, and record_of() checks that it came.
+# Step 5: Let Claude pick the tool, and ask for the call in the message.
+#   Why: nobody knows yet what kind of document it is.
+#   - {"type": "any"} forces a call, but the newest Opus, Sonnet and
+#     Fable models answer it with a 400 error.
+#   - "auto" works with every model, but allows an answer in words,
+#     so record_of() checks that the call came.
 TOOL_CHOICE = {"type": "auto", "disable_parallel_tool_use": True}  # one document, at most one call
 
 
@@ -40,8 +46,10 @@ def tool_request(document: str, tools: list[dict], ask: str = ASK) -> dict:
 
 
 def read_call(response) -> tuple:
-    # Step 2: The record is the input of the tool call. It is a dict already, there is no JSON to cut out of a text. With
-    # strict: true it fits the schema, but only when Claude stopped for the tool: a reply can also be cut off or refused.
+    # Step 2: Take the record from the tool call's input, once it is finished.
+    #   Why: strict: true makes it fit the schema, but only in a finished call.
+    #   - The input is a dict already: no JSON to cut out of a text.
+    #   - A reply can also be cut off or refused.
     if response.stop_reason != "tool_use":
         return None, "no tool call" if response.stop_reason == "end_turn" else response.stop_reason
     calls = [block for block in response.content if block.type == "tool_use"]

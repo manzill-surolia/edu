@@ -1,8 +1,10 @@
 """
-C3.5 · What the report has to cover, what is still open, and the check before it is published
+What the report must cover, what is still open, and the publish check.
 
-`open` holds the names that need a search now: at the start every area, later every gap. The state comes from the sources
-that were found and from the ones the report uses. What the coordinator says about the report doesn't count.
+`open` holds the names that need a search now.
+  - At the start: every area. Later: every gap.
+  - The state comes from the sources found and those the report uses.
+  - What the coordinator says about the report doesn't count.
 """
 
 from __future__ import annotations
@@ -62,15 +64,19 @@ class Coverage:
     def take_report(self, report: dict) -> None:
         self.report, self.drafts = report, self.drafts + 1
         named = {gap["missing"] for gap in report["coverage_gaps"]}
-        # Step 5: The note about a gap is a signal, so it becomes work: what synthesis names is open again. Code also
-        # counts the sources itself. If synthesis forgets its note, a region without a source is still found.
+        # Step 5: Open again what synthesis names as a gap.
+        #   Why: the note about a gap is a signal, so it becomes work.
+        #   - Code also counts the sources itself.
+        #   - If synthesis forgets its note, a region without a source is found.
         self.open = [name for name in self.brief.needs
                      if (name in named or not self.sources(name)) and self.searches[name] < MAX_SEARCHES]
 
     def not_yet(self) -> str:
         """Why the report can't go out now. "" means: publish it."""
-        # Step 6: Nothing is published while a gap still needs a search, or while the report is older than a finding.
-        # So the search for the gap and the second draft have to come first.
+        # Step 6: Publish nothing while a gap still needs a search.
+        #   Why: one more search may close the gap, so publishing now is too early.
+        #   - Nor while the report is older than a finding.
+        #   - So the gap's search and the second draft come first.
         if self.open:
             return f"a search is still needed for: {', '.join(self.open)}"
         if not self.findings:

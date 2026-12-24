@@ -1,10 +1,10 @@
 # errors · A failed subagent says what it tried and what it found
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `coverage.py` | E4.4 | Runs the team, goes on after a failure, and checks that the report names every failed subagent and only real sources |
-| `deadline.py` | E4.4 | Stops a subagent at its deadline and keeps the results it already had |
-| `context.py` | E4.4 | The structure every coordinator in this project receives instead of a report, with whether a retry is worth it |
+| File | What it does |
+| --- | --- |
+| `coverage.py` | Runs the team, goes on after a failure, and checks that the report names every failed subagent and only real sources |
+| `deadline.py` | Stops a subagent at its deadline and keeps the results it already had |
+| `context.py` | The structure every coordinator in this project receives instead of a report, with whether a retry is worth it |
 
 | What happened | What the coordinator gets | What it can do |
 | --- | --- | --- |

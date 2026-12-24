@@ -1,4 +1,4 @@
-"""D3.1: what everybody needs is in git, each file loads when it should, and the newest developer gets every standard."""
+"""What everybody needs is in git, each file loads when it should, and the newest developer gets every standard."""
 
 import re
 import unittest

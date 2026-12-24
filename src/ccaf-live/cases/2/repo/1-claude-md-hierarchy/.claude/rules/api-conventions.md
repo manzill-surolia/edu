@@ -1,8 +1,9 @@
 ---
-# C2.1 · Path rule: the API standards, for the files in src/api/ only
-# Claude Code loads this rule when Claude reads or edits a file that matches paths, for example src/api/users.js.
-# A test in src/api/ matches this rule and testing.md, so it brings in both.
-# Claude Code removes this frontmatter, comments included, before the rule reaches Claude.
+# Path rule: the API standards, for the files in src/api/ only.
+#   - Loaded by: Claude Code, when Claude reads or edits a file that
+#     matches paths, for example src/api/users.js.
+#   - A test in src/api/ matches this rule and testing.md: it gets both.
+#   - Claude Code removes this frontmatter, comments too, before Claude.
 paths: ["src/api/**/*"]
 ---
 

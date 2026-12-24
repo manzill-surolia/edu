@@ -1,10 +1,10 @@
 # coordinator · Maps the topic, starts the subagents, writes the report
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `research.py` | C3.1 | The program: `Research` is the coordinator's loop. `mapped=False` is the loop before the fix |
-| `topic_map.py` | C3.1 | The angles, the tool `think_about_decomposition`, and the checks `read_map()` and `check_calls()` |
-| `coverage.py` | C3.1 | The state of every domain, the note under the report, and the count by label |
+| File | What it does |
+| --- | --- |
+| `research.py` | The program: `Research` is the coordinator's loop. `mapped=False` is the loop before the fix |
+| `topic_map.py` | The angles, the tool `think_about_decomposition`, and the checks `read_map()` and `check_calls()` |
+| `coverage.py` | The state of every domain, the note under the report, and the count by label |
 
 | Claude does this | Code answers |
 | --- | --- |

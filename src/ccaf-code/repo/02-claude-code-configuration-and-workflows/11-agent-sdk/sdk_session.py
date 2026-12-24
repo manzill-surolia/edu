@@ -1,35 +1,14 @@
 """
-Topic 2.11 · Claude Code SDK — programmatic session control
-Domain 2 · Claude Code Configuration & Workflows (20%)
+Runs Claude Code from Python with the Agent SDK, and resumes the session.
 
-WHAT THE EXAM TESTS
-  - The Claude Agent SDK (formerly "Claude Code SDK") runs Claude Code as a library from
-    Python or TypeScript: the same agent loop, tools, permissions, hooks and sessions.
-  - query() for one-shot tasks; ClaudeSDKClient for multi-turn sessions you control
-    (send, receive, interrupt).
-  - ClaudeAgentOptions: allowed_tools, permission_mode, system_prompt, cwd, max_turns,
-    mcp_servers, agents (subagents), resume / fork_session.
-  - Session control: every run has a session_id; resume continues it later, even from
-    another process.
-  - Agent SDK vs. Messages API: choose the SDK when you want Claude Code's built-in tools
-    and harness; choose the Messages API (or its Tool Runner) when you own the loop.
+  - query() for one-shot tasks; ClaudeSDKClient for multi-turn sessions.
+  - ClaudeAgentOptions sets tools, permission mode, prompt and turns.
+  - Every run has a session_id, so a later run can resume it.
 
-KEY IDEAS
-  - Permissions matter more in code than in the terminal: nobody is there to click
-    "allow". List exactly the tools the job needs in allowed_tools and pick a
-    permission_mode; anything else should be denied, not asked.
-  - system_prompt={"type": "preset", "preset": "claude_code", "append": "..."} keeps
-    Claude Code's own instructions and adds yours. A plain string REPLACES them.
-  - max_turns caps runaway loops; the ResultMessage tells you turns, cost and whether the
-    run ended in success or an error subtype.
-  - Distractor: "Store the conversation yourself and resend it every call." The SDK saves
-    sessions; pass resume=session_id.
-  - Distractor: "Use the Agent SDK to call one classification prompt." Overkill: a single
-    Messages API call is simpler and cheaper.
-
-RUN
-  python sdk_session.py --offline     prints the walkthrough, no SDK or key needed
-  python sdk_session.py               needs: pip install claude-agent-sdk, Claude Code, a login
+Run:
+  python sdk_session.py --offline   prints the walkthrough, no SDK or key
+  python sdk_session.py             needs: pip install claude-agent-sdk,
+                                    Claude Code and a login
 """
 from __future__ import annotations
 

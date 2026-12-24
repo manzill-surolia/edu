@@ -1,11 +1,13 @@
 """
-C5.2 · The claude -p command of a pass, and the check that it finished
+The claude -p command of a pass, and the check that it finished.
 
-  build_command(prompt, schema)   the command as a list; the files go in on stdin
-  run_claude(command, text)       start it (only with --live) and return the JSON it prints
-  why_unfinished(envelope)        a reason not to use this answer, or None
+  build_command(prompt, schema)  the command; the files go in on stdin
+  run_claude(command, text)      start it (--live only), return its JSON
+  why_unfinished(envelope)       a reason not to use this answer, or None
 
-Every run is a new session. Only --continue or --resume would take over what an earlier run said, and neither is used.
+Every run is a new session.
+  - Only --continue or --resume would take over an earlier run's words.
+  - Neither is used.
 """
 
 from __future__ import annotations
@@ -30,9 +32,9 @@ def build_command(prompt: str, schema: str) -> list[str]:
 
 
 def why_unfinished(envelope: object) -> str | None:
-    # Step 4: Look at the run before its answer. A pass that failed found nothing either, so without this
-    # check a file that nobody has read looks like a clean one. An API error says "success" in subtype,
-    # so is_error counts too.
+    # Step 4: Check that the run finished before using its answer.
+    #   Why: a failed pass finds nothing too, so an unread file looks clean.
+    #   - An API error says "success" in subtype, so is_error counts too.
     if not isinstance(envelope, dict):
         return "no output"
     if envelope.get("subtype") != "success":

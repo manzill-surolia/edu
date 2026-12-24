@@ -1,9 +1,11 @@
-"""
-E2.4 · The team's MCP server: tickets from the issue tracker
+"""The team's MCP server: tickets from the issue tracker.
 
-Pinewood built its own tracker, so it needed its own server. For Jira or GitHub, use the server that already exists.
-Claude Code starts this one from .mcp.json. A real one would call TRACKER_URL with the token. This one answers from
-tickets.json, so it runs anywhere. It needs: pip install mcp
+Pinewood built its own tracker, so it needed its own server.
+  - For Jira or GitHub, use the server that already exists.
+  - Claude Code starts this one from .mcp.json.
+  - A real one would call TRACKER_URL with the token; this one answers
+    from tickets.json, so it runs anywhere.
+  - It needs: pip install mcp
 """
 
 import json
@@ -23,7 +25,8 @@ def get_ticket(ticket_id: str) -> str:
     change and why. Use it first when a request names a PW number: the tickets are not in the code."""
     token = os.environ.get("TRACKER_TOKEN", "")
     if not token or token.startswith("${"):  # an unset variable arrives as the literal text ${TRACKER_TOKEN}
-        # ToolError sends this text to Claude. Any other exception arrives as "Error executing tool", with no reason.
+        # ToolError sends this text to Claude. Any other exception arrives
+        # as "Error executing tool", with no reason.
         raise ToolError("TRACKER_TOKEN is not set on this machine. Set it and restart Claude Code.")
     return TICKETS.get(ticket_id, f"No ticket {ticket_id}.")
 

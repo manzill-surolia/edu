@@ -1,35 +1,10 @@
 """
-E4.4 · A subagent times out, and the report says what is missing
-Domain 5 · Context Management & Reliability (15%)
+Runs the research when a subagent times out; the report names the gap.
 
-WHAT THE EXAM TESTS
-  - A failed subagent sends back an error result (is_error) that says
-    what kind of failure it was, whether a retry is worth it, what it
-    was trying, what it had found so far, and what could be tried
-    instead.
-  - It first tries to recover on its own. Here a wrong file name goes
-    back to the subagent, not to the coordinator (subagents/runner.py).
-    It passes on only what it can't solve.
-  - With that, the coordinator can choose: retry, try something
-    narrower, or go on with what there is.
-  - A search that timed out and a search that found nothing are
-    different answers.
-  - The final report says where the evidence is thin, and why.
+  - A failure costs only that subagent's work.
+  - The report has a field for gaps, checked against what really failed.
 
-KEY IDEAS
-  - One failure costs one subagent's work, not the whole run. The other
-    reports go back as usual.
-  - Distractor: "catch the timeout and return an empty result marked as
-    successful". Wrong: the report then says "no evidence", when nobody
-    finished looking.
-  - Distractor: "retry inside the subagent, then return 'search
-    unavailable'". The retry is fine, the message is not: it hides the
-    query and the partial results.
-  - Distractor: "let the exception end the whole workflow". Wrong: the
-    other subagent's findings are good, and the coordinator could still
-    use them.
-
-RUN
+Run:
   python -m errors.coverage         scripted replies, no key needed
   python -m errors.coverage --live  real Claude; the slow search is
                                     simulated, so nothing really waits
@@ -78,27 +53,31 @@ def report_with_gaps(client, question: str, took, log=quiet) -> tuple[dict, list
 
     def run_one(call) -> dict:
         partial: list[dict] = []
-        # Step 4: run_call() catches a failure per subagent, so it costs only that subagent's work. The other
-        # reports go back as usual, and is_error marks the failed one for Claude.
+        # Step 4: Catch a failure per subagent in run_call().
+        #   Why: a failure then costs only that subagent's work.
+        #   - The other reports go back as usual.
+        #   - is_error marks the failed one for Claude.
         return run_call(client, call, partial, run_tool=with_deadline(partial, took, log))
 
     def run_calls(calls: list) -> list[dict]:
         results = run_together(calls, run_one)
-        # Read the errors from the messages the coordinator is about to get, so the checks test what was sent.
+        # Read the errors from the messages the coordinator is about to get,
+        # so the checks test what was sent.
         errors.extend(json.loads(r["content"]) for r in results if r["is_error"])
         came_through.extend(c.input["subagent_type"] for c, r in zip(calls, results) if not r["is_error"])
         update_failed(failed, calls, results)
         return results
 
-    # Step 5: The coordinator carries on with what it has. The report has its own field for gaps, so what is
-    # missing can't get lost in the prose.
+    # Step 5: Let the coordinator carry on, with a report field for gaps.
+    #   Why: what is missing can't get lost in the prose.
     output = coordinate(client, question, run_calls, prompt=PROMPT, output_config=json_format(REPORT_SCHEMA))
     return read_json(output), errors, came_through, failed
 
 
 def unnamed_gaps(failed: set[str], gaps: list[dict]) -> list[str]:
-    # Step 6: Compare the gaps in the report with the failures the code recorded. Don't rely on the model
-    # to admit a gap: the code knows which subagents failed. It can't judge whether the topic is worded right.
+    # Step 6: Compare the report's gaps with the failures the code recorded.
+    #   Why: don't rely on the model to admit a gap; the code knows.
+    #   - The code can't judge whether a gap's topic is worded right.
     return sorted(failed - {gap["agent"] for gap in gaps})
 
 

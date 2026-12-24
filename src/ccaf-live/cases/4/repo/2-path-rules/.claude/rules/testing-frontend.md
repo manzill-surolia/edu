@@ -1,11 +1,15 @@
 ---
-# C4.2 · Test conventions by path: one rule per area, not one CLAUDE.md
-# The conventions for tests of components, pages and hooks. Claude Code loads this rule when Claude reads, writes or
-# edits a file that matches a pattern in `paths`, for example src/components/Button.test.tsx, and not before.
-# Claude Code removes this frontmatter, comments included, before the rule reaches Claude.
+# Test conventions by path: the rule for components, pages and hooks.
+#   - Loaded by: Claude Code, when Claude reads, writes or edits a file
+#     that matches `paths`, e.g. src/components/Button.test.tsx.
+#   - Not before: until then it takes no room in the conversation.
+#   - Claude Code removes this frontmatter, comments included,
+#     before the rule reaches Claude.
 
-# Step 3: `paths` says which files the rule is for. Every pattern names a folder of this area and the ending of a test
-# file. ** stands for any number of folders, so a test in a new sub-folder is covered too.
+# Step 3: List in `paths` the files this rule is for.
+#   Why: the rule then loads only for the tests of this area.
+#   - Each pattern: a folder of this area and a test file's ending.
+#   - ** is any number of folders: a new sub-folder is covered too.
 paths:
   - "src/components/**/*.test.tsx"
   - "src/pages/**/*.test.tsx"

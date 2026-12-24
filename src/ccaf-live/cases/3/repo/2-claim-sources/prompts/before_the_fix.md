@@ -1,5 +1,5 @@
 <!--
-C3.2 · The two system prompts before the fix, kept to compare
+The two system prompts before the fix, kept to compare
 What it is for: coordinator/pipeline.py sends them in the BEFORE part of the scripted run. They
 ask for a summary and a coherent report. Nobody asks where a claim comes from.
 The prompts after the fix are in .claude/agents/.

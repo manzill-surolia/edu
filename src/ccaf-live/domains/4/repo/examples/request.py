@@ -1,9 +1,14 @@
 """
-D4.2 · What is sent for one invoice and for one question, and how the reply is read
+What is sent for one invoice and one question, and how the reply is read.
 
-The two instructions here say what Oakrow wants, and they stay the same in both runs. record_request() asks for the record
-of one document, read_record() gives it only when Claude finished. first_tool() asks one question with three tools on offer
-and says which one Claude calls first. No tool runs here: the desk only checks the choice. Reviews go through criteria/.
+The two instructions say what Oakrow wants; both runs use them as is.
+  record_request()  asks for the record of one document
+  read_record()     gives it only when Claude finished
+  first_tool()      asks one question with three tools on offer,
+                    and says which one Claude calls first
+
+  - No tool runs here: the desk only checks the choice.
+  - Reviews go through criteria/.
 """
 
 from __future__ import annotations

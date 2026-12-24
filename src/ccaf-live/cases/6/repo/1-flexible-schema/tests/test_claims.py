@@ -1,4 +1,4 @@
-"""C6.1: the flexible schema rejects no valid claim, and what it lets through is what a person read in the form."""
+"""The flexible schema rejects no valid claim, and what it lets through is what a person read in the form."""
 
 import unittest
 
@@ -87,7 +87,7 @@ class ExtractTest(unittest.TestCase):
     def test_the_comments_in_the_prompts_never_reach_claude(self):
         for name in ("rigid", "flexible"):
             self.assertNotIn("<!--", load(name))
-            self.assertNotIn("C6.1", load(name))
+            self.assertNotIn("extraction/extract.py sends it", load(name))
         self.assertIn("| The form prints |", load("flexible"))
 
 

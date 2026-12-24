@@ -1,4 +1,4 @@
-"""S4.5: the notes on disk are enough to go on, and a changed file is named."""
+"""The notes on disk are enough to go on, and a changed file is named."""
 
 import unittest
 

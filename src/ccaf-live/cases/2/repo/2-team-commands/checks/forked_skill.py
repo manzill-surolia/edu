@@ -1,12 +1,15 @@
 """
-C2.2 · Runs a skill as `context: fork` asks: in a conversation of its own, and only the answer comes back
+Runs a skill as `context: fork` asks: in a conversation of its own.
 
-  run_skill(client, skill, "loans", conversation)   the skill's own file decides: fork, or your conversation
-  ask(client, conversation, "Which file first?")    the next message in your conversation
-  check_summary(summary)                            what the summary says, compared with the code
+  run_skill(client, skill, "loans", chat)  the skill's file: fork, or not
+  ask(client, chat, "Which file first?")   your next message
+  check_summary(summary)                   the summary, against the code
 
-This is a small model of what Claude Code does, on the Claude API, so that you can see and count both conversations.
-Real Claude Code gives Explore a prompt and tools of its own, and in a terminal it runs the subagent in the background.
+Only the answer comes back to your conversation.
+  - A small model of Claude Code, on the Claude API,
+    so that you can see and count both conversations.
+  - Real Claude Code gives Explore its own prompt and tools,
+    and in a terminal runs the subagent in the background.
 """
 
 from __future__ import annotations
@@ -69,8 +72,9 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
     """Type /skill in `conversation`. The skill file's `context` field decides where the work happens."""
     prompt = prompt_for(skill, typed)
     if skill.fields.get("context") != "fork":
-        # Step 6: Without context: fork the skill's text is one more message in your conversation. Each file it reads
-        # lands there too, and Claude gets all of it again with every message you send later.
+        # Step 6: Don't add the skill to your conversation (no context: fork).
+        #   Why: every file it reads lands in your conversation too.
+        #   - Claude gets all of it again with every later message you send.
         conversation.append({"role": "user", "content": prompt})
         run = Run(forked=False, conversation=conversation)
         run.answer = agent_loop(client, YOUR_SESSION, conversation, run.calls)
@@ -78,8 +82,9 @@ def run_skill(client, skill: Command, typed: str, conversation: list) -> Run:
 
     run = Run(forked=True, conversation=[{"role": "user", "content": prompt}])  # nothing that you said before
     run.answer = agent_loop(client, SUBAGENT, run.conversation, run.calls)
-    # Step 8: One message comes back: what the subagent said last. The searches and the files stay behind. A run
-    # that ended without an answer says so, because an empty message would look like "nothing found".
+    # Step 8: Bring back one message: what the subagent said last.
+    #   Why: the searches and the files stay behind, out of your context.
+    #   - A run with no answer says so: empty would look like "nothing found".
     back = run.answer or "The skill ended without an answer. Run it again before you rely on it."
     conversation.append({"role": "user", "content": f"/{skill.name} {typed}\n\nAnswer of the subagent:\n{back}"})
     return run

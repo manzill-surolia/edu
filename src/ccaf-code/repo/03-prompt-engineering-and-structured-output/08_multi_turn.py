@@ -1,28 +1,13 @@
 """
-Topic 3.8 · Multi-turn conversation design and context accumulation
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Keeps a multi-turn conversation going and shows how its context grows.
 
-WHAT THE EXAM TESTS
-  - The Messages API is stateless: you resend the whole history each turn.
-  - Message shape rules: first message is "user"; assistant content goes
-    back exactly as returned (including thinking and tool_use blocks).
-  - How context accumulates (cost and latency grow every turn) and what to
-    do about it: caching, trimming, summarising, compaction (topic 5.8).
-  - Keeping facts the user stated early from being lost later.
+  - The API is stateless: the whole history is sent every turn.
+  - Assistant content goes back exactly as it was returned.
+  - Old turns are trimmed; the user's facts stay pinned in the system.
 
-KEY IDEAS
-  - Append response.content (the full block list), not only the text, so
-    tool calls and thinking blocks stay valid on the next request.
-  - Put a cache breakpoint on the growing history so each turn re-reads the
-    previous prefix at about 10% of the input price.
-  - Pin durable facts (name, goal, constraints) into a small "state" that
-    is restated, instead of hoping turn 2 survives to turn 40.
-  - Distractors: "the API remembers the conversation by session id" (not by
-    default; message threads are an explicit beta feature); "send only the
-    last user message to save tokens" (the model loses the context).
-
-RUN
-  python 08_multi_turn.py --offline   # scripted turns, shows token growth and trimming
+Run:
+  python 08_multi_turn.py --offline   scripted turns, shows token growth
+                                      and trimming
   python 08_multi_turn.py
 """
 import os
@@ -40,7 +25,7 @@ class Conversation:
     - pinned:    durable facts restated in every request, so they survive
                  trimming and do not depend on the model finding turn 2
     - max_turns: a simple sliding window. Real systems summarise or use
-                 server-side compaction instead of dropping (topic 5.8).
+                 server-side compaction instead of dropping.
     """
 
     def __init__(self, client=None, max_turns: int = 6):

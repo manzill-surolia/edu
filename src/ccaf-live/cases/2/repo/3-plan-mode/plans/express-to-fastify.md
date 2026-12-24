@@ -1,9 +1,10 @@
 <!--
-C2.3 · The approved plan as a file: from Express to Fastify in four phases
-What it is for: a new session doesn't know what an earlier one decided. It reads this file and does the next phase:
-  claude --permission-mode acceptEdits "Do phase 2 of @plans/express-to-fastify.md"
-Where it comes from: python -m session.plan_file prints demo/plan-2.json as Markdown; a test compares the two.
-Parts: the decisions, four phases with their files and tests, how a route moves, what must stay the same.
+The approved plan as a file: Express to Fastify in four phases.
+  - Why a file: a new session doesn't know what an earlier one decided.
+  - Use it: claude --permission-mode acceptEdits
+      "Do phase 2 of @plans/express-to-fastify.md"
+  - Made by: python -m session.plan_file (from demo/plan-2.json).
+  - Parts: decisions, four phases with files and tests, what must stay.
 -->
 
 # Plan: from Express to Fastify

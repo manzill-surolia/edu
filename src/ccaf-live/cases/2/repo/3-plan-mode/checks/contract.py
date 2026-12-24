@@ -1,12 +1,13 @@
 """
-C2.3 · What the shop promises: every route, who may call it, and how it answers an error
+What the shop promises: each route, who may call it, who answers errors.
 
-  read_routes(shop)            the 12 routes, read from the code, on Express or on Fastify
-  broken_promises(old, new)    what is no longer the same
-  check_phase(old, new, phase) everything the code can check after one phase of the plan
+  read_routes(shop)             the 12 routes, on Express or on Fastify
+  broken_promises(old, new)     what is no longer the same
+  check_phase(old, new, phase)  all the code can check after one phase
 
-It reads the text of the files and runs none of them. When it can't find something, it says so: that is a finding to
-look at, never a pass. What only a running shop can show (CORS, the log, a body) is the work of `npm test`.
+It reads the files and runs none of them.
+  - Something it can't find is a finding to look at, never a pass.
+  - What only a running shop shows (CORS, logs) is for `npm test`.
 """
 
 from __future__ import annotations
@@ -65,8 +66,10 @@ def read_routes(shop: dict[str, str]) -> dict[str, Route]:
         code, framework = code_of(shop[file]), used_by_app(app, file)
         everywhere = "".join(re.findall(r"addHook\([^;]*;", code))  # a guard for all routes of the file
         starts = sorted([*SHORT.finditer(code), *LONG.finditer(code)], key=lambda m: m.start())
-        # Step 6: Before the first edit, write down what must stay the same. It comes from the code, not from the plan
-        # and not from memory: each route, who may call it, and who answers when something goes wrong.
+        # Step 6: Write down what must stay the same before the first edit.
+        #   Why: a phase can only be checked against promises made before it.
+        #   - Read them from the code, not from the plan or from memory.
+        #   - Each route, who may call it, and who answers its errors.
         for start, end in zip(starts, [m.start() for m in starts[1:]] + [len(code)]):
             block = code[start.end():end]
             own_code = HANDLER.search(block)
@@ -109,8 +112,10 @@ def packages_missing(shop: dict[str, str]) -> list[str]:
 def check_phase(old: dict[str, str], new: dict[str, str], phase: dict, moves: bool = True) -> list[str]:
     """What is wrong after one phase. An empty list is the only way on to the next phase. With a wrapper, `moves` is
     False: the routes stay on Express."""
-    # Step 8: The phase is done when a check says so, not when Claude says so. Only the phase's own files changed, its
-    # routes are on Fastify, and all 12 routes, the ones that wait for their turn too, keep their promises.
+    # Step 8: Accept a phase only when the check passes.
+    #   Why: "done" is what the code shows, not what Claude says.
+    #   - Only the phase's own files changed, and its routes are on Fastify.
+    #   - All 12 routes keep their promises, the waiting ones too.
     changed = sorted(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))
     found = [f"{name}: changed, but it isn't in this phase" for name in changed if name not in phase["files"]]
     routes = read_routes(new)

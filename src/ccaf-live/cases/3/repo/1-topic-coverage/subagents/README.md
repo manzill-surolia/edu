@@ -1,9 +1,9 @@
 # subagents · One subagent at work
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `runner.py` | C3.1 | Runs one subagent in a conversation of its own and checks its findings |
-| `tools.py` | | `search_web` and `fetch_document`, on the library, and three helpers for tool schemas |
+| File | What it does |
+| --- | --- |
+| `runner.py` | Runs one subagent in a conversation of its own and checks its findings |
+| `tools.py` | `search_web` and `fetch_document`, on the library, and three helpers for tool schemas |
 
 ```
 .claude/agents/search-compliance.md   the system prompt and the tools

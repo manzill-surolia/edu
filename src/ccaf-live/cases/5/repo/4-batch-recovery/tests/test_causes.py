@@ -1,4 +1,4 @@
-"""C5.4: the cause of a failure, and the fix that goes with it."""
+"""The cause of a failure, and the fix that goes with it."""
 
 import json
 import unittest

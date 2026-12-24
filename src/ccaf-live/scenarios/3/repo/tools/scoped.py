@@ -1,39 +1,11 @@
 """
-S3.3 · Each subagent gets its own tools, plus one narrow check
-Domain 2 · Tool Design & MCP Integration (18%)
+Each subagent gets its own tools, plus one narrow check.
 
-WHAT THE EXAM TESTS
-  - Give a subagent only the tools its role needs: 4-5, not 18. More
-    tools make it choose worse, and with tools from another role it
-    tends to use them, such as a synthesis agent that starts searching
-    the web.
-  - Replace a general tool with a narrow one: load_document instead of
-    fetch_url. Here, read_document opens only the files it knows.
-  - When a role often needs one small thing from another role, give it a
-    narrow tool for that: verify_fact. Anything bigger goes back to the
-    coordinator.
-  - tool_choice: "auto" lets Claude answer in text, "any" makes it call
-    some tool, {"type": "tool", "name": ...} makes it call that one
-    first. Most current models refuse the last two with a 400 error: use
-    auto and strict tools there.
+One list of tools per role; a tool off the list is never sent.
+  - Synthesis can't search, but can check a value with verify_fact.
+  - New research goes back through the coordinator.
 
-KEY IDEAS
-  - Most checks are small. They stay inside synthesis; the few big ones
-    take the long way round.
-  - In the Agent SDK a subagent's list is AgentDefinition.tools. Exam
-    answer for the coordinator: its allowedTools must include "Task".
-    Today allowedTools only pre-approves calls.
-  - Distractor: "give synthesis all the web search tools". Wrong: it
-    breaks the role, and more tools make every choice between them less
-    reliable.
-  - Distractor: "collect all checks and send them to the coordinator in
-    one batch at the end". Wrong: later conclusions build on facts not
-    checked yet.
-  - Distractor: "tell synthesis in its prompt not to search". Wrong: a
-    prompt makes it unlikely. A tool that isn't on the list can't be
-    called.
-
-RUN
+Run:
   python -m tools.scoped          scripted replies, no key needed
   python -m tools.scoped --live   real Claude (key in .env)
 """
@@ -54,8 +26,9 @@ TOOLBOX = {
     "verify_fact": (VERIFY_FACT, verify_fact),
 }
 
-# Step 2: One list per role. A tool that is not on the list is never sent to that subagent, so Claude
-# doesn't know it exists; call_tool below also refuses it, in case a call arrives anyway.
+# Step 2: Give each role its own list of tools.
+#   Why: a tool not on the list is never sent, so Claude doesn't know it.
+#   - call_tool below also refuses it, in case a call arrives anyway.
 TOOLS_FOR = {
     "web-search": ["search_web"],
     "document-analysis": ["read_document"],

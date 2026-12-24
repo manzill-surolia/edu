@@ -1,27 +1,13 @@
 """
-Topic 1.14 · Human-in-the-loop escalation design
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Pauses high-impact actions for a person's approval, with full context.
 
-WHAT THE EXAM TESTS
-  - Escalation triggers should be explicit and checkable: risk/impact thresholds, irreversible
-    actions, low confidence, repeated failures, policy exceptions, or the user asking for a human.
-  - Approval gates: pause BEFORE a high-impact action, show the proposed action, act only on
-    an explicit approve; a reject or timeout means "do not act".
-  - The handoff to a human must carry enough context to decide without re-reading everything:
-    what was asked, what the agent did, what it proposes, and why it stopped.
-  - Escalation is a designed outcome, not a failure; measure the escalation rate.
+  - Triggers are explicit rules: amount, irreversible, low confidence.
+  - The gate sits between the model's tool_use and its execution.
+  - A reject or a timeout means "do not act".
 
-KEY IDEAS
-  - Too many escalations -> humans rubber-stamp; too few -> unsafe autonomy. Tune thresholds
-    with data.
-  - Build the approval gate in the harness (manual tool loop), where code can pause between
-    the model's tool_use and its execution.
-  - Distractor: "ask the model to 'check with the user if unsure'". The model's confidence is not
-    a reliable trigger alone; combine with code-checked rules.
-  - Distractor: "on timeout, proceed with the action". Default to the safe side.
-
-RUN
-  python 05-reliability/human_escalation.py     # offline; approvals are simulated
+Run:
+  python 05-reliability/human_escalation.py     offline; approvals are
+                                                simulated
 """
 
 from __future__ import annotations

@@ -1,8 +1,10 @@
 """
-C6.2 · The checks a schema can't do: is each figure in the report, and do the three belong together?
+The checks a schema can't do: is each figure in the report, and do
+the three belong together?
 
-check() sorts what is wrong into two lists, because the next step differs: a misread figure can be read again, a figure
-that the report doesn't give can't.
+check() sorts what is wrong into two lists: the next step differs.
+  - A misread figure can be read again.
+  - A figure that the report doesn't give can't.
 """
 
 from __future__ import annotations
@@ -12,7 +14,8 @@ from dataclasses import dataclass, field
 
 from schemas.financial_tool import FIGURES, schema_errors
 
-# The words a report uses for each figure. With another word, code finds no line for it, and in doubt a person looks.
+# The words a report uses for each figure.
+# With another word, code finds no line for it; in doubt a person looks.
 LABELS = {
     "totalRevenue": re.compile(r"\b(revenues?|sales|turnover)\b", re.I),
     "totalExpenses": re.compile(r"\b(expenses?|costs?)\b", re.I),
@@ -62,8 +65,11 @@ def check(record: dict, report: str) -> Findings:
     if found.fixable:  # a missing field, or text for a number: nothing to add up yet
         return found
 
-    # Step 3: What the schema can't see. Each figure has to be in the report, on a line with its name if there is
-    # one, and revenue minus expenses has to be the net income. The message names the figures, not just "invalid".
+    # Step 3: Check what the schema can't: the figures against the report.
+    #   Why: a wrong net income is a number too, so it fits the schema.
+    #   - Each figure must be in the report, on its named line if any.
+    #   - Revenue minus expenses must be the net income.
+    #   - The message names the figures, not just "invalid".
     unit, last_digit = unit_of(report), 0.0
     for name in FIGURES:
         value, lines = record[name], lines_with(name, report)

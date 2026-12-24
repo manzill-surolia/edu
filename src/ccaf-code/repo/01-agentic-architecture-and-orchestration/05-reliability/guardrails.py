@@ -1,24 +1,13 @@
 """
-Topic 1.13 · Programmatic enforcement vs. prompt-based guardrails
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Checks every tool call in code before it runs, beyond the prompt's rules.
 
-WHAT THE EXAM TESTS
-  - Prompt-based guardrails ("never refund more than $500") are guidance: the model usually
-    follows them, but they are probabilistic and can be overridden by injection or confusion.
-  - Programmatic enforcement (code that checks every tool call before it runs) is deterministic.
-  - Rule of thumb: anything with financial, legal, security or safety impact MUST be enforced
-    in code. Use the prompt as well, so the model rarely hits the hard stop.
-  - Where enforcement lives: in the tool executor / a pre-tool-use hook, NOT in the model's output.
+  - A prompt rule steers the model; a code check enforces the limit.
+  - A blocked call returns is_error with the limit, so the model can
+    take an allowed path instead.
+  - Every decision is written to an audit log.
 
-KEY IDEAS
-  - Defence in depth: prompt (steer) + schema (shape) + code check (enforce) + audit log (prove).
-  - When code blocks a call, return a tool_result is_error=True explaining the limit, so the
-    model can choose a compliant path (e.g. escalate instead of refunding).
-  - The same idea in Claude Code: permissions deny rules and PreToolUse hooks (Domain 2).
-  - Distractor: "make the system prompt more emphatic (CAPS, 'CRITICAL')". Still not enforcement.
-
-RUN
-  python 05-reliability/guardrails.py     # offline
+Run:
+  python 05-reliability/guardrails.py     offline
 """
 
 from __future__ import annotations

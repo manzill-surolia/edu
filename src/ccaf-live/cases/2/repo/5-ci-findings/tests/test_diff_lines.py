@@ -1,4 +1,4 @@
-"""C2.5: the numbers in front of the lines are the new file's own, and only lines the diff shows can take a comment."""
+"""The numbers in front of the lines are the new file's own, and only lines the diff shows can take a comment."""
 
 import re
 import unittest

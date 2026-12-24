@@ -1,9 +1,9 @@
 # validation · What code checks after Claude
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `dates.py` | C6.1 | Reads the printed date by fixed rules and keeps Claude's date only when both agree |
-| `routing.py` | C6.1 | Looks for values that aren't in the form, then picks one of three routes |
+| File | What it does |
+| --- | --- |
+| `dates.py` | Reads the printed date by fixed rules and keeps Claude's date only when both agree |
+| `routing.py` | Looks for values that aren't in the form, then picks one of three routes |
 
 ```
 claimDateRaw, for example "03/04/2024"

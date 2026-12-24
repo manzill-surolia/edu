@@ -1,4 +1,4 @@
-"""S5.4: every file gets its own pass, no pass sees what another found, and only a sure verdict posts or drops."""
+"""Every file gets its own pass, no pass sees what another found, and only a sure verdict posts or drops."""
 
 import unittest
 from contextlib import redirect_stdout

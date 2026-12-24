@@ -1,9 +1,9 @@
 # signup · The club's import, where the function is used
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `import_forms.py` | C2.4 | Runs the function over the forms and sorts them: clean, ask again, wrong |
-| `forms.json` | | 8 sign-up forms as people typed them. All names are made up |
+| File | What it does |
+| --- | --- |
+| `import_forms.py` | Runs the function over the forms and sorts them: clean, ask again, wrong |
+| `forms.json` | 8 sign-up forms as people typed them. All names are made up |
 
 Nobody has written down a result for these 8 forms. So the check asks what must be true of any result:
 

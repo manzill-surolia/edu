@@ -1,12 +1,15 @@
 """
-C4.1 · The MCP server: offers the three tools with the AFTER descriptions
+The MCP server: offers the three tools with the AFTER descriptions.
 
-  python -m mcp_server.server   waits for an MCP client on stdin. Needs: pip install -r requirements.txt
+.mcp.json registers it; Claude Code or the Agent SDK starts it.
+  - tools/list returns mcp_server/tool_descriptions.py word for word.
+  - "alwaysLoad": true shows Claude the descriptions from the start.
+  - Without it, Claude sees names and INSTRUCTIONS first,
+    and gets a description when it searches for the tool.
 
-.mcp.json only registers this server. Claude Code and the Agent SDK start it and ask for its tools (tools/list), and get
-the list in mcp_server/tool_descriptions.py, word for word. "alwaysLoad": true in .mcp.json puts the descriptions in
-front of Claude from the first request. Without it, Claude Code and the Agent SDK show Claude only the tools' names and
-INSTRUCTIONS at first, and Claude gets a description when it searches for the tool.
+Run:
+  python -m mcp_server.server   waits for an MCP client on stdin
+  (needs: pip install -r requirements.txt)
 """
 
 from __future__ import annotations
@@ -14,7 +17,8 @@ from __future__ import annotations
 from mcp_server.search_tools import call_tool
 from mcp_server.tool_descriptions import AFTER
 
-# For a set-up without "alwaysLoad": it says when to look for these tools, so it names the kinds of question they answer.
+# For a set-up without "alwaysLoad": it says when to look for these tools.
+# So it names the kinds of question they answer.
 INSTRUCTIONS = ("Search the Teamcal code in codebase/teamcal: where a class, function or module is defined, who uses it, "
                 "and which files hold a text. Look for these tools before you search there with grep.")
 

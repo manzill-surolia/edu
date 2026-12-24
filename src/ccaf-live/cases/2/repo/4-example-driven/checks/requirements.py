@@ -1,8 +1,10 @@
 """
-C2.4 · The sentence's three requirements, looked at one by one
+The sentence's three requirements, looked at one by one.
 
-This is for the run without examples. Nobody has written down an exact result there, so the check is soft: the good
-values have to come back, and a bad address has to be refused in any way at all. How it is refused is Claude's guess.
+This is for the run without examples, where no exact result is written.
+  - So the check is soft: the good values have to come back,
+    and a bad address has to be refused in any way at all.
+  - How it is refused is Claude's guess.
 """
 
 from __future__ import annotations

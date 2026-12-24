@@ -1,4 +1,4 @@
-"""S1.6: the parts work together, and the score judges the backend."""
+"""The parts work together, and the score judges the backend."""
 
 import unittest
 

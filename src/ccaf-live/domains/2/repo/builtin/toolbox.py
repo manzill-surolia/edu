@@ -1,11 +1,14 @@
 """
-D2.5 · Grep, Glob, Read, Edit, Write and Bash: small versions of Claude Code's built-in tools, for the Messages API
+Small versions of Claude Code's built-in tools, for the Messages API.
 
-  TOOLS       the six definitions, with the names and the main fields that the real tools have
-  Toolbox     the code behind them, for one conversation on one copy of the portal
+Grep, Glob, Read, Edit, Write and Bash.
+  TOOLS       six definitions, with the real tools' names and main fields
+  Toolbox     the code behind them, for one conversation on one copy
 
-In Claude Code and in the Agent SDK the real ones are there already, and you write none of this. Here you can read what
-each one does and why it says no. The texts have the six parts of Task 2.1, and tests/test_builtin.py checks them the same way.
+In Claude Code and the Agent SDK the real ones are there; you write none.
+  - Here you can read what each one does, and why it says no.
+  - The texts have the six parts of descriptions/contracts.py,
+    and tests/test_builtin.py checks them the same way.
 """
 
 from __future__ import annotations
@@ -77,8 +80,12 @@ class Refused(Exception):
 
 
 def problem_with(tool: dict, given: dict) -> str | None:
-    """What is wrong with the input. Other than in descriptions/lookups.py a field may be left out, and an empty text is fine:
-    an Edit with an empty new_string takes something away."""
+    """What is wrong with the input.
+
+    Unlike descriptions/lookups.py, a field may be left out,
+    and an empty text is fine: an Edit with an empty new_string
+    takes something away.
+    """
     rules = tool["input_schema"]
     fields = rules["properties"]
     if not isinstance(given, dict) or set(given) - set(fields):
@@ -159,8 +166,10 @@ class Toolbox:
     def Edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> str:
         name = self.known(file_path)
         text = self.copy.files[name]
-        # Step 5: The text has to be there exactly once. If it isn't, change nothing: a tool that takes the first place
-        # would guess. The error names both ways on, and which one is right depends on the job.
+        # Step 5: Change nothing unless the text is there exactly once.
+        #   Why: a tool that takes the first place would guess.
+        #   - The error names both ways on.
+        #   - Which one is right depends on the job.
         found = places(text, old_string)
         if found == 0:
             raise Refused(f"old_string is not in {name}. It has to be the same text, with every space")
@@ -171,8 +180,8 @@ class Toolbox:
         if old_string == new_string:
             raise Refused("old_string and new_string are the same, so nothing would change")
 
-        # Step 6: With the line above it, the text is there once, and only this piece is replaced. Nobody has to send
-        # the rest of the file again, so nothing else in it can go wrong.
+        # Step 6: Replace only this piece, found once with the line above it.
+        #   Why: nobody resends the rest of the file, so nothing else can go wrong.
         self.copy.files[name] = text.replace(old_string, new_string)
         return f"{name}: {found} place{'s' * (found > 1)} changed"
 
@@ -181,8 +190,9 @@ class Toolbox:
         folders = {posixpath.dirname(known) for known in self.copy.files}
         if not re.fullmatch(r"(?a:\w[\w. /-]{,150})", name) or name in folders or posixpath.dirname(name) in self.copy.files:
             raise Refused(f"{file_path} can't be a file of this project")
-        # Step 7: Write replaces the whole file, and what is missing in `content` is gone. So it is the way for a new
-        # file, or for a place that nothing near it makes unique. And whoever replaces a file has to have read it.
+        # Step 7: Use Write for a new file, or where nothing near is unique.
+        #   Why: Write replaces the whole file; what isn't in `content` is gone.
+        #   - Whoever replaces a file has to have read it.
         if name in self.copy.files and name not in self.read:
             raise Refused(f"{name} exists, and it was not opened yet. Read it first, or its text is lost")
         self.copy.files[name] = content

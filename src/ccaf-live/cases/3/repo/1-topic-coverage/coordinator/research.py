@@ -1,30 +1,11 @@
 """
-C3.1 · Map the whole topic before you split it: no domain goes missing
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Map the whole topic before you split it: no domain goes missing.
 
-WHAT THE EXAM TESTS
-  - The coordinator decides how a topic is split. A domain that is in no
-    subtask is in no result, even if every subagent does its job.
-  - A good split covers the whole topic, and each subagent has a part
-    that no other subagent has.
-  - When a report misses whole areas, read the coordinator's list of
-    subtasks first, then the subagents.
-  - Several Task calls in one reply start the subagents side by side.
-    (Today the tool is named Agent; Task still works as an alias.)
-  - The coordinator checks coverage before it reports, and the report
-    says what is missing.
+The coordinator maps the topic, then starts one subagent per domain.
+  - Code checks the map and the calls before anything runs.
+  - Code writes the coverage under the report.
 
-KEY IDEAS
-  - First the map, then the split: name the topic's domains, then give
-    each one a subagent. Code can check a map. It can't check a thought.
-  - Distractor: "ask for at least five subagents". Wrong on its own:
-    five narrow subtasks leave the same domains out.
-  - Distractor: "give the whole topic to every subagent". Wrong: they
-    repeat each other, and still nobody owns the missing domain.
-  - Distractor: "let the last step fill the holes". Wrong: it has only
-    what was found, so it would write from memory.
-
-RUN
+Run:
   python -m coordinator.research          scripted replies, no key
   python -m coordinator.research --live   real Claude (key in .env)
 """
@@ -80,8 +61,10 @@ class Research:
         if not self.mapped:
             return {"system": files.prompt("coordinator_before"), "tools": [agent_tool(self.team)],
                     "messages": [{"role": "user", "content": f"Research topic: {self.topic}"}]}
-        # Step 1: Ask for the whole topic. The system prompt says: map first. The request lists the angles to go
-        # through, so Claude doesn't stop at the first domains that come to mind.
+        # Step 1: Ask for a map of the whole topic before any search.
+        #   Why: Claude would stop at the first domains that come to mind.
+        #   - The system prompt says: map first.
+        #   - The request lists the angles to go through.
         angles = "\n".join(f"- {name}: {about}" for name, about in ANGLES.items())
         request = files.prompt("decomposition_template").replace("{topic}", self.topic).replace("{angles}", angles)
         self.log(f"[1] the request names {len(ANGLES)} angles and asks for a map first")
@@ -155,8 +138,10 @@ class Research:
         """Run one subagent per call. Returns call id -> the text for the coordinator, and whether it is an error."""
         answers = {}
         for call, result in zip(calls, self.run_all(calls)):
-            # Step 5: Keep each result under its domain, so every part of the topic can be traced. A subagent
-            # that stopped early is an error, and one that found nothing says so: both leave a gap to name.
+            # Step 5: Keep each result under its domain.
+            #   Why: every part of the topic can then be traced.
+            #   - A subagent that stopped early is an error: a gap to name.
+            #   - One that found nothing says so: a gap to name too.
             domain = self.map.find(call.input["domain"]) or call.input["domain"]
             self.results[domain] = result
             self.log(f"[5] {domain}: {result.stopped or ' '.join(result.sources) or 'nothing found'}")

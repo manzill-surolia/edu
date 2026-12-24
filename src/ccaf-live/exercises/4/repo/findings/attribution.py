@@ -1,32 +1,10 @@
 """
-E4.3 · Findings that keep their source
-Domain 5 · Context Management & Reliability (15%)
+Checks that every statement cites real findings, and builds citations.
 
-WHAT THE EXAM TESTS
-  - Subagents return structured findings, with the content (claim,
-    excerpt) apart from the metadata (source address or document name,
-    publication date).
-  - The synthesis subagent gets that structure whole, and must say which
-    findings each of its statements rests on.
-  - Attribution gets lost in the steps that summarise, so that is where
-    you check for it.
+  - Findings keep their source from the research to the report.
+  - The citation comes from stored metadata, never from Claude's text.
 
-KEY IDEAS
-  - After the research step, Claude only names a finding by its id.
-    The researchers' address and date are checked against the source
-    once (Step 2); then code gives out the ids and writes the citation
-    from the stored metadata, so no later model retypes them.
-  - Distractor: "ask the synthesis subagent to add the sources at the
-    end". Wrong: if it was given prose without sources, it has to guess,
-    and can invent one.
-  - Distractor: "each subagent returns a short prose summary, to save
-    tokens". Wrong: the link between claim and source is lost in exactly
-    that step.
-  - Distractor: "the output matches the JSON schema, so the sources are
-    right". Wrong: a schema checks that the field is there, not that its
-    content is true.
-
-RUN
+Run:
   python -m findings.attribution         scripted replies, no key needed
   python -m findings.attribution --live  real Claude extracts and
                                          combines the findings
@@ -48,9 +26,12 @@ def percentages(value: str) -> set[str]:
 
 def citation_problems(statements: list[dict], findings: dict) -> list[str]:
     """What is wrong with the links between statements and findings, in words the subagent can act on."""
-    # Step 5: Code checks the links: every statement rests on findings that exist, and every finding is used.
-    # A percentage must also be in an excerpt the statement cites. That catches one filed under the wrong source,
-    # and averages nobody published. Only numbers with a % sign are checked; other wrong links need a reader.
+    # Step 5: Check the links between statements and findings in code.
+    #   Why: sources get lost when findings are combined.
+    #   - Every statement rests on findings that exist; every finding is used.
+    #   - A percentage must be in an excerpt the statement cites: this
+    #     catches a wrong source and averages nobody published.
+    #   - Only numbers with a % sign are checked; other links need a reader.
     cited = {i for s in statements for i in s["finding_ids"]}
     problems = [f"no finding given for: {s['text']}" for s in statements if not s["finding_ids"]]
     problems += [f"{i} does not exist" for i in sorted(cited - set(findings))]
@@ -62,8 +43,9 @@ def citation_problems(statements: list[dict], findings: dict) -> list[str]:
 
 
 def cite(finding: dict) -> str:
-    # Step 6: The citation comes from the stored metadata, not from the model's text. Claude chose the id;
-    # it never had to retype the address or the date.
+    # Step 6: Write the citation from the stored metadata.
+    #   Why: Claude only chose the id, so it couldn't make a source up.
+    #   - It never had to retype the address or the date.
     return f"{finding['metadata']['source']}, {finding['metadata']['published'] or 'no date'}"
 
 

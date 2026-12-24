@@ -1,4 +1,4 @@
-"""S2.2: a rule follows its glob, and a rule without paths loads every time."""
+"""A rule follows its glob, and a rule without paths loads every time."""
 
 import unittest
 

@@ -1,9 +1,12 @@
 """
-D4.5 · A document that is too long for one request: a request for each page, and one record of all of them
+A document too long for one request: a request per page, one record.
 
-Each page is read alone and knows nothing of the others. So its request says which page it is, and what stands on another
-page is null. join() puts the records together, and the check of Task 4.4 runs on the joined one: only there are all the
-lines and the total. For values that point from one page to another, Task 4.4 has ids (validation/passes.py).
+Each page is read alone and knows nothing of the others.
+  - Its request says which page it is; what's on another page is null.
+  - join() puts the records together, and the check of validation/
+    runs on the joined one: only there are all lines and the total.
+  - For values that point from one page to another, use ids
+    (validation/passes.py).
 """
 
 from __future__ import annotations

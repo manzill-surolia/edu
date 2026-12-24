@@ -1,8 +1,8 @@
-"""
-D5.5 · The rule as it was: one average for everything, and one threshold for every field
+"""The rule as it was: one average for everything, one threshold for all.
 
-It runs with scripted replies only. It gets the same readings as the new one, so nothing but the rule differs. What people have no
-time for goes on unchecked.
+It runs with scripted replies only.
+  - It gets the same readings as the new one: only the rule differs.
+  - What people have no time for goes on unchecked.
 """
 
 from __future__ import annotations
@@ -16,8 +16,10 @@ ONE_THRESHOLD = 0.90
 
 def old_day(readings: dict[str, list[Value]], labels: Labels, person, room: int, log=quiet) -> tuple[int, dict[str, dict]]:
     """(forms with a value for a person, what the loan system gets at the end of the day: form -> field -> value)"""
-    # Step 1: The average is good, so the same threshold has to do for a name and for an income in handwriting. It asks
-    # for people where Claude is only careful, and it says nothing where Claude is sure and wrong.
+    # Step 1: Show the old rule: one threshold for every field.
+    #   Why: a good average hides where Claude is sure and wrong.
+    #   - The same threshold for a name and a handwritten income.
+    #   - It asks people where Claude is only careful.
     flagged = [form_id for form_id, values in readings.items() if any(v.confidence < ONE_THRESHOLD for v in values)]
     least_sure = sorted(flagged, key=lambda form_id: min(v.confidence for v in readings[form_id]))[:room]
     log(f"[1] {len(labels.everything())} labelled values: {accuracy(labels.everything()):.0%} right")

@@ -1,4 +1,4 @@
-"""C5.4: the commands of the jobs, on the pretend API."""
+"""The commands of the jobs, on the pretend API."""
 
 import json
 import os

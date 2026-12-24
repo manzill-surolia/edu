@@ -1,31 +1,13 @@
 """
-C2.3 · Plan mode or direct execution: a migration of 47 files
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Plan mode or direct execution: a migration of 47 files, Express to Fastify.
 
-WHAT THE EXAM TESTS
-  - Plan mode is for a large change, for several good ways to do it, and
-    for decisions about the architecture. Claude looks and proposes; you
-    approve before it edits.
-  - Direct execution is for a small, clear change: one file, one fix, a
-    stack trace that names the line.
-  - The usual way is both: plan first, then direct execution that follows
-    the approved plan, phase by phase, with a check after each phase.
+First Claude edits one route file at once, and its errors stop matching
+the other routes. Then the same request goes the planned way:
+  - measure it, and choose plan mode;
+  - look in plan mode, review the plan, approve it;
+  - do phase 1, with a check behind it.
 
-KEY IDEAS
-  - Ask what a wrong start costs. A wrong plan costs a sentence; a wrong
-    pattern in 47 files costs the work.
-  - What many files share decides the order. A look at one file shows
-    next(err), not who answers.
-  - Distractor: "try one file, then copy its pattern". Wrong: it works
-    alone, and its errors look different from all the others.
-  - Distractor: "start at once, plan when it gets difficult". Wrong: the
-    request already says that a decision is open.
-  - Distractor: "a longer prompt with every step". Wrong: you would have
-    to know the answer before anybody has looked at the code.
-  - Distractor: "always plan, to be safe". Wrong: for one clear fix the
-    plan only repeats the request.
-
-RUN
+Run:
   python -m session.migrate          scripted replies, no key needed
   python -m session.migrate --live   real Claude plans, then does phase 1
 """
@@ -59,8 +41,10 @@ class Review:
         self.say(f"[4] plan {self.plans}: {in_short(plan)}")
         self.say("\n".join(f"[4]   - {finding}" for finding in findings) or "[4]   the check finds nothing wrong")
 
-        # Step 5: Answer the plan before a file changes. The developer's answers and the findings go back to Claude as
-        # the result of its call, and the session stays in plan mode. Only a plan without findings is approved.
+        # Step 5: Answer the plan before any file changes.
+        #   Why: a wrong plan is cheap to fix while nothing has been written.
+        #   - The answers and findings go back as the result of Claude's call.
+        #   - The session stays in plan mode; only a clean plan is approved.
         if findings or self.plans == 1:
             self.say(f"[5] not approved: {count(len(findings), 'finding')} back to Claude" + (", and 3 answers" if self.plans == 1 else ""))
             parts = ["Not approved yet."] + ([self.answers] if self.plans == 1 else [])

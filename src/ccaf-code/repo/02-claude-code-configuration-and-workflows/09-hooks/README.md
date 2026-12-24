@@ -1,4 +1,4 @@
-# 09-hooks · Topic 2.9
+# 09-hooks
 
 ```
 .claude/

@@ -1,29 +1,11 @@
 """
-C6.1 · One schema for three sources: nullable fields, raw date, ISO date
-Domain 4 · Prompt Engineering & Structured Output (20%)
+One schema for three sources: nullable fields, raw date, ISO date.
 
-WHAT THE EXAM TESTS
-  - A field that a valid document may lack has to accept null. If it
-    needs a value, Claude has to put something there.
-  - "unclear" is for a value that is there but can't be settled. null
-    is for a value that is not there.
-  - Rules in the prompt turn every date format into one (ISO 8601).
-    The schema can ask for ISO. It can't say how to convert.
-  - Keep the value as printed beside the converted one, so that code
-    and people can check the conversion.
+Claim forms from three sources go through the old schema, then the new.
+  - The rigid schema rejects valid claims for their format.
+  - The flexible one keeps them, and code checks every date.
 
-KEY IDEAS
-  - A rejected claim is seen by somebody. An invented date that fits
-    the schema is not, so it is the worse mistake.
-  - Distractor: "keep the four required fields and add strict: true".
-    Wrong: every date then fits the schema, the made-up ones too.
-  - Distractor: "accept any text as the date and convert it later".
-    Wrong: a later program no longer sees the form, so it has to
-    guess what 03/04/2024 means.
-  - Distractor: "when dateConfidence is certain, skip the check".
-    Wrong: that is Claude's opinion of its own work.
-
-RUN
+Run:
   python -m extraction.extract          scripted replies, no key needed
   python -m extraction.extract --live   real Claude (key in .env)
 """
@@ -54,8 +36,10 @@ def extract(client, form: str, tool: dict, system: str) -> dict:
     ask = f"<claim_form>\n{form}\n</claim_form>\nRecord this claim by calling the {tool['name']} tool once."
     why = ""
     for _ in range(MAX_TRIES):
-        # Step 4: One form, one tool call. The exam forces it with tool_choice {"type": "tool", "name": ...}. Newer
-        # models, the default here too, answer that with a 400 error. So ask in words, and check that a call came.
+        # Step 4: Ask for one tool call per form, then check that it came.
+        #   Why: forcing it with tool_choice {"type": "tool", ...} gives a 400
+        #   error on newer models, the default here too.
+        #   - So ask in words, and check the reply.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=[tool],
                                           tool_choice=TOOL_CHOICE, messages=[{"role": "user", "content": ask}])
         calls = [block for block in response.content if block.type == "tool_use"]
@@ -79,8 +63,10 @@ def try_rigid(client, form: str, system: str) -> tuple[dict, list[str]]:
 
 
 def outcome(day: str | None, label: str | None, stopped: str = "") -> str:
-    # Step 7: Compare the date that was kept with the one a person read. "Accepted" is not the goal: a date
-    # that the form doesn't settle counts as wrong, even when it looks like any other date.
+    # Step 7: Compare the date that was kept with the one a person read.
+    #   Why: "accepted" is not the goal; a right date is.
+    #   - A date the form doesn't settle counts as wrong,
+    #     even when it looks like any other date.
     return stopped or (RIGHT if day == label else WRONG)
 
 

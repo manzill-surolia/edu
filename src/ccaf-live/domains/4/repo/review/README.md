@@ -1,14 +1,14 @@
 # review · Task 4.6: a review in passes, and what a person still checks
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `pass_desk.py` | D4.6 | The program. `review()` runs all passes over one pull request; then the same idea for the invoices |
-| `instances.py` | D4.6 | The request of each instance: one file, all files, or the claims to judge |
-| `across.md` | D4.6 | The rules of the pass across the files: three names for what takes two files to see |
-| `check.md` | D4.6 | How the check judges a claim, and what its confidence means |
-| `routing.py` | D4.6 | `route()` sends a finding by its level, or to a person; `join()` makes one comment for each line |
-| `measure.py` | D4.6 | How often right, for each kind and field; the limits; which values a person reads; the alarm |
-| `old_desk.py` | D4.6 | The review before: everything in one request, and the author who checks its own work |
+| File | What it does |
+| --- | --- |
+| `pass_desk.py` | The program. `review()` runs all passes over one pull request; then the same idea for the invoices |
+| `instances.py` | The request of each instance: one file, all files, or the claims to judge |
+| `across.md` | The rules of the pass across the files: three names for what takes two files to see |
+| `check.md` | How the check judges a claim, and what its confidence means |
+| `routing.py` | `route()` sends a finding by its level, or to a person; `join()` makes one comment for each line |
+| `measure.py` | How often right, for each kind and field; the limits; which values a person reads; the alarm |
+| `old_desk.py` | The review before: everything in one request, and the author who checks its own work |
 
 ```
 PR-68, nine files

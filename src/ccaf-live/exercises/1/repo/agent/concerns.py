@@ -1,30 +1,10 @@
-"""
-E1.5 · One message, four concerns, one reply
-Domain 1 · Agentic Architecture & Orchestration (27%)
+"""One message, four concerns, one reply.
 
-WHAT THE EXAM TESTS
-  - Split a message into distinct items, investigate them in parallel
-    with shared context, then write one unified reply.
-  - Shared context means one conversation: a fact looked up for one
-    concern is there for the others.
-  - Check the work in the record of tool calls, and check the reply for
-    gaps before it is sent.
+A first call lists the concerns, then one agent handles them all.
+  - Code checks the reply against the list and asks once for the rest.
+  - Payments and tickets come from the record of tool calls.
 
-KEY IDEAS
-  - Code keeps the list of concerns, so it can compare the reply with
-    it: a claim the reply leaves out is found before the employee
-    finds it. A concern without a claim id needs another check.
-  - Distractor: "end_turn means that everything was answered". Wrong: it
-    says that Claude has finished writing, not that nothing was left
-    out.
-  - Distractor: "escalate the whole message, because one claim is over
-    the limit". Wrong: only that claim needs a manager. The agent can
-    settle the other three.
-  - Distractor: "run a separate agent per concern and send its reply
-    when it is done". Wrong here: the employee gets four messages, and
-    nobody checks that they fit.
-
-RUN
+Run:
   python -m agent.concerns          scripted replies, no key needed
   python -m agent.concerns --live   real Claude (key in .env)
   python -m agent.concerns --live "What did I claim in November 2026?"
@@ -53,8 +33,10 @@ CONCERNS_SCHEMA = {
 
 
 def split(client, message: str) -> list[dict]:
-    # Step 1: A separate call that only lists the concerns. Structured outputs guarantee the shape, and the
-    # code now has a list to check the reply against. If the call fails, the whole message is one concern.
+    # Step 1: List the concerns in a separate call, as structured output.
+    #   Why: code then has a list to check the reply against.
+    #   - Structured outputs guarantee the shape.
+    #   - If the call fails, the whole message is one concern.
     response = client.messages.create(
         model=MODEL, max_tokens=16000, messages=[{"role": "user", "content": message}],
         system="List every separate thing the employee asks for, in order. Do not answer them.",
@@ -88,17 +70,17 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
     for i, c in enumerate(concerns, 1):
         log(f"[1] {i}. {c['request']} ({c['expense_id'] or 'no id'})")
 
-    # Step 2: One agent works through the whole list, with the capped retries and the payment hook. It sees
-    # all the concerns at once, so it can ask for all the look-ups in one reply (in parallel). One blocked
-    # payment doesn't stop the rest.
+    # Step 2: Give one agent the whole list, with retry cap and payment hook.
+    #   Why: seeing everything at once, it can look things up in parallel.
+    #   - One blocked payment doesn't stop the rest.
     checklist = "\n".join(f"{i}. {c['request']}" for i, c in enumerate(concerns, 1))
     order = f"{message}\n\nHandle each of these, then send one reply that covers all of them:\n{checklist}"
     messages, tools = [{"role": "user", "content": order}], agent_tools()
     run = run_agent(client, messages, tools)
     log(f"[2] {len(run.calls)} tool calls, ended with {run.stop_reason}")
 
-    # Step 3: Take what happened from the tool calls, not from Claude's wording. This is the record you would
-    # log, or show to the manager.
+    # Step 3: Take what happened from the tool calls, not from the wording.
+    #   Why: the record is what you would log, or show to the manager.
     for c in run.calls:
         out = c["output"]
         result = (out["errorCategory"] + " error" if c["failed"]
@@ -107,8 +89,10 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
     for t in expenses.TICKETS:
         log(f"[3] ticket {t['ticket_id']} for {t['expense_id'] or 'no claim'}: {t['reason']} {t['recommended_action']}")
 
-    # Step 4: Compare the draft with the list. If a claim is not mentioned, name it and ask once for a complete
-    # reply. The history is kept, so Claude already has the facts and needn't look them up again.
+    # Step 4: Compare the draft with the list, and ask once for what's missing.
+    #   Why: a claim left out of the reply is a concern left unanswered.
+    #   - The missing claims are named in the request.
+    #   - The history is kept, so Claude needn't look the facts up again.
     gaps = missing(concerns, run.answer)
     log(f"[4] claim ids missing from the draft: {', '.join(c['expense_id'] for c in gaps) or 'none'}")
     unchecked = [c["request"] for c in concerns if not c["expense_id"]]
@@ -121,9 +105,11 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
         run.calls += again.calls
         run.answer = again.answer or run.answer
 
-    # Step 5: Send one reply. What it leaves out is added by the code, payments and tickets first: they also
-    # happened when the run was cut off. This check is narrow: it only looks for ids, so a concern without one
-    # (the November total) or a claim named but not answered gets past it.
+    # Step 5: Send one reply, with code adding what it leaves out.
+    #   Why: payments and tickets happened even if the run was cut off.
+    #   - Payments and tickets first, then claims still not answered.
+    #   - Narrow check: only ids, so the November total, or a claim
+    #     named but not answered, gets past it.
     answer = run.answer or "I couldn't finish this request."
     answer = " ".join([answer, *(words for i, words in happened(run.calls) if i not in answer)])
     if still_open := missing(concerns, answer):

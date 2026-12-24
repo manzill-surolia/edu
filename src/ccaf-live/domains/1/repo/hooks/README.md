@@ -1,13 +1,13 @@
 # hooks · Task 1.5: hooks before and after a tool
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `payout_desk.py` | D1.5 | The program. `desk_hooks()` is the list of the five hooks, `handle()` takes one claim to a payout or a person |
-| `run_hooks.py` | D1.5 | `Hook`, one line of that list, and `HookedTools`, which runs the hooks around `call_tool` in our own loop |
-| `desk_format.py` | D1.5 | PostToolUse: `DeskFormat` turns the date and the status of one system into the desk's format |
-| `payout_rules.py` | D1.5 | PreToolUse: `PayoutCap` denies a payout over $2,500. PostToolUse: `ReasonCheck` puts a poor reason on a list |
-| `old_hooks.py` | D1.5 | The desk as it was: four versions with one mistake each |
-| `sdk_desk.py` | D1.5 | The same five hooks in the Claude Agent SDK |
+| File | What it does |
+| --- | --- |
+| `payout_desk.py` | The program. `desk_hooks()` is the list of the five hooks, `handle()` takes one claim to a payout or a person |
+| `run_hooks.py` | `Hook`, one line of that list, and `HookedTools`, which runs the hooks around `call_tool` in our own loop |
+| `desk_format.py` | PostToolUse: `DeskFormat` turns the date and the status of one system into the desk's format |
+| `payout_rules.py` | PreToolUse: `PayoutCap` denies a payout over $2,500. PostToolUse: `ReasonCheck` puts a poor reason on a list |
+| `old_hooks.py` | The desk as it was: four versions with one mistake each |
+| `sdk_desk.py` | The same five hooks in the Claude Agent SDK |
 
 The payout desk pays customers back who have paid the repair shop themselves. Before it pays, Claude compares three dates from three systems: the policy has to start before the damage, and the last payout on it has to be older than the damage.
 

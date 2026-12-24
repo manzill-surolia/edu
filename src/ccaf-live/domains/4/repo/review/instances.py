@@ -1,10 +1,12 @@
 """
-D4.6 · What each instance is sent: one file, all files, or the claims to judge
+What each instance is sent: one file, all files, or the claims to judge.
 
-The API keeps nothing between two requests. So an instance is what you send it: a request without the earlier messages has
-no memory of who wrote the code or what another pass has found. Every function here builds one such request, with one
-question in it. No request has tools: a reviewer reads. The tests of paydesk need a bank and a database, and a review has
-neither.
+The API keeps nothing between two requests: an instance is what you send.
+  - Without the earlier messages, it can't know who wrote the code
+    or what another pass has found.
+  - Every function here builds one such request, with one question.
+  - No request has tools: a reviewer reads. The tests of paydesk
+    need a bank and a database, and a review has neither.
 """
 
 from __future__ import annotations
@@ -52,17 +54,21 @@ def alone(request: dict, message: str) -> dict:
 
 
 def file_request(pr: str, file: str) -> dict:
-    # Step 3: One request for each file, with the same rules and nothing but this file. A short file at the end of the list
-    # gets the same attention as the first one, and the same line gets the same verdict wherever it stands.
+    # Step 3: Review each file in a request of its own, with the same rules.
+    #   Why: every file gets the same attention, wherever it is in the list.
+    #   - The request holds nothing but this file.
+    #   - The same line gets the same verdict wherever it stands.
     rules = for_claude()
     request = review_request(pr, rules, findings_schema(list(parts(rules)[REPORT])))
     return alone(request, ONE_FILE.format(change=numbered(pr, only=file)))
 
 
 def across_request(pr: str) -> dict:
-    # Step 4: One more request with all files and one question: how do they work together? It gets neither the author's notes
-    # nor what the passes per file found. A reader of that list looks where others have looked, and takes the rest for
-    # checked. The same problem twice costs nothing: code joins it afterwards.
+    # Step 4: Add one request with all files and one question: do they fit?
+    #   Why: some problems only show between two files.
+    #   - It gets neither the author's notes nor the per-file findings:
+    #     a reader of those looks where others looked, and trusts the rest.
+    #   - The same problem found twice costs nothing: code joins it later.
     rules = across_rules()
     return alone(review_request(pr, rules, two_places(list(parts(rules)[REPORT]))), ALL_FILES.format(change=numbered(pr)))
 

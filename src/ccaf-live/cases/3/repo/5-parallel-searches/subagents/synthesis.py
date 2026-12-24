@@ -1,8 +1,10 @@
 """
-C3.5 · The synthesis subagent: the report, and its gaps in a field of their own
+The synthesis subagent: the report, and its gaps in a field of their own.
 
-It has no tools, so it can't search for a gap itself: it names the gap, and the coordinator sends a search for it. The
-gaps are a list of names, not a sentence somewhere in the report. Code and coordinator can act on a list.
+It has no tools, so it can't search for a gap itself.
+  - It names the gap; the coordinator sends a search for it.
+  - The gaps are a list of names, not a sentence in the report.
+  - Code and coordinator can act on a list.
 """
 
 from __future__ import annotations

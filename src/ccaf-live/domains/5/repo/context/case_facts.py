@@ -1,8 +1,9 @@
-"""
-D5.1 · Cut each look-up to the fields a case needs, and keep the exact facts in a block
+"""Cut each look-up to the fields a case needs; keep the facts in a block.
 
-trim() stands between a tool and the conversation. CaseFacts copies amounts and days out of the tools' results and writes
-them as a short text. Claude reads that text and never writes it, so no amount can get vague.
+trim() stands between a tool and the conversation.
+  - CaseFacts copies amounts and days out of the tools' results.
+  - It writes them as a short text that Claude reads, never writes,
+    so no amount can get vague.
 """
 
 from __future__ import annotations
@@ -10,7 +11,8 @@ from __future__ import annotations
 from backend import bank
 from tools.bank_tools import call_tool, ok, read_result
 
-# What the support desk needs of each record. Everything else stays in the bank's system, and read_field can fetch it.
+# What the support desk needs of each record.
+# Everything else stays in the bank's system, and read_field can fetch it.
 NEEDED = {
     "read_account": ("account_id", "customer_id", "customer_name", "balance", "overdraft_limit", "last_salary", "last_salary_on", "loan_id"),
     "read_payment": ("payment_id", "merchant", "merchant_city", "merchant_category", "amount", "booked_on", "status", "dispute_until"),
@@ -36,8 +38,9 @@ def plain(value) -> str:
 
 
 def trim(tool: str, result: dict) -> dict:
-    # Step 2: Cut the result before it goes into the conversation for the first time. What was sent once stays
-    # there, and it is read again with every later request. The result says how many fields it left out.
+    # Step 2: Cut the result before it first goes into the conversation.
+    #   Why: what was sent once stays, and is read with every request.
+    #   - The result says how many fields it left out.
     if result["isError"] or tool not in NEEDED:
         return result
     record = read_result(result)
@@ -55,8 +58,10 @@ class CaseFacts:
         self.log = log
 
     def after_tool(self, tool: str, args: dict, result: dict) -> None:
-        # Step 3: Copy the facts out of the tool's result, right after the call. Code does it, never Claude: a
-        # value that nobody rewrites can't change. A "no" of the bank is a fact of the case too.
+        # Step 3: Copy the facts out of the tool's result, in code.
+        #   Why: a value that nobody rewrites can't change.
+        #   - Right after the call, never by Claude.
+        #   - A "no" of the bank is a fact of the case too.
         if tool == "open_dispute" and result["isError"]:
             payment = plain(args.get("payment_id") or "no number")
             if payment not in {d["payment_id"] for d in self.disputes.values()}:  # it may be open already

@@ -19,9 +19,9 @@ ccaf-live-example6/
 ├── .claude/
 │   └── settings.json           Claude Code: the tests run, .env is never read, inbox/ can't change
 ├── batch/                      the night run, on the Batch API at half the price
-│   ├── nightly.py        S6.5  sends a batch, matches results by custom_id, resends only failures
-│   ├── failures.py       S6.5  why a request in a batch failed, and the change that fixes it
-│   ├── split.py          S6.5  splits a document that is too long, joins its pages' records again
+│   ├── nightly.py              sends a batch, matches results by custom_id, resends only failures
+│   ├── failures.py             why a request in a batch failed, and the change that fixes it
+│   ├── split.py                splits a document that is too long, joins its pages' records again
 │   └── README.md
 ├── demo/                       scripted replies and batch results, so runs need no key (7 files)
 ├── documents/
@@ -29,39 +29,39 @@ ccaf-live-example6/
 │   ├── reader.py               reads a document from inbox/ by its id
 │   └── README.md
 ├── downstream/
-│   ├── ledger.py         S6.6  the ledger, in memory: each vendor and document number posted once
+│   ├── ledger.py               the ledger, in memory: each vendor and document number posted once
 │   └── README.md
 ├── evals/
-│   ├── field_scores.py   S6.3  scores two prompts against the labels and names the wrong fields
+│   ├── field_scores.py         scores two prompts against the labels and names the wrong fields
 │   ├── labels.json             the right record for 10 of the documents, written by a person
 │   ├── labels.py               reads labels.json; demo/ builds its scripted replies from it
 │   └── README.md
 ├── extraction/                 from a document's text to a record
-│   ├── extract.py        S6.1  the request to Claude, and the check that a tool was called
-│   ├── missing_values.py S6.2  what a closed schema refuses, and the next step for each kind of gap
-│   ├── few_shot.py       S6.3  the prompt with worked examples, compared with the plain one
-│   ├── examples.py       S6.3  the examples: one per format, with the reason behind each answer
+│   ├── extract.py              the request to Claude, and the check that a tool was called
+│   ├── missing_values.py       what a closed schema refuses, and the next step for each kind of gap
+│   ├── few_shot.py             the prompt with worked examples, compared with the plain one
+│   ├── examples.py             the examples: one per format, with the reason behind each answer
 │   └── README.md
 ├── review/
-│   ├── routing.py        S6.6  process(), the one path of every document: to the ledger or a person
-│   ├── calibration.py    S6.6  works out a threshold per document type and field
+│   ├── routing.py              process(), the one path of every document: to the ledger or a person
+│   ├── calibration.py          works out a threshold per document type and field
 │   ├── review_log.csv          90 values people checked: the confidence given, right or wrong
 │   └── README.md
 ├── schemas/
-│   ├── tools.py          S6.1  the strict tools: one per document type, or one for every type
-│   ├── fields.py         S6.2  every field once, with room for null, "other" and "unclear"
+│   ├── tools.py                the strict tools: one per document type, or one for every type
+│   ├── fields.py               every field once, with room for null, "other" and "unclear"
 │   └── README.md
 ├── tests/                      one test file per page: python -m unittest (6 files)
 ├── validation/
-│   ├── retry.py          S6.4  sends the document, the failed record and the errors back
-│   ├── rules.py          S6.4  the checks a schema can't do: sums, amounts, dates, missing values
+│   ├── retry.py                sends the document, the failed record and the errors back
+│   ├── rules.py                the checks a schema can't do: sums, amounts, dates, missing values
 │   └── README.md
 ├── .env.example                copy to .env and paste your key (only for --live)
 ├── .gitignore                  keeps .env, .venv/ and your own Claude Code files out of git
 ├── CLAUDE.md                   Claude Code reads it first: how to run, test and extend the project
 ├── claude_env.py               the switch between scripted replies and real Claude (--live)
 ├── explain.py                  prints the # lines above each step, so a run explains itself
-├── requirements.txt            anthropic for --live, jsonschema for S6.2 and the tests
+├── requirements.txt            anthropic for --live, jsonschema for missing_values and the tests
 └── README.md                   this file
 ```
 

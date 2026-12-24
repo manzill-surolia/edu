@@ -1,17 +1,25 @@
 <!--
-D4.2 · The worked examples for reviews: who hears of an error?
-What it is for: criteria/rules.md says "something fails, and nobody hears about it". Whether somebody does can stand in
-another function. These examples show how to follow an error there, and code that is fine as it is.
-Who reads it: examples/prompt.py takes out these notes and puts the rest behind the review rules. Nothing else loads it.
-After a change run python -m examples.example_desk, which counts the findings on PR-67 as criteria/score.py does.
-Parts of an example: shows (what it is about), then <change>, <why> and <answer>, a list of findings in the schema's form.
-The examples must not come from a pull request in backend/.
+The worked examples for reviews: who hears of an error?
+  - What it is for: criteria/rules.md says "something fails, and
+    nobody hears about it". The one who hears can be in another
+    function. These show how to follow an error, and fine code.
+  - Who reads it: examples/prompt.py takes out these notes and puts
+    the rest behind the review rules. Nothing else loads it.
+  - After a change, run python -m examples.example_desk: it counts
+    the findings on PR-67 as criteria/score.py does.
+  - Parts of an example: shows, then <change>, <why> and <answer>,
+    a list of findings in the schema's form.
+  - No example may come from a pull request in backend/.
 -->
 A function without a try is not a problem by itself. These examples show how to decide. Follow the error to the end, in code
 that looks different too.
 
 <examples>
-<!-- Step 6: Show the same function twice: once nobody hears of its error, once the caller tells a person. Only the pair shows where the line is, and the second one keeps a false positive away. The third example has a try and is a problem all the same. -->
+<!-- Step 6: Show one function twice: error unheard, error passed on.
+     Why: only the pair shows where the line is.
+     - The second one keeps a false positive away.
+     - The third example has a try, and is a problem all the same.
+-->
 <example shows="nobody is left to hear of the error">
 <change>
 paydesk/export.py

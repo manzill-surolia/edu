@@ -1,32 +1,10 @@
 """
-E4.2 · Two subagents at once, and the time it saves
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Runs two subagents at once and measures the time it saves.
 
-WHAT THE EXAM TESTS
-  - Parallel subagents come from ONE coordinator response that holds
-    several Agent (exam: Task) calls.
-  - One call per response is sequential, however fast your code is:
-    Claude writes the next call only after it has read the last result.
-  - All results go back together, in one user message, each with its own
-    tool_use_id.
-  - The research then takes as long as the slowest subagent, not as long
-    as all of them added up.
+  - First one call per response, then several calls per response.
+  - The calls of one response run together; all results go back at once.
 
-KEY IDEAS
-  - Asking for two calls at once is Claude's part. Running them at once
-    is your code's part (the Agent SDK does it for you).
-  - Distractor: "emit the Task calls in separate turns, the SDK overlaps
-    them". Wrong on the exam: each call waits for the last result.
-    (Today the SDK runs subagents in the background by default, so there
-    they can overlap.)
-  - Distractor: "start synthesis in the same response, to save another
-    turn". Wrong: it needs the findings, and they are not there yet.
-    Only independent work can run in parallel.
-  - Distractor: "give the subagents a faster model to cut the total
-    time". Wrong: each step gets shorter, but they still run one after
-    the other.
-
-RUN
+Run:
   python -m coordinator.parallel         scripted, simulated clock
   python -m coordinator.parallel --live  real Claude, real seconds
 """
@@ -57,8 +35,10 @@ class Timing:
 
 def run_together(calls: list, run_one) -> list[dict]:
     """With --live, run every call of one response at the same time. Results come back in the order of the calls."""
-    # Step 3: Asking for two calls at once is Claude's part; running them at once is yours. Threads fit because
-    # each call only waits for the network. The scripted run has no network, so it goes one by one.
+    # Step 3: Run the calls of one response at the same time.
+    #   Why: asking at once is Claude's part; running at once is yours.
+    #   - Threads fit, because each call only waits for the network.
+    #   - The scripted run has no network, so it goes one by one.
     if LIVE and len(calls) > 1:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=len(calls)) as pool:
@@ -80,8 +60,9 @@ def measure(client, question: str, simulated: dict | None = None, log=quiet, **e
 
     def run_calls(calls: list) -> list[dict]:
         nonlocal clock, overlap
-        # Step 4: One list with a result for every call. coordinator/loop.py sends it as a single user message.
-        # Leave one out and the API rejects the next request.
+        # Step 4: Send back one result for every call, in one list.
+        #   Why: leave one out and the API rejects the next request.
+        #   - coordinator/loop.py sends the list as a single user message.
         begun = time.perf_counter()
         results, times = zip(*run_together(calls, run_one))
         batches.append(len(calls))
@@ -91,7 +72,8 @@ def measure(client, question: str, simulated: dict | None = None, log=quiet, **e
         passed = max(times) if simulated else time.perf_counter() - begun
         overlap += sum(times) - passed
         if simulated:
-            # Calls that run together cost as much as the slowest one. Then the coordinator reads the results.
+            # Calls that run together take as long as the slowest one.
+            # Then the coordinator reads the results.
             clock += passed + simulated["coordinator turn"]
         return list(results)
 
@@ -114,13 +96,15 @@ def main() -> None:
     })
     seconds, unit = (None, "s") if LIVE else (demo.SECONDS, " simulated s")
 
-    # Step 1: The baseline. This switch allows at most one tool call per response, so the second
-    # subagent can't start before the first has reported back.
+    # Step 1: Measure a baseline with at most one tool call per response.
+    #   Why: it shows the time when subagents run one after the other.
+    #   - The second subagent can't start before the first has reported.
     say("[1] sequential run: at most one call per response")
     slow = measure(get_client(demo.ONE_BY_ONE), demo.QUESTION, seconds, log=say, tool_choice=ONE_AT_A_TIME)
 
-    # Step 2: The same prompt and the same code without the switch. The prompt asks for independent briefs in
-    # one response, and Claude can now do that.
+    # Step 2: Run the same prompt and code without the one-call switch.
+    #   Why: independent briefs can now go out in one response.
+    #   - The prompt asks for them, and Claude can now do that.
     say("[2] parallel run: several calls per response allowed")
     fast = measure(get_client(demo.AT_ONCE), demo.QUESTION, seconds, log=say)
 
@@ -130,8 +114,12 @@ def main() -> None:
         say(f"[3] simulated clock: calls of one response count as side by side, {fast.overlap:.0f} simulated s of overlap")
         print("      this scripted run calls them one by one; --live runs them in threads")
 
-    # Step 5: Compare. The saving has two parts: the research takes as long as the slowest subagent, and the
-    # coordinator needs one turn less. One live run of each is a sample, not a benchmark: Claude's own speed varies.
+    # Step 5: Compare the two runs.
+    #   Why: it shows where the saving comes from.
+    #   - The research takes as long as the slowest subagent,
+    #     and the coordinator needs one turn less.
+    #   - One live run of each is a sample, not a benchmark:
+    #     Claude's own speed varies.
     saved = 100 * (slow.seconds - fast.seconds) / slow.seconds
     say(f"[5] sequential {slow.seconds:.0f}{unit}, parallel {fast.seconds:.0f}{unit}: {saved:.0f}% less")
     if seconds:

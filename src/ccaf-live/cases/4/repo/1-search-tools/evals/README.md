@@ -1,9 +1,9 @@
 # evals · How good was a search?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `noise.py` | C4.1 | Says what each match of a text search is, with Python's own tokenizer. Needs no Claude |
-| `questions.json` | | Five questions. `tool` is the one that fits, `name` what the question is about, `places` the right answer |
+| File | What it does |
+| --- | --- |
+| `noise.py` | Says what each match of a text search is, with Python's own tokenizer. Needs no Claude |
+| `questions.json` | Five questions. `tool` is the one that fits, `name` what the question is about, `places` the right answer |
 
 | Number | How it is counted | What it tells you |
 | --- | --- | --- |

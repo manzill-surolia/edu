@@ -1,30 +1,12 @@
 """
-C6.3 · 96% overall hid 78%: measure and calibrate each claim type
-Domain 5 · Context Management & Reliability (15%)
+96% overall hid 78%: measure and calibrate each claim type.
 
-WHAT THE EXAM TESTS
-  - One accuracy for everything can hide a weak document type or a
-    weak field. Look at each type and each field before you automate.
-  - Stratified random sampling takes enough from every type. It goes on
-    after you automate, to catch new kinds of error.
-  - A confidence per field is Claude's own estimate. Labelled claims
-    show what it is worth: that is calibration.
-  - Thresholds come from the labelled claims. Low confidence and
-    unclear documents go to a person.
+One average over all claims hides a weak claim type.
+  - Measure each type on its own, from a sample checked by people.
+  - Repair the weak one with examples, then set its threshold.
+  - Only then may a claim of that type go on without a person.
 
-KEY IDEAS
-  - When confidence and accuracy are far apart, first repair the
-    extraction with examples of what fails. Then set the threshold.
-  - Distractor: "one random sample of all claims is enough". Wrong: a
-    small type gets a handful of claims, too few to see a problem.
-  - Distractor: "a confidence of 0.94 means 94 of 100 are right".
-    Wrong until you have compared it with labelled claims.
-  - Distractor: "average the confidences of a claim's fields". Wrong:
-    three sure fields hide the doubtful one, as the 96% hid the 78%.
-  - Distractor: "test the new prompt on the claims it shows as
-    examples". Wrong: Claude has seen those answers.
-
-RUN
+Run:
   python -m calibration.report          scripted replies, no key needed
   python -m calibration.report --live   real Claude (key in .env)
 """
@@ -46,8 +28,10 @@ OLD_THRESHOLD = 0.90  # the old rule: from here on a claim is automatic, whateve
 
 
 def overall(month: dict[str, list[str]], scores: dict[str, Score]) -> float:
-    # Step 1: The one number for all claims, worked out from the checked ones. Each type counts as much as it has claims
-    # in the month. So the big type decides the average, and a small type can be bad without moving it.
+    # Step 1: Show the one accuracy for all claims, as it was reported.
+    #   Why: a small type can be bad without moving the average.
+    #   - Each type counts as much as it has claims in the month.
+    #   - So the big type decides the average.
     return sum(len(ids) * scores[kind].accuracy for kind, ids in month.items()) / sum(map(len, month.values()))
 
 

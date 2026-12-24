@@ -1,30 +1,10 @@
-"""
-E2.4 · A shared MCP server and a personal one, side by side
-Domain 2 · Tool Design & MCP Integration (18%)
+"""A shared MCP server and a personal one, side by side.
 
-WHAT THE EXAM TESTS
-  - .mcp.json in the project root is committed: the whole team gets the
-    server.
-  - ${VAR} in it is filled in from each person's environment, so the
-    file never holds a secret.
-  - For a standard tool such as Jira, use an existing server. Write your
-    own only for what is special to your team.
-  - ~/.claude.json is personal. Servers from both files are available in
-    the same session, and Claude sees the tools of all of them.
+It works out which servers each person's session gets, and from where.
+  - The team's .mcp.json names variables, never a token.
+  - A server in ~/.claude.json reaches only its owner.
 
-KEY IDEAS
-  - Share what the team needs, keep an experiment to yourself. When it
-    is ready, move its entry from ~/.claude.json to .mcp.json.
-  - Distractor: "add your experiment to .mcp.json". Wrong: that file is
-    committed, so everyone gets it.
-  - Distractor: "the repository is private, so the token can go in
-    .mcp.json". Wrong: every clone has it, and it stays in the history
-    after you delete it.
-  - Distractor: "a personal server switches the team's servers off".
-    Wrong: they are added together. Only a server with the same name
-    takes the other's place.
-
-RUN
+Run:
   python -m checks.server_scopes          works out who gets which
                                           server, no key
   python -m checks.server_scopes --live   real Claude Code starts both
@@ -50,8 +30,9 @@ def load(path) -> dict:
 
 def literal_secrets(servers: dict) -> list[str]:
     """Settings whose name says "secret" and that hold plain text, also as the default in ${VAR:-default}."""
-    # Step 1: What the team commits. The settings that differ per person are names of variables, and only the
-    # ones that aren't secret have a default. This finds a token that somebody pasted in.
+    # Step 1: Find any secret pasted into the team's .mcp.json.
+    #   Why: the file is in git, so it must name variables, not tokens.
+    #   - Only settings that aren't secret may have a default.
     return [f"{name}.{key}" for name, server in servers.items()
             for key, value in {**server.get("env", {}), **server.get("headers", {})}.items()
             if SECRET_NAME.search(key) and (not REFERENCE.search(value) or any(m[2] for m in REFERENCE.finditer(value)))]
@@ -65,8 +46,11 @@ def expand(value, env: dict, missing: list[str]):
         return [expand(v, env, missing) for v in value]
 
     def fill(m: re.Match) -> str:
-        # Step 2: A set variable wins, then the default. With neither, Claude Code warns and passes the text
-        # ${TRACKER_TOKEN} on as it is, so the server starts and fails later. Look for the warning first.
+        # Step 2: Fill in the person's variable, else the default.
+        #   Why: each person's environment holds their own values.
+        #   - With neither, Claude Code warns and passes ${TRACKER_TOKEN}
+        #     on as it is: the server starts and fails later.
+        #   - So look for the warning first.
         name, default = m.groups()
         if name in env:
             return env[name]
@@ -80,13 +64,18 @@ def expand(value, env: dict, missing: list[str]):
 
 def servers_for(env: dict, project_file: dict, personal_file: dict) -> tuple[dict, list[str]]:
     """Every server one person's session gets: {name: (scope, settings)}, and the variables nobody set."""
-    # Step 3: ~/.claude.json holds two personal scopes. "user" servers, at the top level, load in every project.
-    # "local" ones sit under one project's path and load only there. `claude mcp add` writes "local" unless you say.
+    # Step 3: Read the two personal scopes in ~/.claude.json.
+    #   Why: a server there reaches nobody else, so you can try one out.
+    #   - "user", at the top level: loads in every project.
+    #   - "local", under one project's path: loads only there.
+    #   - `claude mcp add` writes "local" unless you say otherwise.
     local = personal_file.get("projects", {}).get(str(PROJECT), {}).get("mcpServers", {})
     scopes = [("user", personal_file.get("mcpServers", {})), ("project", project_file["mcpServers"]), ("local", local)]
 
-    # Step 4: Servers from all scopes are added together. Only when two have the same name does one win:
-    # local, then project, then user. The winner's whole entry is used; settings are never mixed.
+    # Step 4: Add the servers of all scopes together.
+    #   Why: a person gets the team's servers and their own at once.
+    #   - Same name: local wins, then project, then user.
+    #   - The winner's whole entry is used; settings are never mixed.
     merged = {name: (scope, server) for scope, servers in scopes for name, server in servers.items()}
     missing: list[str] = []
     return {name: (scope, expand(server, env, missing)) for name, (scope, server) in merged.items()}, missing
@@ -117,7 +106,8 @@ def main() -> None:
     for person, servers in {"alice": alice, "carla": carla}.items():
         say(f"[4] {person} has " + " and ".join(f"{name} ({scope})" for name, (scope, _) in sorted(servers.items())))
 
-    # Alice tries a new version of the team's server: same name, local scope, this project only.
+    # Alice tries a new version of the team's server:
+    # same name, local scope, this project only.
     trial = {**personal, "projects": {str(PROJECT): {"mcpServers": {"tracker": {"type": "http", "url": "https://trial.example.com/mcp"}}}}}
     trying, _ = servers_for(ENVIRONMENT["alice"], shared, trial)
     say(f"[4] two servers named tracker:\n      alice gets her {trying['tracker'][0]} one, the team keeps theirs")

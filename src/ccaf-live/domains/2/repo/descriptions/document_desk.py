@@ -1,34 +1,11 @@
 """
-D2.1 · The document desk: six tools that Claude can tell apart
-Domain 2 · Tool Design & MCP Integration (18%)
+The document desk: six tools that Claude can tell apart.
 
-WHAT THE EXAM TESTS
-  - Claude picks a tool mainly by its description. When two tools are
-    described alike, it can only guess between them.
-  - A good description gives the input and its form, what comes back,
-    example questions, and the limits: when another tool is right.
-  - Names and tools that overlap are renamed or split, so that each
-    tool has one job, one input and one kind of result.
-  - The system prompt counts too. A word in it that is also part of a
-    tool's name can pull Claude there, against a good description.
+The same labelled questions run with the old texts and with the new.
+  - Code notes which tool Claude picked first, and if the answer came back.
+  - One sentence in the prompt can still pull Claude to the wrong tool.
 
-KEY IDEAS
-  - Start with the descriptions: it is little work, and every agent
-    that uses the tools gets the better text.
-  - Distractor: "merge the look-ups into one tool that finds out by
-    itself what it was given". Too much for a first fix: the choice is
-    only moved into the tool, and its description is still thin.
-  - Distractor: "let each tool refuse what isn't its own and name the
-    right one". Good as a second line. On its own, every wrong pick
-    still costs a call, and the reason for it stays.
-  - Distractor: "put many example questions into the system prompt".
-    A later step: they are sent with every request, and the
-    descriptions still say the same thing.
-  - Distractor: "the prompt got worse, so add a rule for every tool".
-    Wrong: take out the word that pulls. More rules bring more words
-    that can work against the descriptions.
-
-RUN
+Run:
   python -m descriptions.document_desk          scripted, no key
   python -m descriptions.document_desk --live   real Claude picks
 """
@@ -56,8 +33,10 @@ class Outcome:
 
 def ask(client, item: dict, *, tools: list[dict], run_tool, system: str = SYSTEM) -> Outcome:
     """One labelled question in a conversation of its own."""
-    # Step 5: Ask the same labelled question in every set-up and look at two things: which tool Claude called
-    # first, and whether what was asked for came back. A wrong pick often gives a tidy result without it.
+    # Step 5: Ask each labelled question in every set-up and score two things.
+    #   Why: a wrong pick often gives a tidy result without what was asked.
+    #   - Which tool Claude called first.
+    #   - Whether what was asked for came back.
     run = run_agent(client, item["ask"], system=system, tools=tools, call_tool=run_tool)
     first = run.calls[0].name if run.calls else ""
     came_back = " ".join(part["text"] for c in run.calls if not c.result["isError"] for part in c.result["content"])

@@ -1,8 +1,8 @@
 # schemas · The shape of a claim record
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `claim_tool.py` | C6.1 | `RIGID_TOOL` (before), `FLEXIBLE_TOOL` (after) and `schema_errors()`, the check both go through |
+| File | What it does |
+| --- | --- |
+| `claim_tool.py` | `RIGID_TOOL` (before), `FLEXIBLE_TOOL` (after) and `schema_errors()`, the check both go through |
 
 | | Rigid | Flexible |
 | --- | --- | --- |

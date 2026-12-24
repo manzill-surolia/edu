@@ -1,10 +1,12 @@
 ---
-# C3.2 · Subagent: searches the web and hands over findings, never prose
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: prompts/files.py for the program. In Claude Code, the session starts this
-#   subagent when its description fits; the format reaches it through CLAUDE.md.
-# tools: Claude Code's own web tools. The program gives it search_web instead, on the
-#   pretend web (subagents/tools.py). These # lines are not sent.
+# Subagent: searches the web and hands over findings, never prose.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: prompts/files.py for the program. In Claude Code, the
+#     session starts it when its description fits.
+#   - The format of a finding reaches it there through CLAUDE.md.
+#   - tools: Claude Code's web tools. The program gives it search_web,
+#     on the pretend web (subagents/tools.py).
+#   - These # lines are not sent.
 name: web-search
 description: Searches the web for one research topic. Hands over structured findings, each with its source. Name the topic and its domains.
 tools: WebSearch, WebFetch

@@ -1,25 +1,13 @@
 """
-Topic 1.2 · Agents vs. workflows vs. conversational systems
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Answers one order question three ways: chat, workflow and agent.
 
-WHAT THE EXAM TESTS
-  - Conversational system: one model call per user turn, no tools, no autonomy.
-  - Workflow: CODE decides the steps in advance (prompt chaining, routing, parallelization,
-    orchestrator-workers, evaluator-optimizer). The model fills in each step.
-  - Agent: the MODEL decides the steps at run time, in a loop, using tools.
-  - Who controls the control flow is the deciding question in almost every exam scenario.
+  - Chat: one call, no tools, so it can only guess.
+  - Workflow: code fixes the steps; the model fills each one in.
+  - Agent: the model decides the steps at run time, with tools.
 
-KEY IDEAS
-  - Same question, three designs, three trade-offs:
-        conversational  -> cheapest, cannot see live data, may guess
-        workflow        -> predictable, testable, cheap; breaks when the path is not known up front
-        agent           -> flexible; costs more tokens and latency, needs guardrails and limits
-  - Distractor: "an LLM call that uses a tool is an agent". Not necessarily: if code fixed the
-    sequence (always call A then B), it is a workflow with tool-augmented steps.
-  - Distractor: "agents are always better". The exam rewards the simplest design that works.
-
-RUN
-  python 01-foundations/agents_vs_workflows.py     # offline; prints how each design handles the request
+Run:
+  python 01-foundations/agents_vs_workflows.py   offline; prints how
+                                                 each design answers
 """
 
 from __future__ import annotations

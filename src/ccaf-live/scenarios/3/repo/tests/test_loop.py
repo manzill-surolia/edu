@@ -1,4 +1,4 @@
-"""S3.1: subagents start empty, and only their last message comes back."""
+"""Subagents start empty, and only their last message comes back."""
 
 import unittest
 

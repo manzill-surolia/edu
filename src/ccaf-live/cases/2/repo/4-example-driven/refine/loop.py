@@ -1,30 +1,12 @@
 """
-C2.4 · Examples and the failing case, not "please fix it"
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Ask Claude with examples, send back the failing case: no "please fix it".
 
-WHAT THE EXAM TESTS
-  - Two or three examples with input and output are the best way to say
-    what you want when a description is read differently each time.
-  - Test-driven iteration: write the cases first, run every version
-    against them, share the failures until all pass.
-  - A failure goes back as input, expected result and actual result,
-    with the place where they differ.
-  - Requirements that affect each other go in one message. Independent
-    ones can go one after the other.
+The run asks for the same function twice.
+  - First with only a sentence, then "please fix it".
+  - Then with examples, every case run after every version,
+    and the failing case sent back.
 
-KEY IDEAS
-  - An example settles what a sentence leaves open: what a bad value
-    turns into, and what an error looks like.
-  - Distractor: "say the same requirements again, but stricter". Wrong:
-    it is still a description, and Claude still has to guess.
-  - Distractor: "dates first, then spaces, then addresses". Wrong here:
-    the three meet in one function, so a repair can break another one.
-  - Distractor: "let Claude check its own function before it answers".
-    Wrong: it doesn't know the result you have in mind.
-  - Distractor: "it fails on some dates, please review it". Wrong: the
-    failing case says which date, and what should have come out.
-
-RUN
+Run:
   python -m refine.loop          scripted replies, no key needed
   python -m refine.loop --live   real Claude; shows you each version
                                  and asks before it runs the code
@@ -82,8 +64,9 @@ def without_examples(client, cases: list[dict], say=quiet, approve=None):
     """The problem: the sentence, and then "please fix it". Returns the last version."""
     messages, message = [], SENTENCE
     for version in (1, 2):
-        # Step 1: Only the sentence, then only the topic that is wrong. Claude never sees what should come out, so
-        # each version is a new guess, and the guess can change in a place that was right before.
+        # Step 1: Don't send only the sentence, then only the wrong topic.
+        #   Why: Claude never sees what should come out, so each version guesses.
+        #   - And a guess can change a place that was right before.
         function = load(ask_for_code(client, messages, message), approve)
         met, bad_address = look(function, cases)
         say(f"[1] version {version}: {in_words(met)}")
@@ -105,8 +88,10 @@ def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
     held_back = [f"case {number}" for number, case in enumerate(cases, 1) if not case["in_request"]]
     say(f"[2] held back: {', '.join(held_back) or 'none'}. Did Claude get the rule, or only the examples?")
     for version in range(1, MAX_VERSIONS + 1):
-        # Step 3: Ask for the whole function, in the same conversation, so Claude has the examples and its last
-        # version in front of it. The run with "please fix it" is a conversation of its own and doesn't come along.
+        # Step 3: Ask for the whole function, in the same conversation.
+        #   Why: Claude then has the examples and its last version in front.
+        #   - The "please fix it" run is a conversation of its own:
+        #     it doesn't come along.
         code = ask_for_code(client, messages, message)
         function = load(code, approve)
         say(f"[3] version {version}: {len(code.splitlines())} lines of Python")
@@ -116,8 +101,10 @@ def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
         say(f"[4]   {len(results) - len(failed)} of {len(results)} cases pass"
             + "".join(f"; case {r.number} FAILED" + (" (it passed before)" if r.number in passed else "") for r in failed))
 
-        # Step 6: The cases end the loop, not a sentence like "it works now". If a few versions don't get there,
-        # more of the same won't help: stop, and let a person read the code and the cases.
+        # Step 6: End the loop on the cases, not on "it works now".
+        #   Why: only the exact values show that the function is right.
+        #   - After a few versions, more of the same won't help:
+        #     stop, and let a person read the code and the cases.
         if not failed:
             say(f"[6] every case passes with version {version}: the loop ends")
             break

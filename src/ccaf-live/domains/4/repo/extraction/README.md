@@ -1,11 +1,11 @@
 # extraction · Task 4.3: a strict shape, with room for the true answer
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `record_desk.py` | D4.3 | The program. `read_post()` records today's documents, `file_document()` says where each record goes |
-| `tools.py` | D4.3 | The two strict tools, field by field, and `misfits()`, which holds a value against a schema |
-| `request.py` | D4.3 | `tool_request()` builds one request, `read_call()` reads the reply, `record_of()` asks a second time if no call came |
-| `old_desk.py` | D4.3 | The desk before: JSON on request, then a tool that wants a text in every field |
+| File | What it does |
+| --- | --- |
+| `record_desk.py` | The program. `read_post()` records today's documents, `file_document()` says where each record goes |
+| `tools.py` | The two strict tools, field by field, and `misfits()`, which holds a value against a schema |
+| `request.py` | `tool_request()` builds one request, `read_call()` reads the reply, `record_of()` asks a second time if no call came |
+| `old_desk.py` | The desk before: JSON on request, then a tool that wants a text in every field |
 
 ```
 document + two strict tools --> Claude

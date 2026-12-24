@@ -1,4 +1,4 @@
-"""S2.4: open decisions or many files need a plan, one clear change doesn't."""
+"""Open decisions or many files need a plan, one clear change doesn't."""
 
 import json
 import unittest

@@ -1,4 +1,8 @@
-"""S3.3 · verify_fact: checks one value in a source the team already has, and can do nothing else"""
+"""
+verify_fact: check one value in a source the team already has.
+
+It can do nothing else: no query, no new sources.
+"""
 
 from __future__ import annotations
 
@@ -10,8 +14,9 @@ from tools.schema import tool
 
 
 def verify_fact(url: str, value: str) -> dict:
-    # Step 1: The narrow tool. It opens one source that is already in the findings and looks for one value.
-    # It has no query field, so it can't be used to go looking for something new.
+    # Step 1: Look for one value in one source the findings already have.
+    #   Why: a narrow tool can check a fact, but not go looking for new ones.
+    #   - It has no query field.
     source = library.source_at(url)
     if source is None:
         raise ToolError(errorCategory="validation", isRetryable=False, message=f"{url} is not one of our sources")

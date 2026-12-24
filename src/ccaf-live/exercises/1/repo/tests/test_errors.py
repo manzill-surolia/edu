@@ -1,4 +1,4 @@
-"""E1.3: every failure says what kind it is, and only a timeout is worth the same call again."""
+"""Every failure says what kind it is, and only a timeout is worth the same call again."""
 
 import unittest
 

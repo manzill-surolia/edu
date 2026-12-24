@@ -1,11 +1,11 @@
 # evals · Is the new review better? Ask the labels
 
-| File | Exam page | What it holds |
-| --- | --- | --- |
-| `compare.py` | C5.1 | The program: reviews every pull request with the old and the new set-up and counts |
-| `history.json` | | 20 review comments of 30 days: `fixed`, or `dismissed` with the reason a person gave (`pattern`) |
-| `pull_requests/` | | Six small diffs, one file each |
-| `labels.json` | | What the team decided about the lines of those diffs: a `bug`, or no bug and `why` |
+| File | What it holds |
+| --- | --- |
+| `compare.py` | The program: reviews every pull request with the old and the new set-up and counts |
+| `history.json` | 20 review comments of 30 days: `fixed`, or `dismissed` with the reason a person gave (`pattern`) |
+| `pull_requests/` | Six small diffs, one file each |
+| `labels.json` | What the team decided about the lines of those diffs: a `bug`, or no bug and `why` |
 
 All of it is made up. In `history.json` 7 of the 20 comments are dismissed. That is the case study's 35%.
 

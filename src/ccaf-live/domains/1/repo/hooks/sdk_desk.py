@@ -1,12 +1,14 @@
 """
-D1.5 · The same hooks in the Claude Agent SDK, which runs them for you
+The same hooks in the Claude Agent SDK, which runs them for you.
 
-  python -m hooks.sdk_desk          prints the hooks the SDK is given, no key needed
-  python -m hooks.sdk_desk --live   real Claude works on CL-311 (needs claude-agent-sdk and the key in .env)
+  python -m hooks.sdk_desk          prints the hooks for the SDK, no key
+  python -m hooks.sdk_desk --live   real Claude works on CL-311
+                                    (claude-agent-sdk, key in .env)
 
-The SDK calls a hook with three arguments: the event, the id of the tool call and a context. Our hooks need only the event,
-so a small wrapper is all that is new. A matcher has to name the tool as the SDK does, mcp__desk__pay_out: with pay_out
-alone the hook would never run, and nothing would say so.
+The SDK calls a hook with the event, the tool call's id and a context.
+  - Our hooks need only the event, so a small wrapper is all that is new.
+A matcher must name the tool as the SDK does: mcp__desk__pay_out.
+  - With pay_out alone the hook would never run, and nothing would say so.
 """
 
 from __future__ import annotations

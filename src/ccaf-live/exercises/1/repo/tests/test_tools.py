@@ -1,4 +1,4 @@
-"""E1.1: the descriptions tell similar tools apart, and the schemas leave no room for guessing."""
+"""The descriptions tell similar tools apart, and the schemas leave no room for guessing."""
 
 import unittest
 

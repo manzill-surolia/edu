@@ -1,12 +1,12 @@
 # subagents · Task 1.3: define, start and brief subagents
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `approval_note.py` | D1.3 | The program. `NoteDesk` is the coordinator of one note: it starts three researchers at once, then a writer |
-| `definitions.py` | D1.3 | The four definitions: description, prompt and tools of each subagent |
-| `findings.py` | D1.3 | The fields a finding travels in, and three checks: what comes back, what the writer is given, what the note says |
-| `old_team.py` | D1.3 | The note as it was tried first: three versions with one mistake each |
-| `sdk_team.py` | D1.3 | The same team in the Claude Agent SDK, with its `AgentDefinition` and its `Agent` tool |
+| File | What it does |
+| --- | --- |
+| `approval_note.py` | The program. `NoteDesk` is the coordinator of one note: it starts three researchers at once, then a writer |
+| `definitions.py` | The four definitions: description, prompt and tools of each subagent |
+| `findings.py` | The fields a finding travels in, and three checks: what comes back, what the writer is given, what the note says |
+| `old_team.py` | The note as it was tried first: three versions with one mistake each |
+| `sdk_team.py` | The same team in the Claude Agent SDK, with its `AgentDefinition` and its `Agent` tool |
 
 CL-303 is paid from the storm fund, which is on hold, so Dana Cole has to approve it. She wants a note she can check:
 every point with its source and its date.

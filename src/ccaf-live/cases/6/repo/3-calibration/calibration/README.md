@@ -1,11 +1,11 @@
 # calibration · How good is each claim type, and when can a claim go on alone?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `report.py` | C6.3 | The program: the average, the sample, the accuracy per type, the examples, the new thresholds |
-| `sample.py` | C6.3 | Picks the claims people check: a fixed number from every type |
-| `accuracy.py` | C6.3 | Compares each field with the truth, and the accuracy with the confidence Claude gave |
-| `thresholds.py` | C6.3 | How sure Claude must be: the lowest confidence at which the labelled claims were right often enough, or none |
+| File | What it does |
+| --- | --- |
+| `report.py` | The program: the average, the sample, the accuracy per type, the examples, the new thresholds |
+| `sample.py` | Picks the claims people check: a fixed number from every type |
+| `accuracy.py` | Compares each field with the truth, and the accuracy with the confidence Claude gave |
+| `thresholds.py` | How sure Claude must be: the lowest confidence at which the labelled claims were right often enough, or none |
 
 ```
 last month's claims --> sample.py --> people check them --> accuracy.py --> thresholds.py

@@ -1,11 +1,11 @@
 # coordinator · Task 1.2: a coordinator and its subagents
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `risk_desk.py` | D1.2 | The program. `RiskDesk` is the coordinator: it judges a claim, starts the subagents it needs, reads what comes back |
-| `team.py` | D1.2 | The three subagents, and `run_subagent()`: one run with its own prompt, tools and history |
-| `brief.py` | D1.2 | `Case`, what is known about one claim, and the brief built from it. It also says what a report was made from |
-| `old_desk.py` | D1.2 | The desk as it was: every subagent for every claim, the whole history, the word TIMEOUT |
+| File | What it does |
+| --- | --- |
+| `risk_desk.py` | The program. `RiskDesk` is the coordinator: it judges a claim, starts the subagents it needs, reads what comes back |
+| `team.py` | The three subagents, and `run_subagent()`: one run with its own prompt, tools and history |
+| `brief.py` | `Case`, what is known about one claim, and the brief built from it. It also says what a report was made from |
+| `old_desk.py` | The desk as it was: every subagent for every claim, the whole history, the word TIMEOUT |
 
 ```
 new claim --> coordinator: judge_claim

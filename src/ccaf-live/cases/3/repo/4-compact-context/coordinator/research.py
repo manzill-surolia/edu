@@ -1,29 +1,11 @@
 """
-C3.4 · Summaries for the coordinator, full findings in files
-Domain 5 · Context Management & Reliability (15%)
+Summaries for the coordinator, full findings in files.
 
-WHAT THE EXAM TESTS
-  - In a long session the coordinator's context fills with pages and
-    reasoning. It repeats searches and contradicts itself.
-  - Subagents keep all that in their own context. They return a short
-    structured summary: key facts, what is covered, what is not.
-  - The full findings go into files. Whoever needs the details, here
-    synthesis, reads them there.
-  - A manifest in a file says what is done. After a crash, or with an
-    empty context, a new coordinator goes on from it.
+Each subagent saves its findings to a file and hands over a summary.
+  - The coordinator decides from the summaries alone.
+  - The manifest records what is done, so a new session goes on.
 
-KEY IDEAS
-  - What a subagent returns decides what the coordinator's context
-    holds. Fix it there, before the context is full.
-  - Distractor: "compact the history when it is nearly full". Wrong as
-    the main fix: the next long results fill it again, and a recap can
-    lose which domains are covered. Good as a safety net.
-  - Distractor: "take a model with a bigger window". Wrong: it fills up
-    later, and the few facts that count are still buried.
-  - Distractor: "raise max_tokens". Wrong: that is the limit for one
-    reply. It gives the history no more room.
-
-RUN
+Run:
   python -m coordinator.research          scripted replies, no key
   python -m coordinator.research --live   real Claude (key in .env)
 """
@@ -77,8 +59,9 @@ class Coordinator:
         task = f"Research topic: {state.topic}\nThe report needs these domains: {', '.join(state.domains)}"
         if not state.outputs:
             return task
-        # Step 7: A new conversation starts with what the manifest holds: the summaries, and what is open. That is all
-        # the coordinator needs, so a full context, a crash or a closed laptop costs no research.
+        # Step 7: Start a new conversation from what the manifest holds.
+        #   Why: a full context, a crash or a closed laptop costs no research.
+        #   - The summaries and what is open: all the coordinator needs.
         done = json.dumps({who: entry["compact_output"] for who, entry in state.outputs.items()}, ensure_ascii=False)
         self.log(f"[7] a new coordinator starts with {tokens(done):,} tokens of summaries")
         self.log(f"[7]   still open: {', '.join(state.open()) or 'nothing'}")
@@ -98,8 +81,10 @@ class Coordinator:
                 self.messages.append({"role": "assistant", "content": response.content})
             if response.stop_reason == "tool_use":
                 results = [self.run_call(block) for block in response.content if block.type == "tool_use"]
-                # Step 5: This is all that the coordinator's context grows by. Every later request sends it again, so
-                # one long result is paid for, and read past, for the rest of the session.
+                # Step 5: Add the hand-overs, nothing else, to the coordinator's context.
+                #   Why: every later request sends them again.
+                #   - One long result is paid for, and read past, all session long.
+                #   - After the fix a hand-over is a compact summary; before, everything.
                 self.messages.append({"role": "user", "content": results})
                 self.report_size()
                 continue
@@ -199,7 +184,8 @@ def main() -> None:
         print("\nAFTER: a subagent hands over a summary")
 
     library.reset()
-    # A scripted run works in a temporary folder. A --live run keeps its files in projects/, so it can go on later.
+    # A scripted run works in a temporary folder.
+    # A --live run keeps its files in projects/, so it can go on later.
     with nullcontext(Path(__file__).resolve().parents[1]) if LIVE else tempfile.TemporaryDirectory() as folder:
         client = get_client(demo.after())
         team = Coordinator(client, Manifest(folder, demo.SESSION, TOPIC, DOMAINS), show)

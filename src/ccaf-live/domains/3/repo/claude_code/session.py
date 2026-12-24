@@ -1,9 +1,12 @@
 """
-D3.1 · One Claude Code session: which instruction files are in its context, and why
+One Claude Code session: which instruction files are in context, and why.
 
-It works out from the files what Claude Code loads, by the memory docs (https://code.claude.com/docs/en/memory). It
-calls neither Claude nor Claude Code. Each file it loads is one event with the fields that Claude Code gives to an
-InstructionsLoaded hook. What the model leaves out is in this folder's README.
+It works out from the files what Claude Code loads.
+  - By the memory docs: https://code.claude.com/docs/en/memory
+  - It calls neither Claude nor Claude Code.
+  - Each loaded file is one event, with the fields of an
+    InstructionsLoaded hook.
+  - What the model leaves out is in this folder's README.
 """
 
 from __future__ import annotations
@@ -28,13 +31,16 @@ class Session:
 
     def start(self) -> None:
         """What is in context before the first message, broadest level first. The files add up: none replaces another."""
-        # Step 1: The user level comes first: the CLAUDE.md in the home folder of whoever started claude. It holds
-        # for all their projects, and it is on that one laptop. Git never sees it, so nobody else has it.
+        # Step 1: Load the user level first: ~/.claude/CLAUDE.md of whoever started.
+        #   Why: it holds for all their projects, on that one laptop only.
+        #   - Git never sees it, so nobody else has it.
         self.load("~/.claude/CLAUDE.md", "User", "session_start")
         self.load_rules("~/.claude/rules/", "User")
 
-        # Step 2: The project level comes next. It can be in either of two places, and both load. These files are in
-        # git, so everybody who clones the repository has them, on the first day and with no set-up.
+        # Step 2: Load the project level next, from both of its places.
+        #   Why: these files are in git, so every clone has them from day one.
+        #   - CLAUDE.md and .claude/CLAUDE.md both load.
+        #   - No set-up is needed.
         for name in ("CLAUDE.md", ".claude/CLAUDE.md"):
             self.load(name, "Project", "session_start")
         self.load_rules(".claude/rules/", "Project")
@@ -46,8 +52,8 @@ class Session:
         if outside(path):
             return []  # neither the folder files nor the rules of this project are about it
 
-        # Step 3: The folder level waits. The CLAUDE.md of a folder loads when Claude works with a file in that folder
-        # or below it, and it says nothing about files anywhere else.
+        # Step 3: Load a folder's CLAUDE.md only when Claude works with a file in it.
+        #   Why: it is about that folder and below it, and nothing else.
         for folder in folders_above(path):
             for leaf, level in (("CLAUDE.md", "Project"), ("CLAUDE.local.md", "Local")):
                 if f"{folder}/{leaf}" != path:  # it loads when Claude works with another file of the folder

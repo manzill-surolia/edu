@@ -1,4 +1,9 @@
-"""S3.3 · The synthesis subagent: combines findings, checks its own numbers, hands back what it can't answer"""
+"""
+The synthesis subagent: it combines the findings into conclusions.
+
+  - It checks its own numbers with verify_fact.
+  - It hands back what it can't answer, as open questions.
+"""
 
 from __future__ import annotations
 
@@ -32,13 +37,16 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
         outcome = answer["message"] if result["is_error"] else "found" if answer["found"] else "NOT in the source"
         log(f"[3]   {block.name} {block.input.get('value')}: {outcome}")
 
-    # Step 3: Synthesis checks its own numbers, without leaving its loop and without the coordinator.
+    # Step 3: Let synthesis check its own numbers, inside its own loop.
+    #   Why: a small check needs no round trip through the coordinator.
     prompt = (f"{question} Check the numbers, then conclude.\n"
               f"<findings>{json.dumps(findings, ensure_ascii=False)}</findings>")
     result = run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call)
 
-    # Step 4: What a quick check can't settle comes back as a question, in a field of its own. Synthesis
-    # doesn't guess, and the coordinator doesn't have to spot the question inside a paragraph.
+    # Step 4: Return what a quick check can't settle as a question of its own.
+    #   Why: synthesis doesn't guess.
+    #   - The question has its own field, so the coordinator doesn't have
+    #     to spot it inside a paragraph.
     log(f"[4] draft: {result['draft']}")
     log(f"[4] open questions: {len(result['open_questions'])}")
     return result, len(checks)

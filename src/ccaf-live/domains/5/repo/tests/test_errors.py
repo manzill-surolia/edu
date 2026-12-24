@@ -1,4 +1,4 @@
-"""D5.3: an error never looks like "nothing found", each category has its own next step, and the report names every gap."""
+"""An error never looks like "nothing found", each category has its own next step, and the report names every gap."""
 
 import unittest
 

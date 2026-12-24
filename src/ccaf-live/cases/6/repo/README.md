@@ -18,77 +18,77 @@ Scenario 6's four case studies, each as a project of its own that you can run. E
 ccaf-live-case-studies6/
 ├── 1-flexible-schema/         Case study 1: no valid claim rejected, no date guessed
 │   ├── extraction/
-│   │   └── extract.py   C6.1  the program: python -m extraction.extract
+│   │   └── extract.py         the program: python -m extraction.extract
 │   ├── schemas/
-│   │   └── claim_tool.py  C6.1  the rigid and the flexible schema
+│   │   └── claim_tool.py      the rigid and the flexible schema
 │   ├── prompts/
-│   │   └── flexible.md  C6.1  the date rules, each with a reason
+│   │   └── flexible.md        the date rules, each with a reason
 │   ├── validation/
-│   │   ├── dates.py     C6.1  keeps a date only when it has one reading
-│   │   └── routing.py   C6.1  process, process with a note, or human review
+│   │   ├── dates.py           keeps a date only when it has one reading
+│   │   └── routing.py         process, process with a note, or human review
 │   ├── documents/             eight invented claims from three sources
 │   ├── demo/                  scripted Claude replies
 │   ├── tests/                 python -m unittest
 │   ├── .claude/
 │   │   ├── rules/
-│   │   │   └── extraction.md  C6.1  the team's standards for extraction files
+│   │   │   └── extraction.md  the team's standards for extraction files
 │   │   └── settings.json      Claude Code settings
-│   ├── CLAUDE.md        C6.1  the two promises, for whoever edits the code
+│   ├── CLAUDE.md              the two promises, for whoever edits the code
 │   └── README.md              set up, structure, how it works
 ├── 2-validation-retry/        Case study 2: retry a misread figure, never a missing one
 │   ├── extraction/
-│   │   ├── pipeline.py  C6.2  the program: python -m extraction.pipeline
-│   │   └── prompts.py   C6.2  the system prompt and the text of the error
+│   │   ├── pipeline.py        the program: python -m extraction.pipeline
+│   │   └── prompts.py         the system prompt and the text of the error
 │   ├── validation/
-│   │   ├── figures.py   C6.2  is each figure in the report, and does the sum hold?
-│   │   └── decide.py    C6.2  save, retry, or a person
+│   │   ├── figures.py         is each figure in the report, and does the sum hold?
+│   │   └── decide.py          save, retry, or a person
 │   ├── schemas/
-│   │   └── financial_tool.py  C6.2  the financial record as a strict tool
+│   │   └── financial_tool.py  the financial record as a strict tool
 │   ├── reports/               four invented financial reports
 │   ├── backend/               saved figures, and reports that wait for a person
 │   ├── demo/                  scripted Claude replies
 │   ├── tests/                 python -m unittest
 │   ├── .claude/               Claude Code settings
-│   ├── CLAUDE.md        C6.2  when to retry, when to escalate
+│   ├── CLAUDE.md              when to retry, when to escalate
 │   └── README.md              set up, structure, how it works
 ├── 3-calibration/             Case study 3: accuracy and a threshold for each claim type
 │   ├── calibration/
-│   │   ├── report.py    C6.3  the program: python -m calibration.report
-│   │   ├── sample.py    C6.3  a fixed number of claims from every type
-│   │   ├── accuracy.py  C6.3  right or wrong per field, and how sure Claude said it was
-│   │   └── thresholds.py  C6.3  how sure must Claude be? From labelled claims
+│   │   ├── report.py          the program: python -m calibration.report
+│   │   ├── sample.py          a fixed number of claims from every type
+│   │   ├── accuracy.py        right or wrong per field, and how sure Claude said it was
+│   │   └── thresholds.py      how sure must Claude be? From labelled claims
 │   ├── extraction/
-│   │   ├── prompt.py    C6.3  the instructions and four examples
-│   │   └── extract.py   C6.3  one claim in, one record out
+│   │   ├── prompt.py          the instructions and four examples
+│   │   └── extract.py         one claim in, one record out
 │   ├── review/
-│   │   └── routing.py   C6.3  automatic, routine review or detailed review
+│   │   └── routing.py         automatic, routine review or detailed review
 │   ├── claims/                the month's claims, and 125 that people checked
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
 │   ├── .claude/
 │   │   ├── rules/
-│   │   │   └── vehicle-claims.md  C6.3  the team's rule for vehicle claims
-│   │   └── settings.json          Claude Code settings
-│   ├── CLAUDE.md        C6.3  the rules of measuring, for whoever edits the code
+│   │   │   └── vehicle-claims.md  the team's rule for vehicle claims
+│   │   └── settings.json      Claude Code settings
+│   ├── CLAUDE.md              the rules of measuring, for whoever edits the code
 │   └── README.md              set up, structure, how it works
 ├── 4-batch-routing/           Case study 4: an answer now, or a batch at half the price
 │   ├── routing/
-│   │   ├── day.py       C6.4  the program: python -m routing.day
-│   │   ├── router.py    C6.4  who waits? and does a second batch still fit?
-│   │   └── costs.py     C6.4  what each plan costs a day
+│   │   ├── day.py             the program: python -m routing.day
+│   │   ├── router.py          who waits? and does a second batch still fit?
+│   │   └── costs.py           what each plan costs a day
 │   ├── sending/
-│   │   └── send.py      C6.4  one by one now, or together in a batch
+│   │   └── send.py            one by one now, or together in a batch
 │   ├── recovery/
-│   │   ├── next_step.py  C6.4  why a request gave no record, and what is sent instead
-│   │   └── parts.py     C6.4  cuts a long document, joins the records of its parts
+│   │   ├── next_step.py       why a request gave no record, and what is sent instead
+│   │   └── parts.py           cuts a long document, joins the records of its parts
 │   ├── extraction/
-│   │   └── request.py   C6.4  the strict tool and the request, the same for both APIs
+│   │   └── request.py         the strict tool and the request, the same for both APIs
 │   ├── claims/                one morning's inbox: nine invented claims
 │   ├── backend/               saved records, claims with a person, paid requests
 │   ├── demo/                  a stand-in for both APIs
 │   ├── tests/                 python -m unittest
 │   ├── .claude/               Claude Code settings
-│   ├── CLAUDE.md        C6.4  when to use a batch, and what a failure needs
+│   ├── CLAUDE.md              when to use a batch, and what a failure needs
 │   └── README.md              set up, structure, how it works
 └── README.md                  this file
 ```

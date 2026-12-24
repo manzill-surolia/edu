@@ -1,9 +1,12 @@
 """
-D4.4 · The retry: one conversation per document, and the error is the result of the call that failed
+The retry: one conversation per document; the error is the call's result.
 
-checked_record() asks for a record, checks it, and asks once more when the check found something. The second request has
-the document, the failed record and the exact error, because the conversation goes on. Whatever is still wrong after that is
-in `left`, and a person takes it. The check is an argument, so an invoice read page by page (passes.py) uses this loop too.
+checked_record() asks for a record, checks it, and asks once more
+when the check found something.
+  - The second request has the document, the failed record and the
+    exact error, because the conversation goes on.
+  - What is still wrong is in `left`, and a person takes it.
+  - The check is an argument: passes.py uses this loop too.
 """
 
 from __future__ import annotations
@@ -59,9 +62,11 @@ class Conversation:
         raise NoRecord(why)
 
     def send_back(self, call, found: list[Found]) -> None:
-        # Step 4: The failed call stays in the conversation, and its result is the exact error, marked is_error. So
-        # Claude has all three: the document, its own record, and what is wrong with it. Claude also hears that it may
-        # not change a value just to end the error. A prompt can't make sure of that, so check() runs again.
+        # Step 4: Send the exact error back as the failed call's result, is_error set.
+        #   Why: Claude then has the document, its own record, and what's wrong.
+        #   - The failed call stays in the conversation.
+        #   - Claude hears it may not change a value just to end the error.
+        #   - A prompt can't make sure of that, so check() runs again.
         errors = "\n".join(f"- {f.says}" for f in found)
         words = NOT_FILED.format(errors=errors) + (KEEP_BOTH if "conflict_detected" in call.input else "")
         self.add("user", [{"type": "tool_result", "tool_use_id": call.id, "is_error": True, "content": words}])

@@ -1,32 +1,10 @@
 """
-D3.3 · Path rules: a file brings its own standards, and no others
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Path rules: a file brings its own standards, and no others.
 
-WHAT THE EXAM TESTS
-  - A file in .claude/rules/ with `paths:` in its frontmatter loads when
-    Claude works on a matching file. Without `paths:` it loads at the
-    start of every session, like CLAUDE.md.
-  - * stays inside one folder, ** crosses folders. **/*.test.tsx finds
-    every test. src/api/*.py finds nothing in src/api/handlers/.
-  - One kind of file in many folders: a rule. What belongs to one
-    folder: a CLAUDE.md in that folder.
-  - Several rules can match one file. All of them load.
+Moves the parts of one long CLAUDE.md into rules, one at a time.
+  - After each move it opens every file and checks what loads.
 
-KEY IDEAS
-  - Move one part at a time out of a long CLAUDE.md, and check it before
-    the next one. If a file lacks something, you know which pattern is
-    wrong.
-  - Distractor: "a file per topic already saves context". Wrong: it is
-    easier to look after, but without paths it loads every time.
-  - Distractor: "import the rules in CLAUDE.md, so that Claude finds
-    them". Wrong: Claude Code finds them alone, and an import loads
-    them at the start.
-  - Distractor: "keep the old text until all rules work". Wrong: with a
-    copy in CLAUDE.md you can't see that a rule never loads.
-  - Distractor: "the rule with the narrower pattern wins". Wrong: both
-    are in context, and Claude may follow either.
-
-RUN
+Run:
   python -m rules.move_to_rules   works it out from the files, never
                                   calls Claude
   For the real thing, a list of every rule that loads:
@@ -88,8 +66,10 @@ def move(repo: dict[str, str], part: str, rule: str, paths: list[str]) -> dict[s
 
 
 def move_and_check(repo: dict[str, str], part: str, rule: str, paths: list[str], files: list[str]) -> tuple[dict, Check]:
-    # Step 3: One part moves at a time. It leaves CLAUDE.md in the same moment, and then every file is opened. If a file
-    # gets too little or too much, the old set-up stays: the part is still in CLAUDE.md, and nobody lacks anything.
+    # Step 3: Move one part at a time, then open every file.
+    #   Why: a wrong pattern must show up before anybody lacks a standard.
+    #   - The part leaves CLAUDE.md in the same moment it becomes a rule.
+    #   - Too little or too much for a file: keep the old set-up.
     moved = move(repo, part, rule, paths)
     result = check(moved, rule, files)
     return (moved if result.clean else repo), result
@@ -108,8 +88,10 @@ def load_together(repo: dict[str, str], files: list[str]) -> dict[tuple[str, ...
 
 
 def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
-    # Step 7: Count the standards in context when Claude works on this file, and those that are for it. With rules, the
-    # two numbers are close: a session starts with what every file needs, and the file that Claude opens brings the rest.
+    # Step 7: Count the standards in context for a file, and those meant for it.
+    #   Why: the gap shows what a session carries that this file doesn't need.
+    #   - A session starts with what every file needs.
+    #   - The file Claude opens brings the rest.
     session = Session(repo)
     session.open_file(path)
     have = {s["text"] for s in store.STANDARDS} & session.lines()

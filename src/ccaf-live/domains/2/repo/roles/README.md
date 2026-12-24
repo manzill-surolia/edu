@@ -1,13 +1,13 @@
 # roles · Task 2.3: each agent has the tools of its own job
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `event_desk.py` | D2.3 | The program: the same findings for the old writer, then the whole team. `EventDesk` is the coordinator |
-| `team.py` | D2.3 | `TEAM`: the three agents, each with its prompt and its short list of tools |
-| `team_tools.py` | D2.3 | Four new tools: `record_event`, `verify_fact`, `ask_coordinator`, `file_report` |
-| `first_call.py` | D2.3 | What each `tool_choice` allows, and how to get the first call without forcing it |
-| `gate.py` | D2.3 | Which call has to wait, and for what |
-| `old_team.py` | D2.3 | The writer as it was: ten tools, and no check before a report is filed |
+| File | What it does |
+| --- | --- |
+| `event_desk.py` | The program: the same findings for the old writer, then the whole team. `EventDesk` is the coordinator |
+| `team.py` | `TEAM`: the three agents, each with its prompt and its short list of tools |
+| `team_tools.py` | Four new tools: `record_event`, `verify_fact`, `ask_coordinator`, `file_report` |
+| `first_call.py` | What each `tool_choice` allows, and how to get the first call without forcing it |
+| `gate.py` | Which call has to wait, and for what |
+| `old_team.py` | The writer as it was: ten tools, and no check before a report is filed |
 
 The claims team wants a short report on one event: flight TA214 and the strike in Porto. What happened, and what do we pay?
 

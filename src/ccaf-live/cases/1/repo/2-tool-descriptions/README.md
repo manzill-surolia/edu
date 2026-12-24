@@ -21,7 +21,7 @@ A support agent with two order look-ups: `lookup_order` (one order) and `lookup_
 │   └── settings.json          Claude Code: tests and scripted runs don't ask; no Read of .env
 ├── agent/                     the support agent
 │   ├── loop.py                the agent loop; keeps which tools were called and what came back
-│   ├── prompts.py       C1.2  the system prompt: the decision tree and three examples
+│   ├── prompts.py             the system prompt: the decision tree and three examples
 │   └── README.md
 ├── backend/
 │   ├── store.py               pretend order system: 2 customers, 31 orders, a fixed "today"
@@ -30,13 +30,13 @@ A support agent with two order look-ups: `lookup_order` (one order) and `lookup_
 │   ├── scripted_claude.py     a stand-in for Claude that reads the descriptions it is sent
 │   └── README.md
 ├── evals/                     two checks of the descriptions
-│   ├── compare.py       C1.2  the program: each request with old, new, and new words plus prompt
-│   ├── audit.py         C1.2  the audit: what a description lacks, which two are too alike
+│   ├── compare.py             the program: each request with old, new, and new words plus prompt
+│   ├── audit.py               the audit: what a description lacks, which two are too alike
 │   ├── requests.json          five customer requests, each labelled with the tool it needs
 │   └── README.md
 ├── mcp_server/
-│   ├── order_tools.py   C1.2  the two tool definitions, BEFORE and AFTER
-│   ├── lookups.py       C1.2  the code behind both tools
+│   ├── order_tools.py         the two tool definitions, BEFORE and AFTER
+│   ├── lookups.py             the code behind both tools
 │   └── README.md
 ├── tests/
 │   ├── test_audit.py          four tests of the audit
@@ -44,7 +44,7 @@ A support agent with two order look-ups: `lookup_order` (one order) and `lookup_
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C1.2  Claude Code reads it first: the rule for whoever edits a description
+├── CLAUDE.md                  Claude Code reads it first: the rule for whoever edits a description
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the one package for --live
@@ -65,13 +65,13 @@ evals/audit.py        reads the descriptions          no Claude needed
 evals/compare.py      sends the labelled requests     agent/loop.py -> mcp_server/lookups.py -> backend/store.py
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Audit the current descriptions | `evals/audit.py`, run on `BEFORE` in `mcp_server/order_tools.py` |
-| 2. Rewrite both with clear differences | `AFTER` in `mcp_server/order_tools.py` |
-| 3. A decision tree | `TREE` in `agent/prompts.py` |
-| 4. A small set of examples | `EXAMPLES` in `agent/prompts.py` |
-| The results, before and after | Steps 5 and 6 in `evals/compare.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Audit the current descriptions | `evals/audit.py`, run on `BEFORE` in `mcp_server/order_tools.py` | 1 |
+| 2. Rewrite both with clear differences | `AFTER` in `mcp_server/order_tools.py` | 2 |
+| 3. A decision tree | `TREE` in `agent/prompts.py` | 3 |
+| 4. A small set of examples | `EXAMPLES` in `agent/prompts.py` | 4 |
+| The results, before and after | Steps 5 and 6 in `evals/compare.py` | 5, 6 |
 
 **Remember:** Claude picks a tool by its description. If two descriptions say the same thing, fix them before you add anything else.
 

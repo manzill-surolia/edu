@@ -1,11 +1,15 @@
 """
-D2.5 · A copy of the claims portal in memory: the tools change the copy, and the copy shows afterwards what was changed
+A copy of the claims portal in memory, which shows what was changed.
 
-  files        {path: text}, the paths written from the portal's own folder, such as portal/letters.py
-  changes()    every line that went out or came in. That is the evidence, whatever the answer says
-  check()      the portal's tests, as they were at the start: a test that was changed on the way proves nothing
+  files        {path: text}, paths from the portal's own folder,
+               such as portal/letters.py
+  changes()    every line that went out or came in: the evidence,
+               whatever the answer says
+  check()      the portal's tests as they were at the start:
+               a test changed on the way proves nothing
 
-claims-portal/ itself never changes, so every conversation starts with the same code.
+The tools change the copy; claims-portal/ itself never changes.
+  - So every conversation starts with the same code.
 """
 
 from __future__ import annotations

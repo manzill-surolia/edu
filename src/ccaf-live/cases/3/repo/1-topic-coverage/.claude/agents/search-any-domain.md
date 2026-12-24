@@ -1,11 +1,12 @@
 ---
-# C3.1 · Subagent: any domain that has no specialist
-# What it is for: the map decides which domains there are, not this folder. A domain without a
-#   specialist comes here, so it can't get lost because nobody fits.
-# Who loads it: prompts/files.py for the program. In Claude Code, the coordinator starts it
-#   when its description fits.
-# tools: Claude Code's own web tools. In the program the same two names lead to the pretend
-#   library (subagents/tools.py). These # lines are not sent.
+# Subagent: any domain that has no specialist.
+#   - The map decides which domains there are, not this folder.
+#   - A domain without a specialist comes here, so none gets lost.
+#   - Loaded by: prompts/files.py for the program. In Claude Code,
+#     the coordinator starts it when its description fits.
+#   - tools: Claude Code's web tools. In the program the same two names
+#     lead to the pretend library (subagents/tools.py).
+#   - These # lines are not sent.
 name: search-any-domain
 description: Researches one domain that no other search subagent has in its description. Can be started several times.
 tools: WebSearch, WebFetch

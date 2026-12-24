@@ -1,9 +1,14 @@
 """
-D4.1 · What is sent for one pull request, and how the reply is read
+What is sent for one pull request, and how the reply is read.
 
-for_claude() takes the notes for people out of criteria/rules.md. review_request() builds the body of one request: the
-rules as the system prompt, the change as the message, and a JSON schema for the findings. read_findings() gives a list
-only when Claude finished. A review that broke off raises NotReviewed: it must never look like "nothing found".
+  for_claude()     takes the notes for people out of criteria/rules.md
+  review_request() builds the body of one request: the rules as the
+                   system prompt, the change as the message,
+                   and a JSON schema for the findings
+  read_findings()  gives a list only when Claude finished
+
+A review that broke off raises NotReviewed:
+it must never look like "nothing found".
 """
 
 from __future__ import annotations

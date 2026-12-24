@@ -14,16 +14,6 @@
    "about": {
     "project": "A shop's developers let Claude Code review every pull request in CI. The old prompt asked for \"potential issues\", so it also reported code that is right for this team, and people stopped reading. This project writes down what to report and what to leave out, with code for each, and compares both reviews on labelled pull requests.",
     "backend": "There are no live systems. `api/` is the shop's staff API on Express 5, the code under review. `evals/history.json` holds 20 old review comments, 7 of them dismissed. `evals/pull_requests/` holds six small diffs with 4 real bugs, and `evals/labels.json` what the team decided about their lines. All of it is made up. `demo/stand_in.py` answers in place of the `claude` command.",
-    "flow": [
-     "A pull request adds a route that calls `User.create()` without try/catch. With the old prompt the review posts \"this could crash the server\". It can't: `api/app.js` has an error middleware.",
-     "`review/standards.py` counts why people dismissed old comments. Each reason needs a rule.",
-     "`.claude/CLAUDE.md` holds the rules: categories to report, patterns to leave out, severity levels, each with code. It brings in `CONVENTIONS.md`, which says how this team writes its API.",
-     "`review/standards.py` checks that no category and no dismissed pattern is without a rule, and makes the text that Claude gets.",
-     "`review/command.py` builds the `claude -p` command with that text and the schema `.claude/schemas/review-output.json`. The job in `.github/workflows/code-review.yml` runs the same command.",
-     "`review/findings.py` checks that the review finished. A failed review is not a review without findings.",
-     "`evals/compare.py` reviews every diff with the old and the new set-up and compares the findings with the labels: false positives, and bugs missed.",
-     "One false positive is left, because no rule covers it yet. It is the next rule to write."
-    ],
     "structure": {
      ".claude/": "The review standards in CLAUDE.md, the JSON schema of a review, and Claude Code's settings for this project.",
      ".github/": "The GitHub Actions workflow: the old job as a comment, and the new one that sends the standards with every diff.",
@@ -69,16 +59,6 @@
    "about": {
     "project": "A shop's developers let Claude Code review every pull request in CI. One request held all 14 files of a big one, so the review was detailed at the start, shallow in the middle, and judged the same line in two ways. This project reviews each file in a request of its own, then asks one more question about all of them: what goes wrong between the files?",
     "backend": "There are no live systems. `stock/` is the code under review: the shop's stock tracking module, 14 small Python files with eight bugs on purpose. Six are inside one file, two are between files. `evals/stock_tracking.diff` is the pull request, and `evals/labels.json` says where the bugs are. `demo/stand_in.py` answers in place of the `claude` command.",
-    "flow": [
-     "A pull request changes 14 files. The old job sends all of them in one request. The review reports a line in `stock/receiving.py` and says nothing about the same line in `stock/returns.py`.",
-     "`review/diff.py` cuts the diff into one piece per file and puts a number before every line.",
-     "Pass 1: `review/multi_pass.py` starts one `claude -p` run per file, always with the same prompt. Each run sees its own file only.",
-     "`review/command.py` checks that every run finished. A file whose run failed is named later. It doesn't count as clean.",
-     "Pass 2: one run gets all files and one question. It sees that `stock/reservations.py` now returns `False`, while `stock/orders.py` still waits for an error.",
-     "`review/merge.py` joins both lists: every issue has the tag of its pass, repeats are gone, and one comment is written.",
-     "In CI, `.github/workflows/review-multi-pass.yml` runs both passes side by side with `ci/job.py`. A third job merges and writes the comment.",
-     "`evals/score.py` compares the requests and the issues with the labels: which request could see which bug, and was it found?"
-    ],
     "structure": {
      ".claude/": "The JSON schemas of both passes, and Claude Code's settings for this project.",
      ".github/": "The GitHub Actions workflow: two jobs review, a third one joins their results.",
@@ -126,15 +106,6 @@
    "about": {
     "project": "A team lets Claude write the missing tests for 200 pull requests of a billing program. The first prompt was three vague lines, so the tests built their own data, repeated existing ones and missed cases like time zones. This project tries the prompt on five pull requests, lets code check the tests, adds the rule that is missing, and sends the batch only when the five are good.",
     "backend": "`billing/` is the code that needs tests: five small functions, three fixtures and six tests. `pull_requests/backlog.py` makes the 200 pretend pull requests from it, five fixes for each of 40 clients, with the code before and after. `demo/stand_in.py` answers in place of Claude, by what the prompt says and what it leaves out.",
-    "flow": [
-     "The last five pull requests are all of one kind. `refine/sample.py` takes one of every area instead. One of them, 1149, moves late orders to the right day in the daily report.",
-     "`refine/request.py` builds the request with the old three lines and the diff. The batch will use the same function, so the sample tests the real request.",
-     "`checks/generated.py` runs the test that comes back twice: with the pull request and without it. It passes both times, so it hasn't seen the change. It also builds its own order and repeats an existing test.",
-     "All five have the same problems. `refine/loop.py` adds a section of `.claude/CLAUDE.md` for each: fixtures, existing tests, edge cases.",
-     "Second round: the test for 1149 has \"time zones\" in its name, but both orders are from noon. It still passes without the change. `refine/loop.py` adds the examples, which say what values to take.",
-     "Third round: the order is from 23:30 in another time zone. The old code puts it on the wrong day, and the test fails there. All five pull requests have good tests.",
-     "`refine/sample.py` lets the batch go at 90%. `ci/batch.py` builds 200 requests, each with a `custom_id`, and counts what the same rounds would cost on all 200."
-    ],
     "structure": {
      ".claude/": "The test standards in CLAUDE.md, the skill that writes the tests for one change, and Claude Code's settings for this project.",
      ".github/": "Two GitHub Actions workflows: one tries the sample when the standards change, one sends the batch and collects it later.",
@@ -177,16 +148,6 @@
    "about": {
     "project": "Every night a CI job lets Claude write the missing tests for 200 pull requests of a parcel company, in one batch at half the price. Twenty requests failed. This project finds the cause of each failure, cuts the long files into chunks, sends only the failures again and puts the chunks back together. At the end it says what is done and what is still open.",
     "backend": "`pull_requests/backlog.py` makes the 200 pretend pull requests: price lists for 40 countries, one Python file each. Twelve files are long, with a function for each of 91 to 99 postal areas, and three are deleted. `demo/pretend_api.py` is a pretend Claude API with a small window of 4,000 tokens. It plays the failures of the case study's example.",
-    "flow": [
-     "`recovery/batches.py` sends one request for each pull request. The `custom_id` of the freight list of France is `pr-1064`.",
-     "The batch ends: 180 succeeded, 20 errored. The results come in any order, and `recovery/night.py` finds each one's pull request by its `custom_id`.",
-     "`pr-1064` has the error type `invalid_request_error`, like a request with a mistake in it. `recovery/causes.py` counts its tokens: 4,496, and the window holds 4,000. The cause is \"too long\".",
-     "The cause picks the fix. Five server errors go out again as they were, three deleted files go to a person, long files get chunks.",
-     "`recovery/chunks.py` cuts the file between its functions, into three chunks. Each one gets the imports and the helper from the top.",
-     "`recovery/run.py` sends the retry batch: 41 requests, not 200. One chunk of another file comes back cut off, although the batch counts it as `succeeded`.",
-     "`recovery/night.py` puts the three chunks of 1064 together again: a test for each of its 95 functions. The file with the cut-off chunk isn't done yet.",
-     "`recovery/report.py` counts 195 of 200, and names the five that are open, with the reason. In CI, `ci/job.py` saves that list beside the tests."
-    ],
     "structure": {
      ".claude/": "Claude Code's settings for this project.",
      ".github/": "The GitHub Actions workflow: four jobs send the batch, wait, recover the failures and put both batches together.",

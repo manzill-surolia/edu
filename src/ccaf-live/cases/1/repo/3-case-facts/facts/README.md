@@ -1,9 +1,9 @@
 # facts · What the conversation must not lose
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `case_facts.py` | C1.3 | `after_tool()` copies exact values from each tool result; `block()` writes them as text for the next request |
-| `closing.py` | C1.3 | `closing_reply()` compares the last reply with the facts; `summary()` writes the reply when it fails |
+| File | What it does |
+| --- | --- |
+| `case_facts.py` | `after_tool()` copies exact values from each tool result; `block()` writes them as text for the next request |
+| `closing.py` | `closing_reply()` compares the last reply with the facts; `summary()` writes the reply when it fails |
 
 | Tool | What becomes a fact |
 | --- | --- |

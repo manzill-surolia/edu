@@ -1,33 +1,12 @@
 """
-C6.4 · Who waits decides: the Messages API now, or a batch at half price
-Domain 4 · Prompt Engineering & Structured Output (20%)
+Who waits decides: the Messages API now, or a batch at half price.
 
-WHAT THE EXAM TESTS
-  - The Message Batches API costs 50% less. A batch can take up to 24
-    hours, and nothing sooner is promised.
-  - So the question is: does a person or a process wait for the
-    result? If yes, the Messages API. If no, a batch.
-  - custom_id ties each result to its claim. Results come back in any
-    order.
-  - Only failed requests are sent again, and the cause decides what
-    changes: a document that is too long is cut into parts.
-  - The deadline decides when a batch has to go out, and whether there
-    is time for a second one.
+One day of insurance claims, each on the path its reader needs.
+  - A claim a person waits for goes now; the backlog goes in a batch.
+  - What fails is sent again with the fix for its cause.
+  - Every claim that came in is counted at the end, so a lost one shows.
 
-KEY IDEAS
-  - The two groups of claims have different needs, so they take
-    different paths. One path for all costs too much or takes too
-    long.
-  - Distractor: "most batches end within an hour, so reviewers can wait
-    for one". Wrong: that is what usually happens, not a promise.
-  - Distractor: "ask for the status more often, then the results come
-    sooner". Wrong: asking doesn't change how long a batch takes.
-  - Distractor: "a result says succeeded, so there is a record". Wrong:
-    Claude may have answered in text, or the answer was cut off.
-  - Distractor: "send every failed request again as it was". Wrong: an
-    invalid request fails again in the same way.
-
-RUN
+Run:
   python -m routing.day          scripted replies, no key needed
   python -m routing.day --live   real Claude: 3 calls and a real batch,
                                  which can take up to 24 hours
@@ -123,8 +102,10 @@ def run_day(client, claims: list[Claim], clock, choose=path_for, log=quiet) -> N
 
 
 def show_result(claims: list[Claim], labels: dict[str, dict], log=quiet) -> None:
-    # Step 9: Count from the list of claims that came in, not from the results. Then a claim that got lost on the way shows.
-    # And compare with the records a person made: a result matched to the wrong claim would show here.
+    # Step 9: Count from the claims that came in, not from the results.
+    #   Why: then a claim that got lost on the way shows.
+    #   - Compare with the records a person made: a result matched to the
+    #     wrong claim would show here.
     ids = [claim.claim_id for claim in claims]
     lost = [i for i in ids if i not in store.SAVED and i not in store.WITH_PERSON]
     right = sum(store.SAVED[i] == labels[i] for i in store.SAVED)

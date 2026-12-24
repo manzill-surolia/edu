@@ -1,33 +1,14 @@
 """
-Topic 3.7 · Temperature, top_p, top_k — generation parameter control
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Simulates temperature, top_p and top_k on a toy next-token distribution.
 
-WHAT THE EXAM TESTS
-  - What each sampling parameter does to the next-token distribution.
-  - Which setting suits which task (extraction vs. brainstorming).
-  - Why you normally change temperature OR top_p, not both.
-  - That temperature 0 is close to deterministic, not guaranteed identical.
+  - Low temperature suits extraction; higher suits brainstorming.
+  - Change temperature or top_p, not both.
+  - Temperature 0 is close to deterministic, not guaranteed identical.
+  - Current models reject all three with a 400: don't send them.
 
-KEY IDEAS
-  - temperature (0-1) reshapes the distribution: low sharpens it toward the
-    most likely token, high flattens it so unlikely tokens get picked more.
-  - top_p (nucleus) keeps the smallest set of tokens whose probabilities
-    add up to p, then samples from that set.
-  - top_k keeps only the k most likely tokens. A blunt cut-off; rarely
-    needed.
-  - IMPORTANT, CURRENT API: on current models (Opus 5.6 / 5.5 / 5, Fable,
-    and others) sending temperature, top_p or top_k returns HTTP 400. On
-    API version 2026-10-21 that applies to every model. Today you control
-    variety and precision with the prompt (ask for N distinct options, or
-    for one exact answer), with structured outputs for fixed formats, and
-    with effort for depth. Learn the parameters for the exam; do not send
-    them in new code.
-  - Distractors: "temperature 0 guarantees the same output every time";
-    "high temperature makes answers more accurate"; "set temperature and
-    top_p together for finer control".
-
-RUN
-  python 07_generation_parameters.py   # offline: simulates sampling on a toy distribution
+Run:
+  python 07_generation_parameters.py   offline: simulates sampling on a
+                                       toy distribution
 """
 import math
 import random

@@ -1,8 +1,9 @@
 """
-C6.4 · Two ways to send the same requests: one by one now, or all together in a batch
+Two ways to send the same requests: one by one now, or in a batch.
 
-Both take {custom_id: request} and return {custom_id: result}, in the shape a batch result has. So the code after them
-doesn't need to know which way a request went.
+Both take {custom_id: request} and return {custom_id: result}.
+  - The result has the shape a batch result has.
+  - So the code after them doesn't need to know which way it went.
 """
 
 from __future__ import annotations
@@ -35,8 +36,10 @@ def send_now(client, requests: dict[str, dict], clock, log) -> dict:
     """The Messages API: full price, an answer in seconds."""
     results = {}
     for custom_id, params in requests.items():
-        # Step 3: A person waits, so this claim goes now, by itself. The SDK raises an error where a batch returns an
-        # "errored" result. Here it becomes the same kind of result, so one failed claim doesn't stop the others.
+        # Step 3: Send a claim that a person waits for now, by itself.
+        #   Why: a batch may take up to 24 hours.
+        #   - The SDK raises where a batch returns an "errored" result.
+        #   - Here it becomes that result, so one failure stops no other.
         try:
             result = SimpleNamespace(type="succeeded", message=client.messages.create(**params))
         except Exception as exc:
@@ -52,16 +55,19 @@ def send_now(client, requests: dict[str, dict], clock, log) -> dict:
 def send_batch(client, requests: dict[str, dict], clock, log) -> dict:
     """The Message Batches API: half the price, an answer within 24 hours. If the API refuses create(), no request runs and
     nothing is paid. The error stops the program."""
-    # Step 4: One request per claim, each with its custom_id. Then ask once a minute until the batch has "ended". That says
-    # every request is finished, not that every one worked. Asking more often doesn't make a batch faster.
+    # Step 4: Send one request per claim, then poll until the batch ended.
+    #   Why: each custom_id leads back to its claim, whatever the order.
+    #   - Ask once a minute: more often doesn't make a batch faster.
+    #   - "ended" says every request is finished, not that each worked.
     batch = client.messages.batches.create(requests=[{"custom_id": i, "params": p} for i, p in requests.items()])
     log(f"[4] {clock.now():%H:%M}  sent {batch.id}, {len(requests)} requests")
     while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
         clock.sleep(60)
     log(f"[4] {clock.now():%H:%M}  {batch.processing_status}")
 
-    # Step 5: Results come back in any order. custom_id says which claim each one belongs to; its place in the list says
-    # nothing. "succeeded" means that Claude answered, not that there is a record.
+    # Step 5: Match every result to its claim by custom_id.
+    #   Why: results come back in any order; a place in the list says nothing.
+    #   - "succeeded" means Claude answered, not that there is a record.
     results = {entry.custom_id: entry.result for entry in client.messages.batches.results(batch.id)}
     for custom_id, result in results.items():
         log(f"[5]   {custom_id:<15} {result.type}")

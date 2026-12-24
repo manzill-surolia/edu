@@ -1,12 +1,15 @@
 """
-E4.1 · The same team on the Claude Agent SDK
+Runs the same team on the Claude Agent SDK.
 
-  python -m coordinator.agent_sdk          prints what the SDK is given, no key needed
+The SDK supplies the Agent tool, the loops and a fresh context per subagent.
+You bring the definitions:
+  - the coordinator's prompt from delegate.py,
+  - the subagents from subagents/, the tools from sources/.
+
+Run:
+  python -m coordinator.agent_sdk          prints what the SDK is given,
+                                           no key needed
   python -m coordinator.agent_sdk --live   real Claude runs the team
-
-The SDK supplies the Agent tool, the loops and a fresh context for each subagent. You
-bring the definitions: the coordinator's prompt from delegate.py, the subagents from
-subagents/, the tools from sources/.
 """
 
 from __future__ import annotations
@@ -19,8 +22,9 @@ from sources.tools import TOOLS, run_tool
 from subagents.team import AGENTS
 
 SDK_NAMES = {name: f"mcp__research__{name}" for name in TOOLS}  # an MCP tool is called mcp__<server>__<tool>
-# allowed_tools means "don't ask for permission". The subagents' tools are here too: listing a tool in
-# AgentDefinition gives it to the subagent but doesn't approve it.
+# allowed_tools means "don't ask for permission".
+# The subagents' tools are here too: listing a tool in AgentDefinition
+# gives it to the subagent but doesn't approve it.
 ALLOWED = [*ALLOWED_TOOLS, *SDK_NAMES.values()]
 
 
@@ -49,7 +53,8 @@ def build_options():
         model=MODEL, system_prompt=PROMPT, max_turns=20,
         tools=ALLOWED_TOOLS,  # Agent is the only built-in tool: no Bash, no Write
         allowed_tools=ALLOWED,
-        # "fork" would copy the whole conversation into the subagent. This exercise is about fresh contexts.
+        # "fork" would copy the whole conversation into the subagent;
+        # here every subagent starts with a fresh context.
         disallowed_tools=["Agent(fork)"],
         agents={name: AgentDefinition(description=a["description"], prompt=a["prompt"],
                                       tools=[SDK_NAMES[t] for t in a["tools"]]) for name, a in AGENTS.items()},

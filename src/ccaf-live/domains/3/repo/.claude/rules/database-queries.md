@@ -1,8 +1,10 @@
 ---
-# D3.1 · Where the shop's queries are
-# Claude Code loads this rule for the database code and for the API. The second pattern is the point: a query in the
-# wrong place gets written in a handler, so the standard has to be there when Claude opens a handler.
-# Parts: the standard, and where to find the classes. Claude never sees these comment lines.
+# Where the shop's queries are.
+#   - Loaded by: Claude Code, for the database code and for the API.
+#   - The second pattern is the point: a misplaced query is written
+#     in a handler, so the standard must be there when one opens.
+#   - Parts: the standard, and where to find the classes.
+# Claude never sees these comment lines.
 paths:
   - "src/database/**/*"
   - "src/api/**/*.py"

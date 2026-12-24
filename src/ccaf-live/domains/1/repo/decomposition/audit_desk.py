@@ -1,30 +1,11 @@
 """
-D1.6 · The audit desk: a chain when the steps are known, a plan when not
-Domain 1 · Agentic Architecture & Orchestration (27%)
+The audit desk: a chain when the steps are known, a plan when not.
 
-WHAT THE EXAM TESTS
-  - Attention thins out when too much is in one request: the same kind
-    of line is questioned in one place and passed in another.
-  - Prompt chaining is a fixed order of calls. Check each part alone,
-    then make one more pass for what stands between the parts.
-  - An adaptive plan starts with a map, and each finding can change the
-    next step. It fits a question nobody can plan beforehand.
-  - A small job with one kind of check needs a single pass. More calls
-    would only cost more.
+Each job gets the shape that fits it, before any call to Claude.
+  - A chain: one call per document, then one across them.
+  - A plan: map, plan, look, and plan again after a finding.
 
-KEY IDEAS
-  - Size doesn't decide. Ask whether the steps are known, and whether a
-    finding can change the next one.
-  - Distractor: "take a model with a larger context window". Wrong: all
-    documents were in the request already. More room is not more care.
-  - Distractor: "give each group of files to its own reviewer". Wrong:
-    what stands between two groups is then in nobody's request.
-  - Distractor: "run it twice and keep what both runs found". Wrong: a
-    real point that only one run has noticed is thrown away.
-  - Distractor: "list the usual causes and check them in that order".
-    Wrong: a cause that isn't on the list is never looked at.
-
-RUN
+Run:
   python -m decomposition.audit_desk          scripted replies, no key
   python -m decomposition.audit_desk --live   real Claude (key in .env)
 """
@@ -52,8 +33,10 @@ class Job:
 
 def shape_of(job: Job) -> tuple[str, str]:
     """The shape of the work, and why."""
-    # Step 1: Two questions pick the shape, before any call. Can a finding change the next step? Then the plan
-    # has to change too. Else: is there more than one kind of check? Each kind gets a pass of its own.
+    # Step 1: Pick the job's shape with two questions, before any call.
+    #   Why: the split has to fit the job: fixed steps, or steps a finding moves.
+    #   - Can a finding change the next step? Then the plan must change too.
+    #   - Else, more than one kind of check? Each kind gets a pass of its own.
     if not job.steps_known:
         return "adaptive plan", "each finding can change the next step"
     if len(job.checks) > 1:

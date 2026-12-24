@@ -1,4 +1,9 @@
-"""S3.6 · The manifest: a file that lists every task and its state, next to the saved findings"""
+"""
+The manifest: a file that lists every task and its state.
+
+The saved findings sit next to it, one file per task.
+  - A restart reads it and goes on where the last run stopped.
+"""
 
 from __future__ import annotations
 
@@ -40,8 +45,8 @@ class Manifest:
         self.save()
 
     def finish(self, task: dict, findings: list[dict]) -> None:
-        # Step 2: Save the findings first, then mark the task done. In the other order, a crash in between
-        # would leave a task marked done with nothing to show for it.
+        # Step 2: Save the findings first, then mark the task done.
+        #   Why: a crash in between must not leave a done task with nothing saved.
         write(self.folder / f"{task['id']}.json", findings)
         task["status"] = "done"
         self.save()

@@ -1,32 +1,11 @@
 """
-D1.7 · The long claim: resume it, start fresh, or fork it
-Domain 1 · Agentic Architecture & Orchestration (27%)
+The long claim: resume it, start fresh, or fork it.
 
-WHAT THE EXAM TESTS
-  - `claude --resume <name>` goes on with a saved session and all it has
-    read. That is right while what it has read is still true.
-  - Don't count on a resumed session to notice that a file has changed.
-    When a few have, name them, and Claude reads only those again.
-  - When most of it is out of date, start a new session with a
-    structured summary and the current files. Leave old tool results out.
-  - fork_session (CLI: --fork-session) copies a session. Two approaches
-    then start from the same analysis and don't see each other.
+The investigation runs over several days in a saved session.
+  - Each day code checks which documents were replaced since.
+  - That decides how the session goes on.
 
-KEY IDEAS
-  - Look at what has changed first, then choose. The time that has
-    passed and the length of the conversation don't decide it.
-  - Distractor: "resume, and tell Claude to read a file again if it has
-    changed". Wrong: the old text is still in the conversation, and
-    nothing there shows that it is old.
-  - Distractor: "fork the old session, then the old one is safe". Wrong
-    here: a fork copies the out-of-date texts too.
-  - Distractor: "a fresh start with a summary is always the clean way".
-    Wrong when nothing has changed: a summary drops details that are
-    still true.
-  - Distractor: "a subagent for each approach". Wrong: a subagent
-    starts with an empty history, so the analysis would be missing.
-
-RUN
+Run:
   python -m sessions.long_claim          scripted replies, no key needed
   python -m sessions.long_claim --live   real Claude (key in .env)
   (the same with the Agent SDK: python -m sessions.sdk_sessions)
@@ -77,8 +56,12 @@ class LongClaim:
         self.read: list[str] = []  # the documents that were read in the last run
 
     def run(self, session: Session, message: str) -> Run:
-        """One message of ours, up to Claude's answer. SYSTEM and the tools are the same for every session: the saved
-        messages belong to them. A run that breaks off is not saved, so the session stays as it was before."""
+        """One message of ours, up to Claude's answer.
+
+        SYSTEM and the tools are the same for every session:
+        the saved messages belong to them.
+        A run that breaks off is not saved; the session stays as it was.
+        """
         self.read = []
         run = run_agent(self.client, message, system=SYSTEM, tools=folder_tools.TOOLS,
                         call_tool=partial(self.run_tool, session), history=session.messages)
@@ -138,8 +121,10 @@ class LongClaim:
             self.run(session, message)
             self.log(f"[4] read by itself: {', '.join(self.read) or 'nothing'}")
         elif way.way == NAME_CHANGES:
-            # Step 5: Only a part was replaced, so the conversation is still worth having. But Claude can't see that
-            # something has changed: the message names it, so only that has to be read again.
+            # Step 5: Resume, and name the documents that were replaced.
+            #   Why: only a part changed, so the conversation is still worth having.
+            #   - Claude can't see the change itself; the message names it.
+            #   - So only that part has to be read again.
             self.run(session, replaced_note(way.replaced))
             self.log(f"[5] named: {', '.join(way.replaced)}; read again: {', '.join(self.read) or 'nothing'}")
 
@@ -154,8 +139,9 @@ class LongClaim:
     def ask(self, name: str, question: str) -> str:
         """A question about the claim. Most of the time nothing has changed, and the answer is in the conversation."""
         session = self.up_to_date(name)
-        # Step 3: Resume. The saved messages go in front, the question behind them, and nothing is read or
-        # worked out a second time. Every detail is still there, also one that nobody put into a finding.
+        # Step 3: Resume: the saved messages first, then the new question.
+        #   Why: nothing has to be read or worked out a second time.
+        #   - Every detail is still there, even one never put into a finding.
         loaded = len(session.messages)
         run = self.run(session, question)
         self.log(f"[3] {loaded} messages loaded, 1 question added, read again: {', '.join(self.read) or 'nothing'}")

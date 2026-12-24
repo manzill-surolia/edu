@@ -1,33 +1,11 @@
 """
-C4.1 · Three search tools Claude can tell apart: describe them in full
-Domain 2 · Tool Design & MCP Integration (18%)
+Three search tools Claude can tell apart: describe them in full.
 
-WHAT THE EXAM TESTS
-  - Claude picks a tool mainly by its description. One line such as
-    "Finds references to a symbol" doesn't say when to use it.
-  - A full description has the purpose, the input format, the output,
-    example questions, the limits, and when another tool is right.
-  - "Where is X used?" is a question about code. A text search answers
-    it with noise: comments, texts in quotes, longer names.
-  - The descriptions live in the MCP server. The client gets them with
-    tools/list; .mcp.json only registers the server.
+The same questions go to Claude twice: with the old one-line
+descriptions, then with the full ones. Only the words change.
+  - Code counts the right picks, the places found, and the noise.
 
-KEY IDEAS
-  - The first fix is the one for the root cause that costs least: new
-    words, same names, same inputs, same code.
-  - Give every kind of question one owner. The boundary is written in
-    all three descriptions, not only in the tool that was missed.
-  - Distractor: "merge the three into one search tool". Wrong as a
-    first step: the choice only moves inside that tool, and it is a
-    redesign.
-  - Distractor: "put a classifier in front that picks the tool".
-    Wrong as a first step: new code to run and to maintain, while
-    the three descriptions stay unclear.
-  - Distractor: "show the right pick in a few examples in the system
-    prompt". Wrong as a first step: every request gets longer, and
-    the unclear descriptions are still in it. A good second step.
-
-RUN
+Run:
   python -m agent.explore          scripted replies, no key needed
   python -m agent.explore --live   real Claude picks (key in .env)
 """
@@ -58,8 +36,10 @@ class Outcome:
 
 
 def explore(client, item: dict, tools: list[dict]) -> Outcome:
-    # Step 4: Send the question with one set of descriptions. The question, the system prompt, the inputs and
-    # the code behind the tools stay the same, so a different pick can only come from the new words.
+    # Step 4: Send the question with one set of descriptions.
+    #   Why: all else stays the same, so a new pick comes from the words.
+    #   - Same question, system prompt and inputs.
+    #   - Same code behind the tools.
     run = run_agent(client, item["question"], tools=tools, call_tool=call_tool)
     found = {f"{match['file']}:{match['line']}": match for result in run.results for match in matches_in(result)}
     return Outcome(run, right_tool=run.finished and bool(run.calls) and run.calls[0][0] == item["tool"],
@@ -67,8 +47,9 @@ def explore(client, item: dict, tools: list[dict]) -> Outcome:
 
 
 def score(outcomes: list[Outcome]) -> str:
-    # Step 6: Count over every kind of question: a use, a definition, a text. A description that takes all
-    # the questions about uses, and the others too, has only moved the mistake to another tool.
+    # Step 6: Count over every kind of question: a use, a definition, a text.
+    #   Why: a fix for uses may only move the mistake to another tool.
+    #   - A description that takes the other questions too is no better.
     places, missed = sum(len(item["places"]) for item in QUESTIONS), sum(len(o.missed) for o in outcomes)
     matches = sum(len(o.found) for o in outcomes)
     return (f"right tool {sum(o.right_tool for o in outcomes)} of {len(outcomes)}, places {places - missed} of {places}, "

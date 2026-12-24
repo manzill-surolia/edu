@@ -1,9 +1,9 @@
 # checks · Is a generated test any good?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `generated.py` | C5.3 | `problems()`: what is wrong with a test file |
-| `runner.py` | C5.3 | Runs the file with the pull request and without it, and refuses code that reaches for more than billing |
+| File | What it does |
+| --- | --- |
+| `generated.py` | `problems()`: what is wrong with a test file |
+| `runner.py` | Runs the file with the pull request and without it, and refuses code that reaches for more than billing |
 
 | Problem | How code finds it | Why it matters |
 | --- | --- | --- |

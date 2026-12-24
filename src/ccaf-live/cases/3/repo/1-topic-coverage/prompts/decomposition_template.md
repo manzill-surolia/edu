@@ -1,11 +1,12 @@
 <!--
-C3.1 · The request for one topic: go through every angle, then map, then start
-What it is for: the coordinator's first message. Its system prompt says how it works; this file
-says what to do now.
-Who loads it: coordinator/research.py. It fills in {topic}, and {angles} from ANGLES in
-coordinator/topic_map.py.
-Parts: the topic, the angles to go through, what the map needs, what each subagent's prompt needs.
-This comment is cut off before the text is sent.
+The request for one topic: go through every angle, then map, then start.
+  - The coordinator's first message. Its system prompt says how it
+    works; this file says what to do now.
+  - Loaded by: coordinator/research.py. It fills in {topic}, and
+    {angles} from ANGLES in coordinator/topic_map.py.
+  - Parts: the topic, the angles, what the map needs,
+    what each subagent's prompt needs.
+  - This comment is cut off before the text is sent.
 -->
 Research topic: {topic}
 

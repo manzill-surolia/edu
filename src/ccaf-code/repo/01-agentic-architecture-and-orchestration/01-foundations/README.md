@@ -1,4 +1,4 @@
-# 01-foundations · What makes a system agentic (topics 1.1 – 1.3)
+# 01-foundations · What makes a system agentic
 
 | File | Topic |
 | --- | --- |

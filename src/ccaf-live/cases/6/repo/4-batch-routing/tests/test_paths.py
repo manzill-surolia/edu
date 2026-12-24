@@ -1,4 +1,4 @@
-"""C6.4: who waits decides the path, and the deadline decides whether a second batch fits."""
+"""Who waits decides the path, and the deadline decides whether a second batch fits."""
 
 import unittest
 from datetime import datetime, timedelta

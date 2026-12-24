@@ -1,13 +1,13 @@
-# tests · One file per exam page
+# tests · One file per program
 
-| File | Exam page | The rule it holds |
-| --- | --- | --- |
-| `test_what_loads.py` | S2.1 | A teammate never gets a standard from `~/.claude/`; only a `CLAUDE.md` loses its comments; every file the instructions name exists |
-| `test_path_rules.py` | S2.2 | The test rules follow the file type; a rule without `paths` loads every time |
-| `test_commands_and_skills.py` | S2.3 | `$0` is the first word; a sub-folder adds a prefix; a personal command reaches only its owner; the mapping skill is forked and can't edit |
-| `test_plan_or_direct.py` | S2.4 | One file with open decisions still gets a plan |
-| `test_iterate.py` | S2.5 | Every failure goes back with input, result and expected value |
-| `test_long_sessions.py` | S2.6 | Notes keep the exact facts; few changed files: resume and name them; each fork gets its own worktree |
+| File | The rule it holds |
+| --- | --- |
+| `test_what_loads.py` | A teammate never gets a standard from `~/.claude/`; only a `CLAUDE.md` loses its comments; every file the instructions name exists |
+| `test_path_rules.py` | The test rules follow the file type; a rule without `paths` loads every time |
+| `test_commands_and_skills.py` | `$0` is the first word; a sub-folder adds a prefix; a personal command reaches only its owner; the mapping skill is forked and can't edit |
+| `test_plan_or_direct.py` | One file with open decisions still gets a plan |
+| `test_iterate.py` | Every failure goes back with input, result and expected value |
+| `test_long_sessions.py` | Notes keep the exact facts; few changed files: resume and name them; each fork gets its own worktree |
 
 ```bash
 python -m unittest

@@ -1,31 +1,15 @@
 """
-Topic 3.11 · Prompt evaluation — test datasets, grading, and regression testing
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Scores a prompt against a test set and fails on any regression.
 
-WHAT THE EXAM TESTS
-  - Building a test set that represents real traffic AND its hard cases:
-    typical, edge and adversarial slices, each with a known expected answer.
-  - Choosing graders: code-based first (exact match, regex, schema), model-
-    based (rubric) only for what code cannot check, human review to
-    calibrate the model grader.
-  - Regression testing: every prompt change is scored against a stored
-    baseline, per slice, and blocked if a slice gets worse.
-  - Treating prompts like code: versioned, tested in CI, changed one thing
-    at a time.
+  - The set has typical, edge and adversarial slices.
+  - Code graders first; a rubric grader only where code can't check.
+  - Each slice is compared with a stored baseline.
 
-KEY IDEAS
-  - An overall score hides trade-offs. A new prompt can win on typical cases
-    and lose on adversarial ones; compare per slice.
-  - Keep the dataset fixed while comparing prompts; add new cases (from
-    production failures) as a separate, deliberate step, then re-baseline.
-  - Model graders need a rubric, a fixed output format and spot checks.
-  - Distractors: "eyeball five outputs"; "use the same examples as the
-    few-shot prompt" (leakage, inflated scores); "only track the average".
-
-RUN
-  python 11-evals/run_eval.py --offline            # scripted classifier, no API key
-  python 11-evals/run_eval.py                      # real calls to the API
-  python 11-evals/run_eval.py --update-baseline    # accept the new scores
+Run:
+  python 11-evals/run_eval.py --offline           scripted classifier,
+                                                  no API key
+  python 11-evals/run_eval.py                     real calls to the API
+  python 11-evals/run_eval.py --update-baseline   accept the new scores
   Exit code 1 means a regression: wire it into CI next to the unit tests.
 """
 import json

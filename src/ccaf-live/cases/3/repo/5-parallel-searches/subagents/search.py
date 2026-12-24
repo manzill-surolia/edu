@@ -1,7 +1,8 @@
 """
-C3.5 · The web-search subagent: one area or one region, and findings with their sources
+The web-search subagent: one area or one region, findings with sources.
 
-It gets one narrow task and one tool. A finding counts only if its source came back from a search of this subagent.
+It gets one narrow task and one tool.
+  - A finding counts only if its source came back from its own search.
 """
 
 from __future__ import annotations

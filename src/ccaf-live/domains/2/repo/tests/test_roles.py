@@ -1,4 +1,4 @@
-"""D2.3: each agent has only the tools of its job, the first call is asked for and checked, and the gate opens on results.
+"""Each agent has only the tools of its job, the first call is asked for and checked, and the gate opens on results.
 
 Claude's part is scripted (demo/event_report.py), so these tests hold the code: the lists, the refusals and the report."""
 

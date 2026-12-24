@@ -1,11 +1,11 @@
 # extraction · From text to a record
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `extract.py` | S6.1 | The request every program here sends to Claude, and the check that a tool was called |
-| `missing_values.py` | S6.2 | Shows what a closed schema refuses, and what to do with each kind of gap |
-| `few_shot.py` | S6.3 | Builds the prompt with examples, which S6.4 to S6.6 send, and compares it with the plain one |
-| `examples.py` | S6.3 | The examples: one per format, with the reason behind the answer |
+| File | What it does |
+| --- | --- |
+| `extract.py` | The request every program here sends to Claude, and the check that a tool was called |
+| `missing_values.py` | Shows what a closed schema refuses, and what to do with each kind of gap |
+| `few_shot.py` | Builds the prompt with examples, which validation/, batch/ and review/ send, and compares it with the plain one |
+| `examples.py` | The examples: one per format, with the reason behind the answer |
 
 | `tool_choice` | What Claude may do | Use it when (exam answer) |
 | --- | --- | --- |

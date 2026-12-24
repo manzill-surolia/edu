@@ -1,13 +1,13 @@
 # coordinator · Delegates the work, reads the reports
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `pipeline.py` | All five | The whole application: delegate, research in parallel, check, synthesise, report |
-| `delegate.py` | E4.1 | The coordinator: its one tool, its prompt, and the check on every synthesis brief |
-| `agent_sdk.py` | E4.1 | The same team on the Claude Agent SDK |
-| `parallel.py` | E4.2 | Runs the Agent calls of one response at the same time (with `--live`), and measures the overlap and the gain |
-| `calls.py` | | Carries out one Agent call. A failure becomes an error the coordinator can read, not the end of the run |
-| `loop.py` | | The one agent loop, used by the coordinator and by every subagent |
+| File | What it does |
+| --- | --- |
+| `pipeline.py` | The whole application: delegate, research in parallel, check, synthesise, report |
+| `delegate.py` | The coordinator: its one tool, its prompt, and the check on every synthesis brief |
+| `agent_sdk.py` | The same team on the Claude Agent SDK |
+| `parallel.py` | Runs the Agent calls of one response at the same time (with `--live`), and measures the overlap and the gain |
+| `calls.py` | Carries out one Agent call. A failure becomes an error the coordinator can read, not the end of the run |
+| `loop.py` | The one agent loop, used by the coordinator and by every subagent |
 
 | In this folder | In the Agent SDK | In the exam guide |
 | --- | --- | --- |

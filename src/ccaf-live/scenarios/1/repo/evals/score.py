@@ -1,33 +1,10 @@
 """
-S1.6 · The full agent, its hand-over note, and a score against 80%
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Score the full agent on test tickets, against a target of 80%.
 
-WHAT THE EXAM TESTS
-  - Hooks for the hard rules, a prompt with criteria for the judgement
-    calls, case facts for exact values: one agent uses all three.
-  - The person who takes over does not see the chat. The hand-over needs
-    the customer id, the root cause, the refund amount and a recommended
-    action.
-  - A message with several concerns is split into items, each is looked
-    into with the same shared context, and the customer gets one answer.
-  - The rate is too low and easy cases go to a person? First make the
-    escalation criteria in the prompt explicit, with examples of both
-    sides.
+Each ticket is judged by what the backend holds, not by the answer.
+  - A right hand-over's note is printed as the colleague reads it.
 
-KEY IDEAS
-  - Judge by the state of the backend, not by what the agent says it
-    did.
-  - A right hand-over is good work, but not a first-contact resolution.
-    It stays in the total, so the rate is honest.
-  - Distractor: "count every closed chat as resolved". Wrong: a customer
-    who gave up also closes the chat.
-  - Distractor: "escalate less to reach 80%". Wrong: only needless
-    hand-overs should go. A missed one isn't a solved case: the customer
-    got an answer nobody was allowed to give.
-  - Distractor: "hand over the whole transcript". Wrong: the person has
-    to find the case in it. Send a structured note.
-
-RUN
+Run:
   python -m evals.score          scripted: shows how scoring works
   python -m evals.score --live   real Claude, ten tickets; read the
                                  answers marked "wrong"
@@ -61,8 +38,9 @@ def load_tickets() -> list[Ticket]:
 
 
 def verdict(ticket: Ticket, run: Run) -> str:
-    # Step 3: Judge by the backend: which refunds exist, and is there a hand-over? "Your refund is on its
-    # way" proves nothing. The answer's text is checked only where the answer is the whole job.
+    # Step 3: Judge each ticket by the backend: refunds paid, hand-overs opened.
+    #   Why: "Your refund is on its way" proves nothing.
+    #   - The answer's text is checked only where it is the whole job.
     paid = {r["order_id"]: store.refunded(r["order_id"]) for r in store.REFUNDS}
     if run.finished and ticket.hand_over and not store.ESCALATIONS:
         return "missed hand-over"
@@ -102,15 +80,18 @@ def main() -> None:
             print(f"    {len(ticket.refunds)} items: {', '.join(run.calls)}\n    one answer: {run.answer}")
         say(f"[3]     {got}" + (f": {run.answer}" if got == "wrong" else ""))
 
-    # Step 4: The rate is resolved tickets out of ALL tickets. A right hand-over is good work but not a
-    # first-contact resolution, so it stays in the total; leaving it out would flatter the number.
+    # Step 4: Count resolved tickets out of ALL tickets.
+    #   Why: leaving out the hand-overs would flatter the number.
+    #   - A right hand-over is good work, but not a first-contact resolution.
     resolved = sum(v == "resolved" for v in verdicts.values())
     rate = resolved / len(tickets)
     say(f"[4] first-contact resolution: {resolved} of {len(tickets)} = {rate:.0%} "
         f"(target {TARGET:.0%}: {'reached' if rate >= TARGET else 'missed'})")
 
-    # Step 5: Then read the ones that went wrong: they say what to fix. A needless hand-over means the prompt's
-    # criteria are unclear. A missed one is worse, because a customer got an answer nobody was allowed to give.
+    # Step 5: Read the tickets that went wrong.
+    #   Why: they say what to fix.
+    #   - A needless hand-over means the prompt's criteria are unclear.
+    #   - A missed one is worse: a customer got an answer nobody may give.
     for kind, fix in (("needless hand-over", "make the criteria clearer"), ("missed hand-over", "make the criteria clearer"),
                       ("wrong", "read the answer")):
         found = ", ".join(t for t, v in verdicts.items() if v == kind)

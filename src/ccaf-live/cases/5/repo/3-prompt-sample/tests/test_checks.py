@@ -1,4 +1,4 @@
-"""C5.3 · The checks find a bad test by what it does, not by its name, and leave a good one alone."""
+"""The checks find a bad test by what it does, not by its name, and leave a good one alone."""
 
 import unittest
 

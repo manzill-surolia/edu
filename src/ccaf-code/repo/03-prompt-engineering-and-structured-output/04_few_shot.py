@@ -1,29 +1,14 @@
 """
-Topic 3.4 · Few-shot prompting and high-quality example design
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Checks a set of few-shot examples, then classifies tickets with them.
 
-WHAT THE EXAM TESTS
-  - When examples help most: output format, tone, and boundary cases that
-    are hard to describe in words.
-  - What makes a good example set: relevant, diverse, covering the edge
-    cases, and not all the same shape or label.
-  - The risk of over-fitting: the model copies surface features (length,
-    wording, the label of the last example).
-  - Where examples go: wrapped in <example> tags, separate from the input.
+  - The set covers every label and includes a boundary case.
+  - Checks catch one dominant label and examples leaked into the tests.
+  - Examples sit in <example> tags, apart from the real input.
 
-KEY IDEAS
-  - 3-5 well-chosen examples usually beat 20 near-duplicates.
-  - Include at least one hard or ambiguous case with the correct handling;
-    that is where examples earn their tokens.
-  - Balance labels and vary the order so "the last example was NEGATIVE"
-    does not leak into the answer.
-  - Distractors: "more examples is always better"; "use examples identical
-    to the test input" (leaks the answer, measures nothing); "examples can
-    replace the instruction" (state the rule too, examples illustrate it).
-
-RUN
-  python 04_few_shot.py --offline   # checks the example set, prints the prompt
-  python 04_few_shot.py             # classifies three tickets with the API
+Run:
+  python 04_few_shot.py --offline   checks the example set, prints the
+                                    prompt
+  python 04_few_shot.py             classifies three tickets with the API
 """
 import os
 import sys

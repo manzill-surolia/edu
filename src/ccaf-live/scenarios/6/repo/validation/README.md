@@ -1,9 +1,9 @@
 # validation · What a schema can't see
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `rules.py` | S6.4 | Checks sums, amounts and dates, and whether a missing value is in the document at all |
-| `retry.py` | S6.4 | Sends the document, the failed record and the exact errors; stops when that can't help. S6.5 and S6.6 run it too |
+| File | What it does |
+| --- | --- |
+| `rules.py` | Checks sums, amounts and dates, and whether a missing value is in the document at all |
+| `retry.py` | Sends the document, the failed record and the exact errors; stops when that can't help. `batch/nightly.py` and `review/routing.py` run it too |
 
 | What went wrong | Example | Retry? |
 | --- | --- | --- |

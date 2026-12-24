@@ -1,9 +1,11 @@
 """
-D4.5 · The desk before: one batch for everything, results by their position, and all of it again
+The desk before: one batch for all, results by position, all again.
 
-It sends the same request bodies as the new desk, so only what is around them differs. The API wants a custom_id, and it
-gets one: a number that nobody looks at. No real work goes through this desk. Even with --live it runs on the stand-in of
-demo/, because it would pay for the same answers twice.
+Sends the same request bodies as the new desk: only the rest differs.
+  - The API wants a custom_id, and gets one: a number nobody reads.
+  - No real work goes through this desk.
+  - Even with --live it runs on the stand-in of demo/,
+    because it would pay for the same answers twice.
 """
 
 from __future__ import annotations
@@ -35,8 +37,10 @@ def send_everything(client, pr: str, documents: list[str]) -> Everything:
 
 
 def by_position(names: list[str], came: list) -> dict[str, object]:
-    # Step 1: The first result for the first document, the second for the second. WRONG: results come back in any order, so
-    # a document gets the record of another one, and nothing about that record looks wrong.
+    # Step 1: Don't match results to documents by their position.
+    #   Why: results come back in any order.
+    #   - A document gets another one's record.
+    #   - Nothing about that record looks wrong.
     return {name: entry for name, entry in zip(names, came)}
 
 

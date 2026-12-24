@@ -1,36 +1,11 @@
 """
-S5.1 · claude -p with a JSON schema: a review a script can read
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Review a pull request with `claude -p` and a JSON schema.
 
-WHAT THE EXAM TESTS
-  - -p (or --print) runs Claude Code without a person: one prompt in,
-    one result out, exit. A job that waits for input needs it.
-  - --output-format json with --json-schema makes the result data that a
-    script can post as inline pull request comments.
-  - --max-turns and --max-budget-usd make Claude Code itself stop a run
-    that would go on, or spend, without end. There is no limit by
-    default, and both work only with -p.
-  - --append-system-prompt adds to Claude Code's own system prompt.
-    --system-prompt replaces all of it.
-  - Claude Code loads CLAUDE.md in CI too, so it carries the project's
-    context: testing standards, fixtures, review criteria. A --bare
-    run (as in the workflow) skips it: pass it with
-    --append-system-prompt. REVIEW.md holds rules for reviews only:
-    /code-review reads it by itself; with your own -p prompt, pass it.
+The review comes back as data, so a script can read and post it.
+  - runner/claude_cli.py starts the command, or reads a saved reply.
+  - The prompt is prompts/review_diff.md; the shape schemas/findings.json.
 
-KEY IDEAS
-  - The output is an envelope around your data. Check subtype and
-    is_error first, then read structured_output. It is missing when the
-    run failed, so an empty default turns a crash into "no findings".
-  - Distractor: "the job hangs, so set CLAUDE_HEADLESS=true, add --batch
-    or redirect stdin from /dev/null". Wrong: the first two don't exist,
-    and the third is a workaround. The fix is -p.
-  - Distractor: "write 'stop after 15 steps' in the prompt". Wrong: that
-    is a request. Claude Code itself enforces the two limits.
-  - Distractor: "ask for JSON in the prompt and parse the reply". Wrong:
-    the wording changes from run to run. The schema fixes the shape.
-
-RUN
+Run:
   python -m review.headless          saved replies, no key needed
   python -m review.headless --live   runs the real `claude` command
 """
@@ -49,13 +24,14 @@ from runner.claude_cli import REVIEW_RULES, ROOT, SOURCE, load_prompt, load_rule
 
 def build_command(prompt: str, schema: dict, tools: str = "", max_turns: int = 5, max_usd: float = 1,
                   review_rules: bool = False) -> list[str]:
-    # Step 2: -p makes it run and exit. --json-schema takes the schema's TEXT, not a file name.
-    # --tools names the only built-in tools it gets, --strict-mcp-config keeps MCP servers out, and
-    # dontAsk refuses whatever would need a person's approval.
-    # --max-turns and --max-budget-usd stop a run that goes in circles. Spend is an estimate, checked after
-    # each reply, so a run can end a little above its budget.
-    # --append-system-prompt adds REVIEW.md to Claude Code's own instructions; --system-prompt would replace
-    # them. It takes the text, which load_rules() gives without REVIEW.md's notes for people.
+    # Step 2: Build a `claude -p` command that runs once, within limits.
+    #   Why: a CI job never waits for a person and must not run forever.
+    #   - --tools, --strict-mcp-config and dontAsk limit what it may use.
+    #   - --max-turns and --max-budget-usd stop a run that goes in circles.
+    #     Spend is an estimate, so a run can end a little above its budget.
+    #   - --json-schema takes the schema's text, not a file name.
+    #     --append-system-prompt adds REVIEW.md; --system-prompt would replace
+    #     Claude Code's own.
     return ["claude", "-p", prompt,
             "--output-format", "json", "--json-schema", json.dumps(schema),
             "--tools", tools, "--permission-mode", "dontAsk",
@@ -66,24 +42,30 @@ def build_command(prompt: str, schema: dict, tools: str = "", max_turns: int = 5
 
 def review_command() -> list[str]:
     """The command for a whole pull request. It may look things up in the checkout, but change nothing."""
-    # Step 1: The schema fixes the shape: every finding has a file, a line, a severity from a short list
-    # and a fix. Without it each run words its review differently and a script can't post it.
+    # Step 1: Fix the review's shape with a JSON schema.
+    #   Why: without it each run words its review differently,
+    #   and a script can't post it.
+    #   - Every finding has a file, a line, a severity and a fix.
     schema = load_schema("findings")
     return build_command(load_prompt("review_diff"), schema, tools="Read,Grep,Glob", max_turns=15, max_usd=2,
                          review_rules=True)
 
 
 def review_diff(replay: str = "headless/review") -> dict:
-    # Step 3: Pipe the diff in on stdin and run in the shop's folder, so that shop/CLAUDE.md is loaded.
-    # One JSON object comes back: the envelope around the review.
+    # Step 3: Pipe the diff in on stdin, and run in the shop's folder.
+    #   Why: there Claude Code loads shop/CLAUDE.md.
+    #   - One JSON object comes back: the envelope around the review.
     diff = (FIRST_PUSH / "change.diff").read_text(encoding="utf-8")
     return run(review_command(), replay, stdin=diff, cwd=FIRST_PUSH)
 
 
 def why_unfinished(envelope: dict) -> str | None:
     """A reason not to use this run, or None when it finished with data."""
-    # Step 4: Check the run before reading the review. A sign-in or API error still says "success" in
-    # subtype, so is_error is checked too, and a declined request can end with no structured_output.
+    # Step 4: Check that the run finished before reading the review.
+    #   Why: a failed run must not look like "no findings".
+    #   - A sign-in or API error still says "success" in subtype,
+    #     so is_error is checked too.
+    #   - A declined request can end with no structured_output.
     if envelope.get("subtype") != "success":
         return envelope.get("subtype") or "no output"
     if envelope.get("is_error"):
@@ -132,7 +114,8 @@ def main() -> None:
     if why_unfinished(envelope):
         raise SystemExit("The review did not finish, so the build should fail, not pass.")
 
-    # Step 5: The findings are in structured_output. The result field is text for people, so don't parse it.
+    # Step 5: Read the findings from structured_output.
+    #   Why: the result field is text for people, so don't parse it.
     findings = envelope["structured_output"]["findings"]
     say(f"[5] {len(findings)} findings, ready to post:")
     for f in findings:

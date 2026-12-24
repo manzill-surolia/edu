@@ -1,8 +1,11 @@
 """
-C3.2 · The loop that runs one subagent, and sends work that breaks a rule back to it
+The loop that runs one subagent, and sends faulty work back to it.
 
-A subagent gets its system prompt and one message. It uses its tool until it has something to hand over. `check` reads
-that hand-over. What it finds goes back to the same subagent, which still has its sources in front of it.
+A subagent gets its system prompt and one message.
+  - It uses its tool until it has something to hand over.
+  - `check` reads that hand-over.
+  - Problems go back to the same subagent,
+    which still has its sources in front of it.
 """
 
 from __future__ import annotations
@@ -59,8 +62,10 @@ def run_subagent(client, who: Definition, prompt: str, *, schema: dict | None = 
         problems, hand_overs = check(result.text, result.sources), hand_overs + 1
         if not problems or hand_overs == MAX_HAND_OVERS:
             return result
-        # Step 4: What breaks a rule goes back to the subagent that wrote it. It can look at the source again. The
-        # next step can't: it never saw the source, so it would have to guess. The message is added at the end.
+        # Step 4: Send what breaks a rule back to the subagent that wrote it.
+        #   Why: it can look at the source again; the next step never saw it.
+        #   - Anyone later would have to guess.
+        #   - The message is added at the end of its conversation.
         log(f"[4] back to {who.name}: correct it and hand it over again")
         messages.append({"role": "user", "content": "This can't be used yet:\n" + "\n".join(f"- {p}" for p in problems)
                          + "\nCorrect it and hand over the whole result again, in the same format."})

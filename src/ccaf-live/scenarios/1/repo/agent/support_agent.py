@@ -1,8 +1,12 @@
 """
-S1.6 · The complete support agent: every part of this project working on one customer's case
+The complete support agent: every part of this project on one case.
 
-  python -m agent.support_agent                    one scripted case, no key needed
-  python -m agent.support_agent --live "message"   real Claude answers your own message
+Conversation joins the loop, the guard, the case facts and StuckCheck.
+  - evals/score.py runs it on each test ticket.
+
+Run:
+  python -m agent.support_agent                  one scripted case
+  python -m agent.support_agent --live "message" real Claude, your message
 """
 
 from __future__ import annotations
@@ -24,8 +28,10 @@ class Conversation:
     """One customer's case, over as many messages as it takes."""
 
     def __init__(self, client, log=quiet):
-        # Step 1: Everything is new for each customer, so no verification or fact leaks from one to the next.
-        # The guard holds this case's hard rules, the prompt the judgement calls, the facts the exact values.
+        # Step 1: Start everything new for each customer.
+        #   Why: no verification or fact may leak from one customer to the next.
+        #   - The guard holds this case's hard rules.
+        #   - The prompt holds the judgement calls; the facts, the exact values.
         self.client, self.guard, self.facts = client, RefundGuard(), CaseFacts(log)
         self.tools = StuckCheck(self.call)
         self.recap: list[str] = []  # the earlier talk, one short line per message

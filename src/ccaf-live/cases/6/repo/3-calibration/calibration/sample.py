@@ -1,5 +1,8 @@
 """
-C6.3 · Which claims people check: a fixed number from every claim type, not one sample over the whole month
+Which claims people check: a fixed number from every claim type.
+
+Not one sample over the whole month.
+  - A small type would get too few checked claims for a number.
 """
 
 from __future__ import annotations
@@ -18,8 +21,9 @@ def every_nth(ids: list, size: int) -> list:
 
 
 def stratified(month: dict[str, list[str]], sizes: dict[str, int] = SIZES) -> dict[str, list[str]]:
-    # Step 2: The sample is taken type by type (the exam calls it stratified random sampling). So a small type gets
-    # enough checked claims for a number of its own, however few claims it has in the month.
+    # Step 2: Sample the claims type by type (stratified random sampling).
+    #   Why: a small type then gets enough checked claims for its own number.
+    #   - However few claims it has in the month.
     return {kind: every_nth(ids, sizes.get(kind, OTHER)) for kind, ids in month.items()}
 
 

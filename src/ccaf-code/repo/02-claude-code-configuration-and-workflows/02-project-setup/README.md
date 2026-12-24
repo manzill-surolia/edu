@@ -1,4 +1,4 @@
-# 02-project-setup · Topic 2.2
+# 02-project-setup
 
 `session_continuity.sh` walks through the commands that set up a project for Claude Code
 and keep work going across sessions: `/init`, `claude --continue`, `claude --resume`,

@@ -1,16 +1,16 @@
 # agent · Four jobs, one loop
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `fix_bug.py` | S4.1 | Fixes a small bug: find, change, prove |
-| `coding_tools.py` | S4.1 | Small versions of Claude Code's tools, and why each one refuses |
-| `explore.py` | S4.2 | Finds every caller of a function, also under its other names |
-| `legacy_session.py` | S4.5 | Plans tests for old code, over two sessions and two forks |
-| `scratchpad.py` | S4.5 | The plan, the findings and the files read, in `NOTES.md` |
-| `boilerplate.py` | S4.6 | Writes a new module, with hooks around every write |
-| `loop.py` | | The loop all of them share |
-| `sdk_agent.py` | | The same on the Claude Agent SDK, for `--live` of S4.3 and S4.6 |
-| `workspace.py`, `console.py` | | A throwaway copy of the code; printing for a narrow terminal |
+| File | What it does |
+| --- | --- |
+| `fix_bug.py` | Fixes a small bug: find, change, prove |
+| `coding_tools.py` | Small versions of Claude Code's tools, and why each one refuses |
+| `explore.py` | Finds every caller of a function, also under its other names |
+| `legacy_session.py` | Plans tests for old code, over two sessions and two forks |
+| `scratchpad.py` | The plan, the findings and the files read, in `NOTES.md` |
+| `boilerplate.py` | Writes a new module, with hooks around every write |
+| `loop.py` | The loop all of them share |
+| `sdk_agent.py` | The same on the Claude Agent SDK, for `--live` of `mcp_server/which_servers.py` and `boilerplate.py` |
+| `workspace.py`, `console.py` | A throwaway copy of the code; printing for a narrow terminal |
 
 | You want to know or do | Tool |
 | --- | --- |

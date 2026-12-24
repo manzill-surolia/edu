@@ -1,8 +1,10 @@
 """
-C6.3 · How sure Claude must be, worked out per claim type from the labelled claims
+How sure Claude must be, worked out per claim type from labelled claims.
 
-Nobody types a threshold in. It belongs to one prompt, one model and one kind of document. When one of them changes, the
-labelled claims are extracted again and the threshold is worked out again.
+Nobody types a threshold in.
+  - It belongs to one prompt, one model and one kind of document.
+  - When one of them changes, the labelled claims are extracted again
+    and the threshold is worked out again.
 """
 
 from __future__ import annotations
@@ -20,8 +22,10 @@ def complete(claim: Labelled) -> bool:
 
 
 def threshold(claims: list[Labelled]) -> float | None:
-    # Step 5: Look for the lowest confidence that is good enough: of the labelled claims at or above it, 98% were right.
-    # None means that no threshold helps: too few claims, or the sure ones were wrong too. Then a person checks them all.
+    # Step 5: Find the lowest confidence at which 98% of claims were right.
+    #   Why: the threshold must come from labelled claims, not from a guess.
+    #   - None: no threshold helps (too few claims, or sure ones wrong too).
+    #   - Then a person checks them all.
     rows = [(weakest(claim.record, claim.truth)[0], not wrong_fields(claim)) for claim in claims if complete(claim)]
     for limit in sorted({sure for sure, _ in rows}):
         above = [right for sure, right in rows if sure >= limit]

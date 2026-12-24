@@ -1,30 +1,11 @@
 """
-E3.3 · Few-shot examples for papers laid out differently
-Domain 4 · Prompt Engineering & Structured Output (20%)
+Adds two worked examples to the prompt and measures what they change.
 
-WHAT THE EXAM TESTS
-  - When instructions alone give uneven results, 2-4 targeted examples
-    are the most effective fix.
-  - Pick examples that differ in structure: inline citations or a
-    bibliography, narrative or a table.
-  - Say WHY each answer is right, so that Claude learns the rule and not
-    the one case.
-  - Such examples also fix a field that comes back null although the
-    paper has the value, for example in a table.
+  - The examples cover papers laid out in different formats.
+  - Four other papers are scored without and with the examples.
+  - The batch sends this same prompt.
 
-KEY IDEAS
-  - Each example should show a choice that is easy to get wrong: here,
-    people invited or people analysed, and works listed or works cited.
-  - Distractor: "add more examples of the format that already works".
-    Wrong: it teaches nothing new about the formats that fail, and costs
-    tokens in every call.
-  - Distractor: "write longer instructions for every layout". Wrong
-    here: the instructions were already clear and the results still
-    uneven. An example shows the judgement that a rule only describes.
-  - Distractor: "test on the papers used as examples". Wrong: Claude has
-    their answers in the prompt, so a full score proves nothing.
-
-RUN
+Run:
   python -m extraction.few_shot          scripted replies, no key needed
   python -m extraction.few_shot --live   real Claude reads four papers
                                          twice: 8 calls
@@ -42,8 +23,9 @@ SCORED = ("study_type", "published", "sample_size", "cited_works")
 
 
 def with_examples() -> str:
-    # Step 1: Each example shows the document, the right record, and the reason for the choice that is easy to get
-    # wrong. Two are enough here because between them they cover all four formats.
+    # Step 1: Show worked examples: document, right record, and the reason.
+    #   Why: the reason teaches the choice that is easy to get wrong.
+    #   - Two examples are enough: between them they cover all four formats.
     shown = [f"<example>\n<document>\n{e['text']}\n</document>\n<record>{json.dumps(e['gold'])}</record>\n"
              f"<why>{e['why']}</why>\n</example>" for e in EXAMPLES]
     return SYSTEM + "\n\n<examples>\n" + "\n".join(shown) + "\n</examples>"
@@ -63,12 +45,14 @@ def correct_fields(client, system: str, log=lambda line: None) -> int:
 
 def compare(client, say=print) -> tuple[int, int]:
     """Correct fields without and with the examples."""
-    # Step 3: The baseline: same papers, same tool, no examples. Without it you can't say the examples helped.
+    # Step 3: Score a baseline: same papers, same tool, no examples.
+    #   Why: without it you can't say the examples helped.
     say("[3] without examples")
     before = correct_fields(client, SYSTEM, log=lambda line: say(f"[3]   {line}"))
 
-    # Step 4: Only the system prompt changes. The test papers are new to Claude, so a better score means that the
-    # rule carried over to other papers.
+    # Step 4: Score again with the examples; change only the system prompt.
+    #   Why: the test papers are new to Claude, so a better score
+    #     means the rule carried over to other papers.
     say("[4] with examples")
     after = correct_fields(client, with_examples(), log=lambda line: say(f"[4]   {line}"))
     return before, after

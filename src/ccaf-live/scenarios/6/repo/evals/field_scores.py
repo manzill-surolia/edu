@@ -1,5 +1,8 @@
 """
-S6.3 · Which field is wrong, in which format? Two prompts scored against the labels
+Score prompts against the labels: which field is wrong, in which format?
+
+  - extraction/few_shot.py compares the plain and the few-shot prompt.
+  - The right answers are in evals/labels.json.
 """
 
 from __future__ import annotations
@@ -35,13 +38,16 @@ def compare(client, prompts: dict, log=quiet) -> dict[str, dict[str, list[str]]]
     """{prompt name: {document id: wrong fields}}. `prompts` maps a name to the function that builds the request."""
     scores = {}
     for name, build in prompts.items():
-        # Step 3: Same documents, same tool, same instructions: only the examples differ. Claude's answers also
-        # vary from run to run, so one small change proves little. A real comparison needs more documents and repeats.
+        # Step 3: Run each prompt on the same documents, tool and instructions.
+        #   Why: only the examples differ, so they explain any change.
+        #   - Answers vary from run to run: one small change proves little.
+        #   - A real comparison needs more documents and repeats.
         scores[name] = {doc_id: score_one(client, build(read_document(doc_id)), doc_id) for doc_id in TEST_SET}
         log(f"\n[3] {name}")
 
-        # Step 4: Compare with the labels field by field. "Which field, in which format" tells you what the
-        # next example should show. One overall percentage would not.
+        # Step 4: Compare with the labels field by field, per format.
+        #   Why: it tells you what the next example should show.
+        #   - One overall percentage would not.
         for doc_id, wrong in scores[name].items():
             log(f"[4]   {TEST_SET[doc_id]:<8} {doc_id:<10} wrong: {', '.join(wrong) or '-'}")
     return scores

@@ -1,28 +1,13 @@
 """
-Topic 4.10 · MCP security — access scoping, authentication, and production hardening
-Domain 4 · Tool Design & MCP Integration (18%)
+Guards for an MCP server: token checks, path checks and limits.
 
-WHAT THE EXAM TESTS
-  - Least privilege: expose the fewest tools, give each the narrowest scope (read-only where possible),
-    and give the server credentials that can do only what its tools need.
-  - Authentication for remote (HTTP) servers: OAuth 2.1 bearer tokens, validated on EVERY request:
-    signature/issuer, expiry, audience (the token must be issued for THIS server; no token passthrough to
-    other APIs), and scopes per tool.
-  - Treat tool inputs and tool OUTPUTS as untrusted: validate paths and arguments, and remember that text
-    a tool returns can carry prompt injection ("ignore previous instructions...").
-  - Hardening: path traversal checks inside allowed roots, rate limits, timeouts, size limits, audit logs,
-    TLS, Origin validation, binding to localhost for local servers, pinned and reviewed server versions.
-  - Host-side controls: Claude Code permission rules can deny or require approval per MCP tool
-    (mcp__server__tool), and enterprise managed settings can allowlist which servers may run at all.
+  - Each request's token is checked: issuer, expiry, audience, scopes.
+  - Paths must stay inside the allowed roots.
+  - Tool inputs and outputs are untrusted; rate and size are limited.
 
-KEY IDEAS
-  - Distractor: "the system prompt tells Claude not to delete files, so the delete tool is safe". Prompts
-    are not enforcement; scopes, permission rules and server-side checks are.
-  - Distractor: "forward the user's token to the downstream API". That's token passthrough: the server
-    must get its own token for the downstream service.
-
-RUN
-  python hardening.py    offline: run each guard against good and malicious requests
+Run:
+  python hardening.py    offline: run each guard against good and
+                         malicious requests
 """
 import hashlib
 import hmac

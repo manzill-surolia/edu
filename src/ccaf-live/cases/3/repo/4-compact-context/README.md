@@ -19,38 +19,38 @@ A coordinator researches "quantum computing in finance" for hours with a team of
 4-compact-context/
 ├── .claude/
 │   ├── agents/                the team, one file each; the program reads the same files
-│   │   ├── research-coordinator.md  C3.4  decides from summaries, opens no file
-│   │   ├── web-search.md            C3.4  saves all findings, returns a summary
+│   │   ├── research-coordinator.md        decides from summaries, opens no file
+│   │   ├── web-search.md                  saves all findings, returns a summary
 │   │   ├── document-analysis.md           the same for papers and official documents
-│   │   └── synthesis.md             C3.4  reads the files, writes the report
+│   │   └── synthesis.md                   reads the files, writes the report
 │   ├── schemas/
-│   │   └── subagent_output_compact.json  C3.4  the format of a summary
+│   │   └── subagent_output_compact.json  the format of a summary
 │   └── settings.json          Claude Code: tests, web search and files in projects/ don't ask
 ├── backend/
 │   ├── library.py             17 invented web pages and papers, and which ones were read
 │   └── README.md
 ├── coordinator/
-│   ├── research.py      C3.4  the program: the coordinator's loop, before and after the fix
-│   ├── before.py        C3.4  the team before the fix: all of it goes to the coordinator
+│   ├── research.py            the program: the coordinator's loop, before and after the fix
+│   ├── before.py              the team before the fix: all of it goes to the coordinator
 │   └── README.md
 ├── demo/
 │   ├── scripted_claude.py     a stand-in for Claude
 │   └── README.md
 ├── session/                   what a session keeps outside the context
-│   ├── compact.py       C3.4  builds the summary, and holds its size
-│   ├── manifest.py      C3.4  the files with findings, who covered what, what is open
+│   ├── compact.py             builds the summary, and holds its size
+│   ├── manifest.py            the files with findings, who covered what, what is open
 │   └── README.md
 ├── subagents/
-│   ├── research.py      C3.4  one research subagent: search, save, hand over a summary
-│   ├── runner.py        C3.4  the loop that runs a subagent in its own conversation
-│   ├── synthesis.py     C3.4  opens the files itself and writes the report
+│   ├── research.py            one research subagent: search, save, hand over a summary
+│   ├── runner.py              the loop that runs a subagent in its own conversation
+│   ├── synthesis.py           opens the files itself and writes the report
 │   └── README.md
 ├── tests/
 │   ├── test_compact_context.py  21 tests of the rule: python -m unittest
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env and projects/ (the files of a live run) out of git
-├── CLAUDE.md            C3.4  Claude Code reads it first: summaries here, findings in files
+├── CLAUDE.md                  Claude Code reads it first: summaries here, findings in files
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           jsonschema, and anthropic for --live
@@ -79,13 +79,13 @@ after:   subagent: pages + thoughts + findings
 | The coordinator | The summaries | The manifest, when it starts new |
 | Synthesis | The summaries and all findings | The files that the summaries name |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The format of the compact output | `.claude/schemas/subagent_output_compact.json`; `session/compact.py` fills it in |
-| 2. The web search subagent returns it | `.claude/agents/web-search.md` and `subagents/research.py` |
-| 3. The manifest of the session | `session/manifest.py`; it writes `projects/<session>/subagent_findings_manifest.json` |
-| 4. The coordinator decides from summaries, synthesis fetches the details | `.claude/agents/research-coordinator.md`, `coordinator/research.py` and `subagents/synthesis.py` |
-| 5. The rules in the project's memory | `CLAUDE.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The format of the compact output | `.claude/schemas/subagent_output_compact.json`; `session/compact.py` fills it in | 1, 3 |
+| 2. The web search subagent returns it | `.claude/agents/web-search.md` and `subagents/research.py` | 2 |
+| 3. The manifest of the session | `session/manifest.py`; it writes `projects/<session>/subagent_findings_manifest.json` | 4, 6, 7 |
+| 4. The coordinator decides from summaries, synthesis fetches the details | `.claude/agents/research-coordinator.md`, `coordinator/research.py` and `subagents/synthesis.py` | 5, 8 |
+| 5. The rules in the project's memory | `CLAUDE.md` | – |
 
 **Remember:** what a subagent returns stays in the coordinator's context for the rest of the session. Return what it needs to decide, and the name of the file with the rest.
 

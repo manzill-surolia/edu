@@ -1,4 +1,4 @@
-"""S1.3: no refund without a verified customer, and none over $500."""
+"""No refund without a verified customer, and none over $500."""
 
 import unittest
 from pathlib import Path

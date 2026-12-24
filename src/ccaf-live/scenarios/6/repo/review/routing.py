@@ -1,30 +1,11 @@
 """
-S6.6 · Confidence routing, human review and the ledger
-Domain 5 · Context Management & Reliability (15%)
+Route each record to the ledger or to a person, by checks and confidence.
 
-WHAT THE EXAM TESTS
-  - Ask for a confidence per field, then set the thresholds from
-    documents people have already checked.
-  - Look at accuracy per document type AND field before you automate. A
-    good average can hide one bad corner.
-  - Send low-confidence and contradictory records to a person. Keep
-    checking a stratified random sample of the accepted ones (some of
-    each type), to catch new kinds of error.
+Thresholds come from checked data (review/calibration.py).
+  - A record that fails a check, or is not sure enough, goes to a person.
+  - Accepted records are posted (downstream/ledger.py); some are sampled.
 
-KEY IDEAS
-  - A weak segment needs a HIGHER threshold: more of it goes to review,
-    not less.
-  - Distractor: "92% of all values are right, so automate everything".
-    Wrong: the receipt totals behind that average are right only 73% of
-    the time.
-  - Distractor: "accept every value with a confidence above 0.9". Wrong:
-    0.95 from a model is not "95% right" until you have compared it with
-    checked data.
-  - Distractor: "accepted records need no more checks". Wrong: a new
-    layout can go wrong with high confidence, and only a sample shows
-    it.
-
-RUN
+Run:
   python -m review.routing          scripted replies, no key needed
   python -m review.routing --live   real Claude, with your key
 """
@@ -63,17 +44,21 @@ class Router:
         self.samples: list[dict] = []  # already posted, but a person still compares these with their source
 
     def route(self, doc_id: str, done: Checked, source: str) -> None:
-        # Step 4: Two kinds of reasons send a record to a person. The checks of S6.4 still find something, such as
-        # lines that contradict the total: that counts however high the confidence is. Or Claude is not sure enough.
+        # Step 4: Send a record to a person if a check fails or Claude isn't sure.
+        #   Why: a failed check counts however high the confidence is.
+        #   - A check: lines that contradict the total, say.
+        #   - Not sure: a field below its segment's threshold.
         reasons = done.problems + (reasons_to_review(done.record, self.limits) if done.record else [])
         if reasons:
             self.log("[4]   to a person:" + "".join(f"\n        - {reason}" for reason in reasons))
             self.queue.append({"doc_id": doc_id, "reasons": reasons, "record": done.record, "source": source})
             return
 
-        # Step 5: Accepted, but still check some of each document type: stratified random sampling, in exam words.
-        # Without it, nobody would notice a new layout going wrong with high confidence. This takes the 1st, 11th,
-        # 21st... so the output repeats. In real use pick at random, for example random.random() < 0.1.
+        # Step 5: Sample some accepted records of each document type.
+        #   Why: a new layout can go wrong with high confidence, unnoticed.
+        #   - This is stratified random sampling.
+        #   - Here it takes the 1st, 11th, 21st..., so the output repeats.
+        #   - In real use pick at random: random.random() < 0.1.
         doc_type = done.record["doc_type"]
         self.accepted[doc_type] = self.accepted.get(doc_type, 0) + 1
         sampled = self.accepted[doc_type] % SAMPLE_EVERY == 1
@@ -85,10 +70,14 @@ class Router:
 
 def process(client, router: Router, doc_id: str, source: str, record: dict | None = None,
             max_retries: int = MAX_RETRIES) -> Checked:
-    """The one path every document takes: extract, check, retry, route, then the ledger or a person. A night's batch
-    (S6.5) has made the first `record` already."""
-    # Step 3: Extract, check and retry as in S6.4, with a confidence for each field that matters. One number for
-    # the whole record would not tell the reviewer where to look.
+    """The one path every document takes.
+
+    Extract, check, retry, route, then the ledger or a person.
+    A night's batch (batch/nightly.py) has made the first `record` already.
+    """
+    # Step 3: Extract, check and retry, with a confidence per key field.
+    #   Why: one number for the record wouldn't tell a reviewer where to look.
+    #   - The checks and retries are those of validation/retry.py.
     done = extract_checked(client, source, [CONFIDENT_TOOL], record, max_retries)
     router.log(f"\n[3] {doc_id}: {done.outcome}")
     if done.record:

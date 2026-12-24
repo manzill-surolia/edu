@@ -1,31 +1,11 @@
 """
-C4.2 · Test conventions by path: one rule per area, not one CLAUDE.md
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Test conventions by path: one rule per area, not one CLAUDE.md.
 
-WHAT THE EXAM TESTS
-  - A file in .claude/rules/ with `paths` in its frontmatter loads only
-    when Claude works on a file that matches one of its patterns.
-  - CLAUDE.md loads in every session, all of it. With three areas in it,
-    Claude has to work out which part is for the file it has open.
-  - A pattern such as src/hooks/**/*.test.ts follows the kind of file.
-    So one rule covers an area whose tests are in several folders.
-  - The field is called `paths` and holds glob patterns. A field with
-    the name `globs` is ignored: that rule loads in every session.
+It loads the old and the new setup the way Claude Code does.
+  - Then it shows which conventions each test file gets.
+  - And how much each setup puts in context.
 
-KEY IDEAS
-  - Claude can mix up conventions when it has several sets in front of
-    it. Don't ask it to choose better. Load only the set that fits.
-  - Distractor: "give each area a clearer heading in CLAUDE.md". Wrong:
-    everything still loads, and Claude still picks the section.
-  - Distractor: "keep each area in its own file and @import the three".
-    Wrong: imports load at the start too. Tidier, but not less.
-  - Distractor: "write a CLAUDE.md into each folder that has tests".
-    Wrong here: the frontend alone would need three copies, and a new
-    folder starts without one.
-  - Distractor: "a skill for each area's tests". Wrong: it loads when
-    somebody calls it or Claude thinks of it, not every time.
-
-RUN
+Run:
   python -m checks.which_rules   reads this project's own files, never
                                  calls Claude
 """
@@ -59,9 +39,10 @@ def write_a_new_test(setup: Setup, file: str, create_first: bool) -> tuple[str, 
     """Claude writes a test file that doesn't exist yet. Returns the conventions it had in context while it wrote the
     tests, and the rules that arrived too late for that."""
     session = Session(setup)
-    # Step 5: A rule arrives with the result of the first tool call on a matching file. For a new file that call is the
-    # Write itself, so its text is written without the rule. /generate-test creates the file with one comment line
-    # first. That brings the rule in, and the tests are written after it.
+    # Step 5: Create a new test file first, then write its tests.
+    #   Why: a rule arrives with the result of the first call on its file.
+    #   - For a new file, that call is the Write itself: no rule yet.
+    #   - /generate-test writes one comment line first to bring it in.
     if create_first:
         session.use("Write", file)
     return names(session), session.use("Edit" if create_first else "Write", file)
@@ -89,8 +70,9 @@ def main() -> None:
     say("[1] sets of conventions when a session starts:")
     for area, text in conventions(Session(before).context).items():
         print(f"      {area:<9}{len(text):>4} characters")
-    # Step 2: Open one test file with the old CLAUDE.md. All three sets are in context, and two of them say the opposite
-    # about the same thing. For a new test, Claude has little more than the file's path to choose by.
+    # Step 2: Show the problem: open one test file with the old CLAUDE.md.
+    #   Why: all three sets are in context, and two say the opposite.
+    #   - For a new test, Claude has little more than the path to go by.
     session = after_opening(before, MODEL_TEST)
     say(f"\n[2] Claude opens {MODEL_TEST}\n      in context: {names(session)}")
     for area in ("api", "database"):
@@ -125,8 +107,10 @@ def main() -> None:
         found = ", ".join(conventions(after_opening(after, file).context))
         say(f"[6] {file} -> {found or 'NO RULE'}")
 
-    # Step 7: The size is the smaller gain. The old file is loaded whole for every task. The new one is short, and a
-    # test file adds the one set it needs.
+    # Step 7: Compare the characters in context, before and after.
+    #   Why: the old file is loaded whole for every task.
+    #   - The new one is short; a test file adds the one set it needs.
+    #   - The size is the smaller gain.
     say("\n[7] characters in context      before   after")
     for work, opened in {"start of a session": [], **ONE_PER_AREA}.items():
         old, new = (sum(map(len, after_opening(setup, *opened).context.values())) for setup in (before, after))

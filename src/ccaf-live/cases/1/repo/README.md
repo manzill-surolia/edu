@@ -18,47 +18,47 @@ Scenario 1's three case studies, each as a project of its own that you can run. 
 ccaf-live-case-studies1/
 ├── 1-tool-ordering/           Case study 1: no refund before the customer is verified
 │   ├── agent/
-│   │   ├── loop.py      C1.1  the program: python -m agent.loop
-│   │   └── options.py   C1.1  which hook runs for which tools
+│   │   ├── loop.py            the program: python -m agent.loop
+│   │   └── options.py         which hook runs for which tools
 │   ├── hooks/
-│   │   └── verify_first.py  C1.1  the hook that blocks the call
+│   │   └── verify_first.py    the hook that blocks the call
 │   ├── mcp_server/
-│   │   └── tools.py     C1.1  the three tools
+│   │   └── tools.py           the three tools
 │   ├── backend/               pretend shop data
 │   ├── demo/                  scripted Claude replies
 │   ├── tests/                 python -m unittest
 │   ├── .claude/               Claude Code settings
-│   ├── CLAUDE.md        C1.1  the rule, for whoever edits the code
+│   ├── CLAUDE.md              the rule, for whoever edits the code
 │   └── README.md              set up, structure, how it works
 ├── 2-tool-descriptions/       Case study 2: two look-up tools Claude can tell apart
 │   ├── evals/
-│   │   ├── compare.py   C1.2  the program: python -m evals.compare
-│   │   └── audit.py     C1.2  what a description lacks, and which two are too alike
+│   │   ├── compare.py         the program: python -m evals.compare
+│   │   └── audit.py           what a description lacks, and which two are too alike
 │   ├── mcp_server/
-│   │   ├── order_tools.py  C1.2  the two tool definitions, before and after
-│   │   └── lookups.py   C1.2  the code behind both tools
+│   │   ├── order_tools.py     the two tool definitions, before and after
+│   │   └── lookups.py         the code behind both tools
 │   ├── agent/
-│   │   └── prompts.py   C1.2  the decision tree and three examples
+│   │   └── prompts.py         the decision tree and three examples
 │   ├── backend/               pretend order system
 │   ├── demo/                  a stand-in for Claude
 │   ├── tests/                 python -m unittest
 │   ├── .claude/               Claude Code settings
-│   ├── CLAUDE.md        C1.2  the rule for whoever edits a description
+│   ├── CLAUDE.md              the rule for whoever edits a description
 │   └── README.md              set up, structure, how it works
 ├── 3-case-facts/              Case study 3: exact values that a condensed history can't lose
 │   ├── agent/
-│   │   ├── conversation.py  C1.3  the program: python -m agent.conversation
-│   │   └── history.py   C1.3  replaces old messages with a recap
+│   │   ├── conversation.py    the program: python -m agent.conversation
+│   │   └── history.py         replaces old messages with a recap
 │   ├── facts/
-│   │   ├── case_facts.py  C1.3  copies exact values from each tool result
-│   │   └── closing.py   C1.3  checks the last reply against the facts
+│   │   ├── case_facts.py      copies exact values from each tool result
+│   │   └── closing.py         checks the last reply against the facts
 │   ├── mcp_server/
-│   │   └── tools.py     C1.3  the five tools
+│   │   └── tools.py           the five tools
 │   ├── backend/               pretend shop data, card charges and tickets
 │   ├── demo/                  scripted Claude replies
 │   ├── tests/                 python -m unittest
 │   ├── .claude/               Claude Code settings
-│   ├── CLAUDE.md        C1.3  the rules for whoever edits the facts
+│   ├── CLAUDE.md              the rules for whoever edits the facts
 │   └── README.md              set up, structure, how it works
 └── README.md                  this file
 ```

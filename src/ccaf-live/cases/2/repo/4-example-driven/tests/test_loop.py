@@ -1,4 +1,4 @@
-"""C2.4: the failing case goes back as a case, and only the cases end the loop."""
+"""The failing case goes back as a case, and only the cases end the loop."""
 
 import copy
 import unittest

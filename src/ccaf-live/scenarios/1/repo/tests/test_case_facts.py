@@ -1,4 +1,4 @@
-"""S1.5: exact values survive from one message to the next, warehouse data doesn't reach Claude."""
+"""Exact values survive from one message to the next, warehouse data doesn't reach Claude."""
 
 import unittest
 

@@ -1,8 +1,11 @@
 """
-D1.6 · The chain: one call for each document, then one call for what stands between them
+The chain: one call for each document, then one for what lies between.
 
-The steps are the same for every claim file, so they are written in code and nobody has to plan them. INSIDE and BETWEEN say
-what to look for. The desk before used the same two texts in one request (old_desk.py): only the split is new.
+The steps are the same for every claim file, so code holds them.
+  - Nobody has to plan them.
+  - INSIDE and BETWEEN say what to look for.
+  - The desk before sent the same two texts in one request (old_desk.py).
+    Only the split is new.
 """
 
 from __future__ import annotations
@@ -38,8 +41,11 @@ WHOLE = 0  # instead of a line number: the point is about the whole document
 
 
 def points_format(documents, against: dict | None = None) -> dict:
-    """The shape of an answer about several documents. The short field stands last: the docs warn that a list can end too
-    early when each of its entries ends with a long text."""
+    """The shape of an answer about several documents.
+
+    The short field stands last: the docs warn that a list can end too
+    early when each of its entries ends with a long text.
+    """
     name = {"type": "string", "enum": [*documents]}
     return schema(points={"type": "array", "items": schema(document=name, against=against or name, what=WHAT, line=LINE)})
 
@@ -52,8 +58,12 @@ def document_format(subjects) -> dict:
 
 
 def ask(client, system: str, message: str, shape: dict) -> dict | None:
-    """One call with a history of its own, and one answer in a fixed shape (structured outputs). None when nothing usable
-    came back: cut off, refused, empty. The caller must not take that for "no points"."""
+    """One call with its own history, one answer in a fixed shape.
+
+    The shape is set with structured outputs.
+    None when nothing usable came back: cut off, refused, empty.
+      - The caller must not take that for "no points".
+    """
     response = client.messages.create(model=MODEL, max_tokens=16000, system=system, messages=[{"role": "user", "content": message}],
                                       output_config={"format": {"type": "json_schema", "schema": shape}})
     try:
@@ -69,8 +79,12 @@ def not_read(names, why: str) -> list[dict]:
 
 
 def waiting(documents: dict, points: list[dict]) -> float:
-    """The dollars that wait for an answer: every line with a point, once. A point on a line that costs nothing, such as
-    the day of the work, holds the whole invoice. A statement or a report that nobody has read holds all of them."""
+    """The dollars that wait for an answer: every line with a point, once.
+
+      - A point on a line that costs nothing, such as the day of the work,
+        holds the whole invoice.
+      - A statement or report that nobody has read holds all of them.
+    """
     amounts = {name: audit_files.amounts(document) for name, document in documents.items()}
     held: dict[str, set[int]] = {}
     for point in points:
@@ -102,8 +116,9 @@ class FileReview:
         self.calls = 0
 
     def one_document(self, name: str) -> None:
-        # Step 2: A call of its own for every document, always with the same instructions. Nothing else is in the
-        # request, so the last invoice gets as much attention as the first.
+        # Step 2: Review each document in a call of its own, same instructions.
+        #   Why: the last invoice then gets as much attention as the first.
+        #   - Nothing else is in the request.
         message = f"Subjects: {', '.join(self.subjects)}\n\n{audit_files.as_text(name, self.documents[name])}"
         answer = ask(self.client, ONE_DOCUMENT, message, document_format(self.subjects))
         self.calls += 1
@@ -118,8 +133,9 @@ class FileReview:
         self.log(f"[2] {name}: {len(facts)} fact{'s' * (len(facts) != 1)}, {asked or 'no points'}")
 
     def links(self) -> dict[str, list[dict]]:
-        # Step 3: Code lays the facts of all documents side by side and keeps the subjects that two or more of
-        # them speak about. That is the map for the next call: which documents have to fit together, and where.
+        # Step 3: Map the subjects that two or more documents speak about.
+        #   Why: the next call must know which documents have to fit, and where.
+        #   - Code lays the facts of all documents side by side.
         linked = {}
         for subject in self.subjects:
             facts = [fact for fact in self.facts if fact["about"] == subject]
@@ -130,8 +146,9 @@ class FileReview:
         return linked
 
     def across(self, linked: dict[str, list[dict]]) -> None:
-        # Step 4: One more call with one job: what stands between the documents? It gets the linked facts and not
-        # the points found so far. With those in view it would look again where somebody has already looked.
+        # Step 4: Ask one more call only what stands between the documents.
+        #   Why: with earlier points in view, it would look where others looked.
+        #   - It gets the linked facts, not the points found so far.
         answer = ask(self.client, ACROSS, json.dumps(linked), points_format(self.documents)) if linked else None
         self.calls += bool(linked)
         self.log(f"[4] one call with {sum(map(len, linked.values()))} facts, and none of the {len(self.points)} points so far")

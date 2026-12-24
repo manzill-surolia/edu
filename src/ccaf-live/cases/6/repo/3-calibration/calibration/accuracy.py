@@ -1,8 +1,9 @@
 """
-C6.3 · Right or wrong, field by field, and how sure Claude said it was
+Right or wrong, field by field, and how sure Claude said it was.
 
-A claim is right only when all of its fields are right. So its confidence is the one of its weakest field, not the
-average: three sure fields must not hide a doubtful amount.
+A claim is right only when all of its fields are right.
+  - So its confidence is that of its weakest field, not the average.
+  - Three sure fields must not hide a doubtful amount.
 """
 
 from __future__ import annotations
@@ -65,16 +66,19 @@ class Score:
 
 
 def score(claims: list[Labelled]) -> Score:
-    # Step 3: Compare with what a person read, for one claim type at a time. Accuracy alone is half of it: next to
-    # it goes the confidence Claude gave. When the two are far apart, the confidence can't be used as it is.
+    # Step 3: Score each claim type against what a person read.
+    #   Why: a type's own accuracy shows what the average hides.
+    #   - Next to it goes the confidence Claude gave.
+    #   - When the two are far apart, the confidence can't be used as is.
     right = sum(not wrong_fields(claim) for claim in claims)
     stated = sum(weakest(claim.record, claim.truth)[0] for claim in claims) / max(len(claims), 1)
     return Score(len(claims), right, stated)
 
 
 def wrong_per_field(claims: list[Labelled]) -> Counter:
-    # Step 4: Now one level deeper. "78% right" says that something is wrong. The field says what is wrong, and so
-    # which kind of example the prompt needs.
+    # Step 4: Count the wrong claims field by field.
+    #   Why: "78% right" says something is wrong; the field says what.
+    #   - So it says which kind of example the prompt needs.
     return Counter(name for claim in claims for name in wrong_fields(claim))
 
 

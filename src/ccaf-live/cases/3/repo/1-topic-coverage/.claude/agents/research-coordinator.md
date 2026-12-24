@@ -1,10 +1,11 @@
 ---
-# C3.1 · The coordinator: maps the whole topic, starts one subagent per domain, writes the report
-# What it is for: the text under the second --- line is the coordinator's system prompt.
-# Who loads it: coordinator/research.py sends that text to Claude. In Claude Code,
-#   `claude --agent research-coordinator` starts a session as this coordinator: type a topic.
-# Parts: tools (it can start the six search subagents and nothing else), then the three
-#   parts of its work: map, start, report. These # lines are not sent.
+# The coordinator: maps the topic, one subagent per domain, the report.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: coordinator/research.py, which sends that text to Claude.
+#   - In Claude Code: `claude --agent research-coordinator`, type a topic.
+#   - Parts: tools (the six search subagents, nothing else),
+#     then its work: map, start, report.
+#   - These # lines are not sent.
 name: research-coordinator
 description: Covers a whole research topic. Maps its domains first, then starts one search subagent per domain.
 tools: Agent(search-blockchain-payments, search-data-management, search-clinical-operations, search-compliance, search-emerging, search-any-domain)

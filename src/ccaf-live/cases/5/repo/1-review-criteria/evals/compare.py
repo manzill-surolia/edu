@@ -1,30 +1,12 @@
 """
-C5.1 · Explicit review criteria: report this, leave that out
-Domain 4 · Prompt Engineering & Structured Output (20%)
+Explicit review criteria: report this, leave that out.
 
-WHAT THE EXAM TESTS
-  - Vague words ("bugs, errors, and potential issues") let Claude
-    decide what an issue is. Name the categories to report and the
-    patterns to leave out.
-  - Code examples show where a team pattern falls: the same await is
-    fine in an Express route and a bug in a nightly job.
-  - False positives in one category cost trust in all of them. People
-    stop reading the comments about real bugs too.
-  - In CI, `claude -p` gets the team's conventions from CLAUDE.md. A
-    --bare run skips that file, so pass the text in.
+A vague prompt makes the review post patterns the team accepts.
+  - First the old prompt reviews the pull request of the case study.
+  - Then the standards of .claude/CLAUDE.md go in, and both set-ups
+    review the labelled pull requests, side by side.
 
-KEY IDEAS
-  - Measure on labelled pull requests, and count missed bugs too. A
-    review that says nothing has no false positives either.
-  - Distractor: "tell it to be careful and report only what is surely
-    a bug". Wrong: it is sure of the wrong finding too. It doesn't
-    know your middleware.
-  - Distractor: "a JSON schema with a severity stops the noise".
-    Wrong: it fixes the shape of a finding, not what counts as one.
-  - Distractor: "let another review confirm every comment first".
-    Wrong as the first fix: it would use the same vague words.
-
-RUN
+Run:
   python -m evals.compare          scripted replies, no key needed
   python -m evals.compare --live   12 real `claude -p` runs
 """
@@ -77,8 +59,10 @@ def judge(finding: dict, labels: list[dict]) -> dict | None:
 
 
 def score(reviews: dict[str, list[dict]], labels: dict[str, list[dict]] = LABELS) -> Score:
-    # Step 7: Compare every finding with what people decided about that line. Count the missed bugs next to
-    # the false positives: "fewer comments" alone could also mean that fewer bugs were found.
+    # Step 7: Compare every finding with what people decided on its line.
+    #   Why: the labels say what is a bug, not the review itself.
+    #   - Count the missed bugs next to the false positives.
+    #   - "Fewer comments" alone could also mean fewer bugs were found.
     total = Score()
     for name, issues in reviews.items():
         found = set()
@@ -172,8 +156,10 @@ def main() -> None:
     say(f"[7] BEFORE: {in_words(score(before))}")
     say(f"[7] AFTER:  {in_words(score(after))}")
 
-    # Step 8: Read what is still posted and no bug. Each one is a pattern without a rule, or with a rule that
-    # isn't clear. Write or reword that rule, and compare again: the real bugs must still be found.
+    # Step 8: Read what is still posted and is no bug.
+    #   Why: each one is a pattern without a rule, or with an unclear rule.
+    #   - Write or reword that rule, then compare again.
+    #   - The real bugs must still be found.
     done = score(after)
     say(f"[8] still posted, and no bug: {len(done.false) or 'none'}")
     for issue, why in done.false:

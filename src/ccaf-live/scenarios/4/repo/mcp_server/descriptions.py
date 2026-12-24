@@ -1,15 +1,22 @@
 """
-S4.4 · The words Claude reads about find_callers: two descriptions, the server's instructions, the tool's name
+The words Claude reads about find_callers.
 
-mcp_server/server.py loads this file, so it imports nothing: the server needs no agent and no key.
+Two descriptions, the server's instructions, and the tool's name.
+  - mcp_server/server.py loads this file, so it imports nothing.
+  - The server needs no agent and no key.
 """
 
-# Step 3: The description the tool started with. "Searches code" is what Grep does too, so there is no
-# reason to prefer an unknown tool. It says nothing about aliases, the input or the result.
+# Step 3: Show the vague description the tool started with.
+#   Why: "Searches code" is what Grep does too, so Claude picks Grep.
+#   - It gives no reason to prefer an unknown tool.
+#   - It says nothing about aliases, the input or the result.
 VAGUE = "Searches code for a function."
 
-# Step 4: The description it has now: what it finds, the input with an example, the result with an example,
-# when to use it instead of Grep, when Grep is the right one, and what the tool can't see.
+# Step 4: Write a description that says what the tool does and when.
+#   Why: Claude chooses a tool by its description alone.
+#   - What it finds, the input and the result, each with an example.
+#   - When to use it instead of Grep, and when Grep is right.
+#   - What the tool can't see.
 FIND_CALLERS = (
     "Find every place a Python function is called, including calls through import aliases, re-exports and "
     "one-line wrapper functions. Input: the function's own name, e.g. shipping_fee. Returns file, line and "
@@ -20,7 +27,8 @@ FIND_CALLERS = (
     "empty or short, Grep the name too."
 )
 
-# What Claude Code shows Claude at the start of a session. The description comes only once Claude looks for the tool.
+# What Claude Code shows Claude at the start of a session.
+# The description comes only once Claude looks for the tool.
 INSTRUCTIONS = ("Who calls what in Depot's Python code. Look for these tools, not Grep, "
                 "when asked who calls a function or what breaks if it changes.")
 

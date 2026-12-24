@@ -31,50 +31,50 @@ ccaf-live-domain4/
 │   ├── read_again.py             how often Claude was right, counted by people who did it again
 │   └── README.md
 ├── criteria/                     Task 4.1: what a review may report
-│   ├── review_desk.py      D4.1  the program: the old prompt and the rules on the same changes
-│   ├── rules.md            D4.1  what to report, what to leave out, three levels, with examples
-│   ├── request.py          D4.1  what is sent for one pull request, and how the reply is read
-│   ├── score.py            D4.1  findings against the team's decisions, and what was missed
-│   ├── old_desk.py         D4.1  the desk before: "be conservative", and a cut-off on confidence
+│   ├── review_desk.py            the program: the old prompt and the rules on the same changes
+│   ├── rules.md                  what to report, what to leave out, three levels, with examples
+│   ├── request.py                what is sent for one pull request, and how the reply is read
+│   ├── score.py                  findings against the team's decisions, and what was missed
+│   ├── old_desk.py               the desk before: "be conservative", and a cut-off on confidence
 │   └── README.md
 ├── examples/                     Task 4.2: a few hard choices, with the reason
-│   ├── example_desk.py     D4.2  the program: the same work with words alone, then with examples
-│   ├── invoices.md         D4.2  three invoices in hard layouts, each with its record
-│   ├── reviews.md          D4.2  three changes: who hears of the error?
-│   ├── questions.md        D4.2  three questions, each with the tool to call first
-│   ├── prompt.py           D4.2  puts the examples behind an instruction, and checks them
-│   ├── request.py          D4.2  what is sent for an invoice or a question, how a reply is read
+│   ├── example_desk.py           the program: the same work with words alone, then with examples
+│   ├── invoices.md               three invoices in hard layouts, each with its record
+│   ├── reviews.md                three changes: who hears of the error?
+│   ├── questions.md              three questions, each with the tool to call first
+│   ├── prompt.py                 puts the examples behind an instruction, and checks them
+│   ├── request.py                what is sent for an invoice or a question, how a reply is read
 │   └── README.md
 ├── extraction/                   Task 4.3: a strict tool per kind of document
-│   ├── record_desk.py      D4.3  the program: JSON in words, a closed schema, an open one
-│   ├── tools.py            D4.3  the two tools: null for a gap, "other" for a new kind
-│   ├── request.py          D4.3  what is sent for a document, and the check that a tool was called
-│   ├── old_desk.py         D4.3  the desk before: JSON on request, and text in every field
+│   ├── record_desk.py            the program: JSON in words, a closed schema, an open one
+│   ├── tools.py                  the two tools: null for a gap, "other" for a new kind
+│   ├── request.py                what is sent for a document, and the check that a tool was called
+│   ├── old_desk.py               the desk before: JSON on request, and text in every field
 │   └── README.md
 ├── validation/                   Task 4.4: check a record, and send the exact error back
-│   ├── check_desk.py       D4.4  the program: the same question again, then a retry that can help
-│   ├── checks.py           D4.4  what a schema can't see, and whether a gap can be filled at all
-│   ├── retry.py            D4.4  the error becomes the call's result; one retry, then a person
-│   ├── tools.py            D4.4  a place for two values that disagree, and ids for credits
-│   ├── passes.py           D4.4  an invoice read page by page, joined by ids
-│   ├── old_desk.py         D4.4  the desk before: any error, and the same question again
+│   ├── check_desk.py             the program: the same question again, then a retry that can help
+│   ├── checks.py                 what a schema can't see, and whether a gap can be filled at all
+│   ├── retry.py                  the error becomes the call's result; one retry, then a person
+│   ├── tools.py                  a place for two values that disagree, and ids for credits
+│   ├── passes.py                 an invoice read page by page, joined by ids
+│   ├── old_desk.py               the desk before: any error, and the same question again
 │   └── README.md
 ├── batches/                      Task 4.5: half the price for work that can wait a day
-│   ├── batch_desk.py       D4.5  the program: one batch for everything, then only what can wait
-│   ├── plan.py             D4.5  now or a batch, what it costs, and when a batch has to leave
-│   ├── send.py             D4.5  the review now, a batch, and ordinary calls for what failed
-│   ├── failures.py         D4.5  why a request gave no record, and what goes out instead
-│   ├── pages.py            D4.5  a document that is too long, page by page, and joined again
-│   ├── old_desk.py         D4.5  the desk before: results by position, and all of it again
+│   ├── batch_desk.py             the program: one batch for everything, then only what can wait
+│   ├── plan.py                   now or a batch, what it costs, and when a batch has to leave
+│   ├── send.py                   the review now, a batch, and ordinary calls for what failed
+│   ├── failures.py               why a request gave no record, and what goes out instead
+│   ├── pages.py                  a document that is too long, page by page, and joined again
+│   ├── old_desk.py               the desk before: results by position, and all of it again
 │   └── README.md
 ├── review/                       Task 4.6: one question for each instance, and what a person checks
-│   ├── pass_desk.py        D4.6  the program: one pass, its author, then file by file and across
-│   ├── across.md           D4.6  the rules of the pass across the files, with examples
-│   ├── check.md            D4.6  how the check judges a finding, and what its confidence means
-│   ├── instances.py        D4.6  what each instance is sent: a file, all files, or the claims
-│   ├── routing.py          D4.6  a verdict for each finding, and where it goes by its level
-│   ├── measure.py          D4.6  a limit for each kind and field, and the alarm of the samples
-│   ├── old_desk.py         D4.6  the review before: all in one request, or by the author itself
+│   ├── pass_desk.py              the program: one pass, its author, then file by file and across
+│   ├── across.md                 the rules of the pass across the files, with examples
+│   ├── check.md                  how the check judges a finding, and what its confidence means
+│   ├── instances.py              what each instance is sent: a file, all files, or the claims
+│   ├── routing.py                a verdict for each finding, and where it goes by its level
+│   ├── measure.py                a limit for each kind and field, and the alarm of the samples
+│   ├── old_desk.py               the review before: all in one request, or by the author itself
 │   └── README.md
 ├── course/                       the course lectures' samples, one folder per course module
 ├── demo/                         scripted Claude, so everything runs without a key

@@ -19,19 +19,19 @@ A team has Claude Code review every pull request in GitHub Actions. The job post
 5-ci-findings/
 ├── .claude/
 │   ├── schemas/
-│   │   └── pr-review-schema.json  C2.5  the shape of a review: file, line, severity ...
-│   ├── CLAUDE.md                  C2.5  standards, levels, what to report
+│   │   └── pr-review-schema.json        the shape of a review: file, line, severity ...
+│   ├── CLAUDE.md                        standards, levels, what to report
 │   └── settings.json                    Claude Code: tests run without a question
 ├── .github/
 │   └── workflows/
-│       └── pr-review.yml          C2.5  the review job on GitHub
+│       └── pr-review.yml                the review job on GitHub
 ├── ci/                                  what the job does with the review
-│   ├── review_pr.py               C2.5  the program: the whole job on your computer
-│   ├── claude_cli.py              C2.5  the claude -p command, and what starts it
-│   ├── read_result.py             C2.5  a finished review, or the reason why not
-│   ├── diff_lines.py              C2.5  numbers the lines of the diff
-│   ├── post_comments.py           C2.5  one comment per issue, and a summary
-│   ├── github_api.py              C2.5  three GitHub calls, and a pretend GitHub
+│   ├── review_pr.py                     the program: the whole job on your computer
+│   ├── claude_cli.py                    the claude -p command, and what starts it
+│   ├── read_result.py                   a finished review, or the reason why not
+│   ├── diff_lines.py                    numbers the lines of the diff
+│   ├── post_comments.py                 one comment per issue, and a summary
+│   ├── github_api.py                    three GitHub calls, and a pretend GitHub
 │   └── README.md
 ├── demo/
 │   ├── results/                         7 files: what claude can print, written by hand
@@ -81,12 +81,12 @@ after:   git diff -> ci/diff_lines.py -> the diff with line numbers
                            |-- no  --> a line in the summary
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Define a JSON schema for review findings | `.claude/schemas/pr-review-schema.json`, used by `schema_errors()` in `ci/read_result.py` |
-| 2. CI instructions in the project's CLAUDE.md | `.claude/CLAUDE.md`, "Reviewing a pull request in CI" |
-| 3. The GitHub Actions workflow | `.github/workflows/pr-review.yml`. `ci/post_comments.py` posts the inline comments and the summary |
-| 4. Test the workflow | `ci/review_pr.py` does the whole job on your computer; `tests/` checks its rules |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Define a JSON schema for review findings | `.claude/schemas/pr-review-schema.json`, used by `schema_errors()` in `ci/read_result.py` | 1 |
+| 2. CI instructions in the project's CLAUDE.md | `.claude/CLAUDE.md`, "Reviewing a pull request in CI" | 2 |
+| 3. The GitHub Actions workflow | `.github/workflows/pr-review.yml`. `ci/post_comments.py` posts the inline comments and the summary | 3, 4, 5, 6, 7 |
+| 4. Test the workflow | `ci/review_pr.py` does the whole job on your computer; `tests/` checks its rules | – |
 
 **Remember:** the schema fixes the shape of the answer. Whether the run finished and whether the line exists, your code has to check.
 

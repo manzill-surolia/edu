@@ -1,8 +1,9 @@
 """
-C6.4 · What each plan costs a day, worked out from the number of claims
+What each plan costs a day, worked out from the number of claims.
 
-The case study gives 50,000 claims, $500 a day and "50% cheaper". It doesn't say how many claims are same-day. SAME_DAY is
-our assumption: change it and run the program again.
+The given numbers: 50,000 claims, $500 a day and "50% cheaper".
+  - They don't say how many claims are same-day.
+  - SAME_DAY is our assumption: change it and run the program again.
 """
 
 from __future__ import annotations
@@ -23,8 +24,10 @@ def cost_a_day(in_batches: int) -> float:
 
 def plans(same_day: int = SAME_DAY) -> list[tuple[str, float, str]]:
     """(plan, dollars a day, when a reviewer has a same-day claim)."""
-    # Step 2: Price and waiting time side by side. "All in batches" is the cheapest line, but look at its last column: a
-    # reviewer would wait for a batch. So only the backlog gets the discount.
+    # Step 2: Show the price and the waiting time of each plan side by side.
+    #   Why: the cheapest plan makes a reviewer wait for a batch.
+    #   - "All in batches" is cheapest, but see its last column.
+    #   - So only the backlog gets the discount.
     return [("all now", cost_a_day(0), "in seconds"),
             ("all in batches", cost_a_day(CLAIMS_A_DAY), "within 24 hours"),
             ("backlog in batches", cost_a_day(CLAIMS_A_DAY - same_day), "in seconds")]

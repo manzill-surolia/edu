@@ -2,7 +2,8 @@
 
 One folder per web page: `scenarios/N/` (6 programs) or `exercises/N/` (5 programs, one per step); `cases/N/` and
 `domains/N/` have a section each further down, and everything before it applies to them too. A "page" below is one
-program with its key files, an entry in `pages.json`; its id (S1.3) is in the code only, never on the web page.
+program with its key files, an entry in `pages.json`; its id (S1.3) is in `pages.json` only: never on the web page and
+never in the project's files, which read like a real project's code (the build checks this).
 **`scenarios/1/` is the pattern**: read its `pages.json` and its whole `repo/` first.
 Check your work with `python build_live.py --only scenarios/N`; it must print no `error:` line.
 
@@ -26,13 +27,12 @@ other is a slim bar. Nothing else goes in the right pane: no notes, traps or tas
      requirements.txt` and what it installs; the first program offline; `python -m unittest`; then real Claude: `.env`
      from `.env.example`, the key, a `--live` command. Add Claude Code or anything else the project needs, with the command.
   3. `## Project structure`: an annotated tree in a ```` ```text ```` block, starting at the download's folder
-     (`ccaf-live-example1/`): every folder, and every file except `__init__.py`, each with its page id where it has one
-     and what it does in a few words. A folder of many alike files (`demo/`, `tests/`, `documents/`) may be one line with
+     (`ccaf-live-example1/`): every folder, and every file except `__init__.py`, each with what it does in a few words. A folder of many alike files (`demo/`, `tests/`, `documents/`) may be one line with
      a count. Lines of at most 100 characters.
   4. Then the rest, as the project needs: `## How it works` (the diagram and the line to remember), `## Open it in Claude
      Code` (what each Claude Code file does). The build checks the first two headings and that the tree names every
      top-level folder and every file a page lists.
-- **A README in every folder**, in the style of `../ccaf-code/repo`: a small table (file, page id, what it does), a diagram
+- **A README in every folder**, in the style of `../ccaf-code/repo`: a small table (file, what it does), a diagram
   or table where it helps, and one line to remember. Not inside `.claude/`, where Claude Code would load it as a command,
   rule or agent; the project's README explains those files. A small sub-folder may be explained in the README above it.
 - **`__init__.py`** (one docstring line) in every folder that holds code you run or import.
@@ -42,37 +42,37 @@ other is a slim bar. Nothing else goes in the right pane: no notes, traps or tas
   over $500 is blocked"). `python -m unittest` runs them all, offline and without a key.
 - A folder can't have the name of a Python module (`code`, `types`, `mcp` ...).
 
-## The exam header
+## The file header: what the file does, nothing about the exam
 
-The file a page runs starts with a docstring in the Code Explorer's format, in lines of at most 72 characters (76 for
-the title and the RUN lines; wider ones wrap in the code pane). The build checks its lines:
+The code is a real project's code. **No exam notes in any file**: no WHAT THE EXAM TESTS, no KEY IDEAS, no Distractor
+lines, no domain line, no page id (C2.3, S1.3, D3.4, E1.2). The exam's own text is in the right pane, and the exam's
+notes are in the cheat sheets and practice assessments: one place each. The build fails on any of them in `repo/`.
 
-    S1.3 · A hook that stops a refund the rules don't allow        <- the page's id and title from pages.json
-    Domain 1 · Agentic Architecture & Orchestration (27%)
+Every Python file of a page starts with a docstring in lines of at most 76 characters (wider ones wrap in the code pane):
 
-    WHAT THE EXAM TESTS
-      - the points a question can ask about, as facts (3-5)
+    """
+    One conversation with Claude in a permission mode, as Claude Code runs it.
 
-    KEY IDEAS
-      - why the right answer is right (1-2)
-      - Distractor: "a wrong answer as the exam words it". Why it is wrong. (2-4 of these)
+    Both modes run the same loop, tools and prompt.
+      - The mode is a value in our code, not in the prompt.
+      - It decides whether a Write goes through.
 
-    RUN
-      python -m hooks.refund_guard          scripted replies, no key needed
-      python -m hooks.refund_guard --live   real Claude ...
+    Run:
+      python -m session.migrate          scripted replies, no key needed
+      python -m session.migrate --live   real Claude plans, then does phase 1
+    """
 
-Domains: 1 Agentic Architecture & Orchestration (27%), 2 Tool Design & MCP Integration (18%), 3 Claude Code Configuration &
-Workflows (20%), 4 Prompt Engineering & Structured Output (20%), 5 Context Management & Reliability (15%).
-A page's other Python files start with its id and what the file does: `S1.2 · The four tool definitions Claude sees`.
+The first line says what the file does. Then 1-5 short lines: how it fits, in one idea per line. The program a page
+runs ends with `Run:` and its `python -m` commands.
 
 **Every other key file says what it is for, too.** A page's files that are not Python (a command, skill, rule, `CLAUDE.md`,
-prompt, template, workflow) start with a comment of 3 lines or more that begins with the page's id and title and says what
-the file is for, who loads it and when or how to call it (`/pr-check src/api security`), and what its parts do. The
+prompt, template, workflow) start with a comment of 3 lines or more, in short lines (at most 76 characters): what the file
+is for, who loads it and when or how to call it (`/pr-check src/api security`), and what its parts do, one per line. The
 comment shouldn't reach Claude, so in Markdown it is `#` lines inside the YAML frontmatter (commands, skills, rules) or an
 `<!-- ... -->` block at the top: Claude Code strips those from `CLAUDE.md` files (the memory docs say so; they don't say it
 for `CLAUDE.local.md`, imported files or rules, so a model of what loads must not claim it there), and our own code strips
 it from a prompt file before sending. Never a `#` heading. YAML and shell files use `#` lines, TypeScript `//`. JSON can't
-hold a comment: its folder README and the page's program explain it. The build checks the comment's place, length and id.
+hold a comment: its folder README and the page's program explain it. The build checks the comment's place and length.
 
 ## pages.json
 
@@ -82,7 +82,7 @@ hold a comment: its folder README and the page's program explain it. The build c
   text, and every page needs at least one. Pick the words whose meaning that code carries out. Never change `briefs.json`.
 - `moved`: old address -> new file, for every file or folder an earlier version had at another path. Leave out paths that still exist.
 - `tasks` are the 1-2 task statements of the exam guide (`tasks.json`) that the
-  page practises, the main one first: its domain is the one in the file's exam header.
+  page practises, the main one first.
 - `about`: "How this project works", shown under the exam's text, in plain words for someone who has not opened a file yet.
   `project`: what the made-up business is, who uses this program and what it solves (one paragraph). `backend`: what the
   pretend systems and data are and where they are (`backend/store.py`: 3 customers, 4 orders ...). `flow`: one real request
@@ -96,9 +96,20 @@ hold a comment: its folder README and the page's program explain it. The build c
 
 ## Code and output
 
-- **Tied by step number.** The page's `files` have the comments `# Step 1: why this happens`, `# Step 2: ...` and so on, each number
-  once (`//` or `<!--` in other file types), and the run prints at least one line starting `[n]` for each. The highlighted block is the comment plus the code under it up to the first blank
-  line, so keep the code that does the step right under it. Put it on the application's code, not on demo data.
+- **Tied by step number.** The page's `files` have the comments `# Step 1: ...`, `# Step 2: ...` and so on, each number
+  once (`//` or `<!--` in other file types), and the run prints at least one line starting `[n]` for each. The highlighted
+  block is the comment plus the code under it up to the first blank line, so keep the code that does the step right under
+  it. Put it on the application's code, not on demo data.
+- **A step comment is a call to action and the reason for it**, in short lines, never a paragraph:
+
+      # Step 3: Block every file change while in plan mode.
+      #   Why: Claude may read and search, but a plan must never cost a file.
+      #   - The Write is stopped before it runs, whatever reason Claude gives.
+      #   - Claude is told what to do instead: show the plan.
+
+  The first line is the action, imperative, at most 70 characters. `Why:` (required) is one reason. Up to 3 `- ` details.
+  Every line at most 76 characters. In Markdown: `<!-- Step 2: ...` then the `Why:` and `- ` lines, and `-->` at the end.
+  The right pane shows the steps in this shape (action in bold, why, details, and `[n]` that lights the step in the code).
 - **The run explains itself.** Above the first `[n]` line of every step the program prints 1-3 comment lines (`# ...`, at
   most 48 characters, which fits a phone) that say what happens there and why. `main()` makes a print function with
   `say = explained({1: "...", 2: "..."})` from `explain.py` and uses it wherever a `[n]` line is printed: `say(f"[2] ...")` or
@@ -129,8 +140,10 @@ Check with `python build_live.py --only cases/N`.
 - **One program per project**, id `C<N>.<k>` (C1.2), which shows the case study's problem and then the fix. Where it
   can, the run shows the problem first (the broken flow, in the scripted replies) and then the same request with the
   fix in place. Its steps are the case study's implementation steps, in the order they happen in a run; the project's
-  README has a table "The case study's step | Where it is in this project". The page shows that table as **Developer steps
-  to fix**, so every row must name at least one file or folder of the project in backticks (the build checks this).
+  README has a table "The case study's step | Where it is in this project | Steps in the run". The page shows that table
+  as **How the developer fixes it**, one timeline: each row in bold, and under it the program's steps it lists (`3, 4`,
+  or `–` when no step of the run does it). Every row names at least one file or folder of the project in backticks, and
+  every step of the program is listed in a row (the build checks both).
 - **`repo/README.md`** is the page's front page: `# Case studies N: <scenario title>`, one paragraph, `## Set up on
   your computer` (once, for all projects), `## Project structure` (a tree from `ccaf-live-case-studiesN/`: every
   project folder, its top-level folders and every file its page lists), then `## The case studies` (a table: case
@@ -142,7 +155,8 @@ Check with `python build_live.py --only cases/N`.
     a list of paragraphs, `{"list": [lines]}` or `{"code": [lines]}`. Stop before the question. The build checks every
     line against the sheet (`workbook.py`); print a sheet with
     `python -c "import workbook; [print(l) for l in workbook.case_studies(N)[k-1]['lines'][:20]]"`.
-  - `about` is that project's own "How this project works"; its paths are inside the project.
+  - `about` is that project's own "How this project works" without `flow`: the developer steps are the one telling of
+    the run. Its paths are inside the project.
   - No `links`: the right pane shows the scenario's text, then a section per case study: the problem, the developer steps, how it works.
   - The page opens on all projects. Once a case study is chosen (its title, its folder, or the buttons above the tree),
     the tree and the right pane show that project alone.
@@ -167,7 +181,7 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
 - The right pane shows the domain and its weight, a section per task, then "How this project works". A task's section
   has its title (`tasks.json`), its program with links to its cheat sheet and mindmap card, the problem and how it's solved
   (`../ccaf/content/workflows.json`), the developer steps (the `# Step n:` comments, each a link to its lines, under the
-  name in `covers`), and the course lectures on it.
+  name in `covers` as a small tag, in the same timeline as a case study's), and the course lectures on it.
 - **`course/` is added by the build**, in the page and in the download: the samples of those lectures, from
   `../ccaf/course/samples/`, with a README. Don't create it in `repo/`; just keep its line in the README's tree.
 

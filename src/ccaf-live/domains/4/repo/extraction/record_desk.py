@@ -1,32 +1,11 @@
 """
-D4.3 · The record desk: a strict shape, with room for the true answer
-Domain 4 · Prompt Engineering & Structured Output (20%)
+The record desk: a strict shape, with room for the true answer.
 
-WHAT THE EXAM TESTS
-  - Tool use with a JSON schema is the reliable way to structured
-    output: the record is the input of the call, not a text to parse.
-  - tool_choice: with "auto" Claude may answer in words, with "any" it
-    must call one of the tools, with {"type": "tool", "name": ...} that
-    one. Several schemas and an unknown kind of document: "any".
-  - A value that a document may not have must be allowed to be null. If
-    the schema wants a text there, Claude has to make one up.
-  - An enum gets "other" and a field for the detail. So a new kind
-    doesn't break anything, and isn't filed under a wrong name.
-  - A strict schema stops wrong shapes, not wrong values. Lines that
-    don't add up to the total fit it as well.
+Records supplier documents with a strict tool, before and after.
+  - Before: JSON on request, then a closed schema (old_desk.py).
+  - After: nulls, an "other" kind, and a total checked in code.
 
-KEY IDEAS
-  - What to use now: the newest Opus, Sonnet and Fable models answer
-    "any" and a named tool with a 400 error. Send "auto" with strict
-    tools, ask for the call in the message, and check that it came.
-  - Distractor: "want a text in every field, then no record has a gap".
-    Wrong: the gap is still in the document. Now nobody sees it.
-  - Distractor: "always name the invoice tool, most papers are
-    invoices". Wrong: then a receipt is recorded as an invoice too.
-  - Distractor: "a tighter schema finds wrong totals". Wrong: a schema
-    looks at one value at a time. Comparing two is work for code.
-
-RUN
+Run:
   python -m extraction.record_desk          scripted, no key needed
   python -m extraction.record_desk --live   real Claude: 15-25 requests
 """
@@ -81,8 +60,10 @@ def called(record: dict) -> str:
 
 
 def with_sum(record: dict) -> dict:
-    # Step 7: "Fits the schema" says that the total is a number. If it is the right one, only a second value can show. So
-    # the record holds the total as printed, and code adds up the lines next to it. A deposit has a field of its own.
+    # Step 7: Keep the total as printed, and add up the lines next to it in code.
+    #   Why: "fits the schema" only says the total is a number, not the right one.
+    #   - Only a second value can show that it is right.
+    #   - A deposit has a field of its own.
     amounts = [line["amount"] for line in record["lines"]]
     return record | {"calculated_total": round(sum(amounts), 2) if amounts and None not in amounts else None}
 

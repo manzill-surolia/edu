@@ -1,4 +1,4 @@
-"""C4.1: every claim in the new descriptions is true of the code behind the tools."""
+"""Every claim in the new descriptions is true of the code behind the tools."""
 
 import json
 import tempfile

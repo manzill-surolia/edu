@@ -1,31 +1,11 @@
 """
-S2.5 · Iterate with an interview, examples and tests
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Iterate with an interview, examples and tests until the code is right.
 
-WHAT THE EXAM TESTS
-  - Two or three input/output examples say more than prose when a
-    description can be read in several ways.
-  - Test-driven iteration: write the tests first, then send the failures
-    back until they pass.
-  - The interview pattern: let Claude ask questions before it builds
-    something you haven't thought through.
-  - Problems that affect each other go in ONE message; independent
-    problems can go one at a time.
+Claude asks first; our answers and examples go into the request.
+  - Tests are written before the code, from the decisions.
+  - Every failure goes back in one message, until all tests pass.
 
-KEY IDEAS
-  - In Claude Code you type these messages in one session, and Claude
-    runs the test file itself. Here the page sends them through the API,
-    so you can see each one.
-  - Distractor: "describe the wanted result again, in more detail".
-    Wrong: prose that was misread once is misread again. Show the pair
-    (input, output).
-  - Distractor: "say: it still gets some weights wrong, please fix it".
-    Wrong: it names no case. Send the input, the result and the expected
-    value.
-  - Distractor: "ask Claude whether the code is right now". Wrong: the
-    tests decide.
-
-RUN
+Run:
   python -m workflow.iterate          scripted replies, no key needed
   python -m workflow.iterate --live   real Claude; asks you before it
                                       runs the code Claude wrote
@@ -80,19 +60,24 @@ def run_tests(code: str, tests: list) -> tuple[int, list[str]]:
 def agree_on_the_task(client, messages: list, idea: str, decisions: str, examples: list,
                       edge_cases: list, say=print) -> tuple[str, list]:
     """Before any code: returns the request with its examples, and the tests."""
-    # Step 1: Interview first. One sentence of prose hides decisions nobody has made yet. Claude's questions
-    # bring them up now, when an answer costs a line of text and not a rewrite.
+    # Step 1: Let Claude interview you before it writes any code.
+    #   Why: one sentence of prose hides decisions nobody has made yet.
+    #   - Claude's questions bring them up now, while an answer costs a line
+    #     of text and not a rewrite.
     questions = ask(client, messages, f"{idea}\nDon't write code yet. Ask me at most 3 short questions about cases "
                                       "I may have forgotten.")
     say("[1] Claude asks:\n" + "\n".join("      " + q for q in questions.splitlines()))
 
-    # Step 2: Answer, and add examples. "Turn it into grams" can be read in several ways; ("heavy", None) can't.
-    # The exam's number is two or three. We use four, because each one settles a different case.
+    # Step 2: Answer the questions, and add examples of input and output.
+    #   Why: "turn it into grams" reads several ways; ("heavy", None) can't.
+    #   - Four examples, because each one settles a different case.
     request = f"{decisions}\nExamples:\n" + "\n".join(f"parse_weight({i!r}) == {o!r}" for i, o in examples)
     say(f"\n[2] we answer, with {len(examples)} examples such as\n      {request.splitlines()[-1]}")
 
-    # Step 3: Write the tests before the code, from the decisions and not from Claude's answer. They go
-    # further than the examples, so a function that only copes with the examples fails.
+    # Step 3: Write the tests before the code, from the decisions.
+    #   Why: they check what was decided, not Claude's answer.
+    #   - They go further than the examples, so a function that only copes
+    #     with the examples fails.
     tests = examples + edge_cases
     say(f"\n[3] {len(tests)} tests are ready, no code yet")
     return request, tests
@@ -102,12 +87,14 @@ def iterate(client, messages: list, request: str, tests: list, say=print) -> boo
     """Ask, test, send the failures back. True when every test passes."""
     message = request + "\nNow write the function."
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        # Step 4: Ask for the code in the same session, so Claude still has the questions, the answers and
-        # its last attempt. The schema gives us the source only, without any text around it.
+        # Step 4: Ask for the code in the same session.
+        #   Why: Claude still has the questions, the answers and its last attempt.
+        #   - The schema gives us the source only, with no text around it.
         code = json.loads(ask(client, messages, message, output_config=CODE_FORMAT))["code"]
         say(f"\n[4] attempt {attempt}: {len(code.splitlines())} lines of code")
 
-        # Step 5: Let the tests decide whether it is done, not Claude's own opinion and not a quick look.
+        # Step 5: Let the tests decide whether it is done.
+        #   Why: a test is proof; Claude's own opinion or a quick look is not.
         passed, failures = run_tests(code, tests)
         say(f"[5]   {passed} of {len(tests)} tests pass")
         if not failures:
@@ -115,9 +102,11 @@ def iterate(client, messages: list, request: str, tests: list, say=print) -> boo
         if attempt == MAX_ATTEMPTS:
             break  # nothing more is sent, so don't say it was
 
-        # Step 6: Send every failure with input, result and expected value, all in one message, because fixes in one
-        # function can affect each other. Here "1,5 KG" needs two: with only the letter case fixed it goes from None
-        # to 15000, which is worse. Independent bugs can go one at a time.
+        # Step 6: Send every failure back in one message: input, result, expected.
+        #   Why: fixes in one function can affect each other.
+        #   - Here "1,5 KG" needs two: with only the letter case fixed it goes
+        #     from None to 15000, which is worse.
+        #   - Independent bugs can go one at a time.
         message = "These tests fail. Fix them together:\n" + "\n".join(failures)
         say("[6]   sent back:\n" + "\n".join("      " + f for f in failures))
     print(f"\nStill failing after {MAX_ATTEMPTS} attempts:\n" + "\n".join("      " + f for f in failures)

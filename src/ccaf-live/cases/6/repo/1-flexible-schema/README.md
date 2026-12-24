@@ -19,7 +19,7 @@ An insurer takes claims from three sources: online forms saved as PDFs, scanned 
 1-flexible-schema/
 ├── .claude/
 │   ├── rules/
-│   │   └── extraction.md  C6.1  the team's standards; loads when Claude opens an extraction file
+│   │   └── extraction.md        the team's standards; loads when Claude opens an extraction file
 │   └── settings.json            tests and the run don't ask; no Read of .env, no Edit of a form
 ├── demo/
 │   ├── scripted_claims.py       the scripted Claude replies: eight per schema
@@ -32,27 +32,27 @@ An insurer takes claims from three sources: online forms saved as PDFs, scanned 
 │   ├── reader.py                reads the claims as text, and the labels
 │   └── README.md
 ├── extraction/
-│   ├── extract.py         C6.1  the program: the call to Claude, the eight claims before and after
+│   ├── extract.py               the program: the call to Claude, the eight claims before and after
 │   └── README.md
 ├── prompts/
-│   ├── flexible.md        C6.1  the prompt after: eight date rules, each with a reason
+│   ├── flexible.md              the prompt after: eight date rules, each with a reason
 │   ├── rigid.md                 the prompt before, to compare with
 │   ├── load.py                  reads a prompt without its comments, and the rows of its table
 │   └── README.md
 ├── schemas/
-│   ├── claim_tool.py      C6.1  the rigid and the flexible schema, and the check against a schema
+│   ├── claim_tool.py            the rigid and the flexible schema, and the check against a schema
 │   └── README.md
 ├── tests/
 │   ├── test_dates.py            six tests of the date check and the prompt's table
 │   ├── test_claims.py           ten tests of the schemas, the routes and the call
 │   └── README.md
 ├── validation/
-│   ├── dates.py           C6.1  reads the printed date again; keeps it only with one reading
-│   ├── routing.py         C6.1  process, process with a note, or human review
+│   ├── dates.py                 reads the printed date again; keeps it only with one reading
+│   ├── routing.py               process, process with a note, or human review
 │   └── README.md
 ├── .env.example                 copy to .env and paste your key (only for --live)
 ├── .gitignore                   keeps .env out of git
-├── CLAUDE.md              C6.1  Claude Code reads it first: no claim rejected, no date guessed
+├── CLAUDE.md                    Claude Code reads it first: no claim rejected, no date guessed
 ├── claude_env.py                scripted replies or real Claude (--live); reads .env and the model
 ├── explain.py                   prints the # lines above each step, so a run explains itself
 ├── requirements.txt             jsonschema, and anthropic for --live
@@ -77,14 +77,14 @@ flexible:  form -> claimDateRaw         "03/04/2024"   what the form prints
            validation/routing.py   process | process with a note | human review
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| The schema before the change | `RIGID_TOOL` in `schemas/claim_tool.py` |
-| The updated schema | `FLEXIBLE_TOOL` in `schemas/claim_tool.py` |
-| The updated prompt with normalization rules | `prompts/flexible.md` |
-| Development step 1: the extraction handler | `extract()` in `extraction/extract.py` |
-| Development step 2: the check after the extraction | `validation/dates.py`, then `validation/routing.py` |
-| The rule file for the team | `.claude/rules/extraction.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| The schema before the change | `RIGID_TOOL` in `schemas/claim_tool.py` | 1 |
+| The updated schema | `FLEXIBLE_TOOL` in `schemas/claim_tool.py` | 2 |
+| The updated prompt with normalization rules | `prompts/flexible.md` | 3 |
+| Development step 1: the extraction handler | `extract()` in `extraction/extract.py` | 4 |
+| Development step 2: the check after the extraction | `validation/dates.py`, then `validation/routing.py` | 5, 6, 7 |
+| The rule file for the team | `.claude/rules/extraction.md` | – |
 
 **Remember:** give a missing value a true answer (null), keep the text as printed, and let code check the date. Then no valid claim is rejected for its format, and a date that can mean two days waits for a person.
 

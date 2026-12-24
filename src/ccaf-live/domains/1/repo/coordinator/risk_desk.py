@@ -1,36 +1,10 @@
 """
-D1.2 · The risk coordinator: judge the claim, then choose the subagents
-Domain 1 · Agentic Architecture & Orchestration (27%)
+The risk coordinator: judge the claim, then choose the subagents.
 
-WHAT THE EXAM TESTS
-  - Hub and spoke: the coordinator starts every subagent, gets every
-    result and handles every error. Subagents don't call each other.
-  - It judges the request first and starts only the subagents that this
-    request needs.
-  - A subagent has its own empty context. Its prompt carries what it
-    needs for the current task, never the coordinator's history.
-  - A failed subagent returns what failed, whether a retry can help,
-    what it tried and what it did find. Then the coordinator can go on
-    with less, or stop.
-  - The coordinator reads the result for gaps and asks one subagent a
-    narrow question, instead of starting everything again.
+The coordinator decides which subagents a claim needs; only those run.
+  - Every finding comes back through the coordinator.
 
-KEY IDEAS
-  - Starting everybody is a decision made before the claim was read.
-    That is the mistake, not the speed of the subagents.
-  - Distractor: "run all three at the same time". Wrong: the wait gets
-    shorter, but a routine claim still pays for a search it doesn't
-    need.
-  - Distractor: "tell the subagent to ignore the earlier claims".
-    Wrong: they are still in its prompt, so they can still change the
-    rating.
-  - Distractor: "count a timeout as nothing found". Wrong: nobody
-    looked, and the report would say that there were no incidents.
-  - Distractor: "retry in the subagent, then say it is unavailable".
-    Wrong: the retry is fine, but the coordinator still learns nothing
-    it could decide with.
-
-RUN
+Run:
   python -m coordinator.risk_desk          scripted replies, no key
   python -m coordinator.risk_desk --live   real Claude (key in .env)
 """
@@ -64,8 +38,10 @@ class RiskDesk:
         self.client, self.log = client, log
         self.history: list[dict] = []  # the coordinator's conversation, all claims of the day
         self.remembers: list[str] = []  # the claims in that history
-        # Step 1: The coordinator is the hub. It can judge, start a subagent or call a person. It has no
-        # search and no policy, so all it learns comes from a subagent, and every result comes back here.
+        # Step 1: Give the coordinator only the tools of a hub.
+        #   Why: all it learns must come from a subagent, and come back here.
+        #   - It can judge, start a subagent or call a person.
+        #   - It has no search and no policy of its own.
         self.tools = risk_tools.coordinator_tools(TEAM)
         log(f"[1] its tools: {', '.join(t['name'] for t in self.tools)}")
 
@@ -97,8 +73,10 @@ class RiskDesk:
             return fail(str(problem))
 
     def judge(self, case: Case, kind: str, reason: str) -> dict:
-        # Step 2: The judgement comes before any subagent. Claude makes it from the claim, then starts who
-        # that kind of claim needs: the descriptions in coordinator/team.py say when to use each, and when not.
+        # Step 2: Judge the claim before starting any subagent.
+        #   Why: the kind of claim decides who is needed.
+        #   - Claude judges from the claim, then starts who that kind needs.
+        #   - coordinator/team.py says when to use each subagent, and when not.
         if kind not in risk_tools.KINDS:
             raise ValueError(f"a claim is {' or '.join(risk_tools.KINDS)}, not {kind}")
         case.kind, case.why = kind, reason
@@ -134,8 +112,9 @@ class RiskDesk:
         if "findings" in data:
             case.findings.setdefault(subagent, []).append(data["findings"])
 
-        # Step 5: The report goes back to the coordinator, its gaps included. A gap that a subagent can
-        # close gets one narrow question, and synthesis runs again. Nothing else is done twice.
+        # Step 5: Send the report back to the coordinator, gaps included.
+        #   Why: a gap a subagent can close gets one narrow question, not a rerun.
+        #   - Synthesis then runs again; nothing else is done twice.
         for gap in data.get("report", {}).get("gaps", []):
             self.log(f"[5] gap in the report: {gap}")
         return result

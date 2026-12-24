@@ -20,8 +20,8 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 ├── .claude/
 │   └── settings.json          Claude Code: tests and the scripted run don't ask; no Read of .env
 ├── agent/                     the support agent
-│   ├── loop.py          C1.1  the program: the loop that runs each tool call through the hooks
-│   ├── options.py       C1.1  which hook runs for which tools; the same table for the Agent SDK
+│   ├── loop.py                the program: the loop that runs each tool call through the hooks
+│   ├── options.py             which hook runs for which tools; the same table for the Agent SDK
 │   ├── prompts.py             the system prompt: asks for the right order, cannot enforce it
 │   └── README.md
 ├── backend/
@@ -31,17 +31,17 @@ A support agent with three tools: `get_customer`, `lookup_order` and `process_re
 │   ├── refund_request.py      one customer message and the scripted Claude replies
 │   └── README.md
 ├── hooks/
-│   ├── verify_first.py  C1.1  the hook: no look-up or refund until get_customer verified the email
+│   ├── verify_first.py        the hook: no look-up or refund until get_customer verified the email
 │   └── README.md
 ├── mcp_server/
-│   ├── tools.py         C1.1  the three tool definitions, each naming what must come first
+│   ├── tools.py               the three tool definitions, each naming what must come first
 │   └── README.md
 ├── tests/
 │   ├── test_verify_first.py   seven tests of the rule: python -m unittest
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C1.1  Claude Code reads it first: the "verify first" rule for whoever edits
+├── CLAUDE.md                  Claude Code reads it first: the "verify first" rule for whoever edits
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the two packages for --live
@@ -62,13 +62,13 @@ hooks/verify_first.py  before_tool: is a customer verified?
    |-- yes --> mcp_server/tools.py runs it for that customer's own order -> backend/store.py
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The hook: check before, record after | `hooks/verify_first.py` |
-| 2. Register the hook in the agent's options | `agent/options.py` |
-| 3. The rule in the project's memory | `CLAUDE.md` |
-| 4. Tool descriptions that name the prerequisite | `mcp_server/tools.py` |
-| 5. The loop returns a blocked call as an error result | `agent/loop.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The hook: check before, record after | `hooks/verify_first.py` | 3, 4, 6 |
+| 2. Register the hook in the agent's options | `agent/options.py` | 1 |
+| 3. The rule in the project's memory | `CLAUDE.md` | – |
+| 4. Tool descriptions that name the prerequisite | `mcp_server/tools.py` | – |
+| 5. The loop returns a blocked call as an error result | `agent/loop.py` | 2, 5, 7 |
 
 **Remember:** a prompt makes the right order likely. A hook makes the wrong order impossible.
 

@@ -1,34 +1,13 @@
 """
-Topic 2.9 · Hooks — lifecycle events, implementation, and exit code conventions
-Domain 2 · Claude Code Configuration & Workflows (20%)
+A PreToolUse hook that blocks dangerous Bash, Edit and Write calls.
 
-WHAT THE EXAM TESTS
-  - Hooks are shell commands Claude Code runs at fixed lifecycle events, configured in
-    settings.json under "hooks". Events: SessionStart, UserPromptSubmit, PreToolUse,
-    PostToolUse, Notification, Stop, SubagentStop, PreCompact, SessionEnd.
-  - PreToolUse / PostToolUse take a "matcher" (regex on the tool name, e.g. "Bash|Edit").
-  - The hook gets the event as JSON on stdin (session_id, hook_event_name, tool_name,
-    tool_input, cwd, ...).
-  - Exit codes: 0 = success (carry on); 2 = BLOCKING error, the stderr text is fed back to
-    Claude (for PreToolUse the tool call is blocked); any other non-zero = non-blocking
-    error, shown to the user, execution continues.
-  - Hooks are deterministic enforcement: they run every time, unlike CLAUDE.md guidance.
+  - Claude Code sends the event as JSON on stdin.
+  - Exit 2 blocks the call, and stderr goes back to Claude as the reason.
+  - Exit 0 lets the call through.
 
-KEY IDEAS
-  - Exit 2 + a clear stderr message is the simplest way to block AND tell Claude why, so it
-    can choose a safer approach. Exit 1 does NOT block: a common wrong answer.
-  - Instead of exit codes a hook may print JSON on stdout, e.g. for PreToolUse
-    {"hookSpecificOutput": {"hookEventName": "PreToolUse",
-      "permissionDecision": "deny" | "allow" | "ask", "permissionDecisionReason": "..."}}
-  - PreToolUse hooks run before permission rules, and still apply in bypassPermissions mode.
-  - Hooks run with YOUR user's permissions: review hook code like any script you run.
-  - Distractor: "Use a Stop hook to block dangerous commands." Too late: the command has
-    run. Blocking happens in PreToolUse.
-  - Distractor: "PostToolUse can undo a bad edit." It runs after the tool; it can report
-    or fix up, not prevent.
-
-RUN
-  python3 guard.py --demo        offline: runs sample events through the guard
+Run:
+  python3 guard.py --demo                     offline: sample events
+                                              through the guard
   echo '<event json>' | python3 guard.py ; echo $?
 """
 from __future__ import annotations

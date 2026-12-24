@@ -1,8 +1,10 @@
-"""
-D5.2 · The support desk as it was: judgement, confidence and mood decide
+"""The support desk as it was: judgement, confidence and mood decide.
 
-It runs with scripted replies only. The search hands over whole records, the tools take any customer number, and two
-scores decide who gets a person: how angry the message looks, and how sure Claude says it is.
+It runs with scripted replies only.
+  - The search hands over whole records.
+  - The tools take any customer number.
+  - Two scores decide who gets a person: how angry the message looks,
+    and how sure Claude says it is.
 """
 
 from __future__ import annotations
@@ -46,8 +48,11 @@ def mood(message: str) -> int:
 
 def old_send(client, message: str) -> str:
     """One message at the old desk. Returns what was done, or why a person got it."""
-    # Step 1: Nothing here can be checked. The mood sends a case to a person before anybody has looked at it. After
-    # that Claude chooses a customer, makes up a rule, and says itself how sure it is.
+    # Step 1: Show the old desk, where nothing can be checked.
+    #   Why: scores nobody can check decide who gets a person.
+    #   - The mood sends a case to a person before anyone looks at it.
+    #   - Claude then picks a customer, makes up a rule, and says itself
+    #     how sure it is.
     if mood(message) >= MOOD_LIMIT:
         customers.hand_over({"why": f"mood score {mood(message)}"})
         return f"mood score {mood(message)}, limit {MOOD_LIMIT}: to a person"

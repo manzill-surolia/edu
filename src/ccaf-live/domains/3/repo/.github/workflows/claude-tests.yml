@@ -1,10 +1,13 @@
-# D3.6 · New tests for one file: one job writes them, and another job reviews them
-# Somebody on the team starts it under "Actions", with the name of a file. It merges nothing: the new tests are an artifact,
-# a patch file to download from the run's page and to try with `git apply new-tests.patch`.
-# Parts: the job "write" with its request, its run and the patch; the job "review" with its own run and the gate.
+# New tests for one file: one job writes them, another reviews them.
+#   - Somebody starts it under "Actions", with the name of a file.
+#   - It merges nothing: the new tests are an artifact, a patch to
+#     download from the run's page and try: git apply new-tests.patch
+#   - Parts: the job "write" with its request, its run and the patch;
+#     the job "review" with its own run and the gate.
 #
-# Each job is a new machine. So the reviewer has the patch and the standards, and nothing of what the author thought.
-# To use it, do the three things that .github/workflows/claude-review.yml names.
+# Each job is a new machine: the reviewer has the patch and the
+# standards, and nothing of what the author thought.
+# To use it, do the three things that claude-review.yml names.
 name: Claude writes tests
 
 on:

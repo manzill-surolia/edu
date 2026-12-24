@@ -1,34 +1,13 @@
 """
-Topic 3.5 · Chain-of-thought and extended thinking
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Asks for reasoning two ways: in prompt tags, or as built-in thinking.
 
-WHAT THE EXAM TESTS
-  - Chain-of-thought (CoT) in the prompt ("think step by step in <thinking>,
-    then answer in <answer>") versus the model's built-in extended thinking.
-  - When reasoning helps (multi-step maths, planning, analysis with trade-
-    offs) and when it only adds cost and latency (lookup, classification).
-  - Today's controls: adaptive thinking plus the effort level.
-  - Separating the reasoning from the final answer so only the answer is
-    shown or parsed.
+  - Tagged chain-of-thought: <thinking>, then <answer>.
+  - Built-in thinking: adaptive thinking plus an effort level.
+  - Only the answer is shown or parsed; the reasoning stays apart.
 
-KEY IDEAS
-  - Current models think adaptively: thinking={"type": "adaptive"} (or omit
-    it). The model decides how much to think; you steer the overall depth
-    and token spend with output_config={"effort": "low" ... "max"}.
-  - LEGACY: thinking={"type": "enabled", "budget_tokens": N} was the older
-    API. It is rejected (400) on current models such as Opus 5.6; the exam
-    concept "a thinking budget" now maps to effort.
-  - Thinking text is returned as a summary or omitted (display setting); the
-    raw chain of thought is never exposed. Pass thinking blocks back
-    unchanged in multi-turn tool loops.
-  - Manual CoT in tags is still useful: on routes where you lower effort, or
-    when you want the reasoning in a field your code can log or grade.
-  - Distractors: "always use max effort" (cost and latency for no gain on
-    easy tasks); "ask for step-by-step reasoning AND parse the whole reply as
-    JSON" (reasoning text breaks the parse unless it is separated).
-
-RUN
-  python 05_thinking.py --offline   # prints the two request shapes, parses a scripted reply
+Run:
+  python 05_thinking.py --offline   prints the two request shapes,
+                                    parses a scripted reply
   python 05_thinking.py
 """
 import json

@@ -1,11 +1,14 @@
 ---
-# D3.6 · /missing-tests: write the tests that a file of the API doesn't have yet
-# .github/workflows/claude-tests.yml starts it: claude -p "/missing-tests" ... < request.txt
-# $ARGUMENTS in the text is the request on stdin. ci/request.py writes it: the file, every test
-# there is with the case it covers, and the fixtures.
-# How the team tests, and which tests are worth it, is in .claude/rules/api-handlers.md.
-# The form of the answer is in ci/tests-schema.json. A script adds the tests to the file.
-# disable-model-invocation: the pipeline or a person starts it, and Claude never by itself.
+# /missing-tests: write the tests a file of the API doesn't have yet.
+#   - .github/workflows/claude-tests.yml starts it:
+#     claude -p "/missing-tests" ... < request.txt
+#   - $ARGUMENTS is the request on stdin, from ci/request.py: the file,
+#     every test there is with its case, and the fixtures.
+#   - How the team tests, and which tests are worth it:
+#     .claude/rules/api-handlers.md.
+#   - The answer's form: ci/tests-schema.json. A script adds the tests.
+#   - disable-model-invocation: the pipeline or a person starts it,
+#     never Claude by itself.
 description: Write the tests that a file of the API doesn't have yet, as data for the pipeline.
 argument-hint: "[the request that ci/request.py prints]"
 disable-model-invocation: true

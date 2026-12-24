@@ -1,9 +1,14 @@
 <!--
-C6.1 · The prompt after the change: how to turn every date format into one, and when to leave it null
-What it is for: extraction/extract.py sends it as the system prompt, together with the flexible schema.
-Who loads it: load() in prompts/load.py, which cuts these comments off first, so they never reach Claude.
-Parts: which date is the claim date, the date rules with a reason for each, and what null means.
-A new date format gets a row in the table. tests/test_dates.py checks that validation/dates.py reads each row the same way.
+The prompt after the change: one format for every date, and when to
+leave it null.
+  - Used by: extraction/extract.py sends it as the system prompt,
+    with the flexible schema.
+  - Loaded by: load() in prompts/load.py, which cuts these comments
+    off first, so they never reach Claude.
+  - Parts: which date is the claim date, the date rules with a reason
+    for each, and what null means.
+  - A new date format gets a row in the table: tests/test_dates.py
+    checks that validation/dates.py reads each row the same way.
 -->
 You record insurance claims from forms that differ in layout, field names and date formats.
 
@@ -15,7 +20,10 @@ that. An incident date, a date of birth or a received stamp is another date: nev
 Copy the claim date into claimDateRaw exactly as printed, without any text around it. Then fill claimDateNormalized
 and dateConfidence by these rules:
 
-<!-- Step 3: One row per format, each with its reason, so Claude can judge a format that is not listed. The last three rows say when the right answer is null. -->
+<!-- Step 3: Give one row per date format, each with its reason.
+     Why: with the reasons, Claude can judge a format that isn't listed.
+     - The last three rows say when the right answer is null.
+-->
 | The form prints | claimDateNormalized | dateConfidence | Why |
 | --- | --- | --- | --- |
 | 2023-11-28 | 2023-11-28 | certain | It is in ISO format already. |

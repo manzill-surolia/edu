@@ -1,7 +1,10 @@
-"""
-E1.3 · The server: it runs a tool call and always returns a result, never a crash
+"""The server: it runs a tool call and always returns a result, never a crash.
 
-  python -m mcp_server.server --serve   the four tools as a real MCP server (needs: pip install mcp)
+call_tool() is what the MCP server does for tools/call.
+  - A failed tool comes back as an error result for Claude.
+
+  python -m mcp_server.server --serve
+      the four tools as a real MCP server (needs: pip install mcp)
 """
 
 from __future__ import annotations

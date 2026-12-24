@@ -1,8 +1,9 @@
-"""
-D5.5 · The list for the people who check: as long as their day, and the most risky forms first
+"""The list for the people who check: as long as their day, riskiest first.
 
-Opening a form takes the time, not reading one value more. So the list counts forms, and a form stands on it once. A form that
-has no room waits for the next day. It does not go on unchecked.
+Opening a form takes the time, not reading one value more.
+  - So the list counts forms, and a form stands on it once.
+  - A form that has no room waits for the next day.
+    It does not go on unchecked.
 """
 
 from __future__ import annotations
@@ -34,8 +35,10 @@ class Check:
 
 def worklist(checks: list[Check], room: int) -> tuple[list[Check], list[Check]]:
     """(today, waiting)"""
-    # Step 7: Sampled forms come first, because they watch over all that goes on by itself. Then the oldest day, and in
-    # it the forms with the most wrong values to expect. What has no room waits. No threshold is lowered to make it fit.
+    # Step 7: Put sampled forms first, then the oldest day, riskiest first.
+    #   Why: sampled forms watch over all that goes on by itself.
+    #   - Within a day: the most wrong values to expect come first.
+    #   - What has no room waits; no threshold is lowered to make it fit.
     order = sorted(checks, key=lambda check: (not check.sampled, check.came_on, -check.risk, check.form_id))
     return order[:room], order[room:]
 

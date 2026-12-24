@@ -1,4 +1,4 @@
-"""S3.3: each role has its own tools, and verify_fact does one narrow thing."""
+"""Each role has its own tools, and verify_fact does one narrow thing."""
 
 import json
 import unittest

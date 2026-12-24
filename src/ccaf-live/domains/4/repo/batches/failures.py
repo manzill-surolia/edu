@@ -1,14 +1,16 @@
 """
-D4.5 · Why a request gave no record that we can use, and what goes out instead
+Why a request gave no usable record, and what goes out instead.
 
-  the cause                                     what goes out instead
-  the server could not do it, or it expired     the same request
-  too long for one request                      one request for each page
-  cut off by max_tokens                         the same, with more room
-  words instead of a tool call                  the question for the call, behind it
-  a record that fails the check of Task 4.4     the exact error, behind it
-  anything else: a mistake in the request,      nothing: a person takes the document
-    a refusal, a batch that somebody stopped
+  the cause                            what goes out instead
+  the server couldn't, or it expired   the same request
+  too long for one request             one request for each page
+  cut off by max_tokens                the same, with more room
+  words instead of a tool call         the question for the call,
+                                       behind it
+  a record that fails the check of     the exact error, behind it
+    validation/
+  anything else: a request mistake,    nothing: a person takes the
+    a refusal, a stopped batch         document
 """
 
 from __future__ import annotations
@@ -21,11 +23,14 @@ from extraction.request import ASK_AGAIN, read_call
 from validation.checks import Found
 from validation.retry import Conversation
 
-# Nothing was wrong with these requests, so the same one can work the next time. "no_answer" is ours: a call that got none.
+# Nothing was wrong with these requests, so the same one can work next time.
+#   - "no_answer" is ours: a call that got none.
 SAME_AGAIN = ("expired", "api_error", "overloaded_error", "timeout_error", "rate_limit_error", "schema_enforcement_failed",
               "no_answer", "no result")
-# "prompt is too long" has no type of its own, and the words of a message can change. So code doesn't look for them. It asks
-# what it can answer itself: does this document have pages to send one by one?
+# "prompt is too long" has no type of its own, and a message's words change.
+#   - So code doesn't look for them.
+#   - It asks what it can answer itself:
+#     does this document have pages to send one by one?
 MAYBE_TOO_LONG = ("invalid_request_error", "request_too_large", "model_context_window_exceeded")
 MORE_ROOM = 64_000  # tokens for an answer that was cut off. The usual request has 16,000
 
@@ -53,9 +58,11 @@ def read_result(result, check: Callable[[dict], list[Found]]) -> Answer:
 
 def instead(custom_id: str, params: dict, got: Answer, document: str) -> tuple[str, dict[str, dict]]:
     """(what is done about it, the requests to send). No requests: another try can't help, a person takes the document."""
-    # Step 5: The cause picks the repair. The same request again helps only if nothing was wrong with it. A document that is
-    # too long stays too long, so its pages go one by one. And a wrong record gets its exact error, as in Task 4.4: code has
-    # to look at the first answer before Claude can go on, so that is a request of its own.
+    # Step 5: Let the cause of a failure pick its repair.
+    #   Why: the same request again helps only if nothing was wrong with it.
+    #   - A document too long stays too long: its pages go one by one.
+    #   - A wrong record gets its exact error, as in validation/.
+    #   - Code must look at the first answer first: a request of its own.
     if got.record:
         talk = Conversation(None, params)  # no client: the conversation goes on in the next batch
         talk.add("assistant", got.message.content)

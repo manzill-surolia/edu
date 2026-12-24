@@ -1,4 +1,4 @@
-"""C6.3: the examples go to Claude and are no labelled claims, and every doubt about a record leads to a person."""
+"""The examples go to Claude and are no labelled claims, and every doubt about a record leads to a person."""
 
 import json
 import unittest

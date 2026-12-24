@@ -1,4 +1,4 @@
-# 05-team-claude-md · Topic 2.5
+# 05-team-claude-md
 
 - `CLAUDE.md` is the topic file: a team CLAUDE.md written to be followed. Its header
   comment lists what makes an instruction effective.

@@ -1,10 +1,10 @@
 # agent · The exploring agent
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `explore.py` | C4.1 | The program: asks each question with the old and the new descriptions, and counts right tools and right places |
-| `loop.py` | | Calls Claude, runs the tool it picked, sends the result back; keeps what was called and what came back |
-| `sdk_agent.py` | | One question to a real Agent SDK agent, which starts `mcp_server/server.py` itself. Only with `--live` |
+| File | What it does |
+| --- | --- |
+| `explore.py` | The program: asks each question with the old and the new descriptions, and counts right tools and right places |
+| `loop.py` | Calls Claude, runs the tool it picked, sends the result back; keeps what was called and what came back |
+| `sdk_agent.py` | One question to a real Agent SDK agent, which starts `mcp_server/server.py` itself. Only with `--live` |
 
 | | `loop.py` | `sdk_agent.py` |
 | --- | --- | --- |

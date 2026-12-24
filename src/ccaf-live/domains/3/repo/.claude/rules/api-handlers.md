@@ -1,9 +1,12 @@
 ---
-# D3.1 · The team's standards for the API, in Python
-# Claude Code loads this rule when Claude reads or edits a Python file below src/api/: a handler, a webhook, a client or
-# a test of one. Before, each of these folders had a part of it in a CLAUDE.md of its own.
-# Parts: how a handler is built, what it returns, how it is tested. The last two lines help whoever writes a test: Claude in
-# the pipeline can't ask which tests are worth it, or what is there to use. Claude never sees these comment lines.
+# The team's standards for the API, in Python.
+#   - Loaded by: Claude Code, when Claude reads or edits a Python file
+#     below src/api/: a handler, a webhook, a client or a test.
+#   - Before, each of these folders had a part in its own CLAUDE.md.
+#   - Parts: how a handler is built, what it returns, how it is tested.
+#   - The last two lines help whoever writes a test: Claude in the
+#     pipeline can't ask which tests are worth it, or what is there.
+# Claude never sees these comment lines.
 paths:
   - "src/api/**/*.py"
 ---

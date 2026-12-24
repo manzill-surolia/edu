@@ -1,32 +1,12 @@
 """
-D4.4 · The check desk: send back the exact error, and only when it can help
-Domain 4 · Prompt Engineering & Structured Output (20%)
+The check desk: send back the exact error, and only when it can help.
 
-WHAT THE EXAM TESTS
-  - A useful retry has three things: the document, the failed record and
-    the exact error. The same request again has nothing new in it.
-  - A retry repairs a wrong format or a misread value. It can't find a
-    value that the document doesn't have.
-  - Two values that disagree are both kept: stated_total next to
-    calculated_total, and conflict_detected sends them to a person.
-  - Tool use with a schema ends syntax errors. Semantic errors, such as
-    a wrong sum or two dates that can't both be right, need a check.
-  - Read in several parts, results need ids: each credit names the id
-    of its delivery. Page numbers or similar words don't link them.
+Checks each record, then retries in the same conversation.
+  - Before: any error, the same question again (old_desk.py).
+  - After: the exact error, no retry for what the paper lacks,
+    and ids for an invoice read page by page.
 
-KEY IDEAS
-  - Two records have the same empty field. Look in the document first:
-    if the value is there, ask again. If it isn't, null is right.
-  - Distractor: "repeat the request until a record passes". Wrong:
-    Claude doesn't hear what to change, and a made-up value can pass.
-  - Distractor: "send every wrong date to a person". Wrong: the date is
-    in the document, and one retry with the error is enough.
-  - Distractor: "keep the later of the two values". Wrong: then nobody
-    sees that there was a conflict.
-  - Distractor: "a larger model finds the missing value". Wrong: it
-    reads the same document.
-
-RUN
+Run:
   python -m validation.check_desk          scripted, no key needed
   python -m validation.check_desk --live   real Claude: 12-43 requests
 """
@@ -98,9 +78,12 @@ def both_values(record: dict) -> str:
 
 
 def log_findings(document: str, got: Checked) -> None:
-    # Step 7: Write down what each first answer got wrong. A retry repairs one record and costs a request every time. The
-    # count shows which mistake comes back, and that one is worth an example in the prompt (Task 4.2). A conflict that no
-    # retry ends is most likely the supplier's mistake, and no prompt can help there.
+    # Step 7: Log what each first answer got wrong, and whether a retry fixed it.
+    #   Why: the count shows which mistake keeps coming back.
+    #   - A retry repairs one record, and costs a request every time.
+    #   - The mistake that comes back is worth an example in the prompt.
+    #   - A conflict no retry ends is most likely the supplier's mistake;
+    #     no prompt can help there.
     left = {f.field for f in got.left}
     for f in got.found:
         store.log_check(document, f.pattern, f.field, repaired=f.field not in left and not in_conflict(got.record))

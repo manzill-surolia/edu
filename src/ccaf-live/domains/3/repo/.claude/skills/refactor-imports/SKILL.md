@@ -1,22 +1,24 @@
 ---
-# D3.2 · /refactor-imports: change one import path everywhere, and nothing else
-# A team skill, for when a Python module gets a new place:
-# /refactor-imports src.api.middleware.error_reply src.api.errors
-# The ! line searches before Claude starts. On a Mac and on Linux, Claude searches with grep in
-# Bash, and this skill takes Bash away. So the search result has to be in the text.
-# allowed-tools: Edit doesn't ask you for every file. That is all it does. It is no list of what
-# the skill may use.
+# /refactor-imports: change one import path everywhere, nothing else.
+#   - A team skill, for when a Python module gets a new place:
+#     /refactor-imports src.api.middleware.error_reply src.api.errors
+#   - The ! line searches before Claude starts. On Mac and Linux Claude
+#     greps in Bash, and this skill takes Bash away: the result is here.
+#   - allowed-tools: Edit only saves the question for each file.
+#     It is no list of what the skill may use.
 name: refactor-imports
 description: Change an import path in every Python file that uses it, and nothing else. Use when a module gets a new place.
 allowed-tools: Edit
-# Step 5: The hint shows while you type the command. It is only a hint: nothing asks for the
-# names or checks them. `arguments` gives your words names, in order. A name without a word
-# becomes empty, so the text says what to do then.
+# Step 5: Name the arguments with `arguments`, and show a hint while typing.
+#   Why: the text can then use $old and $new instead of positions.
+#   - The hint is only a hint: nothing asks for the names or checks them.
+#   - A name without a word is empty, so the text says what to do then.
 argument-hint: "[old module] [new module]"
 arguments: [old, new]
-# Step 7: `disallowed-tools` is the lock. Claude Code denies these tools until the turn ends,
-# whatever the text says and whatever you allow elsewhere. PowerShell is in the list because on
-# Windows it is a tool of its own.
+# Step 7: Lock tools away with `disallowed-tools`.
+#   Why: Claude Code denies them until the turn ends, whatever is allowed.
+#   - The text can't talk its way around it.
+#   - PowerShell is listed: on Windows it is a tool of its own.
 disallowed-tools: Bash PowerShell Write NotebookEdit
 ---
 

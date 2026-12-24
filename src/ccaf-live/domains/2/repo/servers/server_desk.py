@@ -1,35 +1,11 @@
 """
-D2.4 · The team's MCP servers: one shared file, no secret in it, one catalog
-Domain 2 · Tool Design & MCP Integration (18%)
+The team's MCP servers: one shared file, no secret in it, one catalog.
 
-WHAT THE EXAM TESTS
-  - .mcp.json in the project's root is in git, so everybody who clones
-    the project gets its servers. ~/.claude.json is yours alone.
-  - ${VAR} in .mcp.json is filled in from each person's environment,
-    so the file names a token and never holds one.
-  - A session connects to all its servers when it begins. Claude can
-    use the tools of all of them side by side.
-  - A resource is content to read, such as a list of all policies. It
-    saves the calls that only find out what there is.
-  - For a standard tool such as GitHub or Jira, take the server that
-    exists. Build your own for what only your team has.
+Who has which server, from the team's file and each person's own.
+  - A secret stays out of git: the file names a variable instead.
+  - GitHub's own server replaces the one the team had built.
 
-KEY IDEAS
-  - The place where a server is written down decides who loads it. A
-    sentence in CLAUDE.md can't do that: it is only a request.
-  - Distractor: "give the token an empty default, then the warning is
-    gone". Wrong: the server still can't sign in, and now nothing says
-    which variable is missing.
-  - Distractor: "each developer adds the team's server at home". Wrong:
-    the copies grow apart, and a new colleague has none.
-  - Distractor: "put values that change all day into a resource, then
-    Claude always has them". Wrong: what was read stays as it was. A
-    tool gives the value of this moment.
-  - Distractor: "put our own server around GitHub's to control it".
-    Wrong: one more server to look after. Its address or a header
-    already chooses which of its tools it offers.
-
-RUN
+Run:
   python -m servers.server_desk          scripted replies, no key
   python -m servers.server_desk --live   real Claude (key in .env)
   python -m servers.try_server           starts the real servers
@@ -54,8 +30,13 @@ already, answer from it. If nothing here can answer the question, say so."""
 
 
 def ask(client, session: Session, question: str, *resources: tuple[str, str]) -> Run:
-    """One question in a conversation of its own. A resource is content, so this program reads it and puts it in front of the
-    question. In Claude Code a person writes @claims:policy://catalog, or Claude reads it with ReadMcpResourceTool."""
+    """One question in a conversation of its own.
+
+    A resource is content: this program reads it and puts it before
+    the question.
+    In Claude Code a person writes @claims:policy://catalog,
+    or Claude reads it with ReadMcpResourceTool.
+    """
     attached = "".join(f'<resource server="{server}" uri="{uri}">\n{session.read(server, uri)}\n</resource>\n\n'
                        for server, uri in resources)
     return run_agent(client, attached + question, system=SYSTEM, tools=session.tools(), call_tool=session.call_tool)

@@ -1,4 +1,4 @@
-"""S2.6: exact facts survive in the notes, and the changed files decide how to go on."""
+"""Exact facts survive in the notes, and the changed files decide how to go on."""
 
 import json
 import unittest

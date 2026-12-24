@@ -1,9 +1,11 @@
 """
-D4.4 · The checks: what a strict schema can't see, and whether an empty field can be filled at all
+The checks: what a strict schema can't see, and when empty is right.
 
-check() holds a record against itself and against the document it came from. A finding has a pattern, always in the same
-words so that it can be counted, the field, and the sentence that goes back to Claude. evidence() looks in the document for
-a value that the record doesn't have. Where it finds nothing, the empty field is no error.
+check() holds a record against itself and against its document.
+  - A finding has a pattern, always in the same words to be counted,
+    the field, and the sentence that goes back to Claude.
+  - evidence() looks in the document for a value the record lacks.
+  - Where it finds nothing, the empty field is no error.
 """
 
 from __future__ import annotations
@@ -33,16 +35,20 @@ def check(record: dict, text: str) -> list[Found]:
     if record["kind"].casefold() != "invoice":
         return []
 
-    # Step 3: A field is empty. Before anybody asks again, look in the document: is there anything to find? If not, the
-    # empty field is the right answer, and a second question would only invite a made-up one.
+    # Step 3: Look in the document before asking again about an empty field.
+    #   Why: if there's nothing to find, empty is the right answer.
+    #   - A second question would only invite a made-up value.
     found = [Found("overlooked", field, f"{field} is {'empty' if field == 'lines' else 'null'}, but {why}")
              for field in empty(record) if (why := evidence(field, record, text))]
 
-    # The other way round: a value that the document doesn't have was misread, made up, or changed to end an error.
+    # The other way round: a value the document doesn't have
+    # was misread, made up, or changed to end an error.
     found += [Found("not_printed", field, f"{field}: {value} is not in the document") for field, value in unprinted(record, text)]
 
-    # Step 2: Hold values against each other. A schema looks at one at a time, so it can't do this. The finding names both
-    # values: "invalid record" would tell Claude nothing that it doesn't know.
+    # Step 2: Hold the record's values against each other.
+    #   Why: a schema looks at one value at a time, so it can't do this.
+    #   - The finding names both values.
+    #   - "Invalid record" would tell Claude nothing it doesn't know.
     if why := dates_disagree(record):
         found.append(Found("date_order", "invoice_date", f"invoice_date and due_date can't both be right: {why}"))
     if why := sums_disagree(record):

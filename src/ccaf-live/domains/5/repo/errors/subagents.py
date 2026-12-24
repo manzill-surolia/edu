@@ -1,8 +1,9 @@
-"""
-D5.3 · The three subagents, and what they repair before they report
+"""The three subagents, and what they repair before they report.
 
-A subagent answers one task with one source. Its calls go through Sources: there an error gets its form, a short trouble is
-waited out, and everything is written down for the area. What can't be repaired here goes up.
+A subagent answers one task with one source.
+  - Its calls go through Sources: an error gets its form, a short
+    trouble is waited out, and everything is written down.
+  - What can't be repaired here goes up.
 """
 
 from __future__ import annotations
@@ -79,8 +80,10 @@ class Sources:
 
     def ask(self, name: str, args: dict) -> dict:
         """One call, made again only when that can help."""
-        # Step 3: Repair here what can be repaired here. For a transient error code makes the same call again, after 1
-        # and 2 seconds. A wrong input goes back to Claude, who can correct it. For all others a second try is wasted.
+        # Step 3: Repair here what can be repaired here.
+        #   Why: for any other error, a second try is wasted.
+        #   - Transient: code makes the same call again, after 1 and 2 s.
+        #   - A wrong input goes back to Claude, who can correct it.
         for attempt in range(1, TRIES + 1):
             try:
                 raw = ask_source(name, args, self.room)

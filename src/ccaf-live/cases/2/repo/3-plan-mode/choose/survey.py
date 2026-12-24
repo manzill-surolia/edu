@@ -1,10 +1,12 @@
 """
-C2.3 · What the code says about the size of a request: files, routes, and the parts that many files share
+How big a request really is, read from the code.
 
-  load_shop()                the shop's code as {path: text}: src/**/*.js and package.json
-  affected(shop)             {path: why}: the files that a move away from Express touches
-  files_with(shop, words)    the files that hold a piece of text, for every other request
-  needs(shop, file)          the shared parts that a file can't work without
+Counts the files, the routes, and the parts that many files share.
+
+  load_shop()              the shop's code: src/**/*.js and package.json
+  affected(shop)           {path: why} for every file Express touches
+  files_with(shop, words)  the files that hold a piece of text
+  needs(shop, file)        the shared parts a file can't work without
 """
 
 from __future__ import annotations
@@ -31,8 +33,10 @@ def load_shop() -> dict[str, str]:
 
 
 def affected(shop: dict[str, str]) -> dict[str, str]:
-    # Step 1: Measure the request instead of trusting its title. Look in the code for everything that is tied to
-    # Express: route files, handlers that many routes share, the set-up, and each test that starts the shop.
+    # Step 1: Measure the request in the code, not by its title.
+    #   Why: the size of a change decides the mode, and a title hides it.
+    #   - Find every file tied to Express: routes, shared handlers, set-up.
+    #   - Count each test that starts the shop, too.
     found = {}
     for name, text in shop.items():
         kind = next((kind for kind, pattern in EXPRESS if re.search(pattern, code_of(text))), None)

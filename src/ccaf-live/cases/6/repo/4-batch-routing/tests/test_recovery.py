@@ -1,4 +1,4 @@
-"""C6.4: results are matched by custom_id, the cause decides what is sent again, and no claim gets lost."""
+"""Results are matched by custom_id, the cause decides what is sent again, and no claim gets lost."""
 
 import unittest
 from types import SimpleNamespace

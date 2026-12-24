@@ -1,7 +1,9 @@
 """
-S4.5 · The scratchpad: the plan, the findings, and a fingerprint of every file Claude has read, in NOTES.md
+The scratchpad in NOTES.md: the plan, the findings, the files read.
 
-The agent writes it through two tools of its own, write_plan and note. A later session loads it again.
+Each file Claude reads is kept with a fingerprint of its contents.
+  - The agent writes it through two tools of its own, write_plan and note.
+  - A later session loads it again.
 """
 
 from __future__ import annotations
@@ -33,13 +35,13 @@ class Scratchpad:
         self.plan = [" ".join(step.split()) for step in steps]
         self.save()
 
-        # Step 2: The first plan is a best guess from the map alone. It is allowed to be wrong: it only has
-        # to say where to start.
+        # Step 2: Save the first plan, a best guess from the map alone.
+        #   Why: it only has to say where to start; it may be wrong.
         if self.version == 1:
             self.log("[2] first plan:")
 
-        # Step 3: Something Claude read didn't fit, so it wrote a new plan. That is the difference from a
-        # fixed list of steps, which would carry on in the old order.
+        # Step 3: Replace the plan when a finding doesn't fit it.
+        #   Why: a fixed list of steps would carry on in the old order.
         if self.version > 1:
             self.log(f"[3] plan changed (version {self.version}):")
 
@@ -48,9 +50,10 @@ class Scratchpad:
         return f"plan version {self.version} saved"
 
     def save(self) -> None:
-        # Step 4: Write the notes to disk after every change, not at the end. If the session is compacted
-        # or crashes, the file still has the plan, the findings and which version of each file was read. In
-        # this demo the file is deleted with the throwaway copy; keep yours in the project's folder.
+        # Step 4: Write the notes to disk after every change, not at the end.
+        #   Why: they survive a crash or a compacted session.
+        #   - The file keeps the plan, the findings and each file's version.
+        #   - Here it goes with the throwaway copy; keep yours in the project.
         self.ws.Write(NOTES, "\n".join(
             [f"# Plan, version {self.version}", *(f"{n}. {s}" for n, s in enumerate(self.plan, 1)),
              "# Findings", *(f"- {f}" for f in self.findings),

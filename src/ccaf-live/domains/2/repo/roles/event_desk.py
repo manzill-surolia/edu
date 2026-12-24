@@ -1,34 +1,11 @@
 """
-D2.3 · The event desk: each agent has only the tools of its own job
-Domain 2 · Tool Design & MCP Integration (18%)
+The event desk: each agent has only the tools of its own job.
 
-WHAT THE EXAM TESTS
-  - Every tool on the list makes the choice harder. The exam's
-    numbers: 4 or 5 tools are fine for one agent, 18 are too many.
-  - An agent with tools of another job uses them: a writer that can
-    open web pages does the research again. So each agent gets the
-    tools of its own job.
-  - A small need that comes up all the time gets one narrow tool, such
-    as verify_fact. Anything bigger goes through the coordinator.
-  - tool_choice "auto" also allows an answer in text, "any" makes
-    Claude call some tool, {"type": "tool", "name": ...} this one.
+A team of three writes a report on one event.
+  - A gate in code holds the order of the calls.
+  - The writer asks the coordinator for anything new.
 
-KEY IDEAS
-  - Force only the first request and use auto after it. Opus 5.6 and
-    other new models refuse to be forced: there, ask for the tool by
-    name and check the reply.
-  - Distractor: "tell the writer in its prompt not to search". Less
-    likely, not impossible. A tool that isn't on its list can't be
-    chosen.
-  - Distractor: "give the writer the web tools, so that it can check
-    for itself". It needs one figure from one page, not the web.
-  - Distractor: "force verify_fact, then the report is right". Wrong:
-    that makes sure the check runs, not what it finds. A gate in code
-    reads the result before the report goes out.
-  - Distractor: "any makes sure that the facts come first". Wrong: any
-    allows every tool on the list. Only a named tool or a gate does it.
-
-RUN
+Run:
   python -m roles.event_desk          scripted replies, no key
   python -m roles.event_desk --live   real Claude (key in .env)
 """
@@ -125,8 +102,10 @@ class EventDesk:
             self.log(f"[5] {args['words']} in {args['source']}: {found}")
 
     def find_out(self, question: str) -> dict:
-        # Step 6: What needs new research goes the long way: the coordinator starts the researcher, and only the
-        # answer and its sources come back. The writer never gets the tools for it, however useful they look.
+        # Step 6: Send new research the long way, through the coordinator.
+        #   Why: a writer with research tools would do the research again.
+        #   - It never gets them, however useful they look.
+        #   - The coordinator starts the researcher; only answer and sources return.
         if self.questions == MOST_QUESTIONS:
             return fail(f"{MOST_QUESTIONS} questions were the limit. Say in the report what is still open")
         self.questions += 1

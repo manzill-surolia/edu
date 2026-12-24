@@ -1,29 +1,14 @@
 """
-Topic 3.1 · Clarity, specificity, and instruction design
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Rewrites a vague prompt into a clear one and scores both.
 
-WHAT THE EXAM TESTS
-  - Turning a vague request into one with a goal, an audience, constraints and
-    a definition of done.
-  - Explaining WHY a rule exists, so the model can generalise it to cases the
-    rule does not name.
-  - Saying what to do rather than only what not to do.
-  - Ordering: put long documents first and the question last.
+  - The clear prompt states goal, audience, constraints and "done".
+  - Each rule says why it exists, so the model can generalise it.
+  - It says what to do, not only what to avoid; the question goes last.
 
-KEY IDEAS
-  - Treat the model as a brilliant new colleague with no context. Anything you
-    would have to explain to that colleague must be in the prompt.
-  - Specific beats emphatic. "IMPORTANT!!! be concise" is weaker than
-    "Answer in at most 3 bullet points, each under 20 words".
-  - A reason travels further than a rule: "no ellipses, because a text-to-speech
-    engine will read this aloud" also stops other unreadable symbols.
-  - Distractors: "add more capital letters / MUST", "make the prompt shorter so
-    it is clearer", "raise temperature for creativity" (and on current models
-    temperature is not even accepted).
-
-RUN
-  python 01_clarity_and_specificity.py --offline   # prints both prompts, scores them
-  python 01_clarity_and_specificity.py             # calls the API with both
+Run:
+  python 01_clarity_and_specificity.py --offline   prints both prompts,
+                                                   scores them
+  python 01_clarity_and_specificity.py             calls the API with both
 """
 import os
 import sys
@@ -63,7 +48,7 @@ Deploy 7f3a of payments-api went out at 13:58. Rollback started 14:10.
 </report>"""
 
 # ---------------------------------------------------------------------------
-# A tiny offline "prompt linter". It does not replace an eval (topic 3.11),
+# A tiny offline "prompt linter". It does not replace an eval (11-evals/),
 # but it makes the checklist above concrete: does the prompt state an
 # audience, an output format, a length, a reason, and a missing-data rule?
 # ---------------------------------------------------------------------------
@@ -85,8 +70,8 @@ def lint(prompt: str) -> list[str]:
 def build_request(instructions: str) -> dict:
     # -----------------------------------------------------------------------
     # Long material first, the instruction after it. With long documents the
-    # model answers better when the question comes last (see topic 5.2 on
-    # lost-in-the-middle). The report sits in <report> tags (topic 3.3) so it
+    # model answers better when the question comes last (lost in the middle).
+    # The report sits in <report> tags (03_xml_structure.py) so it
     # reads as data, not as more instructions.
     # -----------------------------------------------------------------------
     return {

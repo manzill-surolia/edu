@@ -1,10 +1,12 @@
 <!--
-C3.2 · What the coordinator passes to each subagent
-What it is for: a subagent starts with an empty conversation. It knows its own definition and
-this prompt, so the topic, the domains and the fields of a finding are written into each one.
-Who loads it: coordinator/pipeline.py takes the part under a subagent's name, fills in the
-{words in braces} and sends it. In Claude Code, the session follows it (CLAUDE.md says so).
-Parts: one per subagent. This comment and the headings are not sent.
+What the coordinator passes to each subagent.
+  - A subagent starts with an empty conversation: it knows only its
+    definition and this prompt.
+  - So the topic, the domains and a finding's fields are written in.
+  - Loaded by: coordinator/pipeline.py takes the part under a
+    subagent's name, fills in the {words in braces} and sends it.
+  - In Claude Code, the session follows it (CLAUDE.md says so).
+  - Parts: one per subagent. This comment and the headings are not sent.
 -->
 
 ## web-search

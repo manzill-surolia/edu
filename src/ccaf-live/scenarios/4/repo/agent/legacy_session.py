@@ -1,36 +1,11 @@
 """
-S4.5 · Legacy code: a plan that changes, notes on disk, picking up later
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Plan tests for legacy code over two sessions, with notes kept on disk.
 
-WHAT THE EXAM TESTS
-  - An open-ended task ("add tests to this legacy code") needs dynamic
-    decomposition: map the code, rank what matters, start, and change
-    the plan when you find something.
-  - A scratchpad file keeps the findings outside the conversation, so
-    they survive /compact and crashes.
-  - Resume a session when most of what it knows is still true, and name
-    the files that changed. When most of it is out of date, start a new
-    session from the notes.
-  - `claude --resume <session-name>` continues a named session. In the
-    Agent SDK it is resume="<session id>".
-  - Fork a session to try two approaches from one shared start:
-    fork_session=True in the Agent SDK.
+The plan changes as Claude learns; agent/scratchpad.py keeps it in NOTES.md.
+  - Session 2 resumes or starts fresh, by how much of the code changed.
+  - Two forks try two ideas from the same history.
 
-KEY IDEAS
-  - A fixed chain of prompts (prompt chaining) fits a task whose steps
-    you know. Here the third file Claude reads changes the order of the
-    work.
-  - Distractor: "resume the session, Claude will notice the edit".
-    Wrong: the old file contents are still in the history, and Claude
-    reasons about code that is gone. Name the changed files.
-  - Distractor: "always start a new session after a change". Wrong when
-    one file of three changed: you pay again to learn what was still
-    true.
-  - Distractor: "try both approaches one after the other in the same
-    session". Wrong: the first one colours the second. Two forks don't
-    see each other.
-
-RUN
+Run:
   python -m agent.legacy_session          scripted replies, no key
   python -m agent.legacy_session --live   real Claude, key in .env
 """
@@ -51,8 +26,10 @@ SYSTEM = """You plan tests for legacy code. Do not write the tests yet.
 
 
 def code_map(ws: CodingTools) -> str:
-    # Step 1: Map before planning. The more modules depend on one, the more a bug in it costs, so count
-    # them, indirect ones too. The code counts this exactly and it is far shorter than the files.
+    # Step 1: Map the code before planning: count who depends on each module.
+    #   Why: the more modules depend on one, the more a bug in it costs.
+    #   - Indirect dependents count too.
+    #   - Code counts this exactly, and the map is far shorter than the files.
     listing = {m["module"]: m["uses"] for m in modules(ws.root)}
     used_by = {name: {name} for name in listing if name.startswith("shop.")}
     for _ in listing:  # enough passes for the longest chain of imports
@@ -69,9 +46,11 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
         log("[5] session 1 left no notes: new session with its question")
         return history[:1], {}
 
-    # Step 5: Compare the files with their fingerprints. Mostly unchanged: resume, and name the changed
-    # files so Claude reads those again and nothing else. Mostly changed: the history does more harm than
-    # good, so start a new conversation from the notes. (Half is this project's rule of thumb.)
+    # Step 5: Compare the files with their fingerprints, then resume or restart.
+    #   Why: an old history of changed files does more harm than good.
+    #   - Mostly unchanged: resume, and name the changed files to read again.
+    #   - Mostly changed: start a new conversation from the notes.
+    #   - Half is this project's rule of thumb.
     changed = pad.changed()
     news = f"These files changed since you read them: {', '.join(changed)}. Read them again. " if changed else ""
     ask = {"role": "user", "content": news + "Does the plan still hold? Answer in two sentences."}
@@ -83,9 +62,10 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
 
 
 def fork(client, history: list, pad: Scratchpad, idea: str) -> str:
-    # Step 6: A fork is a copy of the history that goes its own way. Both ideas start from everything
-    # learned so far, neither sees the other, and the original can still be resumed. A fork may look at
-    # the code, but not rewrite the shared plan.
+    # Step 6: Fork the history to weigh each idea on its own.
+    #   Why: both start from all that was learned, and neither sees the other.
+    #   - The original can still be resumed.
+    #   - A fork may look at the code, but not rewrite the shared plan.
     question = f"Consider this approach only: {idea}. Its main risk, in one sentence?"
     branch = [*history, {"role": "user", "content": question}]
     looking = {name: pad.functions()[name] for name in ("Read", "Grep")}
@@ -122,8 +102,9 @@ def main() -> None:
 
     print("\nSESSION 2, after a colleague fixed return_fee")
     ws.Edit(**COLLEAGUE_EDIT)
-    # A new process has no pad object: the plan, the findings and the fingerprints come from NOTES.md, and the
-    # messages from the resumed session.
+    # A new process has no pad object.
+    #   - The plan, findings and fingerprints come from NOTES.md.
+    #   - The messages come from the resumed session.
     pad = Scratchpad(ws, log=say).load()
     history, options = pick_up(history, pad, log=say)
     print(f"      SDK options: {', '.join(f'{k}={v!r}' for k, v in options.items()) or 'none, a new session'}")

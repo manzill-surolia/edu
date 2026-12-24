@@ -1,33 +1,11 @@
 """
-D3.2 · Slash commands and skills: where they live, where they work
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Slash commands and skills: where they live, where they work.
 
-WHAT THE EXAM TESTS
-  - A team command is a file in .claude/commands/, in git. A personal
-    one is in ~/.claude/commands/, on one laptop.
-  - A skill is .claude/skills/<name>/SKILL.md. Its frontmatter has
-    context: fork, allowed-tools and argument-hint.
-  - context: fork runs the skill in a subagent. What it reads stays
-    there, and only its answer comes back.
-  - A skill loads when somebody needs it. CLAUDE.md is in every session,
-    so it holds standards and not jobs.
-  - Your own version of a team skill gets another name and lives in
-    ~/.claude/skills/.
+Runs two team jobs with today's files and with the set-up before.
+  - Who has which command depends on the folder it is in.
+  - A forked skill keeps what it reads out of your conversation.
 
-KEY IDEAS
-  - Exam answer: allowed-tools limits what a skill can use. Today it
-    only saves the permission question. disallowed-tools is the lock.
-  - Distractor: "tell the skill to print a short summary". Wrong: the
-    files it reads are in your conversation all the same. Only the fork
-    keeps them out.
-  - Distractor: "describe the job in CLAUDE.md, so that everybody has
-    it". Wrong: that makes no command, and every session carries it.
-  - Distractor: "context: fork makes a skill safe". Wrong: it separates
-    what is read. It takes no tool away.
-  - Distractor: "argument-hint asks for what is missing". Wrong: it only
-    shows while you type. The text has to handle a missing word.
-
-RUN
+Run:
   python -m commands.run_a_command          scripted replies, no key
   python -m commands.run_a_command --live   real Claude does both jobs,
                                             on a copy in memory
@@ -90,7 +68,8 @@ class Conversation:
         self.calls.append((block.name, str(about), says))
         if says == "runs":
             return use_tool(block.name, block.input, self.files)
-        # Nobody sits in front of this program, so the answer to a question ("asks") is no.
+        # Nobody sits in front of this program,
+        # so the answer to a question ("asks") is no.
         return {"denied": f"Permission to use {block.name} has been denied.", "no such tool": f"No such tool available: {block.name}.",
                 "asks": f"{block.name} needs a permission, and nobody has given it."}[says], True
 
@@ -132,13 +111,17 @@ def type_in(client, talk: Conversation, line: str) -> str:
         return str(problem)
 
     if command.fields.get("context") != "fork":
-        # Step 3: Without a fork, the command works in your own conversation. Its text goes in, and so does every file it
-        # reads. All of that stays, and Claude gets it again with each message that you write later.
+        # Step 3: Run a command without a fork in your own conversation.
+        #   Why: this is the default, and its cost stays with you.
+        #   - Its text goes in, and so does every file it reads.
+        #   - All of it stays, and goes again with every later message.
         talk.messages.append(user(text))
         return work(client, talk, talk.messages, command)
 
-    # With `context: fork` a subagent does the work, in a list of messages that starts with this text and nothing else.
-    # (A subagent other than Explore and Plan also gets the CLAUDE.md files.) Your conversation gets the answer.
+    # With `context: fork` a subagent does the work, in messages of its own.
+    #   - They start with this text and nothing else.
+    #   - A subagent other than Explore and Plan also gets the CLAUDE.md files.
+    #   - Your conversation gets only the answer.
     agent = command.fields.get("agent", "general-purpose")
     own = [user(text)] if agent in ("Explore", "Plan") else [user(talk.instructions), user(text)]
     talk.forks.append(own)

@@ -1,4 +1,4 @@
-"""C2.3: a plan with a hole in it is found before a file changes."""
+"""A plan with a hole in it is found before a file changes."""
 
 import copy
 import re

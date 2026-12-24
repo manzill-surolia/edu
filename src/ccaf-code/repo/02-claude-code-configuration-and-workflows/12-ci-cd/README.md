@@ -1,4 +1,4 @@
-# 12-ci-cd · Topic 2.12
+# 12-ci-cd
 
 ```
 .github/workflows/claude-review.yml   topic file: claude -p in a GitHub Actions job

@@ -1,4 +1,4 @@
-"""C2.4: all cases can pass and the function can still be wrong. The real forms show it."""
+"""All cases can pass and the function can still be wrong. The real forms show it."""
 
 import unittest
 

@@ -5,29 +5,13 @@ allowed-tools: Read, Grep, Glob, Bash(git diff:*), Bash(git log:*)
 model: claude-opus-5-6
 ---
 <!--
-Topic 2.6 · Custom slash commands — creation, structure, and distribution
-Domain 2 · Claude Code Configuration & Workflows (20%)
+/review: reviews a file or the current diff, and reports without editing.
 
-WHAT THE EXAM TESTS
-  - A command is a Markdown file; its name is the command (/review). Project commands live
-    in .claude/commands/, personal ones in ~/.claude/commands/, subfolders namespace them.
-  - Frontmatter: description (shown in the / menu), argument-hint, allowed-tools (run
-    without asking while the command runs), model.
-  - Placeholders: $ARGUMENTS (everything typed after the name), $0 $1 ... (positional, from 0).
-  - !`command` runs a shell command BEFORE the prompt is sent and inlines its output;
-    @path attaches a file's contents.
-  - Distribution: commit to the repo for a team, plugins + marketplaces for an organisation.
+  - $0 is the target path, $1 the focus; $ARGUMENTS holds both.
+  - allowed-tools pre-approves reading, git diff and git log;
+    an edit is not listed, so it still needs approval.
 
-KEY IDEAS
-  - A command is a saved prompt that runs when the USER types it. A skill can be chosen by
-    the MODEL when a request matches its description. That is the main difference.
-  - allowed-tools narrows and pre-approves: here the reviewer can read and run git diff,
-    but Edit and Write are not listed, so any edit still needs approval.
-  - !`...` lines need a matching Bash(...) entry in allowed-tools, or they cannot run.
-  - Distractor: "Put the review checklist in CLAUDE.md so /review can use it." It would
-    load in every session; the command body loads only when /review runs.
-
-RUN
+Run:
   Copy .claude/commands/review.md into a repository, start claude, type:
     /review src/payments/refunds.py security
   ($0 = src/payments/refunds.py, $1 = security, $ARGUMENTS = both)

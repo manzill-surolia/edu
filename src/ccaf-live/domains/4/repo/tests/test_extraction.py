@@ -1,4 +1,4 @@
-"""D4.3: the shape of a record is always right, a gap stays a gap, a new kind has a place, and code still checks the values."""
+"""The shape of a record is always right, a gap stays a gap, a new kind has a place, and code still checks the values."""
 
 import unittest
 from copy import deepcopy

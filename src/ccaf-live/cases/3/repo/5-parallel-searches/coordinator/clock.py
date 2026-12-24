@@ -1,10 +1,12 @@
 """
-C3.5 · The clock: how long a reply of the coordinator takes when its subagents start together
+The clock: how long a reply takes when its subagents start together.
 
-PretendClock  for the scripted run. A browser has no threads, so the subagents run one by one and the clock only counts,
-              as if they had started together. The seconds are written in backend/library.py: they are not measured. The
-              time that the coordinator itself needs for a reply is left out.
-RealClock     for --live. The subagents really run side by side, in threads, and the seconds are measured.
+PretendClock, for the scripted run:
+  - a browser has no threads, so the subagents run one by one;
+  - the clock counts as if they had started together;
+  - the seconds are written in backend/library.py, not measured.
+  - The coordinator's own time for a reply is left out.
+RealClock, for --live: threads run side by side, seconds are measured.
 """
 
 from __future__ import annotations
@@ -37,8 +39,10 @@ class PretendClock:
 
     def together(self, jobs: list[tuple]) -> list:
         """Run the subagents of ONE reply. A job is a name and a function; the function returns a result with .seconds."""
-        # Step 4: All subagents of one reply start at the same moment, so the clock moves on by the slowest one. With
-        # one search per reply, this same line adds up all of them. Nothing else in the code makes the run faster.
+        # Step 4: Move the clock on by the slowest subagent of the reply.
+        #   Why: a reply's subagents start together, so the slowest sets the time.
+        #   - With one search per reply, this same line adds them all up.
+        #   - Nothing else in the code makes the run faster.
         results = [work() for _, work in jobs]
         rows = [Row(name, self.now, result.seconds) for (name, _), result in zip(jobs, results)]
         self.now += max((row.seconds for row in rows), default=0)

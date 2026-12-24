@@ -1,9 +1,10 @@
 """
-C1.2 · The two tool definitions Claude reads: BEFORE (vague) and AFTER (clear)
+The two tool definitions Claude reads: BEFORE (vague) and AFTER (clear).
 
-A definition here has a name, a description and an input_schema. The Claude API has no field for what a call returns or
-costs, so that goes in the description, together with when the other tool is right. BEFORE and AFTER have the same names
-and the same inputs: only the words differ.
+A definition has a name, a description and an input_schema.
+  - The API has no field for what a call returns or costs.
+  - So the description says it, and when the other tool is right.
+  - BEFORE and AFTER have the same names and inputs: only words differ.
 """
 
 from __future__ import annotations
@@ -30,8 +31,10 @@ BEFORE = [
     },
 ]
 
-# Step 2: Rewrite both descriptions together. Each one says what goes in, what comes back, when to use it
-# with an example message, and when the OTHER tool is right. That boundary is what tells them apart.
+# Step 2: Rewrite both descriptions together, with clear differences.
+#   Why: the boundary between the two is what tells them apart.
+#   - Each says what goes in, what comes back, and when to use it.
+#   - Each gives an example message, and says when the OTHER tool is right.
 AFTER = [
     {
         "name": ONE,

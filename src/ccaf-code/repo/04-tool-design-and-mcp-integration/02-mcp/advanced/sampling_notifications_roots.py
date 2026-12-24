@@ -1,27 +1,17 @@
 """
-Topic 4.9 · Advanced MCP features — sampling, notifications, and roots
-Domain 4 · Tool Design & MCP Integration (18%)
+Shows MCP sampling, notifications, roots and elicitation as messages.
 
-WHAT THE EXAM TESTS
-  - Sampling: a SERVER asks the CLIENT's model for a completion (sampling/createMessage). The server needs
-    no API key or model of its own, and the host stays in control: it picks the model, can show or edit
-    the request, and the user can refuse it (human in the loop).
-  - Roots: the CLIENT tells the server which folders/URIs it may work in (roots/list), and sends
-    notifications/roots/list_changed when they change. Roots are guidance the server should honour;
-    real enforcement is still the server's own path checks (see security/).
-  - Notifications: one-way JSON-RPC messages with no id and no reply. Examples: progress during a long
-    tool call, logging messages, and */list_changed when tools, resources or prompts change.
-  - Elicitation: a server asks the user for structured input mid-call (e.g. "confirm the amount").
+  - Sampling: the server asks the client's model for a completion.
+  - Roots: the client says which folders the server may work in.
+  - Notifications: one-way messages, such as progress in a long call.
 
-KEY IDEAS
-  - Each feature is negotiated at initialize: a server may only use sampling/roots/elicitation if the
-    client declared those capabilities; a client may only expect list_changed if the server declared it.
-  - Distractor: "give the MCP server its own Anthropic API key so it can summarise". Sampling exists so it
-    doesn't need one, and so cost and model choice stay with the host.
-
-RUN
-  python sampling_notifications_roots.py         offline: a scripted exchange, every JSON-RPC message printed
-  python sampling_notifications_roots.py --sdk   the same tool on the real SDK with an in-process Client (pip install mcp)
+Run:
+  python sampling_notifications_roots.py         offline: a scripted
+                                                 exchange, every JSON-RPC
+                                                 message printed
+  python sampling_notifications_roots.py --sdk   the same tool on the
+                                                 real SDK, in-process
+                                                 Client (pip install mcp)
 """
 import asyncio
 import json

@@ -1,4 +1,4 @@
-"""S6.6: thresholds per segment, contradictions to a person, no invoice posted twice, one path for all."""
+"""Thresholds per segment, contradictions to a person, no invoice posted twice, one path for all."""
 
 import unittest
 

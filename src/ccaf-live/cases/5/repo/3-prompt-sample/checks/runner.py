@@ -1,9 +1,13 @@
 """
-C5.3 · Runs a test file on one version of the changed function, and writes down what the function answered
+Runs a test file on one version of the changed function.
 
-The file runs inside this program, with the function in billing/ exchanged for the time of the run. That way the same
-tests can run on the code with the pull request and on the code before it. unsafe() refuses a file that reaches for
-more than billing. It is a filter, not a sandbox: if strangers can open pull requests, run the tests in a container.
+It writes down what the function answered.
+  - The file runs inside this program, with the function in billing/
+    exchanged for the time of the run.
+  - So the same tests run on the code with and before the pull request.
+  - unsafe() refuses a file that reaches for more than billing.
+  - It is a filter, not a sandbox: if strangers can open pull requests,
+    run the tests in a container.
 """
 
 from __future__ import annotations

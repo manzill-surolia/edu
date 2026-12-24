@@ -1,8 +1,10 @@
 """
-C6.3 · The prompt for vehicle claims: short instructions, and four worked examples
+The prompt for vehicle claims: short instructions, four worked examples.
 
-The examples are not labelled claims (claims/). An example that is also a test claim shows Claude the answer, and then the
-new accuracy means nothing. tests/test_extraction.py checks it.
+The examples are not labelled claims (claims/).
+  - An example that is also a test claim shows Claude the answer,
+    and then the new accuracy means nothing.
+  - tests/test_extraction.py checks it.
 """
 
 from __future__ import annotations
@@ -22,8 +24,10 @@ def answer(values: tuple, sure: tuple, *flags: str) -> dict:
     return {**dict(zip(names, values)), "confidence": dict(zip(names, sure)), "flags": list(flags)}
 
 
-# Step 6: One example per kind of mistake that the labelled claims showed, and one plain claim. "why" gives the
-# reasoning, so that Claude can judge a layout it hasn't seen. The confidences show the scale: sure, doubtful, no value.
+# Step 6: Add one example per kind of mistake found, and one plain claim.
+#   Why: examples repair the fields that the measurement showed wrong.
+#   - "why" gives the reasoning, so Claude can judge a new layout.
+#   - The confidences show the scale: sure, doubtful, no value.
 EXAMPLES = [
     {"shows": "everything is given: four values",
      "claim": "Damaged Vehicle: 2019 Honda Civic\nRepair Estimate: $14,500\nClaimant: John Smith\nDate of Loss: March 15, 2024",

@@ -1,10 +1,10 @@
 # review · What Claude is told, how it is started, what comes back
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `standards.py` | C5.1 | Counts the dismissed comments, makes the text that Claude gets from `.claude/CLAUDE.md` and `CONVENTIONS.md`, and lists what has no rule yet |
-| `command.py` | C5.1 | Builds the `claude -p` command, the old and the new one, and compares it with the CI job's |
-| `findings.py` | C5.1 | Did the review finish? Then its findings, as data or as comments on the diff |
+| File | What it does |
+| --- | --- |
+| `standards.py` | Counts the dismissed comments, makes the text that Claude gets from `.claude/CLAUDE.md` and `CONVENTIONS.md`, and lists what has no rule yet |
+| `command.py` | Builds the `claude -p` command, the old and the new one, and compares it with the CI job's |
+| `findings.py` | Did the review finish? Then its findings, as data or as comments on the diff |
 
 ```
 .claude/CLAUDE.md + CONVENTIONS.md --> standards.py --+

@@ -1,4 +1,4 @@
-"""C2.2: a command reaches a teammate only from a file that git shares, and the typed words land where they should."""
+"""A command reaches a teammate only from a file that git shares, and the typed words land where they should."""
 
 import tempfile
 import unittest
@@ -42,7 +42,7 @@ class TeamTest(unittest.TestCase):
     def test_every_file_has_a_description_and_keeps_its_comments_from_claude(self):
         for name, one in self.ben.items():
             self.assertTrue(one.fields.get("description"), name)
-            self.assertNotIn("C2.2", one.text, name)
+            self.assertNotIn(f"/{name}:", one.text, name)  # the comment's first line
 
     def test_review_brings_both_standards_and_git_shares_them(self):
         files = files_added(prompt_for(self.ben["review"], "src/api/loans.ts"))

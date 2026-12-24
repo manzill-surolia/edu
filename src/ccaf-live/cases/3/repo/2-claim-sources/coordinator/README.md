@@ -1,8 +1,8 @@
 # coordinator · Passes the work from one subagent to the next
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `pipeline.py` | C3.2 | The program: `before()` is the team that hands over prose, `after()` and `merge()` the team that hands over findings |
+| File | What it does |
+| --- | --- |
+| `pipeline.py` | The program: `before()` is the team that hands over prose, `after()` and `merge()` the team that hands over findings |
 
 | | Before the fix | After the fix |
 | --- | --- | --- |

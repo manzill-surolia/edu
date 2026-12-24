@@ -1,8 +1,11 @@
 """
-D1.6 · The adaptive plan: map, plan, look, plan again, and stop when enough is explained
+Adaptive plan: map, plan, look, plan again; stop when enough is explained.
 
-Nobody can write down the steps for "why did payouts rise?" beforehand, because the second step depends on what the first
-one finds. Claude makes the plan. Code draws the map, keeps every version of the plan and decides when the work is done.
+Nobody can write the steps for "why did payouts rise?" beforehand.
+  - The second step depends on what the first one finds.
+Claude makes the plan.
+  - Code draws the map and keeps every version of the plan.
+  - Code decides when the work is done.
 """
 
 from __future__ import annotations
@@ -55,8 +58,9 @@ class Investigation:
         return sum(result["explains"] for result in self.found.values()) / self.rise
 
     def run(self) -> dict:
-        # Step 5: The map comes first, and it needs no call to Claude: code adds up the rise for each kind of
-        # damage. The first plan is made from the map. A plan made before it would only be a list of guesses.
+        # Step 5: Draw the map in code first, then let Claude plan from it.
+        #   Why: a plan made before the map is only a list of guesses.
+        #   - Code adds up the rise for each kind of damage, with no call to Claude.
         the_map = ", ".join(f"{kind} {dollars(rise, plus='+')}" for kind, rise in self.rises.items())
         self.log(f"[5] map: {the_map}")
         run = run_agent(self.client, f"{question()}\nThe map, how much each kind of damage has changed: {the_map}",
@@ -85,8 +89,10 @@ class Investigation:
             raise ValueError(f"no look-up called {unknown[0]}")
         if not because.strip():
             raise ValueError("because is empty")
-        # Step 6: A plan is a guess until the first result is in. Claude writes a new one when a result changes
-        # what is worth doing: some steps fall away, and others appear that nobody could have listed at the start.
+        # Step 6: Let Claude plan again when a result changes what is worth doing.
+        #   Why: a plan is a guess until the first result is in.
+        #   - Some steps fall away.
+        #   - Others appear that nobody could have listed at the start.
         known = {step for plan in self.plans for step in plan} if self.plans else set(steps)
         self.plans.append(steps)
         self.open = [step for step in dict.fromkeys(steps) if step not in self.found]
@@ -112,8 +118,10 @@ class Investigation:
             raise ValueError("cause is empty")
         if self.filed:
             return fail("The cause is filed already. Only your last sentence is left.")
-        # Step 7: The result ends the work, not the plan. Code adds up what the look-ups explain. Below the goal
-        # a cause is only one more guess, so it goes back. From the goal on, nobody has to do the rest of the plan.
+        # Step 7: End the work when the result explains enough, not the plan.
+        #   Why: below the goal a cause is only one more guess.
+        #   - Code adds up what the look-ups explain; too little goes back.
+        #   - From the goal on, the rest of the plan is not needed.
         share = self.explained()
         if share < ENOUGH:
             self.log(f"[7] cause refused: only {share:.0%} is explained")

@@ -19,8 +19,8 @@ ccaf-exercise1/
 ├── .claude/
 │   └── settings.json           Claude Code: look-ups run, payments and tickets ask you, .env denied
 ├── agent/                      the expense agent itself
-│   ├── loop.py           E1.2  the agentic loop: stop_reason decides what happens next
-│   ├── concerns.py       E1.5  the complete agent: one message, several concerns, one checked reply
+│   ├── loop.py                 the agentic loop: stop_reason decides what happens next
+│   ├── concerns.py             the complete agent: one message, several concerns, one checked reply
 │   ├── prompts.py              the system prompt, with the rules for failed tools from errors.py
 │   ├── wiring.py               agent_tools(): the only way to the tools, hook and retry cap first
 │   └── README.md
@@ -29,15 +29,15 @@ ccaf-exercise1/
 │   └── README.md
 ├── demo/                       sample messages, scripted Claude replies, PASS/FAIL lines (6 files)
 ├── escalation/
-│   ├── workflow.py       E1.4  opens a ticket with the manager, or adds to the claim's open one
+│   ├── workflow.py             opens a ticket with the manager, or adds to the claim's open one
 │   └── README.md
 ├── hooks/
-│   ├── payment_limit.py  E1.4  the hook: no payment over $500, the claim goes to a manager instead
+│   ├── payment_limit.py        the hook: no payment over $500, the claim goes to a manager instead
 │   └── README.md
 ├── mcp_server/
-│   ├── tools.py          E1.1  the four tools: the descriptions Claude chooses by, strict schemas
-│   ├── errors.py         E1.3  each failure: a category, isRetryable, a description; capped retries
-│   ├── server.py         E1.3  runs a call and always returns a result; --serve: a real MCP server
+│   ├── tools.py                the four tools: the descriptions Claude chooses by, strict schemas
+│   ├── errors.py               each failure: a category, isRetryable, a description; capped retries
+│   ├── server.py               runs a call and always returns a result; --serve: a real MCP server
 │   └── README.md
 ├── tests/                      one test file per page: python -m unittest (5 files)
 ├── .env.example                copy to .env and paste your key (only for --live)

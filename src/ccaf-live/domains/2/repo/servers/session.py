@@ -1,13 +1,17 @@
 """
-D2.4 · One session: connect to every server on the list, and put all their tools side by side
+One session: connect to every listed server, put all tools side by side.
 
-  tools()       what Claude is sent: the tools of every server that answered, as mcp__<server>__<tool>
+  tools()       what Claude is sent: every answering server's tools,
+                as mcp__<server>__<tool>
   call_tool()   goes to the server whose tool it is
-  read()        fetches a resource. The program does that and puts the text into the message; it is not a tool call
+  read()        fetches a resource. The program puts the text into the
+                message; it is not a tool call
 
-Claude Code and the Agent SDK do this for you. A program that calls the Messages API needs such a part of its own, at least for
-servers on this computer and for resources. Here the servers answer inside this process, so that the page runs in a
-browser; servers/try_server.py starts the real ones.
+Claude Code and the Agent SDK do this for you.
+  - A program on the Messages API needs such a part of its own,
+    at least for servers on this computer and for resources.
+  - Here the servers answer inside this process, so the page runs in a
+    browser; servers/try_server.py starts the real ones.
 """
 
 from __future__ import annotations
@@ -35,8 +39,10 @@ class Server:
 
 class Session:
     def __init__(self, entries: dict[str, Entry], start: Callable[[dict], Server]):
-        # Step 5: Connect to all of them when the session begins, and ask each one for its tools. One that doesn't
-        # answer is kept with its reason, and the others work without it. The server's name goes in front of each tool.
+        # Step 5: Connect to every server at the start and ask each for its tools.
+        #   Why: one server that doesn't answer must not stop the others.
+        #   - It is kept with its reason; the others work without it.
+        #   - The server's name goes in front of each of its tools.
         self.servers: dict[str, Server] = {}
         self.failed: dict[str, str] = {}
         for name, entry in entries.items():

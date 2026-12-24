@@ -1,30 +1,10 @@
-"""
-D5.6 · Every figure keeps its source and its date, and doubt stays visible
-Domain 5 · Context Management & Reliability (15%)
+"""Every figure keeps its source and its date, and doubt stays visible.
 
-WHAT THE EXAM TESTS
-  - Subagents return each claim with its source: address, name, the
-    exact words and the date. A summary loses this link.
-  - When credible sources disagree, the report keeps both figures with
-    their sources, and says how each one was measured.
-  - The date of publication or of the data is a field of its own. So
-    two years of one figure don't look like a contradiction.
-  - The report has separate parts for what is well established, what
-    is contested, and what nobody could find out.
+Readers turn papers into findings; a synthesis writes the board report.
+  - Each finding carries its source, exact words and dates throughout.
+  - Code writes source and dates next to every figure in the report.
 
-KEY IDEAS
-  - What the first step drops, no later step can bring back. So the
-    source stays with its claim from the first step to the last.
-  - Distractor: "put a list of all sources at the end". Wrong: it shows
-    what was read, not which figure comes from where.
-  - Distractor: "write the average of the two figures". Wrong: no
-    source has measured this number.
-  - Distractor: "take the newest figure". Wrong: nobody learns that
-    another credible source says something else.
-  - Distractor: "tell the last agent to name its sources". Wrong: it
-    can't name what it never got.
-
-RUN
+Run:
   python -m provenance.board_report          scripted replies, no key
   python -m provenance.board_report --live   real Claude (key in .env)
 """
@@ -72,8 +52,10 @@ class BoardReport:
 
     def as_text(self) -> list[str]:
         """The report. It is complete without Claude's words too: every figure, every conflict and every gap is there."""
-        # Step 7: Code writes source and dates next to every figure, from the same records that came from the readers.
-        # The same records go on as data. So people and programs can look up each figure.
+        # Step 7: Write source and dates next to every figure, in code.
+        #   Why: people and programs can then look up each figure.
+        #   - From the same records that came from the readers.
+        #   - The same records go on as data.
         lines = []
         for part, meaning in PARTS.items():
             here = [question for question, findings in self.found.items() if part_of(findings) == part]

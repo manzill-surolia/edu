@@ -1,4 +1,4 @@
-"""The whole pipeline: the parts of the five exam pages work together in one run."""
+"""The whole pipeline: the parts of the five programs work together in one run."""
 
 import json
 import unittest

@@ -1,8 +1,8 @@
 # mcp_server · The three tools
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `tools.py` | C1.1 | The tool definitions Claude reads (`TOOLS`) and the code that runs a call (`call_tool`) |
+| File | What it does |
+| --- | --- |
+| `tools.py` | The tool definitions Claude reads (`TOOLS`) and the code that runs a call (`call_tool`) |
 
 | Tool | Needs first | Returns |
 | --- | --- | --- |

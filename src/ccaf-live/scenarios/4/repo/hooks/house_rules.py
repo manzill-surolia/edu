@@ -1,7 +1,8 @@
 """
-S4.6 · The team's rules for new modules, checked by code
+The team's rules for new modules, checked by code.
 
-hooks/write_guard.py runs them on every file the agent writes, and agent/boilerplate.py once more at the end.
+  - hooks/write_guard.py runs them on every file the agent writes.
+  - agent/boilerplate.py runs them once more at the end.
 """
 
 from __future__ import annotations

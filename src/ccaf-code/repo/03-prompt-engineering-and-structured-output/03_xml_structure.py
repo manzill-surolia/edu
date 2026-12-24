@@ -1,26 +1,13 @@
 """
-Topic 3.3 · XML tags and document structure for complex prompts
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Separates instructions, documents and data with XML tags, then parses.
 
-WHAT THE EXAM TESTS
-  - Using tags to separate instructions, context, examples and data, so the
-    model never mistakes a document for an instruction.
-  - Structuring several documents with per-document metadata (source, date).
-  - Asking for tagged output that code can pull apart reliably.
-  - Where documents go: long material at the top, the question at the end.
+  - Each document is tagged with its own source and date.
+  - Long documents go first and the question last.
+  - The reply comes back in tags that code can pull apart.
 
-KEY IDEAS
-  - There are no "magic" tag names. Consistency matters: refer to the tag by
-    name in the instructions ("using the contract in <contract>").
-  - Tags are also a prompt-injection boundary: say that text inside
-    <document> is data. It is not a security control by itself (topic 1.13),
-    but it sharply reduces accidental instruction-following.
-  - Nest tags for hierarchy: <documents><document index="1">...
-  - Distractors: "use JSON for the whole prompt"; "tags only work with
-    special Anthropic tag names"; "tags make the prompt longer, so avoid them".
-
-RUN
-  python 03_xml_structure.py --offline   # builds the prompt, parses a scripted reply
+Run:
+  python 03_xml_structure.py --offline   builds the prompt, parses a
+                                         scripted reply
   python 03_xml_structure.py
 """
 import os
@@ -74,7 +61,7 @@ def extract(tag: str, text: str) -> str | None:
     # Pull one tagged section out of the reply. Because the prompt asked for
     # <answer>, downstream code can show only the answer to the user and log
     # the analysis. For strict machine-readable output prefer structured
-    # outputs (topic 3.9); tags are the light-weight option.
+    # outputs (09_structured_outputs.py); tags are the light-weight option.
     # -----------------------------------------------------------------------
     m = re.search(rf"<{tag}>(.*?)</{tag}>", text, re.S)
     return m.group(1).strip() if m else None

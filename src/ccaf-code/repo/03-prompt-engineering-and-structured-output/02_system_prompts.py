@@ -1,31 +1,13 @@
 """
-Topic 3.2 · System prompts — structure, role definition, and context injection
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Builds a system prompt in parts and adds context without breaking caching.
 
-WHAT THE EXAM TESTS
-  - What belongs in the system prompt (role, standing rules, stable context)
-    versus the user turn (the task and the per-request data).
-  - A structure that scales: role -> context -> rules -> output format.
-  - Injecting dynamic context without breaking prompt caching.
-  - Mid-conversation operator instructions: a {"role": "system"} message
-    appended to messages instead of editing the top-level system prompt.
+  - Role, standing rules and stable context go in the system prompt.
+  - The task and per-request data go in the user turn.
+  - Order: role, context, rules, output format.
 
-KEY IDEAS
-  - The system prompt carries operator authority and persists across turns.
-    User content, including retrieved documents, should not be able to
-    override it.
-  - Keep the system prompt stable. Anything that changes per request (time,
-    user name, retrieved chunks) goes after the stable part, or in the user
-    turn, so the cached prefix survives (topic 5.6).
-  - A role is more than a title: say who the users are, what success looks
-    like and where the boundaries are.
-  - Distractors: "put the whole task in the system prompt and leave the user
-    turn empty"; "put the current timestamp at the top of the system prompt"
-    (it silently invalidates the cache on every call).
-
-RUN
-  python 02_system_prompts.py --offline   # prints the assembled request
-  python 02_system_prompts.py             # runs two turns against the API
+Run:
+  python 02_system_prompts.py --offline   prints the assembled request
+  python 02_system_prompts.py             runs two turns against the API
 """
 import json
 import os
@@ -66,7 +48,7 @@ SYSTEM = [
     {
         "type": "text",
         "text": "\n\n".join([ROLE, CONTEXT, RULES, FORMAT]),
-        # Cache breakpoint at the end of the stable prefix (topic 5.6).
+        # Cache breakpoint at the end of the stable prefix (see 04_prompt_caching.py).
         "cache_control": {"type": "ephemeral"},
     }
 ]

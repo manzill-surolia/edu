@@ -1,34 +1,11 @@
 """
-D3.1 · Team standards go in git, so a new developer's Claude gets them
-Domain 3 · Claude Code Configuration & Workflows (20%)
+Team standards go in git, so a new developer's Claude gets them.
 
-WHAT THE EXAM TESTS
-  - Three levels. User: ~/.claude/CLAUDE.md, one person, all projects.
-    Project: CLAUDE.md or .claude/CLAUDE.md, in git, everybody. Folder:
-    a CLAUDE.md that loads when Claude works with a file in there.
-  - The levels add up. None replaces another, so two lines that disagree
-    leave Claude to pick one.
-  - Two ways to split a long file. @path imports a page and loads with
-    the file that names it. A rule in .claude/rules/ covers one topic,
-    and with paths: it waits for a matching file.
-  - Claude knows the standards for one developer and not for another?
-    Compare what loaded. The exam's answer is /memory. Today
-    `/context all` lists what loaded at the start; /memory also lists
-    places that have no file yet.
+Shows who has which standard in context, before and after the move.
+  - Before: standards sit in home folders and scattered CLAUDE.md files.
+  - After: CLAUDE.md, imports and rules, all in git.
 
-KEY IDEAS
-  - Ask two questions about a standard: who needs it, and for which
-    files? The answers name its place.
-  - Distractor: "put a line in the shared CLAUDE.md that imports the
-    file from ~/.claude/". Wrong: ~ is a different folder on every
-    laptop, and a new one has no such file.
-  - Distractor: "give each folder with tests its own CLAUDE.md". Wrong:
-    the text is copied from folder to folder, and the next new folder
-    has none.
-  - Distractor: "cut the long CLAUDE.md into imports to save context".
-    Wrong: an import loads at the start too. A rule with paths waits.
-
-RUN
+Run:
   python -m memory.who_gets_what   works it out from the files, never
                                    calls Claude
   For the real thing: start claude in this folder, type /context all
@@ -52,9 +29,10 @@ def start(who: str, repo: dict, homes: dict) -> Session:
 
 
 def missing(session: Session, path: str) -> list[str]:
-    # Step 8: Compare what the team agreed on for this file with the lines that are in context. Whoever has them all
-    # can't see the gap, so the check has to run for the newest developer too. In context doesn't mean obeyed: what
-    # must never happen needs a deny rule or a hook.
+    # Step 8: Compare the file's agreed standards with the lines in context.
+    #   Why: whoever has them all can't see the gap, so check the newest too.
+    #   - In context doesn't mean obeyed.
+    #   - What must never happen needs a deny rule or a hook.
     have = session.lines()
     return [text for text in store.standards_for(path) if text not in have]
 
@@ -71,8 +49,10 @@ def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> dict[
 
 
 def onboarding_gaps(page: str, session: Session) -> list[str]:
-    # Step 9: The onboarding page says what a new developer's session should load. Code goes through the page with a
-    # session, so the page can't promise a file that doesn't load, or keep quiet about one that does.
+    # Step 9: Check the onboarding page against what a new session loads.
+    #   Why: a checklist gets old; code keeps it true.
+    #   - The page can't promise a file that doesn't load.
+    #   - Nor keep quiet about one that does.
     seen = {"at the start": (set(re.findall(r"^- `([^`]+)`$", page, re.M)), set(session.names()))}
     for path, brings in re.findall(r"^\| `([^`]+)` \| (.+) \|$", page, re.M):
         seen[path] = set(re.findall(r"`([^`]+)`", brings)), {e["file_path"] for e in session.open_file(path)}

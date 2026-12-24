@@ -1,11 +1,15 @@
 """
-C4.2 · What Claude Code loads: at the start of a session, and when Claude works on a file
+What Claude Code loads: at a session's start, and when Claude uses a file.
 
-  session = Session(read_setup(PROJECT))           a new session: CLAUDE.md, and the rules without paths
-  session.use("Read", "src/models/User.test.js")   the rules that this brings in: ["testing-database.md"]
+  session = Session(read_setup(PROJECT))
+      a new session: CLAUDE.md, and the rules without paths
+  session.use("Read", "src/models/User.test.js")
+      the rules this brings in: ["testing-database.md"]
 
-It follows https://code.claude.com/docs/en/memory and never starts Claude Code. Left out, because this project has
-none of them: your own ~/.claude/, CLAUDE.local.md, .claude/CLAUDE.md, imports, and a CLAUDE.md in a folder of src/.
+It follows https://code.claude.com/docs/en/memory; it never starts
+Claude Code. Left out, as this project has none of them:
+  - your own ~/.claude/, CLAUDE.local.md, .claude/CLAUDE.md,
+  - imports, and a CLAUDE.md in a folder of src/.
 """
 
 from __future__ import annotations
@@ -104,16 +108,20 @@ class Session:
 
     def __init__(self, setup: Setup):
         self.rules = setup.rules
-        # Step 1: CLAUDE.md loads at the start of every session, whole, before Claude has opened any file. A rule
-        # without `paths` does the same. So whatever is in there is in every conversation, needed or not.
+        # Step 1: Load CLAUDE.md whole at the start of every session.
+        #   Why: Claude Code does so, before Claude has opened any file.
+        #   - A rule without `paths` loads the same way.
+        #   - So what is in there is in every conversation, needed or not.
         self.context = {"CLAUDE.md": setup.claude_md}
         self.context |= {rule.name: rule.text for rule in setup.rules if not rule.paths}
 
     def use(self, tool: str, path: str) -> list[str]:
         """Claude uses a tool on one file. Returns the rules that arrive with the tool's result."""
         found = rules_for(path, self.rules)
-        # Step 4: Reading, writing or editing a file that matches brings its rule in, once per session. The path
-        # decides, so Claude doesn't have to choose. A change with a shell command such as sed -i brings nothing.
+        # Step 4: Bring a rule in when a matching file is read, written or edited.
+        #   Why: the path decides, so Claude doesn't have to choose.
+        #   - Once per session.
+        #   - A change with a shell command such as sed -i brings nothing.
         new = [rule for rule in found if tool in ("Read", "Write", "Edit") and rule.name not in self.context]
         self.context |= {rule.name: rule.text for rule in new}
         return [rule.name for rule in new]

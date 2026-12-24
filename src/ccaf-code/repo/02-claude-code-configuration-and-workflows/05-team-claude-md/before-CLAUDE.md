@@ -1,5 +1,5 @@
 <!--
-  BEFORE: a typical first draft. Every problem below is a common exam distractor.
+  BEFORE: a typical first draft. Every problem below is a common mistake.
   - Generic advice Claude already follows ("write clean code", "be careful").
   - No exact commands, so Claude guesses (`pip install`? `uv`? `poetry`?).
   - Everything marked IMPORTANT, so nothing stands out.

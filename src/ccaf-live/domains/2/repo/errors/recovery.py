@@ -1,8 +1,10 @@
 """
-D2.2 · What happens after an error: repeat the call, let Claude explain or correct it, or pick the team that takes over
+What happens after an error: repeat, let Claude handle it, or hand over.
 
-Recovery stands in front of the tools for one conversation. It decides by errorCategory and isRetryable only and never
-reads the texts. MOVES is the one list of what each category means: the system prompt and the choice of the team use it.
+Recovery stands in front of the tools for one conversation.
+  - It decides by errorCategory and isRetryable only; it never reads texts.
+  - MOVES is the one list of what each category means.
+  - The system prompt and the choice of the team both use it.
 """
 
 from __future__ import annotations
@@ -86,8 +88,10 @@ class Recovery:
         return result
 
     def repeat(self, name: str, args: dict) -> dict:
-        # Step 5: Repeat only what isRetryable allows: the very same call, up to three times, with a longer wait
-        # each time. Code does it, because code can wait and count. After the last try the error says "no more".
+        # Step 5: Repeat only what isRetryable allows, up to three times.
+        #   Why: code can wait and count; the same call may work a moment later.
+        #   - Each try waits longer than the last.
+        #   - After the last try the error says "no more".
         for attempt in range(1, TRIES + 1):
             result = call_tool(name, args, self.customer_id)
             error = read_result(result) if result["isError"] else {}
@@ -112,8 +116,10 @@ class Recovery:
         return ok({"ticket_id": ticket["ticket_id"], "team": ticket["team"]})
 
     def open_ticket(self, about: str, claim_id: str, note: str) -> dict:
-        # Step 7: Send each request to the team that can solve it. The category decides that, in code. The
-        # ticket brings the error's facts along, so nobody has to read the conversation first.
+        # Step 7: Send each request to the team that can solve it.
+        #   Why: it then reaches people who can act on it, not one shared queue.
+        #   - The error's category picks the team, in code.
+        #   - Its ticket has the error's facts: nobody reads the conversation first.
         error = self.unsolved.get(about, {})
         team = MOVES[Category(error["errorCategory"])].team if error else NO_ERROR
         if about not in self.tickets:

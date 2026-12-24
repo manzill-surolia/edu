@@ -19,19 +19,19 @@ An old web app has three kinds of code, React components, Express routes and Seq
 2-path-rules/
 ├── .claude/                          the team's Claude Code files, shared by git
 │   ├── commands/
-│   │   └── generate-test.md    C4.2  /generate-test src/components/Button.tsx
+│   │   └── generate-test.md          /generate-test src/components/Button.tsx
 │   ├── rules/
-│   │   ├── testing-api.md      C4.2  for tests in src/api, src/routes, src/middleware
-│   │   ├── testing-database.md  C4.2  for tests in src/models and src/db
-│   │   └── testing-frontend.md  C4.2  for tests in src/components, src/pages, src/hooks
+│   │   ├── testing-api.md            for tests in src/api, src/routes, src/middleware
+│   │   ├── testing-database.md       for tests in src/models and src/db
+│   │   └── testing-frontend.md       for tests in src/components, src/pages, src/hooks
 │   └── settings.json                 tests and the program don't ask; no Read of .env
 ├── before/                           the old set-up
-│   ├── CLAUDE.md               C4.2  the conventions of all three areas in one file
+│   ├── CLAUDE.md                     the conventions of all three areas in one file
 │   └── README.md
 ├── checks/                           what loads for which file; never calls Claude
-│   ├── which_rules.py          C4.2  the program: before and after, for every test file
-│   ├── rule_loader.py          C4.2  what loads at the start, and with a file
-│   ├── coverage.py             C4.2  one rule per test file, and the right one?
+│   ├── which_rules.py                the program: before and after, for every test file
+│   ├── rule_loader.py                what loads at the start, and with a file
+│   ├── coverage.py                   one rule per test file, and the right one?
 │   └── README.md
 ├── demo/
 │   ├── work.py                       the files that Claude works on in the run
@@ -71,7 +71,7 @@ An old web app has three kinds of code, React components, Express routes and Seq
 │   └── README.md
 ├── .env.example                      where a key goes in other projects
 ├── .gitignore                        keeps .env and personal notes out of git
-├── CLAUDE.md                   C4.2  the new, short CLAUDE.md: no test conventions
+├── CLAUDE.md                         the new, short CLAUDE.md: no test conventions
 ├── claude_env.py                     the switch to real Claude; not used here
 ├── explain.py                        prints the # lines above each step
 ├── requirements.txt                  one package, for claude_env.py only
@@ -93,13 +93,13 @@ AFTER    CLAUDE.md                            every session: no test conventions
            -> testing-database.md arrives, and no other
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Before: one `CLAUDE.md` with all test conventions | `before/CLAUDE.md`; steps 1 and 2 in `checks/which_rules.py` |
-| After: path-specific rules with glob patterns | `.claude/rules/testing-frontend.md`, `testing-api.md` and `testing-database.md` beside it |
-| Result: one rule loads for each test file | `Session` in `checks/rule_loader.py`; the check in `checks/coverage.py` |
-| File structure: `CLAUDE.md` without test conventions | `CLAUDE.md` |
-| File structure: `/generate-test` uses the loaded rules | `.claude/commands/generate-test.md`; step 5 in `checks/which_rules.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Before: one `CLAUDE.md` with all test conventions | `before/CLAUDE.md`, loaded by `Session` in `checks/rule_loader.py` and opened in `checks/which_rules.py` | 1, 2 |
+| After: path-specific rules with glob patterns | `.claude/rules/testing-frontend.md`, `testing-api.md` and `testing-database.md` beside it | 3 |
+| Result: one rule loads for each test file | `Session` in `checks/rule_loader.py`; the check in `checks/coverage.py` | 4, 6 |
+| File structure: `CLAUDE.md` without test conventions | `CLAUDE.md` | 7 |
+| File structure: `/generate-test` uses the loaded rules | `.claude/commands/generate-test.md`; step 5 in `checks/which_rules.py` | 5 |
 
 **Remember:** don't ask Claude to choose between three sets of conventions. Let the path of the file choose, and load one.
 

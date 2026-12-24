@@ -1,30 +1,10 @@
-"""
-D5.3 · Errors go up with the results, and the report names its gaps
-Domain 5 · Context Management & Reliability (15%)
+"""Errors go up with the results, and the report names its gaps.
 
-WHAT THE EXAM TESTS
-  - An error that goes up names its category, what was tried, whether
-    the same call can help, partial results and alternatives.
-  - "The source gave no answer" is an error. "The source answered, and
-    there is nothing" is a result. They must never look the same.
-  - Subagents repair transient errors themselves. Only what they can't
-    solve goes to the coordinator, together with what they did find.
-  - The final text says which areas are well covered and which have
-    gaps because a source could not be read.
+A coordinator sends three subagents, one per area of the question.
+  - Each area reports its results and errors in one form.
+  - What nobody can solve goes to a person at once, in code.
 
-KEY IDEAS
-  - The coordinator can only choose well if it knows what happened:
-    split a long document, correct a query, or ask a person.
-  - Distractor: "return an empty list as a success, so the report can
-    go on". Wrong: the report then says that nothing exists.
-  - Distractor: "stop everything when one subagent fails". Wrong: the
-    results of all the others are thrown away.
-  - Distractor: "repeat every failed call with longer and longer
-    waits". Wrong: a missing permission doesn't come with time.
-  - Distractor: "write the error to a log, and send only the results
-    on". Wrong: whoever reads the report doesn't read the log.
-
-RUN
+Run:
   python -m errors.market_report          scripted replies, no key
   python -m errors.market_report --live   real Claude (key in .env)
 """
@@ -77,16 +57,20 @@ class MarketReport:
             return fail(f"Use start_subagent with a task, subagent {' or '.join(TEAM)}, and area {' or '.join(self.areas)}.")
         if self.starts[where] == MOST_STARTS:
             return fail(f"{where} has had {MOST_STARTS} subagents. Go on with what there is.")
-        # Step 6: The coordinator decides with the whole question in view. The error has the list of chapters, so
-        # Claude picks those that the question needs. Code only limits how often an area can start again.
+        # Step 6: Let the coordinator decide what an area tries again.
+        #   Why: it has the whole question in view.
+        #   - The error lists the chapters; Claude picks those it needs.
+        #   - Code only limits how often an area can start again.
         area, self.starts[where] = self.areas[where], self.starts[where] + 1
         if self.starts[where] > 1:
             self.log(f"[6] coordinator, again {where}: {task}")
         run_subagent(self.client, who, task, area, self.given_up, self.log, self.wait)
 
         self.tell_a_person(area)
-        # Step 4: Results and errors go up in one piece, with the same fields every time. The status comes from the
-        # calls. One failed call doesn't cost the others, and the coordinator sees both.
+        # Step 4: Send results and errors up in one piece, same fields always.
+        #   Why: one failed call mustn't cost the others.
+        #   - The status comes from the calls.
+        #   - The coordinator sees both, results and errors.
         result = area.as_result()
         self.log(f"[4] result for {where}: {area.status}" + "".join(f", {e['person']} is with a person" for e in result["errors"] if "person" in e))
         for call, error in area.errors.items():
@@ -99,8 +83,9 @@ class MarketReport:
     def tell_a_person(self, area: Area) -> None:
         for call, error in area.errors.items():
             if CATEGORIES[error["category"]].needs_person:
-                # Step 5: Some errors nobody in the team can solve, and no waiting helps. Code writes a note for a person
-                # at once, and one note for each call. Nobody has to judge here, so this isn't left to Claude.
+                # Step 5: Write a note for a person at once, one per call.
+                #   Why: nobody in the team can solve it, and no waiting helps.
+                #   - Nobody has to judge here, so it isn't left to Claude.
                 if call not in self.notes:
                     self.notes[call] = customers.hand_over({
                         "date": bank.today(), "why": f"{error['category']}: {error['raw_error']}", "call": call,

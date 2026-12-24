@@ -1,9 +1,12 @@
 """
-C5.1 · Reads one review: did it finish, and what did it find?
+Reads one review: did it finish, and what did it find?
 
-  python -m review.findings review.json   the CI job: one comment line per finding, exit code 2 if it didn't finish
+  python -m review.findings review.json
+      the CI job: one comment line per finding,
+      exit code 2 if the review didn't finish
 
-`claude -p --output-format json` prints an envelope. The review is in its structured_output field.
+`claude -p --output-format json` prints an envelope.
+  - The review is in its structured_output field.
 """
 
 from __future__ import annotations
@@ -30,8 +33,10 @@ def why_unfinished(envelope: object) -> str | None:
 
 
 def findings(envelope: dict) -> list[dict] | None:
-    # Step 6: Look at the run before the review. None means "it didn't finish", an empty list means "it
-    # found nothing". If the two look the same, an outage counts as a review without false positives.
+    # Step 6: Check that the run finished before reading the review.
+    #   Why: else an outage counts as a review without false positives.
+    #   - None means "it didn't finish".
+    #   - An empty list means "it found nothing".
     return None if why_unfinished(envelope) else envelope["structured_output"]["issues"]
 
 

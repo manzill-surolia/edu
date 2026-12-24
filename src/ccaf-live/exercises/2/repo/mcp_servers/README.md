@@ -1,9 +1,9 @@
 # mcp_servers · The server the whole team shares
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `tracker_server.py` | E2.4 | One tool, `get_ticket`. Refuses to work without `TRACKER_TOKEN` |
-| `tickets.json` | E2.5 | The three tickets, also used by `workflow/plan_or_direct.py` |
+| File | What it does |
+| --- | --- |
+| `tracker_server.py` | One tool, `get_ticket`. Refuses to work without `TRACKER_TOKEN` |
+| `tickets.json` | The three tickets, also used by `workflow/plan_or_direct.py` |
 
 | Where a server is written down | Scope | Who gets it |
 | --- | --- | --- |

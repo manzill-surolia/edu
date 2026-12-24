@@ -1,4 +1,4 @@
-"""C4.3: stop_reason decides when the exploration is over. No word, no missing tool call and no number does."""
+"""`stop_reason` decides when the exploration is over. No word, no missing tool call and no number does."""
 
 import unittest
 

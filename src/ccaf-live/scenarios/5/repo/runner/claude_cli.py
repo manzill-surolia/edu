@@ -1,16 +1,19 @@
 """
-S5.1 · Starts `claude -p`, the non-interactive Claude Code that a CI job uses
+Start `claude -p`, the non-interactive Claude Code that a CI job uses.
 
-  load_prompt(name)    a prompt from prompts/, without its notes for people
-  load_rules()         REVIEW.md the same way: what every review here gets
-  load_schema(name)    a JSON schema from schemas/
-  run(cmd, replay)     run one command and return the JSON envelope it prints
+  load_prompt(name)   a prompt from prompts/, without its notes for people
+  load_rules()        REVIEW.md the same way: what every review here gets
+  load_schema(name)   a JSON schema from schemas/
+  run(cmd, replay)    run one command, return the JSON envelope it prints
 
-  python -m runner.claude_cli prompts/review_diff.md    print files as Claude gets them (the workflow does this)
+Without --live nothing starts: run() reads a saved envelope from replays/.
+  - Those were written by hand in the shape `--output-format json` prints,
+    so their cost and time fields are 0.
+With --live it starts the real `claude`, signed in with your key or login.
 
-Without --live nothing is started: run() reads a saved envelope from replays/ instead. Those files were
-written by hand in the shape `--output-format json` prints, so their cost and time fields are 0.
-With --live it starts the real `claude` command, which signs in with your key or your Claude Code login.
+Run:
+  python -m runner.claude_cli prompts/review_diff.md
+      prints files as Claude gets them (the workflow does this)
 """
 
 from __future__ import annotations
@@ -25,7 +28,8 @@ from claude_env import LIVE  # importing it also loads .env, and `claude` inheri
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "claude -p" if LIVE else "saved reply"
-# Claude Code's own /code-review reads this file by itself. `claude -p` with a prompt of yours doesn't.
+# Claude Code's own /code-review reads this file by itself.
+# `claude -p` with a prompt of yours doesn't.
 REVIEW_RULES = ROOT / "REVIEW.md"
 
 

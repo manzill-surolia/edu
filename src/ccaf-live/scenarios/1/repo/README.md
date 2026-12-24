@@ -20,11 +20,11 @@ ccaf-live-example1/
 ├── .claude/
 │   └── settings.json           Claude Code: a refund or hand-over asks you first; no Read of .env
 ├── agent/                      the support agent itself
-│   ├── loop.py           S1.1  the agent loop: stop_reason decides what happens next
-│   ├── sdk_agent.py      S1.1  the same agent on the Claude Agent SDK, which runs the loop for you
-│   ├── case_facts.py     S1.5  keeps exact ids and amounts from tool results, drops the rest
-│   ├── handoff.py        S1.6  the note for the person who takes over a case
-│   ├── support_agent.py  S1.6  the complete agent: every part working on one customer's case
+│   ├── loop.py                 the agent loop: stop_reason decides what happens next
+│   ├── sdk_agent.py            the same agent on the Claude Agent SDK, which runs the loop for you
+│   ├── case_facts.py           keeps exact ids and amounts from tool results, drops the rest
+│   ├── handoff.py              the note for the person who takes over a case
+│   ├── support_agent.py        the complete agent: every part working on one customer's case
 │   ├── prompts.py              system prompt: the job, today, refund policy, when to escalate
 │   └── README.md
 ├── backend/
@@ -32,19 +32,19 @@ ccaf-live-example1/
 │   └── README.md
 ├── demo/                       scripted Claude replies and sample messages (6 files and a README)
 ├── evals/
-│   ├── score.py          S1.6  scores the labelled tickets against the 80% target
+│   ├── score.py                scores the labelled tickets against the 80% target
 │   ├── tickets.json            ten tickets, each labelled with the right outcome
 │   └── README.md
 ├── hooks/
-│   ├── refund_guard.py   S1.3  the hook: no refund before the customer is verified, none over $500
+│   ├── refund_guard.py         the hook: no refund before the customer is verified, none over $500
 │   └── README.md
 ├── mcp_server/
-│   ├── server.py         S1.2  the MCP server: the four tools, input checks, results
-│   ├── schemas.py        S1.2  the four tool definitions Claude sees
-│   ├── errors.py         S1.2  results Claude can act on: a category, isRetryable and the next move
+│   ├── server.py               the MCP server: the four tools, input checks, results
+│   ├── schemas.py              the four tool definitions Claude sees
+│   ├── errors.py               results Claude can act on: a category, isRetryable and the next move
 │   └── README.md
 ├── policies/
-│   ├── escalation.py     S1.4  when to hand a case to a person, and when not to
+│   ├── escalation.py           when to hand a case to a person, and when not to
 │   ├── refund_policy.md        the refund policy in words, sent to Claude in the prompt
 │   └── README.md
 ├── tests/                      one test file per page: python -m unittest (6 files and a README)

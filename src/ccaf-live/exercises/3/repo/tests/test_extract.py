@@ -1,4 +1,4 @@
-"""E3.1: gaps may stay null, and an invented value is caught."""
+"""Gaps may stay null, and an invented value is caught."""
 
 import unittest
 

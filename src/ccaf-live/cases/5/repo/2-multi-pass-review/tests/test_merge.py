@@ -1,4 +1,4 @@
-"""C5.2: the merge drops repeats and nothing else, and it finds the same code with two verdicts."""
+"""The merge drops repeats and nothing else, and it finds the same code with two verdicts."""
 
 import unittest
 

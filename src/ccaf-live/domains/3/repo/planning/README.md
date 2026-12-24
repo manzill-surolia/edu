@@ -1,11 +1,11 @@
 # planning · Task 3.4: plan mode or direct execution
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `start_a_ticket.py` | D3.4 | The program. Four tickets: a look at the code decides how each one starts, and then Claude works on it |
-| `look.py` | D3.4 | Counts in the code: which files a ticket touches, which values they share, which functions have no test |
-| `plan_mode.py` | D3.4 | A conversation in plan mode: edits are refused until a yes, and the Explore subagent can do the reading |
-| `moment-to-date-fns.md` | D3.4 | An approved plan in git. Each of its three steps is one later session |
+| File | What it does |
+| --- | --- |
+| `start_a_ticket.py` | The program. Four tickets: a look at the code decides how each one starts, and then Claude works on it |
+| `look.py` | Counts in the code: which files a ticket touches, which values they share, which functions have no test |
+| `plan_mode.py` | A conversation in plan mode: edits are refused until a yes, and the Explore subagent can do the reading |
+| `moment-to-date-fns.md` | An approved plan in git. Each of its three steps is one later session |
 
 The tickets are in `backend/store.py`. What Tomas types, and the scripted Claude, are in `demo/monday.py`.
 

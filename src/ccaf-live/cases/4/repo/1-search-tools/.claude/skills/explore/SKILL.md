@@ -1,10 +1,13 @@
 ---
-# C4.1 · The /explore command: everything about one name in the Teamcal code
-# What it is for: one question that needs all three search tools. Claude Code loads it from .claude/skills/explore/.
-# Call it with a name, for example:  /explore UserService   or   /explore move_event
-# $ARGUMENTS in the text becomes the words after the command; argument-hint shows what to type; description tells
-# Claude when to use it without the command. The text names no tool on purpose: the tools' descriptions say which one
-# fits each part (mcp_server/tool_descriptions.py), so that rule stands in one place only.
+# The /explore command: everything about one name in the Teamcal code.
+#   - For one question that needs all three search tools.
+#   - Loaded by: Claude Code, from .claude/skills/explore/.
+#   - Call it with a name: /explore UserService, /explore move_event
+#   - $ARGUMENTS becomes the words after the command; argument-hint shows
+#     what to type; description tells Claude when to use it without
+#     the command.
+#   - It names no tool on purpose: the tools' descriptions say which one
+#     fits each part (mcp_server/tool_descriptions.py), in one place only.
 name: explore
 description: Explain one class, function, constant or module of the Teamcal code. Use when someone asks what a name is and who depends on it.
 argument-hint: "[name]"

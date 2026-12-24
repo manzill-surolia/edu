@@ -1,8 +1,9 @@
-"""
-D5.3 · One form for every error, before Claude reads it
+"""One form for every error, before Claude reads it.
 
-after_tool() stands behind every call to a source. Each source has its own reader here, which knows how that source says
-"no". CATEGORIES is the one list of what a category means: the code and the coordinator's prompt both use it.
+after_tool() stands behind every call to a source.
+  - Each source has its own reader, which knows how it says "no".
+  - CATEGORIES is the one list of what a category means:
+    the code and the coordinator's prompt both use it.
 """
 
 from __future__ import annotations
@@ -80,8 +81,10 @@ def error(category: str, tool: str, args: dict, raw_error: str, attempts: int = 
 
 def after_tool(name: str, args: dict, raw, attempts: int = 1, partial_results=()) -> dict:
     """What Claude gets: the source's data unchanged, or its error in the one form."""
-    # Step 2: Read the error right behind the call, where it is known which source has spoken. An answer is only what
-    # looks like one. Everything that no reader knows becomes "unknown", and never an empty result.
+    # Step 2: Read the error right behind the call.
+    #   Why: only there is it known which source has spoken.
+    #   - An answer is only what looks like one.
+    #   - What no reader knows becomes "unknown", never an empty result.
     if isinstance(raw, TimeoutError):
         problem = ("transient", str(raw))
     else:

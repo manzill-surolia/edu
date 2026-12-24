@@ -1,13 +1,13 @@
 # examples · Task 4.2: a few hard choices, with the reason
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `example_desk.py` | D4.2 | The program. Three kinds of work, each with the words alone and with examples behind them |
-| `invoices.md` | D4.2 | Three invoices in hard layouts, each with its record |
-| `reviews.md` | D4.2 | Three changes: an error nobody hears of, one that the caller deals with, one that turns into an answer |
-| `questions.md` | D4.2 | Three questions, each with the tool to call first |
-| `prompt.py` | D4.2 | `with_examples()` puts a file behind an instruction, `gaps()` finds an example without a reason, `borrowed()` finds copied lines |
-| `request.py` | D4.2 | The two instructions, the shape of a record, the three tools, and how a reply is read |
+| File | What it does |
+| --- | --- |
+| `example_desk.py` | The program. Three kinds of work, each with the words alone and with examples behind them |
+| `invoices.md` | Three invoices in hard layouts, each with its record |
+| `reviews.md` | Three changes: an error nobody hears of, one that the caller deals with, one that turns into an answer |
+| `questions.md` | Three questions, each with the tool to call first |
+| `prompt.py` | `with_examples()` puts a file behind an instruction, `gaps()` finds an example without a reason, `borrowed()` finds copied lines |
+| `request.py` | The two instructions, the shape of a record, the three tools, and how a reply is read |
 
 ```
 instruction + examples/*.md --> system prompt --+

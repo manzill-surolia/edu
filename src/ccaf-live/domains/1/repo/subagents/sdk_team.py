@@ -1,13 +1,17 @@
 """
-D1.3 · The same team in the Claude Agent SDK, which has the Agent tool and runs the subagents for you
+The same team in the Claude Agent SDK, which runs the subagents for you.
 
-  python -m subagents.sdk_team          prints the definitions the SDK is given, no key needed
-  python -m subagents.sdk_team --live   real Claude writes the note (needs claude-agent-sdk and the key in .env)
+  python -m subagents.sdk_team          prints the definitions, no key
+  python -m subagents.sdk_team --live   real Claude writes the note
+                                        (claude-agent-sdk, key in .env)
 
-You bring the definitions, the prompt and the tools. The SDK keeps every subagent's history apart, gives it the tools of
-its definition and sends its last message back. Two checks are not in here: that the writer's prompt holds every
-finding, and that the coordinator leaves the look-ups to its subagents (a server's tools belong to the whole session, so
-only the prompt tells it to). In the SDK both are jobs for a PreToolUse hook, and hooks are Task 1.5.
+You bring the definitions, the prompt and the tools. The SDK:
+  - keeps every subagent's history apart, with its definition's tools;
+  - sends its last message back.
+Two checks are not in here; in the SDK each is a PreToolUse hook (hooks/):
+  - the writer's prompt holds every finding;
+  - the coordinator leaves the look-ups to its subagents
+    (a server's tools belong to the whole session; only the prompt says so).
 """
 
 from __future__ import annotations
@@ -30,7 +34,7 @@ def full_name(tool: str) -> str:
 
 
 USED = sorted({t for who in NOTE_TEAM.values() for t in who.tools} | {"hand_to_person"})
-ALLOWED = ["Agent", *(full_name(t) for t in USED)]  # the exam's version of this line says "Task"
+ALLOWED = ["Agent", *(full_name(t) for t in USED)]  # "Task" until Claude Code 2.1.63
 
 
 def run_tool(name: str, args: dict) -> dict:

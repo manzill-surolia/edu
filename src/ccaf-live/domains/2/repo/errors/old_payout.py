@@ -1,8 +1,10 @@
 """
-D2.2 · The payout desk as it was: the same tools, and one error for everything
+The payout desk as it was: the same tools, one error for everything.
 
-Kept to compare with errors/recovery.py on the same requests; nothing else uses it. The tools do the same work and keep to
-the same rules. Only what comes back after a failure is different, and what can be done with it.
+Kept to compare with errors/recovery.py on the same requests.
+  - Nothing else uses it.
+  - The tools do the same work and keep to the same rules.
+  - Only what comes back after a failure differs, and what it allows.
 """
 
 from __future__ import annotations
@@ -13,8 +15,10 @@ from errors.payout_tools import run_tool
 
 
 def old_call_tool(name: str, args: dict, customer_id: str) -> dict:
-    # Step 1: Every failure ends in the same words. The reason was known one line earlier, and here it is thrown
-    # away: a slow bank, a rule and a locked account all look alike. Even "no claims found" counts as a failure.
+    # Step 1: Don't end every failure in the same two words.
+    #   Why: the reason, known one line earlier, is thrown away here.
+    #   - A slow bank, a rule and a locked account all look alike.
+    #   - Even "no claims found" counts as a failure.
     try:
         data = run_tool(name, args, customer_id)
         if name == "find_claims" and not data["claims"]:

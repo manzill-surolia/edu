@@ -1,8 +1,10 @@
 """
-D4.5 · The plan: now or in a batch, what it costs, and when a batch has to leave
+The plan: now or in a batch, its cost, and when a batch has to leave.
 
-way() decides for one kind of work, and once more for what failed, when time has passed. slack() is the sum behind both
-questions of time: when does a batch have to go out, and how often, if new work comes in all day?
+  way()    decides for one kind of work, and once more for what
+           failed, when time has passed
+  slack()  the sum behind both questions of time: when must a batch
+           go out, and how often, if work comes in all day?
 """
 
 from __future__ import annotations
@@ -20,9 +22,11 @@ GAPS = (24, 12, 8, 6, 4, 3, 2, 1)  # hours between two batches, so that they lea
 
 
 def way(needed_in: timedelta, own_tools: bool = False) -> str:
-    # Step 2: Ask when the result is needed. In less than the 24 hours and the time for a repair: now. A small batch isn't
-    # faster. And if Claude needs the results of our own tools on the way, it goes now too: nobody runs our code inside a
-    # batch request, so every turn would be a batch of its own.
+    # Step 2: Ask when the result is needed, and send it now if that's too soon.
+    #   Why: a batch can take 24 hours, and a small one isn't faster.
+    #   - Needed within 24 hours plus the time for a repair: now.
+    #   - Claude needs our own tools on the way: now too. Nobody runs our
+    #     code inside a batch, so every turn would be a batch of its own.
     return NOW if own_tools or needed_in < BATCH_LIMIT + REPAIR else BATCH
 
 
@@ -33,9 +37,11 @@ def cost(work: Work, go: str) -> float:
 
 
 def slack(needed_in: timedelta, waits: timedelta = timedelta(0)) -> timedelta:
-    # Step 7: Count back from the moment when the result is needed, with the whole 24 hours, not with the usual hour. What
-    # is left is for the requests that failed. If work comes in all day, it also waits for the next batch: at most the time
-    # between two of them.
+    # Step 7: Count back from when the result is needed, with the whole 24 hours.
+    #   Why: what is left is the time to repair the failed requests.
+    #   - Not the usual hour: the whole 24 hours.
+    #   - If work comes in all day, it also waits for the next batch:
+    #     at most the time between two of them.
     return needed_in - waits - BATCH_LIMIT
 
 

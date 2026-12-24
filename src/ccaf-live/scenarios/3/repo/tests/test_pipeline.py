@@ -1,4 +1,4 @@
-"""S3.6: a restart goes on from the manifest, every citation is checked, and no failure or conflict gets lost."""
+"""A restart goes on from the manifest, every citation is checked, and no failure or conflict gets lost."""
 
 import contextlib
 import io

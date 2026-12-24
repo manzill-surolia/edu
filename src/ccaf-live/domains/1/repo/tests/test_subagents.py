@@ -1,4 +1,4 @@
-"""D1.3: a subagent knows only its prompt, starts only through Agent, and its findings travel as fields to the writer."""
+"""A subagent knows only its prompt, starts only through Agent, and its findings travel as fields to the writer."""
 
 import json
 import unittest

@@ -1,10 +1,10 @@
 # mcp_server · Four tools, and errors that say what to do next
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `tools.py` | E1.1 | The descriptions Claude chooses by, and the input schemas |
-| `errors.py` | E1.3 | Turns an exception into a category, isRetryable and a description. Caps the retries |
-| `server.py` | E1.3 | Runs a call and always returns a result. `--serve` starts it as a real MCP server |
+| File | What it does |
+| --- | --- |
+| `tools.py` | The descriptions Claude chooses by, and the input schemas |
+| `errors.py` | Turns an exception into a category, isRetryable and a description. Caps the retries |
+| `server.py` | Runs a call and always returns a result. `--serve` starts it as a real MCP server |
 
 | The employee writes | Tool |
 | --- | --- |

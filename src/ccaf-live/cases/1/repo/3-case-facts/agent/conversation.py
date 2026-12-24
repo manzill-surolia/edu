@@ -1,32 +1,12 @@
 """
-C1.3 · Case facts that a condensed history can't lose
-Domain 5 · Context Management & Reliability (15%)
+A support conversation whose case facts a condensed history can't lose.
 
-WHAT THE EXAM TESTS
-  - A recap of an old conversation loses exact values first. "$47.50"
-    becomes "was overcharged", and the next recap can't bring it back.
-  - Amounts, dates, statuses and actions belong in a separate block of
-    case facts, outside the history that gets condensed.
-  - Code fills the block after every tool call (a PostToolUse hook is
-    the place for it), and the block goes with every request.
-  - Start and end of a long input are read best. Facts stand there,
-    not somewhere in the middle of old tool results.
-  - A failed call is a fact too. If it isn't written down, "could not
-    check" turns into "nothing was wrong" on the way to the customer.
+Old messages become a recap; exact values travel beside it.
+  - The run sends the same three messages twice:
+    first with no case facts, then with them.
+  - The last reply is checked against the facts before it goes out.
 
-KEY IDEAS
-  - Code copies the values, Claude only reads them. What Claude never
-    rewrites can't get vague.
-  - Distractor: "ask for a recap that keeps every number". Wrong: that
-    makes it likely. After one slip the value can't come back.
-  - Distractor: "let Claude keep its own list of facts". Wrong: then a
-    mistake of Claude becomes a fact. Copy from the tool's result.
-  - Distractor: "send only the newest messages". Wrong: the amount was
-    found at the start of the case, so it is lost first.
-  - Distractor: "take a model with a bigger context window". Wrong: it
-    fills up later, and the few values that matter are still buried.
-
-RUN
+Run:
   python -m agent.conversation          scripted replies, no key
   python -m agent.conversation --live   real Claude (key in .env)
 """
@@ -65,9 +45,11 @@ class Conversation:
         block = self.facts.block()
         if not self.send_facts or block == self.sent_block:
             return []
-        # Step 3: Put the changed block at the end: after the tool results, or at the start of the customer's
-        # next message. So every request holds the facts as they are now. The system prompt stays the same:
-        # newer Claude models can refuse a request in which an earlier part was changed (see the README).
+        # Step 3: Add the changed facts block at the end of the request.
+        #   Why: every request then holds the facts as they are now.
+        #   - After the tool results, or at the start of the next message.
+        #   - The system prompt stays the same: newer models can refuse
+        #     a request whose earlier part was changed (see the README).
         self.sent_block = block
         self.log(f"[3] facts sent with the request: {len(block.splitlines()) - 2} line(s), {len(block)} characters")
         return [text_block(block)]
@@ -88,8 +70,9 @@ class Conversation:
                 return f"[stopped early: {response.stop_reason}]"
             answer = "".join(b.text for b in response.content if b.type == "text").strip()
             if response.stop_reason == "end_turn" and not answer:
-                # Claude can end its turn with an empty reply, more often when text follows a tool result, as our facts
-                # do. Sending that reply back doesn't help: leave it out and ask Claude to go on, in a new message.
+                # Claude can end its turn with an empty reply,
+                # more often when text follows a tool result, as our facts do.
+                # Sending it back doesn't help: leave it out, ask Claude to go on.
                 self.messages.append({"role": "user", "content": [text_block("Please continue.")]})
                 continue
             self.messages.append({"role": "assistant", "content": response.content})
@@ -141,7 +124,8 @@ def main() -> None:
     store.work_tickets()
     before.send(second)
     old_answer = before.send(last)
-    # A tool's result says 47.5 where the facts say $47.50, so an amount is only lost when both are missing.
+    # A tool's result says 47.5 where the facts say $47.50,
+    # so an amount is only lost when both are missing.
     lost = [v for v in missing(before.last_request, before.facts) if v.strip("$").rstrip("0") not in before.last_request]
     print(f"missing from the last request to Claude: {', '.join(lost) or 'nothing, all of it was there'}")
     print(f"answer 3: {old_answer}")

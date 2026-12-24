@@ -1,32 +1,11 @@
 """
-D2.2 · The payout desk: errors that say what to do next
-Domain 2 · Tool Design & MCP Integration (18%)
+The payout desk: errors that say what to do next.
 
-WHAT THE EXAM TESTS
-  - MCP marks a failed tool call with isError. An error category,
-    isRetryable and a readable text say what kind of failure it was.
-  - There are four kinds: transient (a timeout, a service is down),
-    validation (bad input), business (a rule says no) and permission.
-  - Only a transient error is worth the same call again. The agent
-    solves what it can near the failure, and passes on the rest
-    together with what it has tried.
-  - A search that worked and found nothing is a success with an empty
-    list. Only a search that never ran is an error.
+The same four messages run with the old error and with the new errors.
+  - Each error has a category, so code knows what may be repeated.
+  - What can't be solved goes to the team that can solve it.
 
-KEY IDEAS
-  - The tool has to name the failure. Only there is the reason known,
-    and every later decision uses it: repeat, explain or pass on.
-  - Distractor: "pass on the exception's text, Claude will understand
-    it". Weak: the wording changes, it is not for customers, and code
-    can't choose a team by it.
-  - Distractor: "a person looks at everything that can't be repeated".
-    Wrong for a rule: the customer may take what is still possible,
-    and then nobody has to decide anything.
-  - Distractor: "no answer from the bank, so nothing was paid". Wrong:
-    the answer can get lost after the payment. Ask again with the same
-    key, so that the bank books it once.
-
-RUN
+Run:
   python -m errors.payout_desk          scripted replies, no key
   python -m errors.payout_desk --live   real Claude, pretend bank
 """
@@ -51,8 +30,12 @@ def first_message(customer_id: str, says: str) -> str:
 
 
 def answer(client, desk, says: str, *, system: str = SYSTEM, history=()) -> Run:
-    """One message of a customer, answered. `desk` holds the tools of this customer for the whole conversation: a Recovery,
-    or an OldDesk. history: the messages so far, when the customer writes again after an answer."""
+    """One message of a customer, answered.
+
+    `desk` holds this customer's tools for the whole conversation:
+    a Recovery, or an OldDesk.
+    history: the messages so far, when the customer writes again.
+    """
     run = run_agent(client, says if history else first_message(desk.customer_id, says), system=system, tools=TOOLS,
                     call_tool=desk.call_tool, history=history)
     desk.close(run.finished)

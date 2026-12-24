@@ -1,9 +1,10 @@
 <!--
-C2.3 · The project's memory for Claude Code: when to plan first, and what a migration must not change
-What it is for: Claude Code reads this file at the start of every session in this folder, in plan mode and in every
-other mode. session/prompts.py sends the same rules to Claude in the program's own small copy of plan mode.
-What it can't do: it doesn't put a session into plan mode. You do that, with --permission-mode plan or Shift+Tab.
-Parts: plan or edit, the rules of the shop's code, how a phase of a plan is done, how to run and test.
+The project's memory for Claude Code: when to plan first,
+and what a migration must not change.
+  - Loaded by: Claude Code, at the start of every session here, in any mode.
+  - Also used by: session/prompts.py, for the program's own plan mode.
+  - It can't start plan mode: use --permission-mode plan or Shift+Tab.
+  - Parts: plan or edit, the shop's code rules, one phase, run and test.
 -->
 # Web shop API
 

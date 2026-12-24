@@ -1,4 +1,4 @@
-"""D1.4: a step runs only when the steps before it are done, one plan covers the whole email, and a hand-over is complete."""
+"""A step runs only when the steps before it are done, one plan covers the whole email, and a hand-over is complete."""
 
 import json
 import unittest

@@ -1,13 +1,18 @@
-# C2.5 · Claude's review as data: a comment on the right line of a pull request
-# The review job. GitHub runs it when a pull request is opened and after every push to it. It numbers the lines of the
-# diff, runs Claude Code on them with a JSON schema, and ci/post_comments.py turns the result into comments.
+# Claude's review as data: a comment on the right line of a pull request.
+#   - GitHub runs it when a pull request is opened, and after every push.
+#   - It numbers the lines of the diff,
+#     runs Claude Code on them with a JSON schema,
+#     and ci/post_comments.py turns the result into comments.
 #
 # To use it in your own repository:
-#   1. Copy .github/, .claude/schemas/ and ci/, claude_env.py and explain.py. Put the section "Reviewing a pull request
-#      in CI" of .claude/CLAUDE.md into your own CLAUDE.md, with your team's levels.
-#   2. Add the secret ANTHROPIC_API_KEY (repository Settings, Secrets and variables, Actions). If you use Dependabot,
-#      add it under Dependabot there too: its pull requests can't read the secrets for Actions.
-#   3. Who can push a branch can change this file and .claude/, so have an owner review changes to them (CODEOWNERS).
+#   1. Copy .github/, .claude/schemas/ and ci/, claude_env.py, explain.py.
+#      Put the section "Reviewing a pull request in CI" of
+#      .claude/CLAUDE.md into your own CLAUDE.md, with your team's levels.
+#   2. Add the secret ANTHROPIC_API_KEY (repository Settings,
+#      Secrets and variables, Actions). If you use Dependabot, add it
+#      under Dependabot too: its pull requests can't read Actions secrets.
+#   3. Who can push a branch can change this file and .claude/,
+#      so have an owner review changes to them (CODEOWNERS).
 name: Claude Code Review
 
 on:
@@ -24,12 +29,14 @@ concurrency:
 
 jobs:
   review:
-    # A pull request from a fork gets no secrets, so Claude Code could not sign in.
+    # A pull request from a fork gets no secrets,
+    # so Claude Code could not sign in.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # The pull request's own last commit, not GitHub's test merge, where the same line can have another number.
+      # The pull request's own last commit, not GitHub's test merge,
+      # where the same line can have another number.
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -47,9 +54,11 @@ jobs:
           git -c core.quotePath=false diff "origin/$BASE...HEAD" > pr.diff
           python3 -m ci.diff_lines pr.diff > numbered.diff
 
-      # Step 3: -p runs one prompt and exits, so the job never waits for a person. --output-format json with
-      # --json-schema returns data that Claude Code has checked against the schema; the flag takes the schema's
-      # text, not a file name. "|| true" leaves a failed run to the next step, which reads why it failed.
+      # Step 3: Run Claude Code once with -p, and get JSON checked by the schema.
+      #   Why: the job must not wait for a person, and a script reads the result.
+      #   - --output-format json with --json-schema: data checked against it.
+      #   - --json-schema takes the schema's text, not a file name.
+      #   - "|| true" leaves a failed run to the next step, which reads why.
       - name: Run Claude Code
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -61,7 +70,8 @@ jobs:
             --max-turns 20 --max-budget-usd 2 --model claude-opus-5-6 \
             < numbered.diff > review-findings.json || true
 
-      # This step has GitHub's token and no Claude key. The step above has the key and no token.
+      # This step has GitHub's token and no Claude key.
+      # The step above has the key and no token.
       - name: Post the comments
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

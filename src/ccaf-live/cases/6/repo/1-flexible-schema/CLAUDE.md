@@ -1,8 +1,12 @@
 <!--
-C6.1 · The project's memory for Claude Code: no claim is rejected for its format, and no date is guessed
-What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the schema
-or the prompt keeps those two promises. The program never sends it to Claude: that prompt is prompts/flexible.md.
-Parts: how to run, the two promises, where each thing goes. The details are in .claude/rules/extraction.md.
+The project's memory for Claude Code: no claim is rejected for its
+format, and no date is guessed.
+  - Loaded by: Claude Code, at the start of every session in this
+    folder, so a change to the schema or the prompt keeps both promises.
+  - The program never sends it to Claude: that prompt is
+    prompts/flexible.md.
+  - Parts: how to run, the two promises, where each thing goes.
+  - The details are in .claude/rules/extraction.md.
 -->
 # Insurance claims: one schema for three sources
 

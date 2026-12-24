@@ -1,8 +1,9 @@
 """
-C4.2 · The check for the patterns: every test file gets one rule, and it is the rule of its own area
+The check for the patterns: each test file gets its own area's rule.
 
-A path rule that matches nothing, or too much, gives no error in Claude Code. tests/test_which_rules.py runs this check
-on the project, so a test in a folder that no rule knows makes `python -m unittest` fail.
+A path rule that matches nothing, or too much, is no error in Claude Code.
+  - tests/test_which_rules.py runs this check on the project.
+  - So a test in a folder no rule knows makes the tests fail.
 """
 
 from __future__ import annotations
@@ -12,11 +13,15 @@ from pathlib import Path
 
 from checks.rule_loader import PROJECT, Rule, matches, rules_for
 
-# What the tests of an area are built on. It is read from the test file, not from its path, so it can tell whether the
-# rule that the path brings in is the right one. It also finds a test that was written in the style of another area.
+# What the tests of an area are built on.
+# It is read from the test file, not from its path, so it can tell whether the
+#   rule that the path brings in is the right one.
+# It also finds a test that was written in the style of another area.
 BUILT_ON = {"frontend": "@testing-library/react", "api": "supertest", "database": "sequelize.sync("}
 
-# What Jest runs as a test. Wider than the patterns of the rules on purpose, so that a users.spec.js can't hide.
+# What Jest runs as a test.
+# Wider than the patterns of the rules on purpose, so that a users.spec.js
+#   can't hide.
 TEST_FILE = re.compile(r"(/__tests__/.*|(/|\.)(test|spec))\.[cm]?[jt]sx?$")
 
 
@@ -33,8 +38,10 @@ def style_of(text: str) -> str:
 
 def file_problem(file: str, text: str, rules: tuple[Rule, ...]) -> str:
     """What is wrong with the rules of one test file, or "" when it gets the one rule of its area."""
-    # Step 6: Compare two things that don't depend on each other: the rule that the path brings in, and the area whose
-    # tools the test uses. A gap or an overlap in the patterns is silent in Claude Code, so a check has to find it.
+    # Step 6: Check each test file: one rule, and the rule of its own area.
+    #   Why: a gap or an overlap in the patterns is silent in Claude Code.
+    #   - Compare the rule the path brings with the tools the test uses.
+    #   - The two don't depend on each other.
     found = [rule.name for rule in rules_for(file, rules)]
     if len(found) != 1:
         return f"{file}: {'NO RULE' if not found else ' and '.join(found)}"

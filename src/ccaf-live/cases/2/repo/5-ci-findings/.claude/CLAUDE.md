@@ -1,9 +1,11 @@
 <!--
-C2.5 · The project's memory for Claude Code: what a review in CI reports, and how serious each issue is
-What it is for: Claude Code loads this file at the start of every session in this repository. The `claude -p` run of
-.github/workflows/pr-review.yml is such a session, so the reviewer gets the team's rules without a word in the prompt.
-Parts: the project, the team's standards, and the rules for a review (levels, what to report, two examples). The shape
-of a review is not here: .claude/schemas/pr-review-schema.json fixes it. A run with --bare doesn't load this file.
+The project's memory for Claude Code: what a CI review reports, how serious.
+  - Loaded by: Claude Code, at the start of every session in this repo.
+  - The `claude -p` run of .github/workflows/pr-review.yml is one,
+    so the reviewer gets the team's rules without a word in the prompt.
+  - A run with --bare doesn't load this file.
+  - Parts: the project, the standards, the rules for a review.
+  - The shape of a review is in .claude/schemas/pr-review-schema.json.
 -->
 # Bike workshop bookings
 
@@ -20,7 +22,10 @@ pull request (`.github/workflows/pr-review.yml`, `ci/`).
 
 These rules are for a review of a pull request, in GitHub Actions (`claude -p`) or on a developer's computer.
 
-<!-- Step 2: The schema only lists the four levels. Here the team says what each one means, so a level means the same in every review. -->
+<!-- Step 2: Say what each severity level means for this team.
+     Why: so a level means the same in every review.
+     - The schema only lists the four levels; this gives their meaning.
+-->
 ### Severity levels
 - CRITICAL: a security hole that somebody can use, lost data, or an app that is down
 - HIGH: a wrong result, an error nobody handles, a setting that weakens security

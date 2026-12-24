@@ -1,25 +1,12 @@
 """
-Topic 5.4 · Semantic search, BM25, and hybrid retrieval
-Domain 5 · Context Management & Reliability (15%)
+Ranks documents with BM25 and vector search, fused by rank (RRF).
 
-WHAT THE EXAM TESTS
-  - BM25 = lexical scoring: term frequency (with saturation k1), inverse document frequency, and document-length
-    normalisation (b). It is strong on exact terms such as error codes, SKUs and names.
-  - Semantic (vector) search = meaning: it finds paraphrases and synonyms but can miss rare exact tokens.
-  - Hybrid retrieval runs both and fuses the ranked lists. Reciprocal Rank Fusion (RRF) needs no score
-    calibration because it uses only ranks.
-  - Re-ranking: a second, more expensive stage (cross-encoder or an LLM) re-orders the fused top-N.
+  - BM25 finds exact terms: error codes, SKUs, names.
+  - Vector search finds paraphrases and synonyms.
+  - Reciprocal Rank Fusion merges both lists using ranks only.
 
-KEY IDEAS
-  - BM25 scores and cosine scores sit on different scales, so adding them raw is a classic mistake. Use RRF, or
-    normalise the scores first.
-  - RRF score = sum over lists of 1 / (k + rank), with k around 60. A document ranked well in either list rises.
-  - Distractor: "vector search replaces keyword search". Wrong. Queries for part numbers, function names or
-    quoted phrases often fail on embeddings alone.
-  - Distractor: "pick the higher raw score". Wrong. The two scores are not comparable, as noted above.
-
-RUN
-  python hybrid_search.py                              (offline demo, two queries)
+Run:
+  python hybrid_search.py                       offline demo, two queries
   python hybrid_search.py "refund for a damaged parcel"
 """
 

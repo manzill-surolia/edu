@@ -1,8 +1,8 @@
 """
-E4.1 · The web search subagent: finds published studies
+The web search subagent: finds published studies.
 
-`description` is for the coordinator, which picks a subagent by it. `prompt` is the
-subagent's own system prompt.
+  - `description` is for the coordinator, which picks a subagent by it.
+  - `prompt` is the subagent's own system prompt.
 """
 
 from __future__ import annotations

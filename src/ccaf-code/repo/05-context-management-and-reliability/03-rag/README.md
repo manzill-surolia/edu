@@ -1,4 +1,4 @@
-# 03-rag · Retrieval-augmented generation (topics 5.3, 5.4, 5.5)
+# 03-rag · Retrieval-augmented generation
 
 Three files, one pipeline. Each file runs offline with the Python standard library and works on the small built-in
 corpus in `corpus.py`.

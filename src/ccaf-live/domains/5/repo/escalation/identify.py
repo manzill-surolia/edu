@@ -1,8 +1,9 @@
-"""
-D5.2 · What code knows of one conversation, and how it becomes certain who is writing
+"""What code knows of one conversation, and how it learns who is writing.
 
-A search by name can find several customers. No rule can tell which one of them is writing: not the oldest, not the most
-active, not the first in the list. Only the customer can, with one more detail.
+A search by name can find several customers.
+  - No rule can tell which one is writing: not the oldest, not the
+    most active, not the first in the list.
+  - Only the customer can, with one more detail.
 """
 
 from __future__ import annotations
@@ -55,8 +56,10 @@ def not_certain(count: int, message: str) -> dict:
 
 
 def identify(case: Case, name: str, detail: str, log=quiet) -> dict:
-    # Step 2: Several customers can have one name. Claude gets their number and nothing else, so there is no
-    # record to choose from. A customer is certain when the name and one more detail lead to exactly one.
+    # Step 2: Ask for one more detail until exactly one customer fits.
+    #   Why: several customers can have one name.
+    #   - Claude gets only how many fit, so it has no record to pick.
+    #   - Certain means: the name and one more detail lead to one.
     if case.failed.get("find_customer", 0) >= MOST_DETAILS:
         return fail(f"{MOST_DETAILS} details did not fit, so no more are checked. Use hand_to_person: no progress.")
     fit = customers.search(name, detail)

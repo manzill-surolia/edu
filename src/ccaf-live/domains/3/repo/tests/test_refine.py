@@ -1,4 +1,4 @@
-"""D3.5: a request shows results, the cases decide, bugs that share a field go together, and Claude asks before it builds."""
+"""A request shows results, the cases decide, bugs that share a field go together, and Claude asks before it builds."""
 
 import contextlib
 import io

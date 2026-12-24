@@ -1,8 +1,8 @@
 # hooks · The rule, in code
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `verify_first.py` | C1.1 | `before_tool` denies `lookup_order` and `process_refund` until a customer is verified; `after_tool` records who `get_customer` matched by email |
+| File | What it does |
+| --- | --- |
+| `verify_first.py` | `before_tool` denies `lookup_order` and `process_refund` until a customer is verified; `after_tool` records who `get_customer` matched by email |
 
 | When | Hook | What it can do here |
 | --- | --- | --- |

@@ -1,12 +1,12 @@
 # workflow · Task 1.4: steps that open one after the other, and a hand-over a person can use
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `email_desk.py` | D1.4 | The program. `EmailDesk.handle()` takes one email to a payment, an answer or a person |
-| `gate.py` | D1.4 | `Gate` stands around the tools: `why_closed()` is the whole workflow, `record()` learns from the results |
-| `concerns.py` | D1.4 | `split()` lists the concerns, `EmailCase` is the shared record, `combine()` makes one plan and checks the limit |
-| `handover.py` | D1.4 | The fields of a hand-over note, who fills them, and when a note is refused |
-| `old_desk.py` | D1.4 | The desk as it was: three versions with one mistake each |
+| File | What it does |
+| --- | --- |
+| `email_desk.py` | The program. `EmailDesk.handle()` takes one email to a payment, an answer or a person |
+| `gate.py` | `Gate` stands around the tools: `why_closed()` is the whole workflow, `record()` learns from the results |
+| `concerns.py` | `split()` lists the concerns, `EmailCase` is the shared record, `combine()` makes one plan and checks the limit |
+| `handover.py` | The fields of a hand-over note, who fills them, and when a note is refused |
+| `old_desk.py` | The desk as it was: three versions with one mistake each |
 
 Customers write to this desk about claims that were already paid. It may pay up to $500 for one email without a person.
 

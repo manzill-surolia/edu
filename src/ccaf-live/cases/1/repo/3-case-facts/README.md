@@ -20,8 +20,8 @@ A support agent works on two issues of one customer: a late order and an overcha
 ├── .claude/
 │   └── settings.json          Claude Code: tests and the scripted run don't ask; no Read of .env
 ├── agent/                     the support agent
-│   ├── conversation.py  C1.3  the program: the loop, with the facts in every request
-│   ├── history.py       C1.3  replaces old messages with a recap: here values get lost
+│   ├── conversation.py        the program: the loop, with the facts in every request
+│   ├── history.py             replaces old messages with a recap: here values get lost
 │   ├── prompts.py             the job, the rule for the facts, the recap's instructions
 │   └── README.md
 ├── backend/
@@ -31,18 +31,18 @@ A support agent works on two issues of one customer: a late order and an overcha
 │   ├── two_issues.py          John's three messages and the scripted Claude replies
 │   └── README.md
 ├── facts/                     what the conversation must not lose
-│   ├── case_facts.py    C1.3  copies amounts, statuses and actions from each result
-│   ├── closing.py       C1.3  checks the last reply; writes a summary when it fails
+│   ├── case_facts.py          copies amounts, statuses and actions from each result
+│   ├── closing.py             checks the last reply; writes a summary when it fails
 │   └── README.md
 ├── mcp_server/
-│   ├── tools.py         C1.3  the five tool definitions and the code behind them
+│   ├── tools.py               the five tool definitions and the code behind them
 │   └── README.md
 ├── tests/
 │   ├── test_case_facts.py     fifteen tests of the rule: python -m unittest
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C1.3  Claude Code reads it first: the rules for editing the facts
+├── CLAUDE.md                  Claude Code reads it first: the rules for editing the facts
 ├── claude_env.py              scripted replies or real Claude (--live); sets the model
 ├── explain.py                 prints the # lines above each step of a run
 ├── requirements.txt           the one package for --live
@@ -71,11 +71,12 @@ after:   tool result -> facts/case_facts.py (code copies the exact values)
 | The status that changed | `O-12345 status: in transit (was shipped)` | the second result of `lookup_order` |
 | Who did what | `automated: R-001, ...` and `escalated: H-001, ...` | the results of `process_refund` and `escalate_to_human` |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The structure of the case facts | `KEEP`, `Fact` and `Action` in `facts/case_facts.py` |
-| 2. Facts taken out of each result inside the loop | `after_tool()` in `facts/case_facts.py`, called by `use_tool()` in `agent/conversation.py`; `new_facts()` there sends the block |
-| 3. The last summary, with the facts in it | `facts/closing.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Where exact values get lost: the recap | `condense()` in `agent/history.py` | 1 |
+| 1. The structure of the case facts | `KEEP`, `Fact` and `Action` in `facts/case_facts.py` | 5 |
+| 2. Facts taken out of each result inside the loop | `after_tool()` in `facts/case_facts.py`, called by `use_tool()` in `agent/conversation.py`; `new_facts()` there sends the block | 2, 3, 4, 6 |
+| 3. The last summary, with the facts in it | `facts/closing.py` | 7, 8 |
 
 **Remember:** condense the talk, never the values. Code copies them from tool results, and they go with every request.
 

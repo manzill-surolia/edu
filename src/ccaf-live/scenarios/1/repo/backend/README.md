@@ -4,7 +4,7 @@
 | --- | --- |
 | `store.py` | Customers, orders, refunds and tickets in memory, and the demo's date (`TODAY`). `OUTAGES` makes the next call time out, to try the error path |
 
-A real project would call its order and ticket systems here. The agent never touches this folder directly: every call goes through `mcp_server/`. The full agent and the MCP server put `hooks/` in front of every call. The runs of S1.1, S1.2 and S1.4 leave it out, to show one part at a time.
+A real project would call its order and ticket systems here. The agent never touches this folder directly: every call goes through `mcp_server/`. The full agent and the MCP server put `hooks/` in front of every call. The runs of `agent/loop.py`, `mcp_server/server.py` and `policies/escalation.py` leave it out, to show one part at a time.
 
 | Refund rule | Who holds it |
 | --- | --- |

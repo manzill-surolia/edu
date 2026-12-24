@@ -1,32 +1,10 @@
 """
-E4.5 · Two credible sources disagree, and the report keeps both
-Domain 5 · Context Management & Reliability (15%)
+Writes a report where two credible sources disagree, keeping both.
 
-WHAT THE EXAM TESTS
-  - When credible sources give different numbers, the report shows both,
-    each with its source and date.
-  - It says what may explain the difference: another date, another group
-    of people, another way of measuring.
-  - Separate sections show which findings are well established and which
-    are contested.
-  - The subagent that finds a conflict finishes its work, reports both
-    values and marks the conflict. The coordinator decides what to do
-    before synthesis.
-  - Every finding carries its date. Two figures from different years can
-    both be right: a change over time is not a contradiction.
+  - The research marks the conflict; the synthesis must not pick a side.
+  - Code checks the draft for signs of a silent choice.
 
-KEY IDEAS
-  - Every statement must carry a status, so Claude has to decide whether
-    the sources agree. Code then checks that no percentage was dropped
-    or made up.
-  - Distractor: "use the newer study". Wrong: the date is a fact to
-    report with the figure. It doesn't make the older study false.
-  - Distractor: "take the average of the two". Wrong: no source measured
-    that number, and nobody can check it.
-  - Distractor: "keep the source with the better reputation". Wrong:
-    both are credible, and the reader can't tell that a choice was made.
-
-RUN
+Run:
   python -m synthesis.conflicts         scripted replies, no key needed
   python -m synthesis.conflicts --live  real Claude in every role
 """
@@ -42,8 +20,9 @@ from findings.schema import STRING, listing, obj
 from synthesis.drafts import synthesise
 from synthesis.report import SECTIONS, render
 
-# Step 2: Every statement needs a status, so Claude has to decide whether the sources agree. `difference` is
-# where a contested statement explains itself; it is null for the others.
+# Step 2: Require a status for every statement.
+#   Why: Claude then has to decide whether the sources agree.
+#   - `difference` explains a contested statement; null for others.
 STATUS_SCHEMA = obj(statements=listing(obj(
     text=STRING,
     status={"type": "string", "enum": list(SECTIONS)},
@@ -57,9 +36,12 @@ INSTRUCTIONS = ("Combine these findings into one statement per topic, and give e
 
 
 def report_problems(statements: list[dict], findings: dict, conflicts: list[dict] = ()) -> list[str]:
-    # Step 3: The rules that code can check. A finding nobody cites, or a percentage missing from the text, is how a
-    # quiet choice between two sources shows up; a percentage from no source is an average. Two sources a subagent
-    # marked as conflicting must share one contested statement. A conflict nobody marked is Claude's judgement.
+    # Step 3: Check the rules that code can check.
+    #   Why: they show a quiet choice between two sources.
+    #   - A finding nobody cites, or a missing percentage, is such a choice;
+    #     a percentage from no source is an average.
+    #   - Sources marked as conflicting must share one contested statement.
+    #   - A conflict nobody marked is left to Claude's judgement.
     problems = citation_problems(statements, findings)
     contested = [{findings[i]["metadata"]["source"] for i in s["finding_ids"] if i in findings}
                  for s in statements if s["status"] == "contested"]
@@ -92,8 +74,9 @@ def combine(client, question: str, research: Research) -> list[tuple[list, list]
 
 def research_report(client, question: str, briefs: list, log=quiet) -> tuple[list[dict], list[str], dict]:
     """From briefs to a checked report. Returns the statements, their open problems, and the findings behind them."""
-    # Step 1: A research subagent that reads two studies that disagree reports both and marks the conflict. It
-    # picks no side: it knows only its own brief. What to do is decided before synthesis, in combine().
+    # Step 1: Have a research subagent report both sides of a conflict.
+    #   Why: it knows only its own brief, so it picks no side.
+    #   - It marks the conflict; combine() decides what to do with it.
     research = collect(client, briefs)
     for fid, f in research.findings.items():
         log(f"[1] {fid} {', '.join(sorted(percentages(f['content']['evidence']))) or '-'}  {cite(f)}")
@@ -129,7 +112,8 @@ def main() -> None:
     client = get_client(demo.SCRIPT)
     statements, problems, findings = research_report(client, demo.QUESTION, demo.BRIEFS, log=say)
 
-    # The two studies that disagree, looked up by source: a live run may number its findings differently.
+    # The two studies that disagree, looked up by source:
+    # a live run may number its findings differently.
     sources = {f["metadata"]["source"] for f in (demo.UP, demo.DOWN)}
     pair = {i for i, f in findings.items() if f["metadata"]["source"] in sources}
     contested = [s for s in statements

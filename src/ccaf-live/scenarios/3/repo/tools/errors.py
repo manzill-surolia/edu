@@ -1,29 +1,11 @@
 """
-S3.5 · A timeout is not an empty result
-Domain 5 · Context Management & Reliability (15%)
+A timeout is not an empty result.
 
-WHAT THE EXAM TESTS
-  - A search that timed out was never answered. A search that returned
-    nothing WAS answered: there is no match. The first is an error, the
-    second a valid result.
-  - A subagent retries short-lived failures itself. What it can't fix
-    goes up with details: type of failure, the query, what it did find,
-    what else could be tried.
-  - The coordinator then chooses: another source, or carry on and say in
-    the report what is missing.
+SearchLog runs each search and keeps three lists apart:
+  - found, searched but nothing found, and never answered.
+  - A timeout is retried here first; one that lasts is described.
 
-KEY IDEAS
-  - Partial results and failures travel together, so one failed search
-    doesn't throw away what the other searches found.
-  - Distractor: "catch the timeout and return an empty list, marked as
-    success". Wrong: the report then says that no evidence exists.
-  - Distractor: "retry in the subagent, then return a general 'search
-    unavailable'". Wrong: the retry is fine, but the coordinator learns
-    neither the query nor what else to try.
-  - Distractor: "let the exception end the whole run". Wrong: the
-    results of every other search are lost with it.
-
-RUN
+Run:
   python -m tools.errors          scripted replies, no key needed
   python -m tools.errors --live   real Claude, simulated outage
 """
@@ -48,8 +30,11 @@ class ToolError(Exception):
 
 
 class SearchLog:
-    """The search tool of one subagent. It records what happened, so the report upwards comes from code and
-    doesn't depend on the subagent remembering to mention a failure."""
+    """The search tool of one subagent. It records what happened.
+
+    So the report upwards comes from code, and doesn't depend on the
+    subagent remembering to mention a failure.
+    """
 
     def __init__(self, log=lambda line: None):
         self.log = log
@@ -62,22 +47,26 @@ class SearchLog:
             try:
                 results = library.search(query)
             except TimeoutError as exc:
-                # Step 1: Retry here, close to the failure. Most timeouts pass, and then the coordinator never
-                # needs to hear about them. The wait doubles each time.
+                # Step 1: Retry a timeout here, close to the failure.
+                #   Why: most timeouts pass, and then the coordinator never hears of them.
+                #   - The wait doubles each time.
                 self.log(f"[1]   '{query}' attempt {attempt}: timeout, {exc}")
                 if LIVE and attempt < ATTEMPTS:
                     time.sleep(2 ** (attempt - 1))
                 continue
 
-            # Step 2: The search was answered. No matches is a normal, successful result (is_error stays
-            # false), and it is kept in its own list: "we looked and found nothing" is worth reporting.
+            # Step 2: Keep "no matches" as a normal, successful result.
+            #   Why: "we looked and found nothing" is worth reporting.
+            #   - is_error stays false.
+            #   - Empty searches are kept in their own list.
             self.found += [r["url"] for r in results]
             self.empty += [] if results else [query]
             self.log(f"[2]   '{query}': answered, {len(results)} result(s)")
             return {"status": "answered", "results": results}
 
-        # Step 3: Still no answer. Describe the failure so that the reader can decide what to do next; a
-        # bare "search unavailable" would leave it guessing.
+        # Step 3: Describe the failure when there is still no answer.
+        #   Why: the reader can then decide what to do next.
+        #   - A bare "search unavailable" would leave it guessing.
         failure = {"errorCategory": "transient", "failure_type": "timeout", "attempted_query": query,
                    "attempts": ATTEMPTS, "isRetryable": True, "found_so_far": list(self.found),
                    "alternatives": ALTERNATIVES}

@@ -1,8 +1,9 @@
 """
-E4.3 · Runs the research subagents and checks each finding against its source
+Runs the research subagents and checks each finding against its source.
 
-collect() takes fixed briefs, not a coordinator's, so these pages test the findings
-and nothing else. coordinator/pipeline.py uses the same parts with a coordinator.
+  - collect() takes fixed briefs, not a coordinator's,
+    so the findings are tested and nothing else.
+  - coordinator/pipeline.py uses the same parts with a coordinator.
 """
 
 from __future__ import annotations
@@ -40,15 +41,18 @@ class Research:
         """Take over one subagent's output. Returns what was wrong with it."""
         problems = []
         for finding in output["findings"]:
-            # Step 2: Compare each finding with the source it names. The schema guarantees that an excerpt is
-            # there, not that it is real, and a plain text comparison costs nothing.
+            # Step 2: Compare each finding with the source it names.
+            #   Why: the schema guarantees an excerpt is there, not that it is real.
+            #   - A plain text comparison costs nothing.
             if reason := not_in_source(finding):
                 self.rejected.append((finding, reason))
                 problems.append(f"{reason}: {finding['content']['claim']}")
                 continue
 
-            # Step 3: The code gives each finding an id. From here on agents pass a short id, which is easy to
-            # check; the address and date stay in this dictionary, where no agent can change them.
+            # Step 3: Give each finding an id in code.
+            #   Why: agents pass a short id, which is easy to check.
+            #   - Address and date stay in this dictionary, where no agent
+            #     can change them.
             self.findings[f"F{len(self.findings) + 1}"] = finding
 
         self.conflicts += output["conflicts"]

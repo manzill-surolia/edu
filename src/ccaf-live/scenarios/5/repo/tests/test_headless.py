@@ -1,4 +1,4 @@
-"""S5.1: the review can be read by a script, and a failed run is never read as a clean one."""
+"""The review can be read by a script, and a failed run is never read as a clean one."""
 
 import json
 import unittest
@@ -52,10 +52,12 @@ class HeadlessTest(unittest.TestCase):
         # Every prompt file and REVIEW.md start with a note that says who uses them. Claude gets the rest.
         for path in [*(ROOT / "prompts").glob("*.md"), REVIEW_RULES]:
             if path.name != "README.md":
-                self.assertTrue(path.read_text(encoding="utf-8").startswith("<!-- S5."), path.name)
+                text = path.read_text(encoding="utf-8")
+                self.assertTrue(text.startswith("<!--\n"), path.name)
+                first_note = text.splitlines()[1]  # a line that is only in the note
                 sent = load_rules() if path == REVIEW_RULES else load_prompt(path.stem)
                 self.assertNotIn("<!--", sent, path.name)
-                self.assertNotIn("S5.", sent, path.name)
+                self.assertNotIn(first_note, sent, path.name)
 
     def test_npms_claude_cmd_is_refused_before_it_cuts_the_prompt(self):
         subprocess = Mock()  # nothing is started

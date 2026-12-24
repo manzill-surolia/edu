@@ -1,4 +1,4 @@
-"""C1.2: the audit finds descriptions Claude can't choose by, and passes the ones in use."""
+"""The audit finds descriptions Claude can't choose by, and passes the ones in use."""
 
 import copy
 import unittest

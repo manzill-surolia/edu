@@ -20,26 +20,26 @@ A CI pipeline that uses Claude Code to review pull requests and suggest tests. T
 ccaf-live-example5/
 ├── .github/
 │   └── workflows/
-│       └── claude-review.yml   S5.6  the GitHub Actions job: claude -p on each push, then the gate
+│       └── claude-review.yml         the GitHub Actions job: claude -p on each push, then the gate
 ├── ci/                               what CI runs after the review, and the nightly job
-│   ├── pipeline.py             S5.6  a dry run here: the workflow, the gate, sync or batch
-│   ├── gate.py                 S5.6  review.json -> exit 0 pass, 1 a high finding, 2 not finished
-│   ├── nightly_batch.py        S5.6  test ideas for every file, as one Message Batches request each
+│   ├── pipeline.py                   a dry run here: the workflow, the gate, sync or batch
+│   ├── gate.py                       review.json -> exit 0 pass, 1 a high finding, 2 not finished
+│   ├── nightly_batch.py              test ideas for every file, as one Message Batches request each
 │   └── README.md
 ├── evals/                            labelled by the team, to measure the prompts
-│   ├── past_findings.json      S5.2  12 old review comments, each labelled real or noise
-│   ├── severity_snippets.json  S5.3  3 new snippets with the level the team chose
+│   ├── past_findings.json            12 old review comments, each labelled real or noise
+│   ├── severity_snippets.json        3 new snippets with the level the team chose
 │   └── README.md
 ├── prompts/                          every prompt as a file; Claude never gets its note for people
-│   ├── review_diff.md          S5.1  the review of a pull request, here and in the workflow
-│   ├── criteria.md             S5.2  the explicit prompt: what to report and what to skip
-│   ├── criteria_vague.md       S5.2  the old "be conservative" prompt, kept to compare with
-│   ├── rate_snippets.md        S5.3  the rating task alone: high, medium, low or none
-│   ├── one_file.md             S5.4  the pass per file: only what this one file shows
-│   ├── across_files.md         S5.4  the pass across files: only what needs two files to see
-│   ├── verify.md               S5.4  the independent check: try to disprove each claim
-│   ├── rerun.md                S5.5  after the next push: what is fixed, and only new problems
-│   ├── suggest_tests.md        S5.5  test ideas for one file: only what no test checks yet
+│   ├── review_diff.md                the review of a pull request, here and in the workflow
+│   ├── criteria.md                   the explicit prompt: what to report and what to skip
+│   ├── criteria_vague.md             the old "be conservative" prompt, kept to compare with
+│   ├── rate_snippets.md              the rating task alone: high, medium, low or none
+│   ├── one_file.md                   the pass per file: only what this one file shows
+│   ├── across_files.md               the pass across files: only what needs two files to see
+│   ├── verify.md                     the independent check: try to disprove each claim
+│   ├── rerun.md                      after the next push: what is fixed, and only new problems
+│   ├── suggest_tests.md              test ideas for one file: only what no test checks yet
 │   └── README.md
 ├── replays/                          saved claude -p output, so every page runs offline (21 files)
 │   ├── criteria/                     the answers to the vague and to the explicit prompt (2 files)
@@ -50,24 +50,24 @@ ccaf-live-example5/
 │   ├── severity/                     two runs without REVIEW.md, two with it (4 files)
 │   └── README.md
 ├── review/                           what Claude is asked, and what code does with the answer
-│   ├── headless.py             S5.1  builds the claude -p command, checks that the run finished
-│   ├── criteria.py             S5.2  noise per category, and a vague prompt against an explicit one
-│   ├── severity.py             S5.3  rates the same snippets twice without REVIEW.md, twice with it
-│   ├── multi_pass.py           S5.4  a pass per file, one across files, a new session checks them
-│   ├── rerun.py                S5.5  after the next push: what is fixed, what is new, no repeats
-│   ├── suggest_tests.py        S5.5  test ideas the project lacks, checked in code first
+│   ├── headless.py                   builds the claude -p command, checks that the run finished
+│   ├── criteria.py                   noise per category, and a vague prompt against an explicit one
+│   ├── severity.py                   rates the same snippets twice without REVIEW.md, twice with it
+│   ├── multi_pass.py                 a pass per file, one across files, a new session checks them
+│   ├── rerun.py                      after the next push: what is fixed, what is new, no repeats
+│   ├── suggest_tests.py              test ideas the project lacks, checked in code first
 │   ├── sources.py                    the code under review as text, with names and line numbers
 │   └── README.md
 ├── runner/                           the one place that starts the claude command
-│   ├── claude_cli.py           S5.1  starts claude -p, or reads a saved reply; loads the prompts
+│   ├── claude_cli.py                 starts claude -p, or reads a saved reply; loads the prompts
 │   └── README.md
 ├── schemas/                          the JSON schemas for --json-schema, one per kind of answer
-│   ├── findings.json           S5.1  a finding: file, line, symbol, category, severity, issue, fix
-│   ├── reported.json           S5.2  the ids of the snippets reported, and why
-│   ├── ratings.json            S5.3  a level for each snippet: high, medium, low or none
-│   ├── verdicts.json           S5.4  confirmed or rejected, and how sure
-│   ├── earlier.json            S5.5  fixed or still_open, for each earlier finding
-│   ├── tests.json              S5.5  a test's name, what it covers, its code
+│   ├── findings.json                 a finding: file, line, symbol, category, severity, issue, fix
+│   ├── reported.json                 the ids of the snippets reported, and why
+│   ├── ratings.json                  a level for each snippet: high, medium, low or none
+│   ├── verdicts.json                 confirmed or rejected, and how sure
+│   ├── earlier.json                  fixed or still_open, for each earlier finding
+│   ├── tests.json                    a test's name, what it covers, its code
 │   └── README.md
 ├── shop/                             the code under review: a small checkout library with real bugs
 │   ├── first_push/                   the pull request, which adds discount codes
@@ -89,10 +89,10 @@ ccaf-live-example5/
 │   ├── CLAUDE.md                     the shop's rules and testing standards: runs in shop/ load it
 │   ├── posted_findings.json          the 3 review comments posted after the first push
 │   └── README.md                     also how to try the suggested tests with pytest
-├── tests/                            a test file per page, two for S5.5, and helpers.py (8 files)
+├── tests/                            the tests of each program, and helpers.py (8 files)
 ├── .env.example                      copy to .env and paste your key (only for --live)
 ├── .gitignore                        keeps .env, .venv/ and __pycache__/ out of git
-├── REVIEW.md                   S5.3  rules for reviews: report, skip, a line of code per level
+├── REVIEW.md                         rules for reviews: report, skip, a line of code per level
 ├── claude_env.py                     reads .env; the switch between saved replies and real Claude
 ├── explain.py                        prints the # lines above each step, so a run explains itself
 ├── requirements.txt                  anthropic, only for ci/nightly_batch.py
@@ -125,4 +125,4 @@ The workflow is the smallest useful pipeline: one review and one gate. The gate 
 | `REVIEW.md` | Claude Code's own `/code-review` command reads it by itself, from the default branch. `claude -p` with a prompt of your own doesn't, so `review/` and the workflow pass it in |
 | `.github/workflows/claude-review.yml` | GitHub, on every push to a pull request |
 
-There is no `CLAUDE.md` at the top on purpose. It would reach every run, also the ones on pages S5.2 and S5.3 that compare a prompt with and without rules.
+There is no `CLAUDE.md` at the top on purpose. It would reach every run, also the ones in `review/criteria.py` and `review/severity.py` that compare a prompt with and without rules.

@@ -1,29 +1,14 @@
 """
-Topic 5.6 · Prompt caching — eligibility rules, cache placement, and cost impact
-Domain 5 · Context Management & Reliability (15%)
+Lays out a request for prompt caching and models what it saves.
 
-WHAT THE EXAM TESTS
-  - Caching is an exact PREFIX match, in render order: tools -> system -> messages. A one-byte change anywhere
-    invalidates the cache for everything after it.
-  - Placement: stable content first (tool definitions, frozen system prompt, reference documents), and the
-    cache_control breakpoint at the end of the stable part. Volatile content (timestamps, user question) goes after.
-  - Eligibility: a minimum cacheable prefix (512 tokens on current models, larger on some older ones), at most 4
-    breakpoints per request, and a TTL of 5 minutes by default (refreshed on every hit) or 1 hour.
-  - Cost: a cache write costs about 1.25x the base input price (more for the 1-hour TTL), and a cache read about
-    0.1x. Caching pays off from the second request that reuses the prefix.
-  - Verification: usage.cache_creation_input_tokens and usage.cache_read_input_tokens.
+  - The cache is an exact prefix match: tools, system, then messages.
+  - The breakpoint ends the stable part; volatile content goes after.
+  - --live shows a cache write, then a cache read, in usage.
 
-KEY IDEAS
-  - Silent invalidators: datetime.now() or a request id in the system prompt, json.dumps without sort_keys, a tool
-    list whose order changes, and switching the model (caches are per model).
-  - A prefix below the minimum is not cached and raises no error. cache_creation_input_tokens is simply 0.
-  - Distractor: "caching changes the model's answer". No. It is a pure cost and latency optimisation, and the
-    output is the same as without it.
-  - Distractor: "cache the user's question". No. It changes every call, so it can never be a hit.
-
-RUN
-  python 04_prompt_caching.py          offline: layout check + cost model
-  python 04_prompt_caching.py --live   two calls, prints cache write then cache read
+Run:
+  python 04_prompt_caching.py          offline: layout check and cost model
+  python 04_prompt_caching.py --live   two calls, prints cache write then
+                                       cache read
 """
 
 from __future__ import annotations

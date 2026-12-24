@@ -1,4 +1,4 @@
-"""C6.1: a date is kept only when the printed text has one reading and Claude gave the same date."""
+"""A date is kept only when the printed text has one reading and Claude gave the same date."""
 
 import unittest
 

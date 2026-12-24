@@ -19,12 +19,12 @@ A CI job lets Claude Code review every pull request. Its prompt said "bugs, erro
 1-review-criteria/
 ├── .claude/
 │   ├── schemas/
-│   │   └── review-output.json  C5.1  the shape of a review: a finding has one of 6 categories
-│   ├── CLAUDE.md               C5.1  the review standards: report this, leave that out
+│   │   └── review-output.json        the shape of a review: a finding has one of 6 categories
+│   ├── CLAUDE.md                     the review standards: report this, leave that out
 │   └── settings.json                 Claude Code: the tests don't ask first; no Read of .env
 ├── .github/
 │   └── workflows/
-│       └── code-review.yml     C5.1  the CI job: claude -p with the standards on every pull request
+│       └── code-review.yml           the CI job: claude -p with the standards on every pull request
 ├── api/                              the code under review: the shop's staff API, on Express 5
 │   ├── models/
 │   │   └── user.js                   a model that checks its own input
@@ -39,14 +39,14 @@ A CI job lets Claude Code review every pull request. Its prompt said "bugs, erro
 │   └── README.md
 ├── evals/                            is the new review better?
 │   ├── pull_requests/                six small diffs, 101 to 106
-│   ├── compare.py              C5.1  the program: the old and the new review of every diff, counted
+│   ├── compare.py                    the program: the old and the new review of every diff, counted
 │   ├── history.json                  20 old review comments, fixed or dismissed
 │   ├── labels.json                   what the team decided about the lines of the six diffs
 │   └── README.md
 ├── review/                           what the CI job uses
-│   ├── command.py              C5.1  builds the claude -p command and compares it with the CI job's
-│   ├── findings.py             C5.1  did the review finish? then its findings
-│   ├── standards.py            C5.1  the standards as Claude gets them, and what has no rule yet
+│   ├── command.py                    builds the claude -p command and compares it with the CI job's
+│   ├── findings.py                   did the review finish? then its findings
+│   ├── standards.py                  the standards as Claude gets them, and what has no rule yet
 │   └── README.md
 ├── tests/
 │   ├── test_compare.py               eleven tests of the counting and of the rules at work
@@ -54,7 +54,7 @@ A CI job lets Claude Code review every pull request. Its prompt said "bugs, erro
 │   └── README.md
 ├── .env.example                      copy to .env and paste your key (only for --live)
 ├── .gitignore                        keeps .env out of git
-├── CONVENTIONS.md              C5.1  how this team writes its API: sent with the standards
+├── CONVENTIONS.md                    how this team writes its API: sent with the standards
 ├── claude_env.py                     reads .env and sets the model; the switch for --live
 ├── explain.py                        prints the # lines above each step, so a run explains itself
 ├── requirements.txt                  the one package that claude_env.py can use
@@ -76,14 +76,14 @@ explicit:  "### express_middleware" with code, and CONVENTIONS.md
                                                           -> review/findings.py -> comments on the diff
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Analyze the false positives of 30 days | `dismissed()` in `review/standards.py`, from `evals/history.json` |
-| 2. Take the criteria from the team's standards | `CONVENTIONS.md`, and `gaps()` in `review/standards.py` lists what has no rule |
-| 3. Category definitions with code in `CLAUDE.md` | `.claude/CLAUDE.md` |
-| 4. A JSON schema for the output | `.claude/schemas/review-output.json` |
-| 5. Test on past pull requests | `evals/compare.py`, with `evals/labels.json` |
-| The CI job, before and after | `.github/workflows/code-review.yml`, and `review/command.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Analyze the false positives of 30 days | `dismissed()` in `review/standards.py`, from `evals/history.json` | 1 |
+| 2. Take the criteria from the team's standards | `CONVENTIONS.md`, and `gaps()` in `review/standards.py` lists what has no rule | 3 |
+| 3. Category definitions with code in `CLAUDE.md` | `.claude/CLAUDE.md` | 2 |
+| 4. A JSON schema for the output | `.claude/schemas/review-output.json` | 4 |
+| 5. Test on past pull requests | `evals/compare.py`, with `evals/labels.json` | 6, 7, 8 |
+| The CI job, before and after | `.github/workflows/code-review.yml`, and `review/command.py` | 5 |
 
 **Remember:** with "potential issue" Claude has to guess what your team wants to hear. Say what to report and what to leave out, with code for both.
 

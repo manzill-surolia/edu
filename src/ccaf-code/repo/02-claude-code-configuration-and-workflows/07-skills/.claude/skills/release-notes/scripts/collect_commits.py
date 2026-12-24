@@ -1,14 +1,16 @@
 """Collect commits since a tag and group them by Conventional Commit type.
 
-Bundled script for the release-notes skill (topic 2.7). SKILL.md tells Claude to run
-it, so only this script's OUTPUT enters the context, never its code. Deterministic work
-(querying git, parsing, grouping) belongs in a script like this: it gives the same answer
-every time and costs no model tokens.
+Bundled script for the release-notes skill.
+  - SKILL.md tells Claude to run it, so only its OUTPUT enters the
+    context, never its code.
+  - Deterministic work (querying git, parsing, grouping) belongs in a
+    script: same answer every time, and no model tokens.
 
 Run:
-  python collect_commits.py            commits since the latest tag (inside a git repo)
-  python collect_commits.py v1.2.0     commits since v1.2.0
-  python collect_commits.py --demo     offline demo with built-in sample commits
+  python collect_commits.py          commits since the latest tag
+                                     (inside a git repo)
+  python collect_commits.py v1.2.0   commits since v1.2.0
+  python collect_commits.py --demo   offline demo with sample commits
 """
 from __future__ import annotations
 

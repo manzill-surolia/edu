@@ -1,4 +1,4 @@
-"""D4.6: one question for each instance, a verdict before a comment, and a figure for each kind and field."""
+"""One question for each instance, a verdict before a comment, and a figure for each kind and field."""
 
 import json
 import unittest
@@ -234,7 +234,7 @@ class RulesTest(unittest.TestCase):
     def test_no_note_for_people_reaches_claude(self):
         for system in (across_rules(), old_desk.all_rules(), check_request(CHANGE, [])["system"]):
             self.assertNotIn("<!--", system)
-            self.assertNotIn("D4.6", system)
+            self.assertNotIn("Who reads it", system)
 
     def test_the_rules_are_complete_and_the_levels_are_the_same(self):
         for rules in (across_rules(), old_desk.all_rules()):

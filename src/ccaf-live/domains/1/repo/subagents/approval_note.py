@@ -1,35 +1,11 @@
 """
-D1.3 · The approval note: subagents know only what their prompt says
-Domain 1 · Agentic Architecture & Orchestration (27%)
+The approval note: subagents know only what their prompt says.
 
-WHAT THE EXAM TESTS
-  - The coordinator starts a subagent with the Task tool, so "Task" has
-    to be in its allowedTools. Today the tool is called Agent ("Task"
-    still works as an alias); see KEY IDEAS.
-  - A subagent starts with an empty history. What the others found is
-    known to it only when it stands in the prompt of the call.
-  - An AgentDefinition says when to use a subagent (description), how
-    it works (prompt) and what it may use (tools).
-  - Several Task calls in ONE reply run side by side. One call per
-    reply means that each one waits for the last.
-  - Findings travel as fields: the claim apart from its source and its
-    date. Then the last agent can still name them.
+A coordinator starts researchers in one reply, then a writer.
+  - Each subagent gets one message: the prompt the coordinator wrote.
+  - Code checks the writer's prompt and the note's sources.
 
-KEY IDEAS
-  - In today's Agent SDK allowed_tools only approves calls in advance,
-    and Agent needs no approval. To take it away, use disallowed_tools
-    or leave it out of tools.
-  - Distractor: "pass on a short summary, the writer can ask back".
-    Wrong: it has one message and nobody to ask. What was cut is gone.
-  - Distractor: "start the writer in the same reply, to save a round".
-    Wrong: the findings aren't there yet. Only independent work can
-    share a reply.
-  - Distractor: "leave tools out of a definition, then it has none".
-    Wrong: without the list it gets every tool a subagent can have.
-  - Distractor: "put the source in brackets after each sentence".
-    Wrong: the next retelling drops the brackets. A field stays.
-
-RUN
+Run:
   python -m subagents.approval_note          scripted replies, no key
   python -m subagents.approval_note --live   real Claude (key in .env)
   (the same team in the Agent SDK: python -m subagents.sdk_team)
@@ -71,8 +47,12 @@ def request_for(claim_id: str) -> str:
 
 
 def side_by_side(call_tool, calls: list) -> list[dict]:
-    """Run the calls of one reply at the same time, each in a thread: all it does is wait for Claude. The scripted run has
-    nothing to wait for, so it takes them one by one. The results keep the order of the calls."""
+    """Run the calls of one reply at the same time, each in a thread.
+
+      - A thread only waits for Claude.
+      - The scripted run has nothing to wait for: it takes them one by one.
+      - The results keep the order of the calls.
+    """
     if not LIVE or len(calls) < 2:
         return one_by_one(call_tool, calls)
     from concurrent.futures import ThreadPoolExecutor
@@ -111,8 +91,10 @@ class NoteDesk:
         """All the calls of one reply. The findings are taken in when the whole reply is done, in the order of its calls."""
         names = [str(call.input.get("subagent_type")) for call in calls if call.name == "Agent"]
         self.replies += [names] if names else []
-        # Step 3: Claude decides how many subagents one reply starts. The code runs them side by side and sends
-        # all results back in one message. Calls spread over several replies would wait for each other.
+        # Step 3: Run all subagents of one reply side by side.
+        #   Why: calls spread over several replies would wait for each other.
+        #   - Claude decides how many subagents one reply starts.
+        #   - All results go back in one message.
         self.log(f"[3] one reply, {len(calls)} call{'s' * (len(calls) > 1)}: {', '.join(names) or calls[0].name}")
         results = side_by_side(call_tool, calls)
         if len(calls) > 1:
@@ -125,8 +107,10 @@ class NoteDesk:
 
     def call_tool(self, name: str, args: dict) -> dict:
         """The coordinator's two tools."""
-        # Step 2: Starting a subagent is a tool call like any other. A coordinator without "Agent" on its list
-        # (the exam: "Task" in allowedTools) can plan as well as it likes, and nobody starts.
+        # Step 2: Put the Agent tool on the coordinator's list.
+        #   Why: starting a subagent is a tool call like any other.
+        #   - Without "Agent" on its list, it can plan, and nobody starts.
+        #   - Its name was "Task" until Claude Code 2.1.63.
         if name not in self.allowed_tools:
             return fail(f"the tool {name} is not allowed for this agent")
 
@@ -141,16 +125,19 @@ class NoteDesk:
         """Run one subagent on the prompt of one Agent call."""
         who = self.team[name]
         if name == "note-writer":
-            # Step 6: The prompt is the only way to the writer, so code looks into it first: is every finding in
-            # there, with its source and date? If not, the call goes back and says what is missing.
+            # Step 6: Check the writer's prompt holds every finding before it starts.
+            #   Why: the prompt is the only way to the writer.
+            #   - Every finding must be there, with its source and date.
+            #   - If not, the call goes back and says what is missing.
             missing, so_far = left_out(self.findings, prompt), len(self.findings)
             self.log(f"[6] findings so far: {so_far}, in the prompt for {name}: {so_far - len(missing)}")
             if missing or not so_far:
                 return fail(f"{name} did not start. Its prompt must hold every finding of the researchers, unchanged. "
                             f"Missing: {json.dumps(missing) if missing else 'all, because no findings are back yet'}")
 
-        # Step 4: A new history with one message: this prompt. The request, the coordinator's plan and what the
-        # other subagents found are not in it, unless the coordinator wrote them in.
+        # Step 4: Start each subagent with a new history of one message.
+        #   Why: it knows only what the coordinator wrote into its prompt.
+        #   - The request, the plan and other findings are not in it.
         self.log(f"[4]   {name} gets 1 message, {len(prompt):,} characters")
         self.prompts[name] = prompt
         result, _ = run_subagent(self.client, who, prompt, partial(self.subagent_tool, who), note_tools.NOTE_TOOLS)
@@ -178,8 +165,9 @@ class NoteDesk:
         if name != "file_note":
             return note_tools.call_tool(name, args)
         try:
-            # Step 7: Code compares the source and date of each point with the findings that really came back. A
-            # point without a match is marked, so the person who decides can see that nothing stands behind it.
+            # Step 7: Mark every point of the note that no finding stands behind.
+            #   Why: the person who decides must see what nothing supports.
+            #   - Code compares each point's source and date with the findings.
             points = [{"text": p["text"], "source": p.get("source"), "date": p.get("date"), "traced": traced(p, self.findings)}
                       for p in args["points"]]
             filed = store.file_note(self.claim_id, points)
@@ -211,7 +199,7 @@ def main() -> None:
 
     say = explained({
         1: "A definition: when to use the subagent, how it works, and the tools of its one job.",
-        2: "The coordinator starts subagents with a tool, so Agent (the exam: Task) must be on its list.",
+        2: "The coordinator starts subagents with a tool, so Agent (once called Task) must be on its list.",
         3: "Subagents that don't need each other's findings go into one reply. The results go back together.",
         4: "A subagent starts with an empty history. All it knows is the prompt of this call.",
         5: "Claim, source and date come back as fields of their own, and code checks that. An unknown date is null.",

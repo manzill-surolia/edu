@@ -1,4 +1,4 @@
-"""C6.2: what the schema lets through, the check finds, and it knows a misread figure from one that isn't there."""
+"""What the schema lets through, the check finds, and it knows a misread figure from one that isn't there."""
 
 import unittest
 

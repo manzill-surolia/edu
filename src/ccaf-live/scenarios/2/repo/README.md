@@ -20,25 +20,25 @@ ccaf-live-example2/
 ├── .claude/                            the team's Claude Code files: git shares them
 │   ├── commands/                       slash commands: each file is a /command
 │   │   ├── api/                        a sub-folder adds a prefix: /api:endpoint
-│   │   │   └── endpoint.md       S2.3  /api:endpoint: handler, zod schema, test, OpenAPI entry
-│   │   ├── pr-check.md           S2.3  /pr-check: the read-only check before a pull request
-│   │   ├── fix-issue.md          S2.3  /fix-issue 412 high: fixes an issue test first ($0, $1)
-│   │   └── changelog.md          S2.3  /changelog: the next changelog entry, only you, on Haiku
+│   │   │   └── endpoint.md             /api:endpoint: handler, zod schema, test, OpenAPI entry
+│   │   ├── pr-check.md                 /pr-check: the read-only check before a pull request
+│   │   ├── fix-issue.md                /fix-issue 412 high: fixes an issue test first ($0, $1)
+│   │   └── changelog.md                /changelog: the next changelog entry, only you, on Haiku
 │   ├── rules/                          standards that load by themselves, at launch or by paths
-│   │   ├── testing.md            S2.2  every **/*.test.* file: one behaviour per test, builders
-│   │   ├── api.md                S2.2  src/api/ and src/**/webhook.ts: async, zod, openapi.yaml
-│   │   ├── react.md              S2.2  src/web/: function components, colours from theme.ts
-│   │   └── security.md           S2.2  no paths, so every session: no addresses in logs, no secrets
+│   │   ├── testing.md                  every **/*.test.* file: one behaviour per test, builders
+│   │   ├── api.md                      src/api/ and src/**/webhook.ts: async, zod, openapi.yaml
+│   │   ├── react.md                    src/web/: function components, colours from theme.ts
+│   │   └── security.md                 no paths, so every session: no addresses in logs, no secrets
 │   ├── skills/                         skills: one folder with a SKILL.md each
 │   │   ├── map-legacy/
-│   │   │   └── SKILL.md          S2.3  /map-legacy: maps legacy code in a subagent, can't edit
+│   │   │   └── SKILL.md                /map-legacy: maps legacy code in a subagent, can't edit
 │   │   └── release/
-│   │       └── SKILL.md          S2.3  /release 1.4.0: changelog, tag, push; only you start it
-│   └── settings.json             S2.1  enforced: no reading .env, a typecheck after every edit
+│   │       └── SKILL.md                /release 1.4.0: changelog, tag, push; only you start it
+│   └── settings.json                   enforced: no reading .env, a typecheck after every edit
 ├── checks/                             what Claude Code loads from these files; never calls Claude
-│   ├── what_loads.py             S2.1  the memory files at launch and later, for Priya and Tom
-│   ├── path_rules.py             S2.2  matches the files Claude opens with .claude/rules/
-│   ├── commands_and_skills.py    S2.3  who starts each command, what your words become
+│   ├── what_loads.py                   the memory files at launch and later, for Priya and Tom
+│   ├── path_rules.py                   matches the files Claude opens with .claude/rules/
+│   ├── commands_and_skills.py          who starts each command, what your words become
 │   ├── config_reader.py                reads frontmatter, and what of a memory file reaches Claude
 │   └── README.md
 ├── demo/                               sample data and scripted Claude replies, so no key is needed
@@ -50,22 +50,22 @@ ccaf-live-example2/
 │   ├── refund_session.py               for long_sessions.py: a sample report and /compact summary
 │   └── README.md
 ├── docs/                               the team's standards that CLAUDE.md imports
-│   ├── coding-standards.md       S2.1  exports, dates, logs; CLAUDE.md imports it (hop 1)
-│   ├── log-format.md             S2.1  the shape of a log line; coding-standards.md imports it
-│   ├── pull-requests.md          S2.1  what a pull request needs; CLAUDE.md imports it (hop 1)
+│   ├── coding-standards.md             exports, dates, logs; CLAUDE.md imports it (hop 1)
+│   ├── log-format.md                   the shape of a log line; coding-standards.md imports it
+│   ├── pull-requests.md                what a pull request needs; CLAUDE.md imports it (hop 1)
 │   └── README.md
 ├── home-example/                       a pretend ~, for the personal level
 │   ├── priya/                          Priya's home folder; Tom, who just joined, has none
 │   │   └── .claude/                    ~/.claude/ on her laptop: hers alone, git never sees it
 │   │       ├── commands/
-│   │       │   └── standup.md    S2.3  /standup: her own command, in all her projects
+│   │       │   └── standup.md          /standup: her own command, in all her projects
 │   │       ├── skills/
 │   │       │   └── map-legacy/
-│   │       │       └── SKILL.md  S2.3  her old copy: it hides the team's /map-legacy, for her
-│   │       └── CLAUDE.md         S2.1  her CLAUDE.md, with a team standard Tom never gets
+│   │       │       └── SKILL.md        her old copy: it hides the team's /map-legacy, for her
+│   │       └── CLAUDE.md               her CLAUDE.md, with a team standard Tom never gets
 │   └── README.md
 ├── legacy/                             the old carrier feed, still live: ES5 callbacks, MySQL
-│   ├── CLAUDE.md                 S2.1  rules for this folder, loaded when Claude works in it
+│   ├── CLAUDE.md                       rules for this folder, loaded when Claude works in it
 │   ├── feed.js                         entry point: a cron job calls runFeed() with the lines
 │   ├── parse.js                        one line of the feed becomes an event
 │   ├── store.js                        saves and reads events in the old MySQL database
@@ -104,16 +104,16 @@ ccaf-live-example2/
 ├── tests/                              one test file per page: python -m unittest (6 files)
 ├── workflow/                           how the team works with Claude Code
 │   ├── notes/
-│   │   ├── refund-bug.md         S2.6  Claude's scratchpad: the exact facts a summary loses
+│   │   ├── refund-bug.md               Claude's scratchpad: the exact facts a summary loses
 │   │   └── fingerprints.json           what src/refunds/ looked like on Monday evening
-│   ├── plan_or_direct.py         S2.4  plan mode, direct execution or Explore, for 4 tickets
-│   ├── iterate.py                S2.5  interview, examples, tests; failures go back until all pass
-│   ├── long_sessions.py          S2.6  two days on one bug: Explore, notes, /compact, resume, fork
+│   ├── plan_or_direct.py               plan mode, direct execution or Explore, for 4 tickets
+│   ├── iterate.py                      interview, examples, tests; failures go back until all pass
+│   ├── long_sessions.py                two days on one bug: Explore, notes, /compact, resume, fork
 │   └── README.md
 ├── .env.example                        copy to .env and paste your key (only for --live)
 ├── .gitignore                          keeps .env, CLAUDE.local.md and node_modules/ out of git
-├── CLAUDE.md                     S2.1  the team's standards, read at the start of every session
-├── CLAUDE.local.md               S2.1  Priya's own notes for this project; not in git
+├── CLAUDE.md                           the team's standards, read at the start of every session
+├── CLAUDE.local.md                     Priya's own notes for this project; not in git
 ├── claude_env.py                       the switch between scripted replies and real Claude (--live)
 ├── explain.py                          prints the # lines above each step, so a run explains itself
 ├── package.json                        the app's packages and scripts: start, test, typecheck

@@ -1,41 +1,11 @@
 """
-S4.6 · A boilerplate agent that hooks keep in bounds
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Write one new Depot module, with hooks that keep the agent in bounds.
 
-WHAT THE EXAM TESTS
-  - A PreToolUse hook runs before the tool and can refuse the call. The
-    reason you give goes to Claude.
-  - A PostToolUse hook runs after the tool. It can't undo the call. It
-    can change the result before Claude reads it, such as one date
-    format (S1.5), or send Claude something to fix, as here.
-  - A line in the prompt is followed most of the time. Hooks and
-    permission rules are code, so they hold every time.
-  - Three places for a rule: CLAUDE.md for a preference, a permission
-    rule in the settings for a prohibition, a hook for something that
-    must run every time.
-  - A skill in .claude/skills/<name>/SKILL.md is also a slash command:
-    /new-module and the words for the blanks. $ARGUMENTS holds those
-    words; argument-hint shows which ones to type. In Claude Code these
-    hooks don't run: the deny rule Edit(./legacy/**) keeps Edit and
-    Write out of Depot.
+The request comes from the team's template, templates/new_module.md.
+  - hooks/write_guard.py runs before and after every Write and Edit.
+  - At the end, the folder is compared with the original.
 
-KEY IDEAS
-  - A refusal that names the allowed route keeps the agent useful: here
-    it hands the change to run.py to a person, as a snippet.
-  - Why a hook and not a deny rule: "no existing file" depends on what
-    is on disk, and the refusal has to say what to do instead. A fixed
-    path needs only a deny rule, such as Edit(./legacy/**) in
-    .claude/settings.json.
-  - Distractor: "protect the files with a PostToolUse hook". Wrong: by
-    the time it runs, the old file is already overwritten.
-  - Distractor: "write 'never change existing files' in the system
-    prompt". Wrong for a rule without exceptions: it makes a mistake
-    rare, not impossible.
-  - Distractor: "give the agent Bash as well, the hook on Write|Edit
-    covers it". Wrong: a shell command can write files too, and that
-    matcher never sees it.
-
-RUN
+Run:
   python -m agent.boilerplate          scripted replies, no key needed
   python -m agent.boilerplate --live   real Agent SDK agent, same hooks
 """
@@ -60,15 +30,17 @@ TOOLS = ["Read", "Grep", "Glob", "Write", "Edit"]
 
 def request(**blanks: str) -> str:
     """The task for one new module: the team's template, filled in. A blank without a value is an error."""
-    # The <!-- --> note at the top of the template is for people. Cut it off first, so it never reaches Claude
-    # and a $word in it is not taken for a blank.
+    # The <!-- --> note at the top of the template is for people. Cut it off
+    # first, so it never reaches Claude and no $word in it is taken for a blank.
     text = re.sub(r"\A\s*<!--.*?-->", "", TEMPLATE.read_text(encoding="utf-8"), count=1, flags=re.S)
     return Template(text).substitute(blanks).strip()
 
 
 def guarded(ws: CodingTools, log=quiet) -> Hooks:
-    # Step 1: Tie each hook to its event and to the tools that write files. The agent gets no Bash: a shell
-    # command can write files too, and this matcher would never see it.
+    # Step 1: Tie each hook to its event and to the tools that write files.
+    #   Why: a hook only sees the tools its matcher names.
+    #   - The agent gets no Bash: a shell command can write files too,
+    #     and this matcher would never see it.
     guard = WriteGuard(ws.root, log)
     hooks = Hooks(matcher="Write|Edit", before=guard.before_tool, after=guard.after_tool)
     log(f"[1] hooks on {hooks.matcher}: PreToolUse, PostToolUse; no Bash")
@@ -90,8 +62,8 @@ def write_module_sdk(ws: CodingTools, task: str, hooks: Hooks) -> str:
 
 
 def report(ws: CodingTools, say=print) -> None:
-    # Step 6: Compare the folder with the original. This is the promise the hook makes: files were added,
-    # and nothing that existed is different.
+    # Step 6: Compare the folder with the original.
+    #   Why: it proves the hook's promise: files added, none changed.
     changed, added = ws.changes()
     say(f"\n[6] existing files changed: {len(changed)} of {len(ws.files()) - len(added)}")
     print(f"    added: {', '.join(added) or 'nothing'}")

@@ -1,9 +1,9 @@
 # review · Which values a person checks
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `routing.py` | E3.5 | Sets a threshold per document type and field, then accepts or sends to a person. Picks a stratified random sample of the accepted values for a person to check |
-| `accuracy.py` | E3.5 | Runs the labelled papers and splits accuracy by document type and field |
+| File | What it does |
+| --- | --- |
+| `routing.py` | Sets a threshold per document type and field, then accepts or sends to a person. Picks a stratified random sample of the accepted values for a person to check |
+| `accuracy.py` | Runs the labelled papers and splits accuracy by document type and field |
 
 The tool that asks for the scores is in `schemas/with_confidence.py`.
 

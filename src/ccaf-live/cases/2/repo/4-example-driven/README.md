@@ -20,22 +20,22 @@ A swim club wants one Python function that cleans its sign-up forms: dates, spac
 ├── .claude/
 │   └── settings.json            Claude Code: checks run without a question
 ├── checks/                      is this version right?
-│   ├── run_code.py        C2.4  runs a version on every case, says what differs
-│   ├── requirements.py    C2.4  a soft look, for the run without examples
+│   ├── run_code.py              runs a version on every case, says what differs
+│   ├── requirements.py          a soft look, for the run without examples
 │   └── README.md
 ├── demo/                        scripted Claude, and what it writes
 │   ├── versions/                4 files: the four versions of the function
 │   ├── signup_session.py        the replies of both runs
 │   └── README.md
 ├── examples/
-│   ├── cases.json         C2.4  4 cases: 3 go into the request, 1 is held back
+│   ├── cases.json               4 cases: 3 go into the request, 1 is held back
 │   └── README.md
 ├── refine/                      the conversation with Claude
-│   ├── loop.py            C2.4  the program: ask, run, send back
-│   ├── messages.py        C2.4  the examples, the failing case
+│   ├── loop.py                  the program: ask, run, send back
+│   ├── messages.py              the examples, the failing case
 │   └── README.md
 ├── signup/                      the club's import, where the function is used
-│   ├── import_forms.py    C2.4  runs it on the club's forms
+│   ├── import_forms.py          runs it on the club's forms
 │   ├── forms.json               8 sign-up forms as people typed them
 │   └── README.md
 ├── tests/
@@ -45,7 +45,7 @@ A swim club wants one Python function that cleans its sign-up forms: dates, spac
 │   └── README.md
 ├── .env.example                 copy to .env, paste your key (for --live)
 ├── .gitignore                   keeps .env and out/ out of git
-├── CLAUDE.md              C2.4  the cases decide, and Claude doesn't change them
+├── CLAUDE.md                    the cases decide, and Claude doesn't change them
 ├── claude_env.py                scripted replies or real Claude (--live)
 ├── explain.py                   prints the # lines above each step
 ├── requirements.txt             the one package for --live
@@ -65,13 +65,14 @@ after:   the sentence + 3 examples --> Claude writes a version <---------------+
                                  |-- all pass  --> signup/import_forms.py: the club's 8 forms
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Define the expected behaviour with examples | `examples/cases.json`, sent by `with_examples()` in `refine/messages.py` |
-| 2. Claude writes the function from the examples | `with_cases()` in `refine/loop.py`; what comes back is `demo/versions/examples_1.py` |
-| 3. Test against the examples and share the failures | `run_cases()` in `checks/run_code.py`, then `failing_cases()` in `refine/messages.py` |
-| The fourth test case, which fails | Case 4 in `examples/cases.json`. The repair is `demo/versions/examples_2.py` |
-| Keep a case for later runs | Every case in `examples/cases.json` runs for every version |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| The problem: a sentence, then "please fix it" | `without_examples()` in `refine/loop.py` | 1 |
+| 1. Define the expected behaviour with examples | `examples/cases.json`, sent by `with_examples()` in `refine/messages.py` | 2 |
+| 2. Claude writes the function from the examples | `with_cases()` in `refine/loop.py`; what comes back is `demo/versions/examples_1.py` | 3 |
+| 3. Test against the examples and share the failures | `run_cases()` in `checks/run_code.py`, then `failing_cases()` in `refine/messages.py` | 4, 5 |
+| The fourth test case, which fails | Case 4 in `examples/cases.json`. The repair is `demo/versions/examples_2.py` | 6 |
+| Keep a case for later runs | Every case in `examples/cases.json` runs for every version | 7 |
 
 **Remember:** show what should come out, then let the cases decide. When one fails, send the case and not your opinion of it.
 

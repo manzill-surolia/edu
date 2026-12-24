@@ -1,10 +1,11 @@
 """
-C3.1 · The map of the topic: the tool Claude hands it in with, and the two checks before a subagent starts
+The map of the topic, and the two checks before a subagent starts.
 
-read_map()     is every angle answered, and is no subject in two domains?
-check_calls()  does this reply start one subagent for each domain of the map?
-
-Both say what is wrong in words that Claude can act on. An empty list of problems means: go ahead.
+Claude hands the map in with the tool think_about_decomposition.
+  - read_map(): is every angle answered, is no subject in two domains?
+  - check_calls(): does this reply start one subagent per domain?
+Both say what is wrong in words that Claude can act on.
+An empty list of problems means: go ahead.
 """
 
 from __future__ import annotations
@@ -14,7 +15,8 @@ from dataclasses import dataclass, field
 from subagents.tools import obj, string, tool
 
 THINK = "think_about_decomposition"
-# The sides to look at a topic from. They are questions, not domains: the domains come from the topic.
+# The sides to look at a topic from.
+# They are questions, not domains: the domains come from the topic.
 ANGLES = {
     "money": "payments, insurance, costs",
     "data": "records, sharing, privacy",
@@ -78,8 +80,10 @@ def read_map(args: dict, team: list[str], accepted: TopicMap) -> tuple[TopicMap,
         else:
             new.domains[name] = {"angle": angle, "scope": scope, "expected_subagent": who}
 
-    # Step 2: Check the map, not the number of subtasks. Each angle needs a domain or a reason, so a side of
-    # the topic can't be skipped without a word. A subject in two domains would be researched twice.
+    # Step 2: Check the map itself, not the number of subtasks.
+    #   Why: no side of the topic may be skipped without a word.
+    #   - Each angle needs a domain, or a reason why it has none.
+    #   - A subject in two domains would be researched twice.
     empty = [a for a in ANGLES if a not in {entry["angle"] for entry in new.domains.values()}]
     reasons = {same(r.get("angle")): r["reason"] for r in rows_in(args, "angles_without_a_domain") if same(r.get("reason"))}
     new.left_out = {a: reasons[a] for a in empty if a in reasons}
@@ -91,7 +95,8 @@ def read_map(args: dict, team: list[str], accepted: TopicMap) -> tuple[TopicMap,
             problems.append(f"{name} has subjects of another domain: {', '.join(twice)}")
         taken |= set(entry["scope"])
 
-    # A later map may add a domain. It may not drop one: a forgotten subtask could be hidden that way.
+    # A later map may add a domain.
+    # It may not drop one: a forgotten subtask could be hidden that way.
     dropped = [d for d in accepted.domains if not new.find(d)]
     problems += [f"domains of the accepted map are gone: {', '.join(dropped)}"] if dropped else []
     return new, problems
@@ -108,8 +113,10 @@ def check_calls(calls: list, topic_map: TopicMap, team: list[str], done: set[str
     if not topic_map.domains:
         return [f"there is no accepted map yet. Hand one in with {THINK}"]
     problems, here = [], set()
-    # Step 3: Compare the calls with the map before anything is paid for. Each domain gets one subagent: none
-    # is forgotten, none is done twice. If something is wrong, none of the calls runs.
+    # Step 3: Compare the calls with the map before any of them runs.
+    #   Why: each domain gets one subagent: none forgotten, none done twice.
+    #   - If something is wrong, none of the calls runs.
+    #   - So nothing is paid for before the plan is right.
     for call in calls:
         domain = topic_map.find(call.input["domain"]) if usable(call, team) else None
         if not usable(call, team):

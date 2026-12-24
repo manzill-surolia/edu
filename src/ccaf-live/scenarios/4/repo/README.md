@@ -18,29 +18,29 @@ An agent that helps engineers explore unfamiliar code, understand a legacy syste
 ```text
 ccaf-live-example4/
 ├── .claude/
-│   ├── settings.json         S4.6  find_callers may run; file tools can't read .env or edit legacy/
+│   ├── settings.json               find_callers may run; file tools can't read .env or edit legacy/
 │   └── skills/
 │       └── new-module/
-│           └── SKILL.md      S4.6  /new-module: drafts one more Depot module from the template
+│           └── SKILL.md            /new-module: drafts one more Depot module from the template
 ├── agent/                          the four jobs, the coding tools and the loop they share
-│   ├── fix_bug.py            S4.1  fixes a small bug: find it, change it, prove it with Bash
-│   ├── coding_tools.py       S4.1  small Grep, Glob, Read, Edit, Write, Bash, and why each refuses
-│   ├── explore.py            S4.2  finds every caller of a function, also under its other names
-│   ├── legacy_session.py     S4.5  plans tests for the old code over two sessions and two forks
-│   ├── scratchpad.py         S4.5  the plan, the findings and the files read, kept in NOTES.md
-│   ├── boilerplate.py        S4.6  writes a new module, with a hook before and after every write
+│   ├── fix_bug.py                  fixes a small bug: find it, change it, prove it with Bash
+│   ├── coding_tools.py             small Grep, Glob, Read, Edit, Write, Bash, and why each refuses
+│   ├── explore.py                  finds every caller of a function, also under its other names
+│   ├── legacy_session.py           plans tests for the old code over two sessions and two forks
+│   ├── scratchpad.py               the plan, the findings and the files read, kept in NOTES.md
+│   ├── boilerplate.py              writes a new module, with a hook before and after every write
 │   ├── loop.py                     the shared loop: runs Claude's tool calls until end_turn
-│   ├── sdk_agent.py                the same on the Claude Agent SDK, for --live of S4.3 and S4.6
+│   ├── sdk_agent.py                the same on the Claude Agent SDK, for two --live runs
 │   ├── workspace.py                a throwaway copy of legacy/depot/, so Depot itself never changes
 │   ├── console.py                  printing for a narrow terminal
 │   └── README.md
 ├── demo/                           sample tasks, developers and scripted Claude replies (6 files)
 ├── home-example/                   what Asha has in her home folder
-│   ├── .claude.json          S4.3  Asha's ~/.claude.json: memory everywhere, her code-index here
+│   ├── .claude.json                Asha's ~/.claude.json: memory everywhere, her code-index here
 │   └── README.md
 ├── hooks/                          rules in code around every write of the boilerplate agent
-│   ├── write_guard.py        S4.6  only new .py files in shop/ may be written, each checked after
-│   ├── house_rules.py        S4.6  the team's rules: docstring, type hints, no shop.compat
+│   ├── write_guard.py              only new .py files in shop/ may be written, each checked after
+│   ├── house_rules.py              the team's rules: docstring, type hints, no shop.compat
 │   └── README.md
 ├── legacy/                         the old code every page works on; agents change only a copy
 │   ├── depot/                      Depot, a parcel shipping desk from 2011
@@ -56,19 +56,19 @@ ccaf-live-example4/
 │   │   └── README.md               Depot's own note from 2011
 │   └── README.md
 ├── mcp_server/                     Depot's own MCP server, code-index, and who gets which server
-│   ├── which_servers.py      S4.3  which servers two developers get from .mcp.json, ~/.claude.json
-│   ├── server.py             S4.3  the MCP server: tool find_callers, resource depot://modules
-│   ├── tool_descriptions.py  S4.4  which tool Claude picks with the vague and the clear description
-│   ├── descriptions.py       S4.4  two descriptions of find_callers, and the server's instructions
-│   ├── code_index.py         S4.4  finds callers and lists modules, from the syntax tree
+│   ├── which_servers.py            which servers two developers get from .mcp.json, ~/.claude.json
+│   ├── server.py                   the MCP server: tool find_callers, resource depot://modules
+│   ├── tool_descriptions.py        which tool Claude picks with the vague and the clear description
+│   ├── descriptions.py             two descriptions of find_callers, and the server's instructions
+│   ├── code_index.py               finds callers and lists modules, from the syntax tree
 │   └── README.md
 ├── templates/                      the team's request for a new module, ready to reuse
-│   ├── new_module.md         S4.6  the request for one more module and its command, with $blanks
+│   ├── new_module.md               the request for one more module and its command, with $blanks
 │   └── README.md
 ├── tests/                          one test file per page: python -m unittest (6 files)
 ├── .env.example                    copy to .env and paste your key (only for --live)
 ├── .gitignore                      keeps .env, .venv/ and your own Claude Code files out of git
-├── .mcp.json                 S4.3  the team's servers: code-index, and github (needs GITHUB_PAT)
+├── .mcp.json                       the team's servers: code-index, and github (needs GITHUB_PAT)
 ├── CLAUDE.md                       Claude Code reads it first: how to run, test and extend this
 ├── claude_env.py                   the switch between scripted replies and real Claude (--live)
 ├── explain.py                      prints the # lines above each step, so a run explains itself
@@ -82,14 +82,14 @@ ccaf-live-example4/
 task -> agent/loop.py -> Claude: stop_reason = tool_use
               |
               +-> agent/coding_tools.py -> a copy of legacy/depot/
-              |       S4.6 puts hooks/write_guard.py before and after every Write and Edit
+              |       agent/boilerplate.py puts hooks/write_guard.py around every Write and Edit
               |
-              +-> agent/scratchpad.py -> NOTES.md, for the next session (S4.5)
+              +-> agent/scratchpad.py -> NOTES.md, for the next session
 
 .mcp.json -> mcp_server/server.py -> find_callers and depot://modules, read from legacy/depot/
-                                     for Claude Code, and for the Agent SDK agent of S4.3
+                                     for Claude Code, and for the Agent SDK agent
 
-with --live, S4.3 and S4.6 use agent/sdk_agent.py: the Agent SDK runs the loop and brings the real tools
+with --live, which_servers and boilerplate use agent/sdk_agent.py: the Agent SDK runs the loop and brings the real tools
 ```
 
 **Remember:** search first, read only what the search points to, and let code check the rules and the result.

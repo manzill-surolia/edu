@@ -1,9 +1,10 @@
 ---
-# C3.3 · The coordinator: starts the subagents, and decides what happens after an error
-# What it is for: the text under the second --- line is the coordinator's system prompt.
-# Who loads it: coordinator/research.py sends that text to Claude. In Claude Code,
-#   `claude --agent research-coordinator` starts a session as this coordinator: ask a question.
-# Parts: the start, the decision after an error, the end. These # lines are not sent.
+# The coordinator: starts the subagents, decides what follows an error.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: coordinator/research.py, which sends that text to Claude.
+#   - In Claude Code: `claude --agent research-coordinator`, then ask.
+#   - Parts: the start, the decision after an error, the end.
+#   - These # lines are not sent.
 name: research-coordinator
 description: Answers a research question with a team of subagents, and names every gap in the report with its reason.
 tools: Agent(document-analysis, synthesis)

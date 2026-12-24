@@ -1,11 +1,11 @@
 # batch · 100 papers for half the price, within the deadline
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `pipeline.py` | E3.4 | Runs the rounds: submit, sort, resubmit only the failures |
-| `submit.py` | E3.4 | Builds each request with the few-shot examples of E3.3. Sends them as a batch, or one by one when time is short |
-| `failures.py` | E3.4 | Picks the fix for each failure; splits a long paper and merges its parts |
-| `deadline.py` | E3.4 | The SLA in hours, how often to submit, and which API the retries still have time for |
+| File | What it does |
+| --- | --- |
+| `pipeline.py` | Runs the rounds: submit, sort, resubmit only the failures |
+| `submit.py` | Builds each request with the few-shot examples of `extraction/few_shot.py`. Sends them as a batch, or one by one when time is short |
+| `failures.py` | Picks the fix for each failure; splits a long paper and merges its parts |
+| `deadline.py` | The SLA in hours, how often to submit, and which API the retries still have time for |
 
 | Result | What the pipeline does |
 | --- | --- |

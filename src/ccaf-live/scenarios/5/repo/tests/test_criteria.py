@@ -1,4 +1,4 @@
-"""S5.2: noise is measured per category, on findings that people have judged."""
+"""Noise is measured per category, on findings that people have judged."""
 
 import unittest
 

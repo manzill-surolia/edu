@@ -1,4 +1,4 @@
-"""E2.2: a rule loads only for files that match its paths."""
+"""A rule loads only for files that match its paths."""
 
 import unittest
 

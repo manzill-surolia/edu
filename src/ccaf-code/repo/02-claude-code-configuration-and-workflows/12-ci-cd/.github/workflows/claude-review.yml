@@ -1,30 +1,13 @@
-# Topic 2.12 · CI/CD integration — non-interactive mode and the -p flag
-# Domain 2 · Claude Code Configuration & Workflows (20%)
+# Reviews every pull request with Claude Code in headless mode (-p).
 #
-# WHAT THE EXAM TESTS
-#   - -p / --print runs Claude Code headless: one prompt, output to stdout, exit. It is
-#     the building block for CI, scripts and pre-commit jobs.
-#   - In CI nobody can answer a permission prompt, so tools must be pre-approved with
-#     --allowedTools (or settings); unapproved calls are denied.
-#   - --output-format json gives a parseable result; a separate deterministic step turns
-#     it into pass/fail.
-#   - Safety: least-privilege tools, --max-turns, secrets from the CI secret store,
-#     PR content treated as untrusted input.
+#   - Tools are pre-approved with --allowedTools: read tools and git diff.
+#   - --output-format json gives a result that ci_gate.sh turns into
+#     pass or fail; the model reviews, the script gates.
+#   - Only same-repository branches run it: fork PRs get no secrets.
 #
-# KEY IDEAS
-#   - The model reviews; a script gates. Exit codes come from ci_gate.sh, not from
-#     whether the model's prose "sounds negative".
-#   - Ask for a fixed JSON shape in the prompt (or with --json-schema where available)
-#     so the gate can parse it.
-#   - Pull requests from forks do not get repository secrets; run this job only for
-#     branches in the same repository.
-#   - Distractor: "Run claude interactively in the job and pipe 'y' to approve tools."
-#     Wrong: use -p with --allowedTools.
-#   - Distractor: "Give the CI job every tool so it never gets stuck." Wrong: least
-#     privilege; a review job needs read tools and git diff only.
-#
-# RUN
-#   Copy to .github/workflows/ in a repository and add an ANTHROPIC_API_KEY secret.
+# Run:
+#   Copy to .github/workflows/ in a repository
+#   and add an ANTHROPIC_API_KEY secret.
 
 name: Claude review
 

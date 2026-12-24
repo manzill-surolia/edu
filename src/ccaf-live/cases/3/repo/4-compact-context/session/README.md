@@ -1,9 +1,9 @@
 # session · What a session keeps outside the context
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `compact.py` | C3.4 | Builds the summary from what a subagent really searched and saved, at most 500 tokens long |
-| `manifest.py` | C3.4 | Writes the files with findings, keeps who covered what, and refuses a search that is done |
+| File | What it does |
+| --- | --- |
+| `compact.py` | Builds the summary from what a subagent really searched and saved, at most 500 tokens long |
+| `manifest.py` | Writes the files with findings, keeps who covered what, and refuses a search that is done |
 
 | In `projects/<session>/` | What it holds | Who reads it |
 | --- | --- | --- |

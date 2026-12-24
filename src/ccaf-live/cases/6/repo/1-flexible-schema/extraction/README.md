@@ -1,8 +1,8 @@
 # extraction · One form in, one record out
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `extract.py` | C6.1 | The program: the call to Claude, the check that a record came, and the eight claims with both schemas |
+| File | What it does |
+| --- | --- |
+| `extract.py` | The program: the call to Claude, the check that a record came, and the eight claims with both schemas |
 
 ```
 one claim form + the tool + the system prompt

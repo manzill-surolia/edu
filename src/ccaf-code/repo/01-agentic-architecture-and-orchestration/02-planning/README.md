@@ -1,4 +1,4 @@
-# 02-planning · Planning the work (topics 1.4 – 1.6)
+# 02-planning · Planning the work
 
 | File | Topic |
 | --- | --- |

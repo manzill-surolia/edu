@@ -1,9 +1,9 @@
 ---
-# E2.2 · Rules that load only for matching files
-# The team's test conventions. The glob below follows the file name, in any folder: Claude Code loads
-# this rule the first time Claude reads or edits src/lib/nights.test.ts, src/api/bookings.test.ts or
-# any later *.test.* file. The list says how to name a test, which dates to use and what to leave out.
-# Claude Code removes the frontmatter, these comments included, before the rule reaches Claude.
+# The team's test conventions, for every *.test.* file in any folder.
+#   - Loaded by: Claude Code, the first time Claude reads or edits one,
+#     such as src/lib/nights.test.ts or a later test file.
+#   - Parts: how to name a test, which dates to use, what to leave out.
+#   - Claude Code removes the frontmatter, these comments included.
 paths: ["**/*.test.*"]
 ---
 

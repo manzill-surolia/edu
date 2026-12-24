@@ -1,8 +1,10 @@
 """
-D1.4 · The hand-over note: fixed fields for a person who can't see the conversation
+The hand-over note: fixed fields for a person outside the conversation.
 
-Code fills every field it knows from the records. Claude fills the three that need judgement. Free text could leave out the
-amount or the reason; here a missing field has a name, and the note goes back until it is there.
+Code fills every field it knows from the records.
+  - Claude fills the three that need judgement.
+  - Free text could leave out the amount or the reason.
+  - Here a missing field has a name; the note goes back until it is there.
 """
 
 from __future__ import annotations
@@ -32,14 +34,18 @@ class HandOver:
 
 
 def write_note(case: EmailCase, said: dict | None = None) -> HandOver:
-    """The note for one email. `said` is the input of hand_to_person. Without it, when a run broke off, Claude's three
-    fields stay empty."""
+    """The note for one email.
+
+    `said` is the input of hand_to_person.
+    Without it (a run that broke off), Claude's three fields stay empty.
+    """
     claim, plan, said = store.claim(case.claim_id), case.plan or {}, said or {}
     earlier = accounts.EARLIER_EMAILS.get(case.claim_id, [])
     who = f"{case.customer['name']}, {case.customer['customer_id']}, verified" if case.customer else "NOT VERIFIED"
-    # Step 7: Who, what, how much and why a person: code writes these from its records, the same way for
-    # every email. The root cause, the range and its rationale are Claude's. They can be wrong, so the
-    # person sees them next to the facts.
+    # Step 7: Fill who, what, how much and why a person from the records.
+    #   Why: code writes them the same way for every email.
+    #   - Root cause, range and rationale are Claude's, and can be wrong.
+    #   - So the person sees them next to the facts.
     note = HandOver(
         customer=f"{who}, wrote from {case.email['from']}",
         claim=f"{claim['claim_id']}, {claim['what']}, invoice ${claim['amount']:,.2f}, {claim['date']}",

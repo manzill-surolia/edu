@@ -1,4 +1,4 @@
-"""S5.5: a suggested test must be new, check something, and is worth running."""
+"""A suggested test must be new, check something, and is worth running."""
 
 import importlib
 import sys

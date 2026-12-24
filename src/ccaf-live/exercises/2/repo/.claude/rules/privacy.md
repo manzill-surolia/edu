@@ -1,8 +1,8 @@
 ---
-# E2.2 · Rules that load only for matching files
-# The one rule that is NOT scoped. This frontmatter holds only comments and no paths on purpose:
-# Claude Code loads the rule at the start of every session, like CLAUDE.md, because a log line can be
-# written in any file. The line below keeps guests' names, emails and phone numbers out of the logs.
+# Guest privacy: the one rule that is NOT scoped.
+#   - No paths on purpose: a log line can be written in any file.
+#   - Loaded by: Claude Code, at the start of every session, like CLAUDE.md.
+#   - Its line keeps guests' names, emails and phones out of the logs.
 ---
 # Guest privacy
 

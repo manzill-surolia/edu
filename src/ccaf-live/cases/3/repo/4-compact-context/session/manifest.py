@@ -1,11 +1,12 @@
 """
-C3.4 · The session folder: a file with full findings for each subagent, and the manifest that knows what is done
+The session folder: full findings per subagent, and the manifest.
 
 projects/<session>/
-  web-search-1_findings_full.json     everything one subagent saved
-  subagent_findings_manifest.json     who did what, the compact hand-overs, and what is still open
+  web-search-1_findings_full.json   everything one subagent saved
+  subagent_findings_manifest.json   who did what, hand-overs, what is open
 
-Code writes both. The coordinator's context can fill up or get lost: the state of the research is here.
+Code writes both. The coordinator's context can fill up or get lost:
+the state of the research is here.
 """
 
 from __future__ import annotations
@@ -66,8 +67,9 @@ class Manifest:
         return next(who for n in range(1, len(self.outputs) + 2) if (who := f"{kind}-{n}") not in self.outputs)
 
     def record(self, who: str, compact_output: dict, findings_by_domain: dict[str, int]) -> None:
-        # Step 4: Write down what this subagent covered, as soon as it hands over. From here on nobody has to
-        # remember it: the coordinator, the next coordinator and synthesis all get it from this file.
+        # Step 4: Write down what this subagent covered as soon as it hands over.
+        #   Why: from here on nobody has to remember it.
+        #   - The coordinator, the next one and synthesis all read this file.
         self.outputs[who] = {"compact_output": compact_output, "findings_by_domain": findings_by_domain}
         self.last_decision = f"start {who} for: {', '.join(findings_by_domain)}"
         self.save()
@@ -135,8 +137,9 @@ class Manifest:
 
     def refusal(self, kind: str, domains: list[str]) -> str:
         """Why this subagent would only repeat work. "" means: go ahead."""
-        # Step 6: Compare the wish with the record, not with anybody's memory. The same kind of subagent on the same
-        # domain reads the same pages again. The answer says where the findings are, in one line.
+        # Step 6: Compare a new start with the record, not with anybody's memory.
+        #   Why: the same kind of subagent on a domain reads the same pages.
+        #   - The answer says in one line where the findings are.
         done = [(who, domain) for domain in domains for who in self.finished_by(domain) if kind_of(who) == kind]
         if not done:
             return ""

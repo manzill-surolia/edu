@@ -1,4 +1,4 @@
-"""D5.4: a finding needs a line of the code; notes outlive a crash; what rests on a changed file is taken out; a general answer is no answer."""
+"""A finding needs a line of the code; notes outlive a crash; what rests on a changed file is taken out; a general answer is no answer."""
 
 import datetime
 import importlib

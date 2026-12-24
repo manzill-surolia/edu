@@ -1,9 +1,9 @@
 # checks · Is this version right?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `run_code.py` | C2.4 | Runs a version on every case and says exactly what differs. Also a command for any file: `python -m checks.run_code FILE` |
-| `requirements.py` | C2.4 | The soft look for the run without examples: dates, spaces and addresses, one by one |
+| File | What it does |
+| --- | --- |
+| `run_code.py` | Runs a version on every case and says exactly what differs. Also a command for any file: `python -m checks.run_code FILE` |
+| `requirements.py` | The soft look for the run without examples: dates, spaces and addresses, one by one |
 
 | A result that looks right | What `run_code.py` does |
 | --- | --- |

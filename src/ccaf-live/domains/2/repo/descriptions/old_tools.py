@@ -1,8 +1,10 @@
 """
-D2.1 · The same six tools as they were: one short sentence each, and an input that can be any text
+The same six tools as they were: one short sentence each, any text in.
 
-Kept to compare with descriptions/contracts.py on the same questions; nothing else uses them. The look-ups behind them are
-the same. The input is not: every field takes any text, so nothing tells Claude what belongs in it.
+Kept to compare with descriptions/contracts.py; nothing else uses them.
+  - The look-ups behind them are the same.
+  - The input is not: every field takes any text,
+    so nothing tells Claude what belongs in it.
 """
 
 from __future__ import annotations
@@ -14,8 +16,10 @@ from descriptions.lookups import call_tool, fail, ok, read_result
 
 TEXT = {"type": "string"}
 
-# Step 1: Look at what Claude can choose by. Five of the six sentences are about "document" or "content", and
-# none says what goes in, what comes back or when another tool is the right one.
+# Step 1: Show what Claude had to choose by: one short sentence per tool.
+#   Why: five of the six sentences say only "document" or "content".
+#   - None says what goes in or what comes back.
+#   - None says when another tool is the right one.
 OLD_TOOLS = [
     {"name": "analyze_content", "description": "Analyzes document content and returns findings", "input_schema": schema(content=TEXT)},
     {"name": "extract_coverage_terms", "description": "Extracts coverage terms from documents", "input_schema": schema(content=TEXT)},

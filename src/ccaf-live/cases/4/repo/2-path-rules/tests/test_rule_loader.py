@@ -1,4 +1,4 @@
-"""C4.2: the reader follows the memory docs of Claude Code: patterns, `paths`, and when a rule arrives."""
+"""The reader follows the memory docs of Claude Code: patterns, `paths`, and when a rule arrives."""
 
 import unittest
 
@@ -45,7 +45,7 @@ class ReadRuleTest(unittest.TestCase):
 
     def test_comments_never_reach_claude(self):
         for text in (AFTER.claude_md, read_setup(PROJECT / "before").claude_md, *(r.text for r in AFTER.rules)):
-            self.assertNotIn("C4.2", text)
+            self.assertNotIn("Loaded by", text)
 
 
 class SessionTest(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""C3.1: no subagent starts before the whole topic is mapped, and the report says what it covers."""
+"""No subagent starts before the whole topic is mapped, and the report says what it covers."""
 
 import copy
 import json
@@ -195,7 +195,7 @@ class FilesTest(unittest.TestCase):
         client = ScriptedClient(demo.SCRIPT)
         Research(client, demo.TOPIC).run()
         sent = " ".join(str(request["system"]) + str(request["messages"][0]["content"]) for request in client.requests)
-        for own in ("C3.1", "<!--", "{topic}", "{angles}"):
+        for own in ("Loaded by", "<!--", "{topic}", "{angles}"):
             self.assertNotIn(own, sent)
         self.assertNotIn("label", str(library.search("insurance claims")) + str(library.document("S-01")))
 

@@ -1,10 +1,13 @@
 """
-S4.4 · What the code-index server knows: who calls a function, and which modules exist
+What the code-index server knows: who calls what, and which modules exist.
 
-  find_callers   who calls a function, including through old names and wrappers. The server's tool.
-  modules        every module, what it is for and what it imports. The server's resource, depot://modules.
+  find_callers   who calls a function, also under other names and wrappers
+                 (the server's tool)
+  modules        every module, what it is for and what it imports
+                 (the server's resource, depot://modules)
 
-Plain Python on the syntax tree, so other files can call it directly. mcp_server/server.py offers it over MCP.
+Plain Python on the syntax tree, so other files can call it directly.
+mcp_server/server.py offers it over MCP.
 """
 
 from __future__ import annotations
@@ -53,9 +56,11 @@ def find_callers(function: str, root: Path = ROOT) -> list[dict]:
     if not same:
         raise ValueError(f"no function named {function!r}. Give the bare name, without a module or brackets.")
 
-    # Step 2: Read the code's structure instead of its text, and collect every other name of the function: an
-    # alias (`calc = pricing.shipping_fee`), and a wrapper whose whole body is `return pricing.shipping_fee(...)`.
-    # A new name can be renamed again, so repeat until nothing is added.
+    # Step 2: Collect every other name of the function from the syntax tree.
+    #   Why: a call under another name has no matching text to search.
+    #   - An alias: `calc = pricing.shipping_fee`.
+    #   - A wrapper whose whole body is `return pricing.shipping_fee(...)`.
+    #   - A new name can be renamed again: repeat until nothing is added.
     before = 0
     while len(same) != before:
         before = len(same)

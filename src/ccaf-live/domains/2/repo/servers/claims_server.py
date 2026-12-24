@@ -1,11 +1,15 @@
 """
-D2.4 · Larkway's own MCP server: the six tools of the document desk, and all policies as one resource
+Larkway's own MCP server: six document tools, all policies as a resource.
 
-  python -m servers.claims_server   waits for an MCP client on stdin. Needs: pip install -r requirements.txt
+  python -m servers.claims_server   waits for an MCP client on stdin.
+                                    Needs: pip install -r requirements.txt
 
-.mcp.json only says how to start it. Claude Code and the Agent SDK then ask it what it has: TOOLS (tools/list) and RESOURCES
-(resources/list). The texts in descriptions/contracts.py are the only ones that Claude gets. There is no issue tool here:
-GitHub's server has that. This one does what only Larkway can do.
+.mcp.json only says how to start it.
+  - Claude Code and the Agent SDK then ask what it has:
+    TOOLS (tools/list) and RESOURCES (resources/list).
+  - Claude gets only the texts in descriptions/contracts.py.
+No issue tool here: GitHub's server has that.
+  - This one does what only Larkway can do.
 """
 
 from __future__ import annotations
@@ -29,8 +33,10 @@ RESOURCES = [{"uri": CATALOG, "name": "All policies", "mimeType": "application/j
 
 
 def catalog() -> dict:
-    # Step 6: Offer what Claude would otherwise ask for piece by piece as one text to read. The list is short, it
-    # seldom changes, and reading changes nothing: that makes it a resource. The policies' own texts are the source.
+    # Step 6: Offer the policies as one resource to read.
+    #   Why: else Claude would ask for them piece by piece.
+    #   - The list is short, seldom changes, and reading changes nothing.
+    #   - The policies' own texts are the source.
     policies = [documents.policy_terms(policy_id) for policy_id in store.POLICIES]
     return {"as_of": payouts.TODAY, "policies": [
         policy | {"covers": {cover: {field: terms[field] for field in ("limit", "deductible", "not_covered")}
@@ -44,7 +50,8 @@ def read_resource(uri: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# The same lists over the real protocol. The scripted runs never come here, so they need no package.
+# The same lists over the real protocol.
+# The scripted runs never come here, so they need no package.
 # ---------------------------------------------------------------------------
 def build():
     from mcp import types

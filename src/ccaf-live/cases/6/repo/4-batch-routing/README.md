@@ -32,19 +32,19 @@ An insurer extracts 50,000 claims a day with the Messages API and pays $500 a da
 │   ├── pretend_api.py         a stand-in for both APIs, with a clock of its own
 │   └── README.md
 ├── extraction/
-│   ├── request.py       C6.4  the strict tool and the request: the same body for both APIs
+│   ├── request.py             the strict tool and the request: the same body for both APIs
 │   └── README.md
 ├── recovery/
-│   ├── next_step.py     C6.4  why a request gave no record, and what is sent instead
-│   ├── parts.py         C6.4  cuts a long document, joins the records of its parts
+│   ├── next_step.py           why a request gave no record, and what is sent instead
+│   ├── parts.py               cuts a long document, joins the records of its parts
 │   └── README.md
 ├── routing/
-│   ├── day.py           C6.4  the program: one morning's claims, before and after
-│   ├── router.py        C6.4  who waits? and does a second batch still fit?
-│   ├── costs.py         C6.4  what each plan costs a day
+│   ├── day.py                 the program: one morning's claims, before and after
+│   ├── router.py              who waits? and does a second batch still fit?
+│   ├── costs.py               what each plan costs a day
 │   └── README.md
 ├── sending/
-│   ├── send.py          C6.4  one by one now, or together in a batch; results by custom_id
+│   ├── send.py                one by one now, or together in a batch; results by custom_id
 │   └── README.md
 ├── tests/
 │   ├── test_paths.py          nine tests of the paths, the costs and the deadline
@@ -52,7 +52,7 @@ An insurer extracts 50,000 claims a day with the Messages API and pays $500 a da
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C6.4  Claude Code reads it first: when to use a batch, what a failure needs
+├── CLAUDE.md                  Claude Code reads it first: when to use a batch, what a failure needs
 ├── claude_env.py              scripted replies or real Claude (--live); reads .env and the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the package for --live
@@ -80,17 +80,16 @@ claim --> does a person wait for it?
   +---- a batch, if 24 hours are left before the report. Else now <---------------------+
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Urgent or overnight: which API? | `path_for()` in `routing/router.py` |
-| The batch: one request for each claim, with a `custom_id` | `for_claim()` in `extraction/request.py`, `send_batch()` in `sending/send.py` |
-| Poll until the batch has ended | `send_batch()` in `sending/send.py` |
-| Separate succeeded and failed results | `read_result()` in `recovery/next_step.py` |
-| Find the type of the error, then retry | `next_requests()` in `recovery/next_step.py` |
-| Cut a document that is too long | `split()` in `recovery/parts.py` |
-| Send the failures again | `process()` in `routing/day.py`, with `path_again()` from `routing/router.py` |
-| Put all results together by `custom_id` | `process()` and `finish()` in `routing/day.py`, `join()` in `recovery/parts.py` |
-| `CLAUDE.md`: when to use a batch, which failure needs what | `CLAUDE.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Urgent or overnight: which API? | `path_for()` in `routing/router.py` | 1, 2, 3 |
+| The batch: one request for each claim, with a `custom_id`, polled until it has ended | `for_claim()` in `extraction/request.py`, `send_batch()` in `sending/send.py` | 4 |
+| Separate succeeded and failed results | `read_result()` in `recovery/next_step.py` | 5 |
+| Find the type of the error, then retry | `next_requests()` in `recovery/next_step.py` | 6 |
+| Cut a document that is too long | `split()` in `recovery/parts.py` | 7 |
+| Send the failures again | `process()` in `routing/day.py`, with `path_again()` from `routing/router.py` | 8 |
+| Put all results together by `custom_id` | `process()` and `finish()` in `routing/day.py`, `join()` in `recovery/parts.py` | 9 |
+| `CLAUDE.md`: when to use a batch, which failure needs what | `CLAUDE.md` | – |
 
 **Remember:** who waits decides the path. The cause of a failure decides the next request.
 

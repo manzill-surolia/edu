@@ -1,4 +1,4 @@
-"""E3.4: results go by custom_id, only failures go again, and the deadline picks the route."""
+"""Results go by custom_id, only failures go again, and the deadline picks the route."""
 
 import unittest
 from contextlib import nullcontext

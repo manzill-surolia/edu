@@ -1,8 +1,9 @@
 """
-S6.6 · Thresholds from checked data: how sure must Claude be, per document type and field?
+Work out from checked data how sure Claude must be, per type and field.
 
-review/review_log.csv holds the values people have already checked: the confidence Claude gave, and whether the value
-was right. The rows are invented.
+review/review_log.csv holds the values people have already checked.
+  - Each row: the confidence Claude gave, and whether the value was right.
+  - The rows are invented.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from pathlib import Path
 from extraction.extract import quiet
 
 TARGET = 0.98  # accuracy we want among the values nobody checks
-MIN_ROWS = 8   # fewer checked values than this prove nothing. Real projects use hundreds, not 8.
+MIN_ROWS = 8   # fewer checked values prove nothing; real projects use hundreds
 LOG_FILE = Path(__file__).resolve().parent / "review_log.csv"
 
 
@@ -32,8 +33,8 @@ def accuracy(rows: list[tuple[float, bool]]) -> float:
 
 
 def calibrate(segments: dict, log=quiet) -> dict[tuple[str, str], float | None]:
-    # Step 1: Accuracy for everything together, then per document type and field. The average hides the
-    # weak corner; the split shows it.
+    # Step 1: Measure accuracy overall, then per document type and field.
+    #   Why: the average hides a weak corner; the split shows it.
     log(f"[1] accuracy, all fields together: {accuracy([r for rows in segments.values() for r in rows]):.0%}")
     for (doc_type, field), rows in segments.items():
         log(f"[1]   {doc_type:<8} {field:<16} {accuracy(rows):>4.0%}")
@@ -45,8 +46,10 @@ def calibrate(segments: dict, log=quiet) -> dict[tuple[str, str], float | None]:
 
 
 def threshold(rows: list[tuple[float, bool]]) -> float | None:
-    # Step 2: The lowest confidence from which on the values reach the target, with enough rows to mean
-    # something. None means no threshold is good enough: a person checks every one.
+    # Step 2: Find the lowest confidence from which values reach the target.
+    #   Why: above it, values were right often enough to skip a person.
+    #   - Only with enough rows to mean something.
+    #   - None: no threshold is good enough; a person checks every one.
     for limit in sorted({confidence for confidence, _ in rows}):
         above = [row for row in rows if row[0] >= limit]
         if len(above) >= MIN_ROWS and accuracy(above) >= TARGET:

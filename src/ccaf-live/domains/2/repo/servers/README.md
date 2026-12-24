@@ -1,15 +1,15 @@
 # servers · Task 2.4: MCP servers in Claude Code and in an agent
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `server_desk.py` | D2.4 | The program: three developers and their servers, before and after; then the catalog, and GitHub's server |
-| `scopes.py` | D2.4 | Who gets which server, how `${VAR}` is filled in, and a search for secrets in the files |
-| `session.py` | D2.4 | `Session`: connects to every server and puts all their tools on one list |
-| `claims_server.py` | D2.4 | Our own MCP server: the six tools of `descriptions/`, and `policy://catalog` with all policies |
-| `old_setup.py` | D2.4 | The set-up as it was: three home folders with their own lists, and an issue search that we had built |
-| `try_server.py` | D2.4 | Starts the real servers and asks them for their tools: `python -m servers.try_server`, no key |
-| `variables.example` | D2.4 | Names the variables that `.mcp.json` needs, and says where each value comes from |
-| `home-example/` | D2.4 | Stands for the home folder of Priya, a developer. It has a server that only she uses |
+| File | What it does |
+| --- | --- |
+| `server_desk.py` | The program: three developers and their servers, before and after; then the catalog, and GitHub's server |
+| `scopes.py` | Who gets which server, how `${VAR}` is filled in, and a search for secrets in the files |
+| `session.py` | `Session`: connects to every server and puts all their tools on one list |
+| `claims_server.py` | Our own MCP server: the six tools of `descriptions/`, and `policy://catalog` with all policies |
+| `old_setup.py` | The set-up as it was: three home folders with their own lists, and an issue search that we had built |
+| `try_server.py` | Starts the real servers and asks them for their tools: `python -m servers.try_server`, no key |
+| `variables.example` | Names the variables that `.mcp.json` needs, and says where each value comes from |
+| `home-example/` | Stands for the home folder of Priya, a developer. It has a server that only she uses |
 
 The team's list itself is `.mcp.json`, in the project's top folder.
 

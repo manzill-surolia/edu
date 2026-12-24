@@ -1,12 +1,13 @@
 """
-The whole research pipeline in one run. Its parts are the exam pages:
+The whole research pipeline in one run. Its parts:
 
-  E4.1  a coordinator delegates, briefs stand alone     delegate.py
-  E4.2  the calls of one response run together          parallel.py
-  E4.3  every finding is checked and keeps its source   findings/
-  E4.4  a failure costs one part, the gap is named      errors/
-  E4.5  sources that disagree are both kept             synthesis/
+  a coordinator delegates, briefs stand alone     coordinator/delegate.py
+  the calls of one response run together          coordinator/parallel.py
+  every finding is checked and keeps its source   findings/
+  a failure costs one part, the gap is named      errors/
+  sources that disagree are both kept             synthesis/
 
+Run:
   python -m coordinator.pipeline         scripted replies, no key needed
   python -m coordinator.pipeline --live  real Claude in every role; the
                                          slow search is simulated

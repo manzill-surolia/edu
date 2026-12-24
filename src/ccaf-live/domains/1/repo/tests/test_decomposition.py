@@ -1,4 +1,4 @@
-"""D1.6: the job decides the shape, every document gets a call of its own, and a finding can change the plan."""
+"""The job decides the shape, every document gets a call of its own, and a finding can change the plan."""
 
 import json
 import unittest

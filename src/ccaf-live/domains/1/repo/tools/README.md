@@ -1,14 +1,14 @@
 # tools · What Claude can call at the claims desk
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `claim_tools.py` | D1.1 | The six definitions Claude reads (`TOOLS`) and the code that runs a call (`call_tool`) |
-| `risk_tools.py` | D1.2 | The risk desk's tools: three for the coordinator, four for its subagents |
-| `note_tools.py` | D1.3 | The approval note's tools: `Agent` for the coordinator, and two more for its subagents |
-| `email_tools.py` | D1.4 | The email desk's tools: one check, three look-ups, one plan, a payment or a person |
-| `payout_tools.py` | D1.5 | The payout desk's tools: three systems to read, a payout or a person |
-| `audit_tools.py` | D1.6 | The audit desk's tools for an open question: a plan, one look-up at a time, the cause |
-| `folder_tools.py` | D1.7 | The long claim's tools: read a document, keep the findings, file a settlement |
+| File | What it does |
+| --- | --- |
+| `claim_tools.py` | The six definitions Claude reads (`TOOLS`) and the code that runs a call (`call_tool`) |
+| `risk_tools.py` | The risk desk's tools: three for the coordinator, four for its subagents |
+| `note_tools.py` | The approval note's tools: `Agent` for the coordinator, and two more for its subagents |
+| `email_tools.py` | The email desk's tools: one check, three look-ups, one plan, a payment or a person |
+| `payout_tools.py` | The payout desk's tools: three systems to read, a payout or a person |
+| `audit_tools.py` | The audit desk's tools for an open question: a plan, one look-up at a time, the cause |
+| `folder_tools.py` | The long claim's tools: read a document, keep the findings, file a settlement |
 
 The claims desk (`claim_tools.py`):
 

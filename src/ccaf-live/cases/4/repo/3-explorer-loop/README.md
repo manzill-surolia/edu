@@ -19,17 +19,17 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 3-explorer-loop/
 ├── .claude/
 │   ├── rules/
-│   │   └── codebase-exploration.md  C4.3  how to explore: the agent's prompt, and a rule
+│   │   └── codebase-exploration.md  how to explore: the agent's prompt, and a rule
 │   └── settings.json          Claude Code: tests and the scripted run don't ask; no Read of .env
 ├── agent/                     the exploring agent
-│   ├── explorer.py      C4.3  the program: the new loop, ended by stop_reason
-│   ├── normalizer.py    C4.3  cuts long results, and says what is missing
-│   ├── prompts.py       C4.3  reads the system prompt from .claude/rules/
-│   ├── sdk_agent.py     C4.3  the same agent in the Claude Agent SDK, only with --live
-│   ├── tools.py         C4.3  Grep, Glob and Read: definitions and code
+│   ├── explorer.py            the program: the new loop, ended by stop_reason
+│   ├── normalizer.py          cuts long results, and says what is missing
+│   ├── prompts.py             reads the system prompt from .claude/rules/
+│   ├── sdk_agent.py           the same agent in the Claude Agent SDK, only with --live
+│   ├── tools.py               Grep, Glob and Read: definitions and code
 │   └── README.md
 ├── before/
-│   ├── explorer.py      C4.3  the two old loops, with their four bugs
+│   ├── explorer.py            the two old loops, with their four bugs
 │   └── README.md
 ├── codebase/                  the code that the agent explores; this project never runs it
 │   ├── boxoffice/             a theatre's web app: 15 Python files, its README and schema.sql
@@ -38,7 +38,7 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 │   ├── scripted_claude.py     a stand-in for Claude: one exploration in three wordings
 │   └── README.md
 ├── evals/                     how much of the login flow did a run find?
-│   ├── flow_check.py    C4.3  compares a run with the six steps of the flow
+│   ├── flow_check.py          compares a run with the six steps of the flow
 │   ├── login_flow.json        the six steps, found by reading the code
 │   └── README.md
 ├── tests/
@@ -48,7 +48,7 @@ An agent helps engineers find their way in a codebase they don't know. Asked to 
 │   └── README.md
 ├── .env.example               copy to .env and paste your key (only for --live)
 ├── .gitignore                 keeps .env out of git
-├── CLAUDE.md            C4.3  Claude Code reads it first: the rules for whoever edits the loop
+├── CLAUDE.md                  Claude Code reads it first: the rules for whoever edits the loop
 ├── claude_env.py              scripted replies or real Claude (--live): reads .env, sets the model
 ├── explain.py                 prints the # lines above each step, so a run explains itself
 ├── requirements.txt           the two packages for --live
@@ -69,16 +69,16 @@ AFTER    Claude's reply -> stop_reason?
            other    -> UNFINISHED, with the reason
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Before: flawed loop control, bugs 1 to 4 | `before/explorer.py`; steps 1 and 2 of the run |
-| After, fix 1: check `stop_reason` | Steps 3 and 7 in `agent/explorer.py` |
-| After: run every requested tool | Step 4 in `agent/explorer.py`; the tools are in `agent/tools.py` |
-| After: normalize the tool output | Step 5 in `agent/normalizer.py` |
-| After, fix 2: append to the conversation | Step 6 in `agent/explorer.py` |
-| After: no iteration cap that decides | Step 8 in `agent/explorer.py`: a safety net |
-| Test cases | `tests/test_explorer.py`, `tests/test_normalizer.py` |
-| File structure: configuration and rules | `CLAUDE.md`, `.claude/rules/codebase-exploration.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Before: flawed loop control, bugs 1 to 4 | `before/explorer.py`; steps 1 and 2 of the run | 1, 2 |
+| After, fix 1: check `stop_reason` | Steps 3 and 7 in `agent/explorer.py` | 3, 7 |
+| After: run every requested tool | Step 4 in `agent/explorer.py`; the tools are in `agent/tools.py` | 4 |
+| After: normalize the tool output | Step 5 in `agent/normalizer.py` | 5 |
+| After, fix 2: append to the conversation | Step 6 in `agent/explorer.py` | 6 |
+| After: no iteration cap that decides | Step 8 in `agent/explorer.py`: a safety net | 8 |
+| Test cases | `tests/test_explorer.py`, `tests/test_normalizer.py` | – |
+| File structure: configuration and rules | `CLAUDE.md`, `.claude/rules/codebase-exploration.md` | – |
 
 **Remember:** don't read Claude's text to find out if it is done. `stop_reason` says it, in every reply.
 

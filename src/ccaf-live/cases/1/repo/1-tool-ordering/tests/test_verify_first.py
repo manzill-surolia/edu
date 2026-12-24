@@ -1,4 +1,4 @@
-"""C1.1: no order look-up and no refund before get_customer has verified the customer by email."""
+"""No order look-up and no refund before get_customer has verified the customer by email."""
 
 import unittest
 

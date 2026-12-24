@@ -22,19 +22,25 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   short "No file is open" line with a link back to the README.
 - **README order:** what the project is → "Set up on your computer" (Python version, download, virtual env,
   `pip install -r requirements.txt` and what each package is for, first run, tests, the `.env` key and a `--live` run,
-  Claude Code install) → "Project structure" (an annotated `├──` tree: every folder and file, its page id, a few words)
+  Claude Code install) → "Project structure" (an annotated `├──` tree: every folder and file, a few words)
   → how it works → the rest. The README keeps its own structure; the project's explanation goes in the right pane.
 - **Left pane, a real tree:** top-level folders open one level on load; guide lines you can see (3:1 or more) with
   elbows; 18px per level; folder names semibold with an item count; open and closed folder icons; the active file's
   folder line in the accent colour; a tooltip saying what each folder is for. On a case-study page the first page lists
   all projects; with one case study chosen, only its files and its text show.
-- **No duplicate pages:** the code page is the one place to learn a scenario or a task. Its right pane also has the developer
-  steps (each linked to the file that does it) and the course lectures (closed until clicked, with their sample files). Questions are only in the practice assessments.
+- **One source of truth, no duplicates:** the code page is the one place to learn a scenario or a task, and each story is told
+  once. Its right pane reads as one flow, on the same page (no links away): the problem, then **How the developer fixes it**
+  as one numbered timeline (each step's action in bold, why, and `[n]` that lights it in the code), then the course lectures
+  (closed until clicked, with their sample files). Questions are only in the practice assessments.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
   step, the code structure, with links into the tree). Running text strong enough to read, weight 450: `#f3f5f8` on
   dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).
-- **Every key file says what it is for** at the top, in a multi-line comment: page id, purpose, how it is loaded or
-  called (e.g. `/pr-check src/api security`). JSON can't hold comments, so its folder README says it.
+- **The code is real code:** no exam notes (WHAT THE EXAM TESTS, KEY IDEAS, Distractor), no domain line and no page id
+  (C2.3, S1.3, Topic 5.2) in any file of a project or the Code Explorer; the builds fail on them.
+- **Every key file says what it is for** at the top, in a multi-line comment of short lines (76 characters at most): purpose,
+  how it is loaded or called (e.g. `/pr-check src/api security`). JSON can't hold comments, so its folder README says it.
+- **Step comments are a call to action and its reason**, in short lines, never a paragraph:
+  `# Step 3: Block every file change while in plan mode.` / `#   Why: ...` / `#   - detail` (AUTHORING.md).
 - **Plenty of real examples:** a page about a feature (slash commands, hooks, skills) shows several working examples,
   each checked against the current docs, and the code does what the page says.
 - **Check it as the owner sees it:** build, then look at the page in a browser, light and dark and at phone width,

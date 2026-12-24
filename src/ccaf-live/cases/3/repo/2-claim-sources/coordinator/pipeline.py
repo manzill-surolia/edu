@@ -1,28 +1,11 @@
 """
-C3.2 · Findings, not prose: every claim in the report leads to its source
-Domain 5 · Context Management & Reliability (15%)
+Findings, not prose: every claim in the report leads to its source.
 
-WHAT THE EXAM TESTS
-  - A source gets lost when findings become a summary. Each research
-    subagent returns claim, excerpt, url, document and date together.
-  - Synthesis merges findings by claim and keeps every source. It
-    doesn't write the findings again in its own words.
-  - Sources that disagree both stay in the report, with their dates and
-    kinds. A missing date can make a change look like a conflict.
-  - A subagent knows only its prompt. The coordinator passes complete
-    findings on, content and source in separate fields.
+The subagents hand over findings in one format; synthesis cites them.
+  - Code checks each finding against its source on hand-over.
+  - Code writes the sources under each claim of the report.
 
-KEY IDEAS
-  - Find the step where the source gets lost, and fix that one. What a
-    hand-over drops, no later step can bring back.
-  - Distractor: "tell synthesis to cite a url for every claim". Wrong on
-    its own: the prose it gets has no url, so it could only guess.
-  - Distractor: "send synthesis all the full pages". Wrong: long, and
-    still nothing says which sentence came from which page.
-  - Distractor: "find the sources again after the report is written".
-    Wrong: matching new words to old pages is guesswork.
-
-RUN
+Run:
   python -m coordinator.pipeline          scripted replies, no key
   python -m coordinator.pipeline --live   real Claude (key in .env)
 """
@@ -86,8 +69,9 @@ def after(client, brief: Brief, log=quiet) -> Outcome:
     finding, out, found = contract.finding_format(brief.domains), Outcome(), []
     log(f"[1] one format for all: {len(finding['properties'])} fields, {len(finding['required'])} of them required")
 
-    # Step 2: Write each subagent's prompt out in full. It starts with an empty conversation and sees nothing that
-    # the coordinator or another subagent knows: not the topic, not the domains, not the format.
+    # Step 2: Write each subagent's prompt out in full.
+    #   Why: a subagent starts empty and sees nothing the coordinator knows.
+    #   - Not the topic, not the domains, not the format: all go in here.
     parts = files.sections("coordinator_subagent_context.md")
     known = {"topic": brief.topic, "domains": ", ".join(brief.domains), "documents": ", ".join(brief.documents),
              "fields": ", ".join(finding["required"])}
@@ -126,8 +110,9 @@ def merge(client, brief: Brief, found: list[dict], out: Outcome, log) -> Outcome
     if not found:
         out.notes.append("No report: there is no finding to write it from")
         return out
-    # Step 5: Synthesis gets every finding whole, each with an id. Findings on one domain stand side by side,
-    # whoever found them. It answers with ids, so it has no source to copy and none to lose.
+    # Step 5: Give synthesis every finding whole, each with an id.
+    #   Why: it answers with ids, so it has no source to copy or to lose.
+    #   - Findings on one domain stand side by side, whoever found them.
     in_order = sorted(found, key=lambda f: brief.domains.index(f["domain"]))
     findings = {f"F{n}": finding for n, finding in enumerate(in_order, 1)}
     out.passed_on = json.dumps(findings, ensure_ascii=False, indent=1)

@@ -1,4 +1,4 @@
-"""C5.4: only what failed goes out again, and a pull request is done when all of it is there."""
+"""Only what failed goes out again, and a pull request is done when all of it is there."""
 
 import sys
 import types

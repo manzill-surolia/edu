@@ -1,9 +1,9 @@
 # agent · The support agent
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `loop.py` | | Calls Claude, runs the tool it picked, sends the result back; keeps what was called and what came back |
-| `prompts.py` | C1.2 | The system prompt: who the customer is, then the decision tree and three examples |
+| File | What it does |
+| --- | --- |
+| `loop.py` | Calls Claude, runs the tool it picked, sends the result back; keeps what was called and what came back |
+| `prompts.py` | The system prompt: who the customer is, then the decision tree and three examples |
 
 ```
 an order number?   --yes--> lookup_order, once for each number

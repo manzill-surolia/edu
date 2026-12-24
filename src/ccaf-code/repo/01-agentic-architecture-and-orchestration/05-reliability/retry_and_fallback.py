@@ -1,26 +1,14 @@
 """
-Topic 1.12 · Fallback and retry strategies
-Domain 1 · Agentic Architecture & Orchestration (27%)
+Retries transient failures with backoff, then falls back explicitly.
 
-WHAT THE EXAM TESTS
-  - Retry only transient failures (429, 5xx, 529 overloaded, timeouts), with exponential
-    backoff + jitter, honouring a retry-after header, inside a budget (attempts AND seconds).
-  - Abort at once on persistent errors (400, 401, 403, 404): retrying cannot help.
-  - Fallback chain when retries are exhausted: alternative model or provider, cached result,
-    degraded answer, or a human queue. Fallbacks must be explicit and logged.
-  - Do not stack retry layers: the Anthropic SDK already retries (max_retries=2 by default).
-    Either let the SDK own it, or set max_retries=0 and own it in your code.
-  - Model refusals: current models can stop with stop_reason "refusal"; the API offers
-    server-side fallbacks (beta) that re-run the request on another model.
+  - Only 429, 5xx, 529 and timeouts are retried, within a budget.
+  - Backoff is exponential with jitter, and honours retry-after.
+  - 400, 401, 403 and 404 stop at once; the fallback chain is logged.
 
-KEY IDEAS
-  - Jitter spreads retries out so thousands of clients do not retry in lock-step.
-  - Idempotency matters: only retry side-effecting tools when they are idempotent (see Domain 4).
-  - Distractor: "retry every error 5 times immediately". Wrong on both persistent errors and
-    overload.
-
-RUN
-  python 05-reliability/retry_and_fallback.py     # offline (simulated flaky calls; no sleeping for real)
+Run:
+  python 05-reliability/retry_and_fallback.py     offline; simulated
+                                                  flaky calls, no
+                                                  real sleeping
 """
 
 from __future__ import annotations

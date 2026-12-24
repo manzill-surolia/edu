@@ -1,10 +1,15 @@
 <!--
-D4.6 · The rules of the pass across the files: only what takes two files to see
-What it is for: criteria/rules.md says what is wrong inside a file. These rules say what can be wrong between two of them.
-Who reads it: across_rules() in review/instances.py takes out these notes, puts the levels of criteria/rules.md behind the
-rest and sends it as the system prompt of one request, together with all files of a change. Nothing else loads it.
-Parts: "Report" (its ### names are the categories of the JSON schema) and "Leave out". After a change run
-python -m review.pass_desk. The examples must not come from a pull request in backend/.
+The rules of the pass across files: only what takes two files to see.
+  - What it is for: criteria/rules.md says what is wrong inside a
+    file. These rules say what can be wrong between two of them.
+  - Who reads it: across_rules() in review/instances.py takes out
+    these notes, adds the levels of criteria/rules.md, and sends it
+    as the system prompt of one request, with all files of a change.
+    Nothing else loads it.
+  - Parts: "Report" (its ### names are the schema's categories)
+    and "Leave out".
+  - After a change, run python -m review.pass_desk.
+  - No example may come from a pull request in backend/.
 -->
 You review how the files of one change to paydesk work together. A bookkeeping office pays its suppliers with paydesk.
 Follow each amount, each return value and each error from the file it comes from to the files that use it. Report a

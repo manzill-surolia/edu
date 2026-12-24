@@ -1,8 +1,10 @@
 """
-C1.1 · The three tool definitions Claude sees, and the code behind them
+The three tool definitions Claude sees, and the code behind them.
 
-Each description says what comes first: lookup_order and process_refund need the customer that get_customer
-verified. That wording makes the right order likely. hooks/verify_first.py is what makes it certain.
+Each description says what has to come first.
+  - lookup_order and process_refund need a customer get_customer verified.
+  - That wording makes the right order likely.
+  - hooks/verify_first.py is what makes it certain.
 """
 
 from __future__ import annotations
@@ -73,8 +75,9 @@ def call_tool(name: str, args: dict) -> dict:
         if name == "get_customer":
             if args.get("email"):
                 return ok({"matched_by": "email", "matches": store.find_by_email(args["email"])})
-            # A match by name leaves the email out. Claude could send it back to this tool, and the hook would
-            # take that as proof: a name alone would then be enough for a refund.
+            # A match by name leaves the email out.
+            # Claude could send it back here, and the hook would take it as proof:
+            # a name alone would then be enough for a refund.
             found = store.find_by_name(args.get("name") or "")
             return ok({"matched_by": "name", "matches": [{"customer_id": c["customer_id"], "name": c["name"]} for c in found]})
         if name == "lookup_order":

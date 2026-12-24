@@ -1,9 +1,12 @@
 <!--
-C4.2 · The project's memory for Claude Code, without the test conventions
-What it is for: Claude Code reads this file at the start of every session in this folder, so it holds only what is
-true for every file. It used to hold the test conventions of all three areas too: before/CLAUDE.md shows that version.
-Parts: the app, then where the test conventions went and what to do when a folder is new.
-Claude Code strips a comment like this one from CLAUDE.md files before Claude sees them.
+The project's memory for Claude Code, without the test conventions.
+  - Loaded by: Claude Code, at the start of every session in this
+    folder, so it holds only what is true for every file.
+  - The test conventions of all three areas used to be here too:
+    before/CLAUDE.md shows that version.
+  - Parts: the app, where the test conventions went, and what to do
+    when a folder is new.
+  - Claude Code strips a comment like this one before Claude sees it.
 -->
 # Gym app
 

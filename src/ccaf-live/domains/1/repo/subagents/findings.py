@@ -1,8 +1,10 @@
 """
-D1.3 · The shape in which findings travel: what a researcher must send back, and the checks on the way to the writer
+The shape findings travel in, and the checks on the way to the writer.
 
-A sentence such as "14 roofs were damaged (city register, 24 November)" loses its source as soon as somebody retells it.
-Here the source and the date are fields of their own, beside the claim, so code can see whether they are still there.
+A sentence such as "14 roofs were damaged (city register, 24 November)"
+loses its source as soon as somebody retells it.
+  - Here the source and the date are fields of their own.
+  - So code can see whether they are still there.
 """
 
 from __future__ import annotations
@@ -22,8 +24,10 @@ Your last message is JSON and nothing else, with one entry per fact:
 
 def read_findings(last_message: str) -> dict:
     """The researcher's last message as data. Raises ValueError with the reason when it is not in the FORMAT."""
-    # Step 5: The format is part of the definition, and code checks it where the message arrives. Sentences,
-    # or a finding without a source, go back as an error. They never reach the next subagent.
+    # Step 5: Check the report's format where the message arrives.
+    #   Why: a finding without a source must never reach the next subagent.
+    #   - The format is part of the definition.
+    #   - Sentences, or a finding without a source, go back as an error.
     try:
         report = json.loads(last_message[last_message.find("{"):last_message.rfind("}") + 1])
         findings = [{field: entry[field] for field in FIELDS} for entry in report["findings"]]

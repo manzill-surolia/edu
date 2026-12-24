@@ -1,8 +1,10 @@
 """
-D1.4 · One email, several concerns: the list, the shared record of what was found, and one plan for all of them
+One email, several concerns: the list, a shared record, one plan for all.
 
-An EmailCase is made new for every email. Code fills it from the results of tools, never from what Claude says about them.
-The findings are Claude's; the amounts, the check for work that stands there twice, and the limit are code.
+An EmailCase is made new for every email.
+  - Code fills it from tool results, never from what Claude says of them.
+  - The findings are Claude's.
+  - The amounts, the check for double work and the limit are code.
 """
 
 from __future__ import annotations
@@ -55,8 +57,9 @@ class EmailCase:
 
 def split(client, email_text: str) -> list[dict]:
     """The concerns of an email. If the call fails, the whole email is one concern of the kind other, for a person."""
-    # Step 1: A call of its own that only lists the concerns, in a fixed shape (structured outputs). Code
-    # now holds the list, so a concern that nobody looked into can be found by its number.
+    # Step 1: List the concerns in a call of their own, in a fixed shape.
+    #   Why: with the list in code, a concern nobody checked shows by number.
+    #   - The shape is set with structured outputs.
     response = client.messages.create(
         model=MODEL, max_tokens=16000, system=SPLIT, messages=[{"role": "user", "content": email_text}],
         output_config={"format": {"type": "json_schema", "schema": CONCERNS}})
@@ -74,8 +77,9 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
         raise ValueError(f"Give exactly one finding for each concern: {', '.join(map(str, numbers))}.")
     if silent := [str(f["concern"]) for f in findings if not isinstance(f["finding"], str) or not f["finding"].strip()]:
         raise ValueError(f"The finding for concern {', '.join(silent)} says nothing. A person may have to decide from it.")
-    # Step 5: Each finding is right on its own, but two of them can ask for the same work. So code puts all
-    # of them side by side before anything is paid. The amounts come from the look-ups, not from Claude.
+    # Step 5: Put all findings side by side before anything is paid.
+    #   Why: each is right alone, but two can ask for the same work.
+    #   - The amounts come from the look-ups, not from Claude.
     under: dict[str, list[int]] = {}
     for f in findings:
         for work in f["pay"]:
@@ -94,8 +98,10 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
 
 def why_a_person(case: EmailCase, total: float) -> str:
     """The reason why this desk can't decide alone, or '' when it can."""
-    # Step 6: The limit is for the whole email, so it is checked on the sum of the plan. Checked payment
-    # by payment, $250 and $370 would both pass. The reason names the limit and by how much it is passed.
+    # Step 6: Check the limit on the sum of the whole plan.
+    #   Why: payment by payment, $250 and $370 would both pass.
+    #   - The limit is for the whole email.
+    #   - The reason names the limit and by how much it is passed.
     if total > DESK_LIMIT:
         return f"${total:,.2f} is ${total - DESK_LIMIT:,.2f} over the ${DESK_LIMIT:,.2f} that this desk pays alone"
     if other := [c["request"] for c in case.concerns if c["kind"] not in LOOK_UPS]:

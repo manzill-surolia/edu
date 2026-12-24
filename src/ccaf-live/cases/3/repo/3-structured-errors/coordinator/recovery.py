@@ -1,8 +1,10 @@
 """
-C3.3 · After a failure: the coordinator's decision, and the limits that code puts on it
+After a failure: the coordinator's decision, and the limits on it.
 
-Claude reads the error and decides with one tool, handle_subagent_error. Code refuses a decision that can't help and says
-why, then carries out the others. The error itself is not an input of the tool: code has it already.
+Claude reads the error and decides with one tool, handle_subagent_error.
+  - Code refuses a decision that can't help, and says why.
+  - It carries out the others.
+  - The error is not an input of the tool: code has it already.
 """
 
 from __future__ import annotations
@@ -62,8 +64,10 @@ def read_decision(args: object, sections: dict[str, Section]) -> tuple[Section, 
 def no_use(section: Section, source: str, years: list[int]) -> str:
     """Why this new search can't help. "" means: go ahead."""
     before = [s for s in section.searches if s.source == source]
-    # Step 6: Code holds the limits, whatever Claude decides. No search where the source said no, none that is
-    # as wide as one that failed, none for years that are there, and no endless tries.
+    # Step 6: Hold the limits in code, whatever Claude decides.
+    #   Why: Claude decides, but code makes sure no search is wasted.
+    #   - None where the source said no, none as wide as one that failed.
+    #   - None for years that are there, and no endless tries.
     if refused := next((s.error for s in before if s.error and not s.error["is_retryable"]), None):
         return f"is_retryable is false for the {source}: {refused['error_type']}"
     if any(s.error and set(years) >= set(s.years) for s in before):

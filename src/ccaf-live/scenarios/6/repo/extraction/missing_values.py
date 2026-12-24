@@ -1,33 +1,11 @@
 """
-S6.2 · Null, other and unclear: room for an honest answer
-Domain 4 · Prompt Engineering & Structured Output (20%)
+Compare a closed and an open schema on documents with gaps.
 
-WHAT THE EXAM TESTS
-  - A field the document may not have must be optional (nullable). If it
-    has to be a string, Claude has to put something there.
-  - An enum needs "other" plus a detail field, so a new kind of document
-    is not forced into the wrong box.
-  - "unclear" is for a value that is there but can't be settled. null is
-    for a value that is not there.
-  - Sources write dates and amounts in many ways. Put format rules
-    (dates as YYYY-MM-DD) in the prompt, next to the strict schema.
+Null, "other" and "unclear" leave room for an honest answer.
+  - The open fields are in schemas/fields.py.
+  - Each kind of gap leads to its own next step.
 
-KEY IDEAS
-  - Here every key is listed in "required", so a gap is a visible null
-    and not a missing key. The type is what lets the value be null:
-    ["string", "null"].
-  - What to use now: a strict schema can also hold a date to YYYY-MM-DD
-    with "format": "date". The rule in the prompt still helps, and code
-    still checks what a format can't (validation/rules.py).
-  - Distractor: "make every field a required string, so nothing gets
-    missed". Wrong: that is what makes a model invent a due date.
-  - Distractor: "keep the schema and write 'never invent values' in the
-    prompt". Wrong: the schema still leaves no true answer that fits.
-  - Distractor: "a longer list of document types covers it". Wrong: the
-    next new type is still forced into a wrong box. "other" plus a
-    detail catches it.
-
-RUN
+Run:
   python -m extraction.missing_values          scripted, no key needed
   python -m extraction.missing_values --live   real Claude, your key
 """
@@ -40,8 +18,10 @@ from extraction.extract import NoRecord, as_document, extract
 from schemas.fields import TEXT
 from schemas.tools import RECORD_TOOL, strict_tool
 
-# Step 1: The closed version, only here to compare with. Every field must hold a string, and each enum lists
-# only what we thought of. A document that has no due date leaves Claude no true answer that fits.
+# Step 1: Show the closed schema, kept only to compare with.
+#   Why: with no due date in a document, Claude has no true answer to give.
+#   - Every field must hold a string; each enum lists only what we knew.
+#   - So Claude has to put something there, true or not.
 CLOSED_TOOL = strict_tool("record_document", "Record one purchase document.",
                           doc_type={"type": "string", "enum": ["invoice", "receipt"]}, due_date=TEXT, po_number=TEXT,
                           currency={"type": "string", "enum": ["GBP", "EUR", "USD"]})
@@ -57,8 +37,8 @@ def refused_fields(tool: dict, record: dict) -> list[str]:
 
 
 def next_actions(record: dict) -> list[str]:
-    # Step 4: Each kind of gap means something different to the code that comes next. An invented value
-    # would have looked like a normal one and gone straight through.
+    # Step 4: Turn each kind of gap into its own next step.
+    #   Why: an invented value looks normal and would go straight through.
     actions = ["due_date: null, leave it blank"] if record["due_date"] is None else []
     if record["po_number"] is None:  # only an invoice needs one (validation/rules.py)
         todo = "a person adds it" if record["doc_type"] == "invoice" else "leave it blank"
@@ -92,8 +72,10 @@ def main() -> None:
     client = get_client(SCRIPT)
     for doc_id in DOCS:
         say(f"\n[3] {doc_id}")
-        # Step 3: Extract with the open schema. BS-440 is a good test: "valid until 2026-12-31" is a date, but
-        # not a due date, so the right answer is null.
+        # Step 3: Extract with the open schema.
+        #   Why: now the schema accepts the true answer, even when it is null.
+        #   - BS-440 is a good test: "valid until 2026-12-31" is a date,
+        #     but not a due date, so the right answer is null.
         try:
             record = extract(client, as_document(read_document(doc_id)))
         except NoRecord as why:

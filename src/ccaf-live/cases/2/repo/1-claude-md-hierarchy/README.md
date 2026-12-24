@@ -19,14 +19,14 @@ A team of eight uses Claude Code. The lead wrote the coding standards in `~/.cla
 1-claude-md-hierarchy/
 ├── .claude/                          the team's Claude Code files, shared by git
 │   ├── rules/
-│   │   ├── testing.md          C2.1  test standards, for test files in any folder
-│   │   └── api-conventions.md  C2.1  API standards, for the files in src/api/
-│   ├── CLAUDE.md               C2.1  the project level: loads in every session
+│   │   ├── testing.md                test standards, for test files in any folder
+│   │   └── api-conventions.md        API standards, for the files in src/api/
+│   ├── CLAUDE.md                     the project level: loads in every session
 │   └── settings.json                 tests and the audit don't ask; no Read of .env
 ├── audit/                            what loads on which machine; never calls Claude
-│   ├── who_gets_it.py          C2.1  the program: audit, move, audit again
-│   ├── memory_loader.py        C2.1  what loads at the start, and with a file
-│   ├── standards.py            C2.1  who gets each standard; is one lost?
+│   ├── who_gets_it.py                the program: audit, move, audit again
+│   ├── memory_loader.py              what loads at the start, and with a file
+│   ├── standards.py                  who gets each standard; is one lost?
 │   └── README.md
 ├── demo/
 │   ├── ticket.py                     one ticket and the four files Claude opens
@@ -35,7 +35,7 @@ A team of eight uses Claude Code. The lead wrote the coding standards in `~/.cla
 ├── machines/                         pretend home folders (~) of the team
 │   ├── lead-before/
 │   │   └── .claude/
-│   │       └── CLAUDE.md       C2.1  the mistake: 14 team standards in here
+│   │       └── CLAUDE.md             the mistake: 14 team standards in here
 │   ├── lead-after/
 │   │   └── .claude/
 │   │       └── CLAUDE.md             after the fix: only the lead's own taste
@@ -52,7 +52,7 @@ A team of eight uses Claude Code. The lead wrote the coding standards in `~/.cla
 │   │   ├── UserCard.tsx              a member's card
 │   │   └── UserCard.test.tsx         its tests
 │   ├── reports/
-│   │   ├── CLAUDE.md           C2.1  the folder level: for work in src/reports/
+│   │   ├── CLAUDE.md                 the folder level: for work in src/reports/
 │   │   ├── monthly.ts                one line about the month's payments
 │   │   └── monthly.test.ts           its tests
 │   └── README.md
@@ -83,12 +83,12 @@ AFTER    from git, so the same on all eight machines:
          -> 8 of 8 have the standards
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Find out where the standards are now | `at_launch()` in `audit/memory_loader.py`; `who_gets()` in `audit/standards.py` counts who has them |
-| 2. Move them to the project level | `.claude/CLAUDE.md`; `check_move()` in `audit/standards.py` checks that none was lost |
-| 3. Check that every teammate gets them | `audit/who_gets_it.py` runs the same audit again, on eight machines with the new clone |
-| Path rules for tests and API files | `.claude/rules/testing.md` and `.claude/rules/api-conventions.md`; `on_open()` in `audit/memory_loader.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Find out where the standards are now | `at_launch()` in `audit/memory_loader.py`; `who_gets()` in `audit/standards.py` counts who has them | 1, 2 |
+| 2. Move them to the project level | `.claude/CLAUDE.md`; `check_move()` in `audit/standards.py` checks that none was lost | 3, 4 |
+| 3. Check that every teammate gets them | `audit/who_gets_it.py` runs the same audit again, on eight machines with the new clone | 5, 7 |
+| Path rules for tests and API files | `.claude/rules/testing.md` and `.claude/rules/api-conventions.md`; `on_open()` in `audit/memory_loader.py` | 6 |
 
 **Remember:** `~/.claude/` is for your own taste. What the team needs goes into git, or only you have it.
 

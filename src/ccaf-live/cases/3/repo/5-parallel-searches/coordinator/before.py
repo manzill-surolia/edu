@@ -1,8 +1,10 @@
 """
-C3.5 · The team before the fix: one search per reply, and the report goes out as soon as it is written
+The team before the fix: one search per reply, and no check on gaps.
 
-Kept to compare. The subagents, the sources and the clock are the same. Only the coordinator's instructions are the old
-ones, and nobody checks its replies. It runs with scripted replies only: --live starts with the team after the fix.
+Kept to compare. The subagents, sources and clock are the same.
+  - Only the coordinator's instructions are the old ones.
+  - Nobody checks its replies; the report goes out once written.
+It runs with scripted replies only: --live starts with the fix.
 """
 
 from __future__ import annotations
@@ -19,13 +21,17 @@ class Before(Research):
         return OLD_INSTRUCTIONS
 
     def held_back(self, calls: list) -> dict[str, str]:
-        # Step 1: This is the first problem. A reply with one search is as welcome as one with four. The program can
-        # only run what the reply asks for, so every search waits until the one before it has come back.
+        # Step 1: Show the first problem: a reply with one search is accepted.
+        #   Why: then every search waits for the one before it to come back.
+        #   - The program can only run what the reply asks for.
+        #   - This is the old code, kept to compare with the fix.
         return {}
 
     def not_yet(self) -> str:
-        # Step 2: This is the second problem. Synthesis has written down that a region is missing, and the coordinator
-        # has that note in its context. Nothing asks for a search before the report goes out.
+        # Step 2: Show the second problem: a noted gap asks for no search.
+        #   Why: the report goes out with the gap still in it.
+        #   - Synthesis wrote that a region is missing.
+        #   - The coordinator has that note, but nothing asks for a search.
         return ""
 
     def report_start(self, calls: list, reasons: dict[str, str]) -> None:

@@ -1,4 +1,4 @@
-"""E4.4: the coordinator gets a failure it can act on, and a gap can't go missing."""
+"""The coordinator gets a failure it can act on, and a gap can't go missing."""
 
 import contextlib
 import io

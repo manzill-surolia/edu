@@ -1,11 +1,15 @@
 """
-D3.6 · What a run gets on stdin: the diff, the findings from before, the tests there are
+What a run gets on stdin: the diff, earlier findings, the tests there are.
 
-  python3 -m ci.request review pr.diff comments.json          prints the request for /review-pr
-  python3 -m ci.request tests <a file> <its test file>        prints the request for /missing-tests
+  python3 -m ci.request review pr.diff comments.json
+      prints the request for /review-pr
+  python3 -m ci.request tests <a file> <its test file>
+      prints the request for /missing-tests
 
-A job on GitHub is a new machine. There, claude knows the files of the repository and this text. It knows nothing of the
-run before, so what the run before found or wrote has to be in here.
+  - A job on GitHub is a new machine.
+  - There, claude knows the repository's files and this text.
+  - It knows nothing of the run before: what that run found
+    or wrote has to be in here.
 """
 
 from __future__ import annotations
@@ -58,8 +62,10 @@ def earlier_findings(comments: list[dict]) -> list[dict]:
 
 
 def review_request(diff: str, comments: list[dict]) -> str:
-    # Step 4: The findings from the pushes before go in, each with its id. Claude says of each one whether it is fixed, and
-    # reports only what is new. Without this list, every push brings the same comments again.
+    # Step 4: Send the findings of earlier pushes, each with its id.
+    #   Why: without them, every push brings the same comments again.
+    #   - Claude says of each one whether it is fixed.
+    #   - It reports only what is new.
     earlier = json.dumps(earlier_findings(comments), indent=1, ensure_ascii=False)
     return f"Findings from earlier pushes:\n{earlier}\n\nThe diff. The number in front is the line in the new file:\n\n{numbered(diff)}\n"
 
@@ -92,8 +98,10 @@ def helpers_in(test_code: str) -> list[str]:
 
 def tests_request(path: str, test_path: str, files: dict[str, str]) -> str:
     code, test_code = files[path], files.get(test_path, "")
-    # Step 5: A path only says that there is a test file. This list says what each test does, so Claude can see which cases
-    # are taken. The fixtures are in it too: a new test uses them and builds no second set.
+    # Step 5: List what each existing test does, and the fixtures.
+    #   Why: a path only says that a test file exists.
+    #   - Claude can see which cases are taken.
+    #   - A new test uses the fixtures and builds no second set.
     tests = [f"- {t['name']}: {'; '.join(filter(None, [t['says'], *t['does']]))}" for t in tests_in(test_code, functions_of(code))]
     return "\n".join([f"The code: {path}", f"Its test file: {test_path}", "", "Tests that exist:", *(tests or ["none"]), "",
                       f"Fixtures and helpers: {', '.join(helpers_in(test_code)) or 'none'}"]) + "\n"

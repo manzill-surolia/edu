@@ -3,14 +3,14 @@
 The programs of this project use it to work out what Claude Code does with the files here. It is Python that follows the docs. It
 calls neither Claude nor Claude Code. The programs that call Claude do so themselves.
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `session.py` | D3.1 | `Session`: what loads when somebody starts `claude`, and what joins when Claude opens a file |
-| `files.py` | | Reads the instruction files: what a clone has, frontmatter, comments, `@path` imports |
-| `globs.py` | D3.3 | Which files a pattern under `paths:` stands for. For `[` and a leading `!` it gives an error, not a guess |
-| `skills.py` | D3.2 | Commands and skills: who can type which, the text that Claude gets, and whether a tool call runs, asks or is denied |
-| `print_mode.py` | D3.6 | `start(...)`: one `claude -p` of a script. The prompt with stdin, the turns, the data by a schema, the JSON and the exit code |
-| `tools.py` | D3.2 | The tools Read, Glob, Grep, Edit, Write and Bash on a copy of `src/` in memory |
+| File | What it does |
+| --- | --- |
+| `session.py` | `Session`: what loads when somebody starts `claude`, and what joins when Claude opens a file |
+| `files.py` | Reads the instruction files: what a clone has, frontmatter, comments, `@path` imports |
+| `globs.py` | Which files a pattern under `paths:` stands for. For `[` and a leading `!` it gives an error, not a guess |
+| `skills.py` | Commands and skills: who can type which, the text that Claude gets, and whether a tool call runs, asks or is denied |
+| `print_mode.py` | `start(...)`: one `claude -p` of a script. The prompt with stdin, the turns, the data by a schema, the JSON and the exit code |
+| `tools.py` | The tools Read, Glob, Grep, Edit, Write and Bash on a copy of `src/` in memory |
 
 ```
 start            ~/.claude/CLAUDE.md, ~/.claude/rules/ -> CLAUDE.md, .claude/CLAUDE.md, .claude/rules/ -> CLAUDE.local.md

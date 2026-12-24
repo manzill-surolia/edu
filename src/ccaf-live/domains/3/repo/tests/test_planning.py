@@ -1,4 +1,4 @@
-"""D3.4: one sign is enough for a plan, plan mode refuses every edit until a yes, and the plan is the measure afterwards."""
+"""One sign is enough for a plan, plan mode refuses every edit until a yes, and the plan is the measure afterwards."""
 
 import itertools
 import re

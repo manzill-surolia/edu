@@ -1,8 +1,8 @@
 # hooks · Rules that hold every time
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `refund_guard.py` | S1.3 | Denies an order or refund call before the customer is verified, and any refund over $500 |
+| File | What it does |
+| --- | --- |
+| `refund_guard.py` | Denies an order or refund call before the customer is verified, and any refund over $500 |
 
 | Hook | When it runs | Good for |
 | --- | --- | --- |

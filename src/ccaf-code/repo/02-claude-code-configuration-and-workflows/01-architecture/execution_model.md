@@ -1,29 +1,11 @@
 <!--
-Topic 2.1 · Claude Code architecture — tool system and execution model
-Domain 2 · Claude Code Configuration & Workflows (20%)
+How Claude Code runs a task: the agent loop, tools and permissions.
 
-WHAT THE EXAM TESTS
-  - Claude Code is an agent loop: the model decides, the harness executes tools and
-    feeds results back, until the model ends the turn.
-  - Which built-in tools exist (Read, Write, Edit, Glob, Grep, Bash, WebFetch,
-    WebSearch, Task/Agent, TodoWrite, MCP tools) and that tools are the ONLY way the
-    model touches the machine.
-  - The order a tool call passes through the permission layers, and which layer wins.
-  - What is loaded into context at session start vs. on demand.
-  - The difference between guidance (CLAUDE.md, prompts) and enforcement (settings,
-    hooks): only enforcement is guaranteed.
+  - Each tool call passes the permission check before it runs.
+  - What loads into the context, and when.
+  - Auto-compaction when the context window fills up.
 
-KEY IDEAS
-  - The model never "runs" anything. It emits a tool_use request; the harness decides
-    whether to run it and returns a tool_result.
-  - Deny rules beat allow rules. A PreToolUse hook runs before the permission rules and
-    can block a call even in bypassPermissions mode.
-  - Distractor: "Put 'never delete files' in CLAUDE.md to prevent deletion." Wrong: that
-    is guidance. Use a deny rule or a PreToolUse hook.
-  - Distractor: "Claude Code reads the whole repository at start-up." Wrong: it loads
-    CLAUDE.md files and settings; it reads code on demand with Glob/Grep/Read.
-
-RUN
+Run:
   Reference file, not executable.
 -->
 
@@ -56,7 +38,8 @@ RUN
     take action     (Edit, Write, Bash, MCP tools)
     verify results  (run tests, linters, re-read the diff)
   The loop is the same one you would write yourself against the Messages API
-  (see Domain 1, topic 1.1). Claude Code adds the tool implementations, the
+  (see 01-agentic-architecture-and-orchestration/01-foundations/
+  action_loop.py). Claude Code adds the tool implementations, the
   permission system, context management (auto-compaction) and session storage.
 -->
 
@@ -112,10 +95,10 @@ RUN
 
 - Claude Code's own system prompt and tool definitions.
 - Every CLAUDE.md file from managed policy, user, project and local scope, plus files
-  pulled in with `@path` imports (topic 2.3).
-- Rules in `.claude/rules/` without a `paths:` field (topic 2.4).
+  pulled in with `@path` imports (see 03-claude-md-hierarchy/).
+- Rules in `.claude/rules/` without a `paths:` field (see 04-path-rules/).
 - The **names and descriptions** of skills and subagents only, not their bodies
-  (progressive disclosure, topics 2.7 and 2.8).
+  (progressive disclosure; see 07-skills/ and 08-subagents/).
 - MCP tool definitions from configured servers.
 
 Loaded later, on demand: subdirectory CLAUDE.md files (when Claude reads a file there),
@@ -125,6 +108,6 @@ and file contents (when a tool reads them).
 <!--
   When the context window fills up, Claude Code auto-compacts: it summarises earlier
   turns and continues. CLAUDE.md is re-read after compaction, which is why durable
-  instructions belong there rather than in an early chat message (topic 2.2, and
-  Domain 5 topic 5.8).
+  instructions belong there rather than in an early chat message (see
+  02-project-setup/ and 06_compaction_and_memory.py in folder 05).
 -->

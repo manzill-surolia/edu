@@ -1,8 +1,9 @@
 """
-C3.5 · The coordinator's two tools, and which Agent calls of one reply may start
+The coordinator's two tools, and which Agent calls of a reply may start.
 
-Claude Code and the Agent SDK have the Agent tool built in (the exam calls it Task), without `covers`: that field is ours,
-so that code can tell what a search is for. publish_report belongs to this project.
+Claude Code and the Agent SDK have the Agent tool built in (once Task).
+  - Ours adds `covers`, so code can tell what a search is for.
+  - publish_report belongs to this project.
 """
 
 from __future__ import annotations
@@ -44,8 +45,10 @@ def held_back(calls: list, coverage: Coverage) -> dict[str, str]:
     good = [c for c in calls if c.id not in reasons]
     searches = [c for c in good if c.input["subagent_type"] == SEARCH]
     names = [c.input["covers"] for c in searches]
-    # Step 3: Compare the reply with what still needs a search. None of these searches needs the result of another, so
-    # leaving one for later only costs time. If one is missing, none starts, and the reason names what is missing.
+    # Step 3: Hold back a reply that leaves out a search that is still needed.
+    #   Why: no search needs another's result, so waiting only costs time.
+    #   - If one is missing, none starts.
+    #   - The reason names what is missing.
     missing = [name for name in coverage.open if name not in names]
     if searches and missing:
         return reasons | {c.id: f"Not started. These need a search too: {', '.join(missing)}. Send all of them in one reply"

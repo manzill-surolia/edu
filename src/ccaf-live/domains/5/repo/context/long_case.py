@@ -1,30 +1,10 @@
-"""
-D5.1 · Long cases: the exact facts stay where Claude reads well
-Domain 5 · Context Management & Reliability (15%)
+"""Long cases: the exact facts stay where Claude reads well.
 
-WHAT THE EXAM TESTS
-  - Models read the start and the end of a long input best. What
-    stands in the middle can be missed, far below the size limit.
-  - Tool results pile up: 40 fields come back, 8 are needed. Cut a
-    result before it goes into the conversation.
-  - Amounts, days and statuses go into a block of case facts, outside
-    the history, and the block goes with every prompt.
-  - Agents that work for another agent hand over short fields (cause,
-    evidence, source, severity), not a report.
-  - Long documents: one page per request, plus notes that name the
-    page of every finding.
+A support conversation that keeps its facts in a block of their own.
+  - The block goes with every message, at the end of the request.
+  - A new day starts a fresh conversation from facts read again.
 
-KEY IDEAS
-  - It matters where a fact stands, not only that it is there. Code
-    copies the few that matter and puts them next to the question.
-  - Distractor: "take a model that can hold more text". Wrong: the
-    request was not too long. The facts still stand in the middle.
-  - Distractor: "condense the history every few messages". Wrong: exact
-    amounts and days are the first thing that a recap loses.
-  - Distractor: "tell Claude to name exact amounts". Wrong: the order
-    doesn't move them out of the middle.
-
-RUN
+Run:
   python -m context.long_case          scripted replies, no key
   python -m context.long_case --live   real Claude (key in .env)
 """
@@ -65,8 +45,10 @@ class LongCase:
     def send(self, message: str) -> str:
         """One message of the customer. Returns the answer."""
         message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)  # only our code writes a facts block
-        # Step 4: Send the block with every message, right above the customer's words, at the end of the request.
-        # The older blocks stay where they are, because an earlier part of a conversation must not change.
+        # Step 4: Send the facts block with every message, above its words.
+        #   Why: the end of a request is where Claude reads best.
+        #   - The older blocks stay where they are: an earlier part of a
+        #     conversation must not change.
         request = [{"type": "text", "text": self.facts.block()}, {"type": "text", "text": message}]
         run = run_agent(self.client, request, system=SUPPORT, tools=TOOLS, call_tool=self.use_tool, history=self.messages)
         self.last_request = as_text(run.messages[:-1] if run.finished else run.messages)
@@ -76,8 +58,10 @@ class LongCase:
 
     def next_day(self) -> list[str]:
         """Go on with a new conversation. Returns what has changed at the bank meanwhile."""
-        # Step 5: Leave the long history behind and keep the facts. Code asks the bank for each dispute again, so
-        # the new conversation starts with a block that is true today, and not with a recap of yesterday.
+        # Step 5: Drop the long history, keep the facts, and read them again.
+        #   Why: a new conversation should start from what is true today.
+        #   - Code asks the bank for each dispute again.
+        #   - No recap of yesterday.
         changed = self.facts.read_again()
         self.messages = []
         return changed

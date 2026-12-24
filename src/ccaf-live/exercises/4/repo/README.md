@@ -20,23 +20,23 @@ ccaf-exercise4/
 ├── .claude/
 │   └── settings.json               Claude Code: its file tools may not read .env
 ├── coordinator/                    delegates with the Agent tool (exam: Task), reads the reports
-│   ├── delegate.py           E4.1  the coordinator: one tool (Agent), its prompt, the brief check
-│   ├── agent_sdk.py          E4.1  the same team on the Claude Agent SDK
-│   ├── parallel.py           E4.2  runs one response's Agent calls at once, measures the gain
+│   ├── delegate.py                 the coordinator: one tool (Agent), its prompt, the brief check
+│   ├── agent_sdk.py                the same team on the Claude Agent SDK
+│   ├── parallel.py                 runs one response's Agent calls at once, measures the gain
 │   ├── pipeline.py                 the whole application: the five pages in one run
 │   ├── calls.py                    carries out one Agent call; a failure becomes an error result
 │   ├── loop.py                     the one agent loop, for the coordinator and every subagent
 │   └── README.md
 ├── demo/                           sample questions, scripted replies, PASS/FAIL lines (8 files)
 ├── errors/                         a failed subagent says what it tried and what it found
-│   ├── coverage.py           E4.4  goes on after a failure; checks the report names every gap
-│   ├── deadline.py           E4.4  stops a subagent past 30 seconds, keeps what it already found
-│   ├── context.py            E4.4  what the coordinator gets instead of a report, retry or not
+│   ├── coverage.py                 goes on after a failure; checks the report names every gap
+│   ├── deadline.py                 stops a subagent past 30 seconds, keeps what it already found
+│   ├── context.py                  what the coordinator gets instead of a report, retry or not
 │   └── README.md
 ├── findings/                       a claim never travels without its source
-│   ├── attribution.py        E4.3  every statement must cite real findings; builds the citations
-│   ├── schema.py             E4.3  what research and synthesis must return, as JSON schemas
-│   ├── collect.py            E4.3  runs the researchers, checks each excerpt and date in its source
+│   ├── attribution.py              every statement must cite real findings; builds the citations
+│   ├── schema.py                   what research and synthesis must return, as JSON schemas
+│   ├── collect.py                  runs the researchers, checks each excerpt and date in its source
 │   └── README.md
 ├── sources/                        the pretend library the team reads
 │   ├── web_pages.json              3 invented studies; two disagree about output on service desks
@@ -45,16 +45,16 @@ ccaf-exercise4/
 │   ├── tools.py                    the same two as tools for Claude: description, strict schema
 │   └── README.md
 ├── subagents/                      one job each, only its tools, a new conversation every time
-│   ├── runner.py             E4.1  runs one subagent on one brief, in a conversation of its own
-│   ├── web_search.py         E4.1  web-search: finds published studies with search_web
-│   ├── document_analysis.py  E4.1  document-analyst: reads the internal files with read_document
-│   ├── synthesis.py          E4.1  synthesis: combines the findings, and has no tools
+│   ├── runner.py                   runs one subagent on one brief, in a conversation of its own
+│   ├── web_search.py               web-search: finds published studies with search_web
+│   ├── document_analysis.py        document-analyst: reads the internal files with read_document
+│   ├── synthesis.py                synthesis: combines the findings, and has no tools
 │   ├── team.py                     the names the coordinator uses, and the definition behind each
 │   └── README.md
 ├── synthesis/                      from findings to a report that shows its doubts
-│   ├── drafts.py             E4.3  asks for a draft, checks it, asks once more with the problems
-│   ├── conflicts.py          E4.5  a status for each statement; both figures when sources disagree
-│   ├── report.py             E4.5  the report: one section per status, figures side by side
+│   ├── drafts.py                   asks for a draft, checks it, asks once more with the problems
+│   ├── conflicts.py                a status for each statement; both figures when sources disagree
+│   ├── report.py                   the report: one section per status, figures side by side
 │   └── README.md
 ├── tests/                          one test file per page and one for the pipeline (6 files)
 ├── .env.example                    copy to .env and paste your key (only for --live)
@@ -89,7 +89,7 @@ question -> coordinator/pipeline.py, only tool: Agent (delegate.py)
      synthesis/: check the draft -> report with sources, conflicts and gaps
 ```
 
-`python -m coordinator.pipeline` runs this whole picture. Each exam page runs one part of it, so you can see that part alone.
+`python -m coordinator.pipeline` runs this whole picture. Each of the other programs runs one part of it, so you can see that part alone.
 
 **Remember:** a subagent knows only its brief, a finding travels with its source, and a failure is reported, not hidden.
 

@@ -1,31 +1,11 @@
 """
-S5.3 · Few-shot examples and severity levels that stay put
-Domain 4 · Prompt Engineering & Structured Output (20%)
+Check that severity levels stay put, with and without few-shot examples.
 
-WHAT THE EXAM TESTS
-  - Define each severity level with a code example, so the same problem
-    gets the same level every time.
-  - When instructions alone give uneven results, add 2-4 examples aimed
-    at the unclear cases. Each says why this answer and not the likely
-    other one.
-  - The examples also show the format you want: location, issue,
-    severity, suggested fix.
-  - Include an example of acceptable code. It shows Claude where to stay
-    quiet.
+New snippets are rated twice without REVIEW.md, and twice with it.
+  - REVIEW.md holds one line of code per level, and examples.
+  - The team's expected levels are in evals/severity_snippets.json.
 
-KEY IDEAS
-  - Claude carries the reason in an example over to code it hasn't seen.
-    That is why each example has one.
-  - Stable and right are two checks. A prompt can give the wrong level
-    every time.
-  - Distractor: "define critical as very serious". Wrong: more
-    adjectives leave the line as vague as before.
-  - Distractor: "add many examples of clear cases". Wrong: Claude gets
-    those right already. The borderline cases are the ones that jump.
-  - Distractor: "run it again until the level looks right". Wrong: that
-    hides the spread, and the next pull request has it again.
-
-RUN
+Run:
   python -m review.severity          saved replies, no key needed
   python -m review.severity --live   four real `claude -p` runs
 """
@@ -57,14 +37,16 @@ def rate(with_rules: bool, replay: str, cases: list[dict]) -> dict[str, str]:
 
 
 def rate_twice(with_rules: bool, name: str, cases: list[dict]) -> list[dict[str, str]]:
-    # Step 3: Rate the same new snippets twice without REVIEW.md and twice with it. One run can't show whether
-    # the levels are stable, because a single answer always looks reasonable.
+    # Step 3: Rate new snippets twice without REVIEW.md and twice with it.
+    #   Why: one run can't show a stable level; one answer always looks fine.
     return [rate(with_rules, f"severity/{name}_{n}", cases) for n in ("first", "second")]
 
 
 def compare(runs: list[dict[str, str]], cases: list[dict]) -> tuple[int, int]:
-    # Step 4: Two checks. Stable means both runs agree; right means they agree on the team's level.
-    # A prompt can be perfectly stable and still wrong, so look at both.
+    # Step 4: Check both runs agree, and agree on the team's level.
+    #   Why: a prompt can be perfectly stable and still wrong.
+    #   - Stable: both runs give the same level.
+    #   - Right: both give the team's level.
     stable = sum(runs[0].get(c["id"]) == runs[1].get(c["id"]) for c in cases)
     right = sum(all(run.get(c["id"]) == c["level"] for run in runs) for c in cases)
     return stable, right

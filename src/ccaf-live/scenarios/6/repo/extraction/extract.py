@@ -1,34 +1,11 @@
 """
-S6.1 · Tool use with a JSON schema: the record is the tool's input
-Domain 4 · Prompt Engineering & Structured Output (20%)
+Extract a record from a purchase document with a strict tool.
 
-WHAT THE EXAM TESTS
-  - Tool use with a JSON schema is the reliable way to get structured
-    output: the tool's input IS the record.
-  - tool_choice: "auto" lets Claude answer in text instead, "any" makes
-    it call one of the tools, {"type": "tool", "name": ...} makes it
-    call that one, for example extract_metadata before the enrichment
-    steps.
-  - Several extraction tools and an unknown document type: the exam
-    answer is "any". A tool for "none of these" keeps a new type out of
-    the wrong one.
-  - A strict schema removes syntax errors. It does not make the values
-    right (S6.4).
+Claude records the document by calling a tool; the call's input is it.
+  - The tools are in schemas/tools.py.
+  - The other programs reuse request_params() and extract().
 
-KEY IDEAS
-  - What to use now: most current models, including the default here,
-    answer "any" and "tool" with a 400 error. So: "auto", strict: true,
-    an instruction to call a tool, and a check that a call was made.
-  - Distractor: "leave tool_choice on auto; a record always comes back".
-    Wrong: auto allows a plain text reply.
-  - Distractor: "force record_invoice, so that a tool is always called".
-    Wrong here: nobody knows the type yet, so every receipt would be
-    recorded as an invoice.
-  - Distractor: "ask for JSON in the prompt and parse the reply". Wrong:
-    one sentence around the JSON, or one missing comma, and the import
-    job stops.
-
-RUN
+Run:
   python -m extraction.extract          scripted replies, no key needed
   python -m extraction.extract --live   real Claude, with your key
 """
@@ -42,8 +19,10 @@ SYSTEM = ("You extract purchase documents for an accounts payable team. Copy wha
           "and never correct its arithmetic. Dates are YYYY-MM-DD. Record the document by calling a tool once.")
 MAX_TRIES = 2
 
-# Step 2: We don't know the type in advance, so the exam answer is {"type": "any"}. Most current models
-# refuse that, so we send "auto" and put the demand in the prompt. "At most one call" still works with auto.
+# Step 2: Send tool_choice "auto", and ask for the tool call in the prompt.
+#   Why: the type isn't known in advance, and most current models
+#   refuse {"type": "any"}, which would force a call.
+#   - "At most one call" still works with auto.
 TOOL_CHOICE = {"type": "auto", "disable_parallel_tool_use": True}
 INSTRUCTION = "Record this document by calling the tool that fits it."
 FIRMER = "Your whole reply must be one tool call. No text."
@@ -62,7 +41,7 @@ def as_document(text: str) -> str:
 
 
 def request_params(content: str, tools: list[dict] | None = None, max_tokens: int = 16000) -> dict:
-    """The body of one extraction request. The Batch API (S6.5) takes exactly the same body."""
+    """The body of one extraction request. The Batch API (batch/nightly.py) takes exactly the same body."""
     return {"model": MODEL, "max_tokens": max_tokens, "system": SYSTEM, "tools": tools or [RECORD_TOOL],
             "tool_choice": TOOL_CHOICE, "messages": [{"role": "user", "content": content}]}
 
@@ -72,7 +51,8 @@ def read_call(response) -> tuple:
     if response.stop_reason == "end_turn":
         return None, "no tool call"
     if response.stop_reason != "tool_use":
-        # max_tokens, refusal, model_context_window_exceeded, schema_enforcement_failed
+        # max_tokens, refusal, model_context_window_exceeded,
+        # schema_enforcement_failed
         return None, response.stop_reason
     return next(block for block in response.content if block.type == "tool_use"), ""
 
@@ -83,10 +63,13 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
     for attempt in range(1, MAX_TRIES + 1):
         response = client.messages.create(**request_params(content, tools))
 
-        # Step 3: Check that a call was made before reading one. With "auto" the reply can be plain text, and a
-        # reply cut off (max_tokens, model_context_window_exceeded), refused, or marked schema_enforcement_failed
-        # holds nothing to save. A reply cut off by max_tokens goes to a person here: twice the room would need
-        # streaming, and the night batch (S6.5) gives it. More room can't help model_context_window_exceeded.
+        # Step 3: Check that a tool was called before reading the call.
+        #   Why: with "auto" the reply can be plain text, and some replies
+        #   hold nothing to save.
+        #   - Cut off, refused, or schema_enforcement_failed: no record.
+        #   - Cut off by max_tokens goes to a person here: twice the room
+        #     would need streaming; batch/nightly.py gives it without.
+        #   - More room can't help model_context_window_exceeded.
         call, why = read_call(response)
         if why:
             log(f"[3]   try {attempt}: {why}, so no record")
@@ -95,8 +78,9 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
             content = f"{content}\n{FIRMER}"
             continue
 
-        # Step 4: The input is already a dict that fits the schema: no JSON to cut out of a sentence. With one
-        # tool per type, the tool's name also tells us which kind of document it was.
+        # Step 4: Take the call's input as the record.
+        #   Why: it is already a dict that fits the schema; no JSON to cut out.
+        #   - With one tool per type, the tool's name gives the document type.
         log(f"[4]   try {attempt}: {call.name}")
         return to_record(call)
 
@@ -116,7 +100,7 @@ def main() -> None:
         4: "A tool was called, so there is a record: a dict that fits the schema. The tool's name gives the document type.",
     })
     say("[1] tools: " + ", ".join(f"{t['name']} (strict)" for t in BY_TYPE))
-    say(f"[2] tool_choice: {TOOL_CHOICE['type']}   (exam answer: any)")
+    say(f"[2] tool_choice: {TOOL_CHOICE['type']}   (any: Claude must call a tool)")
     client = get_client(SCRIPT)
     for doc_id in DOCS:
         print(f"\n    document {doc_id}")

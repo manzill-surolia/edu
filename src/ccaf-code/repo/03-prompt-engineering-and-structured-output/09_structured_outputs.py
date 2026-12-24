@@ -1,32 +1,13 @@
 """
-Topic 3.9 · JSON mode and schema-constrained output
-Domain 3 · Prompt Engineering & Structured Output (20%)
+Constrains Claude's reply to a JSON schema and checks it.
 
-WHAT THE EXAM TESTS
-  - The difference between ASKING for JSON in the prompt (best effort; needs
-    defensive parsing) and CONSTRAINING the output to a JSON schema.
-  - The current API: output_config={"format": {"type": "json_schema", ...}}
-    on messages.create, or client.messages.parse(output_format=Model) which
-    also validates into a pydantic object.
-  - Schema design: required fields, enums for closed sets, nullable values
-    for "not present" (null beats a guessed value), additionalProperties false.
-  - Always check stop_reason before trusting the output.
+  - output_config with a json_schema, or messages.parse() with a model.
+  - Required fields, enums for closed sets, null for "not present".
+  - stop_reason is checked before the output is trusted.
 
-KEY IDEAS
-  - Constrained decoding guarantees the SHAPE, not the TRUTH. An enum field
-    will always hold an allowed value, but it can still be the wrong one;
-    that is what evals (3.11) and validation loops (3.10) are for.
-  - stop_reason values to handle: "end_turn" (use it), "max_tokens" (cut-off
-    JSON), "refusal", and on current models "schema_enforcement_failed"
-    (discard and retry).
-  - The old top-level output_format parameter on messages.create is
-    deprecated; use output_config.format. Prefill "{" is rejected (3.6).
-  - Distractors: "JSON mode guarantees correct values"; "ask for JSON and
-    json.loads the reply" as the production answer; "use a free-text field
-    for a category".
-
-RUN
-  python 09_structured_outputs.py --offline   # validates scripted replies against the schema
+Run:
+  python 09_structured_outputs.py --offline   validates scripted replies
+                                              against the schema
   python 09_structured_outputs.py
 """
 import json
@@ -39,7 +20,7 @@ EMAIL = """Subject: Order A-1001 arrived damaged
 Both SKU-7 lamp shades arrived cracked. I'd like my money back, not a replacement."""
 
 # ---------------------------------------------------------------------------
-# The schema. Design choices an exam question may probe:
+# The schema. Its design choices:
 #   - category is an enum: routing code can switch on it with no fuzzy match;
 #   - order_id is ["string", "null"]: the model is told to use null rather
 #     than invent an id, because ids get looked up and a wrong one is worse

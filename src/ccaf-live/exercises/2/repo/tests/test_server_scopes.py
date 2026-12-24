@@ -1,4 +1,4 @@
-"""E2.4: the team's server and a personal one in one session, and no secret in the shared file."""
+"""The team's server and a personal one in one session, and no secret in the shared file."""
 
 import unittest
 

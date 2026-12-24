@@ -1,8 +1,8 @@
 """
-C5.3 · The request for the tests of one pull request, and what comes back
+The request for the tests of one pull request, and what comes back.
 
-  request_for(pull, standards)   the request, the same for the sample and for the batch
-  read_code(message)             (the test file, "") or ("", why there is none)
+  request_for(pull, standards)  the request, for the sample and the batch
+  read_code(message)            (the test file, "") or ("", why not)
 """
 
 from __future__ import annotations
@@ -20,8 +20,10 @@ SCHEMA = {"type": "object", "properties": {"code": {"type": "string"}}, "require
 
 
 def request_for(pull: Pull, standards: str) -> dict:
-    # Step 2: One function builds the request for the sample and for the batch, so the sample tests what the
-    # batch will send. Nothing is loaded by itself here: no CLAUDE.md, no tool that could open a file.
+    # Step 2: Build the request for the sample and the batch in one place.
+    #   Why: the sample must test exactly what the batch will send.
+    #   - Nothing is loaded by itself here: no CLAUDE.md.
+    #   - No tool that could open a file.
     return {"model": MODEL, "max_tokens": 16000, "system": f"{TASK}\n\n{standards}",
             "output_config": {"format": {"type": "json_schema", "schema": SCHEMA}},
             "messages": [{"role": "user", "content": f"Pull request {pull.number}, {pull.title}\n\n```diff\n{pull.diff}\n```"}]}

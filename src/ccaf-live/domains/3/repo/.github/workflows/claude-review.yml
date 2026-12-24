@@ -1,12 +1,18 @@
-# D3.6 · The review of a pull request: GitHub runs it when one is opened, and again after every push
-# The job writes the request (ci/request.py), runs claude once without a person, puts each new finding on its line of the
-# pull request, and is red while a serious one is open (ci/result.py).
-# Parts: the diff, the instructions from main, the request, the run, the comments, the gate.
+# The review of a pull request: runs when one opens, and after each push.
+#   - The job writes the request (ci/request.py) and runs claude once,
+#     without a person.
+#   - It puts each new finding on its line of the pull request,
+#     and stays red while a serious one is open (ci/result.py).
+#   - Parts: the diff, the instructions from main, the request, the run,
+#     the comments, the gate.
 #
 # To use it in your own repository:
-#   1. Copy .github/, ci/, .claude/, docs/ and CLAUDE.md, change the standards to yours, and merge that into main first.
-#   2. Save your key as the secret ANTHROPIC_API_KEY (Settings, Secrets and variables, Actions). Dependabot has its own list.
-#   3. Whoever can push a branch can change this file. So ask for an owner's review of .github/ (CODEOWNERS).
+#   1. Copy .github/, ci/, .claude/, docs/ and CLAUDE.md, change the
+#      standards to yours, and merge that into main first.
+#   2. Save your key as the secret ANTHROPIC_API_KEY (Settings, Secrets
+#      and variables, Actions). Dependabot has its own list.
+#   3. Whoever can push a branch can change this file: ask for an
+#      owner's review of .github/ (CODEOWNERS).
 name: Claude review
 
 on:

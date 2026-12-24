@@ -1,9 +1,9 @@
 # choose · Plan mode or direct execution?
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `survey.py` | C2.3 | Reads `src/` and `package.json`: which files are tied to Express, which files hold a piece of text, and which shared parts a file needs |
-| `mode.py` | C2.3 | Chooses `plan` or `direct` with the reasons, and writes the command to type |
+| File | What it does |
+| --- | --- |
+| `survey.py` | Reads `src/` and `package.json`: which files are tied to Express, which files hold a piece of text, and which shared parts a file needs |
+| `mode.py` | Chooses `plan` or `direct` with the reasons, and writes the command to type |
 
 What `survey.py` finds for the migration:
 

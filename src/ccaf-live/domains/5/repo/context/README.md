@@ -1,12 +1,12 @@
 # context · Task 5.1: long work that keeps its facts
 
-| File | Exam page | What it does |
-| --- | --- | --- |
-| `long_case.py` | D5.1 | The program. `LongCase` is one customer's case over many messages and days |
-| `case_facts.py` | D5.1 | `trim()` cuts a look-up to the fields that are needed. `CaseFacts` copies exact values and writes the block |
-| `findings.py` | D5.1 | Investigators that return short fields, the check of what they return, and one overview for the planner |
-| `page_notes.py` | D5.1 | A contract read page by page. Code writes the page number of every note. Under the answer it adds what a person has to check: a page that was not read, or a quote that is not in its clause |
-| `old_case.py` | D5.1 | The same three jobs before, each with everything in one long request |
+| File | What it does |
+| --- | --- |
+| `long_case.py` | The program. `LongCase` is one customer's case over many messages and days |
+| `case_facts.py` | `trim()` cuts a look-up to the fields that are needed. `CaseFacts` copies exact values and writes the block |
+| `findings.py` | Investigators that return short fields, the check of what they return, and one overview for the planner |
+| `page_notes.py` | A contract read page by page. Code writes the page number of every note. Under the answer it adds what a person has to check: a page that was not read, or a quote that is not in its clause |
+| `old_case.py` | The same three jobs before, each with everything in one long request |
 
 ```
 tool result, 40 fields --> CaseFacts.after_tool() copies the exact values --+
