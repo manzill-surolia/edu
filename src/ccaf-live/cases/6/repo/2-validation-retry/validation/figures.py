@@ -65,15 +65,12 @@ def check(record: dict, report: str) -> Findings:
     if found.fixable:  # a missing field, or text for a number: nothing to add up yet
         return found
 
-    # Step 3: Validate that extracted financial figures are internally consistent, and name the exact error.
-    #
-    #   A schema sees only shapes, so it can't tell that FR-101's net income of 1,500,000 is the year before's, or that FR-102's 7,900 is product revenue, a subtotal: semantic validation finds each figure on its line of the report and checks the sum.
-    #
     #   Good practice: check in code that each figure Claude extracted is printed in the source and that the figures add up, and name the exact mismatch, so a retry knows what to fix.
+
     #   Bad practice: checking only types and fields: a subtotal or last year's figure passes as the total, and an error that says only "invalid" gives a retry nothing to go on.
-    #
-    #   The problems go into two lists, because the next step differs: check(record, report) returns Findings, with fixable for a misread figure and absent for one the report doesn't give.
-    # unit_of(report) reads "in thousands" or "in millions", so FR-102's 2,315 is compared as 2,315,000 dollars.
+
+    # Step 3:
+
     unit, last_digit = unit_of(report), 0.0
     for name in FIGURES:
         # lines_with(name, report) finds the lines that name the figure and print an amount; with none, the whole report is searched.

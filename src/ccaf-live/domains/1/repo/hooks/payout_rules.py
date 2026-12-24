@@ -36,15 +36,13 @@ class PayoutCap:
 
     def __call__(self, event: dict) -> dict:
         claim_id, amount = event["tool_input"]["claim_id"], event["tool_input"]["amount"]
-        # Step 5: Intercept outgoing tool calls to enforce compliance rules: check every pay_out before money moves.
-        #
-        #   No claim gets more than $2,500 without a person. The old prompt said so too, "NEVER pay more than $2,500", and CL-311 was still paid $4,200; a check after the tool ran only flagged it once the money had gone. The check must also count the whole claim, earlier payouts too, or paying it in parts would pass.
-        #
+
         #   Good practice: enforce hard limits, such as a payment cap, in a PreToolUse hook that runs before the tool, because a rule in a prompt is followed most of the time, not always.
+
         #   Bad practice: writing "NEVER pay more than $2,500" in the prompt, as the old version did: $4,200 still went out, and a check after the tool came too late.
-        #
-        #   So PayoutCap runs before every pay_out, adds what the claim was paid already, and denies the call when the total is over PAYOUT_CAP: its __call__(event) returns deny(reason), or {} for no objection.
-        # paid adds up every earlier payout of this claim in store.PAYMENTS.
+
+        # Step 5:
+
         paid = sum(p["amount"] for p in store.PAYMENTS if p["claim_id"] == claim_id)
         # total is the larger of the claim's amount and what would be paid with this call, so a part payment can't slip under.
         total = max(store.claim(claim_id)["amount"], paid + amount)
@@ -66,15 +64,13 @@ class ReasonCheck:
 
     def __call__(self, event: dict) -> dict:
         claim_id, reason = event["tool_input"]["claim_id"], event["tool_input"]["reason"]
-        # Step 7: Leave the reason to probabilistic compliance: a poor one goes on a review list, and nothing is stopped.
-        #
-        #   How good a payout's reason is has no sharp line, so the prompt asks for a good one, and Claude follows it most of the time, not always. CL-309's payout is right; only its reason, "Approved.", is thin. Stopping it would hold up money that is owed, so a person reads the reason once more instead.
-        #
+
         #   Good practice: leave fuzzy quality rules, like "give a clear reason", to the prompt, and send the misses to a person for review instead of blocking the work.
+
         #   Bad practice: using a blocking hook for a judgement call: money that is owed is held up, and a rough test like a word count decides what a person should.
-        #
-        #   So a PostToolUse hook on pay_out runs after the money has gone out, and a reason of fewer than four words goes on the review list: __call__(event) of ReasonCheck does it.
-        # Counting words is a rough test, but good enough to choose what a person reads again.
+
+        # Step 7:
+
         vague = len(reason.split()) < 4
         # store.review(claim_id, why) puts the claim on the review list, with the reason as it was written.
         if vague:

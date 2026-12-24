@@ -57,16 +57,13 @@ class Investigation:
         """The share of the rise that the look-ups explain so far. A look-up counts once, however often it runs."""
         return sum(result["explains"] for result in self.found.values()) / self.rise
 
+    #   Good practice: before Claude plans an open investigation, give it a measured map of the problem, such as the change per category, so its plan starts where the impact is.
+
+    #   Bad practice: asking for a plan before looking at any data, as the old way did: its three guessed steps explained only 14% of the rise.
+
     def run(self) -> dict:
-        # Step 5: Start an open question by first mapping structure, then let Claude make a prioritized plan from it.
-        #
-        #   Nobody can write down the steps for "why did payouts rise?" in advance, but a plan made before looking at anything is only a list of guesses: the old way wrote three steps beforehand and explained 14% of the rise. The rise for each kind of damage, water +$32,810, storm +$3,800, glass -$610, shows where to start, identifying high-impact areas.
-        #
-        #   Good practice: before Claude plans an open investigation, give it a measured map of the problem, such as the change per category, so its plan starts where the impact is.
-        #   Bad practice: asking for a plan before looking at any data, as the old way did: its three guessed steps explained only 14% of the rise.
-        #
-        #   So code draws that map with no call to Claude, and Claude's first plan starts from it: run() of Investigation sends the question and the map to run_agent(client, request, system, tools, call_tool).
-        # self.rises comes from audit_files.rise_by_kind(); the map writes each kind's change, such as "water +$32,810".
+        # Step 5:
+
         the_map = ", ".join(f"{kind} {dollars(rise, plus='+')}" for kind, rise in self.rises.items())
         self.log(f"[5] map: {the_map}")
         # The request holds the question and the map; Claude's first write_plan starts from them.
@@ -96,15 +93,13 @@ class Investigation:
             raise ValueError(f"no look-up called {unknown[0]}")
         if not because.strip():
             raise ValueError("because is empty")
-        # Step 6: Keep adaptive investigation plans: Claude plans again when a result changes what is worth doing.
-        #
-        #   A plan is a guess until the first result is in. Water claims rose only from 60 to 61, so their number is not the cause; the next plan looks at the invoices instead, and then at claims paid twice, a look-up nobody listed at the start. That is how adaptive investigation plans generate subtasks based on what is discovered at each step.
-        #
+
         #   Good practice: let Claude rewrite its plan whenever a result changes what is worth doing, and keep every version in code, so you can see why each new step was added.
+
         #   Bad practice: holding Claude to its first plan: a look-up nobody listed at the start, such as finding claims paid twice, never gets done.
-        #
-        #   So Claude can call write_plan whenever a result changes its mind, and code keeps every version and marks the steps that are new: plan(steps, because) records it.
-        # known holds every step of the earlier plans, so a step that none of them had can be marked "(new)".
+
+        # Step 6:
+
         known = {step for plan in self.plans for step in plan} if self.plans else set(steps)
         # Every version of the plan is kept, not only the latest one.
         self.plans.append(steps)
@@ -133,15 +128,13 @@ class Investigation:
             raise ValueError("cause is empty")
         if self.filed:
             return fail("The cause is filed already. Only your last sentence is left.")
-        # Step 7: End open-ended investigation tasks when enough is explained, not when the plan is empty.
-        #
-        #   An investigation can stop too early, with a cause that explains little, or go on long after the answer is clear. Here the goal is a share of the rise, 80%. Once the claims paid twice are found, the look-ups together explain 91%, and the storm claims still on the plan are not needed; below 80%, a cause would be one more guess.
-        #
+
         #   Good practice: set a measurable goal for "enough" before an open investigation starts, and refuse a conclusion in code until the evidence reaches it.
+
         #   Bad practice: stopping at the first plausible cause, or only when the plan is empty: one leaves most unexplained, the other spends calls after the answer is clear.
-        #
-        #   So code adds up what the look-ups explain and refuses a cause below ENOUGH; from the goal on, the cause is filed and the rest of the plan is left: report(cause) does it.
-        # explained() adds up what the look-ups found, each counted once, as a share of the whole rise.
+
+        # Step 7:
+
         share = self.explained()
         # Below ENOUGH the cause is refused with fail(message), and Claude is told to go on with the plan.
         if share < ENOUGH:

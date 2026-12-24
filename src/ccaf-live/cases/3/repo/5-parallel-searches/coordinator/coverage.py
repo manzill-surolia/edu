@@ -64,29 +64,24 @@ class Coverage:
     def take_report(self, report: dict) -> None:
         self.report, self.drafts = report, self.drafts + 1
         named = {gap["missing"] for gap in report["coverage_gaps"]}
-        # Step 5: Read synthesis output for gaps: open again each area or region that synthesis names as a gap.
-        #
-        #   The draft said "I found no EU sources" in its coverage_gaps; that note is the signal that more work is needed, and if synthesis forgot to write it, a region without a source would still be a gap.
-        #
+
         #   Good practice: turn every gap Claude's draft names, and every area with no source, back into work in code, with a cap on searches per area so the loop ends.
+
         #   Bad practice: trusting synthesis to list every gap: if it forgets one, a region with no source goes out looking covered.
-        #
-        #   The fix turns every named gap, and every area or region without a source, into work again: Coverage.take_report(report) sets self.open.
-        # A name goes back into self.open when synthesis named it or self.sources(name) is empty, while self.searches[name] is below MAX_SEARCHES.
+
+        # Step 5:
+
         self.open = [name for name in self.brief.needs
                      if (name in named or not self.sources(name)) and self.searches[name] < MAX_SEARCHES]
 
+    #   Good practice: gate the publish tool in code: refuse it with a reason while a gap still needs a search, or while the draft is older than the newest finding.
+
+    #   Bad practice: letting Claude decide alone when the report is ready: it can call publish while its own draft still names a gap.
+
     def not_yet(self) -> str:
         """Why the report can't go out now. "" means: publish it."""
-        # Step 6: Publish nothing until coverage is sufficient: no report while a gap still needs a search.
-        #
-        #   With "I found no EU sources" in the draft, one more search may close the gap, so publishing now would be too early; so would a report that is older than the newest finding.
-        #
-        #   Good practice: gate the publish tool in code: refuse it with a reason while a gap still needs a search, or while the draft is older than the newest finding.
-        #   Bad practice: letting Claude decide alone when the report is ready: it can call publish while its own draft still names a gap.
-        #
-        #   The fix is the check that publish_report runs first, which gives the reason to wait, or "" to publish: Coverage.not_yet().
-        # A name in self.open still needs a search, and the reason names it.
+        # Step 6:
+
         if self.open:
             return f"a search is still needed for: {', '.join(self.open)}"
         # With no finding at all there is nothing to publish.

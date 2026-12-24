@@ -58,15 +58,12 @@ def problems(pull: Pull, code: str) -> list[Problem]:
     if why := unsafe(tree):
         return [*found, Problem(BROKEN, f"not run: {why}")]
 
-    # Step 3: Analyze test generation failures: run the same tests on the code with and before the pull request.
-    #
-    #   A test called test_refunds_are_rounded can still pass on the old code, which didn't round at all; then it never tested the change. Tests like that miss edge cases specific to your domain, such as rounding or time zones in billing. A name proves nothing, but running the test does: only a test that passes after the change and fails before it has seen the change.
-    #
     #   Good practice: Run each test Claude writes on the code before and after the change: only a test that fails before and passes after really tests the change.
+
     #   Bad practice: Trusting a name like test_refunds_are_rounded: it can pass on the old code too, which didn't round at all, so it tests nothing new.
-    #
-    #   So code runs every generated test twice, on pull.after and on pull.before, and notes the tests that only pass after, in problems(pull, code).
-    # run(code, pull, version) runs the tests against that version of the changed function; why says why the file didn't start.
+
+    # Step 3:
+
     after, why = run(code, pull, pull.after)
     before, _ = run(code, pull, pull.before)
     # A test sees the change when it passes on the new code and doesn't pass, or doesn't exist, on the old one.

@@ -60,15 +60,13 @@ def check_plan(plan: object, shop: dict[str, str]) -> list[str]:
     if found := shape_problems(plan):
         return found
     phases = plan["phases"]
-    # Step 4: When the design proposal emerges, check it like code before it becomes code.
-    #
-    #   Claude's plan comes as data, phases with their files and tests, so code can see what a quick read misses: a file in no phase, or a shared handler that moves after the routes that need it.
-    #
+
     #   Good practice: ask Claude for its plan in a fixed shape, phases with their files and tests, so you can check it for missing files before you approve it.
+
     #   Bad practice: approving a plan after a quick read: a forgotten file or a phase in the wrong order looks fine in prose and shows up only once the code breaks.
-    #
-    #   A person still decides the approach; what can be counted, code counts: check_plan(plan, shop) returns the findings, and an empty list means it found no hole.
-    # affected(shop) gives every file tied to Express, to compare with the files and tests that the phases name.
+
+    # Step 4:
+
     kinds = affected(shop)
     in_files, in_tests = ({name for phase in phases for name in phase[key]} for key in ("files", "tests"))
     # A name that is not in the shop, a "test" that is none, and a file that no phase moves are each a finding.

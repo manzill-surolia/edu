@@ -57,17 +57,14 @@ def gaps(text: str) -> list[str]:
     return found
 
 
+#   Good practice: put few-shot examples in <example> tags after an unchanged instruction, and the real input on its own, so Claude never takes a sample's values for today's.
+
+#   Bad practice: rewriting the instruction while adding examples: if the results change, nobody can tell whether the words or the examples did it.
+
 def with_examples(system: str, path: Path) -> str:
     """The system prompt for one kind of work. It is the same text in every request of that kind."""
-    # Step 4: Apply few-shot prompting: keep the instruction as it is, and put the examples behind it in tags.
-    #
-    #   If the words changed too, nobody could say whether the examples helped. And an example's numbers must never be mistaken for today's: inside <example> tags they are clearly samples, while today's invoice comes on its own in the message.
-    #
-    #   Good practice: put few-shot examples in <example> tags after an unchanged instruction, and the real input on its own, so Claude never takes a sample's values for today's.
-    #   Bad practice: rewriting the instruction while adding examples: if the results change, nobody can tell whether the words or the examples did it.
-    #
-    #   So the system prompt is the old instruction, unchanged, with one example file after it: with_examples(system, path) builds it.
-    # without_notes(path) takes the <!-- notes for people --> out of the example file, so Claude gets only the examples.
+    # Step 4:
+
     text = without_notes(path)
     # gaps(text) finds an example without its reason or answer, which would show one answer and nothing to carry over.
     if missing := gaps(text):

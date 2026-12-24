@@ -14,15 +14,13 @@ from descriptions.lookups import fail, ok
 from errors.payout_tools import run_tool
 
 
+#   Good practice: Have every tool failure say what went wrong and what can help, because Claude decides to retry, explain or escalate only from what the tool sends back.
+
+#   Bad practice: Catching every exception and sending "Operation failed", as old_call_tool does: Claude can't tell a slow bank from a rule, and "no claims" looks like a failure.
+
 def old_call_tool(name: str, args: dict, customer_id: str) -> dict:
-    # Step 1: The old way: uniform error responses, a generic "Operation failed" for every failure.
-    #
-    #   Inside the tool the reason is known: the bank is slow, $565 is over the weekly limit of $500, the account is locked. But every failure leaves as the same "Operation failed", so the agent can't make appropriate recovery decisions: it can't tell a call worth repeating from a rule to explain, or from an account that a person must check. Even "no claims since 1 December", a true answer, comes back as a failure.
-    #
-    #   Good practice: Have every tool failure say what went wrong and what can help, because Claude decides to retry, explain or escalate only from what the tool sends back.
-    #   Bad practice: Catching every exception and sending "Operation failed", as old_call_tool does: Claude can't tell a slow bank from a rule, and "no claims" looks like a failure.
-    #
-    #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. old_call_tool(name, args, customer_id) runs the same tools and answers any failure with fail("Operation failed").
+    # Step 1:
+
     try:
         # run_tool(name, args, customer_id) is the same code as the new desk's, and its Failure says exactly what went wrong.
         data = run_tool(name, args, customer_id)

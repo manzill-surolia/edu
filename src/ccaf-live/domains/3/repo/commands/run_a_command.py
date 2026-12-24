@@ -111,15 +111,12 @@ def type_in(client, talk: Conversation, line: str) -> str:
         return str(problem)
 
     if command.fields.get("context") != "fork":
-        # Step 3: Without context: fork, a skill runs in your own conversation, polluting the main conversation with what it reads.
-        #
-        #   Before, /codebase-scan had no fork. When Kofi typed /codebase-scan src/api, its text and every file it read went into his own conversation. All of it stays there, and is sent to Claude again with every message he types after it.
-        #
         #   Good practice: run a skill that reads little in your own conversation and fork one that reads a lot, because all it reads stays there and goes with every later message.
+
         #   Bad practice: running a codebase scan without context: fork: every file it read stays in your conversation, filling the context your own work needs.
-        #
-        #   That is the default, and it suits a command that reads little; a skill that reads a lot gets a fork in Step 6. type_in(client, talk, line) runs this one in Kofi's own messages, with work(client, talk, talk.messages, command).
-        # The command's text, with Kofi's words filled in, goes into his own messages, talk.messages.
+
+        # Step 3:
+
         talk.messages.append(user(text))
         # work(client, talk, messages, command) lets Claude call tools until it answers; each tool result is added to the same messages.
         return work(client, talk, talk.messages, command)

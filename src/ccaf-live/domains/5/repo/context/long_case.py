@@ -48,15 +48,13 @@ class LongCase:
     def send(self, message: str) -> str:
         """One message of the customer. Returns the answer."""
         message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)  # only our code writes a facts block
-        # Step 4: Put the transactional facts in a persistent "case facts" block included in each prompt.
-        #
-        #   Claude reads the end of a long request best, and a long history can bury or blur what was said early. So Elena Marsh's disputes, with their exact amounts and days, go into a <case_facts> block that code writes fresh from CaseFacts, never from the history, and sends with every message she writes, right above her words.
-        #
+
         #   Good practice: send a fresh block of key facts, written by code, with every user message, right above their words, where Claude reads a long request best.
+
         #   Bad practice: stating the facts once, early, and hoping Claude keeps them: in a long history they get buried, and a later answer can blur amounts or dates.
-        #
-        #   The older blocks stay where they were, because an earlier part of a conversation must not change: LongCase.send(message) puts self.facts.block() in front of her message and runs it.
-        # self.facts.block() writes the facts as text; as the first part of this message it stands at the end of the request, just above her words.
+
+        # Step 4:
+
         request = [{"type": "text", "text": self.facts.block()}, {"type": "text", "text": message}]
         # The tools are picked once, with the first message, by fit_tools(client, job, system, messages, log) of Step 8.
         if not self.tools:
@@ -70,17 +68,14 @@ class LongCase:
             self.messages = run.messages
         return run.answer
 
+    #   Good practice: start a new conversation from facts checked again at the source, not from a recap of yesterday's talk, since yesterday's words may no longer be true.
+
+    #   Bad practice: carrying the old history, or a summary of it, into a new day: it keeps growing, and still says D-503 is open after it was paid back.
+
     def next_day(self) -> list[str]:
         """Go on with a new conversation. Returns what has changed at the bank meanwhile."""
-        # Step 5: Preserve critical information across a new day: drop the long history, keep the facts.
-        #
-        #   A talk that runs over days grows long, and yesterday's words may no longer be true: overnight Parkside Gym paid back dispute D-503. Starting a fresh conversation is fine, as long as the facts that count come along, and are checked again first.
-        #
-        #   Good practice: start a new conversation from facts checked again at the source, not from a recap of yesterday's talk, since yesterday's words may no longer be true.
-        #   Bad practice: carrying the old history, or a summary of it, into a new day: it keeps growing, and still says D-503 is open after it was paid back.
-        #
-        #   So code asks the bank for every dispute again, and the new conversation starts from those facts alone, with no recap of yesterday: next_day() returns what has changed.
-        # CaseFacts.read_again() calls read_dispute for each dispute and returns what changed; no call to Claude is needed for it.
+        # Step 5:
+
         changed = self.facts.read_again()
         # The history is emptied, so the next send(message) starts a new conversation that holds only the facts block.
         self.messages = []

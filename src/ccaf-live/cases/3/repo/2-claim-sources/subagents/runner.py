@@ -62,15 +62,13 @@ def run_subagent(client, who: Definition, prompt: str, *, schema: dict | None = 
         problems, hand_overs = check(result.text, result.sources), hand_overs + 1
         if not problems or hand_overs == MAX_HAND_OVERS:
             return result
-        # Step 4: Treat a lost source as a CONTRACT VIOLATION: fix the subagent, not the synthesis layer.
-        #
-        #   Only web search still has that page in front of it; synthesis never saw the page, so if a wrong excerpt reached it, the best it could do is guess.
-        #
+
         #   Good practice: send a bad hand-over back into the same subagent's conversation, where its tool results still are, with a cap on tries, instead of patching it later.
+
         #   Bad practice: patching a wrong excerpt in a later step: that step can only invent a fix, and the subagent is never told, so it makes the same mistake next time.
-        #
-        #   The fix sends the problems back into the same subagent's conversation, for a whole new hand-over, at most MAX_HAND_OVERS in all: run_subagent(client, who, prompt, schema, check, log).
-        # Only problems get this far: a clean hand-over, or the last one allowed, has already returned.
+
+        # Step 4:
+
         log(f"[4] back to {who.name}: correct it and hand it over again")
         # They go at the end of its own conversation, where its tool results with the sources still are.
         messages.append({"role": "user", "content": "This can't be used yet:\n" + "\n".join(f"- {p}" for p in problems)

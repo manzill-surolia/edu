@@ -27,14 +27,12 @@ TOOLS = [
                     "shop, amount and date. Use it first: every other tool needs something it returns.",
      "input_schema": schema(claim_id=CLAIM_ID)},
 
-    # Step 6: Leave model-driven decision-making to Claude: each description says when to use the tool and when to skip it.
-    #
-    #   There are two ways to choose the next tool. With pre-configured decision trees or tool sequences, code always calls read, check, pay: the old fixed_order pays CL-302 although its policy isn't on file. With model-driven decision-making, Claude reasons about which tool to call next from the claim in front of it: CL-304 is only $140, so it skips check_policy.
-    #
     #   Good practice: write in each tool's description when to use it, when to skip it and what its answer means, because Claude chooses the next tool from those words.
+
     #   Bad practice: hard-coding the order of tools, like fixed_order's read, check, pay: no step can react to an answer, so it pays a claim whose policy isn't on file.
-    #
-    #   So the code holds no order of tools; each description says when the tool fits, when to skip it and what its answer means, and run_agent(client, request, system, tools, call_tool) sends TOOLS with every request.
+
+    # Step 6:
+
     {"name": "check_policy",
      # The description is the rule: after read_claim for $250 or more, skipped below that, and on_file false means hand_to_person.
      "description": "Check a claim against the customer's policy: is this damage covered, up to which amount, and which "

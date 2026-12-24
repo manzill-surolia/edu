@@ -22,16 +22,13 @@ def same(field: str, value, label) -> bool:
     return str(value).casefold().removeprefix("the ") == str(label).casefold()
 
 
+#   Good practice: score Claude's output field by field against answers a person wrote, beside each document's layout, so you see which field and format fail.
+
+#   Bad practice: one pass or fail per document: it says something broke, not which field the next example or prompt change has to fix.
+
 def wrong_fields(found: dict | None, gold: dict, fields: tuple[str, ...]) -> list[str]:
-    # Step 2: Score each field against a record a person made, for documents with varied formats.
-    #
-    #   One pass or fail per paper only says that something went wrong. Without examples, bibliography-narrative's record could count the 140 typists who signed up instead of the 133 analysed, and list both entries of its reference list when the text cites only [2]: naming those two fields, beside the paper's formats, shows what the next example must teach.
-    #
-    #   Good practice: score Claude's output field by field against answers a person wrote, beside each document's layout, so you see which field and format fail.
-    #   Bad practice: one pass or fail per document: it says something broke, not which field the next example or prompt change has to fix.
-    #
-    #   So every scored field is compared with the label, and the wrong ones are listed: wrong_fields(found, gold, fields) does it.
-    # No record at all counts every scored field as wrong.
+    # Step 2:
+
     if found is None:
         return list(fields)
     # Otherwise same(field, value, label) compares each field: null matches only null, and citations match as a set.

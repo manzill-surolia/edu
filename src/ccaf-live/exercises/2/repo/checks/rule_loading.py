@@ -30,15 +30,12 @@ def matches(pattern: str, file: str) -> bool:
     if brace:  # {ts,tsx} stands for one pattern per option
         return any(matches(pattern[:brace.start()] + option + pattern[brace.end():], file) for option in brace[1].split(","))
 
-    # Step 2: Match glob patterns in path-specific rules to files by type, regardless of directory location.
-    #
-    #   A glob is a file pattern with wildcards: in **/*.test.* the `**/` stands for any number of folders, none too, and `*` for any name inside one folder. So that one pattern matches src/lib/nights.test.ts and src/api/bookings.test.ts alike, while src/lib/*.ts stops at src/lib/ and misses src/lib/old/nights.ts.
-    #
     #   Good practice: write a rule's paths with **/ to follow a file type anywhere (such as **/*.test.*), so Claude gets the rule wherever such a file lives.
+
     #   Bad practice: writing paths from memory and never testing them: a glob that misses a folder fails silently, and Claude works on those files without the rule.
-    #
-    #   So we turn the glob into a regular expression, part by part, and ask whether the whole file path fits it: matches(pattern, file).
-    # A pattern with no slash, such as *.md, matches at any depth, so it gets **/ in front.
+
+    # Step 2:
+
     if "/" not in pattern:
         pattern = "**/" + pattern
     regex = ""
@@ -59,15 +56,12 @@ def run_session(actions: list[tuple[str, str]], rules: dict = RULES, log=print) 
     context = [name for name, paths in rules.items() if not paths]
     log(f"[3] launch: {len(memory_at_launch('carla'))} CLAUDE.md + {', '.join(context) or 'no rule'}")
     for tool, file in actions:
-        # Step 3: Load path-scoped rules only when editing matching files, reducing irrelevant context and token usage.
-        #
-        #   In the first session Claude edits src/lib/nights.ts, then changes src/api/bookings.ts with sed -i in Bash: no scoped rule loads, since nights.ts matches no paths and a shell command is not a read or an edit by Claude. In the second, editing bookings.ts loads api.md, and bookings.test.ts adds testing.md.
-        #
         #   Good practice: let Claude change files with its own Read and Edit tools, not sed or other shell commands, so the rules scoped to those files load first.
+
         #   Bad practice: asking Claude to 'just run a sed over the API files': no API rule loads, so the change can break conventions Claude was never shown.
-        #
-        #   So the session starts with the rules that have no paths, and each Read, Edit or Write adds the matching rules not loaded yet: run_session(actions, rules, log).
-        # rules_for(file, rules) lists the rules whose paths match the file; only Read, Edit and Write count, so a shell change loads nothing.
+
+        # Step 3:
+
         new = [n for n in rules_for(file, rules) if n not in context] if tool in ("Read", "Edit", "Write") else []
         # A rule joins the context once and stays there for the rest of the session.
         context += new
@@ -76,14 +70,12 @@ def run_session(actions: list[tuple[str, str]], rules: dict = RULES, log=print) 
     return context
 
 
-# Step 4: Test that rules load only when editing matching files: list each file with the rules it must load.
-#
-#   The test is written down before anything runs: bookings.ts must get api.md, nights.test.ts testing.md, bookings.test.ts both, and nights.ts and BookingForm.tsx none. The last two prove the most, because a glob that was too wide would load a rule for them.
-#
 #   Good practice: test rule globs with files that must get no rule as well as files that must, because a glob that is too wide fills Claude's context silently.
+
 #   Bad practice: checking only the files a rule should match: a too-wide glob would load the API rule during work on the booking form, and nobody would notice.
-#
-#   So EXPECTED holds each file with its rules, and main() compares it with what rules_for(file) works out for each one.
+
+# Step 4:
+
 EXPECTED = {
     # A handler in src/api/ gets the API conventions, api.md, and nothing else.
     "src/api/bookings.ts": ["api.md"],

@@ -24,14 +24,12 @@ from checks.team import PROJECT, check
 
 TICKETS = json.loads((PROJECT / "mcp_servers" / "tickets.json").read_text(encoding="utf-8"))
 
-# Step 1: Describe tasks of varying complexity: a single-file bug fix, a multi-file library migration, and a new feature.
-#
-#   The three tickets in mcp_servers/tickets.json differ in two ways you can see before any code is written: how many files they touch, and how many right answers they have. PW-31 changes one line of nights.ts, PW-32 replaces moment wherever it is used, and PW-33 could be built in two ways that are both correct.
-#
 #   Good practice: before you hand Claude a task, ask how many files it touches and whether it has more than one right answer; the two answers decide plan or direct.
+
 #   Bad practice: handing every task over the same way: a one-line fix gets a needless plan, and a multi-file change goes ahead with no plan to catch a missed file.
-#
-#   So each task records its ticket, a `scope` pattern that finds the files it touches, and the `approaches` that would all be correct; request(task) turns it into what Claude is asked.
+
+# Step 1:
+
 TASKS = {
     # PW-31: the `+ 1;` it removes is in one file, and there is one way to fix it.
     "bug fix": {"ticket": "PW-31", "scope": r"\+ 1;", "approaches": ["remove the + 1"]},
@@ -47,16 +45,13 @@ def request(task: dict) -> str:
     return f"{task['ticket']}: {TICKETS[task['ticket']]}"
 
 
+#   Good practice: use plan mode when a change spans several files or has several valid designs, and go direct for a one-file fix with one right answer.
+
+#   Bad practice: going direct on a multi-file migration: in this scripted run the direct way left moment in 2 files that the plan listed.
+
 def choose_mode(task: dict, files: dict[str, str]) -> tuple[str, str]:
-    # Step 2: Go direct for simple, well-scoped changes; use plan mode for multiple valid approaches or multi-file modifications.
-    #
-    #   The bug fix changes one line in one file and has one right answer, so a plan would only repeat the ticket. The migration touches four files and the feature has two valid approaches, so a plan first lets you catch a missed file or make the choice yourself.
-    #
-    #   Good practice: use plan mode when a change spans several files or has several valid designs, and go direct for a one-file fix with one right answer.
-    #   Bad practice: going direct on a multi-file migration: in this scripted run the direct way left moment in 2 files that the plan listed.
-    #
-    #   So we count the files the task's scope finds and the approaches it lists, and plan when either is more than one: choose_mode(task, files).
-    # re.search(task["scope"], body) finds each file the task would touch; the feature has no scope, so it finds none.
+    # Step 2:
+
     touched = [path for path, body in files.items() if task["scope"] and re.search(task["scope"], body)]
     # More than one valid approach means a decision to make, so plan first, whatever the number of files.
     if len(task["approaches"]) > 1:
@@ -69,16 +64,13 @@ def run(replies: list, files: dict[str, str], messages: list, planning: bool) ->
     """One scripted session on `files`. Returns its closing text and what it did."""
     seen = {"edited": [], "blocked": 0}
 
+    #   Good practice: use Claude Code's plan mode (Shift+Tab) to explore before any change: Claude Code itself refuses edits until you approve, which a prompt can't promise.
+
+    #   Bad practice: only writing 'plan first, don't edit yet' in the prompt: Claude can still try an edit, as in the scripted bug fix, and a prompt alone would let it through.
+
     def use_tool(name: str, args: dict) -> tuple[str, bool]:
-        # Step 3: Refuse every edit while planning: plan mode enables safe codebase exploration and design before committing to changes.
-        #
-        #   While Claude plans, it may read and search Pinewood as much as it likes, but no file may change until you approve; in the scripted bug fix Claude tries an edit while planning, and it is refused. The gate is in the code around Claude, not in the prompt, so it can't be talked around.
-        #
-        #   Good practice: use Claude Code's plan mode (Shift+Tab) to explore before any change: Claude Code itself refuses edits until you approve, which a prompt can't promise.
-        #   Bad practice: only writing 'plan first, don't edit yet' in the prompt: Claude can still try an edit, as in the scripted bug fix, and a prompt alone would let it through.
-        #
-        #   So the function that runs Claude's tool calls refuses Edit and Write while planning and lets every other tool run: use_tool(name, args) inside run(replies, files, messages, planning).
-        # While planning, an Edit or Write is refused with an error Claude reads, and counted in seen["blocked"].
+        # Step 3:
+
         if planning and name in ("Edit", "Write"):
             seen["blocked"] += 1
             return f"Cannot write to {args['file_path']} while in plan mode.", True
@@ -93,16 +85,13 @@ def run(replies: list, files: dict[str, str], messages: list, planning: bool) ->
     return seen
 
 
+#   Good practice: approve or redirect Claude's plan in the same conversation, so the build still has the files it found and the plan in context.
+
+#   Bad practice: starting a fresh session to build with only 'do the migration': Claude has lost what it explored and the plan, and repeats or skips the search.
+
 def plan_then_build(ticket: str, plan: list, build: list, approval: str, files: dict[str, str]) -> tuple[dict, dict]:
-    # Step 4: Combine plan mode for investigation with direct execution for implementation, in one conversation.
-    #
-    #   For the migration, Claude first searches the project for moment in plan mode and answers with a plan: 4 files, and how the date formats change. You read it while changing your mind is still free, and your reply, "Approved." or a choice such as "Hold it for the first person.", carries the decision.
-    #
-    #   Good practice: approve or redirect Claude's plan in the same conversation, so the build still has the files it found and the plan in context.
-    #   Bad practice: starting a fresh session to build with only 'do the migration': Claude has lost what it explored and the plan, and repeats or skips the search.
-    #
-    #   So one message list holds the ticket, the planning, your reply and the build, which still has the exploration and the plan in context: plan_then_build(ticket, plan, build, approval, files).
-    # The conversation starts with the ticket, the same request a direct run gets.
+    # Step 4:
+
     messages = [{"role": "user", "content": ticket}]
     # run(plan, files, messages, planning=True) explores and plans, with every edit refused.
     planned = run(plan, files, messages, planning=True)
@@ -143,15 +132,12 @@ def main() -> None:
     waitlist = {mode: after["feature", mode]["src/lib/waitlist.ts"] for mode in ("direct", "plan")}
     chosen = {mode: code.splitlines()[0][3:] for mode, code in waitlist.items()}  # the comment on its first line
 
-    # Step 5: Observe when plan mode provides value: compare both ways of doing each task, in this scripted run.
-    #
-    #   For the bug fix both ways end with the same file, so the plan only cost an approval. For the migration the scripted direct run left moment in 2 files and the planned one in none, and for the feature you chose the 24-hour hold instead of Claude choosing for you.
-    #
     #   Good practice: judge plan mode by what it caught (a missed file, a choice you wanted to make) and skip it for tasks where it only adds an approval.
+
     #   Bad practice: planning every task, or none: a one-line fix pays for an extra approval, and the direct feature run let Claude pick the design for you.
-    #
-    #   So we compare the files each way left behind in `after`, task by task, and print what the plan bought; these are scripted replies, so they show what the code compares, not how often real Claude misses a file.
-    # The bug fix: `same` is True when both ways left every file the same, so the plan added only an approval.
+
+    # Step 5:
+
     same = after["bug fix", "direct"] == after["bug fix", "plan"]
     say(f"[5] bug fix: {'same result, one extra approval' if same else 'different results'}")
     # The migration: `left` lists, for each way, the files that still use moment after it ran.

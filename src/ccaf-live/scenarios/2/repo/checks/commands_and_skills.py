@@ -45,29 +45,23 @@ def find_commands(home: Path) -> list[dict]:
     return found
 
 
+#   Good practice: add disable-model-invocation: true to any command or skill whose effects can't be undone, so only a person can start it.
+
+#   Bad practice: leaving a release command open to Claude: when a request matches its description, Claude may start it and push a tag that can't be taken back.
+
 def who_starts(command: dict) -> str:
-    # Step 1: Find out who may start each of the custom slash commands and skills: only you, or Claude too.
-    #
-    #   Every command and skill is in your / menu, and Claude can also start one by itself when your request matches its description. That is handy for /pr-check, but /release pushes a tag that can't be taken back, so its file says disable-model-invocation: true and only a person can start it.
-    #
-    #   Good practice: add disable-model-invocation: true to any command or skill whose effects can't be undone, so only a person can start it.
-    #   Bad practice: leaving a release command open to Claude: when a request matches its description, Claude may start it and push a tag that can't be taken back.
-    #
-    #   So each one's frontmatter is read for that field, and the run prints who may start it: who_starts(command).
-    # command["fields"] is the frontmatter that find_commands(home) read; disable-model-invocation: true keeps Claude from starting it.
+    # Step 1:
+
     return "only you" if command["fields"].get("disable-model-invocation") else "you or Claude"
 
 
+#   Good practice: give a personal variant of a team skill its own name, so typing the team's name always runs the team's version, the same one your teammates get.
+
+#   Bad practice: copying a team skill into ~/.claude/skills/ under the same name: your old copy runs instead, without the team's later fixes, and you won't notice.
+
 def hidden_by_personal(commands: list[dict]) -> list[str]:
-    # Step 2: Find names used twice: make personal variants in ~/.claude/skills/ with different names.
-    #
-    #   Priya once copied /map-legacy into ~/.claude/skills/ on her laptop. A personal skill beats the project's skill of the same name, so when she types /map-legacy legacy/ her old copy runs, with no context: fork and no tool limits, while Tom gets the team's version. Nothing tells her.
-    #
-    #   Good practice: give a personal variant of a team skill its own name, so typing the team's name always runs the team's version, the same one your teammates get.
-    #   Bad practice: copying a team skill into ~/.claude/skills/ under the same name: your old copy runs instead, without the team's later fixes, and you won't notice.
-    #
-    #   So the names in both places are compared, and the fix is a new name for her copy, its folder and its name field both: hidden_by_personal(commands).
-    # The names that the project's .claude/ gives to everyone who clones the repository.
+    # Step 2:
+
     team = [c["name"] for c in commands if c["scope"] == "project"]
     # A personal command or skill with one of those names hides the team's version, for this one person.
     return [c["name"] for c in commands if c["scope"] == "personal" and c["name"] in team]

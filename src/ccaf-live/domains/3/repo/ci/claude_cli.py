@@ -29,29 +29,23 @@ CI = Path(__file__).resolve().parent
 IN_CI = "This run is in CI, and nobody answers a question. Put the whole answer in the structured output."
 
 
+#   Good practice: run Claude Code in pipelines with -p, and set --max-turns and --max-budget-usd, because nobody is there to answer a question or stop a run that loops.
+
+#   Bad practice: starting claude without -p in CI: it waits for a message that never comes until the job times out; and a run without limits can keep spending.
+
 def command(name: str, schema: str, *prompt_files: str) -> list[str]:
-    # Step 1: Use the -p (or --print) flag for non-interactive mode in automated pipelines, with turn and budget limits.
-    #
-    #   In CI nobody sits at the keyboard. Without -p, claude starts a session for a person, answers, and waits for the next message until the job's time is up; with -p it runs one prompt, prints the answer and ends, which is what will prevent interactive input hangs. Nobody is there to stop a run that loops either, so the command also sets --max-turns and --max-budget-usd, capping the number of agentic turns and the spend: Claude Code itself stops a run that would otherwise iterate or spend without bound, and Step 7 turns the gate red.
-    #
-    #   Good practice: run Claude Code in pipelines with -p, and set --max-turns and --max-budget-usd, because nobody is there to answer a question or stop a run that loops.
-    #   Bad practice: starting claude without -p in CI: it waits for a message that never comes until the job times out; and a run without limits can keep spending.
-    #
-    #   So both pipeline commands start with claude -p, ask for JSON by a schema, and end with 20 turns and one dollar at most: command(name, schema, *prompt_files) builds the command that the workflows write out.
-    # -p runs the one prompt, here the command /review-pr or /missing-tests, prints the answer and ends.
+    # Step 1:
+
     cmd = ["claude", "-p", f"/{name}"]
     # --output-format json --json-schema makes the answer data in the schema's form; the schema goes in as its text, not the file's name.
     cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]
 
-    # Step 8: Use --append-system-prompt, extending the default system prompt instead of replacing it.
-    #
-    #   Claude Code's own system prompt holds its rules for tools and safety, which a coding run needs. Replacing or extending the default system prompt is the choice: --system-prompt and --system-prompt-file replace all of it, which suits only a job that is no coding agent, while --append-system-prompt and --append-system-prompt-file add text after it. CLAUDE.md loads with either, because it isn't in the system prompt: it comes in the conversation.
-    #
     #   Good practice: add your instructions with --append-system-prompt, which keeps Claude Code's built-in system prompt and its rules for tools and safety.
+
     #   Bad practice: using --system-prompt for a coding run: it replaces the whole default prompt, so Claude loses its built-in guidance for tools, edits and safety.
-    #
-    #   So both commands extend it, with a line that says the run is in CI, and the review also with REVIEW.md: command(name, schema, *prompt_files) adds --append-system-prompt IN_CI, and --append-system-prompt-file for each file.
-    # IN_CI says that nobody answers a question, so the whole answer goes into the structured output.
+
+    # Step 8:
+
     cmd += ["--append-system-prompt", IN_CI]
     # Each prompt file, such as REVIEW.md for the review, comes after Claude Code's own prompt and before the line for CI.
     cmd += [word for file in prompt_files for word in ("--append-system-prompt-file", file)]
@@ -61,16 +55,13 @@ def command(name: str, schema: str, *prompt_files: str) -> list[str]:
     return cmd + ["--tools", "Read", "--permission-mode", "dontAsk", "--max-turns", "20", "--max-budget-usd", "1", "--model", MODEL]
 
 
+#   Good practice: keep review-only instructions in a file of their own and pass it only to review runs, because everything in CLAUDE.md loads into every session.
+
+#   Bad practice: putting what a review should flag into CLAUDE.md: every coding session then carries review rules it doesn't need.
+
 def review_command() -> list[str]:
-    # Step 9: Give the review REVIEW.md, the repository instructions for code review only.
-    #
-    #   What a review should flag and what it should skip, such as wrong results and lost money but not style and names, is for reviews only, so it isn't in CLAUDE.md, which every run loads. Code Review on GitHub and /code-review read REVIEW.md by themselves; /review-pr is the team's own command and doesn't.
-    #
-    #   Good practice: keep review-only instructions in a file of their own and pass it only to review runs, because everything in CLAUDE.md loads into every session.
-    #   Bad practice: putting what a review should flag into CLAUDE.md: every coding session then carries review rules it doesn't need.
-    #
-    #   So the review's command appends the file to the system prompt, and the run that writes tests doesn't get it: review_command() calls command("review-pr", "findings-schema.json", "REVIEW.md").
-    # REVIEW.md is the third argument, so it goes in with --append-system-prompt-file; tests_command() passes no file.
+    # Step 9:
+
     return command("review-pr", "findings-schema.json", "REVIEW.md")
 
 
@@ -83,15 +74,13 @@ class Job:
 
     def __init__(self, client, files: dict[str, str]):
         self.client, self.files = client, files
-        # Step 6: Use session context isolation: every job is an independent review instance, with no session to resume.
-        #
-        #   The session that wrote the code still has its reasons for every line, and reads the code with them: in the old pipeline the author's session reviews its own tests with --continue, and finds nothing. A new session has only the code, the diff and the request, so it sees what the code does, not what its author meant.
-        #
+
         #   Good practice: review code in a new session, not the one that wrote it, because the author's session reads the code through its own reasons for each line.
+
         #   Bad practice: reviewing with --continue in the session that wrote the code: as in the old pipeline here, it sees what it meant to write and finds nothing.
-        #
-        #   So every job runs on a new machine, and nothing is carried over from another job: Job(client, files) starts with no session to resume, so a --continue would find none.
-        # self.last is the session that a --continue would take up; a new job has none.
+
+        # Step 6:
+
         self.last = None
         # --live only: a copy of the project, made at the first real run.
         self.folder = None

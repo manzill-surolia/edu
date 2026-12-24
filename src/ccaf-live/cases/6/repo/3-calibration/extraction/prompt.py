@@ -24,14 +24,12 @@ def answer(values: tuple, sure: tuple, *flags: str) -> dict:
     return {**dict(zip(names, values)), "confidence": dict(zip(names, sure)), "flags": list(flags)}
 
 
-# Step 6: Include 3-4 examples covering the mistakes found: targeted few-shot examples that show the reasoning.
-#
-#   The measuring showed vehicle claims going wrong in three ways, a range turned into one amount, a report date taken for the day of loss and a model name cut short, so each gets a worked example with its reason, and a plain claim shows a full answer.
-#
 #   Good practice: add a worked example, with its reasoning, for each kind of mistake you measured, and keep the examples out of the test set, so the score stays honest.
+
 #   Bad practice: using a labelled test item as an example: Claude sees its answer, so the new accuracy looks better and means nothing.
-#
-#   Each example has the claim, a why and the answer with a confidence per field, and none is a labelled claim, or Claude would see the test's answer: system_prompt(examples) puts EXAMPLES in the prompt.
+
+# Step 6:
+
 EXAMPLES = [
     # A claim that gives everything: answer(values, sure, *flags) records four values, each with a high confidence.
     {"shows": "everything is given: four values",

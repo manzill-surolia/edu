@@ -34,17 +34,14 @@ class Job:
     checks: tuple[str, ...] = ()  # the different kinds of check it needs
 
 
+#   Good practice: before you write a prompt, ask whether you could list every step now: if yes, build a fixed pipeline; if each result changes the next step, let Claude plan.
+
+#   Bad practice: forcing an open question into a fixed pipeline, or letting Claude plan a routine check: the first misses what turns up, the second varies from run to run.
+
 def shape_of(job: Job) -> tuple[str, str]:
     """The shape of the work, and why."""
-    # Step 1: Choose fixed sequential pipelines or dynamic adaptive decomposition, with two questions, before any call.
-    #
-    #   Checking a claim file is predictable: every document is read the same way, then they are compared, whatever turns up. Known steps like those make a fixed sequential pipeline. "Why did payouts rise?" is not: what is worth a look second depends on what the first look-up finds, so it needs dynamic adaptive decomposition based on intermediate findings.
-    #
-    #   Good practice: before you write a prompt, ask whether you could list every step now: if yes, build a fixed pipeline; if each result changes the next step, let Claude plan.
-    #   Bad practice: forcing an open question into a fixed pipeline, or letting Claude plan a routine check: the first misses what turns up, the second varies from run to run.
-    #
-    #   So each Job says whether its steps are known and which kinds of check it needs, and code picks the shape from that before Claude is asked anything: shape_of(job) returns the shape and why.
-    # Steps that a finding can change need a plan that changes too: an adaptive plan, as for Q-1.
+    # Step 1:
+
     if not job.steps_known:
         return "adaptive plan", "each finding can change the next step"
     # Known steps with two kinds of check, inside and between documents, become a chain: a pass for each kind.

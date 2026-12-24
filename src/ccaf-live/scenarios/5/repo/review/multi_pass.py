@@ -50,45 +50,36 @@ class Review:
 
     def pass_per_file(self, files: list[str]) -> None:
         for file in files:
-            # Step 1: Split large multi-file reviews into focused per-file passes for local issues.
-            #
-            #   Automated code reviews often get a whole pull request in one prompt. With many files at once, attention is spread thin: one file gets a careful read while a bug in another slips through, and two remarks on one line can contradict each other. A run that sees a single file has nothing else to look at.
-            #
             #   Good practice: Review a large change one file per run, with only that file in the prompt, so Claude gives each file its full attention.
+
             #   Bad practice: Sending a whole large pull request in one prompt and trusting the result: some files get a careful read, others hardly any, and you can't tell which.
-            #
-            #   So pass_per_file(files) gives each changed file a run of its own, with only that file on stdin, through one_pass(prompt, replay, code).
-            # Each file of python_files(FIRST_PUSH) gets its own run, named in the output.
+
+            # Step 1:
+
             self.say(f"[1] {file} alone ({SOURCE})")
             # labelled(FIRST_PUSH, file, numbers=True) is that one file with its name and line numbers, so a finding can point at a line.
             code = labelled(FIRST_PUSH, file, numbers=True)
             # prompts/one_file.md keeps the run to problems it can see inside the file, instead of guesses about files it can't see.
             self.one_pass(load_prompt("one_file"), PurePosixPath(file).stem, code)
 
+    #   Good practice: After the per-file passes, add one pass with all the files that looks only for problems between them, and don't show it the earlier findings.
+
+    #   Bad practice: Stopping at per-file passes: a bug that takes two files to see, like a percent in one read as a fraction in the other, is invisible to every run.
+
     def pass_across_files(self, files: list[str]) -> None:
-        # Step 2: Add a separate cross-file integration pass that looks only at how the files connect.
-        #
-        #   Some bugs live between files that each look fine alone. discounts.py returns 10 for a 10% code, cart.py uses that number as a fraction, and only a reader of both sees that a 50-dollar cart then costs minus 450 dollars. No per-file run can see it, because each saw one file.
-        #
-        #   Good practice: After the per-file passes, add one pass with all the files that looks only for problems between them, and don't show it the earlier findings.
-        #   Bad practice: Stopping at per-file passes: a bug that takes two files to see, like a percent in one read as a fraction in the other, is invisible to every run.
-        #
-        #   So pass_across_files(files) sends all the files together, with a prompt that asks only for problems that need two files to see. It gets no earlier findings, which would draw its eye to the same places: one_pass(prompt, replay, code).
-        # This pass is told nothing of the per-file findings; one_pass() drops a finding that repeats one of them, in code.
+        # Step 2:
+
         self.say("[2] all files together, only how they connect")
         # as_text(FIRST_PUSH, files, numbers=True) puts every file, named and numbered, on stdin, under prompts/across_files.md.
         self.one_pass(load_prompt("across_files"), "across", as_text(FIRST_PUSH, files, numbers=True))
 
+    #   Good practice: Check findings in a fresh claude -p run that gets only the claims and the code, because in the same session Claude remembers its reasons and rarely questions them.
+
+    #   Bad practice: Asking the reviewer to double-check its own findings in the same session (--continue or --resume): it tends to confirm what it already believed.
+
     def verify(self, files: list[str]) -> dict[str, dict]:
-        # Step 3: Use a second independent Claude instance to check every finding, without the reviewer's reasoning context.
-        #
-        #   A reviewer is a poor judge of its own work: in the same session it still remembers why it believed each finding, so it rarely questions one. A fresh session has only the claims and the code, so it reads them as someone else's and tries to disprove them, for example from CLAUDE.md, which says qty is checked before it reaches shop/.
-        #
-        #   Good practice: Check findings in a fresh claude -p run that gets only the claims and the code, because in the same session Claude remembers its reasons and rarely questions them.
-        #   Bad practice: Asking the reviewer to double-check its own findings in the same session (--continue or --resume): it tends to confirm what it already believed.
-        #
-        #   So verify(files) sends the claims and the code to a new run, which starts a session of its own, and gets a verdict and a confidence back for every id: ask(prompt, schema, replay, stdin, cwd).
-        # claims('id', 'file', 'line', 'issue') lists what was found, without the reasoning behind it, after the words of prompts/verify.md.
+        # Step 3:
+
         prompt = f"{load_prompt('verify')} {self.claims('id', 'file', 'line', 'issue')}"
         # The checker gets the same code, as_text(FIRST_PUSH, files, numbers=True), to test each claim against.
         code = as_text(FIRST_PUSH, files, numbers=True)
@@ -103,16 +94,13 @@ class Review:
 NO_VERDICT = {"verdict": "missing", "confidence": "low", "why": "no verdict returned"}
 
 
+#   Good practice: Act on a sure verdict only and send anything less sure, or missing, to a person; first check on labelled cases how often Claude's "high" is right.
+
+#   Bad practice: Posting every finding as fact, or dropping the doubtful ones: a wrong comment costs the team's trust, and a dropped one can hide a real bug.
+
 def route(verdict: dict) -> str:
-    # Step 4: Route each finding by the confidence reported alongside it, to enable calibrated review routing.
-    #
-    #   A verdict is only as useful as the certainty behind it. When the check is sure, code can post the finding or drop it; when it doubts, as with a docstring and code that disagree and nobody knows which is intended, the finding must be neither posted as fact nor lost.
-    #
-    #   Good practice: Act on a sure verdict only and send anything less sure, or missing, to a person; first check on labelled cases how often Claude's "high" is right.
-    #   Bad practice: Posting every finding as fact, or dropping the doubtful ones: a wrong comment costs the team's trust, and a dropped one can hide a real bug.
-    #
-    #   So route(verdict) turns a verdict and its confidence into "post", "drop" or "ask a person"; main() gives NO_VERDICT to any finding the check left out.
-    # Anything below high confidence, NO_VERDICT included, goes to a person instead of being posted or dropped.
+    # Step 4:
+
     if verdict["confidence"] != "high":
         return "ask a person"
     # A sure "confirmed" is posted as a comment, and a sure "rejected" is dropped.

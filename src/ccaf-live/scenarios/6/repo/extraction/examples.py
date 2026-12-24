@@ -16,14 +16,12 @@ def record(doc_type, vendor, number, issued, due, po, currency, lines, tax, tota
             "lines": [dict(zip(keys, line)) for line in lines], "tax": tax, "total": total}
 
 
-# Step 1: Add few-shot examples showing correct extraction from documents with varied formats, each with its reason.
-#
-#   Supplier documents are unstructured documents: one bill is an email that names its amounts in a sentence, another a till slip with "3 x Coffee @ 1.20", another a table with a discount row. A rule for each is hard to write, but one worked example of each shows Claude how to read it.
-#
 #   Good practice: give Claude one worked example per kind of input, each with the right answer and the reason, for cases a written rule can't cover well.
+
 #   Bad practice: showing several examples of the same layout only: Claude follows that one pattern and still misreads the formats it never saw.
-#
-#   So we write three examples, one per format, each with the document, the right record and why that is the answer: record(doc_type, vendor, number, issued, due, po, currency, lines, tax, total) builds each record.
+
+# Step 1:
+
 EXAMPLES = [
     # An email: the sent date is the issue date, each item in the sentence is a line, and no invoice number means null.
     {"format": "email", "shows": "amounts inside a sentence, no invoice number",

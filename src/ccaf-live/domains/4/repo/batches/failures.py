@@ -56,17 +56,14 @@ def read_result(result, check: Callable[[dict], list[Found]]) -> Answer:
     return Answer(call.input, check(call.input), message=result.message) if call else Answer(why=why, message=result.message)
 
 
+#   Good practice: resend only the failed requests, each with a fix for its cause: split a document that was too long, or send the exact error back.
+
+#   Bad practice: resending a failed request unchanged: it works for a busy server, but a too-long document or a wrong record fails the same way again.
+
 def instead(custom_id: str, params: dict, got: Answer, document: str) -> tuple[str, dict[str, dict]]:
     """(what is done about it, the requests to send). No requests: another try can't help, a person takes the document."""
-    # Step 5: Resubmit only failed documents (identified by custom_id) with appropriate modifications.
-    #
-    #   The same request again helps only if nothing was wrong with it, like a server that was busy. A document that exceeded the context limit stays too long, and a wrong record stays wrong, unless something changes: chunking documents that exceeded context limits, or sending the exact error back.
-    #
-    #   Good practice: resend only the failed requests, each with a fix for its cause: split a document that was too long, or send the exact error back.
-    #   Bad practice: resending a failed request unchanged: it works for a busy server, but a too-long document or a wrong record fails the same way again.
-    #
-    #   So the cause of each failure picks its repair, and a cause that no other try can repair goes to a person: instead(custom_id, params, got, document) returns what to send.
-    # A wrong record gets its exact error: Conversation(None, params) needs no client, because the conversation goes on in the next batch.
+    # Step 5:
+
     if got.record:
         talk = Conversation(None, params)
         talk.add("assistant", got.message.content)

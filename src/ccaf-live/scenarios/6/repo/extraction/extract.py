@@ -19,15 +19,12 @@ SYSTEM = ("You extract purchase documents for an accounts payable team. Copy wha
           "and never correct its arithmetic. Dates are YYYY-MM-DD. Record the document by calling a tool once.")
 MAX_TRIES = 2
 
-# Step 2: Set tool_choice: "auto", where the model may return text instead of calling a tool, and ask for the call.
-#
-#   tool_choice is the request setting that says whether Claude must call a tool. "any" would force a call, just what an extraction wants, but most current models reject it. With "auto", Claude may answer a scanned till slip with a friendly sentence instead, and a sentence is no record.
-#
 #   Good practice: ask for the tool call in the prompt when tool_choice is "auto", because auto lets Claude answer in plain text instead of calling a tool.
+
 #   Bad practice: leaving the prompt silent with "auto" and assuming a tool call comes back: some replies are plain text, and code that expects a call has nothing to read.
-#
-#   So we send "auto", allow one call per reply, and ask for the call in the prompt itself: request_params(content, tools, max_tokens) puts TOOL_CHOICE into every request, and as_document(text) adds INSTRUCTION.
-# "auto" lets Claude choose, and disable_parallel_tool_use keeps it to at most one tool call per reply, so one reply is one record.
+
+# Step 2:
+
 TOOL_CHOICE = {"type": "auto", "disable_parallel_tool_use": True}
 # The prompt asks for the call, because "auto" alone doesn't make Claude call a tool.
 INSTRUCTION = "Record this document by calling the tool that fits it."
@@ -70,15 +67,12 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
     for attempt in range(1, MAX_TRIES + 1):
         response = client.messages.create(**request_params(content, tools))
 
-        # Step 3: Check that the model calls a tool rather than returning conversational text, before reading the call.
-        #
-        #   With "auto", a reply can be plain text with no tool call at all, and some replies hold nothing to save: one cut off by max_tokens (the length limit we set), a refusal, or schema_enforcement_failed (the call broke the schema). In this scripted run the Harbour Hardware till slip first comes back as text.
-        #
         #   Good practice: check stop_reason before you read a reply: only "tool_use" means a finished tool call is there, and retry only when the same request could go better.
+
         #   Bad practice: reading the first tool_use block without checking why the reply stopped: a text answer or a refusal has none, and a reply cut off at max_tokens may hold half of one.
-        #
-        #   So we look at why the reply stopped before we read anything, and try once more only when that can help: read_call(response) checks, inside extract(client, content, tools, log), for up to MAX_TRIES (2) tries.
-        # read_call(response) gives the tool call, or what went wrong: "no tool call", or the stop_reason, such as max_tokens or refusal.
+
+        # Step 3:
+
         call, why = read_call(response)
         if why:
             log(f"[3]   try {attempt}: {why}, so no record")
@@ -89,15 +83,12 @@ def extract(client, content: str, tools: list[dict] | None = None, log=quiet) ->
             content = f"{content}\n{FIRMER}"
             continue
 
-        # Step 4: Extract structured data from the tool_use response: the input of the tool call is the record.
-        #
-        #   This is where the system extracts information from the document. The input Claude gave the tool is already a dict that fits the schema, so there is no JSON to cut out of a text and nothing to parse: for KB-2041 it holds the vendor Kestrel Bearings Ltd, two lines and the total 174.6.
-        #
         #   Good practice: take structured output from the tool call's input, which arrives already parsed, instead of asking for JSON in the text and parsing it yourself.
+
         #   Bad practice: asking Claude to write JSON inside its answer and cutting it out of the text: a word before it or a missing bracket breaks the parse.
-        #
-        #   So we take that input as it is and only give it the one shape every folder works with: to_record(call) does it, and extract(client, content, tools, log) returns it.
-        # The log names the tool that was called, so it shows which type Claude decided the document is.
+
+        # Step 4:
+
         log(f"[4]   try {attempt}: {call.name}")
         # to_record(call) adds the doc_type the tool's name gives (record_invoice: invoice), and null for the fields that tool doesn't have.
         return to_record(call)

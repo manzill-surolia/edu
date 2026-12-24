@@ -35,17 +35,13 @@ class Checked:
     retries: int = 0
 
 
+#   Good practice: send the original input, Claude's failed answer and the exact errors in a retry, and ask it to keep what the source really says.
+
+#   Bad practice: retrying with the document alone, or the errors alone: Claude can't see what it got wrong, or may change a number just to make the sum fit.
+
 def retry_prompt(document: str, record: dict, errors: list[str]) -> str:
-    # Step 4: Send follow-up requests that include the original document, the failed extraction, and specific validation errors.
-    #
-    #   Claude needs all three to see what it misread: the document to read again, its own failed record to compare, and the error that says where to look. For FP-118 the error says lines + tax = 108.00 but the total is 90.00, and the second reading takes the invoice total, 108.00.
-    #
-    #   Good practice: send the original input, Claude's failed answer and the exact errors in a retry, and ask it to keep what the source really says.
-    #   Bad practice: retrying with the document alone, or the errors alone: Claude can't see what it got wrong, or may change a number just to make the sum fit.
-    #
-    #   So the prompt carries all three, and ends by asking Claude to keep what the document really says rather than change a number to fit: retry_prompt(document, record, errors) builds it.
-    # with_examples(document) gives the same few-shot prompt again; the failed record and the errors follow in their own tags.
-    # A prompt alone can't stop a number changed to fit, so validate(record, document) also looks for every amount.
+    # Step 4:
+
     return (f"{with_examples(document)}\n\nAn earlier record failed our checks.\n"
             f"<failed_record>{json.dumps(record)}</failed_record>\n"
             "<errors>\n" + "\n".join(errors) + "\n</errors>\n"
@@ -60,15 +56,12 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
     """
     retries, last_errors = 0, []
     try:
-        # Step 1: Extract the record as usual: tool use rules out schema syntax errors, but not semantic validation errors.
-        #
-        #   Fenland Packaging's invoice FP-118 prints a goods total of 90.00 and an invoice total of 108.00, and in this scripted run the first record takes 90.0 as the total. It fits the schema perfectly, a number in a number field, and it is still wrong: the values don't sum.
-        #
         #   Good practice: treat output that fits the schema as unchecked: tool use and strict schemas guarantee the shape, not that the values are right.
+
         #   Bad practice: accepting a record because it fits the schema: a wrong total is still a number in a number field, and it goes straight through.
-        #
-        #   So the record is taken as usual and then goes to the checks: extract(client, content, tools) makes it from with_examples(document), unless a night's batch already brought it along.
-        # A night's batch (batch/nightly.py) passes its record in; otherwise extract(client, with_examples(document), tools) asks Claude now.
+
+        # Step 1:
+
         record = record or extract(client, with_examples(document), tools)
         # The log shows the total and the PO number, the two values the checks below look at.
         log(f"[1]   total {record['total']}, PO {record['po_number']}")
@@ -80,15 +73,12 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
             for gap in missing:
                 log(f"[3]   {gap}")
 
-            # Step 5: Stop when retries will be ineffective, and let a person take the document.
-            #
-            #   Oakline Timber's invoice OT-530 is itself wrong: its lines add up to 188.00, but it prints a total of 198.00. An honest second reading gives the same numbers, and a third would too, so retrying a document like that only repeats the errors.
-            #
             #   Good practice: stop retrying when no fixable error is left, the same errors come back or a set limit is reached, and hand the rest to a person.
+
             #   Bad practice: retrying until the checks pass: a document whose own sum is wrong never passes, and every retry costs another call for the same errors.
-            #
-            #   So the loop stops on no error left, only gaps left, the same errors twice, or MAX_RETRIES (2) retries: extract_checked(client, document, tools, record, max_retries, log) returns a Checked with the outcome.
-            # Nothing to fix and nothing missing: the record passed, the first time or after a retry.
+
+            # Step 5:
+
             problems = fixable + missing
             if not problems:
                 return Checked(record, "fixed by a retry" if retries else "passed the checks", problems, retries)

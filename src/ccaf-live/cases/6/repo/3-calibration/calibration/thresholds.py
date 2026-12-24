@@ -21,16 +21,13 @@ def complete(claim: Labelled) -> bool:
     return not gaps(claim.record, claim.truth)
 
 
+#   Good practice: set the confidence at which output skips review from labelled examples, per type, and send everything to a person when no threshold reaches your target.
+
+#   Bad practice: typing in one threshold for every type, as OLD_THRESHOLD (0.90) does: where higher confidence isn't right more often, wrong results go through.
+
 def threshold(claims: list[Labelled]) -> float | None:
-    # Step 5: Calibrate review thresholds using labeled validation sets: the lowest confidence where 98% were right.
-    #
-    #   With the old prompt, vehicle claims stated at 0.96 or more were right only 12 times in 16, less often than those at 0.90 to 0.92, 12 in 15: a higher confidence didn't mean right more often, so no threshold could let only right vehicle claims through.
-    #
-    #   Good practice: set the confidence at which output skips review from labelled examples, per type, and send everything to a person when no threshold reaches your target.
-    #   Bad practice: typing in one threshold for every type, as OLD_THRESHOLD (0.90) does: where higher confidence isn't right more often, wrong results go through.
-    #
-    #   So the threshold is worked out from the labelled claims, never typed in, and None means a person checks them all: threshold(claims) returns it for one claim type.
-    # rows pairs each weakest(record, fields) confidence with right or wrong; complete(claim) leaves out claims with a null, which a person sees anyway.
+    # Step 5:
+
     rows = [(weakest(claim.record, claim.truth)[0], not wrong_fields(claim)) for claim in claims if complete(claim)]
     for limit in sorted({sure for sure, _ in rows}):
         # From the lowest confidence up: the first limit with at least MIN_CLAIMS (20) claims at or above it, and TARGET (98%) of them right.

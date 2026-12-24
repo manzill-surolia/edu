@@ -30,15 +30,12 @@ def normalize_output(name: str, result: dict) -> tuple[str, str]:
     if "error" in result:
         return result["error"], ""
 
-    # Step 5: Normalize tool output (trim verbose fields), to prevent context bloat, and say inside it what was cut.
-    #
-    #   A tool result is sent again with every later request, so a long file or a Grep with 25 matches fills the context fast. But a silent cut is a trap: Claude can't see that something is gone, and searches again with other words.
-    #
     #   Good practice: Trim long tool results, and say inside the result what was cut and how to get it, because Claude can't see what silently went missing.
+
     #   Bad practice: Sending every long file whole fills the context fast; cutting it with no note makes Claude think the rest isn't there and search again.
-    #
-    #   So a long result keeps only part of itself, the first and last lines of a file or the first matches of a search, with a note of what is left out and the call that brings it back: normalize_output(name, result) does it for Read, Grep and Glob.
-    # For a Read, head names the file and its total lines, so Claude knows how long it is.
+
+    # Step 5:
+
     if name == "Read":
         lines, first = result["lines"], result["first"]
         head = f"{result['file']}, {result['total']} lines"

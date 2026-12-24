@@ -59,15 +59,13 @@ class Coordinator:
         task = f"Research topic: {state.topic}\nThe report needs these domains: {', '.join(state.domains)}"
         if not state.outputs:
             return task
-        # Step 7: The coordinator loads a manifest on resume: a new conversation starts from what it holds.
-        #
-        #   When the program closed, the coordinator's conversation and its context were gone; a new coordinator that started empty would search everything again.
-        #
+
         #   Good practice: on resume, start the new conversation with the saved summaries and what is still open, because Claude keeps nothing between conversations.
+
         #   Bad practice: replaying the old conversation in full to resume: it brings back all the bulk the summaries were meant to drop, and the context is full from the start.
-        #
-        #   The fix writes the summaries so far and the open domains into the first message of the new conversation: Coordinator.first_message() builds it.
-        # done holds only each subagent's compact_output from state.outputs, not their findings: 1,432 tokens in the scripted run.
+
+        # Step 7:
+
         done = json.dumps({who: entry["compact_output"] for who, entry in state.outputs.items()}, ensure_ascii=False)
         self.log(f"[7] a new coordinator starts with {tokens(done):,} tokens of summaries")
         self.log(f"[7]   still open: {', '.join(state.open()) or 'nothing'}")
@@ -88,15 +86,13 @@ class Coordinator:
                 self.messages.append({"role": "assistant", "content": response.content})
             if response.stop_reason == "tool_use":
                 results = [self.run_call(block) for block in response.content if block.type == "tool_use"]
-                # Step 5: Make sure the coordinator receives ONLY compact summaries in its context.
-                #
-                #   Every request to the coordinator sends its whole conversation again, so one long tool result is paid for, and read past, all session long; with summaries its context stays at 23%, not 96%.
-                #
+
                 #   Good practice: add only compact summaries as tool results to the coordinator, and watch its context size each round, so a long session stays within budget.
+
                 #   Bad practice: appending each subagent's full output: one long tool result is paid for in every later request, and Claude follows its instructions less well as the context fills.
-                #
-                #   The fix adds the tool results of the reply, each made by Coordinator.hand_over(done), and nothing else: Coordinator.coordinate(rounds) runs the loop.
-                # results has one tool_result per Agent call: a compact summary with open_in_this_session, or an error that says why a call was refused.
+
+                # Step 5:
+
                 self.messages.append({"role": "user", "content": results})
                 # report_size() prints self.size(): instructions, tools and the whole conversation, all sent again with the next request.
                 self.report_size()

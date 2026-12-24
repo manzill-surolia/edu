@@ -61,15 +61,13 @@ class Research:
         if not self.mapped:
             return {"system": files.prompt("coordinator_before"), "tools": [agent_tool(self.team)],
                     "messages": [{"role": "user", "content": f"Research topic: {self.topic}"}]}
-        # Step 1: Decompose this topic into ALL relevant subdomains: ask for a map of the whole topic before any search.
-        #
-        #   Asked about blockchain in healthcare, the coordinator split it into payments, medical records and hospital administration, the first three ideas that came to mind, and so clinical decision support, drug development and regulatory compliance were never researched.
-        #
+
         #   Good practice: ask Claude to map the whole topic from named angles before any search starts, because a model told only to break it down lists the first ideas that come to mind.
+
         #   Bad practice: a prompt that only says "break the topic down into subtasks" (prompts/coordinator_before.md): Claude picks a few obvious parts and whole areas are never researched.
-        #
-        #   The fix is a first message that names six angles to look from (money, data, operations, rules, emerging, industry) and asks for a map before anybody starts: Research.first_request() builds it.
-        # ANGLES from coordinator/topic_map.py become one line each, so Claude has to look at every side of the topic.
+
+        # Step 1:
+
         angles = "\n".join(f"- {name}: {about}" for name, about in ANGLES.items())
         # files.prompt("decomposition_template") reads prompts/decomposition_template.md and fills in its {topic} and {angles}.
         request = files.prompt("decomposition_template").replace("{topic}", self.topic).replace("{angles}", angles)
@@ -145,15 +143,12 @@ class Research:
         """Run one subagent per call. Returns call id -> the text for the coordinator, and whether it is an error."""
         answers = {}
         for call, result in zip(calls, self.run_all(calls)):
-            # Step 5: Do the result aggregation by domain: keep each subagent's result under the domain it was started for.
-            #
-            #   If all the results were piled together, a domain whose subagent found nothing, like telemedicine and genomic data in this library, or one that stopped early, would vanish without a trace.
-            #
             #   Good practice: return each subagent's result labelled with the task it was given, and say plainly when one found nothing or stopped early, so Claude can act on it.
+
             #   Bad practice: pasting all results into one block: a domain whose subagent found nothing, or one cut off by a limit, disappears, and Claude never knows to start it again.
-            #
-            #   The fix files every result under its domain of the map and tells the coordinator plainly when a subagent found nothing or stopped: Research.research(calls) does it for each call.
-            # self.map.find(name) gives the map's own name for the domain, so a result is never filed under another spelling.
+
+            # Step 5:
+
             domain = self.map.find(call.input["domain"]) or call.input["domain"]
             # self.results keeps the Result under that name, for the coverage note under the report.
             self.results[domain] = result

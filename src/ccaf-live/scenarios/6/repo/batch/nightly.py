@@ -41,28 +41,22 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
     """`batches` is client.messages.batches, `documents` is {document id: its text}."""
     night = Night()
 
-    # Step 1: Build one request per document, with custom_id fields for correlating batch request/response pairs.
-    #
-    #   The structured data extraction system has documents nobody needs before morning, so they go overnight as one batch, at half the price of ordinary calls. A batch's results come back in any order, though, so each request carries its document's id, such as KB-2041, as its custom_id (letters, digits, - and _, up to 64 characters).
-    #
     #   Good practice: send work nobody needs right away through the Batch API at half the price, and set each request's custom_id to its input's own id.
+
     #   Bad practice: using custom_ids that don't name the input, and keeping no map: results come back in any order, so you can't tell which record is whose.
-    #
-    #   So every document gets the very body an ordinary call uses, with the tool that also asks for confidence: request_params(content, tools, max_tokens) builds it from with_examples(text) and [CONFIDENT_TOOL].
-    # pending maps each custom_id (the document's id) to its request; it is what the next batch will send.
+
+    # Step 1:
+
     pending = {doc_id: request_params(with_examples(text), [CONFIDENT_TOOL]) for doc_id, text in documents.items()}
     log(f"[1] {len(pending)} requests: {', '.join(pending)}")
 
     for number in range(1, MAX_BATCHES + 1):
-        # Step 2: Send the batch and check now and then until it has ended, allowing for the up to 24-hour processing window.
-        #
-        #   A batch isn't answered while you wait: it may take minutes, or up to 24 hours, with no guaranteed latency, and nothing streams back. "ended" says every request is finished, which is not the same as every request worked.
-        #
         #   Good practice: poll a batch now and then until processing_status is "ended", plan for up to 24 hours, and then still check every result.
+
         #   Bad practice: using a batch for work someone needs now, or its results unchecked once it ends: it can take a day, and some requests may have errored or expired.
-        #
-        #   So the code sends the batch, asks every 30 seconds whether it has ended, and only then reads it: run_night(batches, documents, log) does this for up to MAX_BATCHES (3) batches.
-        # batches.create(requests=[...]) sends one entry per pending document: its custom_id and the same params an ordinary call takes.
+
+        # Step 2:
+
         batch = batches.create(requests=[{"custom_id": i, "params": p} for i, p in pending.items()])
         # night.sent counts the requests over all batches, to show how few go a second time.
         night.sent += len(pending)
@@ -71,15 +65,12 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
             time.sleep(30)
         log(f"\n[2] batch {number}: {len(pending)} sent, {batch.processing_status}")
 
-        # Step 3: Match each result to its document by custom_id, correlating batch request/response pairs.
-        #
-        #   In this scripted run, batch 1's results arrive as MS-900, TW-1128, HH-005518, GS-77, FP-118, KB-2041: the opposite of the order they were sent in, so position says nothing. And a request that ran can still hold no record: cut off by max_tokens, a text reply, or a refusal.
-        #
         #   Good practice: match each batch result to its request by custom_id, never by position, and check each one for a real record before you use it.
+
         #   Bad practice: matching results to documents by their order: batch results can come back in any order, so records end up under the wrong document.
-        #
-        #   So each result is read by entry.custom_id, and failure(result) says why it gave no record, or "" when it did: a good one becomes a record under that same id.
-        # failed collects custom_id -> why, for the documents of this batch that gave no record.
+
+        # Step 3:
+
         failed = {}
         # batches.results(batch.id) gives the results in any order; failure(entry.result) reads why one gave no record, or "" when it did.
         for entry in batches.results(batch.id):
@@ -91,15 +82,12 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
             else:
                 night.records[entry.custom_id] = to_record(read_call(entry.result.message)[0])
 
-        # Step 5: Keep resubmitting only failed documents (identified by custom_id), with their changes, in the next batch.
-        #
-        #   Records we already have are not paid for twice. In this scripted run batch 1 gives three records, and only the other three documents go into batch 2, as four requests, because MS-900 now goes page by page.
-        #
         #   Good practice: resubmit only the failed requests, each with its fix, so you never pay again for results you already have.
+
         #   Bad practice: resending the whole batch after a few failures: you pay twice for the good results, and failed ones sent unchanged fail again.
-        #
-        #   So each failure's custom_id gets its changed requests, only those make up the next batch, and a document no change can help waits for a person: run_night(batches, documents, log) loops until nothing is pending, or MAX_BATCHES (3) have run.
-        # resend will be the next batch: only the requests made for this batch's failures.
+
+        # Step 5:
+
         resend = {}
         # fixed_requests(custom_id, why, params, document) gives the changed requests, found by custom_id in pending and documents.
         for custom_id, why in failed.items():
@@ -132,14 +120,12 @@ def hand_over(client, night: Night, documents: dict[str, str], router: Router, l
     """The morning after: the night's documents join the path of every other document (review/routing.py)."""
     log("")
     for doc_id, source in documents.items():
-        # Step 7: Check, retry, route and post as for a single document, matching API approach to workflow latency requirements.
-        #
-        #   In the morning a night's record must pass the same checks as any other, and go the same way to the ledger or a person. Its retry is an ordinary call, not one more batch: the record is wanted this morning, and a batch could take a day.
-        #
         #   Good practice: match the API to who is waiting: batches for work that can wait a day, ordinary calls for a retry needed now, and the same checks for both.
+
         #   Bad practice: sending the morning's retries as one more batch, or letting batch records skip the checks: the fix may come tomorrow, or wrong values get posted.
-        #
-        #   So each document joins the path of every other document, process(client, router, doc_id, source, record, max_retries), and hand_over(client, night, documents, router, log) runs it for the whole night.
+
+        # Step 7:
+
         if record := night.records.get(doc_id):
             # A split document gets no retry (max_retries 0), because it is too long for one ordinary call; any other gets MAX_RETRIES.
             retries = 0 if doc_id in night.pages else MAX_RETRIES

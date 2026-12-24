@@ -64,15 +64,12 @@ def without_examples(client, cases: list[dict], say=quiet, approve=None):
     """The problem: the sentence, and then "please fix it". Returns the last version."""
     messages, message = [], SENTENCE
     for version in (1, 2):
-        # Step 1: Don't just ask again: with only the sentence, it now strips whitespace but breaks the email validation.
-        #
-        #   One sentence leaves Claude to guess what "validate email addresses" should give for invalid.email@; in the scripted run version 1 throws an error, and version 2 calls the address good.
-        #
         #   Good practice: when Claude's code is wrong, send examples of the exact result you expect instead of asking again; the same sentence leaves it guessing.
+
         #   Bad practice: replying 'please fix it' (demo/versions/sentence_1.py, sentence_2.py): one thing gets fixed and another breaks, because Claude still has to guess.
-        #
-        #   This is the run before the fix, the sentence and then "please fix it": without_examples(client, cases, say, approve) asks twice and returns the last version.
-        # ask_for_code(client, messages, message) sends words alone, first the sentence, and load(code, approve) makes the version that comes back ready to call.
+
+        # Step 1:
+
         function = load(ask_for_code(client, messages, message), approve)
         # look(function, cases) only takes a soft look at dates, spaces and addresses: Claude never saw an exact result, so any refusal of a bad address counts.
         met, bad_address = look(function, cases)
@@ -96,15 +93,12 @@ def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
     held_back = [f"case {number}" for number, case in enumerate(cases, 1) if not case["in_request"]]
     say(f"[2] held back: {', '.join(held_back) or 'none'}. Did Claude get the rule, or only the examples?")
     for version in range(1, MAX_VERSIONS + 1):
-        # Step 3: Let Claude write the function based on examples: the whole function, in the same conversation.
-        #
-        #   Claude writes transform_user_data(data) from the three examples, and every later version comes in this same conversation, so it still has the examples and its own last version in front of it.
-        #
         #   Good practice: let Claude write the whole function from the examples, and ask for each later version in the same conversation, so it keeps the examples and its last try.
+
         #   Bad practice: starting a new chat for each fix: Claude no longer has the examples or its last version, so every repair starts from a guess again.
-        #
-        #   The "please fix it" run was a conversation of its own and doesn't come along: with_cases(client, cases, say, approve) starts a new list of messages.
-        # ask_for_code(client, messages, message) adds the message to this conversation and returns only the source, as CODE_ONLY asks.
+
+        # Step 3:
+
         code = ask_for_code(client, messages, message)
         # load(code, approve) reads the code for imports it may not use before it runs; with --live, approve lets a person read it first.
         function = load(code, approve)
@@ -115,15 +109,12 @@ def with_cases(client, cases: list[dict], say=quiet, approve=None) -> Work:
         say(f"[4]   {len(results) - len(failed)} of {len(results)} cases pass"
             + "".join(f"; case {r.number} FAILED" + (" (it passed before)" if r.number in passed else "") for r in failed))
 
-        # Step 6: End test-driven iteration on the cases: the loop stops when every case passes, not on Claude's word.
-        #
-        #   "It works now" proves nothing, while four exact results that all match do; and if version 4 still fails a case, more of the same won't help, so a person reads the code.
-        #
         #   Good practice: stop iterating when every test passes, not when Claude says 'it works now'; if it still fails after a few versions, read the code yourself.
+
         #   Bad practice: ending on Claude's word, or asking for one more try forever: the code may still fail a case, and the same message again won't change that.
-        #
-        #   So the loop ends only on the results of run_cases(function, cases), or after MAX_VERSIONS: with_cases(client, cases, say, approve) returns a Work.
-        # An empty list of failed cases is the one way out that means finished.
+
+        # Step 6:
+
         if not failed:
             say(f"[6] every case passes with version {version}: the loop ends")
             break

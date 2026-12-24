@@ -25,16 +25,13 @@ SYSTEM = """You plan tests for legacy code. Do not write the tests yet.
 - Two or three modules are enough for one session. Finish with one or two sentences."""
 
 
+#   Good practice: give Claude a short map of who depends on what before it plans, because it starts knowing nothing about your code, and the full code costs far more context.
+
+#   Bad practice: asking for a test plan with no map: Claude guesses where to start, or reads file after file to find out, and the plan may start in the wrong place.
+
 def code_map(ws: CodingTools) -> str:
-    # Step 1: Understand legacy systems by first mapping structure, identifying high-impact areas: who depends on what.
-    #
-    #   The job is "plan tests for this legacy code", and nobody knows where to start. A module that many others depend on, like shop.pricing, costs the most when it breaks, so it is a high-impact area.
-    #
-    #   Good practice: give Claude a short map of who depends on what before it plans, because it starts knowing nothing about your code, and the full code costs far more context.
-    #   Bad practice: asking for a test plan with no map: Claude guesses where to start, or reads file after file to find out, and the plan may start in the wrong place.
-    #
-    #   So before Claude plans anything, code counts the modules that depend on each one, directly or not, in a map far shorter than the files: code_map(ws).
-    # modules(root) gives every module of the copy and the project modules it imports.
+    # Step 1:
+
     listing = {m["module"]: m["uses"] for m in modules(ws.root)}
     used_by = {name: {name} for name in listing if name.startswith("shop.")}
     # One pass per module is enough for the longest chain of imports, so modules that depend on it only indirectly count too; tests don't count.
@@ -53,15 +50,12 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
         log("[5] session 1 left no notes: new session with its question")
         return history[:1], {}
 
-    # Step 5: Choose between session resumption and starting fresh with injected summaries, by how much code changed.
-    #
-    #   Between the two sessions a colleague fixed return_fee in shop/pricing.py. The old conversation still holds that file as it was, and a stale tool result like that does more harm than good.
-    #
     #   Good practice: name the changed files when you resume a session after code changed, so Claude reads them again; if much changed, start fresh from saved notes.
+
     #   Bad practice: resuming without a word about the changes: the old tool results still show the old code, and Claude treats them as current.
-    #
-    #   So each file read is compared with its fingerprint, a short hash of its contents saved in the notes: at most half changed, resume and name the changed ones; more, start anew from the notes: pick_up(history, pad, log).
-    # pad.changed() lists the files whose fingerprint no longer matches, or that are gone, since Claude read them.
+
+    # Step 5:
+
     changed = pad.changed()
     # Informing a resumed session about specific file changes lets Claude read just those again, not the whole project.
     news = f"These files changed since you read them: {', '.join(changed)}. Read them again. " if changed else ""
@@ -75,16 +69,13 @@ def pick_up(history: list, pad: Scratchpad, log=quiet) -> tuple[list, dict]:
     return [{"role": "user", "content": pad.ws.text(NOTES) + "\n\n" + ask["content"]}], {}
 
 
+#   Good practice: fork the session (fork_session in the Agent SDK) once per idea, so each starts from the same findings and neither answer can colour the other.
+
+#   Bad practice: asking about both ideas one after the other in one conversation: the first answer stays in the context and shapes the second.
+
 def fork(client, history: list, pad: Scratchpad, idea: str) -> str:
-    # Step 6: Use fork_session for creating independent branches from a shared analysis baseline, one per idea.
-    #
-    #   The team can't decide: first write tests that record what the code does today, or first fix the tax rate? Each idea should be weighed with all that was learned, without one answer colouring the other.
-    #
-    #   Good practice: fork the session (fork_session in the Agent SDK) once per idea, so each starts from the same findings and neither answer can colour the other.
-    #   Bad practice: asking about both ideas one after the other in one conversation: the first answer stays in the context and shapes the second.
-    #
-    #   So each idea gets its own copy of the history, and the original stays as it was, so it can still be resumed: fork(client, history, pad, idea).
-    # The question goes into [*history, ...], a new list, so only this branch gets it and history stays as it was.
+    # Step 6:
+
     question = f"Consider this approach only: {idea}. Its main risk, in one sentence?"
     branch = [*history, {"role": "user", "content": question}]
     # A fork gets only Read and Grep from pad.functions(), so it may look at the code but not change the shared plan.

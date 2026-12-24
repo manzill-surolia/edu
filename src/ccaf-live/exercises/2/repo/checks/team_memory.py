@@ -33,17 +33,14 @@ STANDARDS = {
 }
 
 
+#   Good practice: keep your ~/.claude/CLAUDE.md to personal preferences that never contradict the project's file, because Claude gets both and may follow either.
+
+#   Bad practice: a personal 'use 4 spaces' against the project's '2-space indentation': both reach Claude, and which one it follows can change from session to session.
+
 def memory_at_launch(person: str) -> list[tuple[str, Path, str]]:
     """The CLAUDE.md files Claude Code reads when `person` starts it in the project folder."""
-    # Step 2: Load the CLAUDE.md configuration hierarchy: user-level (~/.claude/CLAUDE.md), then project-level (root CLAUDE.md).
-    #
-    #   When Alice starts Claude Code in Pinewood, two files can hold instructions for her: her own ~/.claude/CLAUDE.md, which only her machine has, and the project's CLAUDE.md, which came with the clone. Claude Code reads both and adds them together, so neither replaces the other, and if two lines disagree Claude is left to pick one.
-    #
-    #   Good practice: keep your ~/.claude/CLAUDE.md to personal preferences that never contradict the project's file, because Claude gets both and may follow either.
-    #   Bad practice: a personal 'use 4 spaces' against the project's '2-space indentation': both reach Claude, and which one it follows can change from session to session.
-    #
-    #   So we list the two places, the user-level one first, keep each file that is there, and take out the HTML comments, which are notes for people: memory_at_launch(person).
-    # The user-level file is in the person's home folder (home-example/ stands in for it); the project-level one is at the root of the repository.
+    # Step 2:
+
     places = [("user", HOMES / person / ".claude" / "CLAUDE.md"), ("project", PROJECT / "CLAUDE.md")]
     # A missing file is skipped, as Carla has no home folder yet; re.sub() takes out each HTML comment, as Claude Code does before Claude sees the file.
     return [(level, path, re.sub(r"^<!--.*?-->\n?", "", path.read_text(encoding="utf-8"), flags=re.S | re.M))
@@ -63,17 +60,14 @@ def is_ignored(name: str, gitignore: str) -> bool:
     return ignored
 
 
+#   Good practice: turn each 'never' that must hold into a deny rule, and each 'always' into a hook, in .claude/settings.json: Claude Code enforces those, whatever Claude decides.
+
+#   Bad practice: relying on 'typecheck before you commit' in CLAUDE.md: on a long task Claude can skip it and commit broken code, as nothing runs the check for it.
+
 def enforced() -> tuple[list[str], dict[str, tuple[str, str]]]:
     """What the project's settings file enforces: the deny rules, and {call: (shell, command that runs before it)}."""
-    # Step 5: Turn a prohibition and an action that must run every time into enforced configuration.
-    #
-    #   A line in CLAUDE.md is a request, and Claude can miss it. "Never read .env" is a prohibition and "typecheck before a commit" is an action that must run every time, so both go where Claude Code carries them out itself, whatever Claude decides.
-    #
-    #   Good practice: turn each 'never' that must hold into a deny rule, and each 'always' into a hook, in .claude/settings.json: Claude Code enforces those, whatever Claude decides.
-    #   Bad practice: relying on 'typecheck before you commit' in CLAUDE.md: on a long task Claude can skip it and commit broken code, as nothing runs the check for it.
-    #
-    #   So .claude/settings.json has a permission rule that denies Read(./.env), and a PreToolUse hook, a command Claude Code runs before a tool call, that runs the typecheck before every git commit and stops it with exit code 2 on an error: enforced().
-    # json.loads() reads the project's .claude/settings.json, the settings file that is committed with the project.
+    # Step 5:
+
     settings = json.loads((PROJECT / ".claude" / "settings.json").read_text(encoding="utf-8"))
     # Each PreToolUse hook gives the call it guards (its "if"), its shell and its command; the PowerShell one says "shell": "powershell", since bash syntax wouldn't parse there.
     before = {}
@@ -86,16 +80,14 @@ def enforced() -> tuple[list[str], dict[str, tuple[str, str]]]:
     return settings.get("permissions", {}).get("deny", []), before
 
 
+#   Good practice: commit team prompts as .claude/commands/ files, so every teammate types the same command and Claude gets the same tested instructions.
+
+#   Bad practice: keeping a workflow the team uses in your ~/.claude/commands/: only you can type it, and teammates retype the prompt from memory, each a bit differently.
+
 def commands_for(person: str, homes: Path = HOMES) -> dict[str, tuple[str, Path]]:
     """The slash commands `person` can type in the project: {name: (level, file)}."""
-    # Step 6: Find project-scoped commands in .claude/commands/ (shared via version control) and the personal ones.
-    #
-    #   A slash command is a Markdown file whose name is the command: .claude/commands/ticket.md is /ticket. The project's folder is in git, so Alice, Ben and Carla can all type /ticket and /test-first, while Alice's /diff-first lives in her own ~/.claude/commands/ and reaches only her.
-    #
-    #   Good practice: commit team prompts as .claude/commands/ files, so every teammate types the same command and Claude gets the same tested instructions.
-    #   Bad practice: keeping a workflow the team uses in your ~/.claude/commands/: only you can type it, and teammates retype the prompt from memory, each a bit differently.
-    #
-    #   So we read both folders for the person, the project's first and then the personal one, and name each command by its path: commands_for(person, homes).
+    # Step 6:
+
     found = {}
     # The project's .claude/commands/ comes first, then the person's ~/.claude/commands/ (under home-example/); Carla has none, so she gets only the team's.
     for level, folder in [("project", PROJECT / ".claude" / "commands"), ("user", homes / person / ".claude" / "commands")]:
@@ -139,15 +131,12 @@ def main() -> None:
     for person, files in memory.items():
         say(f"[2] {person} loads: " + ", then ".join(f"{level} CLAUDE.md" for level, _, _ in files))
 
-    # Step 3: Verify that instructions placed at the project level are consistently applied across all team members.
-    #
-    #   A standard written once helps only if every session gets it: Alice's, Ben's, and Carla's, who started today with no personal settings at all, so her session holds the project's file and nothing else.
-    #
     #   Good practice: test team instructions from a session with no personal settings, like a new teammate's, because Claude follows only what loads in that session.
+
     #   Bad practice: checking instructions only on your own machine: your personal files fill the gaps, so you never see what a new teammate's Claude is missing.
-    #
-    #   So for each phrase the team agreed on in STANDARDS, we look in what each person's session loads and list who has it: who_gets(phrase, memory).
-    # All the phrases of STANDARDS (coding, testing, commands) go in one list, so each one is checked on its own.
+
+    # Step 3:
+
     everything = [p for phrases in STANDARDS.values() for p in phrases]
     # who_gets(phrase, memory) returns the people whose loaded CLAUDE.md files hold the phrase word for word.
     reached = {phrase: who_gets(phrase, memory) for phrase in everything}
@@ -155,15 +144,12 @@ def main() -> None:
     for phrase, people in reached.items():
         say(f"[3] {len(people)}/{len(TEAM)} get: {phrase[:41]}")
 
-    # Step 4: Diagnose configuration hierarchy issues: a user-level line is not shared with teammates via version control.
-    #
-    #   Alice wrote "Show the diff first" in her own ~/.claude/CLAUDE.md. Claude follows it on her machine, so she sees no problem, but that file is not in git, so Ben and Carla never get it: a new team member not receiving instructions, for exactly this reason.
-    #
     #   Good practice: move any line the whole team needs out of your ~/.claude/CLAUDE.md and into the committed project CLAUDE.md, so every teammate's Claude gets it.
+
     #   Bad practice: assuming a rule works for everyone because Claude follows it for you: your sessions also load your personal file, which nobody else has.
-    #
-    #   So we run the same test on her line and name who has it; a line the whole team needs belongs in the project's CLAUDE.md instead: who_gets(personal, memory).
-    # The line comes from home-example/alice/.claude/CLAUDE.md, which stands in for her ~/.claude/CLAUDE.md.
+
+    # Step 4:
+
     personal = "Show the diff first"
     # who_gets(personal, memory) finds it in Alice's session only.
     only = who_gets(personal, memory)

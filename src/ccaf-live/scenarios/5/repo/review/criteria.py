@@ -23,29 +23,23 @@ from runner.claude_cli import ROOT, SOURCE, load_prompt, load_schema
 TOO_NOISY = 0.75
 
 
+#   Good practice: Keep past review comments that people marked real or noise, so you can measure how often Claude's comments are wrong instead of guessing.
+
+#   Bad practice: Judging a review prompt by how convincing its comments sound: without people's labels, a false alarm reads just like a real bug.
+
 def past_findings() -> list[dict]:
-    # Step 1: Load past findings that people judged, so false positive rates can be measured.
-    #
-    #   A false positive is a review comment about a problem that isn't there, like "possible SQL injection" on a query that already uses a ? placeholder. Only a person can say which comments were wrong, so we start from 12 old comments that people marked: "real" when it led to a fix, "noise" when it was dismissed.
-    #
-    #   Good practice: Keep past review comments that people marked real or noise, so you can measure how often Claude's comments are wrong instead of guessing.
-    #   Bad practice: Judging a review prompt by how convincing its comments sound: without people's labels, a false alarm reads just like a real bug.
-    #
-    #   So past_findings() loads evals/past_findings.json, where each finding has its id, category, code, what the review said, and that label.
-    # json.loads(...) reads the list as it is: each label is what people decided, not what Claude said.
+    # Step 1:
+
     return json.loads((ROOT / "evals" / "past_findings.json").read_text(encoding="utf-8"))
 
 
+#   Good practice: Count false positives per category of comment, so you know which part of the review prompt to fix.
+
+#   Bad practice: Tracking one overall number: "7 of 12 were noise" hides that most of it comes from remarks about comments and style, not from bugs.
+
 def noise_by_category(findings: list[dict]) -> dict[str, float]:
-    # Step 2: Measure the noise per category to find the high false-positive categories.
-    #
-    #   One overall number, such as "7 of 12 comments were noise", does not say which part of the prompt is weak. Split by category, it does: most bug and security comments were real, while most comments about comments and style were noise.
-    #
-    #   Good practice: Count false positives per category of comment, so you know which part of the review prompt to fix.
-    #   Bad practice: Tracking one overall number: "7 of 12 were noise" hides that most of it comes from remarks about comments and style, not from bugs.
-    #
-    #   So noise_by_category(findings) groups the labels by category and gives each category its share of "noise".
-    # labels collects, per category, the label people gave each of its findings: "real" or "noise".
+    # Step 2:
+
     labels = defaultdict(list)
     for f in findings:
         labels[f["category"]].append(f["label"])
@@ -53,16 +47,13 @@ def noise_by_category(findings: list[dict]) -> dict[str, float]:
     return {category: group.count("noise") / len(group) for category, group in labels.items()}
 
 
+#   Good practice: Switch off a review category that is mostly noise while you fix its prompt, and note which real findings that hides, so developers keep trusting the rest.
+
+#   Bad practice: Leaving a category on when three of every four of its comments are wrong: developers learn to skip the bot, real bug comments included.
+
 def switch_off(rates: dict[str, float]) -> list[str]:
-    # Step 3: Temporarily disable high false-positive categories to restore developer trust.
-    #
-    #   When three of every four comments in a category are wrong, developers stop reading the review, and the real bug and security comments get ignored along with the noise. Switching that category off for a while wins their trust back, at a price: its real findings are hidden too.
-    #
-    #   Good practice: Switch off a review category that is mostly noise while you fix its prompt, and note which real findings that hides, so developers keep trusting the rest.
-    #   Bad practice: Leaving a category on when three of every four of its comments are wrong: developers learn to skip the bot, real bug comments included.
-    #
-    #   So switch_off(rates) lists every category whose noise rate is TOO_NOISY (75%) or more, to leave out while its prompt is improved.
-    # A category at TOO_NOISY or above goes off; main() then names the real findings this hides as well.
+    # Step 3:
+
     return [category for category, rate in rates.items() if rate >= TOO_NOISY]
 
 
@@ -97,15 +88,12 @@ def main() -> None:
     vague, explicit = load_prompt("criteria_vague"), load_prompt("criteria")
     say(f"[4] new prompt: {explicit.count(chr(10) + '- ')} things to report, and what to skip")
 
-    # Step 5: Score both prompts against the labels, to measure explicit criteria over vague instructions.
-    #
-    #   To minimize false positives, it is not enough that the new prompt reports less: fewer comments could also mean fewer real bugs found. So both prompts review the same 12 snippets, and the labels count each run's noise and the real findings it missed. The explicit criteria were written from these same 12, so a good score here only shows that they fit.
-    #
     #   Good practice: Score a changed prompt on noise and on real bugs missed, using labelled cases it was not written from; fewer comments may just mean fewer bugs found.
+
     #   Bad practice: Calling the new prompt better because it reports less, or testing it only on the cases it was written from: that shows it fits them, not that it works.
-    #
-    #   So main() runs reported_ids(prompt, replay, findings) once with prompts/criteria_vague.md and once with prompts/criteria.md, and holds each answer against the labels.
-    # reported_ids() goes through ask(), which adds no REVIEW.md, so the vague prompt gets no criteria from anywhere else.
+
+    # Step 5:
+
     say(f"[5] both prompts on the same snippets ({SOURCE}):")
     for name, prompt in (("vague", vague), ("explicit", explicit)):
         # Claude sees each snippet with its id, never its label: the labels only judge what comes back.

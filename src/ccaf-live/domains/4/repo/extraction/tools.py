@@ -30,14 +30,12 @@ def strict_tool(name: str, description: str, **fields: dict) -> dict:
     return {"name": name, "description": description, "strict": True, "input_schema": shape(**fields)}
 
 
-# Step 6: Add "other" + detail fields for extensible categorization, so a kind nobody listed still fits.
-#
-#   An enum of invoice and credit_note has no right answer for a statement of account, so it gets filed under a wrong name, and is paid. With "other" it fits the schema and still says the truth, and the detail says what it calls itself, which kind to add to the list one day.
-#
 #   Good practice: end every category enum with "other" plus a free-text detail field, so Claude can say a document fits none of your kinds instead of forcing it into one.
+
 #   Bad practice: an enum of only the kinds you thought of: a document that fits none, like a statement of account, gets a wrong kind and can be paid as an invoice.
-#
-#   So the kind enum ends with "other", and kind_detail holds the name the document gives itself: KIND goes into SUPPLIER_PAPER, and METADATA ends its own enum with "other" too. (An "unclear" value would do the same for a document that leaves its kind open; these documents don't.)
+
+# Step 6:
+
 KIND = {
     # "other" is a real value of the enum: called(record) in extraction/record_desk.py sends it to a person with its kind_detail.
     "kind": {"type": "string", "enum": ["invoice", "credit_note", "other"],
@@ -45,14 +43,12 @@ KIND = {
     "kind_detail": TEXT_OR_NULL | {"description": "What the document calls itself, when kind is other. Else null"},
 }
 
-# Step 4: Design schema fields as optional (nullable) when source documents may not contain the information.
-#
-#   Not every invoice prints an order number or a tax number. If the field can't be empty, Claude has to invent one; if the key may be skipped, nobody can tell "not there" from "overlooked". Required vs optional fields is the choice, and the answer here is both: the key required, the value nullable.
-#
 #   Good practice: keep every key required but let a value the document may lack be null, and say in each field's description when null is the right answer.
+
 #   Bad practice: a non-null field for a value many documents lack, like an order number: the only way to satisfy the schema is to make one up.
-#
-#   So every key stays required by shape(**fields), and each value that a document may lack is TEXT_OR_NULL or NUMBER_OR_NULL, its description saying when it is null: VALUES is the record of SUPPLIER_PAPER.
+
+# Step 4:
+
 VALUES = {
     # TEXT_OR_NULL is {"type": ["string", "null"]}: the value may be null, but shape() still makes the key required.
     "supplier": TEXT_OR_NULL | {"description": "The firm that wrote the document"},

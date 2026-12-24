@@ -48,15 +48,13 @@ class PageNotes:
         message = f"NOTES SO FAR\n{self.text()}\n\n{page}\n\n{QUESTION}"
         self.longest = max(self.longest, len(message))
         answer = ask_in_shape(self.client, READ_PAGE, message, CLAUSES)
-        # Step 7: Keep source locations in structured outputs: note a clause only when its quote is on this page.
-        #
-        #   With all six pages of the loan contract in one request, clauses get named with the wrong page: clause 13 "on page 1", though it stands on page 3. Read through a sliding window instead, one page per request plus the notes so far, each note must carry where it came from, so that the summary at the end is an accurate downstream synthesis.
-        #
+
         #   Good practice: have Claude quote its source for each note and let code add the page or location, so a note can't name the wrong place.
+
         #   Bad practice: sending the whole document at once and trusting the page numbers Claude writes: a note can name the wrong page, and the reader looks in the wrong place.
-        #
-        #   So Claude returns each clause in the CLAUSES shape (summary, quote, clause number), and code checks the quote and adds the page number itself: PageNotes.read(number) writes one note for each clause of the page.
-        # No usable answer: the page is noted as NOT READ, so the final answer tells a person to check it.
+
+        # Step 7:
+
         if answer is None:
             self.notes.append(f"page {number}: NOT READ, a person has to check this page")
         # Each clause Claude names: its quote on one line, its summary made plain(...) so it can't break the notes.

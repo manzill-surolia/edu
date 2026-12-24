@@ -49,15 +49,13 @@ def problems(answer: dict | None, issue: str) -> list[str]:
 def investigate(client, issue: str, log=quiet) -> list[dict]:
     """The findings for one issue. [] when two answers in a row can't be used."""
     message = f"Issue: {issue}\n\n{case_files.as_text(issue)}"
-    # Step 6: Have upstream agents return structured data instead of verbose content, and check it.
-    #
-    #   Complaint K-118 has five issues, each with its own investigator, and one planner reads what all five found. Five full reports can run to 20,000 characters, and downstream agents have limited context budgets: the causes get lost in them. Short fields of key facts (cause, evidence, action, the log entry as source, severity) are quick to read and easy to check.
-    #
+
     #   Good practice: have subagents return short fixed fields (cause, evidence, source), not long reports, and check them in code before the next agent reads them.
+
     #   Bad practice: passing each subagent's full report to the next agent unchecked: long reports fill its limited context, and the key facts are easy to miss.
-    #
-    #   So each investigator must answer in the FINDINGS shape, code checks what the shape can't, and an answer with a problem goes back once with the reason: investigate(client, issue, log) returns the findings, or [] for an issue nobody explained.
-    # Two answers at most: the first, and one more after the investigator was told what was wrong.
+
+    # Step 6:
+
     for attempt in range(2):
         # ask_in_shape(client, INVESTIGATE, message, FINDINGS) makes Claude fill in the fixed fields, not write a report.
         answer = ask_in_shape(client, INVESTIGATE, message, FINDINGS)

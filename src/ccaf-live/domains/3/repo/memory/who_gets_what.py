@@ -28,16 +28,13 @@ def start(who: str, repo: dict, homes: dict) -> Session:
     return Session(repo | homes.get(who, {}), on_load=hook)
 
 
+#   Good practice: check first that the person's session has a standard in context (/context lists the memory files loaded) when Claude ignores it: unseen text can't be followed.
+
+#   Bad practice: testing the set-up only on the laptop of the person who wrote it: that person has every file, so a newcomer's missing standards stay invisible.
+
 def missing(session: Session, path: str) -> list[str]:
-    # Step 8: Diagnose configuration hierarchy issues: compare a file's agreed standards with the lines in context.
-    #
-    #   In the old set-up Nadia and Sam both open src/components/BuyButton.test.tsx, and only Nadia's Claude has the React test standards: they are in her ~/.claude/CLAUDE.md. Sam is a new team member not receiving instructions, and nothing warns him; Nadia, who has them all, can't see the gap. Being in context is not being obeyed, either: CLAUDE.md is for a preference, settings permission rules for a prohibition (.claude/settings.json denies Read(./.env)), and a hook for an action that must run every time; those two are enforced configuration.
-    #
-    #   Good practice: check first that the person's session has a standard in context (/context lists the memory files loaded) when Claude ignores it: unseen text can't be followed.
-    #   Bad practice: testing the set-up only on the laptop of the person who wrote it: that person has every file, so a newcomer's missing standards stay invisible.
-    #
-    #   So code compares, for one person and one file, what the team agreed on with every line that person's session has in context: missing(session, path) returns the standards that aren't there.
-    # session.lines() is every line of instructions in context, without its list mark.
+    # Step 8:
+
     have = session.lines()
     # store.standards_for(path) is what the team agreed on for this file; each one that isn't in `have` is missing.
     return [text for text in store.standards_for(path) if text not in have]
@@ -54,16 +51,13 @@ def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> dict[
     return found
 
 
+#   Good practice: check the onboarding page's list of memory files against a new developer's fresh session, so the page can't promise files that don't load.
+
+#   Bad practice: writing the list once and trusting it: add a rule next month and the page goes stale, and a newcomer believes Claude has instructions it lacks.
+
 def onboarding_gaps(page: str, session: Session) -> list[str]:
-    # Step 9: Verify which memory files are loaded against the onboarding checklist, with a new developer's session.
-    #
-    #   docs/onboarding.md tells Sam which files his Claude loads at the start, and which ones each kind of file brings. A checklist like that gets old: add a rule next month, and the page still promises the old list, until somebody's session behaves differently from what it says.
-    #
-    #   Good practice: check the onboarding page's list of memory files against a new developer's fresh session, so the page can't promise files that don't load.
-    #   Bad practice: writing the list once and trusting it: add a rule next month and the page goes stale, and a newcomer believes Claude has instructions it lacks.
-    #
-    #   So code reads the page and compares it with what a new session really loads, both ways: onboarding_gaps(page, session) returns each file the page promises that doesn't load, and each one that loads but isn't on the page.
-    # The page's list lines (- `CLAUDE.md`) are what it promises at the start; session.names() is what really loaded.
+    # Step 9:
+
     seen = {"at the start": (set(re.findall(r"^- `([^`]+)`$", page, re.M)), set(session.names()))}
     # Each table row names a file and what it brings; session.open_file(path) shows what really comes with it.
     for path, brings in re.findall(r"^\| `([^`]+)` \| (.+) \|$", page, re.M):

@@ -121,15 +121,12 @@ class LongClaim:
             self.run(session, message)
             self.log(f"[4] read by itself: {', '.join(self.read) or 'nothing'}")
         elif way.way == NAME_CHANGES:
-            # Step 5: Inform the resumed session about specific file changes, for targeted re-analysis.
-            #
-            #   On Thursday only the statement was replaced, and 2 of 6 findings rest on it, so the conversation is still worth having. But Claude can't see the change, and "read it again if it has changed" gives it nothing to go on: the second old version read nothing again. Named, the one replaced document is read again, rather than requiring full re-exploration.
-            #
             #   Good practice: when you resume after files changed, name the changed files in your next message, because the resumed conversation still holds what they said before.
+
             #   Bad practice: a vague "read it again if anything has changed": Claude isn't told which files changed, and the second old version read nothing again.
-            #
-            #   So the resumed session's next message names the documents that were replaced: replaced_note(names) writes it, and run(session, message) sends it.
-            # replaced_note(way.replaced) names STATEMENT and asks Claude to save again every finding that rests on it.
+
+            # Step 5:
+
             self.run(session, replaced_note(way.replaced))
             # The log shows what was named and what Claude read again.
             self.log(f"[5] named: {', '.join(way.replaced)}; read again: {', '.join(self.read) or 'nothing'}")
@@ -145,15 +142,13 @@ class LongClaim:
     def ask(self, name: str, question: str) -> str:
         """A question about the claim. Most of the time nothing has changed, and the answer is in the conversation."""
         session = self.up_to_date(name)
-        # Step 3: Continue named investigation sessions: the saved messages first, then the new question.
-        #
-        #   On Monday afternoon Dana asks which orders wait for the press. Nothing has been replaced since the morning, so all the session has read still holds. Using --resume with session names, as claude --resume cl-313 does, a person can continue named investigation sessions across work sessions, and no detail is lost, not even one never put into a finding.
-        #
+
         #   Good practice: resume a named session (claude --resume <name>) when nothing it read has changed, so every detail comes back, even ones never saved as findings.
+
         #   Bad practice: starting a new session for every follow-up question: Claude has to read everything again, and details never saved as findings are lost.
-        #
-        #   So the session is loaded by its name, after up_to_date(name) has compared the versions, and the question joins the end of its messages: ask(name, question) does it.
-        # loaded counts the messages that came back with the saved session.
+
+        # Step 3:
+
         loaded = len(session.messages)
         # run(session, message) sends the saved messages with the question as the next one, then saves the session again.
         run = self.run(session, question)

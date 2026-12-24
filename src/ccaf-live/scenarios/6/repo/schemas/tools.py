@@ -27,14 +27,13 @@ def without(*names: str) -> dict[str, dict]:
 # The three tools Claude may call to record a document, one per document type.
 # Called as extract(client, as_document(read_document(doc_id)), BY_TYPE, log=say)
 # in extraction/extract.py, which sends them as the "tools" list of the request.
-# Step 1: Define extraction tools with JSON schemas as input parameters, one strict tool per document type.
-#
-#   Claude doesn't write the record as free text here: it "calls" a tool, and what it passes in is the record, so the JavaScript Object Notation (JSON) schemas of these tools are the shape of every record. Claude picks a tool by its description, so the pick tells us the type as well: Kestrel Bearings' bill goes to record_invoice, a hardware shop's till slip to record_receipt.
-#
+
 #   Good practice: have Claude return structured data by calling a tool with a JSON schema, and set strict: true so the tool's input always matches that schema.
+
 #   Bad practice: asking for the record as free text and parsing it: field names and formats drift from one reply to the next, and nothing holds them to one shape.
-#
-#   So we write three strict tools (the API holds Claude's input to the schema), one for invoices, one for receipts and a short record_other for anything else, such as a pro forma: strict_tool(name, description, **fields) builds each one.
+
+# Step 1:
+
 BY_TYPE = [
     # An invoice asks to be paid: it gets every field but doc_type and doc_type_detail, because the tool's name already gives the type.
     strict_tool("record_invoice", "Record a supplier invoice: a request for payment.",

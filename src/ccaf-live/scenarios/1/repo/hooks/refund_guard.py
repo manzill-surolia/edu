@@ -39,15 +39,12 @@ class RefundGuard:
         if name not in ("lookup_order", "process_refund"):
             return {}  # no opinion: the call goes ahead
 
-        # Step 1: Block process_refund until get_customer has returned a verified customer ID for the order's owner.
-        #
-        #   Asha's message says "I'm customer C-501", but a number typed in a message proves nothing, and neither does Claude being sure of it: anyone could ask to refund her lamp A-1001 that way.
-        #
         #   Good practice: enforce a rule that must always hold, such as verifying the customer before a refund, in a PreToolUse hook: a rule in the prompt only makes Claude likely to obey.
+
         #   Bad practice: trusting a customer number typed in the chat, or Claude saying it checked: anyone can type someone else's number and get their refund.
-        #
-        #   The fix is a check in code before every order look-up and refund, which denies the call until this conversation has verified the owner: before_tool(event) runs it.
-        # store.ORDERS gives the order's owner, so a customer verified here still can't reach someone else's order.
+
+        # Step 1:
+
         order = store.ORDERS.get(args.get("order_id"))
         # self.verified is filled only by after_tool(event); while it is empty, or lacks the owner, the call is denied.
         if not self.verified or (order and order["customer_id"] not in self.verified):
@@ -59,15 +56,12 @@ class RefundGuard:
         if name == "lookup_order":
             return {}
 
-        # Step 3: Block refunds exceeding $500 per order and redirect to alternative workflows: escalate_to_human.
-        #
-        #   Asha's chair A-1002 cost $780: above $500 a person decides, not the agent, and earlier refunds of the same order count too, so two refunds of $400 can't slip through one at a time.
-        #
         #   Good practice: when a hook denies a call, say in the reason what Claude should do instead, such as hand the case to a person, because Claude reads the reason.
+
         #   Bad practice: a denial that says only "Blocked": Claude doesn't know the allowed route, so it may retry, split the amount into smaller refunds or give up.
-        #
-        #   The fix is to add this amount to what the order already got back and compare it with REFUND_LIMIT, with a reason that names the allowed route: before_tool(event) runs it.
-        # store.refunded(order_id) adds up what this order already got back, so the limit is per order, not per call.
+
+        # Step 3:
+
         if store.refunded(args["order_id"]) + args["amount"] > REFUND_LIMIT:
             # self.denied keeps each blocked refund with the rule it broke.
             self.denied.append({"order_id": args["order_id"], "amount": args["amount"], "rule": f"over ${REFUND_LIMIT:.0f}"})
@@ -76,28 +70,22 @@ class RefundGuard:
             return deny(f"Refunds over ${REFUND_LIMIT:.0f} per order need a person. Do not split the amount. Call "
                         "escalate_to_human with the order and the amount, and tell the customer.")
 
-        # Step 4: Let process_refund go ahead when it is inside the business rules: return {}.
-        #
-        #   The $47.50 refund of the lamp A-1001, once Asha is verified, breaks no rule, so the hook has nothing to say and must not get in the way.
-        #
         #   Good practice: let a guard hook stay silent on calls that break no rule, so Claude's ordinary work goes ahead and only the risky calls are stopped.
+
         #   Bad practice: a guard that denies too broadly: Claude can't finish simple cases and hands over work it could have done itself.
-        #
-        #   The fix is to return an empty dict, which the Agent SDK reads as no decision, so the tool runs: the last lines of before_tool(event).
-        # self.log(line) prints the allowed call, with its order and amount.
+
+        # Step 4:
+
         self.log(f"[4] {name} {args['order_id']} ${args['amount']:.2f}: allowed")
         return {}
 
+    #   Good practice: record facts such as "customer verified" from the tool's own result in a PostToolUse hook, not from what Claude writes: Claude can state things it never checked.
+
+    #   Bad practice: accepting Claude's "the customer is verified", or a match by name alone: two customers can share a name, and the wrong one gets verified.
+
     def after_tool(self, event: dict) -> dict:
-        # Step 2: Intercept tool results after get_customer runs, and record who is verified from them.
-        #
-        #   Claude could say "Asha is verified" without any check; only get_customer's own result counts, and only one match by email, because a name like Rohan Mehta fits two customers.
-        #
-        #   Good practice: record facts such as "customer verified" from the tool's own result in a PostToolUse hook, not from what Claude writes: Claude can state things it never checked.
-        #   Bad practice: accepting Claude's "the customer is verified", or a match by name alone: two customers can share a name, and the wrong one gets verified.
-        #
-        #   The fix is a PostToolUse hook, code that runs after each tool call, that reads the result and adds that customer_id to self.verified: after_tool(event).
-        # read_result(event["tool_response"]) opens the JSON that get_customer returned, not anything Claude wrote.
+        # Step 2:
+
         found = read_result(event["tool_response"])
         # One match by email verifies here; a real shop also checks that the person controls the address (a login or a one-time code).
         if short_name(event["tool_name"]) == "get_customer" and found.get("matched_by") == "email" and len(found["matches"]) == 1:
@@ -132,15 +120,12 @@ def main() -> None:
         answer = run_agent(get_client(refund_replies.SCRIPT), refund_replies.REQUEST, system=SYSTEM, tools=TOOLS,
                            call_tool=call_tool, before_tool=guard.before_tool, after_tool=guard.after_tool).answer
 
-    # Step 5: Show the deterministic guarantees in the backend, not in what the agent says it did.
-    #
-    #   A rule in the prompt only makes Claude likely to obey; the same rule in the hook's code holds every time, and that is what deterministic means. Whatever Claude's answer says, the backend shows it: only the lamp's $47.50 is paid, the denied chair left no refund, and its case waits for a person.
-    #
     #   Good practice: after a run, check what really happened in the backend (payments made, tickets opened), not the agent's final message, which can claim actions that were denied.
+
     #   Bad practice: judging the run by Claude's answer: "your refund is done" can sit next to a refund the hook denied, and nobody notices the money never went.
-    #
-    #   The fix is to print store.REFUNDS and store.ESCALATIONS after the conversation, at the end of main().
-    # store.REFUNDS holds only refunds that really ran: a denied call never reached the backend.
+
+    # Step 5:
+
     say(f"[5] refunds paid: {[(r['order_id'], r['amount']) for r in store.REFUNDS]}")
     # store.ESCALATIONS holds each hand-over's ticket_id and reason.
     say(f"[5] handed over:  {[(t['ticket_id'], t['reason']) for t in store.ESCALATIONS]}")

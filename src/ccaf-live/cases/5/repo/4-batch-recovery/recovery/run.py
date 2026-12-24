@@ -32,16 +32,13 @@ def count_words(words: list[str]) -> list[str]:
     return [f"{n} {word}" for word, n in Counter(words).most_common()]
 
 
+#   Good practice: Retry only the requests that failed, each with the fix for its cause, and keep the answers that already succeeded.
+
+#   Bad practice: Resending the whole batch pays again for 180 good answers, and the long files fail again because nothing about them changed.
+
 def retry(client, night: Night, requests: list[dict], log=print):
-    # Step 6: Submit Retry Batch: submit ONLY the failed requests (with modifications), and nothing that worked.
-    #
-    #   Sending the whole batch again would pay a second time for 180 answers that are there already, and the same files would be too long again. The retry batch holds only what failed, each with its fix: in the pretend run 41 requests, 36 chunks of long files and 5 sent as they were, not 200. A chunk has its place in its custom_id, so its answer finds the way back to its pull request like every other one.
-    #
-    #   Good practice: Retry only the requests that failed, each with the fix for its cause, and keep the answers that already succeeded.
-    #   Bad practice: Resending the whole batch pays again for 180 good answers, and the long files fail again because nothing about them changed.
-    #
-    #   So the requests that next_batch() chose go out as a new batch, and its results are read into the same night, in retry(client, night, requests, log).
-    # batches.create(requests=...) sends the retry batch; the answers that worked stay in night.tries.
+    # Step 6:
+
     batch = client.messages.batches.create(requests=requests)
     log(f"    sent: {batch.id} (most end within an hour)")
     # wait(client, batch_id) looks again every minute until the batch has ended.

@@ -96,15 +96,12 @@ class PrintSession(Conversation):
             return "Structured output provided successfully", False
         text, failed = super().use(block, command, tools)
         if block.name in ("Read", "Edit", "Write") and not failed:
-            # Step 3: Let CLAUDE.md and the rules load for CI-invoked Claude Code, providing project context as for a person.
-            #
-            #   The pipeline's claude runs in the repository, so CLAUDE.md loads from the start, and each rule joins with the first file that fits it, as on a developer's laptop. When the review reads src/api/webhooks/payment.py, all of that file's standards are in context, the testing standards and the fixtures among them; with --bare, none of them is.
-            #
             #   Good practice: run Claude Code in CI from inside the repository, so CLAUDE.md and the rules load as they do for a person and the prompt never repeats a standard.
+
             #   Bad practice: pasting the standards into every CI prompt: the copies drift from CLAUDE.md; and a run with --bare loads none of the project's standards.
-            #
-            #   So the request never repeats a standard, and the run's session is the same Session as a person's: PrintSession.use(block, command, tools) opens each file that Claude reads or edits in self.context.
-            # self.context.open_file(path) returns what this file brings into context: a folder's CLAUDE.md, or a rule whose paths fit.
+
+            # Step 3:
+
             for event in self.context.open_file(block.input["file_path"]):
                 name = event["file_path"]
                 # Each one is added to the tool result as a system-reminder (context Claude Code adds, not words of the user), as visible_text(name, text) gives it: no comments, no frontmatter.

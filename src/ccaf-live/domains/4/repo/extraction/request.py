@@ -36,15 +36,12 @@ FIRST_MODEL = os.environ.get("CLAUDE_FIRST_MODEL") or "claude-haiku-5-5"  # smal
 NO_FORCING = ("claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-fable-5-2",
               "claude-fable-5-1", "claude-mythos-5-2", "claude-mythos-5-1")  # a 400 error for "any" and for a named tool
 
-# Step 5: When multiple extraction schemas exist and the document type is unknown, let Claude pick, and check a call came.
-#
-#   Nobody knows yet if the post is an invoice or a till receipt, so Claude must choose between two tools. tool_choice: "any" would guarantee structured output, but the newest Opus, Sonnet and Fable models answer it with a 400 error.
-#
 #   Good practice: give each document type its own tool with a clear description, let Claude choose, and check that exactly one tool call came back before reading it.
+
 #   Bad practice: assuming tool_choice "auto" always brings a tool call: Claude may answer in words instead, and the document gets no record unless you ask again.
-#
-#   So the request offers both tools with "auto", which works on every model, asks for the call in the message, and record_of(client, document, tools) asks once more when the answer came in words.
-# TOOL_CHOICE goes into every tool_request(document, tools, ask); disable_parallel_tool_use keeps it to one call for one document.
+
+# Step 5:
+
 TOOL_CHOICE = {"type": "auto", "disable_parallel_tool_use": True}
 
 
@@ -60,16 +57,13 @@ def tool_request(document: str, tools: list[dict], ask: str = ASK) -> dict:
             "messages": [{"role": "user", "content": f"<document>\n{text_of(document)}\n</document>\n\n{ask}"}]}
 
 
+#   Good practice: read a record only from a finished tool_use block (stop_reason "tool_use"), and treat any other stop as "no record", so a cut-off reply is never filed.
+
+#   Bad practice: cutting JSON out of the reply text, or reading a call after max_tokens or a refusal: a half-written or missing record is filed as real data.
+
 def read_call(response) -> tuple:
-    # Step 2: Extract the record from the tool_use response, once the tool call is finished.
-    #
-    #   Tool use with JSON schemas is the most reliable way to get guaranteed schema-compliant structured output: with strict: true the call's input is a dict that fits the schema, so there is no JSON text to cut out and no syntax error to repair. That holds only for a finished call.
-    #
-    #   Good practice: read a record only from a finished tool_use block (stop_reason "tool_use"), and treat any other stop as "no record", so a cut-off reply is never filed.
-    #   Bad practice: cutting JSON out of the reply text, or reading a call after max_tokens or a refusal: a half-written or missing record is filed as real data.
-    #
-    #   So the record is the input of the one tool_use block, and only when Claude stopped to call it: read_call(response) returns the call, or why there is none.
-    # A stop_reason other than "tool_use" means no finished call: "end_turn" is an answer in words, max_tokens a reply cut off, refusal no record at all.
+    # Step 2:
+
     if response.stop_reason != "tool_use":
         return None, "no tool call" if response.stop_reason == "end_turn" else response.stop_reason
     # The tool_use block's input is the record; one document must give exactly one call.
@@ -89,15 +83,13 @@ def record_of(client, document: str, tools: list[dict]) -> Recorded:
     raise NoRecord(why)
 
 
+#   Good practice: when one extraction must come first, send only that tool and force it with tool_choice where the model allows, then pick the next tool from its answer.
+
+#   Bad practice: forcing a tool (tool_choice "any" or a named tool) together with manual extended thinking (a thinking budget): the API returns an error, so no record comes.
+
 def choice_for(model: str, tools: list[dict]) -> dict:
-    # Step 8: Force extract_metadata, so that a particular extraction runs before enrichment steps.
-    #
-    #   The head of a document (its kind, supplier, number and date) decides which tool reads the rest, so it must come first. tool_choice: "auto" means the model may return text instead of calling a tool, "any" means the model must call a tool but can choose which, and forced tool selection names the one tool it must call.
-    #
-    #   Good practice: when one extraction must come first, send only that tool and force it with tool_choice where the model allows, then pick the next tool from its answer.
-    #   Bad practice: forcing a tool (tool_choice "any" or a named tool) together with manual extended thinking (a thinking budget): the API returns an error, so no record comes.
-    #
-    #   So the first request sends extract_metadata alone, forced by name where the model allows it, and sets no thinking budget, since forced tool use fails with manual extended thinking: choice_for(model, tools) picks the tool_choice.
+    # Step 8:
+
     one = {"disable_parallel_tool_use": True}
     # The models in NO_FORCING answer "any" and a named tool with a 400 error: there "auto", with only this tool offered.
     if model.startswith(NO_FORCING):

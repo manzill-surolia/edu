@@ -32,16 +32,13 @@ def places(issue: dict) -> list[Place]:
     return [place(issue["from"]), place(issue["to"])] if "from" in issue else [place(issue)]
 
 
+#   Good practice: Compare Claude's findings with each other: identical code flagged in one file and passed in another means one verdict is wrong; let a person pick which.
+
+#   Bad practice: Trusting each finding on its own misses that the same line was flagged in receiving.py and passed in returns.py, so a wrong verdict reaches the comment.
+
 def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict, Place]]:
-    # Step 2: Find the contradictory findings: a pattern flagged as problematic in one file, identical code approved in another.
-    #
-    #   In the one big request, line 10 of receiving.py (file 8) is reported as a bug, while the very same line in returns.py (file 12) gets no word. Both can't be right, so the review contradicts itself. Code can find such a pair by comparing the text of the lines; only a person can say which verdict is the right one.
-    #
-    #   Good practice: Compare Claude's findings with each other: identical code flagged in one file and passed in another means one verdict is wrong; let a person pick which.
-    #   Bad practice: Trusting each finding on its own misses that the same line was flagged in receiving.py and passed in returns.py, so a wrong verdict reaches the comment.
-    #
-    #   So every reported line is looked for in all other changed files, and each copy that nobody reported is listed, by disagreements(review, files).
-    # Every place that some issue already names, from both passes, so a copy that is reported too is no contradiction.
+    # Step 2:
+
     reported = {at for issue in review["local"] + review["integration"] for at in places(issue)}
     found = []
     for issue in review["local"]:
@@ -58,15 +55,13 @@ def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict,
     return found
 
 
+#   Good practice: Merge the lists of separate Claude passes in code: tag each finding with its pass and drop exact repeats, because the passes never see each other.
+
+#   Bad practice: Posting both lists as they come names the same issue twice; dropping repeats by line alone loses a second, different bug on that line.
+
 def merge(local: list[dict], across: list[dict], files: dict[str, list[Row]]) -> dict:
-    # Step 6: Merge both passes' outputs, tag by phase, and drop what is there twice: one comment for the pull request.
-    #
-    #   The two passes never see each other's lists, so they can name the same thing twice: pass 2 may call the same line in receiving.py and returns.py an inconsistent pattern when pass 1 has reported both lines already. The pull request should get one comment, with each issue once and the pass it came from, while two different bugs on one line both stay.
-    #
-    #   Good practice: Merge the lists of separate Claude passes in code: tag each finding with its pass and drop exact repeats, because the passes never see each other.
-    #   Bad practice: Posting both lists as they come names the same issue twice; dropping repeats by line alone loses a second, different bug on that line.
-    #
-    #   So code joins the lists without Claude: pass 1's issues go under "local", pass 2's under "integration", repeats under "dropped", in merge(local, across, files).
+    # Step 6:
+
     review = {"local": [], "integration": [], "dropped": []}
     # known holds every key and place seen so far, so a later issue can be checked against it.
     known: set = set()

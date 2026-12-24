@@ -11,29 +11,24 @@ from __future__ import annotations
 TEXT, NUMBER, OPTIONAL_TEXT = {"type": "string"}, {"type": "number"}, {"type": ["string", "null"]}
 
 
+#   Good practice: let a tool field accept null (no value) when its value may be unknown, so Claude can say "unknown" instead of inventing a value.
+
+#   Bad practice: a required field with no way to say "unknown": Claude has to put something there, and may make up an id that looks real.
+
 def tool(name: str, description: str, /, **props: dict) -> dict:
-    # Step 2: Spell out each tool's expected inputs in a strict schema, so the simple checks need no code.
-    #
-    #   Claude writes every tool call itself, so a call could leave out a field or invent one; and when a customer is not verified yet, escalate_to_human has no customer_id, which Claude must not make up.
-    #
-    #   Good practice: let a tool field accept null (no value) when its value may be unknown, so Claude can say "unknown" instead of inventing a value.
-    #   Bad practice: a required field with no way to say "unknown": Claude has to put something there, and may make up an id that looks real.
-    #
-    #   The fix is a schema where every field is required, unknown fields are refused, and a field that may be missing allows null: tool(name, description, **props) builds it.
-    # "strict": True makes the Claude API hold each of Claude's calls to this input_schema.
+    # Step 2:
+
     return {"name": name, "description": description, "strict": True,
             # Every field is in "required" and additionalProperties is False; OPTIONAL_TEXT allows null for a value that may be missing.
             "input_schema": {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}}
 
 
-# Step 1: Describe the custom Model Context Protocol (MCP) tools: each says when to use it versus similar alternatives.
-#
-#   Claude picks a tool by reading its description, so with two look-ups described in a few words, "where is my order A-1003?" could go to either; a description that says what the tool is for, what it needs, what comes back and when another tool is right makes the choice clear.
-#
 #   Good practice: write each tool's description to say what it does, what it needs, what it returns and which tool to use instead, because Claude picks tools by these words.
+
 #   Bad practice: two look-up tools described in a few words each: Claude can send an order question to the customer search, and it fails or finds nothing.
-#
-#   The fix is a full description for each of the four tools: what it does, what it needs, what it returns and which tool to use instead; tool(name, description, **props) turns each one into a definition.
+
+# Step 1:
+
 TOOLS = [
     # get_customer says that only an email match verifies who is writing, and that several customers can share a name.
     tool("get_customer",

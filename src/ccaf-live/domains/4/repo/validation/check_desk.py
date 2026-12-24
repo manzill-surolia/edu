@@ -79,16 +79,13 @@ def both_values(record: dict) -> str:
     return sums_disagree(record) or values or "a conflict without its values"
 
 
+#   Good practice: log each error in Claude's first answers by pattern, and whether the retry fixed it; turn the ones that keep coming back into prompt examples.
+
+#   Bad practice: only retrying and never counting: you pay a retry for the same mistake every day, and never learn that it belongs in the prompt.
+
 def log_findings(document: str, got: Checked) -> None:
-    # Step 7: Build feedback loops for extraction quality: log what each first answer got wrong, and if the retry fixed it.
-    #
-    #   A retry repairs one record and costs a request every time. The mistake that keeps coming back is worth an example in the prompt instead, and a conflict that no retry ends is most likely the supplier's own, where no prompt can help.
-    #
-    #   Good practice: log each error in Claude's first answers by pattern, and whether the retry fixed it; turn the ones that keep coming back into prompt examples.
-    #   Bad practice: only retrying and never counting: you pay a retry for the same mistake every day, and never learn that it belongs in the prompt.
-    #
-    #   So every finding of a first answer is written down by its pattern, with whether the retry repaired it: log_findings(document, got) does it for each document.
-    # got.left holds the findings still wrong after the retry; only their fields are kept here.
+    # Step 7:
+
     left = {f.field for f in got.left}
     # store.log_check(document, pattern, field, repaired) records each first finding; a conflict never counts as repaired.
     for f in got.found:

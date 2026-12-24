@@ -21,16 +21,13 @@ PATTERNS = ["naming", "import_order", "missing_docstring", "missing_type_hints",
 PATTERN = {"type": "string", "enum": PATTERNS, "description": "The construct in the code that made you write this finding"}
 
 
+#   Good practice: ask Claude to tag each finding with a pattern from a fixed enum, plus "other", so findings can be counted by what set them off.
+
+#   Bad practice: leaving the cause in free text only: the same mistake gets worded many ways, so you can't see which kind of comment your team keeps dismissing.
+
 def with_detected_pattern(schema: dict) -> dict:
-    # Step 8: Add detected_pattern fields to structured findings, in fixed words.
-    #
-    #   When developers dismiss a finding, its text says what Claude thought, not which code set it off. "dueInvoices should be due_invoices" and "this name is unclear" are the same construct, a name, in other words, and can't be counted together.
-    #
-    #   Good practice: ask Claude to tag each finding with a pattern from a fixed enum, plus "other", so findings can be counted by what set them off.
-    #   Bad practice: leaving the cause in free text only: the same mistake gets worded many ways, so you can't see which kind of comment your team keeps dismissing.
-    #
-    #   So every finding names its construct from one enum, PATTERNS, with "other" for a new one: with_detected_pattern(schema) adds the field to findings_schema(categories).
-    # deepcopy(schema) leaves the caller's schema as it was, so the plain review schema stays without the field.
+    # Step 8:
+
     schema = deepcopy(schema)
     finding = schema["properties"]["findings"]["items"]
     # detected_pattern is short, so it goes just before level, the last field, and it is required like every other field.
@@ -51,15 +48,13 @@ def review_queue(client, prompt: str, categories: list[str]) -> dict[str, list[d
     return reviews
 
 
+#   Good practice: count which patterns your team dismisses most and write the next prompt rule for that one; keep the patterns that are never dismissed.
+
+#   Bad practice: tuning the prompt from a few annoying comments: you fix what you happen to see, and may switch off findings that are always right.
+
 def dismissed_by_pattern(reviews: dict[str, list[dict]]) -> dict[str, tuple[int, int]]:
-    # Step 9: Count dismissals by detected_pattern, for systematic analysis of dismissal patterns.
-    #
-    #   Tracking which code constructs trigger findings shows where the noise comes from: if every finding about naming is dismissed, naming is the next rule the prompt needs, while silent_skip findings are never dismissed and must stay.
-    #
-    #   Good practice: count which patterns your team dismisses most and write the next prompt rule for that one; keep the patterns that are never dismissed.
-    #   Bad practice: tuning the prompt from a few annoying comments: you fix what you happen to see, and may switch off findings that are always right.
-    #
-    #   So each finding the team has judged is counted under its pattern, posted and dismissed: dismissed_by_pattern(reviews) returns the counts, the most dismissed first.
+    # Step 9:
+
     counts: dict[str, tuple[int, int]] = {}
     for pr, findings in reviews.items():
         for finding in findings:

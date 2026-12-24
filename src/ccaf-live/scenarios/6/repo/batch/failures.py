@@ -36,17 +36,14 @@ def failure(result) -> str:
     return result.type  # expired, or canceled
 
 
+#   Good practice: fix each failed batch request by its cause: split a too-long input, give a cut-off reply more max_tokens, resend an expired one, pass a refusal to a person.
+
+#   Bad practice: resending every failed request unchanged: an input too long for the context window, or a reply cut off by max_tokens, fails the same way again.
+
 def fixed_requests(custom_id: str, why: str, params: dict, document: str) -> dict[str, dict]:
     """The requests to send instead: {custom_id: params}. Empty when a person should take it."""
-    # Step 4: Handle batch failures with appropriate modifications, such as chunking documents that exceeded context limits.
-    #
-    #   The same request would most likely fail the same way, so the cause decides the change. In this scripted run MS-900 is a scan of hundreds of pages, longer than Claude's context window, TW-1128's reply was cut off by max_tokens, and GS-77 ran out of its 24 hours.
-    #
-    #   Good practice: fix each failed batch request by its cause: split a too-long input, give a cut-off reply more max_tokens, resend an expired one, pass a refusal to a person.
-    #   Bad practice: resending every failed request unchanged: an input too long for the context window, or a reply cut off by max_tokens, fails the same way again.
-    #
-    #   So a document too long goes page by page, a cut-off reply gets twice the room, a text reply the firmer line, and a request with nothing wrong in it goes again as it was: fixed_requests(custom_id, why, params, document) returns them.
-    # A document too long for one request is chunked, if it has page breaks: split(doc_id, document) gives one request per page, each with its own custom_id, such as MS-900-p1.
+    # Step 4:
+
     if why == "too long" and PAGE_BREAK in document:
         return {page_id: request_params(with_examples(page), params["tools"])
                 for page_id, page in split(custom_id, document).items()}

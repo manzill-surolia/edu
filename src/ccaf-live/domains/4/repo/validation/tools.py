@@ -15,14 +15,12 @@ from __future__ import annotations
 
 from extraction.tools import DATE_OR_NULL, KIND, NUMBER, SUPPLIER_PAPER, TEXT, TEXT_OR_NULL, VALUES, shape, strict_tool
 
-# Step 5: Add "conflict_detected" booleans for inconsistent source data, and keep both values.
-#
-#   LC-310 prints TOTAL DUE $421.00, but its three lines add up to $412.00. The document disagrees with itself, so no retry can make it right, and with one field Claude must choose, and the other value is lost.
-#
 #   Good practice: give Claude a conflict flag and room for both values when a document contradicts itself, so it reports the clash instead of picking one.
+
 #   Bad practice: retrying until the record agrees with itself: when the document itself is wrong, every retry fails, or Claude changes a value just to end the error.
-#
-#   So the record gets a flag and a list of both values with the words beside them, while code still adds up a calculated_total to hold against stated_total: CONFLICT is added to PAPER.
+
+# Step 5:
+
 CONFLICT = {
     # Claude sets conflict_detected; when in_conflict(record) is true, file_checked() in validation/check_desk.py hands both_values(record) to a person.
     "conflict_detected": {"type": "boolean", "description": "true when the document gives two values for one thing, for "

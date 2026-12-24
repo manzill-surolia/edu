@@ -101,75 +101,128 @@ def embed(data: object) -> str:
 PRACTICE = re.compile(r"(Good|Bad) practice:(.*)")
 
 
-def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
-    """Where each step happens: {n: {file, from, to, action, means, fix, how, comment, text}}. A step's block is its
-    comment and the code under it, up to the first blank line. The comment tells the step as a short story: the guide's
-    words, then two paragraphs split by an empty comment line (#): what that means in plain English (one line), and what
-    the fix is (one line). How the code does it is said in the code itself, a comment above each part ("how"):
+@lru_cache(maxsize=1)
+def step_texts() -> dict[str, dict]:
+    """What the right pane says about each step, by page id: {"D3.1": {"1": {action, means, fix, how}}}. It is kept in
+    steps.json beside each pages.json, so the code itself carries only the step's number and its two practice lines."""
+    found: dict[str, dict] = {}
+    for f in sorted(HERE.glob("*/*/steps.json")):
+        found |= json.loads(f.read_text(encoding="utf-8"))
+    return found
 
-        # Step 2: Tell access failures from valid empty results.
-        #
-        #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, ...
-        #
-        #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply: ...
-        if isinstance(raw, TimeoutError):
-            # A timeout means the source never answered: an access failure, worth a retry.
-            problem = ("transient", str(raw))
-    """
+
+def opening(text: str, at: int) -> int:
+    """Where a step at line `at` (0-based) starts: the first line of its function (decorators and the comment above
+    the def included) when the step opens the function's body, else the step's own line."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return at
+    lines = text.splitlines()
+    inside = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.lineno - 1 < at < n.end_lineno]
+    if not inside:
+        return at
+    fn = max(inside, key=lambda n: n.lineno)
+    body = fn.body[1:] if fn.body and isinstance(fn.body[0], ast.Expr) and isinstance(getattr(fn.body[0], "value", None), ast.Constant) \
+        and isinstance(fn.body[0].value.value, str) else fn.body
+    if body and at + 1 > body[0].lineno:
+        return at
+    first = min([fn.lineno] + [d.lineno for d in fn.decorator_list]) - 1
+    while first > 0 and lines[first - 1].strip().startswith("#") and not PRACTICE.search(lines[first - 1]):
+        first -= 1
+    return first
+
+
+def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
+    """Where each step happens: {n: {file, from, to, action, means, fix, how, good, bad, notes, comment, text}}. In the
+    code a step is its number and two practice lines, an empty line after each, right above where the step starts
+    (above the def and its comment line when the step opens a function). In Markdown, which programs read as data, the
+    three comment lines sit one under the other, with no empty lines:
+
+        #   Good practice: send related bugs in one detailed message, ...
+
+        #   Bad practice: sending related bugs one per message, ...
+
+        # We define one_message(): it builds one repair request, ...
+        def one_message(path, bugs, shared, reports):
+            # Step 6:
+
+            # For each bug in bugs, an f-string writes one line: ...
+            text = "\\n".join(...)
+
+    A comment line above each line of the step's code says what it does ("notes"). The step lights from Good practice
+    to its last line: up to the next step, or to the end of its block (for a step at the top of a Python file, up to
+    the next def or class). In Markdown and YAML the code under the step goes up to the first empty line. What the right
+    pane says about the step (its action, what it means, the fix, how) is in steps.json (step_texts)."""
     steps: dict[int, dict] = {}
     problems = []
+    told = step_texts().get(page["id"], {})
     for rel in page["files"]:
-        lines = files[rel].splitlines()
-        for i, line in enumerate(lines):
-            m = STEP.match(line)
-            if not m:
+        text = files[rel]
+        lines = text.splitlines()
+        marks = [(i, STEP.match(line)) for i, line in enumerate(lines) if STEP.match(line)]
+        found = []
+        for i, m in marks:
+            mark, n, rest = m.group(1), int(m.group(2)), m.group(3).replace("-->", "").strip()
+            where = f"{page['id']}: {rel}:{i + 1} Step {n}"
+            if n in steps or n in [x[1] for x in found]:
+                problems.append(f"{page['id']}: 'Step {n}:' appears twice ({rel}:{i + 1})")
                 continue
-            mark, n, said = m.group(1), int(m.group(2)), [m.group(3)]
-            if n in steps:
-                problems.append(f"{page['id']}: 'Step {n}:' appears twice ({steps[n]['file']}:{steps[n]['from']} and {rel}:{i + 1})")
-                continue
-            j = i + 1
-            if mark == "<!--":
-                while "-->" not in lines[j - 1] and j < len(lines):
-                    said.append(lines[j].strip())
-                    j += 1
-            else:
-                while j < len(lines) and lines[j].strip().startswith(mark) and not STEP.match(lines[j]):
-                    said.append(lines[j].strip()[len(mark):].strip())
-                    j += 1
-            start, inline = j, []  # the code under the comment; a comment line in it says what the line below does
-            while j < len(lines) and lines[j].strip() and not STEP.match(lines[j]):
-                code = lines[j].strip()
-                if code.startswith(mark):
-                    inline.append(code[len(mark):].replace("-->", "").strip())
-                j += 1
-            said = [x.replace("-->", "").strip() for x in said]
-            practice: dict[str, str] = {}  # "Good practice:" and "Bad practice:" lines are for the reader of the code only
-            kept: list[str] = []
-            for x in said:
-                rule = PRACTICE.match(x)
-                if rule:
-                    practice[rule.group(1).lower()] = rule.group(2).strip()
-                elif x or (kept and kept[-1]):
-                    kept.append(x)
-            said = kept
-            paras: list[list[str]] = [[]]  # the action (it may run on), then the paragraphs, split by empty lines
-            for k, x in enumerate(said):
-                if len(paras) == 3 and paras[2]:  # the fix is one line: what follows it is the code's first comment
-                    inline[:0] = [y for y in said[k:] if y]
+            if rest:
+                problems.append(f"{where}: the step line is '{mark} Step {n}:' alone; what the step does is in steps.json")
+            anchor = opening(text, i) if rel.endswith(".py") else i
+            practice: dict[str, tuple[str, int]] = {}
+            k = anchor - 1
+            while k >= 0 and len(practice) < 2:
+                line = lines[k].strip()
+                if line and not line.startswith(mark):
                     break
-                if x:
-                    paras[-1].append(x)
-                elif paras[-1]:
-                    paras.append([])
-            texts = [" ".join(p) for p in paras if p]
-            told = dict(zip(("means", "fix"), texts[1:3]))
-            steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], "means": told.get("means", ""),
-                        "fix": told.get("fix", ""), "how": [x for x in inline if x], "paragraphs": len(texts) - 1,
-                        "lines": [len(x) for x in paras if x][1:],
-                        "said": said, "good": practice.get("good", ""), "bad": practice.get("bad", ""),
-                        "comment": " ".join(texts + inline),
-                        "text": texts[0] + (" " + SENTENCE.split(told["means"])[0] if told.get("means") else "")}
+                rule = PRACTICE.search(line)
+                if rule:
+                    practice[rule.group(1).lower()] = (rule.group(2).replace("-->", "").strip(), k)
+                elif line and practice:
+                    break
+                k -= 1
+            good, bad = practice.get("good", ("", -1)), practice.get("bad", ("", -1))
+            if not good[0] or not bad[0]:
+                problems.append(f"{where}: put '{mark}   Good practice:' and '{mark}   Bad practice:' lines right above where the step "
+                                "starts (above the def when the step opens a function), an empty line after each")
+            elif mark == "<!--" and not bad[1] == good[1] + 1 == anchor - 1:  # a Markdown file is read as data: no empty lines
+                problems.append(f"{where}: in Markdown, the Good practice line, the Bad practice line and the step line, one under the other")
+            elif mark != "<!--" and not (bad[1] == good[1] + 2 and not lines[good[1] + 1].strip() and bad[1] + 1 < len(lines) and not lines[bad[1] + 1].strip()):
+                problems.append(f"{where}: Good practice, an empty line, Bad practice, an empty line")
+            if rel.endswith(".py") and i + 1 < len(lines) and lines[i + 1].strip():
+                problems.append(f"{where}: an empty line after '# Step {n}:'")
+            found.append((i, n, mark, min(good[1], bad[1]) if good[0] and bad[0] else i, good[0], bad[0]))
+        for x, (i, n, mark, first, good, bad) in enumerate(found):
+            stop = found[x + 1][3] if x + 1 < len(found) else len(lines)
+            indent = len(lines[i]) - len(lines[i].lstrip())
+            j = i + 1
+            if rel.endswith(".py"):
+                while j < stop:
+                    line = lines[j]
+                    if line.strip() and (len(line) - len(line.lstrip()) < indent or
+                                         (indent == 0 and re.match(r"(?:async\s+def|def|class)\s|@", line))):
+                        break
+                    j += 1
+                while j > i + 1 and (not lines[j - 1].strip() or (indent == 0 and lines[j - 1].lstrip().startswith("#"))):
+                    j -= 1
+            else:
+                while j < stop and not lines[j].strip():
+                    j += 1
+                while j < stop and lines[j].strip():
+                    j += 1
+            notes = [c.strip()[len(mark):].replace("-->", "").strip() for c in lines[i + 1:j] if c.strip().startswith(mark)]
+            say = told.get(str(n), {})
+            if not say:
+                problems.append(f"{page['id']}: steps.json has no step {n} for this page: what the right pane says about it")
+            action, means, fix, how = say.get("action", ""), say.get("means", ""), say.get("fix", ""), list(say.get("how", []))
+            steps[n] = {"file": rel, "from": first + 1, "to": j, "action": action, "means": means, "fix": fix, "how": how,
+                        "good": good, "bad": bad, "notes": notes, "comment": " ".join([action, means, fix, *how]),
+                        "text": action + (" " + SENTENCE.split(means)[0] if means else "")}
+    for n in told:
+        if int(n) not in steps:
+            problems.append(f"{page['id']}: steps.json has step {n}, which the code doesn't have")
     return steps, problems
 
 
@@ -305,13 +358,15 @@ def check_said(pid: str, say: object, sources: list[str], steps: dict, tied: dic
     return have, problems
 
 
-def plain_text(path: str, files: dict[str, str]) -> str:
+def plain_text(path: str, files: dict[str, str], pages: list[dict] = ()) -> str:
     """What a file (or a folder: its README) says, as norm() compares it: comment marks taken off each line. A JSON file
-    can't hold a comment, so its folder's README speaks for it too."""
+    can't hold a comment, so its folder's README speaks for it too; and what the right pane says about the steps of
+    `pages` in that file (steps.json)."""
     path = path.rstrip("/")
     folder = path if path not in files else path.rsplit("/", 1)[0] if "/" in path else ""
     texts = [files.get(path, ""), files.get(f"{folder}/README.md" if folder else "README.md", "")]
-    return norm(" ".join(re.sub(r"^\s*(?:#+|//|\*|<!--|-->)\s?", "", line) for t in texts for line in t.splitlines()))
+    told = [st["comment"] for p in pages for st in p.get("steps", {}).values() if st["file"] == path]
+    return norm(" ".join(told) + " " + " ".join(re.sub(r"^\s*(?:#+|//|\*|<!--|-->)\s?", "", line) for t in texts for line in t.splitlines()))
 
 
 def statement_text(page: dict, tasks: dict) -> list[str]:
@@ -321,26 +376,24 @@ def statement_text(page: dict, tasks: dict) -> list[str]:
 
 
 def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None) -> list[str]:
-    """A step comment is the guide's words and two one-line paragraphs: what they mean in plain English, and the fix.
-    The code under it says how, line by line: a comment above each part, naming real code (see find_steps)."""
+    """What the right pane says about a step (steps.json): the guide's words, what they mean in plain English, the fix,
+    and how the code does it, naming real code. In the code: the two practice lines, and a comment of at most 200
+    characters above each line of the step's code (see find_steps)."""
     where, problems = f"{pid}: {step['file']}:{step['from']} Step {n}", []
     if not step["action"] or len(step["action"]) > 120:
-        problems.append(f"{where}: the first line is the guide's words, at most 120 characters ({len(step['action'])})")
-    if step["paragraphs"] != 2 or step["lines"] != [1, 1]:
-        problems.append(f"{where}: after the first line, two paragraphs of one comment line each, split by an empty '#' line: "
-                        "what the guide's words mean in plain English, then what the fix is")
+        problems.append(f"{where}: steps.json: \"action\" is the guide's words, at most 120 characters ({len(step['action'])})")
+    if not step["means"] or not step["fix"]:
+        problems.append(f"{where}: steps.json: \"means\" (the guide's words in plain English) and \"fix\" (what the fix is), one sentence or two each")
     if not step["how"]:
-        problems.append(f"{where}: say how the code does it inside the code: a comment line above each part of it")
+        problems.append(f"{where}: steps.json: \"how\" says how the code does it, a line for each part of it")
     elif files is not None and not names_code(" ".join([step["fix"], *step["how"]]), step["file"], files):
-        problems.append(f"{where}: the comments in the code name no function (with its parameters), class or file of the project")
+        problems.append(f"{where}: steps.json: \"fix\" and \"how\" name no function (with its parameters), class or file of the project")
     for side in ("good", "bad"):
-        rule = step.pop(side)
-        if not rule or len(rule) > 220:
-            problems.append(f"{where}: end the comment with a '{side.title()} practice:' line about working with Claude, "
-                            f"at most 220 characters ({len(rule)})")
-    step.pop("said")
-    problems += [f"{where}: a comment in the code is one sentence or two, at most 200 characters: {x[:50]!r}"
-                 for x in step["how"] if len(x) > 200][:1]
+        rule = step[side]
+        if rule and len(rule) > 220:
+            problems.append(f"{where}: the '{side.title()} practice:' line is at most 220 characters ({len(rule)})")
+    problems += [f"{where}: a comment in the code is one line of at most 200 characters: {x[:50]!r}"
+                 for x in step.pop("notes") if len(x) > 200][:1]
     return problems
 
 
@@ -585,7 +638,7 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
                     lit[words] = (i, hit[0], pages[i]["steps"][hit[0]]["file"])
                 else:
                     problems.append(f"links: {words!r} leads to {to}, but no step comment of {to} says these words")
-            elif norm(words) not in plain_text(path, files):
+            elif norm(words) not in plain_text(path, files, pages):
                 problems.append(f"links: {words!r} leads to {path}, which doesn't say these words (its header or its folder's README)")
     spans.sort()
     problems += [f"links: {text[a[0]:a[1]]!r} and {text[b[0]:b[1]]!r} overlap" for a, b in zip(spans, spans[1:]) if b[0] < a[1]]
@@ -873,7 +926,7 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
                         tied.setdefault(int(g["step"]), []).append(w)
                 out[key].append({"text": text, "step": str(g["step"]), "to": st["file"], "why": g.get("why", ""), "words": words})
             elif "file" in g and (g["file"] in files or any(f.startswith(g["file"].rstrip("/") + "/") for f in files)):
-                said = plain_text(g["file"], files)
+                said = plain_text(g["file"], files, [page])
                 problems += [f"{at}: words: {w!r} is not in {g['file']} (its header or its folder's README)" for w in words if norm(w) not in said]
                 link = {"text": text, "to": g["file"], "why": g.get("why", ""), "words": words}
                 span = find_anchor(files, g["file"], g["at"]) if "at" in g else None

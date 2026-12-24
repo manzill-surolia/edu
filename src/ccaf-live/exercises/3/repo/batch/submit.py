@@ -15,16 +15,13 @@ from extraction.extract import ask, request_for
 from extraction.few_shot import with_examples
 
 
+#   Good practice: try a request on a few single documents before you send it as a batch, because a batch reports a broken request only after the whole batch has ended.
+
+#   Bad practice: sending an untested request for 100 documents at once: one mistake in it fails every entry, and you may not find out for up to 24 hours.
+
 def build(custom_id: str, document: str, max_tokens: int = 16000) -> dict:
-    # Step 1: Submit a batch of 100 documents using the Message Batches API: one request per paper, its id as custom_id.
-    #
-    #   A batch is one upload of many requests, done at half the price within up to 24 hours. Its results come back as one long list, and the only thing that ties a result to its paper is the custom_id it was sent with: paper-001 is sent as paper-001, so its record is found again whatever comes back first. A mistake in the request shows only in the results, after the whole batch has ended, so every paper gets a request that was already tried on single papers.
-    #
-    #   Good practice: try a request on a few single documents before you send it as a batch, because a batch reports a broken request only after the whole batch has ended.
-    #   Bad practice: sending an untested request for 100 documents at once: one mistake in it fails every entry, and you may not find out for up to 24 hours.
-    #
-    #   So each paper becomes one entry with its id and the very request extraction/few_shot.py measured, worked examples included: build(custom_id, document, max_tokens) makes it.
-    # params is request_for(ask(document), with_examples(), max_tokens): the record_study tool, auto, and the two worked examples.
+    # Step 1:
+
     return {"custom_id": custom_id, "params": request_for(ask(document), with_examples(), max_tokens=max_tokens)}
 
 
@@ -35,15 +32,12 @@ def run_batch(client, requests: list[dict], log=lambda line: None) -> tuple[dict
     while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
         time.sleep(60)
 
-    # Step 2: Use custom_id fields for correlating batch request/response pairs: store each result under its id.
-    #
-    #   A batch does not return its results in the order they were sent: in the scripted run the first result is paper-099, the last paper sent. Taking the third result as the third paper's would file one paper's record under another.
-    #
     #   Good practice: give every batch request a unique custom_id and match each result by it, never by position, because batch results can come back in any order.
+
     #   Bad practice: taking the third result as the third document's: results are not in the order they were sent, so one record is filed under another document.
-    #
-    #   So once the batch has ended, its results are read only by their custom_id, and the hours it took are worked out for the deadline: run_batch(client, requests, log) does it.
-    # client.messages.batches.results(batch.id) gives every entry of the ended batch, in whatever order it likes.
+
+    # Step 2:
+
     entries = list(client.messages.batches.results(batch.id))
     # The keys are the custom_ids, so a result is found by its paper, never by its place in the list.
     results = {entry.custom_id: entry.result for entry in entries}

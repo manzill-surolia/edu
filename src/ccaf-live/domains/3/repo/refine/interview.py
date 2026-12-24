@@ -61,16 +61,13 @@ class Talk(Conversation):
         return "\n".join(f"Question: {question}\nAnswer: {answer}" for question, answer in new), False
 
 
+#   Good practice: ask Claude to put its questions to you before it writes any file, where the code doesn't explain the area, because it can't know what you never wrote down.
+
+#   Bad practice: asking Claude to build at once: it fills the gaps with guesses, such as how old a cached number may be, and you find out from a second version.
+
 def ask_first(talk: Talk, request: str, path: str) -> str:
-    # Step 7: Use the interview pattern: let Claude ask its questions before it builds the stock cache.
-    #
-    #   Kofi wants a cache for the number of copies, and Claude can't see in the code how that number behaves. Kofi knows things he never wrote down: the warehouse tells the webhook about every 5 minutes, and a payment may see a number at most 30 seconds old. In unfamiliar domains like this, questions surface considerations the developer may not have anticipated, such as cache invalidation strategies, before any file is written.
-    #
-    #   Good practice: ask Claude to put its questions to you before it writes any file, where the code doesn't explain the area, because it can't know what you never wrote down.
-    #   Bad practice: asking Claude to build at once: it fills the gaps with guesses, such as how old a cached number may be, and you find out from a second version.
-    #
-    #   So the request says to ask first and to write the file only after the answers, an answer costing one line now instead of a second version later: ask_first(talk, request, path) sends it and answers each question.
-    # talk.say(text) sends the request with ASK_FIRST; Talk.use() answers each AskUserQuestion call with talk.answer, and the design considerations come back as answers.
+    # Step 7:
+
     said = talk.say(f"{request}\n\n{ASK_FIRST}")
     # Claude can also ask in plain text, without the tool: up to MAX_IN_TEXT (3) times, the program answers that too.
     for _ in range(MAX_IN_TEXT):

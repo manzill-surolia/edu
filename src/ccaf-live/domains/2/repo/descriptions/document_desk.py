@@ -31,17 +31,14 @@ class Outcome:
     answered: bool  # what the question asks for is in the results
 
 
+#   Good practice: Measure Claude's tool choice with test questions, each labelled with the right tool, and score the first tool called, not only how the answer reads.
+
+#   Bad practice: Judging only the final answer: a wrong tool often returns a neat result, such as a summary without the limit asked for, and the mistake goes unseen.
+
 def ask(client, item: dict, *, tools: list[dict], run_tool, system: str = SYSTEM) -> Outcome:
     """One labelled question in a conversation of its own."""
-    # Step 5: Measure how overlapping tool descriptions cause misrouting: ask labelled questions, old texts and new.
-    #
-    #   A wrong pick is easy to miss, because the wrong tool often returns a tidy result: analyze_content gives a neat summary of policy LT-204, just without the baggage limit that was asked for. So every question in demo/desk_questions.py carries a label: the tool that is right for it, and the words its answer needs.
-    #
-    #   Good practice: Measure Claude's tool choice with test questions, each labelled with the right tool, and score the first tool called, not only how the answer reads.
-    #   Bad practice: Judging only the final answer: a wrong tool often returns a neat result, such as a summary without the limit asked for, and the mistake goes unseen.
-    #
-    #   The same questions run with OLD_TOOLS and with TOOLS, and each one is scored on two things, the first tool called and whether the answer came back: ask(client, item, tools=tools, run_tool=run_tool, system=system) asks one.
-    # run_agent(client, question, system=..., tools=..., call_tool=...) runs one conversation and keeps every call with its input and result.
+    # Step 5:
+
     run = run_agent(client, item["ask"], system=system, tools=tools, call_tool=run_tool)
     # The tool Claude called first, by the name it had in that set; "" when it called none.
     first = run.calls[0].name if run.calls else ""

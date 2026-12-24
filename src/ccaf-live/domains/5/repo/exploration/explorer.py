@@ -58,15 +58,13 @@ class Explorer:
         except ValueError as no:
             return fail(f"Not saved: {no}")
         where, quote, finding = one_line(args["where"]).removesuffix("()"), one_line(args["quote"]), one_line(args["finding"])
-        # Step 3: Maintain scratchpad files recording key findings: save each one the moment it is made, only with proof.
-        #
-        #   A conversation can break off at any moment, and then only what was written down is left. And a finding is only worth keeping when the code shows it: the scripted explorer's first try quotes a line that isn't in desks/phone.py, a guess about what such code usually does.
-        #
+
         #   Good practice: have Claude save each finding to a notes file the moment it is made, with a quote that code checks is really in the file.
+
         #   Bad practice: keeping findings only in the conversation, or saving them unchecked: a break loses them, and a guess about "such code" passes as a fact.
-        #
-        #   So save_finding checks the quote against the file, then writes the finding at once into manifest.json and findings.md, with the file's version: Explorer.save(args) does it.
-        # problem(file, where, quote, finding) checks that the explorer read the file, it hasn't changed, the quote is in it, the function exists, and the finding is short.
+
+        # Step 3:
+
         wrong = self.problem(file, where, quote, finding)
         self.log(f"[3] {f'NOT saved, {wrong}' if wrong else 'saved'}: {file}, {where}")
         # A finding without proof goes back to Claude as fail(...) with the reason, and stays out of the notes.
@@ -94,17 +92,14 @@ class Explorer:
         return f"the finding has {len(finding)} characters, {LONGEST_FINDING} at most" if len(finding) > LONGEST_FINDING else ""
 
 
+#   Good practice: start each new subagent with the findings so far in its first message, because a subagent sees only the prompt it is given.
+
+#   Bad practice: sending a new subagent only its question: it repeats the reading earlier agents already did, and spends time and tokens on what is known.
+
 def explore(client, manifest: Manifest, question: str, log=quiet) -> dict:
     """Send one explorer. Returns the tool result for the coordinator."""
-    # Step 2: Put the key findings from one exploration phase into the next explorer's initial context.
-    #
-    #   An explorer is a new subagent and starts empty: it knows nothing of what the explorers before it found. Without the notes, the explorer of question 2 would have to find out again that find_double() is one of the checks; injecting summaries into initial context costs a few hundred characters instead.
-    #
-    #   Good practice: start each new subagent with the findings so far in its first message, because a subagent sees only the prompt it is given.
-    #   Bad practice: sending a new subagent only its question: it repeats the reading earlier agents already did, and spends time and tokens on what is known.
-    #
-    #   So each explorer's first message is the notes so far, the text of findings.md, then its one question: explore(client, manifest, question, log) sends it and returns what it hands over.
-    # manifest.text() is the notes as text; manifest.start(question) gives the question its entry, or the old one when it broke off before.
+    # Step 2:
+
     notes, entry = manifest.text(), manifest.start(question)
     log(f"[2] question {entry['number']}, {len(notes):,} characters of notes in front: {question}")
     # Explorer(manifest, entry, log) runs the explorer's tools: it notes each file read, and saves findings through save_finding.
@@ -116,15 +111,12 @@ def explore(client, manifest: Manifest, question: str, log=quiet) -> dict:
     if not run.finished:
         return fail(json.dumps({"error": f"the explorer broke off: {run.stopped_by}", "findings": explorer.saved}))
 
-    # Step 4: Use subagent delegation for isolating verbose exploration output: hand up the answer and findings only.
-    #
-    #   An explorer may read thousands of characters of code to answer one question, and the coordinator needs a few hundred of them. If all that reading went up, the coordinator's conversation would fill with files, while the main agent coordinates high-level understanding best with only the answers in front of it.
-    #
     #   Good practice: let a subagent do the heavy reading in its own context and return only a short answer and its findings, so the coordinator's context stays small.
+
     #   Bad practice: handing a subagent's whole transcript up to the coordinator: it undoes the point of delegating, and the coordinator's context fills with raw files.
-    #
-    #   So all the explorer has read ends with its own conversation, and only a short answer and its saved findings go up: explore(client, manifest, question, log) returns them as one tool result.
-    # manifest.answer(entry, run.answer) stores the answer, cut to 400 characters; NOTHING_SAVED warns the coordinator when the explorer proved nothing.
+
+    # Step 4:
+
     result = ok({"answer": manifest.answer(entry, run.answer), "findings": explorer.saved or NOTHING_SAVED})
     # Code measures what the explorer read against what it hands over, from the calls it really made.
     read, handed = (sum(len(r["content"][0]["text"]) for r in results) for results in ([call.result for call in run.calls], [result]))

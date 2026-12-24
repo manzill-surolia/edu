@@ -44,16 +44,13 @@ def coverage(topic_map: TopicMap, results: dict[str, Result], report: str) -> di
     return states
 
 
+#   Good practice: write the coverage note under Claude's report in code, from the plan and the results, so the missing areas are stated whatever Claude chose to mention.
+
+#   Bad practice: relying on Claude to say what it didn't find: a fluent report reads as complete, and the reader never learns that two domains had no sources at all.
+
 def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
-    # Step 6: Coordinate synthesis with coverage annotations for gaps: code writes them under the report.
-    #
-    #   A report on payments, records, drugs, rules and decision support sounds complete, and Claude may not mention that nothing was found on telemedicine and genomic data; the reader must still learn it.
-    #
-    #   Good practice: write the coverage note under Claude's report in code, from the plan and the results, so the missing areas are stated whatever Claude chose to mention.
-    #   Bad practice: relying on Claude to say what it didn't find: a fluent report reads as complete, and the reader never learns that two domains had no sources at all.
-    #
-    #   The fix writes the coverage note in code, from the map and the results, so it is there whatever Claude wrote: note(topic_map, results, report) builds it.
-    # Without an accepted map nobody knows what the whole topic is, so the note says that coverage is unknown.
+    # Step 6:
+
     if not topic_map.domains:
         return "Coverage: unknown. The topic was never mapped."
     # coverage(topic_map, results, report) puts each domain in one state: in the report, not used, nothing found, stopped early, not researched.
@@ -69,16 +66,13 @@ def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
     return "\n".join(lines)
 
 
+#   Good practice: test your decomposition prompt on a labelled test set where you know the full answer, and count what the report really used, before trusting it on open data.
+
+#   Bad practice: judging coverage by reading the report: it sounds complete either way, so a prompt that covers 2 of 5 domains looks as good as one that covers all 5.
+
 def by_label(report: str) -> dict[str, int]:
-    # Step 7: Check that comprehensive decomposition = complete coverage: measure the report with the library's labels.
-    #
-    #   Each of the library's 12 sources has a hidden label for one of 5 domains, and Claude sees none of them, so counting them shows fairly what a report used: in the scripted run, 2 of 5 before the fix and 5 of 5 after.
-    #
-    #   Good practice: test your decomposition prompt on a labelled test set where you know the full answer, and count what the report really used, before trusting it on open data.
-    #   Bad practice: judging coverage by reading the report: it sounds complete either way, so a prompt that covers 2 of 5 domains looks as good as one that covers all 5.
-    #
-    #   The fix counts the cited sources by label, which works only because this library is labelled; the real web has no such list, which is why the map comes first: by_label(report).
-    # cited_in(report) finds each S-number once, and SOURCES[source]["label"] gives its hidden label.
+    # Step 7:
+
     labels = [SOURCES[source]["label"] for source in cited_in(report) if source in SOURCES]
     # Every label in LABELS gets a count, so a domain that the report never used shows as 0.
     return {label: labels.count(label) for label in LABELS}

@@ -29,17 +29,14 @@ class NoResult(Exception):
     """The run ended without data. Its text says why."""
 
 
+#   Good practice: check that an automated Claude run finished with a result (subtype success, structured output present) before reading its findings.
+
+#   Bad practice: counting findings without checking how the run ended: a run stopped by its turn or budget limit has no findings, so a broken review looks clean.
+
 def data_of(stdout: str) -> dict:
     """The data of a run that has finished its work."""
-    # Step 7: When Claude Code itself stops a run, there is no result: ask first whether the run gave one at all.
-    #
-    #   A run can end without doing its work: it ran out of turns or money, the API didn't answer, or Claude wrote a text and no data. Then there are no findings either, and a gate that only counts findings turns green, so a broken review looks like a clean one.
-    #
-    #   Good practice: check that an automated Claude run finished with a result (subtype success, structured output present) before reading its findings.
-    #   Bad practice: counting findings without checking how the run ended: a run stopped by its turn or budget limit has no findings, so a broken review looks clean.
-    #
-    #   So no script reads a result before this check, and a run without one turns the gate red: data_of(stdout) returns the structured_output of a finished run, or raises NoResult with the reason.
-    # First, the output has to be JSON at all.
+    # Step 7:
+
     try:
         run = json.loads(stdout)
     except ValueError:
@@ -69,17 +66,14 @@ def comment_text(finding: dict) -> str:
     return f"{finding['severity']}: {finding['finding']}\n\nFix: {finding['fix']}"
 
 
+#   Good practice: ask Claude for findings as data with file and line fields (--json-schema), and let code decide which ones can be inline comments on the diff.
+
+#   Bad practice: posting each finding straight on its line: one line the diff doesn't show and GitHub refuses the whole review; findings in prose can't be placed at all.
+
 def github_review(data: dict, diff: str, comments: list[dict]) -> dict:
     """The body for POST /repos/{owner}/{repo}/pulls/{number}/reviews."""
-    # Step 2: Post machine-parseable structured findings as inline PR comments: each one on its line, by its file and line fields.
-    #
-    #   A finding such as "a problem near the end of the handler" can't become a comment on a line. With --output-format json and --json-schema, every finding comes with the fields file, line and severity, so a script can place it, as "critical: Nobody checks who sent the message" on line 7 in the run. But GitHub refuses the whole review if one comment is on a line the diff doesn't show.
-    #
-    #   Good practice: ask Claude for findings as data with file and line fields (--json-schema), and let code decide which ones can be inline comments on the diff.
-    #   Bad practice: posting each finding straight on its line: one line the diff doesn't show and GitHub refuses the whole review; findings in prose can't be placed at all.
-    #
-    #   So code, not Claude, decides where each finding goes: github_review(data, diff, comments) builds the body for GitHub's review API, a comment on its line for each finding the diff shows, and the others in the text.
-    # diff_lines(diff) numbers every line of the diff; only a line with a number can take a comment.
+    # Step 2:
+
     shown = {(path, number) for path, number, _ in diff_lines(diff) if number}
     # A finding whose file and line the diff shows goes on that line.
     on_line = [f for f in data["findings"] if (f["file"], f["line"]) in shown]

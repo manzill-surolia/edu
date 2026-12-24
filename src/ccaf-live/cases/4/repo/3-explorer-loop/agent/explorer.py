@@ -68,15 +68,13 @@ def ask(client, messages: list[dict]):
 def run_calls(response, run: Exploration, log=quiet) -> list[dict]:
     """Run the calls of one reply. Returns one tool_result for each, in one list."""
     results = []
-    # Step 4: Run all requested tools (not partial): every call of the reply, also when it has text beside them.
-    #
-    #   In round 4 Claude asks to read three helper files in one reply, and writes a sentence beside the calls. The API expects a tool_result for every tool_use in the very next message: a loop that runs only some, or none because of the text, gets its next request refused ("tool_use ids were found without tool_result blocks").
-    #
+
     #   Good practice: answer every tool call of a reply, in one message, each result tied to its call's id, failures included.
+
     #   Bad practice: running only the first call, or skipping the calls because Claude also wrote text: the next request is refused.
-    #
-    #   Each call runs and gets one result with its own id, and a failed call is answered too, with is_error, so Claude can correct it: run_calls(response, run, log) does it for one reply.
-    # calls_in(response) gives every tool_use block of the reply, in order.
+
+    # Step 4:
+
     for call in calls_in(response):
         # call_tool(name, args) runs Grep, Glob or Read inside codebase/boxoffice/; a failure comes back as {"error": ...}.
         result = call_tool(call.name, call.input)
@@ -98,15 +96,13 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
     run = Exploration(messages=messages)
     for round_no in range(1, max_rounds + 1):
         response = ask(client, messages)
-        # Step 3: Check stop_reason before anything else: on "tool_use" the model requested tools; execute them and continue.
-        #
-        #   stop_reason is a field of every reply with a few fixed values, made to say why Claude stopped writing. "tool_use" means Claude waits for the results of its calls, even when the same reply has text such as "Summary so far", so no word can end the loop by mistake.
-        #
+
         #   Good practice: Let stop_reason drive the loop: on "tool_use", run the calls and send the results back, even when the reply also has text.
+
         #   Bad practice: Deciding from Claude's text, or from a reply with no tool call, whether to go on: the loop stops too early or hands out a cut-off answer.
-        #
-        #   The new loop, explore_codebase(client, question, max_rounds, log), reads stop_reason from each reply of ask(client, messages), and lets it alone decide whether the loop goes on.
-        # The round, stop_reason and words(response) go into the Exploration, so the report can say what ended the run; the if below acts on stop_reason.
+
+        # Step 3:
+
         run.rounds, run.stopped_by, run.answer = round_no, response.stop_reason, words(response)
         # beside marks a reply with text and calls together: the text is no reason to stop.
         beside = ", with text beside the calls" if run.answer and calls_in(response) else ""
@@ -114,15 +110,13 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
 
         if response.stop_reason == "tool_use":
             results = run_calls(response, run, log)
-            # Step 6: Append to conversation context: Claude's reply unchanged, then all its results in one message.
-            #
-            #   The API remembers nothing between requests: Claude knows only what the messages list holds. If the three files read in round 4 were left out of it, round 5 would start blind: Claude couldn't see what it had already read, and would ask for the same files again.
-            #
+
             #   Good practice: Send the whole conversation every round: Claude's reply unchanged, then all its tool results in one user message, because the API remembers nothing.
+
             #   Bad practice: Leaving the reply or its results out of the messages list: the API refuses the request, or Claude starts blind and asks for the same files again.
-            #
-            #   So after the tools have run, explore_codebase(client, question, max_rounds, log) appends the reply and then one user message with every tool_result, and goes round again.
-            # response.content goes back unchanged, with its tool_use blocks, so each result has the call it answers.
+
+            # Step 6:
+
             messages.append({"role": "assistant", "content": response.content})
             # All the results of the reply go in one user message, right after the reply that asked for them.
             messages.append({"role": "user", "content": results})
@@ -131,15 +125,12 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
             # continue starts the next round, whose request to ask(client, messages) holds the whole conversation.
             continue
 
-        # Step 7: Return on "end_turn" only: the model finished reasoning; return response, if it has a text.
-        #
-        #   A reply can also end because it reached its length limit (max_tokens), was refused, or came back empty. The cut-off answer in this project stops in the middle of the fourth of six steps, and it has no tool call either, so a loop that took "no tool call" as done would hand it out as the answer.
-        #
         #   Good practice: Treat a reply as the answer only when stop_reason is "end_turn" and it has text; report max_tokens or a refusal as unfinished.
+
         #   Bad practice: Taking "no tool call" as done (waits_for_no_tool_call) hands out an answer cut off mid-sentence by max_tokens.
-        #
-        #   Only "end_turn" with a text counts as finished, and every other end goes back as an unfinished run: explore_codebase(client, question, max_rounds, log) returns it, and Exploration.report() warns.
-        # finished is True only for "end_turn" with a text; max_tokens, a refusal or an empty reply leave it False.
+
+        # Step 7:
+
         run.finished = response.stop_reason == "end_turn" and bool(run.answer)
         # An end_turn with no text is no answer either, and stopped_by says so in the report.
         if response.stop_reason == "end_turn" and not run.answer:
@@ -147,15 +138,12 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
         # No call of this reply runs: a call cut off by max_tokens can look whole.
         return run
 
-    # Step 8: Avoid arbitrary iteration caps as the primary stopping mechanism: the round limit is only a safety net.
-    #
-    #   The old loop stopped after 10 rounds and called whatever it had the answer. Here MAX_ROUNDS is 40, far above the 7 rounds the scripted login trace takes, so it only stops a run that never ends, and protects the budget.
-    #
     #   Good practice: Keep a round limit far above a normal run, only as a safety net, and report hitting it as unfinished, never as an answer.
+
     #   Bad practice: Using a cap of 10 rounds as the way to stop (MAX_ITERATIONS in before/) returns whatever Claude said last as if it were the answer.
-    #
-    #   Reaching it leaves the run unfinished, so the engineer gets a warning and not half an answer: explore_codebase(client, question, max_rounds, log) returns it after the last round.
-    # stopped_by names the limit and finished stays False, so report() says UNFINISHED.
+
+    # Step 8:
+
     run.stopped_by = f"limit of {max_rounds} rounds"
     # The run goes back with Claude's last words as notes, never as an answer.
     return run

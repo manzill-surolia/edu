@@ -22,16 +22,14 @@ TRIES = 3
 AGAIN = "\nThe last record failed our check. Fill in every value."
 
 
+#   Good practice: when a check fails, send Claude the exact error (which field, which values clash); "try again" gives it nothing to change.
+
+#   Bad practice: retrying blind or adding "fill in every value", as read_blind does: the same wrong date comes back, or Claude invents values the document lacks.
+
 def read_blind(client, document: str) -> tuple[dict | None, str, int]:
     """(the last record, what is wrong with it, how many requests it took)"""
-    # Step 1: Don't just ask the same question again: blind retries are ineffective, and can invite made-up values.
-    #
-    #   "The last record failed our check" doesn't say what to change, so the same wrong date can come back three times. And "fill in every value" asks for what the document may not have, like amounts for lines that print none: the one way to fill those in is to make them up.
-    #
-    #   Good practice: when a check fails, send Claude the exact error (which field, which values clash); "try again" gives it nothing to change.
-    #   Bad practice: retrying blind or adding "fill in every value", as read_blind does: the same wrong date comes back, or Claude invents values the document lacks.
-    #
-    #   So the old desk shows what that costs: up to three new requests that never say what the error was, in read_blind(client, document).
+    # Step 1:
+
     record, why = None, ""
     # Up to TRIES (3) requests, each a new one; from the second on, AGAIN is added once more each time: it says a check failed, not which.
     for tries in range(1, TRIES + 1):

@@ -26,17 +26,14 @@ NOTE = ("These examples show how to read each format. They leave out confidence:
         "judge it for each document yourself.")
 
 
+#   Good practice: wrap few-shot examples in their own XML tags, apart from the real input, so Claude can tell an example's values from the input's own.
+
+#   Bad practice: pasting examples straight above the real input with no tags: Claude can't see where they end, and values from an example leak into the answer.
+
 def with_examples(text: str) -> str:
     """The prompt of every document on its way to the ledger."""
-    # Step 2: Use the examples to demonstrate correct handling of varied document structures, tagged apart from the document.
-    #
-    #   The examples are full of numbers too: 40 pounds a hedge trim, 3.60 for coffee, a discount of -1.00. If they ran into the real document, Claude could take an example's number for the document's own.
-    #
-    #   Good practice: wrap few-shot examples in their own XML tags, apart from the real input, so Claude can tell an example's values from the input's own.
-    #   Bad practice: pasting examples straight above the real input with no tags: Claude can't see where they end, and values from an example leak into the answer.
-    #
-    #   So each example sits in its own <example> tag, all of them inside <examples>, and the real document comes after them in <document>: with_examples(text) builds that prompt for every document on its way to the ledger.
-    # Each example gets its document, the reason for its answer in <why>, and its record as JSON, the way the tool should receive it.
+    # Step 2:
+
     shots = "\n".join(f"<example>\n<document>\n{e['document']}\n</document>\n<why>{e['why']}</why>\n"
                       f"<record>{json.dumps(e['record'])}</record>\n</example>" for e in EXAMPLES)
     # NOTE says the examples leave out confidence, so Claude judges that itself; as_document(text) adds the real document after them.

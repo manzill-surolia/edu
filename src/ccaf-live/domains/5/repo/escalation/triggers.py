@@ -39,17 +39,14 @@ def criteria() -> str:
             f"<examples>\n{examples}\n</examples>")
 
 
+#   Good practice: hand over at once when the user asks for a person; accept other hand-overs only with a proof code can check: the rules read, or a count of failures.
+
+#   Bad practice: accepting any reason Claude gives, such as "the customer seems upset": a mood can't be checked, and the wrong cases go to people.
+
 def proof(case: Case, reason: str, words: str) -> str:
     """What code can show for this reason. '' when there is nothing."""
-    # Step 4: Accept only appropriate escalation triggers, each with a proof that code can check.
-    #
-    #   There are three good reasons to hand a case to a person: customer requests for a human, policy exceptions/gaps (a request the rules don't decide, not just complex cases), and inability to make meaningful progress. Honoring explicit customer requests for human agents immediately means handing over without first attempting investigation: when Elena Marsh writes "Could one of your colleagues call me, please?", her words are enough.
-    #
-    #   Good practice: hand over at once when the user asks for a person; accept other hand-overs only with a proof code can check: the rules read, or a count of failures.
-    #   Bad practice: accepting any reason Claude gives, such as "the customer seems upset": a mood can't be checked, and the wrong cases go to people.
-    #
-    #   A mood or a feeling can't be checked, so each reason needs its proof: the customer's own words, the rules read in this conversation, or a count. proof(case, reason, words) returns it, or '' so the hand-over is refused.
-    # Asked for a person: the proof is the customer's own words, which call_tool() has already found in their messages.
+    # Step 4:
+
     if reason == "asked for a person":
         return f'"{words}"'
     # Not decided by the rules: the proof is the rules read in this conversation, so a gap is claimed only after a look.
@@ -67,17 +64,14 @@ FIRST = {  # what is missing when there is no proof
 }
 
 
+#   Good practice: when no rule covers a request, have the agent hand over instead of deciding, and check each action against its rule in code before it runs.
+
+#   Bad practice: letting Claude decide where the policy is silent: it may say yes or no to matching a competitor's rate, and neither is its call to make.
+
 def rule_against(name: str, args: dict, customer_id: str) -> str:
     """Why no rule allows this action. '' when one does."""
-    # Step 6: Hand over when policy is ambiguous or silent: allow an action only when a rule fits the bank's data.
-    #
-    #   Samuel Ortiz asks the bank to match the 3.4% of Hillcrest Bank. Rule R-4 only corrects a rate that the bank booked wrongly, so the rules are silent on competitor price matching. A gap in the rules is neither a yes nor a no, and neither is Claude's to give.
-    #
-    #   Good practice: when no rule covers a request, have the agent hand over instead of deciding, and check each action against its rule in code before it runs.
-    #   Bad practice: letting Claude decide where the policy is silent: it may say yes or no to matching a competitor's rate, and neither is its call to make.
-    #
-    #   So code tests each action against its rule on the bank's own data, and the desk then tells Claude to hand over as "not decided by the rules": rule_against(name, args, customer_id) returns why no rule allows it, or ''.
-    # read_records only reads, so it needs no rule.
+    # Step 6:
+
     if name == "read_records":
         return ""
     # An action that rules.ALLOWS doesn't list has no rule at all.

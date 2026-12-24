@@ -58,30 +58,24 @@ class Reviewer:
         """The text of every request whose run finished."""
         return [text for name, text in self.sent.items() if name not in self.failed]
 
+    #   Good practice: Split a large review into smaller requests instead of asking for one answer over many files: attention thins out in the middle of a long input.
+
+    #   Bad practice: Sending all 14 files in one request, as one_pass() does with ONE_PROMPT, gives the middle files vague remarks like "Consider more error handling".
+
     def one_pass(self, files: dict) -> list[dict]:
-        # Step 1: Identify attention degradation in single-pass reviews: the old job sends every file in one request.
-        #
-        #   Nothing is cut off in the old job: all 14 files of the pull request and every question are in the request. But one answer has to cover all of them, and its attention runs thin in the middle ("lost in the middle"): in this scripted run the first files get real bugs, files 6 to 10 mostly remarks like "Consider more error handling".
-        #
-        #   Good practice: Split a large review into smaller requests instead of asking for one answer over many files: attention thins out in the middle of a long input.
-        #   Bad practice: Sending all 14 files in one request, as one_pass() does with ONE_PROMPT, gives the middle files vague remarks like "Consider more error handling".
-        #
-        #   So the run starts with the old job, to show the problem before the fix: one request with ONE_PROMPT and all files, in one_pass(files).
-        # The log line says how many files share this one request.
+        # Step 1:
+
         self.log(f"[1] one request with {len(files)} files")
         # as_text(files) puts every file in one text under the name TOGETHER, and ask(prompt, schema, requests) sends it once.
         return self.ask(ONE_PROMPT, "local-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
 
+    #   Good practice: Review each file in a request of its own, with the same prompt, so the last file gets the attention of the first and equal code gets equal verdicts.
+
+    #   Bad practice: Packing every file into one request lets the verdict on a line depend on where its file stands in the list.
+
     def local_pass(self, files: dict) -> list[dict]:
-        # Step 3: Phase 1 (local): review each changed file for local issues only, in a request of its own.
-        #
-        #   A request that holds one file has nothing else to share its attention with, so file 14 is read as closely as file 1. Every file also gets the very same prompt in a new session, so the same code is judged by the same rules wherever it stands: in this scripted run the same line in receiving.py and returns.py is reported in both files.
-        #
-        #   Good practice: Review each file in a request of its own, with the same prompt, so the last file gets the attention of the first and equal code gets equal verdicts.
-        #   Bad practice: Packing every file into one request lets the verdict on a line depend on where its file stands in the list.
-        #
-        #   So pass 1 makes one request per changed file, all with LOCAL_PROMPT and the local-review schema, in local_pass(files).
-        # One request per file: as_text({path: rows}) holds that file only.
+        # Step 3:
+
         requests = {path: as_text({path: rows}) for path, rows in files.items()}
         # ask(prompt, schema, requests) runs one claude -p per request and keeps the answers of the runs that finished.
         answers = self.ask(LOCAL_PROMPT, "local-review", requests)
@@ -93,15 +87,12 @@ class Reviewer:
         if len(files) < 2:
             return []  # one file alone has nothing it could disagree with
 
-        # Step 5: Phase 2 (integration): send all files with 1 prompt analyzing cross-file impacts.
-        #
-        #   Some bugs live between two files: reserve() in reservations.py now returns False, but place() in orders.py still waits for OutOfStock, so an order is confirmed without stock. Pass 1 can never see that, because no request of it holds both files. This pass needs all files at once, but it has one question only: what goes wrong between them?
-        #
         #   Good practice: Give the cross-file pass all the files and one question, what breaks between them, and not pass 1's list, which would steer it to known places.
+
         #   Bad practice: Relying on per-file passes alone: no request holds both reservations.py and orders.py, so the broken contract between them is never seen.
-        #
-        #   So pass 2 is one request with every file, INTEGRATION_PROMPT and the integration-review schema, in integration_pass(files).
-        # It doesn't get the list of pass 1: that list would point it at places that are found already.
+
+        # Step 5:
+
         self.log(f"[5] one request with {len(files)} files, one question")
         # ask(prompt, schema, requests) sends the one request; a run that didn't finish gives no issues and is kept in self.failed.
         return self.ask(INTEGRATION_PROMPT, "integration-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
