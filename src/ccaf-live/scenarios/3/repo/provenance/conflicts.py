@@ -53,16 +53,23 @@ def compare(findings: dict[str, dict]) -> tuple[list, list]:
 
 def one_sided(points: list[dict], conflicts: list) -> list[str]:
     """The conflicts that no single point shows with both findings (coordinator/pipeline.py checks its conclusions with this)."""
-    return [f"{a} and {b} disagree: keep both values in one point" for a, b in conflicts
-            if not any({a, b} <= set(p["finding_ids"]) for p in points)]
+    problems = []
+    for a, b in conflicts:
+        # {a, b} <= set(p["finding_ids"]) asks whether point p cites both findings; if no point does, the conflict is one-sided.
+        if not any({a, b} <= set(p["finding_ids"]) for p in points):
+            problems.append(f"{a} and {b} disagree: keep both values in one point")
+    return problems
 
 
 def problems_in(conclusions: dict, findings: dict, conflicts: list) -> list[str]:
     contested = [{p["finding_id"] for p in c["positions"]} for c in conclusions["contested"]]
     stated = {i for e in conclusions["established"] for i in e["finding_ids"]}
     used = stated.union(*contested)
-    problems = [f"{a} and {b} disagree: keep both under one contested topic" for a, b in conflicts
-                if not any({a, b} <= ids for ids in contested)]
+    problems = []
+    for a, b in conflicts:
+        # A conflict must sit under one contested topic: one set of ids in contested holds both a and b.
+        if not any({a, b} <= ids for ids in contested):
+            problems.append(f"{a} and {b} disagree: keep both under one contested topic")
     disputed = {i for pair in conflicts if any(set(pair) <= ids for ids in contested) for i in pair}
     problems += [f"{i} is contested: take it out of the established points" for i in sorted(disputed & stated)]
     problems += [f"{i} is not in the conclusions" for i in findings if i not in used]

@@ -49,6 +49,12 @@ def build_options():
                 return {"content": [{"type": "text", "text": str(exc)}], "is_error": True}
         return tool(name, TOOLS[name]["description"], TOOLS[name]["input_schema"])(handler)
 
+    # Each subagent in AGENTS becomes an AgentDefinition; SDK_NAMES turns its tool names into the MCP names the SDK knows.
+    agents = {}
+    for agent_name, agent in AGENTS.items():
+        agents[agent_name] = AgentDefinition(description=agent["description"], prompt=agent["prompt"],
+                                             tools=[SDK_NAMES[t] for t in agent["tools"]])
+
     return ClaudeAgentOptions(
         model=MODEL, system_prompt=PROMPT, max_turns=20,
         tools=ALLOWED_TOOLS,  # Agent is the only built-in tool: no Bash, no Write
@@ -56,8 +62,7 @@ def build_options():
         # "fork" would copy the whole conversation into the subagent;
         # here every subagent starts with a fresh context.
         disallowed_tools=["Agent(fork)"],
-        agents={name: AgentDefinition(description=a["description"], prompt=a["prompt"],
-                                      tools=[SDK_NAMES[t] for t in a["tools"]]) for name, a in AGENTS.items()},
+        agents=agents,
         mcp_servers={"research": create_sdk_mcp_server("research", tools=[as_sdk_tool(name) for name in TOOLS])},
         hooks={"PreToolUse": [HookMatcher(matcher="mcp__research__.*", hooks=[subagents_only])]},
         setting_sources=[])  # don't load your own CLAUDE.md and settings into the example

@@ -92,8 +92,10 @@ class Recovery:
         # Each empty search of every report becomes a "searched, nothing found" note: a result, not a gap.
         notes = [f"searched, nothing found: {query}" for r in self.reports for query in r["empty_searches"]]
         # Each failure becomes a NOT REACHED note with its failure_type and attempts: a question that stays open.
-        notes += [f"NOT REACHED ({f['failure_type']}, {f['attempts']} attempts): {f['attempted_query']}"
-                  for r in self.reports for f in r["failures"]]
+        for r in self.reports:
+            # r["failures"] holds one record per search that failed, with the query it tried.
+            for f in r["failures"]:
+                notes.append(f"NOT REACHED ({f['failure_type']}, {f['attempts']} attempts): {f['attempted_query']}")
         # With no report at all, the one note says that nothing was researched.
         return notes if self.reports else ["NOTHING RESEARCHED: the coordinator started no subagent"]
 

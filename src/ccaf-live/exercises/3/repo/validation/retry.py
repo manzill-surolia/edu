@@ -116,8 +116,13 @@ def tally(results: list[dict]) -> Counter:
     #
     #   So every outcome is counted by its kind of error and what happened to it (in the scripted run, 2 format errors fixed and 1 missing value not in the document): tally(results) counts them.
     # One count per (kind, outcome) pair, such as ("format", "fixed"), over every result's fixed, absent and open lists.
-    return Counter((kind, outcome) for r in results for outcome in ("fixed", "absent", "open")
-                   for _, kind in r[outcome])
+    counts = Counter()
+    for r in results:
+        for outcome in ("fixed", "absent", "open"):
+            # Each list holds (field, kind) pairs, as extract_checked() filled them; each pair adds 1 to its (kind, outcome) count.
+            for _, kind in r[outcome]:
+                counts[(kind, outcome)] += 1
+    return counts
 
 
 def main() -> None:

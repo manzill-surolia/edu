@@ -59,6 +59,14 @@ async def coordinator_only_delegates(hook_input, _tool_use_id, _context) -> dict
 def build_options():
     from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions, HookMatcher, create_sdk_mcp_server
 
+    # Here is the restriction: each subagent gets only the tools in its own list.
+    agents = {}
+    for who in TEAM.values():
+        # full_name() gives each tool its MCP name; the report writer, with no tools, is also denied every MCP tool.
+        agents[who.name] = AgentDefinition(description=who.description, prompt=who.prompt,
+                                           tools=[full_name(t) for t in who.tools],
+                                           disallowedTools=None if who.tools else ["mcp__*"])  # the writer: none
+
     return ClaudeAgentOptions(
         model=MODEL,
         system_prompt=SYSTEM,
@@ -69,11 +77,7 @@ def build_options():
         disallowed_tools=["Agent(fork)"],
         permission_mode="dontAsk",  # anything not pre-approved is refused; nobody is there to ask
         mcp_servers={SERVER: create_sdk_mcp_server(SERVER, tools=[sdk_tool(name) for name in TOOLBOX])},
-        # Here is the restriction: each subagent gets only the tools in its own list.
-        agents={who.name: AgentDefinition(description=who.description, prompt=who.prompt,
-                                          tools=[full_name(t) for t in who.tools],
-                                          disallowedTools=None if who.tools else ["mcp__*"])  # the writer: none
-                for who in TEAM.values()},
+        agents=agents,
         # If the hook itself crashes, on_failure="block" stops the call. The default would let it through.
         hooks={"PreToolUse": [HookMatcher(matcher=f"mcp__{SERVER}__.*", hooks=[coordinator_only_delegates],
                                           on_failure="block")]},

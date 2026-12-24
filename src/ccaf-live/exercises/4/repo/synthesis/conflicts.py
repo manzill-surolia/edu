@@ -56,11 +56,16 @@ def report_problems(statements: list[dict], findings: dict, conflicts: list[dict
     # citation_problems(statements, findings) already catches a finding nobody cites, and a percentage that no cited excerpt has, such as an average.
     problems = citation_problems(statements, findings)
     # contested holds, for each contested statement, the set of sources its findings come from.
-    contested = [{findings[i]["metadata"]["source"] for i in s["finding_ids"] if i in findings}
-                 for s in statements if s["status"] == "contested"]
+    contested = []
+    for s in statements:
+        if s["status"] == "contested":
+            # Only ids that are in findings count; each one's source comes from its metadata.
+            contested.append({findings[i]["metadata"]["source"] for i in s["finding_ids"] if i in findings})
     # Sources that a subagent marked as conflicting must share one contested statement. A conflict nobody marked is left to Claude's judgement.
-    problems += [f"keep in one contested statement: {', '.join(c['sources'])}"
-                 for c in conflicts if not any(set(c["sources"]) <= sources for sources in contested)]
+    for c in conflicts:
+        # set(c["sources"]) <= sources asks whether one contested statement holds every source of the conflict.
+        if not any(set(c["sources"]) <= sources for sources in contested):
+            problems.append(f"keep in one contested statement: {', '.join(c['sources'])}")
     # Then each statement on its own: cited is its findings, sources their addresses, known every percentage in their excerpts.
     for s in statements:
         cited = [findings[i] for i in s["finding_ids"] if i in findings]

@@ -38,11 +38,16 @@ def literal_secrets(servers: dict) -> list[str]:
     #   Bad practice: pasting a real token into .mcp.json: anyone who can read the repository has it, and it stays in the git history even after you remove it.
     #
     #   So we look at every setting whose name says token, key, secret, password or authorization, and flag it if it holds plain text or a default: literal_secrets(servers).
+    flagged = []
     # Each server's env and headers settings are read, since a token can be passed either way.
-    return [f"{name}.{key}" for name, server in servers.items()
-            for key, value in {**server.get("env", {}), **server.get("headers", {})}.items()
+    for name, server in servers.items():
+        # {**env, **headers} puts both into one dict, so each setting is checked the same way, named "server.SETTING".
+        settings = {**server.get("env", {}), **server.get("headers", {})}
+        for key, value in settings.items():
             # A setting named like a credential (SECRET_NAME) is flagged if REFERENCE finds no ${VAR} in it, or finds one with a :-default.
-            if SECRET_NAME.search(key) and (not REFERENCE.search(value) or any(m[2] for m in REFERENCE.finditer(value)))]
+            if SECRET_NAME.search(key) and (not REFERENCE.search(value) or any(m[2] for m in REFERENCE.finditer(value))):
+                flagged.append(f"{name}.{key}")
+    return flagged
 
 
 def expand(value, env: dict, missing: list[str]):
