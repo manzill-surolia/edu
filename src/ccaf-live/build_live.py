@@ -623,6 +623,28 @@ They are separate from the project: each file runs on its own, and the Python fi
     return files
 
 
+def statement_links(page: dict, task: dict, files: dict, problems: list[str]) -> dict:
+    """A task's Knowledge and Skills bullets, word for word, each with where its program shows it: pages.json "guide"
+    on the task's page, {"k1": {"step": 2}, "s3": {"file": "loop/old_loops.py"}} (k: knowledge, s: skills, from 1).
+    Every bullet needs one, as every step of an exercise has its code: a step of the task's own program (its file and
+    [n] light up), or a file of the project."""
+    guide, out = page.get("guide") or {}, {}
+    for key, letter in (("knowledge", "k"), ("skills", "s")):
+        out[key] = []
+        for i, text in enumerate(task.get(key, []), 1):
+            g, at = guide.get(f"{letter}{i}") or {}, f"{page.get('id')}: guide {letter}{i}"
+            if "step" in g and str(g["step"]) in page.get("steps", {}):
+                out[key].append({"text": text, "step": str(g["step"]), "to": page["steps"][str(g["step"])]["file"], "why": g.get("why", "")})
+            elif "file" in g and (g["file"] in files or any(f.startswith(g["file"].rstrip("/") + "/") for f in files)):
+                out[key].append({"text": text, "to": g["file"], "why": g.get("why", "")})
+            else:
+                problems.append(f"{at}: give the step of this program or the file of the project that shows {text[:60]!r}…")
+                out[key].append({"text": text})
+    stray = set(guide) - {f"{l}{i}" for key, l in (("knowledge", "k"), ("skills", "s")) for i in range(1, len(task.get(key, [])) + 1)}
+    problems += [f"{page.get('id')}: guide {k} names no bullet of its task" for k in sorted(stray)]
+    return out
+
+
 def page_out(p: dict) -> dict:
     """What the web page needs of a program. In a page of several projects, its paths start with its project's folder."""
     base = p.get("base", "")
@@ -630,6 +652,40 @@ def page_out(p: dict) -> dict:
     change = {"files": lambda v: [at(f) for f in v], "run": at, "steps": lambda v: {n: {**st, "file": at(st["file"])} for n, st in v.items()}}
     out = {k: change.get(k, lambda v: v)(p[k]) for k in ("title", "files", "run", "module", "steps", "output", "live") if k in p}
     return out | ({"base": base} if base else {})
+
+
+# Where the CCAF library publishes each task statement (its data/index.json, built before this by build.py): the task's
+# own page is written there, so the address says which task it is (.../agentic-loop-implementation/task1a).
+LIBRARY_INDEX = HERE.parent / "ccaf" / "site" / "data" / "index.json"
+
+
+def task_pages(template: str, shared: dict, sections: list[dict], spec: dict, data: dict, domain_href: str, zip_path: str,
+               n: int) -> str:
+    """One page per task of a domain: the domain's project and page, with `focus` on that task. Returns a note for the
+    report line ("" when the library's index isn't there yet: `--only` before a full build)."""
+    if not LIBRARY_INDEX.is_file():
+        return " (task pages skipped: build the CCAF library first, python build.py)"
+    hrefs = {p["slug"]: p["href"] for p in json.loads(LIBRARY_INDEX.read_text(encoding="utf-8"))}
+    made = 0
+    for i, s in enumerate(sections):
+        slug = "task-" + s["kicker"].removeprefix("Task ").replace(".", "-")
+        href = hrefs.get(slug, "")
+        if not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+/task\d[a-z]", href):
+            continue  # the library still sends this task elsewhere
+        title = f"{s['kicker']}: {s['title']}"
+        back = (f'<a class="home-link" href="/CCAF/#nav-{slug}" title="Back to this task in the CCAF library\'s menu">'
+                '&larr; CCAF<span class="hide-s"> library</span></a>')
+        page = shared | {"focus": i, "label": s["kicker"], "domainHref": domain_href, "libraryLabel": f"Domain {n} project"}
+        html = template
+        for key, value in {"__TITLE__": s["title"], "__LABEL__": s["kicker"], "__KIND__": "Task", "__TAB__": "Task",
+                           "__INTRO__": f"{title}: the exam guide's text and the code that shows it.".replace('"', "&quot;"),
+                           "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": domain_href, "__DATA__": embed(page)}.items():
+            html = html.replace(key, value)
+        out = SITE / f"{href}.html"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(html, encoding="utf-8")
+        made += 1
+    return f" + {made} task pages"
 
 
 def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dict, briefs: dict, template: str) -> tuple[list[str], str]:
@@ -693,7 +749,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
                 # to the library and a lecture's sample still go by the task the open file belongs to.
                 sections.append({"kicker": f"Task {t}", "title": tasks[t]["title"], "href": f"/CCAF/#nav-task-{slug}", "to": page["files"][0],
                                  "page": pages.index(page), "program": page["run"],
-                                 "statement": {k: tasks[t].get(k, []) for k in ("knowledge", "skills")},
+                                 "statement": statement_links(page, tasks[t], files, problems),
                                  "lectures": [{"files": lecture_out(x)["files"]} for x in lectures[t]]})
         named = {m.split("/")[0] for step in (data.get("about") or {}).get("flow") or [] for m in re.findall(r"`([^`]+)`", step)}
         problems += [f"{where}: about.flow: no step names a file or folder of {tags[top]} ({top}/); each task's tag on the page comes from there"
@@ -703,7 +759,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             files |= extra
             data["about"]["structure"]["course/"] = "The samples of the course lectures, one folder per course module, for the tasks of this domain."
             problems += [f"{where}: {f} has something that looks like a real API key" for f, text in extra.items() if KEY.search(text)]
-        shown = {"weight": weights.get(title, 0), "tasks": len(mine)}
+        shown = {"weight": weights.get(title, 0), "tasks": len(mine), "domain": n}
         problems += [f"{where}: tasks.json: Task {t} needs its \"knowledge\" and \"skills\" bullets, word for word from the exam guide"
                      for t in mine if not (tasks[t].get("knowledge") and tasks[t].get("skills"))]
         label, library = f"Domain {n}", ("", "")  # no link out: the right pane quotes the task statement itself
@@ -731,15 +787,13 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
     shown_pages = [page_out(p) for p in pages]
     live = [p["run"] for p in shown_pages if p.get("live", True) is not False]
     zip_path = f"/CCAF/{name}/{leaf}.zip"
-    to_library = (f"/CCAF/{name}/{library[0]}" if library[0] else "/CCAF/") if library else f"/CCAF/{name}/live-case-studies{n}" if kind == "scenarios" else "/CCAF/"
+    to_library = (f"/CCAF/{name}/{library[0]}" if library[0] else "/CCAF/") if library else "/CCAF/"
     shared = {"kind": kind, "title": data["title"], "label": label, "root": f"ccaf-{leaf}", "files": files, "moved": data["moved"], "brief": shown,
               "about": data.get("about"),
               "livePrograms": f"Programs that do call Claude: {', '.join(live)}." if live else "",
               "pages": shown_pages}
     if library:  # a page made from the library's own pages: its sections, and what the tree says beside a folder
         shared |= {"sections": sections, "tags": tags, "libraryLabel": library[1]}
-    elif kind == "scenarios":
-        shared["libraryLabel"] = f"Case studies {n}"
     # The way back to this page's entry in the library's left menu, where every entry of a code page has an id
     # (render_nav and live_nav in ../ccaf/build_site.py). On a domain it follows the open task.
     # A live example has no menu entry of its own: it is reached from its scenario, so it goes back there.
@@ -750,6 +804,9 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
                        "__BACK__": back, "__ZIP__": zip_path, "__LIBRARY__": to_library, "__DATA__": embed(shared)}.items():
         html = html.replace(key, value)
     (folder / f"{leaf}.html").write_text(html, encoding="utf-8")
+    tasks_note = ""
+    if kind == "domains":  # one page per task statement, at the task's own address (owner's choice, 24 Dec 2026)
+        tasks_note = task_pages(template, shared, sections, spec, data, f"/CCAF/{name}/{leaf}", zip_path, n)
     if kind == "exercises":  # the folder on its own leads to its page, as in the libraries
         (folder / "index.html").write_text(redirect_page(leaf), encoding="utf-8")
     with zipfile.ZipFile(folder / f"{leaf}.zip", "w", zipfile.ZIP_DEFLATED) as z:
@@ -764,7 +821,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             z.writestr(info, text)
     lines = sum(t.count("\n") for t in files.values())
     made = f"{len(sections)} projects \u00b7 " if kind == "cases" else ""
-    return [], f"{where}: {made}{len(pages)} programs \u00b7 {len(files)} files \u00b7 {lines} lines -> {name}/{leaf}"
+    return [], f"{where}: {made}{len(pages)} programs \u00b7 {len(files)} files \u00b7 {lines} lines -> {name}/{leaf}{tasks_note}"
 
 
 def numbers(kind: str) -> list[int]:

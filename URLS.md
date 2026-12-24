@@ -57,7 +57,8 @@ Rules of thumb:
 | Practice assessment N | `<page-name>/assessment<N>`; the name is the assessment's title (the topics or case studies it covers), without "Practice exam · case studies" (AZ-305 → `s1-and-s2/assessment1`; CCAF's five all cover everything → `full-syllabus/assessment1`) | `/AZ-700/hub-spoke-hybrid-private-paas-virtual-wan-troubleshooting/assessment4` |
 | Live example for scenario N (CCAF) | `<scenario's page-name>/live-example<N>`, beside `scenario<N>` | `/CCAF/structured-data-extraction/live-example6` |
 | Case studies of scenario N in code (CCAF) | `<scenario's page-name>/live-case-studies<N>`, beside `scenario<N>` | `/CCAF/customer-support-resolution-agent/live-case-studies1` |
-| CCAF scenario N, task X.Y (no page since 24 Dec 2026: redirects to the code page) | `<page-name>/scenario<N>` → `live-case-studies<N>`, `…/task<X><letter>` → `live-domain<X>#/<its program>` | `/CCAF/multi-agent-research-system/scenario3` |
+| CCAF scenario N (no study page since 24 Dec 2026) | `<page-name>/scenario<N>` redirects to `live-example<N>` | `/CCAF/multi-agent-research-system/scenario3` |
+| CCAF task X.Y (since 24 Dec 2026: the task's code page) | `<domain>/<page-name>/task<X><letter>`, written by `src/ccaf-live/build_live.py` (the domain's project showing only that task); its old forms redirect there | `/CCAF/agentic-architecture-and-orchestration/agentic-loop-implementation/task1a` |
 | Domain N in code (CCAF) | `<domain name>/live-domain<N>`, in the domain's folder beside `cheat-sheet<N>` | `/CCAF/agentic-architecture-and-orchestration/live-domain1` |
 | Hands-on exercise N (CCAF) | `<page-name>/exercise<N>` | `/CCAF/build-a-structured-data-extraction-pipeline/exercise3` |
 | Mindmap | `mindmap` | `/AZ-700/mindmap` |

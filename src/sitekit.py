@@ -167,7 +167,8 @@ class Site:
         which aliases() can't work out; they get redirect pages too.
         moved: slug -> the address, inside the library, of a page of another builder that took this page's place
         (live-domain5#/context/long_case.py). The page itself isn't published: links to it lead there, and all its
-        addresses redirect there. moved_anchors: (slug, "#anchor" without the #) -> a more exact address."""
+        addresses redirect there. The address may be the page's own (a CCAF task page, which build_live writes there):
+        then only its old addresses redirect. moved_anchors: (slug, "#anchor" without the #) -> a more exact address."""
         self.moved, self.moved_anchors = moved or {}, moved_anchors or {}
         if domains is None:
             domains = {int(s.split("-")[1]): DOMAIN_PREFIX.sub("", t) for s, t in titles.items()
@@ -197,7 +198,8 @@ class Site:
         return self.moved.get(slug, self.paths[slug])
 
     def aliases(self, slug: str) -> list[str]:
-        return self.old[slug] + ([self.paths[slug]] if slug in self.moved else [])
+        own = slug in self.moved and self.moved[slug].split("#")[0] != self.paths[slug]  # its own address left behind
+        return self.old[slug] + ([self.paths[slug]] if own else [])
 
     def _link(self, slug: str, anchor: str) -> str:
         """Where a link to a page, or to an #anchor on it, leads."""

@@ -39,6 +39,18 @@
    "id": "D3.1",
    "title": "Team standards go in git, so a new developer's Claude gets them",
    "tasks": ["3.1"],
+   "guide": {
+    "k1": {"step": 1, "why": "Steps 1-3 load the levels in order: ~/.claude/CLAUDE.md, the project's two files, a folder's file"},
+    "k2": {"step": 1, "why": "The user level loads from whoever started claude; git never sees it, so no teammate has it"},
+    "k3": {"step": 5, "why": ".claude/CLAUDE.md imports docs/error-contract.md and docs/commits.md with @path"},
+    "k4": {"step": 6, "why": "Test standards live in .claude/rules/react-testing.md, not in one big CLAUDE.md"},
+    "k5": {"file": ".claude/settings.json", "why": "Enforced config: allow/ask/deny permission rules (Read .env, Edit cases.py are denied)"},
+    "s1": {"step": 8, "why": "The new developer's session lacks the React standards that sat in Nadia's home folder"},
+    "s2": {"step": 7, "why": "src/database/CLAUDE.md imports docs/migrations.md, so only that folder's work loads it"},
+    "s3": {"step": 6, "why": "A topic-specific rule file with paths, split out of the old monolithic CLAUDE.md"},
+    "s4": {"file": "memory/README.md", "why": "How to check a real session: /context all and /memory list the memory files loaded"},
+    "s5": {"step": 8, "why": "In context isn't obeyed: what must never happen needs a deny rule or a hook, not CLAUDE.md"}
+   },
    "files": ["memory/who_gets_what.py", "claude_code/session.py", "memory/old_setup.py", ".claude/CLAUDE.md", ".claude/rules/react-testing.md", ".claude/rules/api-handlers.md", ".claude/rules/database-queries.md", "src/database/CLAUDE.md", "docs/error-contract.md", "docs/commits.md", "docs/migrations.md", "docs/onboarding.md", "home-example/nadia/.claude/CLAUDE.md", "home-example/ines/.claude/CLAUDE.md"],
    "live": false,
    "covers": [
@@ -52,6 +64,17 @@
    "id": "D3.2",
    "title": "Slash commands and skills: where they live, where they work",
    "tasks": ["3.2"],
+   "guide": {
+    "k1": {"step": 1, "why": "Who has a command depends on its folder: .claude/ is in git, ~/.claude/ is one laptop"},
+    "k2": {"step": 5, "why": "SKILL.md frontmatter with allowed-tools, argument-hint and arguments for /refactor-imports"},
+    "k3": {"step": 6, "why": "context: fork runs /codebase-scan in a subagent; only its answer returns"},
+    "k4": {"file": "home-example/ines/.claude/skills/scan-and-draw/SKILL.md", "why": "Ines's personal variant of /codebase-scan, given its own name so teammates are unaffected"},
+    "s1": {"file": ".claude/commands/summarize-pr.md", "why": "A team command in .claude/commands/: everybody who clones can type /summarize-pr"},
+    "s2": {"step": 6, "why": "The scan reads every file of a folder in a fork, keeping that verbose output out of your session"},
+    "s3": {"step": 4, "why": "allowed-tools: Edit only pre-approves Edit; Step 7's disallowed-tools is what locks tools away"},
+    "s4": {"step": 5, "why": "argument-hint shows [old module] [new module]; the text says what to do if one is missing"},
+    "s5": {"step": 2, "why": "A skill costs one line until used; text put in CLAUDE.md rides in every session"}
+   },
    "files": ["commands/run_a_command.py", "claude_code/skills.py", "claude_code/tools.py", "commands/old_setup.py", ".claude/commands/summarize-pr.md", ".claude/commands/new-migration.md", ".claude/skills/codebase-scan/SKILL.md", ".claude/skills/refactor-imports/SKILL.md", "home-example/nadia/.claude/commands/my-analysis.md", "home-example/ines/.claude/skills/scan-and-draw/SKILL.md"],
    "covers": [
     {"name": "Shipping vs. Personal Commands", "step": 1},
@@ -65,6 +88,14 @@
    "id": "D3.3",
    "title": "Path rules: a file brings its own standards, and no others",
    "tasks": ["3.3"],
+   "guide": {
+    "k1": {"step": 2, "why": "Only a paths field with globs makes a rule wait; drop or rename it and it loads at start"},
+    "k2": {"step": 7, "why": "Counts standards in context per file: a file brings only its own rules, on top of the base"},
+    "k3": {"file": ".claude/rules/react-testing.md", "why": "Tests sit next to components in many folders; **/*.test.tsx reaches all of them"},
+    "s1": {"step": 3, "why": "move() writes a rule with paths: frontmatter, then every file is opened to check who gets it"},
+    "s2": {"step": 4, "why": "* stays in one folder, ** crosses any number, so a type pattern ignores where the file sits"},
+    "s3": {"file": "src/api/README.md", "why": "Three folder CLAUDE.md files missed new webhooks/ and refunds/; one rule now covers all"}
+   },
    "files": ["rules/move_to_rules.py", "claude_code/globs.py", "rules/old_setup.py", ".claude/rules/react-components.md", ".claude/rules/terraform.md", "rules/log-loaded-rules.json"],
    "live": false,
    "covers": [
@@ -79,6 +110,16 @@
    "id": "D3.4",
    "title": "Plan first or edit now: what a ticket touches decides",
    "tasks": ["3.4"],
+   "guide": {
+    "k1": {"step": 2, "why": "Signs that call for a plan: many linked files, shared values, several ways, a failed try"},
+    "k2": {"step": 3, "why": "QB-251 names the place and the answer, so Claude edits at once in accept-edits mode"},
+    "k3": {"step": 4, "why": "Plan mode refuses every Edit and Write while reading and searching still work"},
+    "k4": {"step": 7, "why": "The Explore subagent reads into its own message list; the conversation gets only its answer"},
+    "s1": {"step": 2, "why": "choose() sends the payment checks and the moment-to-date-fns migration to plan mode"},
+    "s2": {"step": 3, "why": "A one-function delivery-day fix whose error names the place goes straight to an edit"},
+    "s3": {"step": 7, "why": "QB-254's big read of the old sign-in goes to Explore so the main context stays small"},
+    "s4": {"step": 6, "why": "After the plan's yes, Claude edits and the edits are checked against the approved plan"}
+   },
    "files": ["planning/start_a_ticket.py", "planning/plan_mode.py", "planning/look.py", "planning/moment-to-date-fns.md"],
    "covers": [
     {"name": "QUICK-REFERENCE SUMMARY TABLE", "step": 2},
@@ -92,6 +133,17 @@
    "id": "D3.5",
    "title": "Refine with examples, tests and questions, not with more words",
    "tasks": ["3.5"],
+   "guide": {
+    "k1": {"step": 2, "why": "Two or three exact input/output examples settle what \"ISO 8601\" in prose left open"},
+    "k2": {"step": 3, "why": "The team writes the test cases before the code; Claude iterates against them"},
+    "k3": {"step": 7, "why": "Claude asks its questions before building the stock cache; each answer is one line now"},
+    "k4": {"step": 5, "why": "Checks which fields each bug's rule reads: shared fields mean fix together, else apart"},
+    "s1": {"step": 2, "why": "The next message shows a few records with their exact expected output, not more words"},
+    "s2": {"step": 3, "why": "refine/cases.py holds expected results, edge cases and timed stories decided up front"},
+    "s3": {"step": 7, "why": "The interview surfaces how stock changes and how stale it may be: cache invalidation"},
+    "s4": {"step": 4, "why": "Failing cases go back as input, expected, actual, e.g. the refund with a null customer_id"},
+    "s5": {"step": 6, "why": "An independent bug gets its own message; bugs sharing a field go together with the reason"}
+   },
    "files": ["refine/next_message.py", "refine/cases.py", "refine/check.py", "refine/interview.py", "refine/billing-examples.md"],
    "covers": [
     {"name": "Input/Output Example Strategy", "step": 2},
@@ -104,6 +156,22 @@
    "id": "D3.6",
    "title": "A run in CI: it ends, returns data, and knows only what you send",
    "tasks": ["3.6"],
+   "guide": {
+    "k1": {"step": 1, "why": "command() builds claude -p: one prompt, print the answer, end; nobody waits to type"},
+    "k2": {"file": ".github/workflows/claude-review.yml", "why": "The real job runs claude -p with --output-format json --json-schema from findings-schema.json"},
+    "k3": {"step": 3, "why": "CLAUDE.md and the rules load in the pipeline as for a person, so the request repeats no standard"},
+    "k4": {"step": 6, "why": "Each job starts on a new machine with no session to resume: a fresh reviewer"},
+    "k5": {"step": 1, "why": "The pipeline command ends with --max-turns 20 --max-budget-usd 1"},
+    "k6": {"file": "ci/README.md", "why": "Notes --append-system-prompt-file .claude/CLAUDE.md to bring one file back under --bare"},
+    "k7": {"file": ".claude/commands/review-pr.md", "why": "Review-only instructions: what to report, severities, and what to leave out"},
+    "s1": {"step": 1, "why": "-p makes the CI run end on its own instead of waiting for a person"},
+    "s2": {"step": 2, "why": "Schema fields file, line, severity let a script post each finding as an inline PR comment"},
+    "s3": {"step": 4, "why": "The request carries earlier findings with ids; Claude marks each fixed and reports only new"},
+    "s4": {"step": 5, "why": "The request lists each existing test and the fixtures, so new tests don't repeat them"},
+    "s5": {"file": ".claude/rules/api-handlers.md", "why": "Testing standards, which tests are worth it, and where the fixtures are"},
+    "s6": {"step": 7, "why": "A run that hit its turn or money limit has no result, and the gate turns red"},
+    "s7": {"file": ".claude/commands/review-pr.md", "why": "Tells the review what to flag (wrong results, lost money) and to skip style and names"}
+   },
    "files": ["ci/pipeline.py", "ci/claude_cli.py", "ci/request.py", "ci/result.py", "ci/old_jobs.py", ".github/workflows/claude-review.yml", ".github/workflows/claude-tests.yml", ".claude/commands/review-pr.md", ".claude/commands/missing-tests.md", "ci/findings-schema.json", "ci/tests-schema.json", "claude_code/print_mode.py"],
    "live": "makes 8 runs of the real claude command. It needs Claude Code installed, and uses your key or your Claude Code login.",
    "covers": [
