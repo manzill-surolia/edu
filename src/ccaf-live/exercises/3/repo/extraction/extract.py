@@ -26,15 +26,15 @@ def ask(document: str) -> str:
 
 #   Good practice: force the call with tool_choice "any" or a named tool when you always need structured output; with "auto", handle a reply that is plain text.
 
-#   Bad practice: using "auto" and assuming a tool call always comes back: Claude may answer in words, and code that reads the tool input finds nothing.
+#   Bad practice: using "auto" and assuming a tool call always comes back: the model may answer in words, and code that reads the tool input finds nothing.
 
+# We define request_for(): it builds the arguments of one Messages API call, as a dict (-> dict), from the user message (content), the system prompt, the tool and max_tokens.
 def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_tokens: int = 16000) -> dict:
     # Step 4:
 
+    # We return MODEL, max_tokens, system and the one tool; "auto" allows a tool call without forcing it, disable_parallel_tool_use keeps it to one record, and content is the one user message.
     return {"model": MODEL, "max_tokens": max_tokens, "system": system, "tools": [tool],
-            # auto allows a tool call without forcing it; disable_parallel_tool_use keeps it to one record per paper.
             "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
-            # The one user message: the paper in <document> tags, as ask(document) wraps it.
             "messages": [{"role": "user", "content": content}]}
 
 
@@ -42,12 +42,15 @@ def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_token
 
 #   Bad practice: taking the tool input whatever the stop_reason: a reply cut off at max_tokens can put a half-written record in your database.
 
+# We define read_record(): it takes the record out of the model's reply (message), as a dict, or returns None when there is no finished tool call (-> dict | None).
 def read_record(message) -> dict | None:
     # Step 5:
 
+    # If the reply did not stop for a tool call (stop_reason is not "tool_use"), it may be cut off or a refusal, so we return None.
     if message.stop_reason != "tool_use":
         return None
-    # The record is the input of the first tool_use block in message.content, or None if there is none.
+
+    # The record is the input of the first tool_use block in message.content; next() takes the first one, or None if there is none.
     return next((b.input for b in message.content if b.type == "tool_use"), None)
 
 

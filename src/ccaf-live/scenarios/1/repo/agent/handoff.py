@@ -15,16 +15,16 @@ from mcp_server.server import escalate_to_human
 
 #   Good practice: when handing a case to a person, send a structured note (customer, cause, amount, next step) with exact values copied by code, because they can't see the chat.
 
-#   Bad practice: handing over with no note, or a note in Claude's words alone: the customer explains everything again, and a retyped amount can be wrong.
+#   Bad practice: handing over with no note, or a note in the model's words alone: the customer explains everything again, and a retyped amount can be wrong.
 
+# We define hand_over(): it opens a hand-over ticket with escalate_to_human() and adds exact values from the case facts and the guard (-> dict).
 def hand_over(facts: CaseFacts, guard: RefundGuard, customer_id: str | None, reason: str, root_cause: str,
               refund_amount: float | None, recommended_action: str) -> dict:
     # Step 2:
 
+    # We return escalate_to_human() with the model's five fields plus exact values: the verified customer and short orders from the facts, the refunds paid and those guard.denied stopped.
     return escalate_to_human(customer_id, reason, root_cause, refund_amount, recommended_action,
-                             # The verified customer and the short orders come from the case facts, never from Claude's words.
                              customer=facts.customer or "not verified", orders=list(facts.orders.values()),
-                             # already_refunded and blocked show what was paid and what guard.denied stopped, so the colleague can check.
                              already_refunded=facts.refunds, blocked=guard.denied)
 
 

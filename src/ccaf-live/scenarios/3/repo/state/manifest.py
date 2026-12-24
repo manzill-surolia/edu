@@ -48,12 +48,17 @@ class Manifest:
 
     #   Bad practice: marking the task done first: if the process dies before its findings are written, the next run skips the task and those findings are gone.
 
+    # We define finish(): it saves a task's findings to a file of their own first, and only then marks the task done (-> None).
     def finish(self, task: dict, findings: list[dict]) -> None:
         # Step 2:
 
+        # We save the findings with write() as the task's id plus .json, e.g. T1.json, through a temporary file it then renames, so a crash can't leave half a file.
         write(self.folder / f"{task['id']}.json", findings)
-        # Only now is the task done, and self.save() writes manifest.json the same way.
+
+        # Only now do we mark the task done: its status becomes "done".
         task["status"] = "done"
+
+        # self.save() writes manifest.json the same safe way, with write().
         self.save()
 
     def fail(self, task: dict, why: str) -> None:

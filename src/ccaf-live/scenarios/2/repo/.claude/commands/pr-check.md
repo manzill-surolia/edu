@@ -13,9 +13,9 @@
 description: Check the current change against our pull request checklist
 allowed-tools: Bash(git diff *)
 
-#   Good practice: turn a check you repeat into a project slash command in git, with $ARGUMENTS for what changes each time, so every teammate's Claude runs the same check.
+#   Good practice: turn a check you repeat into a project slash command in git, with $ARGUMENTS for what changes each time, so every teammate's Claude Code runs the same check.
 
-#   Bad practice: typing the pull request checklist by hand each time: the wording drifts, steps get skipped, and each teammate's Claude checks something different.
+#   Bad practice: typing the pull request checklist by hand each time: the wording drifts, steps get skipped, and each teammate's Claude Code checks something different.
 
 # Step 3:
 

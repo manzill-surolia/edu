@@ -32,14 +32,23 @@ DRAFT = json_format(
                     "description": "What the findings can't answer and needs new research. Empty if nothing."})
 
 
+# We define check_and_draft(): it returns conclusions with checked numbers, plus open questions, and how many checks it made (-> tuple[dict, int]).
 def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> tuple[dict, int]:
-    """Conclusions with checked numbers, plus open questions. Also returns how many checks it made."""
+    # We start an empty list, checks, that will keep the id of every verify_fact call.
     checks = []
 
+    # We define on_call(): run_subagent() calls it after each tool call, to count the check and log its outcome (-> None).
     def on_call(block, result: dict) -> None:
+        # json.loads turns the tool's JSON content back into data.
         answer = json.loads(result["content"])
+
+        # We append the call's id to checks, so len(checks) counts the checks.
         checks.append(block.id)
+
+        # We set outcome to the error's message if is_error, else "found" or "NOT in the source" (two `if … else` in a row).
         outcome = answer["message"] if result["is_error"] else "found" if answer["found"] else "NOT in the source"
+
+        # We log the tool's name, the value it checked (block.input.get('value')) and the outcome.
         log(f"[3]   {block.name} {block.input.get('value')}: {outcome}")
 
     #   Good practice: give the synthesis agent a narrow tool to check each number against its source before it concludes, because a model can miscopy a figure on the way.
@@ -48,9 +57,11 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
 
     # Step 3:
 
+    # An f-string builds the prompt: the question, the order to check the numbers and then conclude, and all the findings as JSON (json.dumps).
     prompt = (f"{question} Check the numbers, then conclude.\n"
               f"<findings>{json.dumps(findings, ensure_ascii=False)}</findings>")
-    # run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call) asks for the DRAFT format, and on_call(block, result) logs and counts each check.
+
+    # We run synthesis with run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call): DRAFT asks for that JSON format, and on_call(block, result) logs and counts each check.
     result = run_subagent(client, SYNTHESIS, prompt, DRAFT, on_call=on_call)
 
     #   Good practice: give the agent's output a separate field for open questions, so it can hand back what it can't answer instead of writing a guess into the text.
@@ -59,7 +70,11 @@ def check_and_draft(client, question: str, findings: list[dict], log=quiet) -> t
 
     # Step 4:
 
+    # We log the draft.
     log(f"[4] draft: {result['draft']}")
+
+    # We log how many open questions synthesis handed back in their own field.
     log(f"[4] open questions: {len(result['open_questions'])}")
-    # len(checks) is the number of verify_fact calls: each is a round trip through the coordinator that synthesis saved by checking itself.
+
+    # We return the result and len(checks), the number of verify_fact calls: each is a round trip through the coordinator that synthesis saved by checking itself.
     return result, len(checks)

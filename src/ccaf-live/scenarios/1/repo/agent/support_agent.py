@@ -31,14 +31,19 @@ class Conversation:
 
     #   Bad practice: keeping one guard or facts object for the whole app: the previous customer stays verified, so the next one can reach that customer's orders.
 
+    # We define __init__(): it keeps the client and gives each new Conversation its own guard, case facts, failure count (StuckCheck), recap and list of unknown values.
     def __init__(self, client, log=quiet):
         # Step 1:
 
+        # We keep the client, and make a new RefundGuard() and a new CaseFacts(log) for this case only (three names get three values in one line).
         self.client, self.guard, self.facts = client, RefundGuard(), CaseFacts(log)
+
         # StuckCheck(self.call) counts the failed calls of this case only, in front of Conversation.call(name, args).
         self.tools = StuckCheck(self.call)
-        # self.recap holds the earlier talk, one short line per message.
+
+        # self.recap holds the earlier talk, one short line per message; it starts empty.
         self.recap: list[str] = []
+
         # self.unknown holds the ids and amounts of the last answer that no tool result holds.
         self.unknown: list[str] = []
 

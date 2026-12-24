@@ -32,22 +32,28 @@ CONCERNS_SCHEMA = {
 }
 
 
-#   Good practice: Have Claude first list the separate requests in a message as structured output, so code holds a checklist to test the final reply against.
+#   Good practice: Have the model first list the separate requests in a message as structured output, so code holds a checklist to test the final reply against.
 
 #   Bad practice: Letting the agent start answering a message with four requests at once: one is easily lost, and nothing records that there were four.
 
+# We define split(): it asks the model to list the separate requests in one message, and returns them as a list of dicts (-> list[dict]).
 def split(client, message: str) -> list[dict]:
     # Step 1:
 
+    # We send the message to the model with client.messages.create(): the system prompt asks only for the list, and output_config makes the reply JSON that follows CONCERNS_SCHEMA.
     response = client.messages.create(
         model=MODEL, max_tokens=16000, messages=[{"role": "user", "content": message}],
         system="List every separate thing the employee asks for, in order. Do not answer them.",
         output_config={"format": {"type": "json_schema", "schema": CONCERNS_SCHEMA}})
-    # Only a finished reply (end_turn) is read; json.loads(...) turns its text into the list of concerns.
+
+    # We start with an empty list of concerns.
     concerns = []
+
+    # Only a finished reply (end_turn) is read: we join its text blocks, json.loads() turns the text into a dict, and we take its "concerns" list.
     if response.stop_reason == "end_turn":
         concerns = json.loads("".join(b.text for b in response.content if b.type == "text"))["concerns"]
-    # With no list, the whole message becomes one concern, so nothing is dropped.
+
+    # We return the list; if it is empty, `or` gives instead the whole message as one concern with no claim id, so nothing is dropped.
     return concerns or [{"request": message, "expense_id": None}]
 
 
@@ -68,9 +74,12 @@ def happened(calls: list[dict]) -> list[tuple[str, str]]:
     return facts
 
 
+# We define handle(): it runs the complete agent on one message and returns the concerns, the record of tool calls and the one reply (-> a tuple of three).
 def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str]:
-    """The complete agent on one message. Returns the concerns, the record of tool calls, and the one reply."""
+    # We call split() to get the list of separate requests in the message.
     concerns = split(client, message)
+
+    # We number the concerns from 1 with enumerate(concerns, 1) and log each request with its claim id, or "no id".
     for i, c in enumerate(concerns, 1):
         log(f"[1] {i}. {c['request']} ({c['expense_id'] or 'no id'})")
 
@@ -80,28 +89,40 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
 
     # Step 2:
 
+    # We write the checklist: one numbered line per concern (enumerate counts from 1), and "\n".join puts the lines one under another.
     checklist = "\n".join(f"{i}. {c['request']}" for i, c in enumerate(concerns, 1))
-    # The order is the employee's message, then the checklist and the request for one reply that covers all of it.
+
+    # The order is an f-string: the employee's message, then the checklist and the request for one reply that covers all of it.
     order = f"{message}\n\nHandle each of these, then send one reply that covers all of them:\n{checklist}"
-    # agent_tools() puts the payment hook and RetryCap(call_tool) in front of the tools, as for every run of the agent.
+
+    # The conversation starts with the order as the user's message; agent_tools() puts the payment hook and RetryCap(call_tool) in front of the tools, as for every run.
     messages, tools = [{"role": "user", "content": order}], agent_tools()
+
     # run_agent(client, messages, tools) is the loop of agent/loop.py; messages keeps the history for Step 4.
     run = run_agent(client, messages, tools)
+
+    # We log how many tool calls the run made (len(run.calls)) and the stop_reason it ended with.
     log(f"[2] {len(run.calls)} tool calls, ended with {run.stop_reason}")
 
-    #   Good practice: Verify what an agent did from its tool calls and their results, not from its reply, because Claude can say a payment was made when the call failed.
+    #   Good practice: Verify what an agent did from its tool calls and their results, not from its reply, because the model can say a payment was made when the call failed.
 
     #   Bad practice: Trusting the reply's wording, such as "paid": if the payment call failed or never ran, you report work that didn't happen.
 
     # Step 3:
 
+    # We go through the record of tool calls in run.calls, one by one.
     for c in run.calls:
+        # We take the call's output: the JSON object that read_result() found in its result.
         out = c["output"]
-        # A failed call shows its errorCategory; a good one its payment_id or ticket_id, or "ok" for a look-up.
+
+        # A failed call shows its errorCategory; a good one its payment_id or ticket_id, or "ok" for a look-up (`or` takes the first that is there).
         result = (out["errorCategory"] + " error" if c["failed"]
                   else out.get("payment_id") or out.get("ticket_id") or "ok")
+
+        # We log the tool's name, its input values joined by spaces, and the result after "->".
         log(f"[3] {c['name']} {' '.join(str(v) for v in c['input'].values())} -> {result}")
-    # expenses.TICKETS is read directly, because the hook opens a ticket without a tool call of its own.
+
+    # We read expenses.TICKETS directly, because the hook opens a ticket without a tool call of its own, and log each ticket with its claim, reason and recommended action.
     for t in expenses.TICKETS:
         log(f"[3] ticket {t['ticket_id']} for {t['expense_id'] or 'no claim'}: {t['reason']} {t['recommended_action']}")
 
@@ -111,34 +132,53 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
 
     # Step 4:
 
+    # missing(concerns, run.answer) finds the concerns whose claim id the draft reply never mentions.
     gaps = missing(concerns, run.answer)
+
+    # We log the missing claim ids, joined by commas, or "none".
     log(f"[4] claim ids missing from the draft: {', '.join(c['expense_id'] for c in gaps) or 'none'}")
-    # A concern with no id, such as the November total, can't be checked this way, and the log says so.
+
+    # A concern with no id, such as the November total, can't be checked this way, so we keep its request (the brackets are a short for loop).
     unchecked = [c["request"] for c in concerns if not c["expense_id"]]
+
+    # We log those requests, so the run says what it could not check, or "none".
     log(f"[4] no id, so not checked: {'; '.join(unchecked) or 'none'}")
-    # Only when the draft has gaps does code ask again, once, naming each missing claim with its request.
+
+    # Only when the draft has gaps (and has text at all) does code ask again, once.
     if gaps and run.answer:
+        # We name each missing claim with its request, joined by "; ".
         todo = "; ".join(f"{c['expense_id']}: {c['request']}" for c in gaps)
-        # The new user message goes onto the same messages, so Claude still has every tool result.
+
+        # We append the new user message to the same messages, so the model still has every tool result.
         messages.append({"role": "user", "content": f"Your reply leaves out {todo}. "
                                                     "Send one complete reply to everything I asked."})
-        # run_agent(client, messages, tools) runs again; its calls join the record, and its reply, if it has text, replaces the draft.
+
+        # run_agent(client, messages, tools) runs again, with the longer conversation.
         again = run_agent(client, messages, tools)
+
+        # Its tool calls join the record (`+=` adds them to the end of run.calls).
         run.calls += again.calls
+
+        # Its reply, if it has text, replaces the draft; else we keep the draft.
         run.answer = again.answer or run.answer
 
-    #   Good practice: Build the reply from Claude's text, then add from the tool record any payment or ticket it left out, so the user always hears what really happened.
+    #   Good practice: Build the reply from the model's text, then add from the tool record any payment or ticket it left out, so the user always hears what really happened.
 
-    #   Bad practice: Sending Claude's text as it is: after max_tokens or a forgetful draft, a payment made or a ticket opened goes unmentioned.
+    #   Bad practice: Sending the model's text as it is: after max_tokens or a forgetful draft, a payment made or a ticket opened goes unmentioned.
 
     # Step 5:
 
+    # We start from the model's reply, or, if there is none, a sentence that says the request wasn't finished.
     answer = run.answer or "I couldn't finish this request."
-    # happened(run.calls) gives each payment and ticket with its id; those whose id the reply lacks are added.
+
+    # happened(run.calls) gives each payment and ticket with its id; we add those whose id the reply lacks (`*` lays them out item by item), joined by spaces.
     answer = " ".join([answer, *(words for i, words in happened(run.calls) if i not in answer)])
-    # missing(concerns, answer) runs again on the final reply; a claim still left out is named as not answered yet.
+
+    # missing(concerns, answer) runs again on the final reply (`:=` keeps its result in still_open); a claim still left out is named as not answered yet.
     if still_open := missing(concerns, answer):
         answer += " Not answered yet: " + ", ".join(c["expense_id"] for c in still_open) + "."
+
+    # We return the concerns, the record of tool calls and the final answer.
     return concerns, run.calls, answer
 
 

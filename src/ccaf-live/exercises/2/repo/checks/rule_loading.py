@@ -24,25 +24,33 @@ RULES_FOLDER = PROJECT / ".claude" / "rules"
 RULES = {path.name: read_frontmatter(path)[0].get("paths") for path in sorted(RULES_FOLDER.glob("*.md"))}
 
 
+# We define matches(): it says, as True or False (-> bool), whether a `paths` glob fits a file; both are paths from the folder that holds .claude/.
 def matches(pattern: str, file: str) -> bool:
-    """Does a `paths` glob match this file? Both are relative to the folder that holds .claude/."""
+    # We look for a pair of braces such as {ts,tsx} in the pattern with re.search(); `brace` is None when there is none.
     brace = re.search(r"\{([^{}]*)\}", pattern)
-    if brace:  # {ts,tsx} stands for one pattern per option
+
+    # If there are braces, each option stands for one pattern: we put each option in their place, call matches() again, and any() is True when one fits.
+    if brace:
         return any(matches(pattern[:brace.start()] + option + pattern[brace.end():], file) for option in brace[1].split(","))
 
-    #   Good practice: write a rule's paths with **/ to follow a file type anywhere (such as **/*.test.*), so Claude gets the rule wherever such a file lives.
+    #   Good practice: write a rule's paths with **/ to follow a file type anywhere (such as **/*.test.*), so the model gets the rule wherever such a file lives.
 
-    #   Bad practice: writing paths from memory and never testing them: a glob that misses a folder fails silently, and Claude works on those files without the rule.
+    #   Bad practice: writing paths from memory and never testing them: a glob that misses a folder fails silently, and the model works on those files without the rule.
 
     # Step 2:
 
+    # If the pattern has no "/", we put "**/" in front of it, so a bare name such as *.md matches in any folder.
     if "/" not in pattern:
         pattern = "**/" + pattern
+
+    # We start with an empty regular expression (regex) and build it up piece by piece below.
     regex = ""
-    # re.split() cuts the glob at each wildcard: **/ becomes any folders or none, ** anything, * any characters inside one folder name, ? one character.
+
+    # re.split() cuts the glob at each wildcard and keeps the wildcards too (the round brackets in its pattern); lstrip("/") first drops a "/" at the start.
     for part in re.split(r"(\*\*/|\*\*|\*|\?)", pattern.lstrip("/")):
-        # Everything between the wildcards is matched as written, with re.escape(part).
+        # We add each part to regex with +=: the dict's .get() turns **/ into any folders or none, ** anything, * any characters in one folder name, ? one character; re.escape(part) keeps other text as written.
         regex += {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}.get(part, re.escape(part))
+
     # re.fullmatch() needs the whole path to fit; the (?:/.*)? at the end lets a pattern that matches a folder cover everything in it.
     return re.fullmatch(regex + "(?:/.*)?", file) is not None
 
@@ -51,39 +59,46 @@ def rules_for(file: str, rules: dict = RULES) -> list[str]:
     return [name for name, paths in rules.items() if paths and any(matches(p, file) for p in paths)]
 
 
+# We define run_session(): it follows one session's tool calls (actions) and returns the rules in context at the end, in the order they arrived (-> list[str]).
 def run_session(actions: list[tuple[str, str]], rules: dict = RULES, log=print) -> list[str]:
-    """Follow one session. Returns the rules in context at the end, in the order they arrived."""
+    # The rules with no paths load at launch, so the context starts with them (the brackets are a short for loop).
     context = [name for name, paths in rules.items() if not paths]
-    log(f"[3] launch: {len(memory_at_launch('carla'))} CLAUDE.md + {', '.join(context) or 'no rule'}")
-    for tool, file in actions:
-        #   Good practice: let Claude change files with its own Read and Edit tools, not sed or other shell commands, so the rules scoped to those files load first.
 
-        #   Bad practice: asking Claude to 'just run a sed over the API files': no API rule loads, so the change can break conventions Claude was never shown.
+    # With log() we print how many CLAUDE.md files memory_at_launch('carla') loads, and the rules already in context, or "no rule".
+    log(f"[3] launch: {len(memory_at_launch('carla'))} CLAUDE.md + {', '.join(context) or 'no rule'}")
+
+    # We go through the session's tool calls one by one: the tool's name and the file it works on.
+    for tool, file in actions:
+        #   Good practice: let the model change files with its own Read and Edit tools, not sed or other shell commands, so the rules scoped to those files load first.
+
+        #   Bad practice: asking the model to 'just run a sed over the API files': no API rule loads, so the change can break conventions the model was never shown.
 
         # Step 3:
 
+        # Only Read, Edit and Write load rules: rules_for(file, rules) gives the matching ones and we keep those not in context yet; any other tool, such as sed in Bash, loads none ([]).
         new = [n for n in rules_for(file, rules) if n not in context] if tool in ("Read", "Edit", "Write") else []
-        # A rule joins the context once and stays there for the rest of the session.
+
+        # We add the new rules with +=: a rule joins the context once and stays there for the rest of the session.
         context += new
-        # The printed line names the call and the rules it brought in, or "nothing new".
+
+        # We print the call and the rules it brought in, or "nothing new" (an if … else inside the f-string).
         log(f"[3] {tool} {file}\n      -> {'loads ' + ', '.join(new) if new else 'nothing new'}")
+
+    # We return the rules in context at the end, in the order they arrived.
     return context
 
 
-#   Good practice: test rule globs with files that must get no rule as well as files that must, because a glob that is too wide fills Claude's context silently.
+#   Good practice: test rule globs with files that must get no rule as well as files that must, because a glob that is too wide fills the model's context silently.
 
 #   Bad practice: checking only the files a rule should match: a too-wide glob would load the API rule during work on the booking form, and nobody would notice.
 
 # Step 4:
 
+# We list the rules each file must get: a handler in src/api/ api.md, a test elsewhere testing.md (**/*.test.*), a test in src/api/ both, the last two none (a glob that matched them is too wide).
 EXPECTED = {
-    # A handler in src/api/ gets the API conventions, api.md, and nothing else.
     "src/api/bookings.ts": ["api.md"],
-    # A test file outside src/api/ gets testing.md only, through its **/*.test.* glob.
     "src/lib/nights.test.ts": ["testing.md"],
-    # A test file in src/api/ matches both globs, so it gets both rules.
     "src/api/bookings.test.ts": ["api.md", "testing.md"],
-    # The last two must get no scoped rule: a glob that matched them would be too wide.
     "src/lib/nights.ts": [],
     "src/ui/BookingForm.tsx": [],
 }

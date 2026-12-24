@@ -21,14 +21,23 @@ SYSTEM = ("You coordinate a research team. Delegate with the Agent tool. Each re
           "If a topic stays open, answer with what you have and say what is missing.")
 
 
+# We define report_up(): it runs one subagent and, whatever happens, gives the coordinator a report with the same fields (-> dict).
 def report_up(client, call, log=quiet) -> dict:
-    """Run one subagent. Whatever happens, the coordinator gets a report with the same fields."""
+    # We make searches, a SearchLog(log): this subagent's search tool, which records what was found, what came back empty and what failed.
     searches = SearchLog(log)
+
+    # We look up the subagent in TEAM by the call's subagent_type.
     who = TEAM[call.input["subagent_type"]]
+
+    # We run the subagent inside try, so the except below can catch AgentStopped when it stops early.
     try:
+        # run_subagent() runs it on the coordinator's prompt, with with_log(searches) as its toolbox, so every search is recorded.
         answer = run_subagent(client, who, call.input["prompt"], toolbox=with_log(searches))
     except AgentStopped as exc:
+        # A subagent that stopped early has no answer, so we set answer to an empty text.
         answer = ""
+
+        # We append the stop to searches.failures as one more failure, with the call's description as the query it tried.
         searches.failures.append({"failure_type": f"subagent stopped: {exc}", "attempts": 1,
                                   "attempted_query": call.input["description"]})
 
@@ -38,11 +47,16 @@ def report_up(client, call, log=quiet) -> dict:
 
     # Step 4:
 
+    # answered is not empty when some search got an answer (`or` takes searches.found, or searches.empty when nothing was found).
     answered = searches.found or searches.empty
-    # complete has no failures; partial has some, but an answer and an answered search too; anything else has failed.
+
+    # We set status: "complete" with no failures; "partial" with some, but an answer and an answered search too; otherwise "failed" (two `if … else` in a row).
     status = "complete" if not searches.failures else "partial" if answer and answered else "failed"
+
+    # We log the subagent's name, its status and how many searches came back empty or failed.
     log(f"[4] {who.name} reports: {status}, {len(searches.empty)} empty, {len(searches.failures)} failed")
-    # The findings go up together with empty_searches and failures, so the coordinator sees all three.
+
+    # We return the findings together with empty_searches and failures, so the coordinator sees all three.
     return {"status": status, "findings": answer, "empty_searches": searches.empty, "failures": searches.failures}
 
 
@@ -53,41 +67,61 @@ class Recovery:
         self.client, self.log = client, log
         self.reports: list[dict] = []
 
+    # We define run_calls(): it runs every Agent call of one reply with report_up() and returns one tool result for each (-> list[dict]).
     def run_calls(self, calls: list) -> list[dict]:
-        # Worked out once per reply: what the coordinator knew when it wrote these calls.
+        # Once per reply, any() checks whether an earlier report had failures, which is what the coordinator knew when it wrote these calls.
         after_failure = any(r["failures"] for r in self.reports)
-        why = "[5] after the failure, coordinator tries" if after_failure else "coordinator starts"
-        results = []
-        for call in calls:
-            #   Good practice: return the whole failure report to the coordinator as the tool result, with what was tried and the alternatives, so Claude can choose a different source.
 
-            #   Bad practice: passing back only "failed": Claude has nothing to choose from, so it may run the same search again or drop the topic.
+        # We pick the start of the log line: "after the failure, coordinator tries" or "coordinator starts" (`if … else` picks one).
+        why = "[5] after the failure, coordinator tries" if after_failure else "coordinator starts"
+
+        # We start an empty list, results, for one tool result per call.
+        results = []
+
+        # We go through the calls one by one.
+        for call in calls:
+            #   Good practice: return the whole failure report to the coordinator as the tool result, with what was tried and the alternatives, so the model can choose a different source.
+
+            #   Bad practice: passing back only "failed": the model has nothing to choose from, so it may run the same search again or drop the topic.
 
             # Step 5:
 
+            # We log the call's subagent_type and description after why.
             self.log(f"{why}: {call.input['subagent_type']}, {call.input['description']}")
-            # report_up(self.client, call, self.log) runs the subagent; every report is also kept in self.reports for the coverage notes.
+
+            # report_up(self.client, call, self.log) runs the subagent and returns its report.
             report = report_up(self.client, call, self.log)
+
+            # We append every report to self.reports too, for the coverage notes.
             self.reports.append(report)
-            # Only a failed report is marked as an error; a partial one is a normal result, with its findings and failures as JSON.
+
+            # failed is True only for a failed report, so only it is marked as an error; a partial one is a normal result.
             failed = report["status"] == "failed"
+
+            # We append tool_result(call, ...): the whole report as JSON (json.dumps), with its findings and failures, marked is_error only if failed.
             results.append(tool_result(call, json.dumps(report, ensure_ascii=False), failed))
+
+        # We return the results, one for each call.
         return results
 
-    #   Good practice: write the coverage notes in code from what was recorded, not from Claude's answer, because whether Claude mentions a gap can change from one run to the next.
+    #   Good practice: write the coverage notes in code from what was recorded, not from the model's answer, because whether the model mentions a gap can change from one run to the next.
 
-    #   Bad practice: counting on Claude's final answer to admit what it couldn't check: one run says so, the next may not, and the report then hides the gap.
+    #   Bad practice: counting on the model's final answer to admit what it couldn't check: one run says so, the next may not, and the report then hides the gap.
 
+    # We define coverage_notes(): it writes in code the notes that go under the report, from the reports kept in self.reports (-> list[str]).
     def coverage_notes(self) -> list[str]:
         # Step 6:
 
+        # Every empty search of every report becomes a "searched, nothing found" note (the brackets are a short double for loop).
         notes = [f"searched, nothing found: {query}" for r in self.reports for query in r["empty_searches"]]
-        # Each failure becomes a NOT REACHED note with its failure_type and attempts: a question that stays open.
+
+        # We go through the reports one by one.
         for r in self.reports:
-            # r["failures"] holds one record per search that failed, with the query it tried.
+            # We go through r["failures"], one record per failed search, and append for each a NOT REACHED note with its failure_type, attempts and query: a question that stays open.
             for f in r["failures"]:
                 notes.append(f"NOT REACHED ({f['failure_type']}, {f['attempts']} attempts): {f['attempted_query']}")
-        # With no report at all, the one note says that nothing was researched.
+
+        # We return the notes; with no report at all, the one note says that nothing was researched (`if … else`).
         return notes if self.reports else ["NOTHING RESEARCHED: the coordinator started no subagent"]
 
 

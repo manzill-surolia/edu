@@ -29,22 +29,28 @@ CONCLUSIONS = json_format(
 
 #   Bad practice: treating every pair of different numbers as a contradiction: a fall from 412 to 298 in one plan over two years reads as a dispute, not a trend.
 
+# We define compare(): it returns the pairs of finding ids that contradict each other, and the pairs that show a change over time (-> tuple[list, list]).
 def compare(findings: dict[str, dict]) -> tuple[list, list]:
-    """Pairs of finding ids that contradict each other, and pairs that show a change over time."""
     # Step 3:
 
+    # We start two empty lists: one for conflicts, one for changes over time.
     conflicts, changes = [], []
-    # combinations(findings.items(), 2) looks at every pair of findings once.
+
+    # combinations(findings.items(), 2) gives every pair of findings once, each finding as its id and its record.
     for (a, fa), (b, fb) in combinations(findings.items(), 2):
-        # Only findings of the same measure, never "other", and with two known, different values are compared.
+        # same_measure is True when both findings have the same measure and it isn't "other" (`a == b != c` checks both at once).
         same_measure = fa["measure"] == fb["measure"] != "other"
+
+        # We compare only findings of the same measure, with two known values (None not in ...) that differ.
         if same_measure and None not in (fa["value"], fb["value"]) and fa["value"] != fb["value"]:
-            # Two urls are two sources, so the pair is a conflict whatever their years: their methods may differ, and synthesis says why.
+            # Two urls are two sources, so we append the pair to conflicts whatever their years: their methods may differ, and synthesis says why.
             if fa["url"] != fb["url"]:
                 conflicts.append([a, b])
-            # Two values of one source are a change over time only with two known, different data_year values; else they describe two things in it, such as pavement and shade sails.
+            # Otherwise (elif), two values of one source are a change over time only with two known, different data_year values; else they describe two things in it, such as pavement and shade sails.
             elif None not in (fa["data_year"], fb["data_year"]) and fa["data_year"] != fb["data_year"]:
                 changes.append([a, b])
+
+    # We return both lists.
     return conflicts, changes
 
 
@@ -73,9 +79,12 @@ def problems_in(conclusions: dict, findings: dict, conflicts: list) -> list[str]
     return problems + [f"{i} is not a finding" for i in sorted(used - set(findings))]
 
 
+# We define write_conclusions(): it returns the conclusions, and the problems still in them after the last draft (-> tuple[dict, list[str]]).
 def write_conclusions(client, findings: dict, conflicts: list, changes: list, log=quiet) -> tuple[dict, list[str]]:
-    """The conclusions, and the problems that were still in them after the last draft."""
+    # We start problems empty: the first draft has nothing to fix yet.
     problems: list[str] = []
+
+    # We ask for up to MAX_DRAFTS drafts; attempt counts 1, 2, 3 (range(1, MAX_DRAFTS + 1)).
     for attempt in range(1, MAX_DRAFTS + 1):
         #   Good practice: give the synthesis agent every finding in full, the conflicts code found, and separate sections for settled and contested points, so it doesn't pick one value.
 
@@ -83,15 +92,20 @@ def write_conclusions(client, findings: dict, conflicts: list, changes: list, lo
 
         # Step 4:
 
+        # The prompt asks for conclusions that use every finding, and holds all the findings in full as JSON (json.dumps), the conflicts and the changes over time.
         prompt = ("Write the conclusions from these findings. Use every finding. "
                   "Code has already checked each excerpt against its source.\n"
                   f"<findings>{json.dumps(findings, ensure_ascii=False)}</findings>\n"
                   f"<conflicts>{conflicts}</conflicts>\n<changes_over_time>{changes}</changes_over_time>")
-        # From the second draft on, the prompt also names what was wrong with the last one.
+
+        # If problems is not empty (from the second draft on), we add (`+=`) what was wrong with the last draft to the end of the prompt.
         if problems:
             prompt += f"\nYour previous conclusions had these problems: {'; '.join(problems)}"
-        # run_subagent(client, SYNTHESIS, prompt, CONCLUSIONS) asks for one position per finding under each contested topic, never merged.
+
+        # We ask synthesis with run_subagent(client, SYNTHESIS, prompt, CONCLUSIONS) for established and contested points, with one position per finding under each contested topic, never merged.
         draft = run_subagent(client, SYNTHESIS, prompt, CONCLUSIONS)
+
+        # We log the draft's number and how many established and contested points it has.
         log(f"[4] draft {attempt}: {len(draft['established'])} established, {len(draft['contested'])} contested")
 
         #   Good practice: check each draft in code for conflicts that lost a side or findings left out, and send it back with the problems named, up to a set number of tries.
@@ -100,11 +114,17 @@ def write_conclusions(client, findings: dict, conflicts: list, changes: list, lo
 
         # Step 5:
 
+        # problems_in() lists conflicts not kept under one contested topic, contested findings stated as established, findings left out and ids that are no finding.
         problems = problems_in(draft, findings, conflicts)
+
+        # We log the problems joined with "; ", or (`or`) that both sides were kept and every finding used.
         log("[5]   " + ("; ".join(problems) or "both sides kept, every finding used"))
-        # A clean draft ends the loop; otherwise the next round sends these problems back, up to MAX_DRAFTS drafts.
+
+        # If the draft is clean (no problems), break ends the loop; otherwise the next round sends these problems back, up to MAX_DRAFTS drafts.
         if not problems:
             break
+
+    # We return the last draft and the problems still in it.
     return draft, problems
 
 

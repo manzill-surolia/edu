@@ -43,18 +43,26 @@ class Router:
         self.queue: list[dict] = []  # what a person gets: the reasons, the record and the source next to each other
         self.samples: list[dict] = []  # already posted, but a person still compares these with their source
 
-    #   Good practice: send a record to a person when a code check fails, whatever confidence Claude gives, or when a field falls below its measured threshold.
+    #   Good practice: send a record to a person when a code check fails, whatever confidence the model gives, or when a field falls below its measured threshold.
 
-    #   Bad practice: trusting a record because Claude says it is 0.97 sure: a total that its own lines contradict still goes straight to the ledger.
+    #   Bad practice: trusting a record because the model says it is 0.97 sure: a total that its own lines contradict still goes straight to the ledger.
 
+    # We define route(): it sends one checked document to a person or to the ledger, and gives back nothing (-> None).
     def route(self, doc_id: str, done: Checked, source: str) -> None:
         # Step 4:
 
+        # The reasons are the checks' problems plus, when there is a record, reasons_to_review(): a GATED field that is null or below its threshold, or a currency that is unclear or other.
         reasons = done.problems + (reasons_to_review(done.record, self.limits) if done.record else [])
-        # The queue gets the reasons, the record and its source side by side, so a person sees at once where to look.
+
+        # If there is any reason, a person takes the document.
         if reasons:
+            # We log each reason on its own line under "to a person" ("".join glues the lines together).
             self.log("[4]   to a person:" + "".join(f"\n        - {reason}" for reason in reasons))
+
+            # The queue gets the reasons, the record and its source side by side, so a person sees at once where to look.
             self.queue.append({"doc_id": doc_id, "reasons": reasons, "record": done.record, "source": source})
+
+            # return stops here, so this record is not posted.
             return
 
         #   Good practice: have a person check a random sample of the records that passed, some of each type, because confident mistakes would otherwise never be seen.
@@ -63,38 +71,49 @@ class Router:
 
         # Step 5:
 
+        # We read the record's document type.
         doc_type = done.record["doc_type"]
+
+        # We count one more accepted record of this type (get gives 0 for the first one).
         self.accepted[doc_type] = self.accepted.get(doc_type, 0) + 1
-        # Here the 1st, 11th, 21st... of each type is sampled, so the output repeats; in real use pick at random: random.random() < 0.1.
+
+        # Here the 1st, 11th, 21st... of each type is sampled (% gives the remainder), so the output repeats; in real use pick at random: random.random() < 0.1.
         sampled = self.accepted[doc_type] % SAMPLE_EVERY == 1
+
         # A sampled record is still posted, but a person also compares it with its source.
         if sampled:
             self.samples.append({"doc_id": doc_id, "record": done.record, "source": source})
+
+        # We log that it was accepted and, if it was sampled, that a person checks it too (1 in SAMPLE_EVERY).
         self.log(f"[5]   accepted{f', and sampled for a check (1 in {SAMPLE_EVERY})' if sampled else ''}")
-        # self.ledger.post(record) posts the accepted record (downstream/ledger.py).
+
+        # self.ledger.post(done.record) posts the accepted record (downstream/ledger.py), and we log what it says.
         self.log(f"[6]   ledger: {self.ledger.post(done.record)}")
 
 
-#   Good practice: ask Claude for a confidence on each key field, not one for the whole record, so a reviewer knows which value to check first.
+#   Good practice: ask the model for a confidence on each key field, not one for the whole record, so a reviewer knows which value to check first.
 
 #   Bad practice: one confidence for the whole record: a doubtful total hides behind a sure vendor, and the reviewer has to recheck every field.
 
+# We define process(): the one path every document takes (extract, check, retry, route, then the ledger or a person), giving a Checked (-> Checked); a night's batch may bring the first record.
 def process(client, router: Router, doc_id: str, source: str, record: dict | None = None,
             max_retries: int = MAX_RETRIES) -> Checked:
-    """The one path every document takes.
-
-    Extract, check, retry, route, then the ledger or a person.
-    A night's batch (batch/nightly.py) has made the first `record` already.
-    """
     # Step 3:
 
+    # extract_checked() extracts with CONFIDENT_TOOL unless a record is given, checks it and retries up to max_retries times; done is the Checked result.
     done = extract_checked(client, source, [CONFIDENT_TOOL], record, max_retries)
-    # The log shows the outcome and, when there is a record, how sure Claude is of each GATED field.
+
+    # We log the document's id and its outcome.
     router.log(f"\n[3] {doc_id}: {done.outcome}")
+
+    # When there is a record, we also log how sure the model is of each GATED field (join puts the names and numbers on one line).
     if done.record:
         router.log(f"[3]   sure: {', '.join(f'{name} {sure}' for name, sure in done.record['confidence'].items())}")
+
     # router.route(doc_id, done, source) sends it on, to the ledger or to a person.
     router.route(doc_id, done, source)
+
+    # We return the Checked result.
     return done
 
 

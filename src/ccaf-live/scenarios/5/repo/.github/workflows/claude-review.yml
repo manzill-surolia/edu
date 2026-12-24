@@ -16,7 +16,7 @@
 #      REVIEW.md too, so have an owner review changes (CODEOWNERS).
 name: Claude review
 
-#   Good practice: Run the Claude review automatically on every pull-request push, with a token that can only read, because the code under review was written by someone else.
+#   Good practice: Run the review automatically on every pull-request push, with a token that can only read, because the code under review was written by someone else.
 
 #   Bad practice: Giving the review job a token that can write: the code it handles comes from whoever opened the pull request, so a hostile change could get that power too.
 

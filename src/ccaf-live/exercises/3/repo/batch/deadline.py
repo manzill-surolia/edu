@@ -18,7 +18,9 @@ MAX_WINDOW = SLA_HOURS - BATCH_LIMIT  # collect for longer than this, and a slow
 
 #   Bad practice: sending a late retry as another batch: it can take up to 24 hours again, so the documents miss the deadline you promised.
 
+# We define retry_route(): from the hours left before the deadline (hours_left), it picks the route for a retry, as text (-> str).
 def retry_route(hours_left: float) -> str:
     # Step 5:
 
+    # If a whole batch still fits (hours_left >= BATCH_LIMIT, 24 hours), we return "batch" at half price; otherwise "messages", the Messages API (`a if … else b` picks one).
     return "batch" if hours_left >= BATCH_LIMIT else "messages"

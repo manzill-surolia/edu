@@ -26,17 +26,19 @@ NOTE = ("These examples show how to read each format. They leave out confidence:
         "judge it for each document yourself.")
 
 
-#   Good practice: wrap few-shot examples in their own XML tags, apart from the real input, so Claude can tell an example's values from the input's own.
+#   Good practice: wrap few-shot examples in their own XML tags, apart from the real input, so the model can tell an example's values from the input's own.
 
-#   Bad practice: pasting examples straight above the real input with no tags: Claude can't see where they end, and values from an example leak into the answer.
+#   Bad practice: pasting examples straight above the real input with no tags: the model can't see where they end, and values from an example leak into the answer.
 
+# We define with_examples(): it builds the prompt of every document on its way to the ledger, the examples first and then the document (-> str).
 def with_examples(text: str) -> str:
-    """The prompt of every document on its way to the ledger."""
     # Step 2:
 
+    # For each example in EXAMPLES, an f-string puts it in <example> tags: its document, its reason (<why>) and its record as JSON (json.dumps); "\n".join puts them one under another.
     shots = "\n".join(f"<example>\n<document>\n{e['document']}\n</document>\n<why>{e['why']}</why>\n"
                       f"<record>{json.dumps(e['record'])}</record>\n</example>" for e in EXAMPLES)
-    # NOTE says the examples leave out confidence, so Claude judges that itself; as_document(text) adds the real document after them.
+
+    # We wrap NOTE and the examples in <examples> tags; NOTE says they leave out confidence, so the model judges that itself, and as_document(text) adds the real document after them.
     return f"<examples>\n{NOTE}\n{shots}\n</examples>\n\n{as_document(text)}"
 
 

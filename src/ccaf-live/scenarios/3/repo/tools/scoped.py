@@ -26,17 +26,16 @@ TOOLBOX = {
     "verify_fact": (VERIFY_FACT, verify_fact),
 }
 
-#   Good practice: give each subagent only the tools its role needs, and refuse in code a call to any other: with fewer tools, Claude picks the right one more reliably.
+#   Good practice: give each subagent only the tools its role needs, and refuse in code a call to any other: with fewer tools, the model picks the right one more reliably.
 
-#   Bad practice: handing every subagent the full toolbox "in case it helps": agents drift into each other's jobs, and Claude picks the wrong tool more often.
+#   Bad practice: handing every subagent the full toolbox "in case it helps": agents drift into each other's jobs, and the model picks the wrong tool more often.
 
 # Step 2:
 
+# TOOLS_FOR gives each role its list: web-search and document-analysis get the one tool that fetches their kind of source, synthesis only the narrow verify_fact, and report-writer none.
 TOOLS_FOR = {
-    # web-search and document-analysis each get the one tool that fetches their kind of source.
     "web-search": ["search_web"],
     "document-analysis": ["read_document"],
-    # synthesis gets only the narrow verify_fact, and report-writer writes from its prompt alone, with no tool.
     "synthesis": ["verify_fact"],
     "report-writer": [],
 }

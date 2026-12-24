@@ -89,35 +89,45 @@ def load_for_file(opened: str, say=print) -> list[Path]:
     return loaded
 
 
-#   Good practice: compare what a fresh clone loads with what loads for you, because Claude follows only the instructions that reach it, and a missing rule gives no error.
+#   Good practice: compare what a fresh clone loads with what loads for you, because the model follows only the instructions that reach it, and a missing rule gives no error.
 
-#   Bad practice: assuming teammates get the same instructions you do: a rule in your user file never reaches their Claude, and their answers quietly break the standard.
+#   Bad practice: assuming teammates get the same instructions you do: a rule in your user file never reaches their Claude Code, and their answers quietly break the standard.
 
+# We define never_reach(): it returns the rules that load for me (Priya) but never reach a teammate (Tom).
 def never_reach(teammate: list[Path], me: list[Path]) -> list[str]:
     # Step 6:
 
+    # We collect every line of the teammate's loaded files, as visible_text(f) gives them, split into lines with splitlines() (the brackets are a short for loop).
     theirs = [line for f in teammate for line in visible_text(f).splitlines()]
-    # Priya's rules: the "- " lines of her files as visible_text(path) gives them, so a comment Claude Code strips doesn't count.
+
+    # We keep Priya's rules: the "- " lines of her files (me) as visible_text(f) gives them, so a comment Claude Code strips doesn't count.
     mine = [line for f in me for line in visible_text(f).splitlines() if line.startswith("- ")]
-    # Each rule of hers that Tom lacks. A script can't tell taste from a misplaced standard, so it only lists them.
+
+    # We return each of her rules that is not in theirs (Tom's lines); a script can't tell taste from a misplaced standard, so it only lists them.
     return [rule for rule in mine if rule not in theirs]
 
 
 #   Good practice: turn a "never" that must hold into a deny rule and an "every time" into a hook in settings.json, because Claude Code enforces those; CLAUDE.md is only advice.
 
-#   Bad practice: writing "Never read .env" only in CLAUDE.md: Claude usually obeys, but nothing stops it the one time it doesn't.
+#   Bad practice: writing "Never read .env" only in CLAUDE.md: the model usually obeys, but nothing stops it the one time it doesn't.
 
+# We define enforced(): it reads settings.json as a dict and returns, as lines of text, what Claude Code enforces.
 def enforced(settings: dict) -> list[str]:
     # Step 7:
 
+    # We write one "never" line, with an f-string, for each deny rule in settings["permissions"]["deny"], such as Read(./.env) (the brackets are a short for loop).
     never = [f"never with Claude's file tools: {rule}" for rule in settings["permissions"]["deny"]]
-    # Each PostToolUse hook with its matcher: after every Edit or Write, Claude Code runs the type check itself.
+
+    # We start always as an empty list, for the PostToolUse hooks: after every Edit or Write, Claude Code runs the type check itself.
     always = []
+
+    # We go through each group under settings["hooks"]["PostToolUse"]; a group names its matcher once and lists the hooks that run for it.
     for group in settings["hooks"]["PostToolUse"]:
-        # A group names its matcher once and lists the hooks that run for it.
+        # For each hook in the group, append adds one line: the group's matcher and the hook's command.
         for hook in group["hooks"]:
             always.append(f"after every {group['matcher']}: {hook['command']}")
-    # Both lists, the rules Claude Code enforces for Priya and for Tom alike.
+
+    # We return both lists joined with +, the rules Claude Code enforces for Priya and for Tom alike.
     return never + always
 
 

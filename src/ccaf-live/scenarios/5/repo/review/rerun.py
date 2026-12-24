@@ -22,9 +22,11 @@ from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 #   Bad practice: Expecting a new run to remember the last review: it can't, so every push gets the same comments again, and developers stop reading them.
 
+# We define posted_findings(): it reads the findings already posted on the pull request after the first push, as a list of dicts (-> list[dict]).
 def posted_findings() -> list[dict]:
     # Step 1:
 
+    # We read shop/posted_findings.json as text, and json.loads() turns it into a list of dicts.
     return json.loads((SHOP / "posted_findings.json").read_text(encoding="utf-8"))
 
 
@@ -36,21 +38,25 @@ def rerun_schema() -> dict:
     return schema
 
 
-#   Good practice: On a re-review, have Claude give each earlier finding a status, fixed or open, by its id, apart from the list of new findings.
+#   Good practice: On a re-review, have the model give each earlier finding a status, fixed or open, by its id, apart from the list of new findings.
 
 #   Bad practice: Asking for one flat list of everything wrong: an old problem still open looks like a new one, so its comment is posted a second time.
 
+# We define review_again(): it reviews the next push along with the posted findings, and returns the status of each earlier finding by id, and what this run reports.
 def review_again(posted: list[dict]) -> tuple[dict[str, str], list[dict]]:
-    """The status of each earlier finding by id, and what this run reports."""
     # Step 2:
 
+    # The prompt is prompts/rerun.md followed by the posted findings as JSON text (json.dumps).
     prompt = f"{load_prompt('rerun')} {json.dumps(posted)}"
+
     # as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True) is the code after the author's next push, numbered by line.
     code = as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True)
-    # rerun_schema() adds "earlier", a status for each id, to the findings of schemas/findings.json.
+
+    # ask() runs the review in SECOND_PUSH with REVIEW.md; rerun_schema() adds "earlier", a status for each id, to the findings, and we keep the structured_output.
     reply = ask(prompt, rerun_schema(), "rerun/second_push", stdin=code, cwd=SECOND_PUSH,
                 review_rules=True)["structured_output"]
-    # Back come the status of each earlier finding by id, and the findings this run reports.
+
+    # Back come the status of each earlier finding by id (the braces are a short for loop that builds a dict), and the findings this run reports.
     return {e["id"]: e["status"] for e in reply["earlier"]}, reply["findings"]
 
 
@@ -59,15 +65,18 @@ def place(finding: dict) -> tuple:
     return finding["file"], finding["symbol"], finding["category"]
 
 
-#   Good practice: Drop repeat comments in code as well, matched on file, function and kind of problem, because a prompt can ask Claude not to repeat but can't guarantee it.
+#   Good practice: Drop repeat comments in code as well, matched on file, function and kind of problem, because a prompt can ask the model not to repeat but can't guarantee it.
 
 #   Bad practice: Trusting the prompt alone, or matching repeats by line number: lines move with every push, so an old finding comes back as a "new" one.
 
+# We define is_repeat(): it says whether a new finding repeats a posted one that is still open (-> bool).
 def is_repeat(finding: dict, posted: list[dict], status: dict[str, str]) -> bool:
     # Step 3:
 
+    # We keep the posted findings whose status is not "fixed"; get() gives None for one with no status, so it counts as open (the brackets are a short for loop).
     still_open = [f for f in posted if status.get(f["id"]) != "fixed"]
-    # place(finding) is the file, the symbol and the category, which stay the same when lines move.
+
+    # place() is the file, the symbol and the category, which stay the same when lines move: a repeat has the place of a finding still open (the braces build a set).
     return place(finding) in {place(f) for f in still_open}
 
 

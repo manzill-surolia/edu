@@ -21,24 +21,34 @@ class SubagentTimeout(Exception):
     """Carries the query that got no answer."""
 
 
+# We define with_deadline(): it returns the tools for one subagent with a time limit, as the function run; each result is also put in the caller's list `partial`.
 def with_deadline(partial: list[dict], took, log=quiet):
-    """The tools for one subagent, with a time limit. Results are also put in the caller's list `partial`."""
+    # used counts the seconds the subagent's tool calls have taken so far.
     used = 0
 
+    # We define run(): the subagent's tool calls come here; it adds up the time, stops at the deadline, and otherwise returns the tool's results (-> list).
     def run(name: str, args: dict) -> list[dict]:
+        # nonlocal lets run() change used of with_deadline(), not make a new one.
         nonlocal used
+
+        # took(name, args) says how many seconds this tool call needs, and we add them to used (+=).
         used += took(name, args)
+
+        # The query is the call's argument values, joined by spaces, so the log and the error can name it.
         query = " ".join(args.values())
 
-        #   Good practice: tell Claude plainly when a tool timed out, and for which query, instead of returning an empty result: empty tells it the search ran and found nothing.
+        #   Good practice: tell the model plainly when a tool timed out, and for which query, instead of returning an empty result: empty tells it the search ran and found nothing.
 
         #   Bad practice: returning [] on a timeout: the report can then state that no evidence exists on a topic whose search never finished.
 
         # Step 2:
 
+        # If the time used is past DEADLINE, the subagent gets no answer for this query.
         if used > DEADLINE:
+            # We log which query got no answer in time.
             log(f"[2] \"{query}\": no answer in {DEADLINE} simulated s")
-            # SubagentTimeout(query) ends the subagent's conversation, and run_call(client, call, partial) turns it into the error the coordinator gets.
+
+            # raise SubagentTimeout(query) ends the subagent's conversation, and run_call(client, call, partial) turns it into the error the coordinator gets.
             raise SubagentTimeout(query)
 
         #   Good practice: save each tool result outside the subagent as it arrives, so a subagent that is stopped or fails still leaves what it found for the coordinator.
@@ -47,10 +57,17 @@ def with_deadline(partial: list[dict], took, log=quiet):
 
         # Step 1:
 
+        # run_tool(name, args) runs the real tool (search_web or read_document) and returns its list of sources.
         output = run_tool(name, args)
-        # partial is the caller's list, so it outlives the subagent: run_call(client, call, partial) puts it into the error if the subagent fails.
+
+        # partial is the caller's list, so extend() adds the sources to a list that outlives the subagent: run_call(client, call, partial) puts it into the error if the subagent fails.
         partial.extend(output)
+
+        # We log how many sources the tool returned, all kept.
         log(f"[1] {name} returned {len(output)} source(s), kept")
+
+        # We return the tool's results, so the subagent gets them as usual.
         return output
 
+    # We return the function run itself (not a call of it), for the subagent to use as its run_tool.
     return run

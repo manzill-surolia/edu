@@ -11,7 +11,7 @@ The project's memory for Claude Code: the team's shared standards.
 # Parcelo: parcel tracking web shop
 
 <!-- Good practice: write team standards in the project's CLAUDE.md and commit it, as short lines anyone can check, because each session starts knowing only what files tell it. -->
-<!-- Bad practice: leaving where code goes and the test commands out of the shared file: each session, and each teammate's Claude, has to guess them. -->
+<!-- Bad practice: leaving where code goes and the test commands out of the shared file: each session, and each teammate's Claude Code, has to guess them. -->
 <!-- Step 2: -->
 <!-- Where new code goes, and which old code not to copy: legacy/ has its own CLAUDE.md for the rules inside it. -->
 - New app code goes in `src/` (TypeScript). `legacy/` is still live. Don't copy its patterns into new code.

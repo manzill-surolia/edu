@@ -58,64 +58,88 @@ def use_tool(block, call_tool, before_tool, after_tool) -> dict:
     return result
 
 
-#   Good practice: send the whole conversation, as a list of messages, on every API call, because Claude keeps no memory between calls: the list is all it knows.
+#   Good practice: send the whole conversation, as a list of messages, on every API call, because the model keeps no memory between calls: the list is all it knows.
 
-#   Bad practice: sending only the newest message each time: Claude forgets what the customer said earlier and the tool results it already got.
+#   Bad practice: sending only the newest message each time: the model forgets what the customer said earlier and the tool results it already got.
 
+# We define run_agent(): it loops until the model ends its turn and returns a Run (-> Run); call_tool(name, input) returns {"content": [...], "isError": bool}.
 def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool,
               before_tool=None, after_tool=None, log=quiet) -> Run:
-    """Loop until Claude ends its turn. call_tool(name, input) returns {"content": [...], "isError": bool}."""
     # Step 1:
 
+    # The conversation starts as a list with one user message, the customer's request; every round sends the whole list.
     messages = [{"role": "user", "content": request}]
+
     # log(line) prints the [1] line, so the run shows what the customer asked.
     log(f"[1] customer: {request}")
 
+    # We start an empty Run() for the result, and count the resends from 0.
     run, resends = Run(), 0
+
+    # We go round at most MAX_ROUNDS times, a safety net only (range(1, MAX_ROUNDS + 1) counts round_no from 1).
     for round_no in range(1, MAX_ROUNDS + 1):
+        # We send the system prompt, the tools and the whole list of messages to the model with client.messages.create().
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
+
+        # If the reply broke a strict schema (stop_reason "schema_enforcement_failed") and nothing was resent yet, we throw it away and run nothing.
         if response.stop_reason == "schema_enforcement_failed" and resends == 0:
-            resends += 1  # the reply broke a strict schema: throw it away, run nothing, ask once more
+            # We count the resend, so this happens only once.
+            resends += 1
+
+            # continue starts the next round, which asks once more with the same messages.
             continue
 
-        #   Good practice: decide what to do next from stop_reason (the API's label for why Claude stopped), not from the reply's text, and keep each whole reply in the history.
+        #   Good practice: decide what to do next from stop_reason (the API's label for why the model stopped), not from the reply's text, and keep each whole reply in the history.
 
         #   Bad practice: ending the loop because the reply has text in it: "checking both orders" comes with tool requests, and the agent stops before they run.
 
         # Step 2:
 
+        # We keep the whole reply, tool requests included, in the history as an assistant message.
         messages.append({"role": "assistant", "content": response.content})
-        # log(line) prints [2] with response.stop_reason: "tool_use" while Claude waits for tool results, "end_turn" when it has finished.
+
+        # log(line) prints [2] with response.stop_reason: "tool_use" while the model waits for tool results, "end_turn" when it has finished.
         log(f"[2] round {round_no}: stop_reason = {response.stop_reason}")
 
+        # If stop_reason is "tool_use", the model asks for tools, so we run them.
         if response.stop_reason == "tool_use":
+            # results collects this reply's tool results; it starts empty.
             results = []
 
-            #   Good practice: run every tool_use block in Claude's reply and return each result with its tool_use_id; Claude only asks for tools, and your code runs them.
+            #   Good practice: run every tool_use block in the model's reply and return each result with its tool_use_id; the model only asks for tools, and your code runs them.
 
             #   Bad practice: running only the first tool call of a reply: the other calls get no tool_result, and the API refuses the next request.
 
             # Step 3:
 
+            # We go through every tool_use block in the reply and skip the text blocks (the brackets are a short for loop).
             for block in (b for b in response.content if b.type == "tool_use"):
                 # use_tool(block, call_tool, before_tool, after_tool) runs the hook before, then the tool, then the hook after.
                 result = use_tool(block, call_tool, before_tool, after_tool)
+
                 # Each tool_result carries the tool_use_id of its request; a failure goes back too, marked is_error.
                 results.append({"type": "tool_result", "tool_use_id": block.id,
                                 "content": result["content"], "is_error": result["isError"]})
-                # run.calls keeps the names of the tools Claude asked for, in order.
+
+                # run.calls keeps the names of the tools the model asked for, in order.
                 run.calls.append(block.name)
+
+                # We log the [3] line: the tool, its input as JSON (json.dumps), and "ok" or "error".
                 log(f"[3]   {block.name}({json.dumps(block.input)}) -> {'error' if result['isError'] else 'ok'}")
 
-            #   Good practice: send all the tool results of one reply together in the very next user message, then call Claude again, so it decides with every answer in front of it.
+            #   Good practice: send all the tool results of one reply together in the very next user message, then call the model again, so it decides with every answer in front of it.
 
-            #   Bad practice: calling Claude again before the tool results are in the history: the API refuses the request, and Claude never sees the details it asked for.
+            #   Bad practice: calling the model again before the tool results are in the history: the API refuses the request, and the model never sees the details it asked for.
 
             # Step 4:
 
+            # All the results go back together, as the next user message.
             messages.append({"role": "user", "content": results})
+
+            # We log the [4] line: how many results went back.
             log(f"[4]   {len(results)} result(s) sent back")
-            # continue starts the next round: Claude reads the results and decides what to do next.
+
+            # continue starts the next round: the model reads the results and decides what to do next.
             continue
 
         #   Good practice: treat only stop_reason "end_turn" as a finished answer; report max_tokens (the reply ran out of room), a refusal or a round limit as unfinished.
@@ -124,14 +148,26 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
 
         # Step 5:
 
+        # run.finished is True only when stop_reason is "end_turn", the model's normal end of its turn.
         run.finished = response.stop_reason == "end_turn"
+
         # On "end_turn" the answer is the reply's text blocks joined; on any other reason it names the stop_reason instead.
         run.answer = ("".join(b.text for b in response.content if b.type == "text") if run.finished
                       else f"[stopped early: {response.stop_reason}]")
+
+        # We log the [5] line with the answer.
         log(f"[5] answer: {run.answer}")
+
+        # We return the Run: the answer, whether it finished, and the tools called.
         return run
+
+    # If all MAX_ROUNDS rounds passed with no end, the answer says the round limit was reached.
     run.answer = "[stopped: round limit reached]"
+
+    # We log that there is no answer, and why.
     log(f"no answer: {run.answer}")
+
+    # We return the unfinished Run (run.finished stays False).
     return run
 
 

@@ -6,9 +6,9 @@
 # Claude Code removes the frontmatter, these comments included,
 #   before the rule reaches Claude.
 
-#   Good practice: scope a rule with a paths glob such as **/*.test.*, so it reaches Claude for every matching file wherever it sits, including in folders added later.
+#   Good practice: scope a rule with a paths glob such as **/*.test.*, so it reaches the model for every matching file wherever it sits, including in folders added later.
 
-#   Bad practice: scoping a test rule to one folder, such as src/api/**: test files elsewhere never bring it, and Claude writes those tests without the team's rules.
+#   Bad practice: scoping a test rule to one folder, such as src/api/**: test files elsewhere never bring it, and the model writes those tests without the team's rules.
 
 # Step 1:
 

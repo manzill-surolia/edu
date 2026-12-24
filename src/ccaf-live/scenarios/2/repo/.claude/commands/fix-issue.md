@@ -21,7 +21,7 @@ allowed-tools: Bash(git switch -c fix-*)
 
 #   Good practice: when a command takes several words, give each its own place ($0, $1) and add an argument-hint, so the menu shows what to type and in which order.
 
-#   Bad practice: leaving the order of the words to memory: someone types the priority first, and Claude uses "high" as the issue number.
+#   Bad practice: leaving the order of the words to memory: someone types the priority first, and the model uses "high" as the issue number.
 
 # Step 4:
 

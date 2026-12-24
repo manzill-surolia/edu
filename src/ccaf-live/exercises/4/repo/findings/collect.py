@@ -37,32 +37,43 @@ class Research:
     conflicts: list[dict] = field(default_factory=list)  # sources a subagent marked as disagreeing
     failed: list[dict] = field(default_factory=list)  # one error per subagent that gave no findings
 
+    # We define add(): it takes over one subagent's output into this Research, and returns what was wrong with it, as a list of texts (-> list).
     def add(self, output: dict) -> list[str]:
-        """Take over one subagent's output. Returns what was wrong with it."""
+        # problems starts empty and gets one line for every finding that fails the check.
         problems = []
-        for finding in output["findings"]:
-            #   Good practice: check in code that every quote Claude returns is really in the source it names; a schema guarantees the field exists, not that its text is true.
 
-            #   Bad practice: trusting any finding that matches the schema: Claude can return a plausible quote the source never had, and it reaches the report as fact.
+        # We go through the findings of the output one by one.
+        for finding in output["findings"]:
+            #   Good practice: check in code that every quote the model returns is really in the source it names; a schema guarantees the field exists, not that its text is true.
+
+            #   Bad practice: trusting any finding that matches the schema: the model can return a plausible quote the source never had, and it reaches the report as fact.
 
             # Step 2:
 
+            # not_in_source(finding) gives the reason a finding can't be trusted, or "" when it is fine; `:=` keeps that reason in reason and tests it in the same line.
             if reason := not_in_source(finding):
                 # A finding that fails is kept apart in self.rejected, with its reason, and never gets an id.
                 self.rejected.append((finding, reason))
+
                 # problems tells the caller in words what was wrong, claim by claim.
                 problems.append(f"{reason}: {finding['content']['claim']}")
+
+                # continue skips to the next finding, so this one is not stored.
                 continue
 
-            #   Good practice: give each checked finding a short id in code and have agents cite the id, because Claude can mistype a URL or a date when it copies one.
+            #   Good practice: give each checked finding a short id in code and have agents cite the id, because the model can mistype a URL or a date when it copies one.
 
             #   Bad practice: passing sources between agents as text they rewrite: each copy is a chance to alter a link or a date, and no check catches it.
 
             # Step 3:
 
+            # The checked finding is stored in self.findings under the next id, made in code: F1, F2 ... (len(self.findings) + 1).
             self.findings[f"F{len(self.findings) + 1}"] = finding
 
+        # The conflicts the subagent marked are added to self.conflicts (+= adds the items of one list to another).
         self.conflicts += output["conflicts"]
+
+        # We return the problems, an empty list when every finding passed.
         return problems
 
 

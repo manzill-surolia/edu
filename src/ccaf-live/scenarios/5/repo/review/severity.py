@@ -36,13 +36,15 @@ def rate(with_rules: bool, replay: str, cases: list[dict]) -> dict[str, str]:
     return {r["id"]: r["severity"] for r in reply["structured_output"]["ratings"]}
 
 
-#   Good practice: Run the same prompt at least twice on the same new cases before you trust Claude's ratings, and never test on the examples that are in the prompt.
+#   Good practice: Run the same prompt at least twice on the same new cases before you trust the model's ratings, and never test on the examples that are in the prompt.
 
-#   Bad practice: Trusting one run, or testing on REVIEW.md's own examples: one answer has nothing to compare with, and the examples only show that Claude can copy.
+#   Bad practice: Trusting one run, or testing on REVIEW.md's own examples: one answer has nothing to compare with, and the examples only show that the model can copy.
 
+# We define rate_twice(): it rates the same cases in two runs, with or without REVIEW.md, and returns each run's level per snippet (-> list[dict[str, str]]).
 def rate_twice(with_rules: bool, name: str, cases: list[dict]) -> list[dict[str, str]]:
     # Step 3:
 
+    # We call rate() once for "first" and once for "second"; each names its saved reply, such as severity/examples_first (the brackets are a short for loop).
     return [rate(with_rules, f"severity/{name}_{n}", cases) for n in ("first", "second")]
 
 
@@ -50,12 +52,17 @@ def rate_twice(with_rules: bool, name: str, cases: list[dict]) -> list[dict[str,
 
 #   Bad practice: Counting agreement between runs alone: a snippet rated "low" in both runs looks fine, though the team decided it needs no comment at all.
 
+# We define compare(): it counts the snippets that both runs rated the same, and those where every run gave the team's level (-> tuple[int, int]).
 def compare(runs: list[dict[str, str]], cases: list[dict]) -> tuple[int, int]:
     # Step 4:
 
+    # stable counts the snippets where the first and the second run gave the same level (sum() counts each True as 1; get() gives None for a missing one).
     stable = sum(runs[0].get(c["id"]) == runs[1].get(c["id"]) for c in cases)
+
     # right counts the snippets where every run gave c["level"], the level the team chose in evals/severity_snippets.json.
     right = sum(all(run.get(c["id"]) == c["level"] for run in runs) for c in cases)
+
+    # We return both counts.
     return stable, right
 
 

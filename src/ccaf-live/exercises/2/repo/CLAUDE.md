@@ -16,8 +16,8 @@ shared date and price code, `src/ui` is the booking form.
 - Check types: `npm run typecheck`. A hook runs it before you commit, and an error stops the commit.
 - After a change to this file, `.claude/` or `.mcp.json`: `python -m unittest`
 
-<!-- Good practice: put team standards in the committed project CLAUDE.md as short, concrete lines, because every teammate's Claude reads that file at the start of each session. -->
-<!-- Bad practice: writing vague standards such as 'format code properly': Claude reads them, but there is nothing concrete to follow, and nobody can check it did. -->
+<!-- Good practice: put team standards in the committed project CLAUDE.md as short, concrete lines, because every teammate's Claude Code reads that file at the start of each session. -->
+<!-- Bad practice: writing vague standards such as 'format code properly': the model reads them, but there is nothing concrete to follow, and nobody can check it did. -->
 <!-- Step 1: -->
 <!-- The coding standards: each is one concrete line, so STANDARDS in checks/team_memory.py can look for it word for word. -->
 ## Coding standards

@@ -29,22 +29,26 @@ def escape(value: object, in_property: bool = False) -> str:
     return text.replace(":", "%3A").replace(",", "%2C") if in_property else text
 
 
-#   Good practice: Let Claude report and let code decide: block the merge by a fixed rule in a script, and fail any review that did not finish.
+#   Good practice: Let the model report and let code decide: block the merge by a fixed rule in a script, and fail any review that did not finish.
 
-#   Bad practice: Asking Claude in the prompt whether to block the merge: the verdict can change from run to run, and changing the rule means editing a prompt.
+#   Bad practice: Asking the model in the prompt whether to block the merge: the verdict can change from run to run, and changing the rule means editing a prompt.
 
+# We define gate(): it turns one review envelope into the exit code and one line per finding that GitHub shows on the diff (-> tuple[int, list[str]]).
 def gate(envelope: dict) -> tuple[int, list[str]]:
-    """The exit code, and one line per finding that GitHub shows on the diff."""
     # Step 3:
 
+    # If why_unfinished() gives a reason (`:=` keeps it in why), the review did not finish: we return exit code 2 and one ::error line that asks to run the job again.
     if why := why_unfinished(envelope):
         return 2, [f"::error::The review did not finish ({escape(why)}). Run the job again."]
-    # Only a finished run's findings are read, from structured_output.
+
+    # Only a finished run's findings are read, from envelope["structured_output"]["findings"].
     findings = envelope["structured_output"]["findings"]
-    # Each finding becomes a ::error or ::warning line with its file and line, which GitHub shows on the diff; escape() keeps review text from starting a command.
+
+    # Each finding becomes a ::error line (severity in BLOCKING) or a ::warning line, with its file and line, shown on the diff; escape() keeps review text from starting a command.
     lines = [f"::{'error' if f['severity'] in BLOCKING else 'warning'} file={escape(f['file'], True)},line={f['line']}"
              f"::{escape(f['issue'])}" for f in findings]
-    # The exit code is 1 when any severity is in BLOCKING (high), else 0: the rest are notes, not blockers.
+
+    # The exit code is 1 when any severity is in BLOCKING (high), else 0 (int() turns True or False into 1 or 0): the rest are notes, not blockers.
     return int(any(f["severity"] in BLOCKING for f in findings)), lines
 
 

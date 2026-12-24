@@ -25,13 +25,16 @@ STEP = {"explore": 2, "plan": 3, "direct": 4}  # the step in this page that chos
 
 #   Good practice: count the files a change touches before you choose plan mode or direct editing, because a short ticket title can hide a change across many files.
 
-#   Bad practice: judging a ticket by its title, such as "replace the request package": it touches 4 files, and Claude starts editing without a plan.
+#   Bad practice: judging a ticket by its title, such as "replace the request package": it touches 4 files, and the model starts editing without a plan.
 
+# We define files_using(): it returns the code files in src/ and legacy/ that contain the needle, as paths from the project's root.
 def files_using(needle: str) -> list[str]:
     # Step 1:
 
+    # rglob("*") finds every file in src/ and legacy/, and we keep those whose suffix is in CODE (.ts, .tsx, .js) (the brackets are a short for loop).
     code = [p for folder in ("src", "legacy") for p in (PROJECT / folder).rglob("*") if p.suffix in CODE]
-    # The files that contain the needle, such as the import line from "request" for PAR-102, as paths from the project's root.
+
+    # We read each file with read_text and keep those that contain the needle, such as the import line from "request" for PAR-102, sorted, as paths from the project's root.
     return sorted(p.relative_to(PROJECT).as_posix() for p in code if needle in p.read_text(encoding="utf-8"))
 
 
@@ -39,60 +42,72 @@ def files_using(needle: str) -> list[str]:
 
 #   Bad practice: asking such a question in your main session, or with a text search: the files read fill your context, and a search misses what only reading finds.
 
+# We define choose(): it returns (-> tuple) the mode to start in and the reason; one sign is enough for a plan.
 def choose(ticket: dict, files: list[str]) -> tuple[str, str]:
-    """Returns (mode, reason). One sign is enough for a plan."""
     # Step 2:
 
+    # If the ticket asks for no change (not ticket["change"]), it is a question, so we return "explore" and the reason.
     if not ticket["change"]:
         return "explore", "a question, no change"
 
     #   Good practice: start in plan mode whenever a change has an open design choice or spans many files, and settle the choice in the plan before any file is edited.
 
-    #   Bad practice: letting Claude edit before anyone has chosen between callbacks and async/await: a change of mind later means undoing edits in four files.
+    #   Bad practice: letting the model edit before anyone has chosen between callbacks and async/await: a change of mind later means undoing edits in four files.
 
     # Step 3:
 
+    # If MANY files or more change (len(files) >= MANY), the first sign says how many change together; otherwise signs starts empty (`if … else`).
     signs = [f"{len(files)} files change together"] if len(files) >= MANY else []
-    # Each open choice in the ticket, such as "in memory or in Redis", is a decision a person makes before any edit.
+
+    # We add (+=) one sign for each open choice in ticket["open_choices"], such as "in memory or in Redis": a decision a person makes before any edit.
     signs += [f"undecided: {choice}" for choice in ticket["open_choices"]]
-    # Any sign at all means a plan, and the signs are the reason the run prints.
+
+    # If there is any sign at all, we return "plan", and the signs, joined one per line, are the reason the run prints.
     if signs:
         return "plan", "\n      ".join(signs)
 
-    #   Good practice: edit directly when a change is small and nothing is left to decide, and ask Claude to write the failing test first, so you can see when it works.
+    #   Good practice: edit directly when a change is small and nothing is left to decide, and ask the model to write the failing test first, so you can see when it works.
 
     #   Bad practice: using plan mode for a one-check fix: the plan only repeats the ticket, and you spend a round of reading and approving for nothing.
 
     # Step 4:
 
+    # No question and no sign: a small, clear change, so we return "direct" and the reason.
     return "direct", "one clear change, nothing to decide"
 
 
-#   Good practice: start a planning session with claude --permission-mode plan, and check that the status bar shows plan mode before Claude begins.
+#   Good practice: start a planning session with claude --permission-mode plan, and check that the status bar shows plan mode before the model begins.
 
-#   Bad practice: assuming plan mode is on without looking: one Shift+Tab too few leaves you in auto-accept edits, where Claude changes files without asking.
+#   Bad practice: assuming plan mode is on without looking: one Shift+Tab too few leaves you in auto-accept edits, where Claude Code changes files without asking.
 
+# We define what_to_type(): it returns the claude command to type for the chosen mode and one ticket.
 def what_to_type(mode: str, ticket: dict) -> str:
     # Step 5:
 
+    # An f-string puts the ticket's id and title together, such as "PAR-102: ...".
     title = f"{ticket['id']}: {ticket['title']}"
-    # plan: the session starts in plan mode, where Claude reads and plans but doesn't edit until you approve.
+
+    # If the mode is "plan", --permission-mode plan starts the session in plan mode, where the model reads and plans but doesn't edit until you approve.
     if mode == "plan":
         return f'claude --permission-mode plan "{title}"'
-    # explore: the first message asks for the Explore subagent by name.
+
+    # If the mode is "explore", the first message asks for the Explore subagent by name.
     if mode == "explore":
         return f'claude "Use the Explore subagent. {title}"'
-    # direct: a normal session, asked to write the failing test before the fix.
+
+    # Otherwise the mode is "direct": a normal session, asked to write the failing test before the fix.
     return f'claude "{title}. Write the failing test first."'
 
 
-#   Good practice: read and correct the plan before you approve it, then let Claude implement it in the same session, so the plan and all it read stay in context.
+#   Good practice: read and correct the plan before you approve it, then let the model implement it in the same session, so the plan and all it read stay in context.
 
 #   Bad practice: approving a plan unread, or implementing it in a new session: the first lets mistakes through, the second loses the investigation behind the plan.
 
+# We define after_the_plan(): it returns what to do once the planned tickets have their plans.
 def after_the_plan(planned: list[str]) -> str:
     # Step 6:
 
+    # We return one text: the planned tickets joined with ", ", then the steps: read the plan, correct it (Ctrl+G opens it in your editor), approve it.
     return (f"after a plan ({', '.join(planned)}):\n      read it, correct it (Ctrl+G opens it in your editor)\n"
             "      approve it: Claude leaves plan mode and edits")
 

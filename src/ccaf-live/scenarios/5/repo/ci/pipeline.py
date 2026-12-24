@@ -33,15 +33,19 @@ JOBS = [("review before merge", True, True),
 
 #   Bad practice: Sending the pre-merge review as a batch to save money: it can take up to 24 hours, and the developer's merge waits all that time.
 
+# We define choose(): it picks how to run a job, from whether somebody waits for it and whether it needs tools, and returns the choice as text (-> str).
 def choose(somebody_waits: bool, needs_tools: bool) -> str:
     # Step 4:
 
+    # If somebody waits for the job, we return claude -p, run now, because a batch may take 24 hours.
     if somebody_waits:
         return "claude -p, now: a batch may take 24 h"
-    # Nobody waits, but the job needs a tool loop, which a batch request can't run.
+
+    # Nobody waits, but if the job needs a tool loop, which a batch request can't run, we return claude -p on a schedule.
     if needs_tools:
         return "claude -p, on a schedule: needs tools"
-    # Nobody waits and no tools are needed: the batch, at half the price.
+
+    # Nobody waits and no tools are needed, so we return the Message Batches API, at half the price.
     return "Message Batches API: half the price"
 
 

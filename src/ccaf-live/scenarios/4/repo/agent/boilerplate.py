@@ -43,13 +43,20 @@ def request(**blanks: str) -> str:
 
 #   Bad practice: giving the guarded agent Bash too: a shell command can write files, and hooks tied to Write|Edit never see it.
 
+# We define guarded(): it builds the hooks that guard every Write and Edit of the agent on the copy ws, and returns them (-> Hooks).
 def guarded(ws: CodingTools, log=quiet) -> Hooks:
     # Step 1:
 
+    # We make one WriteGuard for the copy's folder (ws.root); it holds the rules for this run and writes its notes with log.
     guard = WriteGuard(ws.root, log)
-    # Hooks(matcher, before, after) ties before_tool to PreToolUse and after_tool to PostToolUse, only for "Write|Edit"; use_tool(name, args, functions, hooks) calls them.
+
+    # Hooks(matcher, before, after) ties guard.before_tool to PreToolUse and guard.after_tool to PostToolUse, only for "Write|Edit"; use_tool(name, args, functions, hooks) calls them.
     hooks = Hooks(matcher="Write|Edit", before=guard.before_tool, after=guard.after_tool)
+
+    # We log which tools the hooks watch (hooks.matcher), and that Bash is left out.
     log(f"[1] hooks on {hooks.matcher}: PreToolUse, PostToolUse; no Bash")
+
+    # We return the hooks, so the agent's loop can run them around each Write and Edit.
     return hooks
 
 
@@ -67,17 +74,24 @@ def write_module_sdk(ws: CodingTools, task: str, hooks: Hooks) -> str:
                tools=TOOLS, allowed_tools=["Read", "Grep", "Glob"], permission_mode="acceptEdits")
 
 
-#   Good practice: check what an agent actually changed on disk, not what its final answer says, because the answer is only Claude's own words about the work.
+#   Good practice: check what an agent actually changed on disk, not what its final answer says, because the answer is only the agent's own words about the work.
 
-#   Bad practice: taking "run.py was left alone" as proof: Claude can report its own work wrongly, and only comparing the folder with the original shows the truth.
+#   Bad practice: taking "run.py was left alone" as proof: the agent can report its own work wrongly, and only comparing the folder with the original shows the truth.
 
+# We define report(): it prints what the agent really did to the copy ws, from the files on disk, and returns nothing (-> None).
 def report(ws: CodingTools, say=print) -> None:
     # Step 6:
 
+    # ws.changes() compares the copy with the original legacy/depot/: changed lists the old files that differ, added the new files.
     changed, added = ws.changes()
+
+    # We say how many existing files changed, out of all files of the copy (ws.files()) minus the added ones.
     say(f"\n[6] existing files changed: {len(changed)} of {len(ws.files()) - len(added)}")
+
+    # We print the added files, joined with commas, or "nothing" when the list is empty (`or` gives the second value when the first is empty).
     print(f"    added: {', '.join(added) or 'nothing'}")
-    # problems_in(source) runs the house rules over each new file, to show that none are left.
+
+    # For each added file, problems_in(source) runs the house rules over its text (ws.text(name)) once more, and we print how many problems are left.
     for name in added:
         print(f"    {name}: {len(problems_in(ws.text(name)))} problem(s) left")
 

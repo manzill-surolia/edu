@@ -20,19 +20,19 @@ from findings.schema import STRING, listing, obj
 from synthesis.drafts import synthesise
 from synthesis.report import SECTIONS, render
 
-#   Good practice: add a required status field (established, contested, single source) to Claude's output schema, so it must judge whether its sources agree.
+#   Good practice: add a required status field (established, contested, single source) to the model's output schema, so it must judge whether its sources agree.
 
-#   Bad practice: asking for a plain summary: nothing makes Claude say whether its sources agree, so a disputed figure can read as settled.
+#   Bad practice: asking for a plain summary: nothing makes the model say whether its sources agree, so a disputed figure can read as settled.
 
 # Step 2:
 
+# STATUS_SCHEMA: each statement has its text, a status that must be a key of SECTIONS (enum: the three sections), its finding_ids, and a difference that explains a contested one (null for others).
 STATUS_SCHEMA = obj(statements=listing(obj(
     text=STRING,
-    # status may only be one of the keys of SECTIONS, the three sections of the report.
     status={"type": "string", "enum": list(SECTIONS)},
     finding_ids=listing(STRING),
-    # difference explains a contested statement, such as who was measured and how. It is null for the others.
     difference={"type": ["string", "null"], "description": "Contested only: what may explain the difference"})))
+
 # INSTRUCTIONS say what each status means, and that a contested statement gives every figure, chooses none and doesn't average.
 INSTRUCTIONS = ("Combine these findings into one statement per topic, and give each a status. established: two or more "
                 "sources point the same way. contested: sources point different ways; give every figure, choose none, "
@@ -41,44 +41,64 @@ INSTRUCTIONS = ("Combine these findings into one statement per topic, and give e
                 "Leave addresses out: the ids carry them.")
 
 
-#   Good practice: check Claude's synthesis in code for silent choices (a finding left uncited, a figure dropped, a number no source gave) and send it back with the problems.
+#   Good practice: check the model's synthesis in code for silent choices (a finding left uncited, a figure dropped, a number no source gave) and send it back with the problems.
 
 #   Bad practice: trusting a draft because it reads well: picking one study, or averaging two, gives a clean answer that hides the conflict.
 
+# We define report_problems(): it checks a synthesis draft for signs of a silent choice, on top of citation_problems(), and returns every problem as a list of texts (-> list).
 def report_problems(statements: list[dict], findings: dict, conflicts: list[dict] = ()) -> list[str]:
     # Step 3:
 
+    # citation_problems() first finds statements without a source, ids that don't exist, stray percentages and unused findings.
     problems = citation_problems(statements, findings)
-    # contested holds, for each contested statement, the set of sources its findings come from.
+
+    # contested will hold, for each contested statement, the set of sources its findings come from.
     contested = []
+
+    # We go through the statements and look only at the contested ones.
     for s in statements:
+        # If it is contested, we add the set of its findings' sources, from their metadata; only ids that are in findings count (the braces are a short for loop).
         if s["status"] == "contested":
-            # Only ids that are in findings count; each one's source comes from its metadata.
             contested.append({findings[i]["metadata"]["source"] for i in s["finding_ids"] if i in findings})
-    # Sources that a subagent marked as conflicting must share one contested statement. A conflict nobody marked is left to Claude's judgement.
+
+    # Sources that a subagent marked as conflicting must share one contested statement; a conflict nobody marked is left to the model's judgement.
     for c in conflicts:
-        # set(c["sources"]) <= sources asks whether one contested statement holds every source of the conflict.
+        # set(c["sources"]) <= sources asks whether one contested statement holds every source of the conflict; if none does (not any), it is a problem.
         if not any(set(c["sources"]) <= sources for sources in contested):
             problems.append(f"keep in one contested statement: {', '.join(c['sources'])}")
-    # Then each statement on its own: cited is its findings, sources their addresses, known every percentage in their excerpts.
+
+    # Then we check each statement on its own.
     for s in statements:
+        # cited is the statement's findings that really exist (the brackets are a short for loop).
         cited = [findings[i] for i in s["finding_ids"] if i in findings]
+
+        # sources is the set of their addresses, from each finding's metadata.
         sources = {f["metadata"]["source"] for f in cited}
+
+        # known is every percentage in their excerpts, joined into one text first.
         known = percentages(" ".join(f["content"]["evidence"] for f in cited))
-        # A percentage of a cited finding that the statement leaves out is a quiet choice too.
+
+        # A percentage of a cited finding that the statement leaves out is a quiet choice too; `:=` keeps those in dropped and tests them in the same line.
         if dropped := known - percentages(s["text"]):
             problems.append(f"percentage left out ({', '.join(sorted(dropped))}): {s['text']}")
-        # established and contested need two sources or more, and single_source exactly one.
+
+        # established and contested need two sources or more.
         if s["status"] != "single_source" and len(sources) < 2:
             problems.append(f"{s['status']} needs two sources: {s['text']}")
+
+        # single_source needs exactly one.
         if s["status"] == "single_source" and len(sources) > 1:
             problems.append(f"single_source, but it cites {len(sources)}: {s['text']}")
+
         # A contested statement must say what may explain the difference.
         if s["status"] == "contested" and not s["difference"]:
             problems.append(f"contested, but the difference is not explained: {s['text']}")
-        # And difference may not bring in a percentage that its cited findings don't have.
+
+        # And difference may not bring in a percentage that its cited findings don't have (`or ""` for a difference that is null).
         if stray := percentages(s["difference"] or "") - known:
             problems.append(f"{', '.join(sorted(stray))} in `difference` is not in the cited findings: {s['text']}")
+
+    # We return every problem found, an empty list for a clean draft.
     return problems
 
 
@@ -94,31 +114,50 @@ def combine(client, question: str, research: Research) -> list[tuple[list, list]
 
 #   Bad practice: testing only with sources that agree: you never see whether your agents keep a conflict or quietly pick one side.
 
+# We define research_report(): it goes from briefs to a checked report, and returns (-> tuple) the statements, their open problems, and the findings behind them.
 def research_report(client, question: str, briefs: list, log=quiet) -> tuple[list[dict], list[str], dict]:
-    """From briefs to a checked report. Returns the statements, their open problems, and the findings behind them."""
     # Step 1:
 
+    # collect(client, briefs) runs one research subagent per brief and checks each finding against its source; it returns a Research.
     research = collect(client, briefs)
-    # Each kept finding is shown with its percentages and with cite(finding), its source and date.
+
+    # Each kept finding is shown with its percentages (or '-' when it has none) and with cite(finding), its source and date.
     for fid, f in research.findings.items():
         log(f"[1] {fid} {', '.join(sorted(percentages(f['content']['evidence']))) or '-'}  {cite(f)}")
+
     # A finding whose excerpt or date did not match its source is shown with the reason.
     for bad, reason in research.rejected:
         log(f"[1] rejected ({reason}): {bad['content']['claim']}")
-    # research.conflicts holds the sources a subagent marked as disagreeing; combine(client, question, research) passes them on.
+
+    # research.conflicts holds the sources a subagent marked as disagreeing, each shown on its own line; combine(client, question, research) passes them on.
     for c in research.conflicts:
         log("[1] marked as conflicting:\n      " + "\n      ".join(c["sources"]))
+
     # A research subagent that gave no findings is shown with its failure type.
     for e in research.failed:
         log(f"[1] no findings from {e['agent']}: {e['failure_type']}")
 
+    # combine() has synthesis write the statements with their status, and returns every draft with its problems.
     drafts = combine(client, question, research)
+
+    # We go through the drafts, numbered from 1 by enumerate(drafts, 1).
     for n, (statements, problems) in enumerate(drafts, 1):
+        # For each draft we log every statement's status and its finding ids, joined with "+".
         log(f"[2] draft {n}: " + ", ".join(f"{s['status']} {'+'.join(s['finding_ids'])}" for s in statements))
+
+        # Then its problems, one per line, or a line that says nothing was dropped or made up (the `or` gives the second text when there are none).
         log("[3]   " + ("\n      ".join(problems) or "no finding or percentage was dropped or made up"))
+
+    # The last draft, drafts[-1], is the one we report.
     statements, problems = drafts[-1]
+
+    # The heading says NOT READY when the last draft still has problems (the `if … else` inside the f-string).
     log(f"[4] report{', NOT READY: it still breaks a rule, see [3]' if problems else ''}")
+
+    # render() lays the report out in one section per status, with each finding's figures and source.
     log(render(statements, research.findings))
+
+    # We return the statements, their open problems, and the findings behind them.
     return statements, problems, research.findings
 
 
