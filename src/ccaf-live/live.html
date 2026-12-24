@@ -581,7 +581,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     secAt = i;
     if (DATA.kind === "domains") $(".home-link").setAttribute("href", SECTIONS[i].href); // back to the open task in the library's menu
     secEls.forEach(function (d, k) { d.open = k === i; d.classList.toggle("cur", k === i); });
-    if (secEls[i] && (CASES || side.scrollTop > secEls[i].offsetTop)) side.scrollTop = Math.max(0, secEls[i].offsetTop - 8);
+    var off = secEls[i] ? secEls[i].getBoundingClientRect().top - side.getBoundingClientRect().top : 0; // its title, from the pane's top
+    if (CASES || off < 0) side.scrollTop += off;
   }
   side.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return;
