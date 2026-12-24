@@ -1,4 +1,10 @@
-"""Recover a batch: only what failed, each with its own fix
+"""
+Recover a batch: only what failed, each with its own fix.
+
+One night's batch of test requests, then a retry batch.
+  - Code finds the cause of every failure from the result itself.
+  - Only the failures go out again, each with the fix for its cause.
+  - A pull request is done when all of its parts have tests.
 
 Run:
   python -m recovery.run          a pretend API, no key needed
@@ -26,8 +32,10 @@ def count_words(words: list[str]) -> list[str]:
 
 
 def retry(client, night: Night, requests: list[dict], log=print):
-    # Step 6: The retry batch holds the failures and nothing else. A chunk has its place in its custom_id, so its
-    # answer finds the way back to its pull request, like every other one.
+    # Step 6: Send a retry batch with the failures and nothing else.
+    #   Why: what worked is kept; sending it again costs money for nothing.
+    #   - A chunk has its place in its custom_id, so its answer finds
+    #     the way back to its pull request, like every other one.
     batch = client.messages.batches.create(requests=requests)
     log(f"    sent: {batch.id} (most end within an hour)")
     batch = wait(client, batch.id)

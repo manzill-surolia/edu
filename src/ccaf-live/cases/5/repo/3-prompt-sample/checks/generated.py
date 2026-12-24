@@ -1,11 +1,16 @@
-"""The checks of a generated test file: code finds what is wrong with it
+"""
+The checks of a generated test file: code finds what is wrong with it.
 
   problems(pull, code)   a list of Problem, empty when the file is good
 
-  own data    it builds a user, an order or an invoice by hand, not with billing/tests/fixtures.py
-  repeat      a test does the same as one in billing/tests/test_everyday.py
-  edge case   no test fails on the code before the pull request: the case that the change is about is missing
-  broken      a test doesn't run, fails on the pull request's code or checks nothing
+  own data   it builds a user, an order or an invoice by hand,
+             not with billing/tests/fixtures.py
+  repeat     a test does the same as one in
+             billing/tests/test_everyday.py
+  edge case  no test fails on the code before the pull request:
+             the case that the change is about is missing
+  broken     a test doesn't run, fails on the pull request's code
+             or checks nothing
 
 The checks run the tests. They don't ask Claude what the tests cover.
 """
@@ -49,8 +54,9 @@ def problems(pull: Pull, code: str) -> list[Problem]:
     if why := unsafe(tree):
         return [*found, Problem(BROKEN, f"not run: {why}")]
 
-    # Step 3: Run the same tests on two versions: the code with the pull request and the code before it. Only
-    # a test that passes on the first and fails on the second has seen the change. Its name proves nothing.
+    # Step 3: Run the same tests on the code with and before the pull request.
+    #   Why: only a test that passes after and fails before saw the change.
+    #   - Its name proves nothing.
     after, why = run(code, pull, pull.after)
     before, _ = run(code, pull, pull.before)
     sees_change = {test for test, ran in after.items() if ran.passed and not (test in before and before[test].passed)}

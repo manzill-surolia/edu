@@ -1,8 +1,10 @@
-"""The tools that Claude gets in a run: Claude Code's names, on a copy of the shop's code
+"""
+The tools Claude gets in a run: Claude Code's names, on a copy of the code.
 
-The copy is a dict in memory, {path: text}. So a run can change and delete files, and the repository stays as it is.
-Whether a call may run is decided before, by verdict() in claude_code/skills.py. A call that can't work comes back as an
-error that Claude can read, never as a crash.
+The copy is a dict in memory, {path: text}.
+  - A run can change and delete files; the repository stays as it is.
+  - verdict() in claude_code/skills.py decides first if a call may run.
+  - A call that can't work returns an error Claude can read, no crash.
 """
 
 from __future__ import annotations
@@ -35,7 +37,8 @@ TOOLS = [
 ]
 MAY_BE_EMPTY = {"new_string", "content"}
 
-# The built-in subagents that a skill can name in `agent`. Explore and Plan can't change a file with a tool of their own.
+# The built-in subagents that a skill can name in `agent`.
+# Explore and Plan can't change a file with a tool of their own.
 AGENT_TOOLS = {"general-purpose": TOOLS} | {a: [t for t in TOOLS if t["name"] not in ("Edit", "Write")] for a in ("Explore", "Plan")}
 
 

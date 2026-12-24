@@ -1,9 +1,11 @@
-"""The club's import: runs the function over real forms and finds results that can't be right
+"""
+The club's import: the function over real forms, and results that are wrong.
 
-For these forms nobody has written down a result, so this check uses what must be true of any result: a value that is
-gone has an error, a date is a real day made of the three numbers that were typed, an address looks like one, a name is
-the name that was typed. The import reads the fields dateOfBirth, email, name and errors. A warning under any other name
-is read by nobody.
+No result is written down for these forms, so it checks any result:
+  - a value that is gone has an error;
+  - a date is a real day made of the three numbers that were typed;
+  - an address looks like one, and a name is the name that was typed.
+  - The import reads dateOfBirth, email, name and errors; nothing else.
 """
 
 from __future__ import annotations
@@ -62,8 +64,10 @@ def doubts(form: dict, record: object) -> list[str]:
 
 
 def import_forms(function, forms: list[dict]) -> dict[str, list[str]]:
-    # Step 7: Try the function on real forms. The cases hold what somebody thought of; real input holds more.
-    # A form with a result that can't be right gets its expected result written down: it is the next case.
+    # Step 7: Try the function on real forms, and turn a wrong one into a case.
+    #   Why: the cases hold what somebody thought of; real input holds more.
+    #   - A form whose result can't be right gets its expected result
+    #     written down: it is the next case.
     done: dict[str, list[str]] = {"clean": [], "ask again": [], "wrong": []}
     for form in forms:
         record, name = call(function, form), str(form.get("name") or "").strip()

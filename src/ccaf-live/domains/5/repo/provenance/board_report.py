@@ -1,4 +1,8 @@
-"""Every figure keeps its source and its date, and doubt stays visible
+"""Every figure keeps its source and its date, and doubt stays visible.
+
+Readers turn papers into findings; a synthesis writes the board report.
+  - Each finding carries its source, exact words and dates throughout.
+  - Code writes source and dates next to every figure in the report.
 
 Run:
   python -m provenance.board_report          scripted replies, no key
@@ -48,8 +52,10 @@ class BoardReport:
 
     def as_text(self) -> list[str]:
         """The report. It is complete without Claude's words too: every figure, every conflict and every gap is there."""
-        # Step 7: Code writes source and dates next to every figure, from the same records that came from the readers.
-        # The same records go on as data. So people and programs can look up each figure.
+        # Step 7: Write source and dates next to every figure, in code.
+        #   Why: people and programs can then look up each figure.
+        #   - From the same records that came from the readers.
+        #   - The same records go on as data.
         lines = []
         for part, meaning in PARTS.items():
             here = [question for question, findings in self.found.items() if part_of(findings) == part]

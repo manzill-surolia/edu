@@ -1,7 +1,10 @@
-"""The last reply, checked against the case facts, and a summary made from the facts when it fails
+"""
+The last reply, checked against the case facts.
 
-The customer keeps this reply, so it has to hold the specifics. The check compares values, not meaning: it finds a missing
-amount or a made-up reference, not a rude sentence.
+When the reply fails the check, a summary made from the facts goes out.
+  - The customer keeps this reply, so it has to hold the specifics.
+  - The check compares values, not meaning.
+  - It finds a missing amount or a made-up reference, not a rude sentence.
 """
 
 from __future__ import annotations
@@ -29,17 +32,19 @@ def missing(text: str, facts: CaseFacts) -> list[str]:
 
 
 def closing_reply(draft: str, facts: CaseFacts, log=quiet) -> str:
-    # Step 7: Compare the last reply with the facts before the customer gets it. Nothing that matters may be
-    # missing, and no amount, id or date may be in it that the facts don't have. Code can't see whether a
-    # reply admits that a call failed, so an open failure always counts as left out.
+    # Step 7: Check the last reply against the facts before it is sent.
+    #   Why: the customer keeps this reply, so its values must be exact.
+    #   - Nothing that matters may be missing.
+    #   - No amount, id or date may be in it that the facts don't have.
+    #   - An open failure always counts as left out: code can't see it said.
     gone = missing(draft, facts) + [f"{tool} failed" for tool, _ in facts.failed]
     unknown = sorted(values(draft) - values(facts.block()))
     log(f"[7] the reply leaves out: {', '.join(gone) or 'nothing'}; not in the facts: {', '.join(unknown) or 'nothing'}")
     if not gone and not unknown:
         return draft
 
-    # Step 8: A reply that fails the check is not sent. The customer gets this summary, which code writes
-    # from the facts. It is less friendly, but every value in it is exact.
+    # Step 8: Send a summary written from the facts instead of a failed reply.
+    #   Why: it is less friendly, but every value in it is exact.
     log("[8] not sent; the customer gets the summary from the facts:")
     return summary(facts)
 

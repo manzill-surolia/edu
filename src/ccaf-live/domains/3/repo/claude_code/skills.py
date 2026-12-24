@@ -1,9 +1,12 @@
-"""Commands and skills: who has which, what Claude reads of them, and what a run may do
+"""
+Commands and skills: who has which, what Claude reads, what a run may do.
 
-It works out from the files what Claude Code does with them, by the skills docs (https://code.claude.com/docs/en/skills).
-A command is one file in .claude/commands/. A skill is a folder in .claude/skills/ with a SKILL.md. Today the two are one
-feature: both have the same frontmatter, and you start both with a slash. What the model leaves out is in this folder's
-README.
+It works out from the files what Claude Code does with them.
+  - By the skills docs: https://code.claude.com/docs/en/skills
+  - A command is one file in .claude/commands/.
+  - A skill is a folder in .claude/skills/ with a SKILL.md.
+  - Today both are one feature: same frontmatter, both start with /.
+  - What the model leaves out is in this folder's README.
 """
 
 from __future__ import annotations
@@ -17,7 +20,8 @@ from fnmatch import fnmatchcase
 from claude_code.files import split_frontmatter
 from claude_code.globs import matches, outside, project_path
 
-# Where Claude Code looks. When two places have the same name, the one further down in this list is used.
+# Where Claude Code looks.
+# When two places have the same name, the one further down this list wins.
 PLACES = ((".claude/commands/", "command"), ("~/.claude/commands/", "command"),
           (".claude/skills/", "skill"), ("~/.claude/skills/", "skill"))
 SHELL_LINE = re.compile(r"(?:^|(?<=\s))!`([^`\n]+)`", re.M)
@@ -53,23 +57,27 @@ class Command:
 def find(disk: dict[str, str]) -> dict[str, Command]:
     """Every command and skill that one person can type, by its name. `disk` is what that person's laptop has."""
     found = {}
-    # Step 1: The place of the file decides who has the command. .claude/ in the project is in git, so every clone has it.
-    # ~/.claude/ is one person's home folder: nobody else has it, and no update gets there.
+    # Step 1: Decide who has a command by where its file is.
+    #   Why: .claude/ is in git; ~/.claude/ is one person's laptop.
+    #   - Every clone has the project's commands.
+    #   - Nobody else has a home folder's, and no update gets there.
     for folder, kind in PLACES:
         for place in sorted(p for p in disk if p.startswith(folder)):
             path = place.removeprefix(folder)
             if kind == "skill" and not re.fullmatch(r"[^/]+/SKILL\.md", path):
                 continue  # a file that belongs to a skill, not a skill
             fields, body = split_frontmatter(disk[place])
-            # commands/api/endpoint.md is /api:endpoint. A skill has the name of its folder, or the one in `name`.
+            # commands/api/endpoint.md is /api:endpoint.
+            # A skill has the name of its folder, or the one in `name`.
             name = path.removesuffix(".md").replace("/", ":") if kind == "command" else fields.get("name") or path.split("/")[0]
             found[name] = Command(name, kind, place, fields, body)
     return dict(sorted(found.items()))
 
 
 def at_start(commands: dict[str, Command]) -> list[str]:
-    # Step 2: At the start Claude gets one line per command, its name and what it is for. The text itself loads when
-    # somebody uses the command. A line in CLAUDE.md is in every session, also in those that never need it.
+    # Step 2: List one line per command at the start: its name and its purpose.
+    #   Why: the full text loads only when somebody uses the command.
+    #   - A line in CLAUDE.md is in every session, even those that don't need it.
     return [f"- {c.name}: {c.description}" for c in commands.values() if not c.is_on("disable-model-invocation")]
 
 
@@ -112,8 +120,10 @@ def verdict(tool: str, given: dict, command: Command | None = None, *, accept_ed
         allow, deny = allow + command.tools("allowed-tools"), deny + command.tools("disallowed-tools")
     name, *rest = words_of(call) or [""]
     paths = [word for word in rest if not word.startswith("-")] if tool == "Bash" else [call]
-    # A deny rule with a path holds for every way to that file. Read(./.env) also stops `cat .env` and a Write to it, and
-    # Edit(./a.py) also stops `rm a.py`. A name alone, such as Read, takes the tool away and not the shell command.
+    # A deny rule with a path holds for every way to that file.
+    #   - Read(./.env) also stops `cat .env` and a Write to it.
+    #   - Edit(./a.py) also stops `rm a.py`.
+    #   - A name alone, such as Read, takes the tool away, not the shell command.
     other_ways = [("Read", path) for path in paths if tool in ("Edit", "Write", "Bash")]
     if tool == "Bash" and name in FILE_COMMANDS:
         other_ways += [("Edit", path) for path in paths]
@@ -122,7 +132,8 @@ def verdict(tool: str, given: dict, command: Command | None = None, *, accept_ed
             return "denied"
     if any(covers(rule, tool, call) for rule in ask):
         return "asks"
-    # Two commands in one, or an option that writes or starts something: better a question than a wrong yes.
+    # Two commands in one, or an option that writes or starts something:
+    # better a question than a wrong yes.
     bare = re.sub(r"'[^']*'|\"[^\"$`]*\"", "", call)  # a | in quotes is part of a pattern
     simple = not re.search(r"[;&|<>$`\n'\"]| --o| -O", bare)
     reads_only = READ_ONLY.match(call) and not (name == "git" and re.search(r"[*?[]", bare))  # *.py could become an option

@@ -1,4 +1,9 @@
-"""Validate and retry, and when a retry can't help
+"""
+Validate each record and retry with the errors, while a retry can help.
+
+The checks are in validation/rules.py.
+  - A retry sends the document, the failed record and the exact errors.
+  - It stops when a retry can't help, and a person takes the document.
 
 Run:
   python -m validation.retry          scripted replies, no key needed
@@ -19,7 +24,11 @@ MAX_RETRIES = 2
 
 @dataclass
 class Checked:
-    """One document after the checks. The router (S6.6) takes nothing else, so no record gets around them."""
+    """One document after the checks.
+
+    The router (review/routing.py) takes nothing else,
+    so no record gets around them.
+    """
     record: dict | None
     outcome: str
     problems: list[str] = field(default_factory=list)  # what is still wrong: if anything is, a person takes it
@@ -27,9 +36,11 @@ class Checked:
 
 
 def retry_prompt(document: str, record: dict, errors: list[str]) -> str:
-    # Step 4: Send all three: the document to read again, the record that failed, and what is wrong with it.
-    # The last sentence matters: without it, Claude might change a number just to make the sum work. A prompt
-    # can't rule that out, so validate() also looks for every amount in the document.
+    # Step 4: Retry with the document, the failed record and its errors.
+    #   Why: Claude needs all three to see what it misread.
+    #   - The last sentence keeps Claude from changing a number to fit.
+    #   - A prompt can't rule that out, so validate() also looks for
+    #     every amount in the document.
     return (f"{with_examples(document)}\n\nAn earlier record failed our checks.\n"
             f"<failed_record>{json.dumps(record)}</failed_record>\n"
             "<errors>\n" + "\n".join(errors) + "\n</errors>\n"
@@ -38,11 +49,14 @@ def retry_prompt(document: str, record: dict, errors: list[str]) -> str:
 
 def extract_checked(client, document: str, tools: list[dict] | None = None, record: dict | None = None,
                     max_retries: int = MAX_RETRIES, log=quiet) -> Checked:
-    """Extract, check, and retry while a retry can help. A night's batch (S6.5) brings the first `record` along."""
+    """Extract, check, and retry while a retry can help.
+
+    A night's batch (batch/nightly.py) brings the first `record` along.
+    """
     retries, last_errors = 0, []
     try:
-        # Step 1: The first extraction is an ordinary one. The record fits the schema, which says nothing yet
-        # about whether it is right.
+        # Step 1: Extract the record as usual.
+        #   Why: it fits the schema, but that doesn't say it is right.
         record = record or extract(client, with_examples(document), tools)
         log(f"[1]   total {record['total']}, PO {record['po_number']}")
 
@@ -53,8 +67,11 @@ def extract_checked(client, document: str, tools: list[dict] | None = None, reco
             for gap in missing:
                 log(f"[3]   {gap}")
 
-            # Step 5: Three ways out: nothing left to fix, the same errors twice, or the retry limit. The same errors
-            # twice usually mean Claude copied what is there, and the document is wrong or unreadable.
+            # Step 5: Stop when a retry can't help any more.
+            #   Why: retrying a document that is wrong only repeats the errors.
+            #   - Stop on: nothing to fix, the same errors twice, or the limit.
+            #   - The same errors twice usually mean the document itself is
+            #     wrong or unreadable.
             problems = fixable + missing
             if not problems:
                 return Checked(record, "fixed by a retry" if retries else "passed the checks", problems, retries)

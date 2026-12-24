@@ -1,10 +1,16 @@
 ---
-# The team's standards for tests of web pages
-# Claude Code loads this rule when Claude reads or edits a file that matches `paths`, and not before. A test sits next
-# to its component, in many folders, and the first ** stands for all of them. Nobody has to call the rule or set it up.
-# Parts: the three standards. Claude Code takes these lines off before the rule reaches Claude.
-# Step 6: Standards for one kind of file go into a rule in .claude/rules/. `paths` says which files, wherever they
-# are. So a test in a new folder gets the rule too, and a session that never opens a test doesn't carry it.
+# The team's standards for tests of web pages.
+#   - Loaded by: Claude Code, when Claude reads or edits a file
+#     that matches `paths`, and not before.
+#   - A test sits next to its component, in many folders;
+#     the first ** stands for all of them.
+#   - Nobody has to call the rule or set it up.
+#   - Parts: the three standards.
+# Claude Code takes these lines off before the rule reaches Claude.
+# Step 6: Put the standards for one kind of file into a rule with `paths`.
+#   Why: the rule follows that kind of file into every folder.
+#   - A test in a new folder gets the rule too.
+#   - A session that never opens a test doesn't carry it.
 paths:
   - "**/*.test.ts"
   - "**/*.test.tsx"

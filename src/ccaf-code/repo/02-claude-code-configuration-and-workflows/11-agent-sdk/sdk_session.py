@@ -1,8 +1,14 @@
-"""Claude Code SDK — programmatic session control
+"""
+Runs Claude Code from Python with the Agent SDK, and resumes the session.
+
+  - query() for one-shot tasks; ClaudeSDKClient for multi-turn sessions.
+  - ClaudeAgentOptions sets tools, permission mode, prompt and turns.
+  - Every run has a session_id, so a later run can resume it.
 
 Run:
-  python sdk_session.py --offline     prints the walkthrough, no SDK or key needed
-  python sdk_session.py               needs: pip install claude-agent-sdk, Claude Code, a login
+  python sdk_session.py --offline   prints the walkthrough, no SDK or key
+  python sdk_session.py             needs: pip install claude-agent-sdk,
+                                    Claude Code and a login
 """
 from __future__ import annotations
 

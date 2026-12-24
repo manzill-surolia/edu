@@ -1,7 +1,13 @@
-"""Agents vs. workflows vs. conversational systems
+"""
+Answers one order question three ways: chat, workflow and agent.
+
+  - Chat: one call, no tools, so it can only guess.
+  - Workflow: code fixes the steps; the model fills each one in.
+  - Agent: the model decides the steps at run time, with tools.
 
 Run:
-  python 01-foundations/agents_vs_workflows.py     # offline; prints how each design handles the request
+  python 01-foundations/agents_vs_workflows.py   offline; prints how
+                                                 each design answers
 """
 
 from __future__ import annotations

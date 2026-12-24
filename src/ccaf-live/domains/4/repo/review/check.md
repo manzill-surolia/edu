@@ -1,9 +1,14 @@
 <!--
 The check: is each finding true?
-What it is for: a pass that looks for problems also finds some that are none. This one looks for nothing new. It judges.
-Who reads it: check_request() in review/instances.py takes out these notes and sends the rest as the system prompt of one
-request, with all files of the change and the claims. It gets each claim without the level and without the reasons.
-Parts: how to test a claim, the two verdicts, what the confidence means. After a change run python -m review.pass_desk.
+  - What it is for: a pass that looks for problems also finds some
+    that are none. This one looks for nothing new; it judges.
+  - Who reads it: check_request() in review/instances.py takes out
+    these notes and sends the rest as the system prompt of one
+    request, with all files of the change and the claims.
+  - It gets each claim without the level and without the reasons.
+  - Parts: how to test a claim, the two verdicts, what the
+    confidence means.
+  - After a change, run python -m review.pass_desk.
 -->
 Other reviewers made claims about a change to paydesk, the program with which a bookkeeping office pays its suppliers. You
 get all files of the change, and the claims with an id. Some claims are wrong. Judge every one, and look for nothing else.

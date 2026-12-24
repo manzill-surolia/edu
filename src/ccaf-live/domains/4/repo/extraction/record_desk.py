@@ -1,4 +1,9 @@
-"""The record desk: a strict shape, with room for the true answer
+"""
+The record desk: a strict shape, with room for the true answer.
+
+Records supplier documents with a strict tool, before and after.
+  - Before: JSON on request, then a closed schema (old_desk.py).
+  - After: nulls, an "other" kind, and a total checked in code.
 
 Run:
   python -m extraction.record_desk          scripted, no key needed
@@ -55,8 +60,10 @@ def called(record: dict) -> str:
 
 
 def with_sum(record: dict) -> dict:
-    # Step 7: "Fits the schema" says that the total is a number. If it is the right one, only a second value can show. So
-    # the record holds the total as printed, and code adds up the lines next to it. A deposit has a field of its own.
+    # Step 7: Keep the total as printed, and add up the lines next to it in code.
+    #   Why: "fits the schema" only says the total is a number, not the right one.
+    #   - Only a second value can show that it is right.
+    #   - A deposit has a field of its own.
     amounts = [line["amount"] for line in record["lines"]]
     return record | {"calculated_total": round(sum(amounts), 2) if amounts and None not in amounts else None}
 

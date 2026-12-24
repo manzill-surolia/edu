@@ -1,7 +1,9 @@
-"""What the night ends with: how many pull requests have their tests, and what is still open
+"""
+What the night ends with: which pull requests have tests, what is open.
 
-  report(night)      the numbers and the open list, as data. ci/job.py saves it beside the tests
-  lines(done)        the same for a person to read
+  report(night)  the numbers and the open list, as data;
+                 ci/job.py saves it beside the tests
+  lines(done)    the same for a person to read
 """
 
 from __future__ import annotations
@@ -12,8 +14,10 @@ from recovery.request import custom_id
 
 
 def report(night: Night) -> dict:
-    # Step 8: Count pull requests, not requests: a chunk alone is of no use to anybody. Whatever is open stays on
-    # the list with its reason, so nobody takes a missing test file for a finished one.
+    # Step 8: Count finished pull requests, not requests, and list what's open.
+    #   Why: a chunk alone is of no use to anybody.
+    #   - What is open stays on the list with its reason,
+    #     so nobody takes a missing test file for a finished one.
     numbers, plan = night.numbers(), night.next_batch()
     done = [number for number in numbers if night.tests(number)]
     at_once = [number for number in done if night.tries.get(custom_id(number), [Try()])[0].code]

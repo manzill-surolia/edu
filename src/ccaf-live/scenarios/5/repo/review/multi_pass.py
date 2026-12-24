@@ -1,4 +1,9 @@
-"""A pass per file, a pass across files, an independent reviewer
+"""
+Review a push in passes: one per file, one across files, then a check.
+
+Every pass runs in the shop's folder with REVIEW.md, from the same rules.
+  - Repeats are removed in code, so no pass needs the others' findings.
+  - A new session checks every finding; only sure verdicts are acted on.
 
 Run:
   python -m review.multi_pass          saved replies, no key needed
@@ -45,21 +50,27 @@ class Review:
 
     def pass_per_file(self, files: list[str]) -> None:
         for file in files:
-            # Step 1: One run per changed file, and it sees only that file. Every file gets full attention, and
-            # the prompt keeps this pass away from guesses about files it can't see.
+            # Step 1: Review each changed file in a run of its own.
+            #   Why: every file gets full attention.
+            #   - The run sees only that file.
+            #   - The prompt keeps it from guessing about files it can't see.
             self.say(f"[1] {file} alone ({SOURCE})")
             code = labelled(FIRST_PUSH, file, numbers=True)
             self.one_pass(load_prompt("one_file"), PurePosixPath(file).stem, code)
 
     def pass_across_files(self, files: list[str]) -> None:
-        # Step 2: Then one run about the joins: units, return values and errors that cross from file to file.
-        # It gets the code and nothing else. With the first findings in its prompt it would look at the same places.
+        # Step 2: Review how the files connect, in one more run.
+        #   Why: some bugs sit between files that each look fine.
+        #   - Units, return values and errors that cross from file to file.
+        #   - It gets only the code: earlier findings would draw its eye.
         self.say("[2] all files together, only how they connect")
         self.one_pass(load_prompt("across_files"), "across", as_text(FIRST_PUSH, files, numbers=True))
 
     def verify(self, files: list[str]) -> dict[str, dict]:
-        # Step 3: A new session checks each finding against the code. Every plain `claude -p` starts fresh; only
-        # --continue or --resume would carry the first reviewer's reasoning over.
+        # Step 3: Check each finding against the code in a new session.
+        #   Why: a reviewer is a poor judge of its own work.
+        #   - Every plain `claude -p` starts fresh.
+        #   - Only --continue or --resume would carry the reasoning over.
         prompt = f"{load_prompt('verify')} {self.claims('id', 'file', 'line', 'issue')}"
         code = as_text(FIRST_PUSH, files, numbers=True)
         checked = ask(prompt, load_schema("verdicts"), "multi_pass/verify", stdin=code, cwd=FIRST_PUSH)
@@ -72,8 +83,10 @@ NO_VERDICT = {"verdict": "missing", "confidence": "low", "why": "no verdict retu
 
 
 def route(verdict: dict) -> str:
-    # Step 4: Confirmed with high confidence is posted, rejected with high confidence is dropped, and
-    # everything in between goes to a person. A finding with no verdict is doubtful, never rejected.
+    # Step 4: Act only on a sure verdict; send the rest to a person.
+    #   Why: a doubtful finding must be neither posted nor lost.
+    #   - High confidence: confirmed is posted, rejected is dropped.
+    #   - A finding with no verdict is doubtful, never rejected.
     if verdict["confidence"] != "high":
         return "ask a person"
     return {"confirmed": "post", "rejected": "drop"}[verdict["verdict"]]

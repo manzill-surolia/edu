@@ -52,7 +52,7 @@ ccaf-live-domain2/
 │   ├── portal_jobs.py        the portal desk's requests; a stand-in that follows the prompt's rules
 │   └── README.md
 ├── descriptions/             Task 2.1: descriptions that let Claude tell tools apart
-│   ├── document_desk.py D2.1 the program: the same questions with old and new texts
+│   ├── document_desk.py      the program: the same questions with old and new texts
 │   ├── contracts.py          the six tools as Claude reads them: a contract each
 │   ├── check.py              runs every example; finds a word in the prompt that pulls
 │   ├── prompts.py            the system prompt, and the sentence that spoiled the choice
@@ -78,12 +78,12 @@ ccaf-live-domain2/
 │   ├── server_desk.py        the program: who has which server; a catalog; GitHub's own server
 │   ├── scopes.py             puts the two files together, fills in ${VAR}, looks for secrets
 │   ├── session.py            connects to every server: all their tools on one list
-│   ├── claims_server.py D2.4 our own MCP server: the six tools, and all policies as a resource
+│   ├── claims_server.py      our own MCP server: the six tools, and all policies as a resource
 │   ├── old_setup.py          three lists in three home folders; an issue search we had built
 │   ├── try_server.py         starts the real servers and asks for their tools, no key
 │   ├── variables.example     which variables .mcp.json needs, and where their values come from
 │   ├── home-example/         stands for a developer's home folder
-│   │   ├── .claude.json D2.4 her own list, with the one server that only she uses
+│   │   ├── .claude.json      her own list, with the one server that only she uses
 │   │   ├── tools/
 │   │   │   └── data_model.py that server, an experiment
 │   │   └── README.md

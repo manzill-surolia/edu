@@ -1,7 +1,10 @@
-"""Where a claim goes next: on, on with a note, or to a person. A valid claim is never rejected
+"""
+Where a claim goes next: on, on with a note, or to a person.
 
-The route follows from the record after the checks, not from Claude's word alone. A gap is a reason to ask somebody,
-not a reason to send the claim back.
+A valid claim is never rejected.
+  - The route follows from the record after the checks,
+    not from Claude's word alone.
+  - A gap is a reason to ask somebody, not to send the claim back.
 """
 
 from __future__ import annotations
@@ -46,8 +49,11 @@ def route(record: dict, form: str) -> Routed:
         kept |= {"claimDateNormalized": None, "dateConfidence": "unclear" if record["claimDateRaw"] else None,
                  "dateNote": record["dateNote"] or why}
 
-    # Step 6: Three routes. No date that both readings agree on, or a value that isn't in the form: a person
-    # looks. A converted date or an open field: the claim goes on, with a note. All clear: it goes on.
+    # Step 6: Route each claim on, on with a note, or to a person.
+    #   Why: a gap is a reason to ask, never to reject a valid claim.
+    #   - No agreed date, or a value not in the form: a person looks.
+    #   - A converted date or an open field: on, with a note.
+    #   - All clear: it goes on.
     if reasons := [why] * bool(why) + made_up(record, form):
         return Routed(kept, REVIEW, reasons, dropped=None if day else record["claimDateNormalized"])
     notes = [f'date converted from "{kept["claimDateRaw"]}"'] * (kept["dateConfidence"] == "probable")

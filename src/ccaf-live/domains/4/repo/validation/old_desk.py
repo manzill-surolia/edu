@@ -1,8 +1,11 @@
-"""The desk before: any error, and the same question again
+"""
+The desk before: any error, and the same question again.
 
-It has a check too: the sums of Task 4.3 and the order of the dates. What it does with an error is wrong, in two ways. The
-second request doesn't say what the error was, and it asks for a value even if the document has none. No real document goes
-through it. The tool is the one of the new desk, so that only the retry differs.
+It has a check too: the sums and the order of the dates.
+  - What it does with an error is wrong, in two ways.
+  - The second request doesn't say what the error was.
+  - It asks for a value even if the document has none.
+  - The tool is the new desk's, so only the retry differs.
 """
 
 from __future__ import annotations
@@ -21,9 +24,11 @@ AGAIN = "\nThe last record failed our check. Fill in every value."
 
 def read_blind(client, document: str) -> tuple[dict | None, str, int]:
     """(the last record, what is wrong with it, how many requests it took)"""
-    # Step 1: Something is wrong, so ask again, and again. WRONG: "failed our check" doesn't say what to change, so
-    # the same answer can come back each time. And "fill in every value" asks for things that the document doesn't have.
-    # The one way to fill them in is to make them up.
+    # Step 1: Don't just ask again, and again, when something is wrong. (WRONG)
+    #   Why: "failed our check" doesn't say what to change.
+    #   - The same answer can come back each time.
+    #   - "Fill in every value" asks for what the document doesn't have:
+    #     the one way to fill it in is to make it up.
     record, why = None, ""
     for tries in range(1, TRIES + 1):
         call, why = read_call(client.messages.create(**tool_request(document, [PAPER], ASK + AGAIN * (tries - 1))))

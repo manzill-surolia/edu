@@ -1,7 +1,10 @@
-"""The desk before: JSON on request, then a schema without room for the truth
+"""
+The desk before: JSON on request, then a schema with no room for truth.
 
-Both are kept to compare with the new tools on the same documents, and the tests hold what each one does wrong. No real
-document goes through them. The closed tool gets the same words as the new ones: only the schema differs.
+Kept to compare with the new tools on the same documents.
+  - No real document goes through them; the tests hold what's wrong.
+  - The closed tool gets the same words as the new ones:
+    only the schema differs.
 """
 
 from __future__ import annotations
@@ -19,8 +22,10 @@ IN_WORDS = INVOICE_TASK + "\nAnswer only with JSON: supplier, invoice_number, in
 
 
 def read_by_words(client, document: str) -> tuple[dict | None, str]:
-    # Step 1: The prompt asks for JSON and nothing holds Claude to it. WRONG: one friendly sentence, one missing comma or
-    # one number as text, and the program behind it stops. Repairing such texts in code never ends.
+    # Step 1: Don't ask for JSON in the prompt alone. (WRONG)
+    #   Why: nothing holds Claude to it, and the program behind it stops.
+    #   - One friendly sentence, one missing comma, one number as text.
+    #   - Repairing such texts in code never ends.
     request = {k: v for k, v in record_request(document, IN_WORDS).items() if k != "output_config"}
     response = client.messages.create(**request)
     if response.stop_reason != "end_turn":
@@ -33,8 +38,11 @@ def read_by_words(client, document: str) -> tuple[dict | None, str]:
     return (None, wrong[0]) if wrong else (record, "")
 
 
-# Step 3: A strict tool, so the shape is always right. WRONG: every field must hold a text, and the enum knows two kinds.
-# A document without an order number leaves Claude no true answer that fits. "Never guess" in the prompt can't change that.
+# Step 3: Don't leave a strict schema without room for the truth. (WRONG)
+#   Why: with no true answer that fits, Claude must make one up.
+#   - Every field must hold a text, and the enum knows two kinds.
+#   - A document without an order number has no answer that fits.
+#   - "Never guess" in the prompt can't change that.
 CLOSED_TOOL = strict_tool(
     "record_invoice", "Records an invoice of a supplier.", kind={"type": "string", "enum": ["invoice", "credit_note"]},
     supplier=TEXT, invoice_number=TEXT, invoice_date=TEXT, total=NUMBER, po_number=TEXT, tax_id=TEXT)

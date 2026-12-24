@@ -1,4 +1,9 @@
-"""A boilerplate agent that hooks keep in bounds
+"""
+Write one new Depot module, with hooks that keep the agent in bounds.
+
+The request comes from the team's template, templates/new_module.md.
+  - hooks/write_guard.py runs before and after every Write and Edit.
+  - At the end, the folder is compared with the original.
 
 Run:
   python -m agent.boilerplate          scripted replies, no key needed
@@ -25,15 +30,17 @@ TOOLS = ["Read", "Grep", "Glob", "Write", "Edit"]
 
 def request(**blanks: str) -> str:
     """The task for one new module: the team's template, filled in. A blank without a value is an error."""
-    # The <!-- --> note at the top of the template is for people. Cut it off first, so it never reaches Claude
-    # and a $word in it is not taken for a blank.
+    # The <!-- --> note at the top of the template is for people. Cut it off
+    # first, so it never reaches Claude and no $word in it is taken for a blank.
     text = re.sub(r"\A\s*<!--.*?-->", "", TEMPLATE.read_text(encoding="utf-8"), count=1, flags=re.S)
     return Template(text).substitute(blanks).strip()
 
 
 def guarded(ws: CodingTools, log=quiet) -> Hooks:
-    # Step 1: Tie each hook to its event and to the tools that write files. The agent gets no Bash: a shell
-    # command can write files too, and this matcher would never see it.
+    # Step 1: Tie each hook to its event and to the tools that write files.
+    #   Why: a hook only sees the tools its matcher names.
+    #   - The agent gets no Bash: a shell command can write files too,
+    #     and this matcher would never see it.
     guard = WriteGuard(ws.root, log)
     hooks = Hooks(matcher="Write|Edit", before=guard.before_tool, after=guard.after_tool)
     log(f"[1] hooks on {hooks.matcher}: PreToolUse, PostToolUse; no Bash")
@@ -55,8 +62,8 @@ def write_module_sdk(ws: CodingTools, task: str, hooks: Hooks) -> str:
 
 
 def report(ws: CodingTools, say=print) -> None:
-    # Step 6: Compare the folder with the original. This is the promise the hook makes: files were added,
-    # and nothing that existed is different.
+    # Step 6: Compare the folder with the original.
+    #   Why: it proves the hook's promise: files added, none changed.
     changed, added = ws.changes()
     say(f"\n[6] existing files changed: {len(changed)} of {len(ws.files()) - len(added)}")
     print(f"    added: {', '.join(added) or 'nothing'}")

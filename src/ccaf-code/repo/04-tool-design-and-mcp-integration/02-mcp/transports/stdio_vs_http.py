@@ -1,10 +1,19 @@
-"""MCP transport mechanisms — stdio vs. Streamable HTTP
+"""
+Frames one MCP request for stdio and for Streamable HTTP.
+
+  - stdio: the host starts the server and talks over stdin and stdout.
+  - Streamable HTTP: one web endpoint, many clients, a session header.
 
 Run:
-  python stdio_vs_http.py          offline: print the same request framed for each transport
-  python stdio_vs_http.py --serve-http    serve ../server/tools_server.py tools on http://127.0.0.1:8765/mcp
-  python stdio_vs_http.py --http-client   in a second terminal: connect to it and call a tool (pip install mcp)
-  See .mcp.json in this folder for how Claude Code is told about each kind.
+  python stdio_vs_http.py                 offline: print the same request
+                                          framed for each transport
+  python stdio_vs_http.py --serve-http    serve ../server/tools_server.py
+                                          tools on
+                                          http://127.0.0.1:8765/mcp
+  python stdio_vs_http.py --http-client   in a second terminal: connect
+                                          to it and call a tool
+                                          (pip install mcp)
+  See .mcp.json in this folder for how Claude Code is told about each.
 """
 import json
 import os

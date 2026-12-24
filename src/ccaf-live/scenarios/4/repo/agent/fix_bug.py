@@ -1,10 +1,13 @@
-"""The right tool for each job, and what to do when Edit refuses
+"""
+Fix one bug with the right tool for each job, and recover when Edit refuses.
+
+The agent finds, reads, edits and tests the code of legacy/depot/.
+  - The six tools, and the steps, are in agent/coding_tools.py.
+  - It works on a throwaway copy, so the sample code never changes.
 
 Run:
   python -m agent.fix_bug          scripted replies, no key needed
   python -m agent.fix_bug --live   real Claude, with the key in .env
-
-The six tools, and the steps of this page, are in agent/coding_tools.py.
 """
 
 from __future__ import annotations

@@ -1,4 +1,9 @@
-"""The email desk: no payment until every check is done
+"""
+The email desk: no payment until every check is done.
+
+One email may hold several concerns; each step opens after the last.
+  - A gate around the tools blocks a call whose steps are not done.
+  - What the desk can't pay alone goes to a person, with a fixed note.
 
 Run:
   python -m workflow.email_desk          scripted replies, no key
@@ -64,8 +69,9 @@ class EmailDesk:
 
     def run_calls(self, case: EmailCase, call_tool, calls: list) -> list[dict]:
         """The calls of one reply, in their order: the gate has to know the result of one before it judges the next."""
-        # Step 4: The look-ups don't need each other, so Claude can ask for all of them in one reply. Their
-        # results go back together and into one record, so every concern is judged with all of them in view.
+        # Step 4: Run all look-ups of one reply and record them together.
+        #   Why: every concern is then judged with all results in view.
+        #   - The look-ups don't need each other, so one reply can ask for all.
         results = one_by_one(call_tool, calls)
         read = [c.name for c, r in zip(calls, results) if c.name in LOOK_UPS.values() and not r["isError"]]
         if read:

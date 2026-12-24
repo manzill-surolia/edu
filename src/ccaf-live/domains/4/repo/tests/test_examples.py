@@ -34,7 +34,7 @@ class InvoicesTest(unittest.TestCase):
             self.assertEqual({k: v for k, v in a.items() if k != "system"}, {k: v for k, v in b.items() if k != "system"})
         self.assertEqual(len({r["system"] for r in new}), 1)  # one text for every document
         self.assertNotIn("<!--", new[0]["system"])  # the notes are for people
-        self.assertNotIn("D4.2", new[0]["system"])
+        self.assertNotIn("Who reads it", new[0]["system"])
 
     def test_three_documents_of_one_invoice_become_one_record(self):
         self.assertEqual([h["what"] for h in self.waiting], ["HP-4417-scan", "HP-4417-mail"])

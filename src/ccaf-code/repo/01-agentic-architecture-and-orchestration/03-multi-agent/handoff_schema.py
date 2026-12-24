@@ -1,7 +1,13 @@
-"""Agent communication, handoff schemas, and error propagation
+"""
+Passes work between agents as checked, structured handoffs.
+
+  - A handoff carries task id, status, result, evidence and errors.
+  - A failed subagent returns a classified error, not an empty string.
+  - The receiver validates each handoff and picks: retry, fallback,
+    carry on with partial results, or escalate.
 
 Run:
-  python 03-multi-agent/handoff_schema.py     # offline
+  python 03-multi-agent/handoff_schema.py     offline
 """
 
 from __future__ import annotations

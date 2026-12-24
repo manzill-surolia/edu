@@ -12,7 +12,7 @@ printing every JSON-RPC message:
 parameters marked `Resolve(ListRoots())` and `Resolve(Sample(...))`, reports progress with
 `ctx.report_progress()`, and an in-process `Client` answers with `list_roots_callback` and
 `sampling_callback` (a local stub, so no API key is needed). The 2026-07-28 spec marks sampling and roots
-deprecated (SEP-2577); they still work, and the exam syllabus still covers them.
+deprecated (SEP-2577); they still work.
 
 Not shown in code: **elicitation** (`elicitation/create`), where a server asks the user for structured input
 mid-call, for example to confirm an amount before a refund.

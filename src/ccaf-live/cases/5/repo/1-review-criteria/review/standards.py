@@ -1,11 +1,16 @@
-"""The review standards as Claude gets them, and what is still missing in them
+"""
+The review standards as Claude gets them, and what is still missing.
 
-  python -m review.standards          print the text that every review gets (the CI job saves it in a file)
-  python -m review.standards --check  list the gaps; exit code 1 if there is one
+  python -m review.standards          the text every review gets
+                                      (the CI job saves it in a file)
+  python -m review.standards --check  the gaps; exit code 1 if any
 
-for_claude() takes .claude/CLAUDE.md, leaves out the notes for people and puts CONVENTIONS.md in place of its @ line.
-Claude Code follows such a line by itself when it loads CLAUDE.md. With --bare it loads none, so this code has to.
-gaps() compares the text with evals/history.json and with the schema. It reads files only and needs no Claude.
+for_claude() reads .claude/CLAUDE.md without the notes for people.
+  - It puts CONVENTIONS.md in place of the @ line.
+  - Claude Code follows that line by itself; with --bare it loads
+    no CLAUDE.md, so this code has to.
+gaps() compares the text with evals/history.json and the schema.
+  - It reads files only and needs no Claude.
 """
 
 from __future__ import annotations
@@ -24,9 +29,11 @@ LEAVE_OUT = ("Depends on the place", "Never report")  # the parts whose ### name
 
 
 def for_claude(path: Path = STANDARDS) -> str:
-    # Step 3: The standards go to Claude together with CONVENTIONS.md, which the diff never shows: errors
-    # go to a middleware, models check their input. A file that is missing stops the run. Without the
-    # conventions the old false positives would come back, and nobody would know why.
+    # Step 3: Send the standards to Claude with CONVENTIONS.md inside.
+    #   Why: without the conventions the old false positives come back.
+    #   - The diff never shows them: errors go to a middleware, models
+    #     check their input.
+    #   - A missing file stops the run, so nobody has to guess why.
     if not path.is_file():
         sys.exit(f"The review standards are not complete: {path.name} is missing. No review without them.")
     parts = re.split(r"(^```.*?^```$)", path.read_text(encoding="utf-8"), flags=re.S | re.M)
@@ -56,8 +63,10 @@ def history() -> list[dict]:
 
 
 def dismissed(comments: list[dict]) -> dict[str, int]:
-    # Step 1: Start from the comments that people dismissed, and count the reason they gave. This says what
-    # the team doesn't want to hear. Claude can't know it, and a guess would bring rules nobody needs.
+    # Step 1: Count the reasons people gave when they dismissed a comment.
+    #   Why: they say what the team doesn't want to hear; Claude can't know.
+    #   - Start from these, not from a guess.
+    #   - A guess would bring rules nobody needs.
     counts: dict[str, int] = {}
     for item in comments:
         if item["outcome"] == "dismissed":
@@ -70,8 +79,10 @@ def gaps(text: str) -> list[str]:
     parts = rules(text)
     report = parts.get(REPORT, {})
     leave_out = {name: body for part in LEAVE_OUT for name, body in parts.get(part, {}).items()}
-    # Step 4: The schema and the standards must use the same names. A category without a definition is as
-    # vague as "potential issue", and a definition that is no category can never be reported.
+    # Step 4: Check that the schema and the standards use the same names.
+    #   Why: a name in one and not the other leaves Claude guessing.
+    #   - A category without a definition is as vague as "potential issue".
+    #   - A definition that is no category can never be reported.
     found = [f"{name}: a category in the schema, but not defined" for name in categories() if name not in report]
     found += [f"{name}: defined, but not a category in the schema" for name in report if name not in categories()]
     found += [f"{name}: people dismiss it, but no rule leaves it out" for name in dismissed(history()) if name not in leave_out]

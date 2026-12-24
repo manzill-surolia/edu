@@ -1,8 +1,14 @@
-"""Few-shot prompting and high-quality example design
+"""
+Checks a set of few-shot examples, then classifies tickets with them.
+
+  - The set covers every label and includes a boundary case.
+  - Checks catch one dominant label and examples leaked into the tests.
+  - Examples sit in <example> tags, apart from the real input.
 
 Run:
-  python 04_few_shot.py --offline   # checks the example set, prints the prompt
-  python 04_few_shot.py             # classifies three tickets with the API
+  python 04_few_shot.py --offline   checks the example set, prints the
+                                    prompt
+  python 04_few_shot.py             classifies three tickets with the API
 """
 import os
 import sys

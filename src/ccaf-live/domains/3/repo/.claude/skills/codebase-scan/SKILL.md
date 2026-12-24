@@ -1,16 +1,17 @@
 ---
-# D3.2 · /codebase-scan: what is in a folder, and who imports what
-# A team skill, for example /codebase-scan src/api. $ARGUMENTS in the text is the folder.
-# Claude can start it too, when a request fits the description.
-# It reads every code file of the folder. You need the answer, not the files.
-# agent: Explore is the built-in subagent for searching. It has no Edit and no Write, and it
-# starts without the CLAUDE.md files. A scan needs none of them.
+# /codebase-scan: what is in a folder, and who imports what.
+#   - A team skill: /codebase-scan src/api. $ARGUMENTS is the folder.
+#   - Claude can start it too, when a request fits the description.
+#   - It reads every code file of the folder; you need only the answer.
+#   - agent: Explore is the built-in search subagent: no Edit, no Write,
+#     and no CLAUDE.md files. A scan needs none of them.
 name: codebase-scan
 description: Map a folder of the code. Its modules, what each one offers, who imports what. Use before a change that touches many files.
 argument-hint: "[folder]"
-# Step 6: `context: fork` runs the skill in a subagent, with messages of its own. What it reads
-# stays there, and only its answer comes back. It doesn't see your conversation, so the text
-# below has to say everything.
+# Step 6: Run the scan in a subagent with `context: fork`.
+#   Why: what it reads stays there, and only its answer comes back.
+#   - It doesn't see your conversation,
+#     so the text below has to say everything.
 context: fork
 agent: Explore
 ---

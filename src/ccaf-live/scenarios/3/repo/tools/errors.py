@@ -1,4 +1,9 @@
-"""A timeout is not an empty result
+"""
+A timeout is not an empty result.
+
+SearchLog runs each search and keeps three lists apart:
+  - found, searched but nothing found, and never answered.
+  - A timeout is retried here first; one that lasts is described.
 
 Run:
   python -m tools.errors          scripted replies, no key needed
@@ -25,8 +30,11 @@ class ToolError(Exception):
 
 
 class SearchLog:
-    """The search tool of one subagent. It records what happened, so the report upwards comes from code and
-    doesn't depend on the subagent remembering to mention a failure."""
+    """The search tool of one subagent. It records what happened.
+
+    So the report upwards comes from code, and doesn't depend on the
+    subagent remembering to mention a failure.
+    """
 
     def __init__(self, log=lambda line: None):
         self.log = log
@@ -39,22 +47,26 @@ class SearchLog:
             try:
                 results = library.search(query)
             except TimeoutError as exc:
-                # Step 1: Retry here, close to the failure. Most timeouts pass, and then the coordinator never
-                # needs to hear about them. The wait doubles each time.
+                # Step 1: Retry a timeout here, close to the failure.
+                #   Why: most timeouts pass, and then the coordinator never hears of them.
+                #   - The wait doubles each time.
                 self.log(f"[1]   '{query}' attempt {attempt}: timeout, {exc}")
                 if LIVE and attempt < ATTEMPTS:
                     time.sleep(2 ** (attempt - 1))
                 continue
 
-            # Step 2: The search was answered. No matches is a normal, successful result (is_error stays
-            # false), and it is kept in its own list: "we looked and found nothing" is worth reporting.
+            # Step 2: Keep "no matches" as a normal, successful result.
+            #   Why: "we looked and found nothing" is worth reporting.
+            #   - is_error stays false.
+            #   - Empty searches are kept in their own list.
             self.found += [r["url"] for r in results]
             self.empty += [] if results else [query]
             self.log(f"[2]   '{query}': answered, {len(results)} result(s)")
             return {"status": "answered", "results": results}
 
-        # Step 3: Still no answer. Describe the failure so that the reader can decide what to do next; a
-        # bare "search unavailable" would leave it guessing.
+        # Step 3: Describe the failure when there is still no answer.
+        #   Why: the reader can then decide what to do next.
+        #   - A bare "search unavailable" would leave it guessing.
         failure = {"errorCategory": "transient", "failure_type": "timeout", "attempted_query": query,
                    "attempts": ATTEMPTS, "isRetryable": True, "found_so_far": list(self.found),
                    "alternatives": ALTERNATIVES}

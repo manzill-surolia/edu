@@ -1,7 +1,10 @@
-"""The report as it was: two words for every error, and none of them in the report
+"""The report as it was: two words for every error, none in the report.
 
-It runs with scripted replies only. The subagents, their prompts and the sources are the same as today. What differs is what
-the code does with an error: it repeats the call whatever was wrong, says "search failed", and passes an empty list on.
+It runs with scripted replies only.
+  - The subagents, their prompts and the sources are the same as today.
+  - What differs is what the code does with an error: it repeats the
+    call whatever was wrong, says "search failed", and passes an
+    empty list on.
 """
 
 from __future__ import annotations
@@ -36,8 +39,11 @@ def old_report(client, questions: dict[str, str], log) -> str:
     for area, question in questions.items():
         agent = TEAM[WHO[area]]
         run = run_agent(client, f"{question}\nTask: Find out.", system=agent.system, tools=[TOOLS[agent.tool]], call_tool=old_ask)
-        # Step 1: The error is lost twice. First it becomes "search failed", the same for a source that is down, a wrong
-        # query, a long text and a missing right. Then .get("results", []) turns it into an empty list, without a word.
+        # Step 1: Pass errors on the old way, to see them lost twice.
+        #   Why: an empty list can't be told from "nothing found".
+        #   - First it becomes "search failed": the same for a source that
+        #     is down, a wrong query, a long text and a missing right.
+        #   - Then .get("results", []) makes it an empty list, silently.
         last = read_result(run.calls[-1].result) if run.calls else {}
         results[area] = last.get("results", [])
         log(f"[1] {area}: {last.get('error', 'answered')}, goes on as {len(results[area])} results")

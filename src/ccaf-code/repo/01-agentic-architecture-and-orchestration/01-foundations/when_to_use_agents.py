@@ -1,7 +1,13 @@
-"""When to use agentic architecture vs. simpler patterns
+"""
+Picks the simplest design for each sample scenario: call, workflow, agent.
+
+  - Four checks: is the path unknown, worth the cost, within the model's
+    reach, and are errors recoverable?
+  - A "no" on any check keeps the design simpler, or adds a human step.
 
 Run:
-  python 01-foundations/when_to_use_agents.py     # offline; scores sample scenarios
+  python 01-foundations/when_to_use_agents.py   offline; scores sample
+                                                scenarios
 """
 
 from __future__ import annotations
@@ -50,7 +56,7 @@ def recommend(s: Scenario) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Scenarios in the style of exam questions. Read each one and predict the
+# Sample scenarios. Read each one and predict the
 # answer before running the file.
 # ---------------------------------------------------------------------------
 SCENARIOS = [

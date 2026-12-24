@@ -36,7 +36,7 @@ ccaf-live-domain1/
 ├── decomposition/            Task 1.6: how a big job is split
 │   ├── audit_desk.py         the program: two questions pick the shape of each job
 │   ├── file_review.py        the chain: a call per document, then one across
-│   ├── open_question.py D1.6 the plan that a finding can change
+│   ├── open_question.py      the plan that a finding can change
 │   ├── old_desk.py           the desk before, with its two mistakes
 │   └── README.md
 ├── course/                   the course lectures' samples, one folder per course module
@@ -65,13 +65,13 @@ ccaf-live-domain1/
 ├── sessions/                 Task 1.7: one claim over several days
 │   ├── long_claim.py         the program: check what was replaced, then resume, start fresh or fork
 │   ├── way_on.py             the choice between the four ways to go on
-│   ├── saved_sessions.py D1.7 a conversation as saved text, with the version of each document
+│   ├── saved_sessions.py     a conversation as saved text, with the version of each document
 │   ├── summary.py            the first message of a fresh session
 │   ├── old_desk.py           the desk before: three versions, each with one mistake
 │   ├── sdk_sessions.py       the same in the Claude Agent SDK
 │   └── README.md
 ├── subagents/                Task 1.3: how subagents are defined, started and told what they need
-│   ├── approval_note.py D1.3 the program: three researchers in one reply, then a writer
+│   ├── approval_note.py      the program: three researchers in one reply, then a writer
 │   ├── definitions.py        description, prompt and tools of the four subagents
 │   ├── findings.py           claim, source and date as fields, and the checks on the way
 │   ├── old_team.py           the first three versions, each with one mistake

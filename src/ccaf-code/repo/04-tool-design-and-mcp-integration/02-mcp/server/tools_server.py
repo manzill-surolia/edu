@@ -1,10 +1,20 @@
-"""Building MCP servers — defining and exposing tools
+"""
+An MCP server that exposes order tools, built with the Python SDK.
+
+  - A typed function is a tool: name, docstring and type hints.
+  - Shared state opens once in a lifespan; logs go to stderr only.
+  - ToolError carries a message the model can act on.
 
 Run:
-  python tools_server.py --offline   call the tool functions directly (no mcp package needed)
-  python tools_server.py --demo      list and call the tools through the SDK's in-process Client (pip install mcp)
-  python tools_server.py             serve over stdio for a host (pip install mcp)
-  claude mcp add orders -- python tools_server.py   register it with Claude Code
+  python tools_server.py --offline   call the tool functions directly
+                                     (no mcp package needed)
+  python tools_server.py --demo      list and call the tools through the
+                                     SDK's in-process Client
+                                     (pip install mcp)
+  python tools_server.py             serve over stdio for a host
+                                     (pip install mcp)
+  claude mcp add orders -- python tools_server.py
+                                     register it with Claude Code
 """
 import sys
 from typing import Annotated, Literal
@@ -63,7 +73,7 @@ def lookup_order(
 
 
 # ---------------------------------------------------------------------------
-# Tool 2: a write, made idempotent (topic 4.3): refunding twice returns the
+# Tool 2: a write, made idempotent: refunding twice returns the
 # first refund. The destructive annotation lets hosts ask the user first.
 # ---------------------------------------------------------------------------
 def refund_order(

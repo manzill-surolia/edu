@@ -1,4 +1,8 @@
-"""The Agent tool: the only way a coordinator starts a subagent"""
+"""
+The Agent tool: the only way a coordinator starts a subagent.
+
+Its `prompt` field is the only thing that reaches the subagent.
+"""
 
 from __future__ import annotations
 
@@ -7,8 +11,11 @@ from tools.schema import tool
 
 
 def agent_tool(*names: str, **extra: dict) -> dict:
-    """The Agent SDK has this tool built in, as Agent (called Task on the exam). Here it is written out, so you
-    can see that `prompt` is the only thing that reaches the subagent."""
+    """The Agent tool, written out.
+
+    The Agent SDK has it built in, as Agent (older versions: Task).
+    Written out, it shows that `prompt` is all that reaches the subagent.
+    """
     who = " ".join(f"{n}: {TEAM[n].description}" for n in names)
     return tool("Agent",
                 "Start a subagent. It sees ONLY the prompt you write here, not this conversation, and returns one "

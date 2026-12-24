@@ -1,4 +1,9 @@
-"""The audit desk: a chain when the steps are known, a plan when not
+"""
+The audit desk: a chain when the steps are known, a plan when not.
+
+Each job gets the shape that fits it, before any call to Claude.
+  - A chain: one call per document, then one across them.
+  - A plan: map, plan, look, and plan again after a finding.
 
 Run:
   python -m decomposition.audit_desk          scripted replies, no key
@@ -28,8 +33,10 @@ class Job:
 
 def shape_of(job: Job) -> tuple[str, str]:
     """The shape of the work, and why."""
-    # Step 1: Two questions pick the shape, before any call. Can a finding change the next step? Then the plan
-    # has to change too. Else: is there more than one kind of check? Each kind gets a pass of its own.
+    # Step 1: Pick the job's shape with two questions, before any call.
+    #   Why: the split has to fit the job: fixed steps, or steps a finding moves.
+    #   - Can a finding change the next step? Then the plan must change too.
+    #   - Else, more than one kind of check? Each kind gets a pass of its own.
     if not job.steps_known:
         return "adaptive plan", "each finding can change the next step"
     if len(job.checks) > 1:

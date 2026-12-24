@@ -1,7 +1,13 @@
-"""Multi-turn conversation design and context accumulation
+"""
+Keeps a multi-turn conversation going and shows how its context grows.
+
+  - The API is stateless: the whole history is sent every turn.
+  - Assistant content goes back exactly as it was returned.
+  - Old turns are trimmed; the user's facts stay pinned in the system.
 
 Run:
-  python 08_multi_turn.py --offline   # scripted turns, shows token growth and trimming
+  python 08_multi_turn.py --offline   scripted turns, shows token growth
+                                      and trimming
   python 08_multi_turn.py
 """
 import os
@@ -19,7 +25,7 @@ class Conversation:
     - pinned:    durable facts restated in every request, so they survive
                  trimming and do not depend on the model finding turn 2
     - max_turns: a simple sliding window. Real systems summarise or use
-                 server-side compaction instead of dropping (topic 5.8).
+                 server-side compaction instead of dropping.
     """
 
     def __init__(self, client=None, max_turns: int = 6):

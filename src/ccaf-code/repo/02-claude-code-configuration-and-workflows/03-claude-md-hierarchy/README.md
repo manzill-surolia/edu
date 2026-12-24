@@ -1,11 +1,16 @@
 <!--
-User, project, and team-level CLAUDE.md — hierarchy and precedence
+Which CLAUDE.md file holds which instruction, and in what order they load.
+
+  - Managed policy, user, project, local and subdirectory files.
+  - @imports pull another file in at the point of the import.
+  - The more specific file wins over the more general one.
 
 Run:
-  Reference folder. Run /memory inside Claude Code to see which files are loaded.
+  Reference folder. Run /memory inside Claude Code to see which files
+  are loaded.
 -->
 
-# 03-claude-md-hierarchy · Topic 2.3
+# 03-claude-md-hierarchy
 
 ```
 managed-policy/CLAUDE.md     -> /etc/claude-code/CLAUDE.md (Linux), deployed by IT
@@ -40,8 +45,8 @@ project/docs/testing.md      -> pulled into project/CLAUDE.md with @docs/testing
 | "Handlers validate input with zod" | project/api/CLAUDE.md | Only matters when editing the API |
 
 <!--
-  PRECEDENCE in one sentence for the exam: more specific beats more general
+  PRECEDENCE in one sentence: more specific beats more general
   (local > project > user), managed policy is always present, and guidance is not
   enforcement: a rule that must hold needs a permission rule or hook as well
-  (topics 2.4 and 2.9).
+  (see ../04-path-rules/ and ../09-hooks/).
 -->

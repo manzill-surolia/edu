@@ -1,10 +1,12 @@
 ---
-# Subagent: reads documents for one section, and never hides a failure
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: subagents/runner.py for the program. In Claude Code, the coordinator starts it
-#   when its description fits; the format of an error reaches it through CLAUDE.md.
-# tools: Claude Code's own. The program gives it search_documents instead, on two pretend
-#   sources (subagents/search.py). These # lines are not sent.
+# Subagent: reads documents for one section, never hides a failure.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: subagents/runner.py for the program. In Claude Code, the
+#     coordinator starts it when its description fits.
+#   - The format of an error reaches it there through CLAUDE.md.
+#   - tools: Claude Code's own. The program gives it search_documents,
+#     on two pretend sources (subagents/search.py).
+#   - These # lines are not sent.
 name: document-analysis
 description: Reads the documents of one report section from one source. Hands over findings, or a structured error with what it has. Name the section, the source and the years.
 tools: WebSearch, WebFetch, Read

@@ -71,11 +71,11 @@ after:   tool result -> facts/case_facts.py (code copies the exact values)
 | The status that changed | `O-12345 status: in transit (was shipped)` | the second result of `lookup_order` |
 | Who did what | `automated: R-001, ...` and `escalated: H-001, ...` | the results of `process_refund` and `escalate_to_human` |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The structure of the case facts | `KEEP`, `Fact` and `Action` in `facts/case_facts.py` |
-| 2. Facts taken out of each result inside the loop | `after_tool()` in `facts/case_facts.py`, called by `use_tool()` in `agent/conversation.py`; `new_facts()` there sends the block |
-| 3. The last summary, with the facts in it | `facts/closing.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The structure of the case facts | `KEEP`, `Fact` and `Action` in `facts/case_facts.py` | 5 |
+| 2. Facts taken out of each result inside the loop | `after_tool()` in `facts/case_facts.py`, called by `use_tool()` in `agent/conversation.py`; `new_facts()` there sends the block | 1, 2, 3, 4, 6 |
+| 3. The last summary, with the facts in it | `facts/closing.py` | 7, 8 |
 
 **Remember:** condense the talk, never the values. Code copies them from tool results, and they go with every request.
 

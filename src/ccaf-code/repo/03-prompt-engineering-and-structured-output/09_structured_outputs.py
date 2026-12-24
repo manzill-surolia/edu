@@ -1,7 +1,13 @@
-"""JSON mode and schema-constrained output
+"""
+Constrains Claude's reply to a JSON schema and checks it.
+
+  - output_config with a json_schema, or messages.parse() with a model.
+  - Required fields, enums for closed sets, null for "not present".
+  - stop_reason is checked before the output is trusted.
 
 Run:
-  python 09_structured_outputs.py --offline   # validates scripted replies against the schema
+  python 09_structured_outputs.py --offline   validates scripted replies
+                                              against the schema
   python 09_structured_outputs.py
 """
 import json
@@ -14,7 +20,7 @@ EMAIL = """Subject: Order A-1001 arrived damaged
 Both SKU-7 lamp shades arrived cracked. I'd like my money back, not a replacement."""
 
 # ---------------------------------------------------------------------------
-# The schema. Design choices an exam question may probe:
+# The schema. Its design choices:
 #   - category is an enum: routing code can switch on it with no fuzzy match;
 #   - order_id is ["string", "null"]: the model is told to use null rather
 #     than invent an id, because ids get looked up and a wrong one is worse

@@ -1,4 +1,10 @@
-"""Who waits decides: the Messages API now, or a batch at half price
+"""
+Who waits decides: the Messages API now, or a batch at half price.
+
+One day of insurance claims, each on the path its reader needs.
+  - A claim a person waits for goes now; the backlog goes in a batch.
+  - What fails is sent again with the fix for its cause.
+  - Every claim is counted at the end, so none gets lost.
 
 Run:
   python -m routing.day          scripted replies, no key needed
@@ -96,8 +102,10 @@ def run_day(client, claims: list[Claim], clock, choose=path_for, log=quiet) -> N
 
 
 def show_result(claims: list[Claim], labels: dict[str, dict], log=quiet) -> None:
-    # Step 9: Count from the list of claims that came in, not from the results. Then a claim that got lost on the way shows.
-    # And compare with the records a person made: a result matched to the wrong claim would show here.
+    # Step 9: Count from the claims that came in, not from the results.
+    #   Why: then a claim that got lost on the way shows.
+    #   - Compare with the records a person made: a result matched to the
+    #     wrong claim would show here.
     ids = [claim.claim_id for claim in claims]
     lost = [i for i in ids if i not in store.SAVED and i not in store.WITH_PERSON]
     right = sum(store.SAVED[i] == labels[i] for i in store.SAVED)

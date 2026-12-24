@@ -1,8 +1,16 @@
-"""Long-conversation coherence, compaction, and session memory
+"""
+Keeps a long session coherent with compaction and a memory file.
+
+  - Compaction summarises earlier turns and the session goes on.
+  - Durable facts go to a scratchpad that the next session reads back.
+  - Server-side compaction: the full response.content goes into history.
 
 Run:
-  python 06_compaction_and_memory.py          offline: local compaction + scratchpad across two "sessions"
-  python 06_compaction_and_memory.py --live   server-side compaction loop (beta)
+  python 06_compaction_and_memory.py          offline: local compaction
+                                              and a scratchpad across two
+                                              sessions
+  python 06_compaction_and_memory.py --live   server-side compaction loop
+                                              (beta)
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """
-Graders for the 11-evals harness (supporting file for topic 3.11).
+Graders for the 11-evals harness (used by run_eval.py).
 
 Two kinds of grader, in the order you should reach for them:
 

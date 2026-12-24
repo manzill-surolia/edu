@@ -1,16 +1,26 @@
 <!--
-The worked examples for invoices: three layouts in which a field is easy to get wrong
-What it is for: "the dates come in many formats" doesn't say which date, or how to read one. These examples show it.
-Who reads it: examples/prompt.py takes out these notes and puts the rest behind the instruction of every invoice request.
-Nothing else loads it. After a change run python -m examples.example_desk, which compares it with what a person read.
-Parts of an example: layout and shows (what it is about), then <invoice>, <why> and <answer>.
-The examples must not come from backend/invoices/: then the comparison would only show that Claude can copy.
+The worked examples for invoices: three layouts where a field goes wrong.
+  - What it is for: "the dates come in many formats" doesn't say
+    which date, or how to read one. These examples show it.
+  - Who reads it: examples/prompt.py takes out these notes and puts
+    the rest behind the instruction of every invoice request.
+  - After a change, run python -m examples.example_desk: it compares
+    the answers with what a person read.
+  - Parts of an example: layout and shows (what it is about),
+    then <invoice>, <why> and <answer>.
+  - No example may come from backend/invoices/:
+    the comparison would only show that Claude can copy.
 -->
 Each example shows a choice that is easy to get wrong, and the reason for the answer. Other layouts will come too. Go by
 the reasons there.
 
 <examples>
-<!-- Step 3: Pick the cases in which the words leave a choice open: letters in a number, four dates in one text, a date that can be read two ways. Give the answer in the exact form you want, and the reason for it. A plain invoice with a label on every field is not here: it is read well without one. -->
+<!-- Step 3: Pick the cases where the words leave a choice open.
+     Why: an example earns its place only where Claude could choose wrong.
+     - Letters in a number, four dates in one text, an ambiguous date.
+     - Give the answer in the exact form you want, and the reason.
+     - A plain invoice with labels is read well without one: not here.
+-->
 <example layout="scan" shows="letters where digits belong">
 <invoice>
 Br0wn Bakery Supp1y

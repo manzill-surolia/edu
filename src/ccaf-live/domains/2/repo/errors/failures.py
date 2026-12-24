@@ -1,7 +1,10 @@
-"""The one form of every error: a category, may the same call be repeated, and what to do now
+"""
+The one form of every error: category, can it repeat, what to do now.
 
-MCP itself knows one thing about a failed tool: isError on the result. Which kind of failure it was and what may help is
-for the tool to say, inside the result. The names of these fields are an agreement between our tools and our agent.
+MCP itself knows one thing about a failed tool: isError on the result.
+  - Which kind of failure it was, and what may help,
+    the tool says inside the result.
+  - The field names are an agreement between our tools and our agent.
 """
 
 from __future__ import annotations
@@ -21,8 +24,10 @@ class Category(str, Enum):
 
 @dataclass(eq=False)
 class Failure(Exception):
-    # Step 2: Give every error the same fields. The category and isRetryable are for a decision, so code can read
-    # them too. One text is for the customer, the other is for the agent and the person who takes over.
+    # Step 2: Give every error the same fields.
+    #   Why: the category and isRetryable drive a decision, so code reads them.
+    #   - One text is for the customer.
+    #   - The other is for the agent and the person who takes over.
     category: Category
     user_message: str  # for the customer: no codes, no names of systems
     system_message: str  # for the agent and the ticket: what exactly happened

@@ -1,13 +1,15 @@
-"""Why a request gave no record, and what is sent instead
+"""
+Why a request gave no record, and what is sent instead.
 
-  the cause                                  what is sent instead
-  too long: an invalid request, and the      one request for each part of the document
-    document can be cut into parts
-  expired, or a server error                 the same request
-  an answer without a tool call              the request again, with a firmer instruction
-  max_tokens: the answer was cut off         the request again, with more room
-  any other invalid request, a refusal,      nothing: a person takes the claim
-    canceled, or a cause we don't know
+  the cause                           what is sent instead
+  too long: an invalid request, and   one request for each part
+    the document can be cut             of the document
+  expired, or a server error          the same request
+  an answer without a tool call       the request again, firmer
+  max_tokens: the answer was cut off  the request again, more room
+  any other invalid request, a        nothing: a person takes
+    refusal, canceled, or a cause       the claim
+    we don't know
 """
 
 from __future__ import annotations
@@ -22,8 +24,9 @@ from sending.send import PART
 # Nothing was wrong with these requests, so the same one can work next time.
 SAME_AGAIN = ("expired", "api_error", "overloaded_error", "timeout_error", "rate_limit_error", "schema_enforcement_failed",
               "no result")
-# The API has no error type of its own for "prompt is too long", and the words of a message can change. So code doesn't match
-# them. It asks a question it can answer itself: is this document long enough to be cut into parts?
+# The API has no error type of its own for "prompt is too long",
+# and the words of a message can change. So code doesn't match them.
+# It asks what it can answer itself: can this document be cut into parts?
 MAYBE_TOO_LONG = ("invalid_request_error", "request_too_large", "model_context_window_exceeded")
 
 
@@ -56,8 +59,10 @@ def read_result(result) -> Outcome:
 def next_requests(custom_id: str, params: dict, outcome: Outcome, claim: Claim) -> tuple[str, dict[str, dict]]:
     """(what happens now, the requests to send instead by custom_id). No requests: a person takes the claim."""
     why, whole = outcome.why, custom_id == claim.claim_id  # a part is not cut again
-    # Step 6: The cause decides the change. The same request again makes sense only when nothing was wrong with it. A cause
-    # that isn't in this list goes to a person: sent again as it is, it would fail again.
+    # Step 6: Pick the next request from the cause of the failure.
+    #   Why: the same request again helps only when nothing was wrong.
+    #   - A cause not in this list goes to a person:
+    #     sent again as it is, it would fail again.
     if why in SAME_AGAIN:
         return "same request", {custom_id: params}
     if why == "no tool call":

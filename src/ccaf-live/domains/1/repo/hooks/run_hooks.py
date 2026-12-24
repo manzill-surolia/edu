@@ -1,8 +1,11 @@
-"""Where the hooks run in our own loop: around call_tool, before and after every tool
+"""
+Where the hooks run in our own loop: around call_tool, before and after.
 
-The Agent SDK has this part built in (hooks/sdk_desk.py hands it the same list). Here you can read it. A hook takes the
-event as a dict and returns a dict, in the SDK's shapes; {} means "no opinion". This runner knows the two answers the desk
-needs: a deny before the tool, and a new result after it.
+The Agent SDK has this built in; hooks/sdk_desk.py hands it the same list.
+  - A hook takes the event as a dict and returns one, in the SDK's shapes.
+  - {} means "no opinion".
+  - This runner knows the desk's two answers: a deny before the tool,
+    and a new result after it.
 """
 
 from __future__ import annotations
@@ -33,8 +36,9 @@ class HookedTools:
         event = {"tool_name": name, "tool_input": args}
         for hook in self.matching("PreToolUse", name):
             said = self.ask(hook, event)
-            # Step 6: The tool doesn't run. The hook's reason goes back as the result of the call, marked as an
-            # error. It has to name the allowed way: it is all that Claude learns about the rule.
+            # Step 6: Skip the tool and send the hook's reason back as an error.
+            #   Why: the reason is all that Claude learns about the rule.
+            #   - So it has to name the allowed way.
             if said.get("permissionDecision") == "deny":
                 self.log(f"[6] Claude gets: {said['permissionDecisionReason']}")
                 return fail(said["permissionDecisionReason"])
@@ -43,8 +47,10 @@ class HookedTools:
         if result["isError"]:
             return result  # as in the SDK, where a failed call has an event of its own, PostToolUseFailure
         hooks, sent = self.matching("PostToolUse", name), result["content"]
-        # Step 2: The tool has run, and Claude hasn't seen the result yet. Now the PostToolUse hooks get it, and
-        # what they return as updatedToolOutput takes its place. What the tool did can't be undone any more.
+        # Step 2: Pass each result through the PostToolUse hooks first.
+        #   Why: Claude hasn't seen the result yet, so a hook can still replace it.
+        #   - What a hook returns as updatedToolOutput takes the result's place.
+        #   - What the tool did can't be undone any more.
         if hooks:
             self.log(f"[2] {name} {next(iter(args.values()), '')} ran, and our code has the result first")
         for hook in hooks:

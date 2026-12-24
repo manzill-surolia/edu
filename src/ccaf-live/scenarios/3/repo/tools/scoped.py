@@ -1,4 +1,9 @@
-"""Each subagent gets its own tools, plus one narrow check
+"""
+Each subagent gets its own tools, plus one narrow check.
+
+One list of tools per role; a tool off the list is never sent.
+  - Synthesis can't search, but can check a value with verify_fact.
+  - New research goes back through the coordinator.
 
 Run:
   python -m tools.scoped          scripted replies, no key needed
@@ -21,8 +26,9 @@ TOOLBOX = {
     "verify_fact": (VERIFY_FACT, verify_fact),
 }
 
-# Step 2: One list per role. A tool that is not on the list is never sent to that subagent, so Claude
-# doesn't know it exists; call_tool below also refuses it, in case a call arrives anyway.
+# Step 2: Give each role its own list of tools.
+#   Why: a tool not on the list is never sent, so Claude doesn't know it.
+#   - call_tool below also refuses it, in case a call arrives anyway.
 TOOLS_FOR = {
     "web-search": ["search_web"],
     "document-analysis": ["read_document"],

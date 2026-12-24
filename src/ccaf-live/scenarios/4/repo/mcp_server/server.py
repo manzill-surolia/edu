@@ -1,9 +1,13 @@
-"""Depot's own MCP server, code-index: one tool and one resource
+"""
+Depot's own MCP server, code-index: one tool and one resource.
 
-  python -m mcp_server.server   waits for an MCP client on stdin. Needs: pip install mcp
+.mcp.json starts it for everyone who opens this project in Claude Code.
+  - find_callers is a tool, because Claude asks it something.
+  - depot://modules is a resource, because it is a list to read.
 
-.mcp.json starts it for everyone who opens this project in Claude Code. find_callers is a tool, because Claude asks
-it something. depot://modules is a resource, because it is a list to read.
+Run:
+  python -m mcp_server.server   waits for an MCP client on stdin
+                                needs: pip install mcp
 """
 
 from __future__ import annotations
@@ -25,8 +29,9 @@ def build():
         except ValueError as exc:  # only a ToolError's words reach Claude; another error loses its text
             raise ToolError(str(exc)) from exc
 
-    # Step 5: The module list is a resource. One read tells Claude what exists and how it connects. Without
-    # it, Claude has to open file after file to learn the same.
+    # Step 5: Offer the module list as a resource.
+    #   Why: one read tells Claude what exists and how it connects.
+    #   - Without it, Claude opens file after file to learn the same.
     @server.resource("depot://modules", name="modules", mime_type="application/json",
                      description="Every Depot module, what it is for and what it imports. Read it before exploring.")
     def modules_resource() -> list[dict]:

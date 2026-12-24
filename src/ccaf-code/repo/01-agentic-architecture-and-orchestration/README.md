@@ -1,6 +1,6 @@
 # Domain 1 · Agentic Architecture & Orchestration (27%)
 
-The largest domain on the exam. It asks one question over and over: **who controls the next step,
+The examples here ask one question over and over: **who controls the next step,
 the code or the model, and what keeps that safe?**
 
 | Folder | Topics | What it covers |
@@ -13,8 +13,8 @@ the code or the model, and what keeps that safe?**
 
 ## How to read a file
 
-Every file opens with **WHAT THE EXAM TESTS** and **KEY IDEAS** (including the usual wrong answers),
-then the code, with a comment block before each step explaining what it does and why.
+Every file opens with a short header: what it does, what it shows, and how to run it.
+Then the code, with a comment before each step saying what it does and why.
 
 ## Running
 

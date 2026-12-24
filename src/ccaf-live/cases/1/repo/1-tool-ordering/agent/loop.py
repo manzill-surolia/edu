@@ -1,4 +1,9 @@
-"""Verify the customer before any refund: a hook, not a prompt
+"""
+A support agent that verifies the customer before any refund.
+
+The rule is a hook in code, not a line in the prompt.
+  - Offline, the run shows the problem first: no hook, a wrong refund.
+  - Then the same message with the hook: only the verified customer.
 
 Run:
   python -m agent.loop          scripted replies, no key needed
@@ -53,8 +58,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
         messages.append({"role": "assistant", "content": response.content})
 
-        # Step 2: stop_reason "tool_use" means Claude asks for a tool. Asking is not running: the code
-        # below decides whether the tool runs, and that is the place where a rule can be enforced.
+        # Step 2: Read stop_reason to see whether Claude asks for a tool.
+        #   Why: asking is not running, so our code can still enforce a rule.
+        #   - On "tool_use", the code below decides whether each tool runs.
         log(f"[2] round {round_no}: stop_reason = {response.stop_reason}")
         if response.stop_reason == "tool_use":
             results = []
@@ -62,8 +68,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
                 log(f"    Claude asks for {block.name}({json.dumps(block.input)})")
                 result, blocked = use_tool(block, call_tool, hooks or {})
                 run.calls.append(block.name)
-                # Step 5: A blocked call still gets its tool_result, with the same id and is_error. Claude
-                # reads the reason like any tool error and makes the call that has to come first.
+                # Step 5: Answer a blocked call with a tool_result marked is_error.
+                #   Why: Claude reads the reason and makes the call that comes first.
+                #   - Same tool_use_id as the call, like any other tool error.
                 results.append({"type": "tool_result", "tool_use_id": block.id,
                                 "content": result["content"], "is_error": result["isError"]})
                 if blocked:
@@ -72,8 +79,9 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             messages.append({"role": "user", "content": results})
             continue
 
-        # Step 7: "end_turn" is the only normal way out. What the agent says it did is not the proof:
-        # main() reads the backend to see who was really paid.
+        # Step 7: Leave the loop normally only on "end_turn".
+        #   Why: the agent's own words are no proof of who was paid.
+        #   - main() then reads the backend to see who really got the money.
         run.finished = response.stop_reason == "end_turn"
         run.answer = ("".join(b.text for b in response.content if b.type == "text") if run.finished
                       else f"[stopped early: {response.stop_reason}]")

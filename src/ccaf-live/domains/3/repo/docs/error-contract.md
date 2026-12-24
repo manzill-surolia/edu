@@ -1,8 +1,10 @@
 <!--
-What every error of the shop says
-.claude/CLAUDE.md imports this page, so it loads at the start of every session. It is a page of its own because the
-people who answer customers read it too. Parts: the standard, the three fields in code, one example.
-Not a CLAUDE.md: the docs don't promise to take this comment out, so count it as context.
+What every error of the shop says.
+  - Loaded by: .claude/CLAUDE.md imports it, at every session start.
+  - A page of its own: the people who answer customers read it too.
+  - Parts: the standard, the three fields in code, one example.
+Not a CLAUDE.md: the docs don't promise to strip this comment,
+so count it as context.
 -->
 # Error contract
 

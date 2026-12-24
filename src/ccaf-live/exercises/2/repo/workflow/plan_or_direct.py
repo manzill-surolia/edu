@@ -1,4 +1,8 @@
-"""Plan mode or direct execution: three tasks, both ways
+"""Plan mode or direct execution: three tasks, both ways.
+
+Each ticket is done directly, then in plan mode with an approval.
+  - Two questions choose the mode: how many files, how many approaches.
+  - The run shows what planning bought for each task.
 
 Run:
   python -m workflow.plan_or_direct          scripted replies on a copy
@@ -20,8 +24,10 @@ from checks.team import PROJECT, check
 
 TICKETS = json.loads((PROJECT / "mcp_servers" / "tickets.json").read_text(encoding="utf-8"))
 
-# Step 1: Three tasks from the team's tracker. `scope` finds the files a task touches, and `approaches` lists
-# the answers that would all be correct. You can fill in both before any code is written.
+# Step 1: Describe three tracker tasks by their scope and approaches.
+#   Why: the tickets tell you enough to choose before any code is written.
+#   - `scope` finds the files a task touches.
+#   - `approaches` lists the answers that would all be correct.
 TASKS = {
     "bug fix": {"ticket": "PW-31", "scope": r"\+ 1;", "approaches": ["remove the + 1"]},
     "migration": {"ticket": "PW-32", "scope": r"\bmoment\b", "approaches": ["date-fns"]},
@@ -35,8 +41,9 @@ def request(task: dict) -> str:
 
 
 def choose_mode(task: dict, files: dict[str, str]) -> tuple[str, str]:
-    # Step 2: Two questions decide it. One file and one sensible approach: go direct. If you could describe the
-    # change in one sentence, a plan only repeats that sentence.
+    # Step 2: Go direct for one file and one approach; else plan first.
+    #   Why: for a change you can say in one sentence, a plan only
+    #   repeats that sentence.
     touched = [path for path, body in files.items() if task["scope"] and re.search(task["scope"], body)]
     if len(task["approaches"]) > 1:
         return "plan", f"{len(task['approaches'])} valid approaches"
@@ -48,9 +55,11 @@ def run(replies: list, files: dict[str, str], messages: list, planning: bool) ->
     seen = {"edited": [], "blocked": 0}
 
     def use_tool(name: str, args: dict) -> tuple[str, bool]:
-        # Step 3: Plan mode's gate is in the code around Claude, not in the prompt. Reading and searching work;
-        # an edit is refused until the plan is approved. (In real Claude Code this covers the file tools. A shell
-        # command that runs while planning can still change files, so read what you approve.)
+        # Step 3: Refuse every edit while planning, in the code around Claude.
+        #   Why: a gate in the prompt could be talked around.
+        #   - Reading and searching work; edits wait for the approval.
+        #   - Real Claude Code gates the file tools only: a shell command
+        #     can still change files, so read what you approve.
         if planning and name in ("Edit", "Write"):
             seen["blocked"] += 1
             return f"Cannot write to {args['file_path']} while in plan mode.", True
@@ -64,8 +73,10 @@ def run(replies: list, files: dict[str, str], messages: list, planning: bool) ->
 
 
 def plan_then_build(ticket: str, plan: list, build: list, approval: str, files: dict[str, str]) -> tuple[dict, dict]:
-    # Step 4: Two phases in one conversation. You read the plan while changing your mind is still free, and your
-    # reply carries the decision. The building phase then has the exploration and the approved plan in its context.
+    # Step 4: Plan, then build, in one conversation.
+    #   Why: you read the plan while changing your mind is still free.
+    #   - Your reply carries the decision.
+    #   - The build has the exploration and the approved plan in context.
     messages = [{"role": "user", "content": ticket}]
     planned = run(plan, files, messages, planning=True)
     messages.append({"role": "user", "content": approval})
@@ -103,8 +114,11 @@ def main() -> None:
     waitlist = {mode: after["feature", mode]["src/lib/waitlist.ts"] for mode in ("direct", "plan")}
     chosen = {mode: code.splitlines()[0][3:] for mode, code in waitlist.items()}  # the comment on its first line
 
-    # Step 5: What planning bought, task by task, in this scripted run. For the bug fix: nothing, both runs end
-    # with the same file. For the migration: the list of files. For the feature: you made the decision, not Claude.
+    # Step 5: Compare what planning bought, task by task, in this run.
+    #   Why: a plan is worth it only when it finds or decides something.
+    #   - Bug fix: nothing, both runs end with the same file.
+    #   - Migration: the list of files.
+    #   - Feature: you made the decision, not Claude.
     same = after["bug fix", "direct"] == after["bug fix", "plan"]
     say(f"[5] bug fix: {'same result, one extra approval' if same else 'different results'}")
     say(f"[5] migration, files still using moment in this script:\n      direct {len(left['direct'])}, after a plan {len(left['plan'])}")

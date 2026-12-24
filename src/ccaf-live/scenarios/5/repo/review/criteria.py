@@ -1,4 +1,9 @@
-"""Explicit criteria, with false positives measured
+"""
+Measure false positives per category, and fix them with explicit criteria.
+
+Past findings that people judged score a vague and an explicit prompt.
+  - The labels are in evals/past_findings.json.
+  - The prompts are prompts/criteria_vague.md and prompts/criteria.md.
 
 Run:
   python -m review.criteria          saved replies, no key needed
@@ -19,13 +24,15 @@ TOO_NOISY = 0.75
 
 
 def past_findings() -> list[dict]:
-    # Step 1: Start from findings that people have already judged. "real" led to a fix, "noise" was dismissed.
-    # A rate without labels proves nothing.
+    # Step 1: Load past findings that people have already judged.
+    #   Why: a noise rate without labels proves nothing.
+    #   - "real" led to a fix; "noise" was dismissed.
     return json.loads((ROOT / "evals" / "past_findings.json").read_text(encoding="utf-8"))
 
 
 def noise_by_category(findings: list[dict]) -> dict[str, float]:
-    # Step 2: Measure per category. One overall number would hide which part of the prompt is weak.
+    # Step 2: Measure the noise per category.
+    #   Why: one overall number hides which part of the prompt is weak.
     labels = defaultdict(list)
     for f in findings:
         labels[f["category"]].append(f["label"])
@@ -33,8 +40,9 @@ def noise_by_category(findings: list[dict]) -> dict[str, float]:
 
 
 def switch_off(rates: dict[str, float]) -> list[str]:
-    # Step 3: Switch the noisy categories off today, so people trust the rest again. It is temporary,
-    # because it also hides the real findings in those categories.
+    # Step 3: Switch the noisy categories off, for now.
+    #   Why: noise makes people ignore the rest; this wins their trust back.
+    #   - Only for now: it also hides the real findings there.
     return [category for category, rate in rates.items() if rate >= TOO_NOISY]
 
 
@@ -69,10 +77,11 @@ def main() -> None:
     vague, explicit = load_prompt("criteria_vague"), load_prompt("criteria")
     say(f"[4] new prompt: {explicit.count(chr(10) + '- ')} things to report, and what to skip")
 
-    # Step 5: Run both prompts over the same snippets and compare with the labels. The new skip list was
-    # written from these same 12, so this shows only that it fits them. Before you trust the gain, score it
-    # on labelled findings it was not written from. (ask() runs in the project's root without REVIEW.md, the
-    # pipeline's own report-and-skip list, so the vague run gets no criteria from another file.)
+    # Step 5: Score both prompts on the same snippets against the labels.
+    #   Why: count noise and missed real findings: fewer reports may hide bugs.
+    #   - The skip list was written from these 12: it only shows a fit.
+    #   - Trust the gain only on labelled findings it wasn't written from.
+    #   - ask() runs without REVIEW.md, so the vague run gets no criteria.
     say(f"[5] both prompts on the same snippets ({SOURCE}):")
     for name, prompt in (("vague", vague), ("explicit", explicit)):
         reported = reported_ids(prompt, f"criteria/{name}", findings)

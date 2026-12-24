@@ -76,14 +76,14 @@ agent/explore.py -> agent/loop.py -> Claude picks a tool by mcp_server/tool_desc
                     evals/noise.py and evals/questions.json: what are they, and which are missing?
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Before: minimal tool descriptions | `BEFORE` in `mcp_server/tool_descriptions.py` |
-| The problem: noisy results with false positives | `evals/noise.py` says what each match is |
-| After: detailed tool descriptions | `AFTER` in `mcp_server/tool_descriptions.py` |
-| Improvements: purpose, input and output, examples, boundaries | The same five labels in every new description; `tests/test_descriptions.py` checks them |
-| Result: the question goes to `find_references` | Steps 4 to 6 in `agent/explore.py` |
-| File structure: what registers, describes and uses the tools | `.mcp.json`, `mcp_server/server.py`, `.claude/skills/explore/SKILL.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Before: minimal tool descriptions | `BEFORE` in `mcp_server/tool_descriptions.py` | 1 |
+| The problem: noisy results with false positives | `evals/noise.py` says what each match is | 2 |
+| After: detailed tool descriptions | `AFTER` in `mcp_server/tool_descriptions.py` | 3 |
+| Improvements: purpose, input and output, examples, boundaries | The same five labels in every new description; `tests/test_descriptions.py` checks them | 3 |
+| Result: the question goes to `find_references` | `agent/explore.py`, with `mcp_server/code_index.py` for the search itself | 4, 5, 6 |
+| File structure: what registers, describes and uses the tools | `.mcp.json`, `mcp_server/server.py`, `.claude/skills/explore/SKILL.md` | – |
 
 **Remember:** Claude picks a tool by its description. Say what the tool is for and when another one is right, before you build anything around it.
 

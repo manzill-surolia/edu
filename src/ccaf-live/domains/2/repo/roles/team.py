@@ -1,10 +1,13 @@
-"""The team: three agents, what each one is for, and the short list of tools for that job
+"""
+The team: three agents, what each is for, and its short list of tools.
 
-  job      the agent's system prompt. It says what the job is; when a tool fits is in the tool's own description
+  job      the agent's system prompt: what the job is.
+           When a tool fits is in the tool's own description.
   tools    the names of the tools this agent gets, and no others
 
-In the Agent SDK this is AgentDefinition(description=..., prompt=job, tools=[...]). A definition without `tools` gets every
-tool that a subagent can have, so the list is worth writing down for each of them.
+In the Agent SDK: AgentDefinition(description=..., prompt=job, tools=[...]).
+  - A definition without `tools` gets every tool a subagent can have.
+  - So the list is worth writing down for each of them.
 """
 
 from __future__ import annotations
@@ -25,8 +28,10 @@ class Role:
     tools: tuple[str, ...]
 
 
-# Step 2: One short list per job. A tool that is not on the list is never sent to that agent, so Claude can't
-# choose it. The prompt doesn't have to forbid anything, and there is less to choose from for every call.
+# Step 2: Give each job one short list of tools.
+#   Why: a tool not on the list is never sent, so Claude can't choose it.
+#   - The prompt doesn't have to forbid anything.
+#   - Every call has less to choose from.
 TEAM = {role.name: role for role in [
     Role("researcher", """You are the researcher of a small team at Larkway Travel Insurance. You find out what happened at an \
 event: a strike, a storm, a late flight. Answer in short lines, one fact per line, and end each line with its source in square \
@@ -45,8 +50,12 @@ totals of your own. When the report is in the folder, end with one short sentenc
 
 
 def fitted(tool: dict, names) -> dict:
-    """The tool as an agent with this list should read it. NOT FOR may only send to tools that this agent has: the texts
-    were written for the full set, and a list that gets shorter leaves some of them pointing at nothing."""
+    """The tool as an agent with this list should read it.
+
+    NOT FOR may only send to tools that this agent has.
+      - The texts were written for the full set.
+      - A shorter list leaves some of them pointing at nothing.
+    """
     lines = []
     for line in tool["description"].splitlines():
         if line.startswith("NOT FOR: "):

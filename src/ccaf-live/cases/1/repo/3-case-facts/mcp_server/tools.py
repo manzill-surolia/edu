@@ -1,7 +1,10 @@
-"""The five tool definitions Claude sees, and the code behind them
+"""
+The five tool definitions Claude sees, and the code behind them.
 
-Every result names the order it is about and gives exact values: 47.5, "in transit", "R-001". Those results are the only
-place the case facts are copied from (facts/case_facts.py). A failed call says what was not done.
+Every result names its order and gives exact values: 47.5, "R-001".
+  - Those results are the only place the case facts come from
+    (facts/case_facts.py).
+  - A failed call says what was not done.
 """
 
 from __future__ import annotations

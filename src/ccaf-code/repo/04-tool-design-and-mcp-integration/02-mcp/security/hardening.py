@@ -1,7 +1,13 @@
-"""MCP security — access scoping, authentication, and production hardening
+"""
+Guards for an MCP server: token checks, path checks and limits.
+
+  - Each request's token is checked: issuer, expiry, audience, scopes.
+  - Paths must stay inside the allowed roots.
+  - Tool inputs and outputs are untrusted; rate and size are limited.
 
 Run:
-  python hardening.py    offline: run each guard against good and malicious requests
+  python hardening.py    offline: run each guard against good and
+                         malicious requests
 """
 import hashlib
 import hmac

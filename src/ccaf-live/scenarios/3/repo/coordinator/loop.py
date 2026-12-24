@@ -1,4 +1,9 @@
-"""Coordinator and subagents: nothing is shared by itself
+"""
+A coordinator and its subagents: nothing is shared by itself.
+
+The coordinator's only tool is Agent; each call starts a subagent.
+  - A subagent sees only the prompt the coordinator wrote for it.
+  - Only its last message comes back, as a tool result.
 
 Run:
   python -m coordinator.loop          scripted replies, no key needed
@@ -29,8 +34,10 @@ class Answer:
 
 def delegate(client, call, log=quiet) -> dict:
     """Run the subagent of one Agent call. One that stops early says so; it doesn't sink the others."""
-    # Step 2: Each Agent call names a subagent and carries the full prompt the coordinator wrote for it. The
-    # subagent's answer comes back as an ordinary tool result.
+    # Step 2: Run each Agent call as a subagent, with the coordinator's prompt.
+    #   Why: the prompt the coordinator wrote is all the subagent gets.
+    #   - The call names the subagent and carries the full prompt.
+    #   - The subagent's answer comes back as an ordinary tool result.
     who, prompt = TEAM[call.input["subagent_type"]], call.input["prompt"]
     log(f"[2] coordinator calls Agent: {call.input['description']}")
     try:
@@ -40,11 +47,17 @@ def delegate(client, call, log=quiet) -> dict:
 
 
 def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=None, log=quiet) -> Answer:
-    """The coordinator's loop. run_calls takes all Agent calls of one reply and returns one result for each: S3.2
-    checks the plan there, S3.5 adds the failures. Left out, the calls simply run one by one."""
+    """The coordinator's loop.
+
+    run_calls takes all Agent calls of one reply and returns one result
+    for each: coordinator/decompose.py checks the plan there, and
+    coordinator/recovery.py adds the failures.
+    Left out, the calls simply run one by one.
+    """
     run_calls = run_calls or (lambda calls: [delegate(client, call, log) for call in calls])
 
-    # Step 1: The coordinator has one tool, Agent. It can't search, so all evidence has to come from subagents.
+    # Step 1: Give the coordinator one tool only: Agent.
+    #   Why: it can't search, so all evidence has to come from subagents.
     messages = [{"role": "user", "content": request}]
     log(f"[1] user: {request}")
     log(f"[1] coordinator's only tool: {tool['name']}")
@@ -60,8 +73,9 @@ def run_coordinator(client, request: str, *, system: str, tool: dict, run_calls=
         messages.append({"role": "user", "content": run_calls(calls)})  # all results in one message
         delegated += len(calls)
 
-    # Step 6: The coordinator writes the answer from the messages it was sent back. Nothing forces it to
-    # delegate, so an answer without any research behind it gets a warning.
+    # Step 6: Write the answer from the messages the subagents sent back.
+    #   Why: nothing forces the coordinator to delegate.
+    #   - So an answer without any research behind it gets a warning.
     finished = response.stop_reason == "end_turn"
     why = "round limit" if response.stop_reason == "tool_use" else response.stop_reason
     text = "".join(b.text for b in response.content if b.type == "text")

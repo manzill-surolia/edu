@@ -1,7 +1,10 @@
-"""One request for one claim: the same body for both APIs
+"""
+One request for one claim: the same body for both APIs.
 
-The Messages API takes these params as they are. A batch takes them too, each with a custom_id beside them. So the route a
-claim takes changes the price and the waiting time, never the prompt or the record.
+The Messages API takes these params as they are.
+  - A batch takes them too, each with a custom_id beside them.
+  - So the route changes the price and the waiting time,
+    never the prompt or the record.
 """
 
 from __future__ import annotations
@@ -34,8 +37,12 @@ MOST_TOKENS = 16_000  # the SDK sends much more than this only as a stream
 
 
 def request_params(*content: dict) -> dict:
-    """The body of one request. The exam forces the call with tool_choice {"type": "tool", "name": ...}. Newer models, the
-    default here too, answer that with a 400 error. So: auto, a strict tool, the demand in words, and a check of the reply."""
+    """The body of one request.
+
+    Forcing the call with tool_choice {"type": "tool", "name": ...} gives
+    a 400 error on newer models, the default here too.
+    So: auto, a strict tool, the demand in words, and a check of the reply.
+    """
     return {"model": MODEL, "max_tokens": MAX_TOKENS, "system": SYSTEM, "tools": [TOOL],
             "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
             "messages": [{"role": "user", "content": [*content, {"type": "text", "text": ASK}]}]}

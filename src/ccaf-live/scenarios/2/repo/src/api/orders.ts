@@ -10,7 +10,7 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
   const order = NewOrder.safeParse(req.body);
   const day = order.success ? checkDeliveryDate(new Date(order.data.deliverOn), new Date()) : null;
   if (!order.success || !day) {
-    // This shape is the rule that only Priya's Claude knows (S2.1).
+    // This shape is the rule that only Priya's Claude knows (her ~/.claude/CLAUDE.md).
     res.status(400).json({
       code: "invalid_order",
       message: "An order needs parcelId and a valid deliverOn date.",

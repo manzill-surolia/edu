@@ -1,4 +1,9 @@
-"""Keep the case facts, drop the rest
+"""
+Keep the case facts, drop the rest.
+
+A PostToolUse hook trims each result and saves its exact values.
+  - Later requests send the facts first, the talk as a short recap.
+  - Ids and amounts in an answer are checked against the facts.
 
 Run:
   python -m agent.case_facts          scripted replies, no key needed
@@ -40,16 +45,18 @@ class CaseFacts:
         name, data = short_name(event["tool_name"]), read_result(event["tool_response"])
         self.raw_size += len(json.dumps(data))
         if name == "lookup_order":
-            # Step 1: Trim the order BEFORE it enters the conversation. Cutting it out later would mean editing
-            # history that was already sent, which breaks prompt caching and can be refused by the API.
+            # Step 1: Trim the order BEFORE it enters the conversation.
+            #   Why: cutting it later means editing history that was already sent.
+            #   - That breaks prompt caching and can be refused by the API.
             short = {k: data[k] for k in KEEP}
             self.orders[short["order_id"]] = short
             self.log(f"[1] lookup_order {short['order_id']}: {len(json.dumps(data))} -> {len(json.dumps(short))} characters")
             return new_output(short)
 
-        # Step 2: Save exact values as they arrive, sorted by kind. (An order was saved above, in its short form.)
-        # The refund system sends a status number and a Unix time, orders use words and ISO dates. One format for
-        # both means Claude never has to guess what "status 2" is.
+        # Step 2: Save exact values as they arrive, in one format per kind.
+        #   Why: Claude never has to guess what "status 2" is.
+        #   - Refunds come with a status number and a Unix time.
+        #   - Orders use words and ISO dates (an order was saved above, short).
         if name == "process_refund":
             word = REFUND_STATUS.get(data["status"], "unknown")
             day = datetime.fromtimestamp(data["created"], timezone.utc).date().isoformat()
@@ -79,19 +86,23 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     if not recap:
         return message
 
-    # Step 3: The earlier talk shrinks to one short line per message. Values can get lost here, and that is
-    # fine, because none of them lives only here.
+    # Step 3: Shrink the earlier talk to one short line per message.
+    #   Why: losing a value here is fine: none of them lives only here.
     earlier = "<earlier_messages>\n" + "\n".join(recap) + "\n</earlier_messages>"
 
-    # Step 4: A new customer message starts a new request: facts first, then the recap, then the new
-    # question at the end. The old tool results are not sent again. The system prompt stays the same.
+    # Step 4: Build the next request: facts, then the recap, then the message.
+    #   Why: a new customer message starts a new request.
+    #   - The new question goes at the end.
+    #   - Old tool results are not sent again; the system prompt stays.
     facts.log(f"[4] sent: facts {len(facts.block())} + recap {len(earlier)} + message {len(message)} characters")
     return f"{facts.block()}\n\n{earlier}\n\n{message}"
 
 
 def not_in_facts(answer: str, facts: CaseFacts) -> list[str]:
-    # Step 5: Compare every id and amount in an answer with the facts. A value that isn't there was worked out,
-    # misremembered, made up, or only claimed by the customer: code can catch it before the customer reads it.
+    # Step 5: Compare every id and amount in the answer with the facts.
+    #   Why: code can catch a wrong value before the customer reads it.
+    #   - A value not in the facts was worked out, misremembered, made up,
+    #     or only claimed by the customer.
     known = {f"{n:.2f}" for n in [*(o["total"] for o in facts.orders.values()), *(r["amount"] for r in facts.refunds), REFUND_LIMIT]}
     amounts = [a.replace(",", "") for a in re.findall(r"\$(\d[\d,]*(?:\.\d\d)?)", answer)]
     ids, known_ids = (re.findall(r"\b[ARH]-\d+", words) for words in (answer, facts.block()))
@@ -114,7 +125,7 @@ def main() -> None:
         5: "Each id and amount in the last answer is compared with the facts, so a made-up value would show here.",
     })
     store.reset()
-    chat = Conversation(get_client([r for _, script in TURNS for r in script]), log=say)  # the full agent of S1.6
+    chat = Conversation(get_client([r for _, script in TURNS for r in script]), log=say)  # the full agent
     for n, (message, _) in enumerate(TURNS, 1):
         print(f"--- message {n}: {message}")
         run = chat.send(message)

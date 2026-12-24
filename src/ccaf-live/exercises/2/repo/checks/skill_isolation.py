@@ -1,4 +1,8 @@
-"""A skill that runs in its own context
+"""Run the /impact skill in a context of its own, and measure what it saves.
+
+The skill's subagent starts fresh, and only its answer comes back.
+  - permission() says which tools run, ask first, or are blocked.
+  - The same skill without a fork shows the difference in size.
 
 Run:
   python -m checks.skill_isolation          scripted replies on the real
@@ -25,11 +29,17 @@ READ_ONLY_COMMANDS = {"ls", "cat", "head", "tail", "grep", "find", "wc"}  # some
 
 
 def permission(tool: str, call: str, skill: dict) -> str:
-    """What happens when the skill's subagent asks for a tool, on a path in the project folder. `call` is the command
-    or path, for rules like Bash(npm test *). What blocks is checked first and wins: the skill's own list, and the deny
-    rules in .claude/settings.json, which no skill can switch off. Reading and searching then run without asking,
-    listed or not. Only after that does `allowed-tools` matter: it saves a question. Anything else asks you first
-    (in the default permission mode)."""
+    """What happens when the skill's subagent asks for a tool.
+
+    It is for a path in the project folder. `call` is the command or path,
+    for rules like Bash(npm test *).
+      1. What blocks is checked first and wins: the skill's own list,
+         and the deny rules in .claude/settings.json, which no skill
+         can switch off.
+      2. Reading and searching then run without asking, listed or not.
+      3. Only then does `allowed-tools` matter: it saves a question.
+      4. Anything else asks you first (in the default permission mode).
+    """
     def on(rules: str | list[str]) -> bool:
         return any(name == tool and (not pattern or fnmatch(call, pattern)) for name, pattern in RULE.findall(str(rules)))
 
@@ -45,9 +55,11 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
     """Run the skill. Returns the messages it worked in and what each tool call was told."""
     skill, body = read_frontmatter(SKILL)
     decisions = []
-    # Step 2: With a fork, the working messages start empty: CLAUDE.md, the rules that always load (left out here)
-    # and the skill's text, nothing you said before. Without one, the skill's text is added to your own conversation
-    # and all its work lands there too.
+    # Step 2: Start the fork with project memory and the skill's text only.
+    #   Why: nothing you said before reaches the skill's subagent.
+    #   - The rules that always load would come too (left out here).
+    #   - Without a fork, the skill's text and all its work land in
+    #     your own conversation.
     task = {"role": "user", "content": body.replace("$ARGUMENTS", argument)}
     memory = {"role": "user", "content": "\n".join(t for _, _, t in memory_at_launch("carla"))}
     work = [memory, task] if fork else conversation
@@ -63,8 +75,9 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
 
     answer = agent_loop(script, work, use_tool)
     if fork:
-        # Step 3: The closing answer is the only thing that crosses back. The searches and file contents
-        # stay in `work`, which nobody reads again.
+        # Step 3: Send only the closing answer back to your conversation.
+        #   Why: searches and file contents would fill it for nothing.
+        #   - They stay in `work`, which nobody reads again.
         conversation += [{"role": "user", "content": f"/impact {argument}"}, {"role": "user", "content": answer}]
     return work, decisions
 
@@ -86,7 +99,7 @@ def main() -> None:
     from explain import explained
 
     say = explained({
-        1: "Exam answer: allowed-tools limits a skill. Today it only pre-approves; disallowed-tools and deny rules block.",
+        1: "Older docs: allowed-tools limits a skill. Today it only pre-approves; disallowed-tools and deny rules block.",
         2: "context: fork runs the skill in a subagent. It can't see what you said before, so SKILL.md states the whole task.",
         3: "Only the closing answer reaches you. Everything the subagent searched and read stays behind in the fork.",
         4: "Run the same skill without the fork to compare: now everything it reads lands in the main conversation.",
@@ -104,9 +117,10 @@ def main() -> None:
     say("[2] " + "\n[2] ".join(dict.fromkeys(decisions)))
     say(f"[3] comes back in this scripted run:\n      {len(ANSWER.splitlines())} lines, {len(ANSWER)} characters")
 
-    # Step 4: The same skill and the same scripted replies without `context: fork`. The difference in size is the
-    # skill's text, the search output and the contents of the files read, all from the project; only the choice
-    # of which files to open, and the answer, are scripted.
+    # Step 4: Run the same skill and replies without `context: fork`.
+    #   Why: the difference in size is what the fork keeps out.
+    #   - The skill's text, search output and file contents, all real.
+    #   - Only which files to open, and the answer, are scripted.
     run_skill(ARGUMENT, inline_chat, SCRIPT, files, fork=False)
     forked, inline = size(main_chat) - size(EARLIER), size(inline_chat) - size(EARLIER)
     say(f"[4] added to the main conversation in this scripted run:\n      with fork {forked} characters, without {inline}")

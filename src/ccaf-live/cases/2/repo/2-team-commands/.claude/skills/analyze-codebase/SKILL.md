@@ -1,14 +1,18 @@
 ---
-# C2.2 · /analyze-codebase: maps the code in a subagent and brings back a short summary
-# Type /analyze-codebase, or /analyze-codebase loans for one area. Claude can start it too, for a question about
-# how the code is built. name is what you type after the /; the folder's name works as well.
-# agent picks who does the work. Explore is built into Claude Code: it searches and reads, and has no tool to edit
-# files. It starts without your conversation and without CLAUDE.md, so the text below has to say everything.
+# /analyze-codebase: maps the code in a subagent, brings back a summary.
+#   - Type /analyze-codebase, or /analyze-codebase loans for one area.
+#   - Claude can start it too, for a question about how the code is built.
+#   - name is what you type after the /; the folder's name works as well.
+#   - agent picks who does the work. Explore is built into Claude Code:
+#     it searches and reads, and has no tool to edit files.
+#   - It starts without your conversation and without CLAUDE.md,
+#     so the text below has to say everything.
 name: analyze-codebase
 description: Map the codebase with its entry points, folders and duplicated code. Use it before a bigger change.
 argument-hint: "[area]"
-# Step 7: context: fork runs this skill in a subagent, with a conversation of its own. All that it searches and
-# reads stays there.
+# Step 7: Run the skill in a subagent with context: fork.
+#   Why: all that it searches and reads stays in that conversation.
+#   - The subagent gets the skill's text, not your messages.
 context: fork
 agent: Explore
 ---

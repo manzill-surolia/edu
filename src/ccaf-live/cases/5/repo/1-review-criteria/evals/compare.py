@@ -1,4 +1,10 @@
-"""Explicit review criteria: report this, leave that out
+"""
+Explicit review criteria: report this, leave that out.
+
+A vague prompt makes the review post patterns the team accepts.
+  - First the old prompt reviews the pull request of the case study.
+  - Then the standards of .claude/CLAUDE.md go in, and both set-ups
+    review the labelled pull requests, side by side.
 
 Run:
   python -m evals.compare          scripted replies, no key needed
@@ -53,8 +59,10 @@ def judge(finding: dict, labels: list[dict]) -> dict | None:
 
 
 def score(reviews: dict[str, list[dict]], labels: dict[str, list[dict]] = LABELS) -> Score:
-    # Step 7: Compare every finding with what people decided about that line. Count the missed bugs next to
-    # the false positives: "fewer comments" alone could also mean that fewer bugs were found.
+    # Step 7: Compare every finding with what people decided on its line.
+    #   Why: the labels say what is a bug, not the review itself.
+    #   - Count the missed bugs next to the false positives.
+    #   - "Fewer comments" alone could also mean fewer bugs were found.
     total = Score()
     for name, issues in reviews.items():
         found = set()
@@ -148,8 +156,10 @@ def main() -> None:
     say(f"[7] BEFORE: {in_words(score(before))}")
     say(f"[7] AFTER:  {in_words(score(after))}")
 
-    # Step 8: Read what is still posted and no bug. Each one is a pattern without a rule, or with a rule that
-    # isn't clear. Write or reword that rule, and compare again: the real bugs must still be found.
+    # Step 8: Read what is still posted and is no bug.
+    #   Why: each one is a pattern without a rule, or with an unclear rule.
+    #   - Write or reword that rule, then compare again.
+    #   - The real bugs must still be found.
     done = score(after)
     say(f"[8] still posted, and no bug: {len(done.false) or 'none'}")
     for issue, why in done.false:

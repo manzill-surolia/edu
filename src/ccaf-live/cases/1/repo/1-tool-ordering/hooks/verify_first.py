@@ -1,7 +1,10 @@
-"""The hook: no order look-up and no refund until get_customer has verified who is writing
+"""
+The hook: no order look-up and no refund until a customer is verified.
 
-before_tool() is a PreToolUse hook and after_tool() a PostToolUse hook, in the Agent SDK's own shapes:
-each takes the event as a dict and returns a dict. {} means "no opinion, go ahead".
+Only get_customer's result can verify who is writing.
+  - before_tool() is a PreToolUse hook, after_tool() a PostToolUse hook.
+  - Both use the Agent SDK's shapes: an event dict in, a dict out.
+  - {} means "no opinion, go ahead".
 """
 
 from __future__ import annotations
@@ -26,8 +29,10 @@ class VerifyFirst:
         self.log = log
 
     def after_tool(self, event: dict) -> dict:
-        # Step 3: After get_customer ran, read its result. Exactly one match by email verifies that
-        # customer for this conversation. A match by name verifies nobody: two people can share a name.
+        # Step 3: Verify the customer from get_customer's result.
+        #   Why: only exactly one match by email says who is writing.
+        #   - A match by name verifies nobody: two people can share a name.
+        #   - The verified customer holds for the rest of this conversation.
         found = read_result(event["tool_response"])
         matches = found.get("matches", [])
         if found.get("matched_by") == "email" and len(matches) == 1:
@@ -39,16 +44,20 @@ class VerifyFirst:
 
     def before_tool(self, event: dict) -> dict:
         name, args = event["tool_name"].removeprefix(PREFIX), event["tool_input"]
-        # Step 4: Before the tool runs: is anybody verified in this conversation? If not, deny. The
-        # reason says which call comes first, so Claude can take the allowed route by itself.
+        # Step 4: Deny the call while nobody is verified.
+        #   Why: no order may be read or refunded for an unknown person.
+        #   - The reason names the call to make first.
+        #   - So Claude can take the allowed route by itself.
         if self.verified is None:
             self.denied.append(name)
             self.log(f"[4] {name}: DENIED, no customer is verified yet")
             return deny("No customer is verified in this conversation. Call get_customer with the email the "
                         "customer wrote from (ask for it if you don't have it), then make this call again.")
 
-        # Step 6: Somebody is verified, so the call may run for that customer only: their own order, and a
-        # refund paid to them. Anything else is denied, whatever customer_id the call names.
+        # Step 6: Allow the call only for the verified customer's own data.
+        #   Why: being verified must not open another customer's orders.
+        #   - Their own order, and a refund paid to them; all else is denied.
+        #   - Whatever customer_id the call names makes no difference.
         order = store.ORDERS.get(args.get("order_id"))
         if (order and order["customer_id"] != self.verified) or args.get("customer_id", self.verified) != self.verified:
             self.denied.append(name)

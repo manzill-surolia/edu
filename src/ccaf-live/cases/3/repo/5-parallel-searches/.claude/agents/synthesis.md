@@ -1,10 +1,12 @@
 ---
-# Subagent: writes the report, and names what is missing in a list
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: subagents/runner.py for the program, which adds all findings to its prompt. In
-#   Claude Code, the coordinator starts it with the findings in its prompt.
-# tools: none, so it can't fill a gap by itself. It names the gap, and the coordinator
-#   sends a search for it. These # lines are not sent.
+# Subagent: writes the report, and names what is missing in a list.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: subagents/runner.py for the program, which adds all
+#     findings to its prompt. In Claude Code, the coordinator starts it
+#     with the findings in its prompt.
+#   - tools: none, so it can't fill a gap by itself: it names the gap,
+#     and the coordinator sends a search for it.
+#   - These # lines are not sent.
 name: synthesis
 description: "Writes a report from the findings of other subagents and lists the gaps. It has no tools: put every finding in its prompt, with its source."
 tools: []

@@ -1,7 +1,10 @@
-"""The payout desk as it was: four versions, each with one mistake
+"""
+The payout desk as it was: four versions, each with one mistake.
 
-Kept to compare with hooks/payout_desk.py on the same claims; the tests hold what each one does wrong. No real claim runs
-through them. Each returns a line that says what it did; where the claim ended up is in the backend.
+Kept to compare with hooks/payout_desk.py on the same claims.
+  - The tests hold what each one does wrong. No real claim runs through.
+  - Each returns a line saying what it did.
+  - Where the claim ended up is in the backend.
 """
 
 from __future__ import annotations

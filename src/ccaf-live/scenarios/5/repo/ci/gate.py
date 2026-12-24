@@ -1,9 +1,15 @@
-"""The gate: turns the JSON from `claude -p` into pass or fail
+"""
+The gate: turn the JSON from `claude -p` into pass or fail.
 
-  python -m ci.gate review.json     exit code 0 = pass, 1 = blocking finding, 2 = the review didn't finish
+Claude reports, this script decides.
+  - The same review always gives the same decision.
+  - The team changes what blocks a merge here, not in the prompt.
+  - Standard library only, so CI needs no install.
 
-Claude reports, this script decides. The same review always gives the same decision, and the team can
-change what blocks a merge here without touching the prompt. Standard library only, so CI needs no install.
+Run:
+  python -m ci.gate review.json
+      exit code 0 = pass, 1 = blocking finding,
+      2 = the review didn't finish
 """
 
 from __future__ import annotations
@@ -25,8 +31,10 @@ def escape(value: object, in_property: bool = False) -> str:
 
 def gate(envelope: dict) -> tuple[int, list[str]]:
     """The exit code, and one line per finding that GitHub shows on the diff."""
-    # Step 3: An unfinished run fails the build. Treating "no findings field" as "no findings" would turn
-    # every outage into a green tick. After that, only high severity blocks; the rest are notes on the diff.
+    # Step 3: Fail the build on an unfinished run; block only on high.
+    #   Why: "no findings field" read as "no findings" makes outages green.
+    #   - Only high severity blocks a merge.
+    #   - The rest are notes on the diff.
     if why := why_unfinished(envelope):
         return 2, [f"::error::The review did not finish ({escape(why)}). Run the job again."]
     findings = envelope["structured_output"]["findings"]

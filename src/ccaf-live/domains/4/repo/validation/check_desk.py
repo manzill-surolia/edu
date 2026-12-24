@@ -1,4 +1,10 @@
-"""The check desk: send back the exact error, and only when it can help
+"""
+The check desk: send back the exact error, and only when it can help.
+
+Checks each record, then retries in the same conversation.
+  - Before: any error, the same question again (old_desk.py).
+  - After: the exact error, no retry for what the paper lacks,
+    and ids for an invoice read page by page.
 
 Run:
   python -m validation.check_desk          scripted, no key needed
@@ -72,9 +78,11 @@ def both_values(record: dict) -> str:
 
 
 def log_findings(document: str, got: Checked) -> None:
-    # Step 7: Write down what each first answer got wrong. A retry repairs one record and costs a request every time. The
-    # count shows which mistake comes back, and that one is worth an example in the prompt (Task 4.2). A conflict that no
-    # retry ends is most likely the supplier's mistake, and no prompt can help there.
+    # Step 7: Log what each first answer got wrong, and whether a retry fixed it.
+    #   Why: a retry repairs one record and costs a request every time.
+    #   - A mistake that keeps coming back is worth an example in the prompt.
+    #   - A conflict no retry ends is most likely the supplier's mistake;
+    #     no prompt can help there.
     left = {f.field for f in got.left}
     for f in got.found:
         store.log_check(document, f.pattern, f.field, repaired=f.field not in left and not in_conflict(got.record))

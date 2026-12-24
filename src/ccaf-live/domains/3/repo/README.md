@@ -20,24 +20,24 @@ ccaf-live-domain3/
 ├── .claude/                  the team's set-up for Claude Code, in git
 │   ├── CLAUDE.md             standards for every file; imports two pages of docs/
 │   ├── commands/             team commands: one file each, and the file's name is the command
-│   │   ├── summarize-pr.md D3.2 /summarize-pr: a branch as JSON, with an example
-│   │   ├── new-migration.md D3.2 /new-migration: only a person can start it
-│   │   ├── review-pr.md D3.6 /review-pr: the review that runs on GitHub
-│   │   └── missing-tests.md D3.6 /missing-tests: the tests that a file doesn't have yet
+│   │   ├── summarize-pr.md   /summarize-pr: a branch as JSON, with an example
+│   │   ├── new-migration.md  /new-migration: only a person can start it
+│   │   ├── review-pr.md      /review-pr: the review that runs on GitHub
+│   │   └── missing-tests.md  /missing-tests: the tests that a file doesn't have yet
 │   ├── rules/                standards for one kind of file, each with its own paths
-│   │   ├── react-components.md D3.3 the parts of a web page, in every folder
-│   │   ├── react-testing.md D3.1 tests of web pages, in every folder
-│   │   ├── api-handlers.md D3.1 the API: handlers, webhooks, clients
-│   │   ├── database-queries.md D3.1 where a query belongs: for the database and the API
-│   │   └── terraform.md       the files in infra/
+│   │   ├── react-components.md  the parts of a web page, in every folder
+│   │   ├── react-testing.md  tests of web pages, in every folder
+│   │   ├── api-handlers.md   the API: handlers, webhooks, clients
+│   │   ├── database-queries.md  where a query belongs: for the database and the API
+│   │   └── terraform.md      the files in infra/
 │   ├── skills/               team skills: one folder each, with a SKILL.md
-│   │   ├── codebase-scan/SKILL.md D3.2 context: fork, so what it reads stays out of your way
-│   │   └── refactor-imports/SKILL.md D3.2 disallowed-tools: it can't run or delete anything
+│   │   ├── codebase-scan/SKILL.md  context: fork, so what it reads stays out of your way
+│   │   └── refactor-imports/SKILL.md  disallowed-tools: it can't run or delete anything
 │   └── settings.json         programs don't ask, --live does; no Read of .env, no edit of the cases
 ├── .github/                  what GitHub reads
 │   └── workflows/            one file per pipeline
-│       ├── claude-review.yml D3.6 the review of a pull request, after every push
-│       └── claude-tests.yml D3.6 one job writes tests, another job reviews them
+│       ├── claude-review.yml  the review of a pull request, after every push
+│       └── claude-tests.yml  one job writes tests, another job reviews them
 ├── backend/                  the team's pretend systems, shared by every program
 │   ├── github.py             one pull request on GitHub: its diff and its comments
 │   ├── store.py              developers, standards, tickets, bugs, facts, a log of what loaded
@@ -48,8 +48,8 @@ ccaf-live-domain3/
 │   ├── request.py            what a run gets: the diff, the earlier findings, the tests there are
 │   ├── result.py             what comes out: is it a result, which comments, is the check green
 │   ├── old_jobs.py           the same jobs before, each with one mistake
-│   ├── findings-schema.json D3.6 the form of a review: file, line, finding, fix, severity
-│   ├── tests-schema.json D3.6 the form of new tests: code, why, name
+│   ├── findings-schema.json  the form of a review: file, line, finding, fix, severity
+│   ├── tests-schema.json     the form of new tests: code, why, name
 │   └── README.md
 ├── claude_code/              a small model of Claude Code that follows its docs
 │   ├── session.py            what loads at the start, and what a file brings in
@@ -60,7 +60,7 @@ ccaf-live-domain3/
 │   ├── tools.py              Read, Grep, Edit, Bash ... on a copy of src/ in memory
 │   └── README.md
 ├── commands/                 Task 3.2: slash commands and skills
-│   ├── run_a_command.py D3.2 the program: what happens after the slash, before and after
+│   ├── run_a_command.py      the program: what happens after the slash, before and after
 │   ├── old_setup.py          the same commands before, each with one mistake
 │   └── README.md
 ├── course/                   the course lectures' samples, one folder per course module
@@ -72,20 +72,20 @@ ccaf-live-domain3/
 │   ├── checkout_code.py      the TypeScript that this scripted Claude writes
 │   ├── four_requests.py      what Ines and Kofi type for four jobs, and a scripted Claude
 │   ├── api_code.py           the Python that this scripted Claude writes
-│   ├── payment_pull_request.py a webhook for payments, after each of two pushes
+│   ├── payment_pull_request.py  a webhook for payments, after each of two pushes
 │   ├── payment_review.py     a scripted Claude that reviews it and writes tests
 │   └── README.md
 ├── docs/                     the team's pages
-│   ├── error-contract.md D3.1 what every error says; .claude/CLAUDE.md imports it
+│   ├── error-contract.md     what every error says; .claude/CLAUDE.md imports it
 │   ├── commits.md            what a commit looks like; .claude/CLAUDE.md imports it
 │   ├── migrations.md         how the database changes; only src/database/CLAUDE.md imports it
 │   ├── onboarding.md         the first day of a new developer: what has to load
 │   └── README.md
 ├── home-example/             two pretend home folders; in real life outside the project
-│   ├── nadia/.claude/CLAUDE.md D3.1 how Nadia likes to work, and no standard
-│   ├── nadia/.claude/commands/my-analysis.md D3.2 her own command
-│   ├── ines/.claude/CLAUDE.md D3.1 how Ines likes to work
-│   ├── ines/.claude/skills/scan-and-draw/SKILL.md D3.2 her version of a team skill
+│   ├── nadia/.claude/CLAUDE.md  how Nadia likes to work, and no standard
+│   ├── nadia/.claude/commands/my-analysis.md  her own command
+│   ├── ines/.claude/CLAUDE.md  how Ines likes to work
+│   ├── ines/.claude/skills/scan-and-draw/SKILL.md  her version of a team skill
 │   └── README.md
 ├── infra/                    the machines the shop runs on, in Terraform
 │   ├── main.tf               the provider, two variables, the module for the database
@@ -94,60 +94,60 @@ ccaf-live-domain3/
 │   ├── production.tfvars     the same two for production
 │   └── README.md
 ├── memory/                   Task 3.1: where a standard has to be written
-│   ├── who_gets_what.py D3.1 the program: a new developer's Claude, before and after
+│   ├── who_gets_what.py      the program: a new developer's Claude, before and after
 │   ├── old_setup.py          the set-up before, with its mistakes, and a repair that fails
 │   └── README.md
 ├── planning/                 Task 3.4: plan mode or direct execution
-│   ├── start_a_ticket.py D3.4 the program: four tickets, and how each one starts
+│   ├── start_a_ticket.py     the program: four tickets, and how each one starts
 │   ├── look.py               counts in the code: files, shared values, functions without a test
 │   ├── plan_mode.py          a conversation in plan mode: no edit before the yes
-│   ├── moment-to-date-fns.md D3.4 an approved plan in git, in three steps
+│   ├── moment-to-date-fns.md  an approved plan in git, in three steps
 │   └── README.md
 ├── refine/                   Task 3.5: what to send when the first version isn't right
 │   ├── next_message.py       the program: examples, tests, bugs and questions, before and after
 │   ├── cases.py              what has to come out: 40 cases of four jobs
 │   ├── check.py              runs the new code on every case and says what differs
 │   ├── interview.py          a conversation in which Claude can ask before it builds
-│   ├── billing-examples.md D3.5 three customer records with the exact result
+│   ├── billing-examples.md   three customer records with the exact result
 │   └── README.md
 ├── rules/                    Task 3.3: standards that load for one kind of file
-│   ├── move_to_rules.py D3.3 the program: from one long CLAUDE.md to rules, with a check
+│   ├── move_to_rules.py      the program: from one long CLAUDE.md to rules, with a check
 │   ├── old_setup.py          the long CLAUDE.md, and repairs that change nothing
-│   ├── log-loaded-rules.json D3.3 settings for Claude Code: write down each rule that loads
+│   ├── log-loaded-rules.json  settings for Claude Code: write down each rule that loads
 │   └── README.md
 ├── src/                      the bookshop: the files that Claude opens
 │   ├── components/           small parts that any page can use
 │   │   ├── BuyButton.tsx     puts one copy of a book into the basket
-│   │   ├── BuyButton.test.tsx a click, and a shop that doesn't answer
+│   │   ├── BuyButton.test.tsx  a click, and a shop that doesn't answer
 │   │   ├── NewBadge.tsx      marks a book that came out in the last 30 days
-│   │   └── NewBadge.test.tsx one new book, one older book
+│   │   └── NewBadge.test.tsx  one new book, one older book
 │   ├── checkout/             where the customer pays
 │   │   ├── payment/          the payment and its checks, which share one state
-│   │   │   ├── PaymentForm.tsx asks for the card and runs the checks in their order
-│   │   │   ├── PaymentForm.test.tsx cards, a gift card, a missing postcode
+│   │   │   ├── PaymentForm.tsx  asks for the card and runs the checks in their order
+│   │   │   ├── PaymentForm.test.tsx  cards, a gift card, a missing postcode
 │   │   │   ├── card.ts       is the card's number right, and is it American Express?
 │   │   │   ├── gift-card.ts  takes the gift card off the price
 │   │   │   ├── postcode.ts   checks the postcode; American Express must have one
 │   │   │   ├── problem.ts    the sentence that the customer reads
 │   │   │   └── state.ts      the one object that all these files read or change
 │   │   ├── AddressForm.tsx   where the parcel goes
-│   │   ├── AddressForm.test.tsx a right postcode and a wrong one
+│   │   ├── AddressForm.test.tsx  a right postcode and a wrong one
 │   │   ├── DeliveryDay.tsx   on which day it comes; crashes without a day (ticket QB-251)
-│   │   ├── DeliveryDay.test.tsx one day in words
+│   │   ├── DeliveryDay.test.tsx  one day in words
 │   │   └── README.md
 │   ├── orders/               a customer's orders
 │   │   ├── OrderCard.tsx     one order in the list
-│   │   ├── OrderCard.test.tsx its book and its day
+│   │   ├── OrderCard.test.tsx  its book and its day
 │   │   ├── OrderMonth.tsx    the heading of a month, with the number of orders
-│   │   ├── OrderMonth.test.tsx only this month counts
+│   │   ├── OrderMonth.test.tsx  only this month counts
 │   │   ├── ReturnNote.tsx    the last day to send a book back
-│   │   └── ReturnNote.test.tsx 30 days after the delivery
+│   │   └── ReturnNote.test.tsx  30 days after the delivery
 │   ├── shared/               what the pages share
 │   │   ├── basket.ts         asks the API to put a book into the basket
 │   │   ├── dates.ts          writes a day as text, and counts days
 │   │   ├── dates.test.ts     both functions of dates.ts
 │   │   ├── warehouse.ts      does an order still leave today?
-│   │   └── warehouse.test.ts the clock in Berlin, in winter and in summer
+│   │   └── warehouse.test.ts  the clock in Berlin, in winter and in summer
 │   ├── signin/               the old sign-in, almost without tests
 │   │   ├── SignInForm.tsx    email and password
 │   │   ├── attempts.ts       counts wrong passwords and says how long to wait
@@ -159,18 +159,18 @@ ccaf-live-domain3/
 │   │   ├── session.ts        keeps the token in the browser
 │   │   └── token.ts          reads what is inside the token
 │   ├── api/                  the API, in Python
-│   │   ├── clients/payments.py the payment provider; asking twice charges once
-│   │   ├── handlers/create_order.py saves an order and charges the customer
-│   │   ├── handlers/test_create_order.py its four tests, for pytest
-│   │   ├── middleware/error_reply.py the fields that every error has
+│   │   ├── clients/payments.py  the payment provider; asking twice charges once
+│   │   ├── handlers/create_order.py  saves an order and charges the customer
+│   │   ├── handlers/test_create_order.py  its four tests, for pytest
+│   │   ├── middleware/error_reply.py  the fields that every error has
 │   │   ├── refunds/check.py  is a refund right? It has three bugs on purpose
-│   │   ├── refunds/test_check.py its tests, which miss the three bugs
-│   │   ├── webhooks/stock.py the warehouse says how many copies it has
+│   │   ├── refunds/test_check.py  its tests, which miss the three bugs
+│   │   ├── webhooks/stock.py  the warehouse says how many copies it has
 │   │   ├── requirements.txt  the packages of the API and its tests
 │   │   └── README.md
 │   ├── database/             every query of the shop
-│   │   ├── migrations/001_orders.up.sql makes the tables for books and orders
-│   │   ├── migrations/001_orders.down.sql takes them away again
+│   │   ├── migrations/001_orders.up.sql  makes the tables for books and orders
+│   │   ├── migrations/001_orders.down.sql  takes them away again
 │   │   ├── CLAUDE.md         what holds only in this folder; imports docs/migrations.md
 │   │   ├── orders.py         the queries about orders
 │   │   ├── repository.py     the base class: a connection and transaction()

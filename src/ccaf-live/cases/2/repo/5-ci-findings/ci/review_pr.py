@@ -1,4 +1,9 @@
-"""From one block of prose to a comment on the right line
+"""
+Claude's review in CI: from one block of prose to a comment on its line.
+
+The run does the review job of one pull request on your computer.
+  - claude -p with a JSON schema, then a check of the run and the review.
+  - Then one comment per issue on its line, and a summary.
 
 Run:
   python -m ci.review_pr          scripted results, no key needed

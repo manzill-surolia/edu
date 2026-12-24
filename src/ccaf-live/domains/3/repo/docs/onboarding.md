@@ -1,8 +1,10 @@
 <!--
-The first day of a new developer
-For people, not for Claude: no CLAUDE.md imports this page. It says what your Claude Code session should load, so you
-can see on the first day that you have the team's standards. memory/who_gets_what.py reads both lists of part 2 and
-compares them with what loads. So a new rule or import that belongs in a list needs its line here, or the tests fail.
+The first day of a new developer.
+  - For people, not for Claude: no CLAUDE.md imports this page.
+  - It says what your session should load, so you can see on day one
+    that you have the team's standards.
+  - memory/who_gets_what.py compares both lists of part 2 with what
+    loads: a new rule or import needs its line here, or tests fail.
 -->
 # Your first day
 

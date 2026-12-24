@@ -1,7 +1,11 @@
-"""The date check: code reads the printed text by itself and accepts a date only when there is one reading
+"""
+The date check: code reads the printed text again by itself.
 
-Claude finds the date in any layout and converts it. This file reads the same few characters again, by fixed rules.
-Both must arrive at the same date. If they don't, no date is kept and a person looks at the form.
+It accepts a date only when the text has one reading.
+  - Claude finds the date in any layout and converts it.
+  - This file reads the same few characters again, by fixed rules.
+  - Both must arrive at the same date. If not, no date is kept and a
+    person looks at the form.
 """
 
 from __future__ import annotations
@@ -62,8 +66,10 @@ def settle(record: dict, form: str) -> tuple[str | None, str]:
     if not lines:
         return None, f'"{raw}" is not printed in the form'
 
-    # Step 5: Read the printed text again, in code. Two possible dates mean that nobody can tell, so none is kept,
-    # however sure Claude is. One possible date is kept only when it is also the date Claude gave.
+    # Step 5: Read the printed date again in code before keeping Claude's.
+    #   Why: two possible dates mean nobody can tell, however sure Claude is.
+    #   - Then no date is kept.
+    #   - One possible date is kept only when Claude gave the same one.
     possible = readings(raw, printed_order(raw, lines))
     if len(possible) == 2:
         return None, f'"{raw}" can be {possible[0]} or {possible[1]}'

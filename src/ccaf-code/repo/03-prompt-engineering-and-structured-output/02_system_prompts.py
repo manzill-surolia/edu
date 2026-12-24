@@ -1,8 +1,13 @@
-"""System prompts — structure, role definition, and context injection
+"""
+Builds a system prompt in parts and adds context without breaking caching.
+
+  - Role, standing rules and stable context go in the system prompt.
+  - The task and per-request data go in the user turn.
+  - Order: role, context, rules, output format.
 
 Run:
-  python 02_system_prompts.py --offline   # prints the assembled request
-  python 02_system_prompts.py             # runs two turns against the API
+  python 02_system_prompts.py --offline   prints the assembled request
+  python 02_system_prompts.py             runs two turns against the API
 """
 import json
 import os
@@ -43,7 +48,7 @@ SYSTEM = [
     {
         "type": "text",
         "text": "\n\n".join([ROLE, CONTEXT, RULES, FORMAT]),
-        # Cache breakpoint at the end of the stable prefix (topic 5.6).
+        # Cache breakpoint at the end of the stable prefix (see 04_prompt_caching.py).
         "cache_control": {"type": "ephemeral"},
     }
 ]

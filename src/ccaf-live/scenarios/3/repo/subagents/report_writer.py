@@ -1,4 +1,9 @@
-"""The report-writer subagent, and the code that turns its finding ids into numbered sources"""
+"""
+The report-writer subagent, and the code that cites its sentences.
+
+  - The writer returns sentences with finding ids.
+  - Code turns the ids into numbered sources.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +24,8 @@ REPORT = json_format(title=TEXT, sections={"type": "array", "items": SECTION})
 
 
 def write_report(client, points: list[dict]) -> dict:
-    # Step 5: The writer returns sentences with finding ids. It never types a url; code adds the sources.
+    # Step 5: Ask the writer for sentences with finding ids, never urls.
+    #   Why: code adds the sources, so none can be mistyped.
     prompt = ("Write the report. Give each sentence its finding ids.\n"
               f"<points>{json.dumps(points, ensure_ascii=False)}</points>")
     return run_subagent(client, REPORT_WRITER, prompt, REPORT)
@@ -32,8 +38,10 @@ def with_sources(report: dict, findings: dict[str, dict]) -> tuple[list[str], st
     for section in report["sections"]:
         lines.append(f"\n## {section['heading']}")
         for item in section["sentences"]:
-            # Step 6: Check every citation while numbering the sources. A finding id that doesn't exist is
-            # marked in the text, and so is a sentence with no source, instead of passing as fact.
+            # Step 6: Check every citation while numbering the sources.
+            #   Why: a sentence without a real source must not pass as fact.
+            #   - A finding id that doesn't exist is marked in the text.
+            #   - So is a sentence with no source.
             urls = list(dict.fromkeys(findings[i]["url"] for i in item["finding_ids"] if i in findings))
             sources += [u for u in urls if u not in sources]
             bad = [i for i in item["finding_ids"] if i not in findings]

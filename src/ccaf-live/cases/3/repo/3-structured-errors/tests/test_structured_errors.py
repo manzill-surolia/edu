@@ -180,7 +180,7 @@ class ReportTest(unittest.TestCase):
     def test_the_prompts_are_sent_without_their_comments(self):
         for name in ("research-coordinator", "document-analysis", "synthesis"):
             self.assertTrue(system_prompt(name).startswith("You "))
-            self.assertNotIn("C3.3", system_prompt(name))
+            self.assertNotIn("Loaded by", system_prompt(name))
 
     def test_after_the_fix_each_section_says_what_happened(self):
         _, report, _ = self.run_team()

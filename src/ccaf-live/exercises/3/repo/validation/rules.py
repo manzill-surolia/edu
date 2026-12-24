@@ -1,6 +1,9 @@
-"""The rules a record must pass, and what kind of error each broken rule is
+"""
+The rules a record must pass, and what kind of error each broken rule is.
 
-A Pydantic model could hold the same rules. The text of its ValidationError would then go into the retry.
+  - The kind decides what a retry can do about it.
+  - A Pydantic model could hold the same rules;
+    its ValidationError text would then go into the retry.
 """
 
 from __future__ import annotations
@@ -10,8 +13,10 @@ from jsonschema import Draft202012Validator
 from extraction.verify import not_in_source
 from schemas.study_record import FIELDS, SCHEMA
 
-# Step 1: Rules the tool schema doesn't enforce. These three are JSON Schema and run through jsonschema; the last
-# one in problems() compares two fields, so it is plain code.
+# Step 1: Check the rules the tool schema doesn't enforce.
+#   Why: the schema lets these values through, so code must catch them.
+#   - These three are JSON Schema and run through jsonschema.
+#   - The last rule in problems() compares two fields: plain code.
 RULES = {**SCHEMA, "properties": {
     **FIELDS,
     "published": {"type": ["string", "null"], "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"},

@@ -1,8 +1,16 @@
-"""The nightly job: test ideas for every source file, through the Message Batches API at half the price
+"""
+The nightly job: test ideas for every source file, as one batch.
 
-  python -m ci.nightly_batch submit               send the batch, print its id  (real API, needs a key)
-  python -m ci.nightly_batch collect <id>         read the results once it has ended
-  python -m ci.nightly_batch submit <custom_id>   send one again that failed, or several
+The Message Batches API costs half the price; nobody waits for it.
+  - The real API: it needs a key.
+
+Run:
+  python -m ci.nightly_batch submit
+      send the batch, print its id
+  python -m ci.nightly_batch collect <id>
+      read the results once it has ended
+  python -m ci.nightly_batch submit <custom_id> ...
+      send again one that failed, or several
 """
 
 from __future__ import annotations
@@ -17,9 +25,10 @@ from runner.claude_cli import load_prompt, load_schema
 
 def build_requests(only: list[str] | None = None) -> list[dict]:
     """A request for every file, or only for the custom_ids that have to be sent again."""
-    # Step 5: One request per file. Results come back in any order, so custom_id is how each one finds its
-    # file again. A batch request is one call without tools of ours, and it doesn't load CLAUDE.md, so the
-    # standards, the existing tests and the code all go in the prompt.
+    # Step 5: Build one request per file, each with its own custom_id.
+    #   Why: results come back in any order; custom_id finds the file again.
+    #   - A batch request has no tools of ours and loads no CLAUDE.md,
+    #     so the standards, the tests and the code all go in the prompt.
     shared = labelled(SHOP, "CLAUDE.md") + "\n\n" + as_text(FIRST_PUSH, python_files(FIRST_PUSH, "tests"))
     files = {"tests-" + file.split("/")[-1].removesuffix(".py"): file for file in python_files(FIRST_PUSH)}
     requests = []

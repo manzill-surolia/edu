@@ -89,7 +89,7 @@ ccaf-live-example5/
 │   ├── CLAUDE.md                     the shop's rules and testing standards: runs in shop/ load it
 │   ├── posted_findings.json          the 3 review comments posted after the first push
 │   └── README.md                     also how to try the suggested tests with pytest
-├── tests/                            a test file per page, two for S5.5, and helpers.py (8 files)
+├── tests/                            the tests of each program, and helpers.py (8 files)
 ├── .env.example                      copy to .env and paste your key (only for --live)
 ├── .gitignore                        keeps .env, .venv/ and __pycache__/ out of git
 ├── REVIEW.md                         rules for reviews: report, skip, a line of code per level
@@ -125,4 +125,4 @@ The workflow is the smallest useful pipeline: one review and one gate. The gate 
 | `REVIEW.md` | Claude Code's own `/code-review` command reads it by itself, from the default branch. `claude -p` with a prompt of your own doesn't, so `review/` and the workflow pass it in |
 | `.github/workflows/claude-review.yml` | GitHub, on every push to a pull request |
 
-There is no `CLAUDE.md` at the top on purpose. It would reach every run, also the ones on pages S5.2 and S5.3 that compare a prompt with and without rules.
+There is no `CLAUDE.md` at the top on purpose. It would reach every run, also the ones in `review/criteria.py` and `review/severity.py` that compare a prompt with and without rules.

@@ -1,4 +1,8 @@
-"""Findings that keep their source
+"""
+Checks that every statement cites real findings, and builds citations.
+
+  - Findings keep their source from the research to the report.
+  - The citation comes from stored metadata, never from Claude's text.
 
 Run:
   python -m findings.attribution         scripted replies, no key needed
@@ -22,9 +26,12 @@ def percentages(value: str) -> set[str]:
 
 def citation_problems(statements: list[dict], findings: dict) -> list[str]:
     """What is wrong with the links between statements and findings, in words the subagent can act on."""
-    # Step 5: Code checks the links: every statement rests on findings that exist, and every finding is used.
-    # A percentage must also be in an excerpt the statement cites. That catches one filed under the wrong source,
-    # and averages nobody published. Only numbers with a % sign are checked; other wrong links need a reader.
+    # Step 5: Check the links between statements and findings in code.
+    #   Why: sources get lost when findings are combined.
+    #   - Every statement rests on findings that exist; every finding is used.
+    #   - A percentage must be in an excerpt the statement cites: this
+    #     catches a wrong source and averages nobody published.
+    #   - Only numbers with a % sign are checked; other links need a reader.
     cited = {i for s in statements for i in s["finding_ids"]}
     problems = [f"no finding given for: {s['text']}" for s in statements if not s["finding_ids"]]
     problems += [f"{i} does not exist" for i in sorted(cited - set(findings))]
@@ -36,8 +43,9 @@ def citation_problems(statements: list[dict], findings: dict) -> list[str]:
 
 
 def cite(finding: dict) -> str:
-    # Step 6: The citation comes from the stored metadata, not from the model's text. Claude chose the id;
-    # it never had to retype the address or the date.
+    # Step 6: Write the citation from the stored metadata.
+    #   Why: Claude only chose the id, so it couldn't make a source up.
+    #   - It never had to retype the address or the date.
     return f"{finding['metadata']['source']}, {finding['metadata']['published'] or 'no date'}"
 
 

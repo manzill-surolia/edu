@@ -1,4 +1,9 @@
-"""Confidence per field decides what a person checks
+"""
+Decides per field whether a value is accepted or a person checks it.
+
+  - Labelled papers set a confidence threshold per type and field.
+  - New papers are routed value by value against those thresholds.
+  - The accepted values are measured, since nobody looks at them again.
 
 Run:
   python -m review.routing          80 papers, scripted replies, no key
@@ -18,8 +23,10 @@ MIN_LABELS = 5  # fewer accepted labels than this prove nothing. Use far more fo
 
 
 def threshold(rows: list[dict]) -> float | None:
-    # Step 4: The lowest score at which the accepted labels reach the target. None means that no score separates
-    # right from wrong here, so a person checks every value of this segment.
+    # Step 4: Find the lowest score at which accepted values reach the target.
+    #   Why: above it, a value is right often enough to skip a person.
+    #   - None: no score separates right from wrong in this segment,
+    #     so a person checks every value of it.
     for limit in sorted({r["confidence"] for r in rows}):
         accepted = [r for r in rows if r["confidence"] >= limit]
         if len(accepted) >= MIN_LABELS and accuracy(accepted) >= TARGET:
@@ -34,8 +41,9 @@ def set_thresholds(rows: list[dict]) -> dict[tuple[str, str], float | None]:
 def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
     """The accepted values, and the ones a person checks."""
     accepted, queue = [], []
-    # Step 5: Route papers that played no part in setting the thresholds. Each value goes its own way, so one
-    # doubtful date does not hold up the rest of the record.
+    # Step 5: Route each value of new papers by its segment's threshold.
+    #   Why: one doubtful date must not hold up the rest of the record.
+    #   - The papers played no part in setting the thresholds.
     for r in rows:
         limit = limits[r["kind"], r["field"]]
         (accepted if limit is not None and r["confidence"] >= limit else queue).append(r)
@@ -44,8 +52,10 @@ def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
 
 def measure(accepted: list[dict]) -> tuple[float, tuple[str, str], float]:
     """Accuracy of the accepted values, then the weakest segment and its accuracy."""
-    # Step 6: Measure the accepted values, because nobody will look at them again. In production you don't have
-    # labels for these, so a person keeps checking the ones audit_sample() picks.
+    # Step 6: Measure the accuracy of the accepted values.
+    #   Why: nobody will look at them again.
+    #   - In production there are no labels for these,
+    #     so a person keeps checking the ones audit_sample() picks.
     split = by_segment(accepted)
     weakest = min(split, key=split.get)
     return accuracy(accepted), weakest, split[weakest]

@@ -5,10 +5,14 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 <!--
-Subagents in Claude Code — configuration, scope, and delegation
+The security-reviewer subagent: reviews changed code, never edits it.
+
+  - Claude delegates to it by the description above, or when asked.
+  - It runs in its own context with Read, Grep, Glob and Bash only.
 
 Run:
-  Copy into .claude/agents/ of a repository, run /agents to confirm it is listed, then:
+  Copy into .claude/agents/ of a repository, run /agents to confirm it is
+  listed, then:
     "Use the security-reviewer agent on my uncommitted changes."
 -->
 

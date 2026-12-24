@@ -1,4 +1,10 @@
-"""Slash commands and forked skills
+"""
+The slash commands and skills of this project and of one person.
+
+It reads the files in .claude/ and in a home folder.
+  - Who may start each one, and which of two same names wins.
+  - What the text becomes once your words are filled in.
+  - Which tool calls run, ask or are blocked while one runs.
 
 Run:
   python -m checks.commands_and_skills   reads the files in .claude/,
@@ -15,9 +21,10 @@ from pathlib import Path
 from checks import config_reader
 from checks.config_reader import PROJECT
 
-# The placeholders, as https://code.claude.com/docs/en/skills lists them. One pass from left to right finds the
-# longest token first: $ARGUMENTS[1] before $ARGUMENTS, and $10 whole, never $1 followed by a 0. Filled-in words
-# are not read again, so a $1 that you type stays as it is.
+# The placeholders, as https://code.claude.com/docs/en/skills lists them.
+# One pass from left to right finds the longest token first:
+#   $ARGUMENTS[1] before $ARGUMENTS, and $10 whole, never $1 and a 0.
+# Filled-in words are not read again, so a $1 that you type stays as it is.
 PLACEHOLDER = re.compile(r"\$ARGUMENTS\[(\d+)\]|\$ARGUMENTS|\$(\d+)|\$([A-Za-z_]\w*)")
 
 
@@ -28,8 +35,9 @@ def find_commands(home: Path) -> list[dict]:
         for path in sorted((base / "commands").rglob("*.md")) + sorted((base / "skills").glob("*/SKILL.md")):
             fields, body = config_reader.read(path)
             is_skill = path.name == "SKILL.md"
-            # A skill's /name is its `name` field, or else its folder. A command's is its path under commands/,
-            # without .md and with ":" for each "/": commands/api/endpoint.md is /api:endpoint.
+            # A skill's /name is its `name` field, or else its folder.
+            # A command's is its path under commands/, without .md and with
+            # ":" for each "/": commands/api/endpoint.md is /api:endpoint.
             name = (fields.get("name") or path.parent.name) if is_skill else \
                 ":".join(path.relative_to(base / "commands").with_suffix("").parts)
             found.append({"name": name, "scope": scope, "kind": "skill" if is_skill else "command",
@@ -38,14 +46,19 @@ def find_commands(home: Path) -> list[dict]:
 
 
 def who_starts(command: dict) -> str:
-    # Step 1: You can start everything in the / menu. Claude can start it too, by matching your request with the
-    # description. disable-model-invocation keeps a step with side effects, like a release, in your hands.
+    # Step 1: Find out who may start each command: only you, or Claude too.
+    #   Why: a step with side effects, like a release, stays in your hands.
+    #   - You can start everything in the / menu.
+    #   - Claude starts one by matching your request with its description,
+    #     unless disable-model-invocation is set.
     return "only you" if command["fields"].get("disable-model-invocation") else "you or Claude"
 
 
 def hidden_by_personal(commands: list[dict]) -> list[str]:
-    # Step 2: Look for one name in two places. A personal skill beats the project's skill, so Priya's old copy hides
-    # the team's version from her, and only from her. A personal variant needs its own name.
+    # Step 2: Look for one name in two places: personal and project.
+    #   Why: a personal skill beats the project's skill of the same name.
+    #   - Priya's old copy hides the team's version from her, only from her.
+    #   - A personal variant needs its own name.
     team = [c["name"] for c in commands if c["scope"] == "project"]
     return [c["name"] for c in commands if c["scope"] == "personal" and c["name"] in team]
 
@@ -64,8 +77,11 @@ def words_of(typed: str) -> list[str]:
 
 
 def prompt_for(command: dict, typed: str) -> str:
-    """The command's text with what you typed filled in. A !`...` line is still in it: Claude Code runs that line
-    before it sends the text and puts the output in its place."""
+    """The command's text with what you typed filled in.
+
+    A !`...` line is still in it: Claude Code runs that line before it
+    sends the text, and puts the output in its place.
+    """
     words = words_of(typed)
     names = command["fields"].get("arguments") or []
     names = names.split() if isinstance(names, str) else names
@@ -100,8 +116,11 @@ def tool_list(value) -> list[str]:
 
 
 def covers(rule: str, call: str) -> bool:
-    """`Edit` covers every edit, `Bash(git log *)` every git log command. Claude Code also takes a command such as
-    `a && b` apart and checks each part; this function only knows simple commands."""
+    """`Edit` covers every edit, `Bash(git log *)` every git log command.
+
+    Claude Code also takes a command such as `a && b` apart and checks
+    each part; this function only knows simple commands.
+    """
     return rule == call.split("(")[0] or fnmatchcase(call, rule) or call == rule.replace(" *)", ")")
 
 
@@ -124,7 +143,7 @@ def main() -> None:
         3: "What you type after the name replaces $ARGUMENTS in the file, so one command works for any path and focus.",
         4: "Each word you type has a number, from 0: $0 is the first, $1 the second. A number with no word stays as it is.",
         5: "A sub-folder becomes a prefix: api/endpoint.md is /api:endpoint. Named arguments take the words in order.",
-        6: "Exam answer: allowed-tools limits the tools. Today it only skips the permission prompt, for the calls it lists.",
+        6: "Older docs: allowed-tools limits the tools. Today it only skips the permission prompt, for the calls it lists.",
         7: "disallowed-tools is the lock: Claude Code denies those calls while the skill runs. Here it can't edit.",
         8: "context: fork runs the skill in a subagent. What it reads stays there, and only its answer comes back to you.",
     })

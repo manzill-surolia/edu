@@ -1,9 +1,12 @@
 <!--
-MCP architecture — servers, clients, and the three primitives
+How an MCP host, its clients and servers fit together, on one page.
+
+  - One client per server inside the host.
+  - Three primitives: tools, resources and prompts, and who controls each.
 
 Run:
-  reference file, not executable. Code for each part is in server/, client/, transports/, advanced/,
-  security/.
+  Reference file, not executable. Code for each part is in server/,
+  client/, transports/, advanced/ and security/.
 -->
 
 # MCP architecture in one page
@@ -55,8 +58,8 @@ Run:
 | Roots | the folders/URIs the host allows it to work in | `advanced/` |
 | Elicitation | asks the user for structured input mid-call | mentioned in `advanced/` |
 
-The 2026-07-28 protocol revision marks sampling, roots and logging as deprecated (SEP-2577). They still work
-and the exam syllabus still covers them; new designs should expect hosts to support them less over time.
+The 2026-07-28 protocol revision marks sampling, roots and logging as deprecated (SEP-2577). They still work;
+new designs should expect hosts to support them less over time.
 
 ## Where each idea is configured in Claude Code
 

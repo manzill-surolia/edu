@@ -1,7 +1,9 @@
-"""The six tools of the claims desk: what Claude reads about them, and the code that runs a call
+"""
+The six tools of the claims desk: what Claude reads, and the code behind.
 
-The descriptions do the work that an order of steps in code would do in a fixed pipeline. Each one says when the tool
-fits, when to skip it and what its answer means, so Claude can choose the next one for the claim in front of it.
+The descriptions do the work of a fixed order of steps in code.
+  - Each says when the tool fits, when to skip it, what its answer means.
+  - So Claude picks the next tool for the claim in front of it.
 """
 
 from __future__ import annotations
@@ -25,8 +27,10 @@ TOOLS = [
                     "shop, amount and date. Use it first: every other tool needs something it returns.",
      "input_schema": schema(claim_id=CLAIM_ID)},
 
-    # Step 6: The code holds no order of tools. This text says when the check is needed, when to skip it
-    # and what its answer means. Claude reads it together with the last result and picks the next tool.
+    # Step 6: Say in the description when to use the tool and when to skip it.
+    #   Why: the code holds no order of tools; Claude picks from this text.
+    #   - It also says what the answer means.
+    #   - Claude reads it with the last result and picks the next tool.
     {"name": "check_policy",
      "description": "Check a claim against the customer's policy: is this damage covered, up to which amount, and which "
                     "fund pays? Use it after read_claim for every claim of $250 or more. Skip it for a smaller claim: "

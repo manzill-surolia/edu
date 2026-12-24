@@ -1,7 +1,11 @@
-"""What the code says about a ticket: the files it touches, the values they share, the functions without a test
+"""
+What the code says about a ticket.
 
-A title doesn't tell how big a ticket is. These functions read the shop's code and count. They run before somebody decides
-how to start, and again after a change, to see what it has broken. They look at names and imports and run nothing.
+The files it touches, the values they share, the functions without a test.
+  - A title doesn't tell how big a ticket is: these functions count.
+  - They run before somebody decides how to start,
+    and again after a change, to see what it broke.
+  - They look at names and imports, and run nothing.
 """
 
 from __future__ import annotations
@@ -83,9 +87,11 @@ def short(paths) -> str:
 
 
 def loose_ends(before: dict[str, str], after: dict[str, str]) -> list[str]:
-    # Step 1: A change in one file can be right and still break its neighbours. Compare who writes a shared value before
-    # and after: when a file stops writing it, and another one still reads it, the reader now gets an old value. The type
-    # check can't see this, because the value is still there.
+    # Step 1: Compare who writes each shared value before and after the change.
+    #   Why: one file can be right and still break its neighbours.
+    #   - A file stops writing a value that another still reads:
+    #     the reader now gets an old value.
+    #   - The type check can't see it, because the value is still there.
     old, found = shared_values(before), []
     for name, (writers, readers) in shared_values(after).items():
         if readers and (gone := old.get(name, (set(), set()))[0] - writers):

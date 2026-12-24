@@ -1,9 +1,10 @@
 ---
-# The coordinator: starts all searches at once, and closes the gaps before it publishes
-# What it is for: the text under the second --- line is the coordinator's system prompt.
-# Who loads it: coordinator/research.py sends that text to Claude. In Claude Code,
-#   `claude --agent research-coordinator` starts a session as this coordinator: ask a question.
-# Parts: the searches, the report, the gaps, the end. These # lines are not sent.
+# The coordinator: starts all searches at once, closes gaps, publishes.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: coordinator/research.py, which sends that text to Claude.
+#   - In Claude Code: `claude --agent research-coordinator`, then ask.
+#   - Parts: the searches, the report, the gaps, the end.
+#   - These # lines are not sent.
 name: research-coordinator
 description: Answers a research request with a team of subagents that work side by side, and closes the gaps before the report goes out.
 tools: Agent(web-search, synthesis)

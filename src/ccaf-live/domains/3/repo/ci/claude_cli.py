@@ -1,11 +1,16 @@
-"""The two claude commands of the pipeline, and the machine that a job runs on
+"""
+The two claude commands of the pipeline, and the machine a job runs on.
 
-  review_command()          the command in .github/workflows/claude-review.yml
-  tests_command()           the one in .github/workflows/claude-tests.yml, which uses the other one too
-  Job(client, files)        one job. `.run(cmd, stdin)` is what `claude ... < request.txt` does in it
+  review_command()    the command in .github/workflows/claude-review.yml
+  tests_command()     the one in .github/workflows/claude-tests.yml,
+                      which uses the other one too
+  Job(client, files)  one job. `.run(cmd, stdin)` does what
+                      `claude ... < request.txt` does in it
 
-The workflows write the commands out, because that is where a team looks for them. A test compares both.
-Without --live, the model in claude_code/print_mode.py runs the command. With --live it is the real claude.
+  - The workflows write the commands out: a team looks there.
+    A test compares both.
+  - Without --live, claude_code/print_mode.py runs the command.
+  - With --live it is the real claude.
 """
 
 from __future__ import annotations
@@ -21,11 +26,14 @@ CI = Path(__file__).resolve().parent
 
 
 def command(name: str, schema: str) -> list[str]:
-    # Step 1: -p (or --print) runs one prompt, prints the answer and ends. Without it, claude starts a session for a person: it
-    # answers and waits for the next message. In a pipeline nobody writes one.
+    # Step 1: Run claude with -p (--print) in a pipeline.
+    #   Why: nobody is there to write the next message.
+    #   - -p runs one prompt, prints the answer and ends.
+    #   - Without it, claude starts a session for a person and waits.
     cmd = ["claude", "-p", f"/{name}"]
     cmd += ["--output-format", "json", "--json-schema", (CI / schema).read_text(encoding="utf-8")]  # the text, not the file's name
-    # Nobody can answer a question either. So the run gets one tool, what needs a yes is refused, and turns and money have an end.
+    # Nobody can answer a question either. So the run gets one tool,
+    # what needs a yes is refused, and turns and money have an end.
     return cmd + ["--tools", "Read", "--permission-mode", "dontAsk", "--max-turns", "20", "--max-budget-usd", "1", "--model", MODEL]
 
 
@@ -42,8 +50,10 @@ class Job:
 
     def __init__(self, client, files: dict[str, str]):
         self.client, self.files = client, files
-        # Step 6: A job starts on a new machine, so no session is there that it could go on with. That is what a review needs. The
-        # session that wrote the code still has the reasons for every line, and reads the code with them.
+        # Step 6: Start each job on a new machine, with no session to resume.
+        #   Why: a review needs fresh eyes on the code.
+        #   - The session that wrote the code still has its reasons for each line,
+        #     and reads the code with them.
         self.last = None
         self.folder = None  # --live only: a copy of the project
 

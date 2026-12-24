@@ -1,7 +1,9 @@
-"""The tools of the risk desk: three for the coordinator, four for its subagents
+"""
+The tools of the risk desk: three for the coordinator, four for subagents.
 
-The coordinator can judge a claim, start a subagent or call a person. It can't search or read a policy, so every finding
-has to come from a subagent, through it. The subagents can't start each other: none of them has start_subagent.
+The coordinator can judge a claim, start a subagent or call a person.
+  - It can't search or read a policy: every finding comes via a subagent.
+  - No subagent has start_subagent, so they can't start each other.
 """
 
 from __future__ import annotations

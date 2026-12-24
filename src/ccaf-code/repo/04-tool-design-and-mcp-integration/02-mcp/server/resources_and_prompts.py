@@ -1,9 +1,16 @@
-"""Resources and prompt templates in MCP
+"""
+An MCP server with resources and prompt templates.
+
+  - Resources: read-only data by URI, attached by the host or the user.
+  - URI templates such as docs://guides/{slug} for parameterised data.
+  - Prompts: templates with arguments; slash commands in Claude Code.
 
 Run:
   python resources_and_prompts.py --offline   call the functions directly
-  python resources_and_prompts.py --demo      list and read them through the SDK's in-process Client
-  python resources_and_prompts.py             serve over stdio (pip install mcp)
+  python resources_and_prompts.py --demo      list and read them through
+                                              the SDK's in-process Client
+  python resources_and_prompts.py             serve over stdio
+                                              (pip install mcp)
 """
 import json
 import sys

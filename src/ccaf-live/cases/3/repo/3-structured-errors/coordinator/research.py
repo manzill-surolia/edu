@@ -1,4 +1,9 @@
-"""Errors the coordinator can act on: no silent gap in the report
+"""
+Errors the coordinator can act on: no silent gap in the report.
+
+A failed search comes back as a structured error, not an empty list.
+  - The coordinator decides what to do; code holds the limits.
+  - The report names every gap and its reason.
 
 Run:
   python -m coordinator.research          scripted replies, no key
@@ -90,8 +95,10 @@ class Research:
             self.log(f"[6] {args.get('subagent_id')}: {args.get('recovery_action')}, NOT DONE")
             self.log(f"[6]   {problem}")
             return {"isError": True, "failure_description": f"Not done: {problem}"}
-        # Step 5: The coordinator has read the error and decides. Code carries it out: a new subagent for a changed
-        # search, or a note that the gap stays. A section with a gap is finished only when there is a decision.
+        # Step 5: Carry out the coordinator's decision about the error.
+        #   Why: a section with a gap is finished only when there is a decision.
+        #   - A changed search gets a new subagent.
+        #   - Or a note says that the gap stays.
         what = f"{source} {spans(years)}" if source else f"without {spans(section.missing)}"
         self.log(f"[5] {section.name}: {action}, {what}")
         if source:

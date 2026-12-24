@@ -77,14 +77,14 @@ after:   timeout ------> error: retryable, 2 documents, 2022-2024 missing --+
 | payments: nothing was ever published | success, `[]` | success, `[]`: "nothing published" |
 | inspections: the key has expired | success, `[]` | `access_denied`. The portal has summaries until 2023. 2024 is a named gap, with "renew the key" |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The format of a structured error | `.claude/schemas/structured_error.json`, checked by `structured_error()` in `subagents/search.py` |
-| 2. The document analysis subagent: errors, partial results, a valid empty result | `subagents/search.py` and `subagents/runner.py`; its prompt is `.claude/agents/document-analysis.md` |
-| 3. The coordinator's rules after an error | `.claude/agents/research-coordinator.md`; the limits are `no_use()` in `coordinator/recovery.py` |
-| 4. The tool `handle_subagent_error` | `HANDLE_TOOL` in `coordinator/recovery.py`, carried out by `recover()` in `coordinator/research.py` |
-| 5. The report names its gaps | `notes()` in `coordinator/gaps.py`; the rules for the text are in `.claude/agents/synthesis.md` |
-| 6. The contract in the project's memory | `CLAUDE.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The format of a structured error | `.claude/schemas/structured_error.json`, checked by `structured_error()` in `subagents/search.py` | 2 |
+| 2. The document analysis subagent: errors, partial results, a valid empty result | `subagents/search.py` and `subagents/runner.py`; its prompt is `.claude/agents/document-analysis.md` | 1, 3, 4 |
+| 3. The coordinator's rules after an error | `.claude/agents/research-coordinator.md`; the limits are `no_use()` in `coordinator/recovery.py` | 6 |
+| 4. The tool `handle_subagent_error` | `HANDLE_TOOL` in `coordinator/recovery.py`, carried out by `recover()` in `coordinator/research.py` | 5 |
+| 5. The report names its gaps | `notes()` in `coordinator/gaps.py`; the rules for the text are in `.claude/agents/synthesis.md` | 7, 8 |
+| 6. The contract in the project's memory | `CLAUDE.md` | – |
 
 **Remember:** "I could not look" and "I looked, and there is nothing" are two different answers. Only the place where it failed can tell them apart.
 

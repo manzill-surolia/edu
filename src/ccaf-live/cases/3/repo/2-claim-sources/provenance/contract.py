@@ -1,7 +1,11 @@
-"""The contract for a hand-over: the format of a finding, and its check against the source
+"""
+The format of a finding, and its check against the source.
 
-The format is a file of its own, .claude/schemas/structured_finding.json, because three readers share it: this check,
-Claude (as the format of its reply) and Claude Code (CLAUDE.md imports it).
+The format has a file of its own: .claude/schemas/structured_finding.json.
+Three readers share it:
+  - this check;
+  - Claude, as the format of its reply;
+  - Claude Code, as CLAUDE.md imports it.
 """
 
 from __future__ import annotations
@@ -18,8 +22,9 @@ COPIED = {"source_document_name": "title", "publication_date": "published"}  # f
 
 
 def finding_format(domains: list[str]) -> dict:
-    # Step 1: One format for every finding. The claim and its source are fields of one record, so whoever passes
-    # the claim on passes the source on too. Every subagent gets the same format, whatever it reads.
+    # Step 1: Give every finding one format, with its claim and source together.
+    #   Why: whoever passes the claim on passes its source on too.
+    #   - Every subagent gets the same format, whatever it reads.
     schema = json.loads((PROJECT / SCHEMA_FILE).read_text(encoding="utf-8"))
     schema["properties"]["domain"]["enum"] = list(domains)
     return {key: value for key, value in schema.items() if key != "$schema"}
@@ -42,8 +47,10 @@ def check(text: str, sources: dict[str, dict], finding: dict) -> tuple[list[dict
         return [], ["no findings in it: a hand-over is JSON with a list called findings"]
     kept, problems = [], []
     for n, entry in enumerate(map(tidy, listed), 1):
-        # Step 3: Check every finding when it is handed over, while its subagent can still correct it. First the
-        # format: is a field missing or empty? Then the source: does it have this title, date and sentence?
+        # Step 3: Check every finding when it is handed over.
+        #   Why: its subagent can still correct it then.
+        #   - First the format: is a field missing or empty?
+        #   - Then the source: does it have this title, date and sentence?
         wrong = misfits(entry, finding) or untrue(entry, sources)
         problems += [f"finding {n}: {problem}" for problem in wrong]
         kept += [] if wrong else [entry]

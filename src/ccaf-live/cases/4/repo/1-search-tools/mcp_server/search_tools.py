@@ -1,7 +1,10 @@
-"""The code behind the three tools: search_codebase, grep_files and find_references
+"""
+The code behind the tools search_codebase, grep_files, find_references.
 
-The same code runs whichever descriptions Claude has read. Every result has one shape: how many matches there are, then
-file and line for each. A wrong pick is no error here: grep_files answers a question about uses too, with more lines.
+The same code runs whichever descriptions Claude has read.
+  - Every result has one shape: the count, then file and line of each.
+  - A wrong pick is no error here: grep_files answers a question
+    about uses too, with more lines.
 """
 
 from __future__ import annotations

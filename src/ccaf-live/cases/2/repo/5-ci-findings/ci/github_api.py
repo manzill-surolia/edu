@@ -1,11 +1,14 @@
-"""The three GitHub calls of the review job, and a pretend GitHub for the offline run
+"""
+The three GitHub calls of the review job, and a pretend GitHub for offline.
 
-  comments()          GET  /repos/{owner}/{repo}/pulls/{number}/comments     the inline comments that are there
-  comment_on_line()   POST /repos/{owner}/{repo}/pulls/{number}/comments     one comment on one line of the diff
-  comment()           POST /repos/{owner}/{repo}/issues/{number}/comments    one comment on the pull request itself
+  comments()         GET  .../pulls/{number}/comments   the inline comments
+  comment_on_line()  POST .../pulls/{number}/comments   one, on a diff line
+  comment()          POST .../issues/{number}/comments  one, on the PR
+  (... is /repos/{owner}/{repo})
 
-The workflow uses GitHub. Your computer always uses PretendGitHub, with --live too: it answers like GitHub does and
-sends nothing. Needs the token permission "pull requests: write".
+The workflow uses GitHub. Your computer always uses PretendGitHub.
+  - With --live too: it answers like GitHub does and sends nothing.
+  - Needs the token permission "pull requests: write".
 """
 
 from __future__ import annotations

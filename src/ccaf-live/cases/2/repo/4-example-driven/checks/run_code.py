@@ -1,12 +1,15 @@
-"""Runs a version of the function against every case and says what differs
+"""
+Runs a version of the function against every case, says what differs.
 
-  python -m checks.run_code demo/versions/examples_1.py     any Python file with the function in it
+refine/loop.py uses it for the code in Claude's replies.
+  - In Claude Code, Claude can run the command below itself.
+  - The code gets few built-ins and five modules: that stops accidents.
+  - It is no sandbox, and an endless loop isn't stopped.
+    So with --live you read the code and say yes before it runs.
+  - To run code nobody has read, use a container.
 
-refine/loop.py uses it for the code in Claude's replies. In Claude Code, Claude can run the command above itself.
-
-The code gets a small set of built-in functions and may import five modules. That stops accidents. It is no sandbox:
-Python code that wants to get out finds a way, and an endless loop isn't stopped. So with --live you read the code
-and say yes before it runs. To run code nobody has read, use a container.
+Run:
+  python -m checks.run_code demo/versions/examples_1.py   (any such file)
 """
 
 from __future__ import annotations
@@ -22,7 +25,8 @@ from pathlib import Path
 NAME = "transform_user_data"
 CASES_FILE = Path(__file__).resolve().parents[1] / "examples" / "cases.json"
 MODULES = ("__future__", "calendar", "datetime", "re", "typing")
-# What the code may use without an import: these, and the usual exceptions. No open, no eval, no input.
+# What the code may use without an import: these, and the usual exceptions.
+# No open, no eval, no input.
 NAMES = """abs all any bool callable chr dict divmod enumerate filter float frozenset hasattr int isinstance issubclass iter len
     list map max min next object ord property range repr reversed round set slice sorted staticmethod str sum super tuple type
     zip __import__ __build_class__""".split()
@@ -134,8 +138,9 @@ def compare(got: object, want: dict) -> list[str]:
 
 
 def run_cases(function, cases: list[dict]) -> list[Result]:
-    # Step 4: Run every case for every version, also the cases that passed before. A repair in one place can
-    # break another, and only the old cases show it. "Looks right" is not a result: the exact values are.
+    # Step 4: Run every case for every version, also those that passed.
+    #   Why: a repair in one place can break another; old cases show it.
+    #   - "Looks right" is not a result: the exact values are.
     results = []
     for number, case in enumerate(cases, 1):
         got = call(function, case["input"])

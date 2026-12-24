@@ -1,13 +1,20 @@
-# Recover a batch: only what failed, each with its own fix
-# What it is for: every night it sends one batch for the pull requests without tests, and repairs what fails in it.
-#   generate-tests-batch    sends the batch. Its id goes to the other jobs
-#   monitor-batch           waits until the batch has ended
-#   recover-from-failures   finds the cause of every failure and sends a retry batch with those requests only
-#   consolidate-results     waits for the retry, puts both batches together, saves the tests and what is still open
-# How to start it: by itself every night, or in the Actions tab with Run workflow. It needs the secret ANTHROPIC_API_KEY.
-# A job on GitHub's machines ends after 6 hours, a batch may take 24. A job that waits gives up in time and turns red.
-# Then choose "Re-run failed jobs": the jobs before it keep their outputs, so it waits for the same batch, and nothing
-# is sent twice.
+# Recover a batch: only what failed, each with its own fix.
+#   - For: every night, one batch for the pull requests without tests,
+#     and a repair of what fails in it.
+# The jobs:
+#   generate-tests-batch   sends the batch; its id goes to the others
+#   monitor-batch          waits until the batch has ended
+#   recover-from-failures  finds the cause of every failure and sends
+#                          a retry batch with those requests only
+#   consolidate-results    waits for the retry, puts both batches
+#                          together, saves the tests and what is open
+# How to start it:
+#   - By itself every night, or in the Actions tab with Run workflow.
+#   - It needs the secret ANTHROPIC_API_KEY.
+# A job on GitHub's machines ends after 6 hours; a batch may take 24.
+#   - A job that waits gives up in time and turns red.
+#   - Then choose "Re-run failed jobs": the jobs before it keep their
+#     outputs, so it waits for the same batch and sends nothing twice.
 name: Test Generation Batch with Recovery
 
 on:
@@ -55,7 +62,8 @@ jobs:
           BATCH_ID: ${{ needs.generate-tests-batch.outputs.batch_id }}
         run: python -m ci.job wait "$BATCH_ID" --live
 
-  # No "if: errored > 0" here. An answer that was cut off counts as succeeded, so this job always looks.
+  # No "if: errored > 0" here.
+  # An answer that was cut off counts as succeeded: always look.
   recover-from-failures:
     needs: [generate-tests-batch, monitor-batch]
     runs-on: ubuntu-latest

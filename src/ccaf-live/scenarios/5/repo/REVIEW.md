@@ -1,7 +1,12 @@
-<!-- Few-shot examples and severity levels that stay put
-Rules for code reviews only. Claude Code's /code-review and the managed Code Review read this file by themselves;
-a claude -p run with a prompt of its own doesn't, so review/ and the workflow pass it in with --append-system-prompt,
-without these notes. Parts: what to report, what to skip, one line of code per level, and examples of hard cases. -->
+<!--
+Rules for code reviews only.
+  - Claude Code's /code-review and the managed Code Review read this
+    file by themselves.
+  - A claude -p run with its own prompt doesn't, so review/ and the
+    workflow pass it in with --append-system-prompt, without these notes.
+Parts: what to report, what to skip, one line of code per level, and
+examples of hard cases.
+-->
 # Review instructions
 
 For code reviews only. What every task needs to know about the shop, such as the money rules, is in `shop/CLAUDE.md`.
@@ -19,12 +24,19 @@ For code reviews only. What every task needs to know about the shop, such as the
 
 ## Severity
 
-<!-- Step 1: One real line of code per level. "high" is now something to compare with, not a feeling. -->
+<!-- Step 1: Give one real line of code per severity level.
+     Why: then "high" is something to compare with, not a feeling.
+-->
 - high: wrong money, lost data or a security hole. `refund(order.total * 100)  # total is already in cents`
 - medium: wrong in an edge case, or fails loudly. `average = sum(times) / len(times)  # times can be empty`
 - low: works today, will mislead the next developer. `MAX_RETRIES = 3  # used as the timeout in seconds`
 
-<!-- Step 2: Examples for the cases that are hard to call. Each gives its reason against the neighbouring level, which is what Claude can carry over to code it hasn't seen. They also show the format: location, issue, severity, suggested fix. The last one is a "say nothing". -->
+<!-- Step 2: Add examples for the cases that are hard to call.
+     Why: the reason for each level carries over to code Claude hasn't seen.
+     - Each says why it is not the neighbouring level.
+     - They show the format: location, issue, severity, suggested fix.
+     - The last one is a "say nothing".
+-->
 <examples>
 <example>
 <code>try: send_receipt(order)

@@ -1,12 +1,15 @@
-"""From the passes to the pull request: a verdict for each finding, where it goes, and one comment for each line
+"""
+From the passes to the pull request: a verdict, a place, a comment.
 
-  confirmed, and sure enough   its level decides: high closes the merge, medium and low are a comment
-  rejected, and sure enough    dropped, with the reason in the log
-  not sure enough              a person looks first, whatever the verdict is
-  no verdict                   a person looks first
+  confirmed, sure enough   its level decides: high closes the merge,
+                           medium and low are a comment
+  rejected, sure enough    dropped, with the reason in the log
+  not sure enough          a person looks first, whatever the verdict
+  no verdict               a person looks first
 
-How sure is sure enough was measured on earlier verdicts (backend/read_again.py), and it differs between a problem in one
-file and a problem between two.
+  - "Sure enough" was measured on earlier verdicts
+    (backend/read_again.py).
+  - It differs between a problem in one file and one between two.
 """
 
 from __future__ import annotations
@@ -51,9 +54,11 @@ def by_id(judged: list[dict], claims: list[dict]) -> dict[str, dict]:
 
 
 def route(finding: dict, verdict: dict | None, limits: dict[str, float | None]) -> tuple[str, str]:
-    # Step 5: The level says how bad a problem is, the confidence how sure the check is of its verdict. So the level decides
-    # where a finding goes, and the confidence only if a person looks first. WRONG: "post it from 0.85 on, else hide it".
-    # That hides a serious problem because it is hard to prove, and posts a small one because it is easy to see.
+    # Step 5: Route a finding by its level; use confidence only to call a person.
+    #   Why: the level says how bad it is, confidence how sure the check is.
+    #   - WRONG: "post it from 0.85 on, else hide it".
+    #   - That hides a serious problem because it is hard to prove,
+    #     and posts a small one because it is easy to see.
     limit = limits.get(takes(finding))
     if verdict is None:
         return PERSON, "no verdict"

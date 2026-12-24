@@ -1,10 +1,14 @@
 """
-D3.6 · `claude` as a script sees it: a command and a text go in, JSON and an exit code come out
+`claude` as a script sees it: a command and text in, JSON and a code out.
 
-It is the conversation of commands/run_a_command.py without a person. It does what the real command does, by the docs
-(https://code.claude.com/docs/en/headless) and by tries with Claude Code 2.1.358. What it leaves out is in this folder's README.
+The conversation of commands/run_a_command.py, without a person.
+  - It does what the real command does, by the docs
+    (https://code.claude.com/docs/en/headless)
+    and by tries with Claude Code 2.1.358.
+  - What it leaves out is in this folder's README.
 
-  start(client, cmd, stdin, disk, files, last)     one run: `disk` has the instructions, `files` the shop's code
+  start(client, cmd, stdin, disk, files, last)
+      one run: `disk` has the instructions, `files` the shop's code
 """
 
 from __future__ import annotations
@@ -77,8 +81,10 @@ class PrintSession(Conversation):
             return "Structured output provided successfully", False
         text, failed = super().use(block, command, tools)
         if block.name in ("Read", "Edit", "Write") and not failed:
-            # Step 3: CLAUDE.md and the rules work in a pipeline as they do for a person: CLAUDE.md is there from the start, and a
-            # rule comes with the first file that fits it. So the request doesn't repeat the team's standards.
+            # Step 3: Let CLAUDE.md and the rules load in the pipeline, as for a person.
+            #   Why: then the request doesn't repeat the team's standards.
+            #   - CLAUDE.md is there from the start.
+            #   - A rule comes with the first file that fits it.
             for event in self.context.open_file(block.input["file_path"]):
                 name = event["file_path"]
                 text += f"\n<system-reminder>\nContents of {name}:\n\n{visible_text(name, self.disk[name])}</system-reminder>"

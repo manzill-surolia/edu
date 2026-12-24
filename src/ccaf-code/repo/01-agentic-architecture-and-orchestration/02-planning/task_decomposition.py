@@ -1,8 +1,16 @@
-"""Task analysis and decomposition strategies
+"""
+Checks and orders a plan of subtasks that the model returns as JSON.
+
+  - Each subtask has one job, explicit dependencies and a success check.
+  - The plan is structured output with a schema, not prose to parse.
+  - Dependencies decide what runs in order and what can run together.
 
 Run:
-  python 02-planning/task_decomposition.py           # offline: validates and orders a sample plan
-  python 02-planning/task_decomposition.py --live    # asks Claude for a plan with structured outputs
+  python 02-planning/task_decomposition.py          offline; validates
+                                                    and orders a plan
+  python 02-planning/task_decomposition.py --live   Claude writes the
+                                                    plan (structured
+                                                    outputs)
 """
 
 from __future__ import annotations

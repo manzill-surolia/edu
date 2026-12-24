@@ -1,11 +1,13 @@
-"""Turns a review into GitHub comments: one per issue, on its line, and a summary
+"""
+Turns a review into GitHub comments: one per issue on its line, a summary.
 
-  python3 -m ci.post_comments review-findings.json pr.diff    the workflow's last step
+It is the workflow's last step.
+  - exit code 0: the comments are posted.
+  - exit code 2: there is no review to post; the check turns red.
+  - The workflow sets GITHUB_REPOSITORY, GITHUB_TOKEN, PR_NUMBER, HEAD_SHA.
 
-  exit code 0    the comments are posted
-  exit code 2    there is no review to post: the check turns red, and nothing is posted
-
-The workflow sets GITHUB_REPOSITORY, GITHUB_TOKEN, PR_NUMBER and HEAD_SHA.
+Run:
+  python3 -m ci.post_comments review-findings.json pr.diff
 """
 
 from __future__ import annotations
@@ -44,16 +46,20 @@ def comment_text(issue: dict) -> str:
 
 
 def takes_comment(issue: dict, shown: set[tuple[str, int]]) -> bool:
-    # Step 5: Is the issue's line in the diff? Claude may read more files than the pull request changes, and an issue
-    # in one of them is still worth telling. GitHub answers 422 to a comment on such a line, and a loop that doesn't
-    # expect it stops there: the issues after it are never posted. So these issues go into the summary.
+    # Step 5: Comment inline only on diff lines; the rest go in the summary.
+    #   Why: GitHub answers 422 to a comment on any other line.
+    #   - Claude may read more files than the pull request changes,
+    #     and an issue in one of them is still worth telling.
+    #   - A loop that doesn't expect the 422 stops: later issues are lost.
     return (issue["path"], issue["line"]) in shown
 
 
 def has_comment(issue: dict, comments: list[dict]) -> bool:
-    # Step 7: The job runs again after every push. An issue is the same one when file, line and category are the same;
-    # Claude words it differently each time. GitHub keeps the line of a comment up to date when lines above it change,
-    # and gives no line when that line itself has changed. Then the issue gets a new comment, on the new code.
+    # Step 7: Skip an issue that already has its comment.
+    #   Why: the job runs again after every push.
+    #   - Same file, line and category: same issue, however Claude words it.
+    #   - GitHub moves a comment's line when lines above it change,
+    #     and drops it when that line changed: then a new comment is due.
     category = re.escape(issue["category"])
     return any((c.get("path"), c.get("line")) == (issue["path"], issue["line"])
                and re.match(rf"\[[A-Z]+\] {category}: ", c.get("body") or "") for c in comments)
@@ -67,8 +73,11 @@ def post(review: dict, shown: set[tuple[str, int]], github: GitHub) -> Posted:
             done.in_summary.append(issue)
         elif has_comment(issue, there):
             done.already.append(issue)
-        # Step 6: One call per issue: its file, its line, and the commit that the line number belongs to. If GitHub
-        # refuses a line all the same, the issue goes into the summary too, so no issue gets lost on the way.
+        # Step 6: Post one comment per issue, on its file and line.
+        #   Why: an issue on its line is seen where the code is.
+        #   - With the commit that the line number belongs to.
+        #   - If GitHub refuses the line, the issue goes into the summary,
+        #     so no issue gets lost on the way.
         elif github.comment_on_line(issue["path"], issue["line"], comment_text(issue)):
             done.on_line.append(issue)
         else:

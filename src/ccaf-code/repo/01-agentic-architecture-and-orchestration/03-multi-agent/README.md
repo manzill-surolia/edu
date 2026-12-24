@@ -1,4 +1,4 @@
-# 03-multi-agent · Several agents working together (topics 1.7 – 1.9)
+# 03-multi-agent · Several agents working together
 
 | File | Topic |
 | --- | --- |

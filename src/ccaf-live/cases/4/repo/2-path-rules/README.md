@@ -93,13 +93,13 @@ AFTER    CLAUDE.md                            every session: no test conventions
            -> testing-database.md arrives, and no other
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Before: one `CLAUDE.md` with all test conventions | `before/CLAUDE.md`; steps 1 and 2 in `checks/which_rules.py` |
-| After: path-specific rules with glob patterns | `.claude/rules/testing-frontend.md`, `testing-api.md` and `testing-database.md` beside it |
-| Result: one rule loads for each test file | `Session` in `checks/rule_loader.py`; the check in `checks/coverage.py` |
-| File structure: `CLAUDE.md` without test conventions | `CLAUDE.md` |
-| File structure: `/generate-test` uses the loaded rules | `.claude/commands/generate-test.md`; step 5 in `checks/which_rules.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Before: one `CLAUDE.md` with all test conventions | `before/CLAUDE.md`; steps 1 and 2 in `checks/which_rules.py` | 1, 2 |
+| After: path-specific rules with glob patterns | `.claude/rules/testing-frontend.md`, `testing-api.md` and `testing-database.md` beside it | 3 |
+| Result: one rule loads for each test file | `Session` in `checks/rule_loader.py`; the check in `checks/coverage.py` | 4, 6 |
+| File structure: `CLAUDE.md` without test conventions | `CLAUDE.md` | 7 |
+| File structure: `/generate-test` uses the loaded rules | `.claude/commands/generate-test.md`; step 5 in `checks/which_rules.py` | 5 |
 
 **Remember:** don't ask Claude to choose between three sets of conventions. Let the path of the file choose, and load one.
 

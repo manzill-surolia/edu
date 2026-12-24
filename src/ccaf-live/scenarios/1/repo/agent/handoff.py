@@ -1,6 +1,9 @@
-"""The note for the person who takes over: Claude's explanation next to exact values from code
+"""
+The note for the person who takes over a case.
 
-That person can't see the chat. Without a note they start again, and the customer explains everything twice.
+Claude's explanation goes next to exact values from code.
+  - That person can't see the chat.
+  - Without a note they start again, and the customer explains twice.
 """
 
 from __future__ import annotations
@@ -12,9 +15,10 @@ from mcp_server.server import escalate_to_human
 
 def hand_over(facts: CaseFacts, guard: RefundGuard, customer_id: str | None, reason: str, root_cause: str,
               refund_amount: float | None, recommended_action: str) -> dict:
-    # Step 2: Build the note from two sources. Claude says what is wrong, how much the customer wants back and
-    # what to do next. Code adds exact values from tool results and the hook, so the colleague can check
-    # Claude's words against them.
+    # Step 2: Build the note from Claude's words and code's exact values.
+    #   Why: the colleague can check Claude's words against the values.
+    #   - Claude: what is wrong, the amount wanted, what to do next.
+    #   - Code: exact values from the tool results and the hook.
     return escalate_to_human(customer_id, reason, root_cause, refund_amount, recommended_action,
                              customer=facts.customer or "not verified", orders=list(facts.orders.values()),
                              already_refunded=facts.refunds, blocked=guard.denied)

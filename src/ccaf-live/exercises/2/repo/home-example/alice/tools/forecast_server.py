@@ -1,6 +1,8 @@
-"""Alice's experiment, not ready for the team: a weather forecast for the campsite
+"""Alice's experiment, not ready for the team: the campsite's forecast.
 
-It is on her machine only. Her ~/.claude.json starts it, so nobody else gets it. It needs: pip install mcp
+It is on her machine only.
+  - Her ~/.claude.json starts it, so nobody else gets it.
+  - It needs: pip install mcp
 """
 
 from mcp.server import MCPServer

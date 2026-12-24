@@ -77,15 +77,15 @@ AFTER    a sample of each type --> people check it --> accuracy per type and per
                     automatic   |   routine review   |   detailed review
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Labelled samples with the truth | `claims/labelled.jsonl`, picked by `calibration/sample.py` |
-| `calculate_field_accuracy` | `same()` and `wrong_fields()` in `calibration/accuracy.py` |
-| `calibrate_confidence_by_type`: accuracy, stated confidence, calibration error, curve | `score()` and `by_confidence()` in `calibration/accuracy.py` |
-| The recommended threshold | `threshold()` in `calibration/thresholds.py` |
-| Few-shot enhancement | `EXAMPLES` and `system_prompt()` in `extraction/prompt.py` |
-| The call with calibrated thresholds: three ways | `extract()` in `extraction/extract.py`, then `route()` in `review/routing.py` |
-| Configuration update: the rule file | `.claude/rules/vehicle-claims.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Labelled samples with the truth | `claims/labelled.jsonl`, picked by `calibration/sample.py` | 1, 2 |
+| `calculate_field_accuracy` | `same()` and `wrong_fields()` in `calibration/accuracy.py` | 4 |
+| `calibrate_confidence_by_type`: accuracy, stated confidence, calibration error, curve | `score()` and `by_confidence()` in `calibration/accuracy.py` | 3 |
+| The recommended threshold | `threshold()` in `calibration/thresholds.py` | 5 |
+| Few-shot enhancement | `EXAMPLES` and `system_prompt()` in `extraction/prompt.py` | 6, 7 |
+| The call with calibrated thresholds: three ways | `extract()` in `extraction/extract.py`, then `route()` in `review/routing.py` | 8 |
+| Configuration update: the rule file | `.claude/rules/vehicle-claims.md` | – |
 
 **Remember:** measure each type on its own. Repair the weak one with examples. Set its threshold last, from labelled claims.
 

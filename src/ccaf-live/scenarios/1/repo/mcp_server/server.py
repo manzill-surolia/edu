@@ -1,10 +1,15 @@
-"""An MCP server whose tools say when to use them, and why they failed
+"""
+An MCP server whose tools say when to use them, and why they failed.
+
+Each call is checked, run against backend/, and always gets a result.
+  - A failure names its kind, so Claude knows if a retry can work.
+  - --serve offers the same tools to any MCP client, behind the guard.
 
 Run:
   python -m mcp_server.server          scripted replies, no key needed
   python -m mcp_server.server --live   real Claude handles the timeout
   python -m mcp_server.server --serve  a real MCP server with these tools,
-                                       behind the refund guard of S1.3
+                                       behind hooks/refund_guard.py
 """
 
 from __future__ import annotations
@@ -20,8 +25,9 @@ from mcp_server.schemas import SCHEMAS, TOOLS
 
 
 def input_problem(name: str, args: dict) -> str | None:
-    # Step 3: Check what a schema can't, before touching the backend. The message shows the right form, so
-    # Claude can correct the call. Not every MCP client uses strict, so missing fields are checked too.
+    # Step 3: Check what the schema can't, before touching the backend.
+    #   Why: the message shows the right form, so Claude can correct the call.
+    #   - Missing fields are checked too: not every MCP client uses strict.
     if set(args) != set(SCHEMAS[name]["required"]):
         return f"{name} needs exactly these fields: {', '.join(SCHEMAS[name]['required'])}."
     if "order_id" in args and not re.fullmatch(r"A-\d{4}", str(args["order_id"])):
@@ -34,8 +40,9 @@ def input_problem(name: str, args: dict) -> str | None:
 
 
 def get_customer(email: str | None, name: str | None) -> dict:
-    # Step 5: No match is an answer, not a failure: the search worked and found nobody. So the list is
-    # empty and isError stays false. A name match shows no emails, because it may be the wrong person.
+    # Step 5: Return an empty list when nobody matches, with isError false.
+    #   Why: no match is an answer, not a failure: the search worked.
+    #   - A name match shows no emails: it may be the wrong person.
     if email:
         return {"matches": store.find_by_email(email), "matched_by": "email"}
     return {"matches": [{"customer_id": c["customer_id"], "name": c["name"]} for c in store.find_by_name(name)], "matched_by": "name"}
@@ -59,8 +66,9 @@ def call_tool(name: str, args: dict) -> dict:
     if problem := input_problem(name, args):
         return fail("validation", False, problem)
 
-    # Step 4: Name the kind of failure. Only a transient one is worth the same call again. For a business
-    # rule the message is written so that Claude can explain it to the customer.
+    # Step 4: Name the kind of failure in the error result.
+    #   Why: only a transient failure is worth the same call again.
+    #   - A business rule's message is one Claude can explain to the customer.
     try:
         return ok(HANDLERS[name](**args))
     except (TimeoutError, ConnectionError):
@@ -145,8 +153,9 @@ def main() -> None:
             print(f"      ok: {json.dumps(data)}")
 
     def traced(name: str, args: dict) -> dict:
-        # Step 6: isError and the reason go back to Claude as the tool result. The code doesn't decide what
-        # happens next: Claude reads the category and repeats the call, corrects it, or explains it.
+        # Step 6: Hand isError and the reason back to Claude as the tool result.
+        #   Why: Claude decides what happens next, not the code.
+        #   - Claude reads the category, then repeats, corrects or explains.
         result = call_tool(name, args)
         say(f"[6]   {name} -> " + (f"{read_result(result)['errorCategory']} error" if result["isError"] else "ok"))
         return result

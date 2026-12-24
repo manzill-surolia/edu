@@ -1,8 +1,12 @@
 <!--
-The project's memory for Claude Code: when a claim may go into a batch, and what a failed request needs
-What it is for: Claude Code reads this file at the start of every session in this folder, so a change to the routing or the
-recovery keeps these rules. The program never sends it to Claude; in the program the rules are routing/ and recovery/.
-Parts: how to run, when to use a batch, failures and what helps, where each thing goes.
+The project's memory for Claude Code: when a claim may go into a
+batch, and what a failed request needs.
+  - Loaded by: Claude Code, at the start of every session in this
+    folder, so a change to the routing or recovery keeps these rules.
+  - The program never sends it to Claude: in the program the rules are
+    routing/ and recovery/.
+  - Parts: how to run, when to use a batch, failures and what helps,
+    where each thing goes.
 -->
 # Insurance claims: now, or in a batch
 

@@ -1,10 +1,11 @@
 ---
-# Subagent: patient data
-# What it is for: one of the five specialists. It gets the domain that is about records, sharing and privacy.
-# Who loads it: prompts/files.py for the program. In Claude Code, the coordinator starts it
-#   when its description fits.
-# tools: Claude Code's own web tools. In the program the same two names lead to the pretend
-#   library (subagents/tools.py). These # lines are not sent.
+# Subagent: patient data.
+#   - One of five specialists, for: records, sharing and privacy.
+#   - Loaded by: prompts/files.py for the program. In Claude Code,
+#     the coordinator starts it when its description fits.
+#   - tools: Claude Code's web tools. In the program the same two names
+#     lead to the pretend library (subagents/tools.py).
+#   - These # lines are not sent.
 name: search-data-management
 description: Researches medical records, data sharing, patient privacy and interoperability. Use it for the data side of the topic.
 tools: WebSearch, WebFetch

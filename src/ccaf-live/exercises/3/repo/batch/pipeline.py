@@ -1,4 +1,9 @@
-"""100 papers in a batch, failures resubmitted by id
+"""
+Sends 100 papers as one batch and resubmits only the failures by id.
+
+  - Each round: submit, sort the results by custom_id, fix the failures.
+  - A long paper is split, and its parts are merged again.
+  - Every record must pass validation/rules.py, or a person gets it.
 
 Run:
   python -m batch.pipeline                scripted, 100 papers, no key
@@ -41,8 +46,10 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
             log(f"[3]   {cid}: {step}")
             failed[-1].add(paper_of(cid))
 
-            # Step 4: Build the next round from the failures only. A part gets its own custom_id made from the
-            # paper's id, so its result can find its way back.
+            # Step 4: Build the next round from the failures only.
+            #   Why: papers that worked must not be paid for twice.
+            #   - A part's custom_id is made from the paper's id,
+            #     so its result can find its way back.
             if step == "split":
                 pieces = {f"{cid}_part{n}": piece for n, piece in enumerate(split(text[cid]), 1)}
                 text |= pieces
@@ -68,8 +75,9 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
         else:
             review = [i for i in review if i not in ids] + [paper_id]
 
-    # A strict schema only holds the shape, so every whole record must also pass the rules of E3.2. What breaks one goes
-    # to a person. In a large job, let validation/retry.py try first: a retry can fix a wrong format.
+    # A strict schema only holds the shape, so every whole record must also
+    # pass the rules of validation/rules.py. What breaks one goes to a person.
+    # In a large job, let validation/retry.py try first: it can fix a format.
     for cid in [i for i, record in records.items() if problems(record, text[i])]:
         log(f"    {cid}: breaks a rule -> review")
         del records[cid]

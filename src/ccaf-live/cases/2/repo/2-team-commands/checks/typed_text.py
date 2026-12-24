@@ -1,10 +1,12 @@
-"""What you type after a command's name, and the prompt that Claude gets
+"""
+What you type after a command's name, and the prompt that Claude gets.
 
-  prompt_for(command, "src/api/loans.ts")   the command's text with your words filled in
-  files_added(prompt)                       the files that a line with @ brings along
-  may_use(command, "Edit(src/a.ts)")        what the command's own two tool lists say about a call
+  prompt_for(command, "src/api/loans.ts")   the text, your words filled in
+  files_added(prompt)                       the files a line with @ adds
+  may_use(command, "Edit(src/a.ts)")        what its tool lists say
 
-A line with !`...` stays as it is here: Claude Code runs that command first and puts its output in the line's place.
+A line with !`...` stays as it is here.
+  - Claude Code runs that command first and puts its output there.
 """
 
 from __future__ import annotations
@@ -16,8 +18,10 @@ from pathlib import Path
 
 from checks.discovery import PROJECT, Command
 
-# One pass over the text, longest form first ($ARGUMENTS[1] is the long form of $1). So a $1 that somebody types is
-# never filled in again. One backslash in front keeps the dollar sign: \$0 becomes $0. Two backslashes don't.
+# One pass over the text, longest form first:
+# $ARGUMENTS[1] is the long form of $1.
+# So a $1 that somebody types is never filled in again.
+# One backslash in front keeps the dollar sign: \$0 becomes $0. Two don't.
 PLACEHOLDER = re.compile(r"(\\*)\$(ARGUMENTS\[\d+\]|ARGUMENTS|\d+|[A-Za-z_]\w*)")
 NO_PLACE = re.compile(r"\w|\.\d")  # behind a number: $1.00 is a price, so it stays as it is
 
@@ -54,8 +58,11 @@ def prompt_for(command: Command, typed: str) -> str:
         received = True
         return backslashes + (words[place] if place < len(words) else "")
 
-    # Step 5: What you type goes into the text: $ARGUMENTS is all of it, $0 the first word, $1 the second, and a name
-    # from `arguments` its word in order. When no placeholder takes the words, Claude Code adds them at the end.
+    # Step 5: Fill what you typed into the command's text.
+    #   Why: one file then serves every file or ticket you name.
+    #   - $ARGUMENTS is all of it, $0 the first word, $1 the second.
+    #   - A name from `arguments` gets its word, in order.
+    #   - No placeholder takes the words: Claude Code adds them at the end.
     prompt = PLACEHOLDER.sub(fill, command.text)
     if typed and not received:
         prompt += f"\n\nARGUMENTS: {typed}"
@@ -73,7 +80,7 @@ def tool_rules(value: object) -> list[str]:
 
 
 def may_use(command: Command, call: str) -> str:
-    """What the command's own two lists say about one call. The exam's answer: allowed-tools limits a command to those
+    """What the command's own two lists say about one call. The older reading: allowed-tools limits a command to those
     tools. Today it only saves the question before them, and disallowed-tools is the list that blocks."""
     def on(field: str) -> bool:
         rules = tool_rules(command.fields.get(field))

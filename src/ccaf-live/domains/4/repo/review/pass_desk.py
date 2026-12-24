@@ -1,4 +1,9 @@
-"""The pass desk: one question at a time, so that nothing hides
+"""
+The pass desk: one question at a time, so that nothing hides.
+
+Reviews one pull request in passes, each by an instance of its own.
+  - A pass per file, one across the files, and one that checks claims.
+  - Routing by level and by measured confidence.
 
 Run:
   python -m review.pass_desk          scripted replies, no key needed

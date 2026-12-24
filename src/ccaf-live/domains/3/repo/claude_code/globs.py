@@ -1,8 +1,13 @@
-"""Which files a pattern such as src/api/**/*.py stands for, by the rules that the Claude Code docs give for `paths`
+"""
+Which files a pattern such as src/api/**/*.py stands for.
 
-    **      any number of folders, also none          *.md     .md files in every folder
-    *       any name, inside one folder               /*.md    .md files in the project's own folder only
-    {a,b}   one of these                              ?        one character
+By the rules the Claude Code docs give for `paths`:
+    **      any number of folders, also none
+    *       any name, inside one folder
+    {a,b}   one of these
+    ?       one character
+    *.md    .md files in every folder
+    /*.md   .md files in the project's own folder only
 """
 
 from __future__ import annotations
@@ -11,9 +16,11 @@ import posixpath
 import re
 from functools import lru_cache
 
-# Step 4: One star stays inside one folder, two stars go through any number of them. So src/api/*.py finds nothing in
-# src/api/handlers/. A list of folders such as src/{components,checkout}/ misses the next one. For a kind of file
-# that is in many folders, put **/ in front of its name: **/*.test.tsx.
+# Step 4: Put **/ in front of a name for a kind of file in many folders.
+#   Why: one star stays in one folder; two go through any number.
+#   - src/api/*.py finds nothing in src/api/handlers/.
+#   - A list such as src/{components,checkout}/ misses the next folder.
+#   - So write **/*.test.tsx.
 PART = re.compile(r"(\*\*/|\*\*|\*|\?)")
 MEANS = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
 

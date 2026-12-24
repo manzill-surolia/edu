@@ -1,12 +1,18 @@
-"""The same claim in the Claude Agent SDK, which saves, resumes and forks the conversation for you
+"""
+The same claim in the Claude Agent SDK, which saves, resumes and forks.
 
-  python -m sessions.sdk_sessions          prints the option for each way to go on, no key needed
-  python -m sessions.sdk_sessions --live   real Claude: one session, resumed once and forked twice (needs claude-agent-sdk
-                                           and the key in .env)
+  python -m sessions.sdk_sessions          each way's option, no key
+  python -m sessions.sdk_sessions --live   real Claude: one session,
+                                           resumed once, forked twice
+                                           (claude-agent-sdk, key in .env)
 
-The SDK writes every message to a file under ~/.claude/projects/ and gives the session an id. It doesn't know our folder, so
-comparing the versions stays our job (sessions/way_on.py). Pass the same tools and the same system prompt every time: the
-tools are not taken from the saved session, and its messages were written for this prompt.
+The SDK writes every message to a file under ~/.claude/projects/.
+  - It gives the session an id.
+  - It doesn't know our folder: comparing versions stays our job
+    (sessions/way_on.py).
+Pass the same tools and system prompt every time:
+  - the tools are not taken from the saved session;
+  - its messages were written for this prompt.
 """
 
 from __future__ import annotations

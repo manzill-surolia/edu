@@ -1,4 +1,9 @@
-"""Two look-ups Claude can tell apart: fix the descriptions first
+"""
+Two order look-ups Claude can tell apart: fix the descriptions first.
+
+The run shows the problem, then fixes it one change at a time.
+  - Audit the vague descriptions, rewrite them, add a prompt.
+  - Then send every request through three set-ups and count.
 
 Run:
   python -m evals.compare          scripted replies, no key needed
@@ -37,8 +42,10 @@ class Outcome:
 
 
 def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
-    # Step 5: Send one labelled request through the agent loop. Tools, prompt and request are all that
-    # changes. It is right when the run ended normally and called the labelled tool and no other.
+    # Step 5: Send one labelled request through the agent loop.
+    #   Why: only the tools, the prompt and the request change between runs.
+    #   - Right means: the run ended normally,
+    #     and it called the labelled tool and no other.
     run = run_agent(client, item["request"], system=system, tools=tools, call_tool=call_tool)
     wanted = {item["tool"]} if item["tool"] else set()  # no label means: call nothing, ask the customer
     return Outcome(run, right=run.finished and set(run.calls) == wanted,
@@ -47,8 +54,9 @@ def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
 
 
 def score(outcomes: list[Outcome]) -> str:
-    # Step 6: Count over all requests, both kinds of them. A description that wins every single-order
-    # request and loses the list requests has only moved the mistake.
+    # Step 6: Count the results over all requests, of both kinds.
+    #   Why: winning one kind and losing the other only moves the mistake.
+    #   - Count right picks, orders sent back and characters read.
     return (f"{sum(o.right for o in outcomes)} of {len(outcomes)} right, {sum(o.orders for o in outcomes)} orders, "
             f"{sum(o.size for o in outcomes):,} characters")
 

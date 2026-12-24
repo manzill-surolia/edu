@@ -1,7 +1,13 @@
-"""Tool use for structured data extraction and validation loops
+"""
+Extracts an invoice through a tool call and loops until it validates.
+
+  - The tool's input_schema is the extraction format.
+  - tool_choice auto, an explicit instruction and strict get the call.
+  - A broken business rule goes back as is_error; retries are capped.
 
 Run:
-  python 10_extraction_with_tools.py --offline   # scripted model: wrong total, then fixed
+  python 10_extraction_with_tools.py --offline   scripted model: wrong
+                                                 total, then fixed
   python 10_extraction_with_tools.py
 """
 import os

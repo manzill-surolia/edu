@@ -1,8 +1,10 @@
-"""What a tool result looks like when it goes back to Claude: short, and honest about what is missing
+"""
+How a tool result goes back to Claude: short, and honest about gaps.
 
-A result stays in the conversation and is sent again with every later request, so a long one is paid for many times.
-Trimming alone is a trap: Claude can't see that something is gone, and searches again with other words. So every cut
-says what was left out and which call brings it back.
+A result is sent again with every later request: a long one costs a lot.
+  - Trimming alone is a trap: Claude can't see that something is gone,
+    and searches again with other words.
+  - So every cut says what was left out and which call brings it back.
 """
 
 from __future__ import annotations
@@ -28,8 +30,9 @@ def normalize_output(name: str, result: dict) -> tuple[str, str]:
     if "error" in result:
         return result["error"], ""
 
-    # Step 5: Trim a long result, and say so inside it. The note names what is missing and the call that
-    # brings it, so Claude can fetch the rest instead of guessing with one more search.
+    # Step 5: Trim a long result, and say so inside it.
+    #   Why: Claude can then fetch the rest instead of guessing.
+    #   - The note names what is missing and the call that brings it.
     if name == "Read":
         lines, first = result["lines"], result["first"]
         head = f"{result['file']}, {result['total']} lines"

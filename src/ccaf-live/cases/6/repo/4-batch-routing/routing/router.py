@@ -1,6 +1,9 @@
-"""The path a claim takes: does a person wait for it?
+"""
+The path a claim takes: does a person wait for it?
 
-path_for() decides once per claim. path_again() decides for the requests that failed, when time has passed.
+  path_for()    decides once per claim
+  path_again()  decides for the requests that failed, when time has
+                passed
 """
 
 from __future__ import annotations
@@ -15,12 +18,17 @@ UNTIL_READ = timedelta(hours=26)  # the batch goes out at 07:00, and the report 
 
 
 def path_for(claim: Claim) -> str:
-    # Step 1: Ask who waits, not how urgent the claim sounds. Only a claim that nobody waits for goes into a batch. A group
-    # we don't know goes now: a wrong "now" costs half a cent, a wrong "batch" can cost a reviewer the day.
+    # Step 1: Batch only a claim that nobody waits for; send the rest now.
+    #   Why: who waits decides, not how urgent the claim sounds.
+    #   - A group we don't know goes now.
+    #   - A wrong "now" costs half a cent; a wrong "batch" can cost a
+    #     reviewer the day.
     return BATCH if claim.group == "backlog" else NOW
 
 
 def path_again(path: str, now: datetime, read_at: datetime) -> str:
-    # Step 8: The failures only, never the whole batch: a claim that has its record would be paid for twice. A second batch
-    # may take 24 hours again. If less is left, these few requests go now, at the full price.
+    # Step 8: Send only the failures again, by batch only if time is left.
+    #   Why: a claim that has its record would be paid for twice.
+    #   - A second batch may take 24 hours again.
+    #   - If less is left, these few go now, at the full price.
     return BATCH if path == BATCH and read_at - now >= BATCH_LIMIT else NOW

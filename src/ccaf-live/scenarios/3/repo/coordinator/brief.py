@@ -1,4 +1,9 @@
-"""The research brief: the question, the areas an answer has to cover, and what can be compared"""
+"""
+The research brief: the question, the areas to cover, what to compare.
+
+  - AREAS: what an answer has to cover (coordinator/decompose.py).
+  - MEASURES: the values code may compare (provenance/claims.py).
+"""
 
 from __future__ import annotations
 

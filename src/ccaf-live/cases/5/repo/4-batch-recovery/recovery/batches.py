@@ -1,9 +1,10 @@
-"""The calls to the API: the first batch, waiting for its end, counting tokens
+"""
+The calls to the API: the first batch, waiting for it, counting tokens.
 
-  first_batch(pulls)     the requests of the night, one for each pull request
-  wait(client, id)       returns the batch when it has ended
-  counts(batch)          how many of its requests ended in which way
-  counter(client)        a function that counts the input tokens of a request
+  first_batch(pulls)  the night's requests, one for each pull request
+  wait(client, id)    returns the batch when it has ended
+  counts(batch)       how many of its requests ended in which way
+  counter(client)     a function that counts a request's input tokens
 """
 
 from __future__ import annotations
@@ -16,8 +17,9 @@ from recovery.request import custom_id, request_for
 
 
 def first_batch(pulls: list[Pull]) -> list[dict]:
-    # Step 1: One request for each pull request, and its number in the custom_id. The results don't bring the
-    # request back, and they come in any order. So the custom_id must be enough to find the pull request again.
+    # Step 1: Send one request per pull request, its number in the custom_id.
+    #   Why: results come in any order, without the request they answer.
+    #   - The custom_id alone must lead back to the pull request.
     return [{"custom_id": custom_id(pull.number), "params": request_for(pull, pull.source)} for pull in pulls]
 
 

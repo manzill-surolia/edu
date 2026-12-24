@@ -1,9 +1,13 @@
 ---
-# The team's rule for vehicle claims: examples, a confidence per field, thresholds from labelled claims
-# Who loads it: Claude Code, when Claude reads or edits a file that matches paths below, such as extraction/prompt.py.
-# So the rule is there when the prompt or a threshold changes, and costs no context in other work. Nobody calls it.
-# Parts: the examples, the confidence, the thresholds. Claude Code removes the frontmatter, these comments included,
-# before the rule reaches Claude.
+# The team's rule for vehicle claims: examples, a confidence per field,
+# thresholds from labelled claims.
+#   - Loaded by: Claude Code, when Claude reads or edits a file that
+#     matches paths below, such as extraction/prompt.py.
+#   - So the rule is there when the prompt or a threshold changes, and
+#     costs no context in other work. Nobody calls it.
+#   - Parts: the examples, the confidence, the thresholds.
+#   - Claude Code removes the frontmatter, these comments included,
+#     before the rule reaches Claude.
 paths:
   - "extraction/**/*"
   - "calibration/**/*"

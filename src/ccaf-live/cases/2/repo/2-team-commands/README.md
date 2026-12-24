@@ -94,13 +94,13 @@ type /analyze-codebase loans
                  -> one JSON summary comes back to yours
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Create the project's commands folder and `review.md` | `.claude/commands/review.md` |
-| 2. Verify that the command can be found | `commands_on()` and `menu()` in `checks/discovery.py`, for four laptops |
-| Create the forked skill | `.claude/skills/analyze-codebase/SKILL.md` |
-| What happens inside the subagent | `run_skill()` in `checks/forked_skill.py` |
-| Verification: a short summary, no logs | `size()` and `check_summary()` in `checks/forked_skill.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Create the project's commands folder and `review.md` | `.claude/commands/review.md` | 5 |
+| 2. Verify that the command can be found | `commands_on()` and `menu()` in `checks/discovery.py`, for four laptops | 1, 2, 3, 4 |
+| Create the forked skill | `.claude/skills/analyze-codebase/SKILL.md` | 7 |
+| What happens inside the subagent | `run_skill()` in `checks/forked_skill.py` | 6 |
+| Verification: a short summary, no logs | `size()` and `check_summary()` in `checks/forked_skill.py` | 8 |
 
 **Remember:** the place of the file decides who has the command. `context: fork` decides who has to read what it read.
 

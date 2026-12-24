@@ -1,4 +1,9 @@
-"""The pipeline: GitHub Actions workflow, gate, sync or batch
+"""
+Walk through the review pipeline: workflow, gate, and sync or batch.
+
+  - .github/workflows/claude-review.yml runs the review on GitHub.
+  - ci/gate.py turns the review into pass or fail.
+  - ci/nightly_batch.py sends the nightly work as a batch.
 
 Run:
   python -m ci.pipeline          reads the workflow, gates 3 saved runs
@@ -16,7 +21,8 @@ from runner.claude_cli import ROOT, note
 
 WORKFLOW = ROOT / ".github" / "workflows" / "claude-review.yml"
 
-# job, does somebody wait for it, does it run commands or read files along the way?
+# job, does somebody wait for it,
+# does it run commands or read files along the way?
 JOBS = [("review before merge", True, True),
         ("tech-debt report, read next morning", False, False),
         ("test ideas, every night", False, False),
@@ -24,9 +30,11 @@ JOBS = [("review before merge", True, True),
 
 
 def choose(somebody_waits: bool, needs_tools: bool) -> str:
-    # Step 4: Choose first by who is waiting. A batch promises a result within 24 hours and no sooner. That
-    # can't hold up a merge, but an overnight report that comes late blocks nobody. A result with a firm
-    # deadline must go in at least 24 hours before it. Work that needs a tool loop stays with claude -p as well.
+    # Step 4: Choose claude -p or a batch by who is waiting for the result.
+    #   Why: a batch may take up to 24 hours, at half the price.
+    #   - That can't hold up a merge; a late overnight report blocks nobody.
+    #   - Work with a firm deadline goes in at least 24 hours before it.
+    #   - Work that needs a tool loop stays with claude -p.
     if somebody_waits:
         return "claude -p, now: a batch may take 24 h"
     if needs_tools:

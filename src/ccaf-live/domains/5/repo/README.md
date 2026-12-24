@@ -58,7 +58,7 @@ ccaf-live-domain5/
 │   ├── rate_market.py        a question with four areas; a scripted coordinator and its subagents
 │   └── README.md
 ├── errors/                   Task 5.3: errors that go up with the results
-│   ├── market_report.py D5.3 the program: a coordinator, three subagents, a report with its gaps
+│   ├── market_report.py      the program: a coordinator, three subagents, a report with its gaps
 │   ├── error_form.py         one form for every error; what each category means
 │   ├── subagents.py          what a subagent repairs itself before it reports
 │   ├── coverage.py           what each area rests on, and what is missing
@@ -82,7 +82,7 @@ ccaf-live-domain5/
 │   ├── read_paper.py         one paper into findings; each quote has to stand in the paper
 │   ├── compare.py            figures that agree, disagree, or come from different years
 │   ├── synthesis.py          the report in fixed parts, checked against its findings
-│   ├── old_synthesis.py D5.6 the report before: numbers without a source or a date
+│   ├── old_synthesis.py      the report before: numbers without a source or a date
 │   └── README.md
 ├── review/                   Task 5.5: which values a person checks
 │   ├── review_day.py         the program: one day of loan forms, from reading to the list

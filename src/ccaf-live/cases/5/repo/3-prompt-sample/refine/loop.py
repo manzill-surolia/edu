@@ -1,4 +1,10 @@
-"""Refine the prompt on 5 pull requests before a batch of 200
+"""
+Refine the prompt on 5 pull requests before a batch of 200.
+
+A gap in the prompt is in every answer, so find it on a small sample.
+  - Five pull requests get tests; code checks every test file.
+  - Each kind of problem adds the section of the standards that answers
+    it, until the sample passes. Then the batch is built.
 
 Run:
   python -m refine.loop          scripted replies, no key needed
@@ -39,9 +45,11 @@ def refine(client, sample: list[Pull], log=quiet) -> Refined:
         if enough(done.rounds[-1]):
             return done
 
-        # Step 4: Look at the kinds of problems, not at the single tests. Each kind gets the section that
-        # answers it, and the sections of one round go in together. If a kind comes back although it has its
-        # section, the words were not clear enough: the next section holds examples.
+        # Step 4: Add the section that answers each kind of problem.
+        #   Why: a kind of problem shows a gap in the prompt; one test doesn't.
+        #   - The sections of one round go in together.
+        #   - A kind that comes back despite its section means the words were
+        #     not clear: the next section holds examples.
         added = []
         for kind in by_kind(done.rounds[-1]):
             sections = RULES.get(kind, [])

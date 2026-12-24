@@ -58,12 +58,15 @@ class BoilerplateTest(unittest.TestCase):
             request(module=NEW)
 
     def test_request_cuts_off_the_template_comment(self):
-        self.assertTrue(TEMPLATE.read_text(encoding="utf-8").startswith("<!-- S4.6 · "))
+        template = TEMPLATE.read_text(encoding="utf-8")
+        self.assertTrue(template.startswith("<!--"))
+        self.assertIn("request() cuts off this comment", template)
         client = ScriptedClient(SCRIPT)
         write_module(client, self.ws, request(**BLANKS), self.hooks)
         sent = client.requests[0]["messages"][0]["content"]
         self.assertTrue(sent.startswith(f"Add {NEW} with "), sent)
         self.assertNotIn("<!--", sent)
+        self.assertNotIn("cuts off this comment", sent)
 
     def test_new_module_puts_in_only_the_two_request_lines(self):
         # In Claude Code, /new-module runs tail on the template, so its last two lines must be the whole request.

@@ -1,4 +1,9 @@
-"""Three search tools Claude can tell apart: describe them in full
+"""
+Three search tools Claude can tell apart: describe them in full.
+
+The same questions go to Claude twice: with the old one-line
+descriptions, then with the full ones. Only the words change.
+  - Code counts the right picks, the places found, and the noise.
 
 Run:
   python -m agent.explore          scripted replies, no key needed
@@ -31,8 +36,10 @@ class Outcome:
 
 
 def explore(client, item: dict, tools: list[dict]) -> Outcome:
-    # Step 4: Send the question with one set of descriptions. The question, the system prompt, the inputs and
-    # the code behind the tools stay the same, so a different pick can only come from the new words.
+    # Step 4: Send the question with one set of descriptions.
+    #   Why: all else stays the same, so a new pick comes from the words.
+    #   - Same question, system prompt and inputs.
+    #   - Same code behind the tools.
     run = run_agent(client, item["question"], tools=tools, call_tool=call_tool)
     found = {f"{match['file']}:{match['line']}": match for result in run.results for match in matches_in(result)}
     return Outcome(run, right_tool=run.finished and bool(run.calls) and run.calls[0][0] == item["tool"],
@@ -40,8 +47,9 @@ def explore(client, item: dict, tools: list[dict]) -> Outcome:
 
 
 def score(outcomes: list[Outcome]) -> str:
-    # Step 6: Count over every kind of question: a use, a definition, a text. A description that takes all
-    # the questions about uses, and the others too, has only moved the mistake to another tool.
+    # Step 6: Count over every kind of question: a use, a definition, a text.
+    #   Why: a fix for uses may only move the mistake to another tool.
+    #   - A description that takes the other questions too is no better.
     places, missed = sum(len(item["places"]) for item in QUESTIONS), sum(len(o.missed) for o in outcomes)
     matches = sum(len(o.found) for o in outcomes)
     return (f"right tool {sum(o.right_tool for o in outcomes)} of {len(outcomes)}, places {places - missed} of {places}, "

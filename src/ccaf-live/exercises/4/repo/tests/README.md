@@ -1,4 +1,4 @@
-# tests · One file per exam page, and one for the whole pipeline
+# tests · One file per program, and one for the whole pipeline
 
 | File | The rule it holds |
 | --- | --- |

@@ -1,4 +1,8 @@
-"""Path rules: a file brings its own standards, and no others
+"""
+Path rules: a file brings its own standards, and no others.
+
+Moves the parts of one long CLAUDE.md into rules, one at a time.
+  - After each move it opens every file and checks what loads.
 
 Run:
   python -m rules.move_to_rules   works it out from the files, never
@@ -62,8 +66,10 @@ def move(repo: dict[str, str], part: str, rule: str, paths: list[str]) -> dict[s
 
 
 def move_and_check(repo: dict[str, str], part: str, rule: str, paths: list[str], files: list[str]) -> tuple[dict, Check]:
-    # Step 3: One part moves at a time. It leaves CLAUDE.md in the same moment, and then every file is opened. If a file
-    # gets too little or too much, the old set-up stays: the part is still in CLAUDE.md, and nobody lacks anything.
+    # Step 3: Move one part at a time, then open every file.
+    #   Why: a wrong pattern must show up before anybody lacks a standard.
+    #   - The part leaves CLAUDE.md in the same moment it becomes a rule.
+    #   - Too little or too much for a file: keep the old set-up.
     moved = move(repo, part, rule, paths)
     result = check(moved, rule, files)
     return (moved if result.clean else repo), result
@@ -82,8 +88,10 @@ def load_together(repo: dict[str, str], files: list[str]) -> dict[tuple[str, ...
 
 
 def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
-    # Step 7: Count the standards in context when Claude works on this file, and those that are for it. With rules, the
-    # two numbers are close: a session starts with what every file needs, and the file that Claude opens brings the rest.
+    # Step 7: Count the standards in context for a file, and those meant for it.
+    #   Why: with rules the two numbers should be close.
+    #   - A session starts with what every file needs.
+    #   - The file Claude opens brings the rest.
     session = Session(repo)
     session.open_file(path)
     have = {s["text"] for s in store.STANDARDS} & session.lines()

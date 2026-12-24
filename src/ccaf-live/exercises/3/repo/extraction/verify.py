@@ -1,9 +1,12 @@
-"""Two checks on a record: gaps stay null, and every value can be found in the paper
+"""
+Two checks on a record: gaps stay null, every value is in the paper.
 
-The first needs a label, so it is for testing. The second needs only the paper, so it runs on every new document too.
-It finds invented values, not wrong ones: a paper that enrolled 95 people and analysed 89 contains both numbers.
-A number in words ("thirty-one") or a date like 03/2024 is not found, so it is reported as invented although it is
-right.
+  - The first needs a label, so it is for testing.
+  - The second needs only the paper, so it runs on every new paper too.
+  - It finds invented values, not wrong ones: a paper that enrolled 95
+    and analysed 89 people contains both numbers.
+  - A number in words ("thirty-one") or a date like 03/2024 is not
+    found, so it is reported as invented although it is right.
 """
 
 from __future__ import annotations
@@ -20,8 +23,9 @@ def absent_fields(gold: dict) -> list[str]:
 
 
 def filled_gaps(found: dict, gold: dict) -> list[str]:
-    # Step 6: The label says which fields the paper leaves out. Those must be null, so a value here was invented or
-    # taken from outside knowledge.
+    # Step 6: Check that the fields the paper leaves out stay null.
+    #   Why: a value there was invented or taken from outside knowledge.
+    #   - The label says which fields the paper leaves out.
     return [f for f in absent_fields(gold) if found[f] is not None]
 
 
@@ -37,8 +41,9 @@ def not_in_source(found: dict, document: str) -> list[str]:
     def has(value) -> bool:
         return re.search(rf"(?<!\w){re.escape(flat(str(value)))}(?!\w)", text) is not None
 
-    # Step 7: The other direction, and it needs no labels: every value must be findable in the text. Only
-    # study_type can't be checked this way, because its values are our own labels.
+    # Step 7: Check that every value can be found in the paper's text.
+    #   Why: it catches invented values, and it needs no labels.
+    #   - study_type can't be checked this way: its values are our labels.
     plain = ("title", "study_type_detail", "sample_size", "funder", "doi")
     missing = [f for f in plain if found[f] is not None and not has(found[f])]
     if found["published"] is not None and not has_date(found["published"], has):

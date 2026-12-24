@@ -1,8 +1,15 @@
-"""Defining agentic systems — autonomy, tool use, and the action loop
+"""
+Runs an agent loop: Claude picks tools until an order question is answered.
+
+  - The loop runs on stop_reason: on while "tool_use", done on "end_turn".
+  - Each tool_use gets a tool_result with its id, all in one user message.
+  - The model chooses the tool; code runs it and holds the hard stop.
 
 Run:
-  python 01-foundations/action_loop.py            # offline: a scripted model drives the same loop
-  python 01-foundations/action_loop.py --live     # real Claude (needs ANTHROPIC_API_KEY or `ant auth login`)
+  python 01-foundations/action_loop.py          offline, scripted model
+  python 01-foundations/action_loop.py --live   real Claude (needs
+                                                ANTHROPIC_API_KEY or
+                                                `ant auth login`)
 """
 
 from __future__ import annotations

@@ -1,9 +1,13 @@
-"""The check: does a description keep its promises, and does the prompt pull towards a tool?
+"""
+The check: does a description keep its promises, does the prompt pull?
 
-  python -m descriptions.check     checks the tools and the prompt in use; exit code 1 if it finds something
+  python -m descriptions.check     checks the tools and prompt in use;
+                                   exit code 1 if it finds something
 
-It needs no Claude and no key, so it can run on every change. It runs the example of every tool and compares what comes
-back with what RETURNS says. It can't tell whether Claude picks well: descriptions/document_desk.py is for that.
+It needs no Claude and no key, so it can run on every change.
+  - It runs every tool's example; the result must match RETURNS.
+  - It can't tell whether Claude picks well:
+    descriptions/document_desk.py is for that.
 """
 
 from __future__ import annotations
@@ -29,8 +33,10 @@ def promised_fields(returns: str) -> set[str]:
 
 
 def check_tool(tool: dict, names: set[str], call_tool) -> list[str]:
-    # Step 4: Check that the description is true. Every part is there, NOT FOR sends to tools that exist, and the
-    # example is really run: it has to work, and to return exactly the fields that RETURNS promises.
+    # Step 4: Check that every description is true, by running its example.
+    #   Why: so the text and the code can't drift apart unseen.
+    #   - Every part is there, and NOT FOR sends to tools that exist.
+    #   - The example must work and return exactly the fields RETURNS promises.
     parts = parts_of(tool["description"])
     if missing := [part for part in PARTS if part not in parts]:
         return [f"no {', '.join(missing)}"]
@@ -65,8 +71,9 @@ def same_word(word: str, verb: str) -> bool:
 
 
 def pulls(system: str, tools: list[dict]) -> list[tuple[str, str]]:
-    # Step 7: Look for the first word of every tool name in the prompt. It says what to do, so in a prompt it
-    # reads like an order to use that tool. A tool's full name doesn't count: whoever writes it means the tool.
+    # Step 7: Look for the first word of every tool name in the prompt.
+    #   Why: that word says what to do, so it reads like an order to use the tool.
+    #   - A tool's full name doesn't count: whoever writes it means the tool.
     for tool in tools:
         system = re.sub(rf"\b{tool['name']}\b", "", system)
     return [(word, tool["name"]) for word in re.findall(r"[a-z]+", system.lower()) for tool in tools

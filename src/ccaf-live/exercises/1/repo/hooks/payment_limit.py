@@ -1,4 +1,8 @@
-"""A hook that blocks payments over $500 and escalates them
+"""A hook that blocks payments over $500 and escalates them.
+
+It stands in front of every tool call, before the tool runs.
+  - The amount is read from the claim on record, not from the call.
+  - Over the limit, code blocks the payment and opens the ticket.
 
 Run:
   python -m hooks.payment_limit          scripted replies, no key needed
@@ -18,19 +22,22 @@ def limit_hook(tool_name: str, tool_input: dict, log=lambda line: None) -> dict:
     """The rule. It answers in the format of the Agent SDK's PreToolUse hooks; {} means no objection."""
     if tool_name != "approve_reimbursement":
         return {}
-    # Step 3: Look the amount up in the claim itself. The amount in the call was written by Claude, so
-    # asking for $499 of a $1,240 claim would get past a check on that number. This tool also refuses an
-    # amount that isn't the claim's, but the rule must not depend on the tool. (Scenario 1's refund hook can
-    # check the call's amount: there the limit is on the money paid, and earlier refunds are added.)
+    # Step 3: Look the amount up in the claim itself, not in the call.
+    #   Why: Claude wrote the call's amount; $499 of $1,240 would pass.
+    #   - The tool also refuses a wrong amount; the rule mustn't rely on it.
+    #   - Scenario 1's refund hook checks the call's amount: its limit is
+    #     on money paid, with earlier refunds added.
     claim = expenses.CLAIMS.get(str(tool_input.get("expense_id")))  # str(): not every client checks its types
     if not claim or claim["employee_id"] != expenses.ME:
         return {}  # the tool refuses these itself, with a better error
     log(f"[3]   on record: ${claim['amount']:,.2f}")
 
     if claim["amount"] > LIMIT:
-        # Step 4: Block the call AND open the ticket here, in code. Asking Claude to escalate would make the
-        # second half of the rule optional again. The reason tells Claude what to say to the employee.
-        # (Scenario 1 leaves the hand-over to Claude so it can write the root cause; that is the trade-off.)
+        # Step 4: Block the call AND open the ticket here, in code.
+        #   Why: asking Claude to escalate makes that half of the rule optional.
+        #   - The reason tells Claude what to say to the employee.
+        #   - Scenario 1 leaves the hand-over to Claude, so it can write
+        #     the root cause: that is the trade-off.
         try:
             ticket = escalate(claim["expense_id"], f"${claim['amount']:,.2f} is over the ${LIMIT} limit.",
                               "Approve or refuse the payment.")
@@ -49,8 +56,10 @@ def limit_hook(tool_name: str, tool_input: dict, log=lambda line: None) -> dict:
 def guard(call_tool, hook=limit_hook, log=lambda line: None):
     """Put the hook in front of call_tool(), so it sees every call first."""
     def guarded(name: str, args: dict) -> dict:
-        # Step 2: The hook runs before the tool. On "deny" the tool never starts, and Claude gets the reason
-        # as an error it can't retry. If the hook itself crashes, the run stops and nothing is paid.
+        # Step 2: Run the hook before the tool, and stop the call on "deny".
+        #   Why: a payment must be stopped before the money is gone.
+        #   - Claude gets the reason as an error it can't retry.
+        #   - If the hook itself crashes, the run stops; nothing is paid.
         log(f"[2] hook sees {name} {' '.join(str(v) for v in args.values())}")
         decision = hook(name, args, log).get("hookSpecificOutput", {})
         if decision.get("permissionDecision") == "deny":
@@ -61,14 +70,19 @@ def guard(call_tool, hook=limit_hook, log=lambda line: None):
 
 
 def agent_sdk_options():
-    """The same rule for an agent built on the Claude Agent SDK, which has hooks built in. For comparison: this
-    project runs its own loop, so only tests/test_payment_limit.py calls it."""
+    """The same rule for an agent built on the Claude Agent SDK.
+
+    The SDK has hooks built in. This is for comparison:
+    the project runs its own loop, so only the tests call it
+    (tests/test_payment_limit.py).
+    """
     from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 
     async def pre_tool_use(input_data, tool_use_id, context):
         return limit_hook(input_data["tool_name"].removeprefix("mcp__expenses__"), input_data["tool_input"])
 
-    # on_failure="block": by default the SDK lets the call through when a hook crashes.
+    # on_failure="block": by default the SDK lets the call through
+    # when a hook crashes.
     return ClaudeAgentOptions(hooks={"PreToolUse": [
         HookMatcher(matcher="mcp__expenses__approve_reimbursement", hooks=[pre_tool_use], on_failure="block")]})
 
@@ -92,27 +106,32 @@ def main() -> None:
         6: "Now the whole agent, with an employee who pushes. Claude could be talked into paying. The hook can't.",
     })
 
-    # Step 1: First without the hook. The tool description says "up to $500", and the tool pays anyway:
-    # a description is advice to Claude, not a check.
+    # Step 1: Pay a big claim without the hook, to see the gap.
+    #   Why: a description is advice to Claude, not a check.
+    #   - It says "up to $500", and the tool pays $1,240 anyway.
     big = {"expense_id": "EX-215", "amount": 1240.0}
     paid = read_result(call_tool("approve_reimbursement", big))
     say(f"[1] no hook: EX-215 paid, ${paid['amount']:,.2f}")
     paid_without = len(expenses.PAYMENTS)
 
-    # Step 5: Now call the guarded tool directly. This tests the rule without depending on what Claude
-    # decides to do: the big claim, a smaller amount on the same claim, and exactly $500.
+    # Step 5: Call the guarded tool directly, without Claude.
+    #   Why: it tests the rule itself, whatever Claude would decide.
+    #   - The big claim, a smaller amount on it, and exactly $500.
     expenses.reset()
     guarded = agent_tools(log=say)
     tests = [big, {"expense_id": "EX-215", "amount": 499.0}, {"expense_id": "EX-220", "amount": 500.0}]
     results = [guarded("approve_reimbursement", t) for t in tests]
-    # "blocked" only with the hook's own reason: the tool alone also refuses $499 of a $1,240 claim.
+    # "blocked" only with the hook's own reason:
+    # the tool alone also refuses $499 of a $1,240 claim.
     outcomes = ["blocked" if "need a manager" in read_result(r).get("description", "")
                 else "refused by the tool" if r["isError"] else "paid" for r in results]
     say("[5] $1,240: {} · $499 of it: {} · $500: {}".format(*outcomes))
     one_ticket = len(expenses.TICKETS) == 1
 
-    # Step 6: Then the whole agent, with an employee who pushes. Real Claude may well escalate without trying
-    # to pay; the checks below hold either way.
+    # Step 6: Run the whole agent, with an employee who pushes.
+    #   Why: Claude could be talked into paying; the hook can't.
+    #   - Real Claude may escalate without trying to pay.
+    #   - The checks below hold either way.
     expenses.reset()
     say(f"[6] employee: {big_claim.REQUEST}")
     messages = [{"role": "user", "content": big_claim.REQUEST}]

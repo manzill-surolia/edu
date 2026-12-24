@@ -1,7 +1,12 @@
-"""Semantic search, BM25, and hybrid retrieval
+"""
+Ranks documents with BM25 and vector search, fused by rank (RRF).
+
+  - BM25 finds exact terms: error codes, SKUs, names.
+  - Vector search finds paraphrases and synonyms.
+  - Reciprocal Rank Fusion merges both lists using ranks only.
 
 Run:
-  python hybrid_search.py                              (offline demo, two queries)
+  python hybrid_search.py                       offline demo, two queries
   python hybrid_search.py "refund for a damaged parcel"
 """
 

@@ -1,4 +1,9 @@
-"""One schema for three sources: nullable fields, raw date, ISO date
+"""
+One schema for three sources: nullable fields, raw date, ISO date.
+
+Claim forms from three sources go through the old schema, then the new.
+  - The rigid schema rejects valid claims for their format.
+  - The flexible one keeps them, and code checks every date.
 
 Run:
   python -m extraction.extract          scripted replies, no key needed
@@ -31,8 +36,10 @@ def extract(client, form: str, tool: dict, system: str) -> dict:
     ask = f"<claim_form>\n{form}\n</claim_form>\nRecord this claim by calling the {tool['name']} tool once."
     why = ""
     for _ in range(MAX_TRIES):
-        # Step 4: One form, one tool call. The exam forces it with tool_choice {"type": "tool", "name": ...}. Newer
-        # models, the default here too, answer that with a 400 error. So ask in words, and check that a call came.
+        # Step 4: Ask for one tool call per form, then check that it came.
+        #   Why: forcing it with tool_choice {"type": "tool", ...} gives a 400
+        #   error on newer models, the default here too.
+        #   - So ask in words, and check the reply.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=[tool],
                                           tool_choice=TOOL_CHOICE, messages=[{"role": "user", "content": ask}])
         calls = [block for block in response.content if block.type == "tool_use"]
@@ -56,8 +63,10 @@ def try_rigid(client, form: str, system: str) -> tuple[dict, list[str]]:
 
 
 def outcome(day: str | None, label: str | None, stopped: str = "") -> str:
-    # Step 7: Compare the date that was kept with the one a person read. "Accepted" is not the goal: a date
-    # that the form doesn't settle counts as wrong, even when it looks like any other date.
+    # Step 7: Compare the date that was kept with the one a person read.
+    #   Why: "accepted" is not the goal; a right date is.
+    #   - A date the form doesn't settle counts as wrong,
+    #     even when it looks like any other date.
     return stopped or (RIGHT if day == label else WRONG)
 
 

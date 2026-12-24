@@ -1,4 +1,4 @@
-"""S3.5: "no answer" and "nothing found" never look alike."""
+"""Searches: "no answer" and "nothing found" never look alike."""
 
 import json
 import unittest

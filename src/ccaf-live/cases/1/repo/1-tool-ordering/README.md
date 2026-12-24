@@ -62,13 +62,13 @@ hooks/verify_first.py  before_tool: is a customer verified?
    |-- yes --> mcp_server/tools.py runs it for that customer's own order -> backend/store.py
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The hook: check before, record after | `hooks/verify_first.py` |
-| 2. Register the hook in the agent's options | `agent/options.py` |
-| 3. The rule in the project's memory | `CLAUDE.md` |
-| 4. Tool descriptions that name the prerequisite | `mcp_server/tools.py` |
-| 5. The loop returns a blocked call as an error result | `agent/loop.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The hook: check before, record after | `hooks/verify_first.py` | 3, 4, 6 |
+| 2. Register the hook in the agent's options | `agent/options.py` | 1 |
+| 3. The rule in the project's memory | `CLAUDE.md` | – |
+| 4. Tool descriptions that name the prerequisite | `mcp_server/tools.py` | – |
+| 5. The loop returns a blocked call as an error result | `agent/loop.py` | 2, 5, 7 |
 
 **Remember:** a prompt makes the right order likely. A hook makes the wrong order impossible.
 

@@ -61,7 +61,7 @@ ccaf-live-example6/
 ├── CLAUDE.md                   Claude Code reads it first: how to run, test and extend the project
 ├── claude_env.py               the switch between scripted replies and real Claude (--live)
 ├── explain.py                  prints the # lines above each step, so a run explains itself
-├── requirements.txt            anthropic for --live, jsonschema for S6.2 and the tests
+├── requirements.txt            anthropic for --live, jsonschema for missing_values and the tests
 └── README.md                   this file
 ```
 

@@ -1,7 +1,9 @@
-"""Synthesis: opens the files with the full findings itself, and writes the report
+"""
+Synthesis: open the files of full findings, and write the report.
 
-Code writes its task from the manifest: the summaries, and where each file is. So synthesis isn't told what somebody
-remembers to be open. What a domain has, or why it has nothing, stands under each section and comes from the manifest too.
+Code writes its task from the manifest: summaries, and each file's place.
+  - So synthesis isn't told what somebody remembers to be open.
+  - What a domain has, or why it has nothing, comes from the manifest.
 """
 
 from __future__ import annotations
@@ -43,8 +45,10 @@ def write_report(client, manifest: Manifest, log=quiet) -> dict[str, str]:
     needed = [summary["external_reference"]["storage_location"] for summary in summaries.values()]
 
     def call(name: str, args: dict) -> dict:
-        # Step 8: The details go from the file to the one who needs them. Synthesis starts with an empty context, so
-        # it has room for all findings, and the coordinator's context doesn't grow by a single one.
+        # Step 8: Let synthesis open the findings files itself.
+        #   Why: the details go only to the one who needs them.
+        #   - Synthesis starts empty, so it has room for all findings.
+        #   - The coordinator's context doesn't grow by a single one.
         try:
             opened[args.get("storage_location")] = findings = manifest.read_findings(args.get("storage_location"))
         except (OSError, ValueError) as problem:

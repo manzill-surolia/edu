@@ -1,4 +1,9 @@
-"""A schema that lets Claude say "not in the document"
+"""
+Turns one paper into a study record through a single tool call.
+
+The record_study schema lets Claude say "not in the document" with null.
+  - The record is read only from a finished tool call.
+  - verify.py then checks that gaps stay null and values are in the text.
 
 Run:
   python -m extraction.extract          scripted replies, no key needed
@@ -20,16 +25,20 @@ def ask(document: str) -> str:
 
 
 def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_tokens: int = 16000) -> dict:
-    # Step 4: "auto" is the only choice every current model accepts, so the prompt names it. strict holds the
-    # arguments to the schema. disable_parallel_tool_use keeps it to one record per document.
+    # Step 4: Ask for one strict tool call, with tool_choice "auto".
+    #   Why: "auto" is the only choice every current model accepts.
+    #   - auto allows a tool call but doesn't force it: the prompt asks.
+    #   - strict holds the arguments to the schema.
+    #   - disable_parallel_tool_use keeps it to one record per document.
     return {"model": MODEL, "max_tokens": max_tokens, "system": system, "tools": [tool],
             "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
             "messages": [{"role": "user", "content": content}]}
 
 
 def read_record(message) -> dict | None:
-    # Step 5: Use the arguments only when stop_reason is "tool_use". After max_tokens, refusal or
-    # schema_enforcement_failed the content can be cut short, so there is no record.
+    # Step 5: Read the arguments only when stop_reason is "tool_use".
+    #   Why: after any other stop the content can be cut short.
+    #   - max_tokens, refusal, schema_enforcement_failed: no record.
     if message.stop_reason != "tool_use":
         return None
     return next((b.input for b in message.content if b.type == "tool_use"), None)

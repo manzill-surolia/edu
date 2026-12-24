@@ -1,4 +1,10 @@
-"""A /review for the whole team, and a skill that runs in a fork
+"""
+A /review for the whole team, and a skill that runs in a fork.
+
+Part 1: /review moves from Dana's home folder into the repository.
+  - Then everybody who pulls can type it.
+Part 2: /analyze-codebase runs in a subagent.
+  - Only its answer comes back to Dana's conversation.
 
 Run:
   python -m checks.team_commands          scripted replies, no key

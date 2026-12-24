@@ -1,9 +1,11 @@
 ---
-# D3.2 · /my-analysis: Nadia thinks an idea through before she shows it to anybody
-# A personal command: ~/.claude/commands/my-analysis.md on Nadia's laptop. She can type it in
-# every project. Git never sees it, so nobody else has it, and she can change it every day.
-# If the team wants it, it moves to .claude/commands/ in the project.
-# She types /my-analysis gift cards at the checkout. $ARGUMENTS is the idea.
+# /my-analysis: Nadia thinks an idea through before she shows anybody.
+#   - A personal command: ~/.claude/commands/my-analysis.md on her laptop.
+#   - She can type it in every project. Git never sees it, so nobody
+#     else has it, and she can change it every day.
+#   - If the team wants it, it moves to .claude/commands/ in the project.
+#   - She types /my-analysis gift cards at the checkout.
+#     $ARGUMENTS is the idea.
 description: Think an idea through with me. Three ways to do it and what speaks against each. No code.
 argument-hint: "[idea]"
 ---

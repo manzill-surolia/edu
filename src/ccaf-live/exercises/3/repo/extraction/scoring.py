@@ -1,6 +1,8 @@
-"""Compare a record with its label, field by field
+"""
+Compares a record with its label, field by field.
 
-E3.5 uses the same comparison to measure accuracy by document type and field.
+  - review/accuracy.py uses the same comparison
+    to measure accuracy by document type and field.
 """
 
 from __future__ import annotations
@@ -21,8 +23,9 @@ def same(field: str, value, label) -> bool:
 
 
 def wrong_fields(found: dict | None, gold: dict, fields: tuple[str, ...]) -> list[str]:
-    # Step 2: Score field by field against a record a person made. "Which field, in which format" tells you what
-    # the next example should show. One pass/fail per paper would not.
+    # Step 2: Score field by field against a record a person made.
+    #   Why: "which field, in which format" says what to show next.
+    #   - One pass/fail per paper would not tell you that.
     if found is None:
         return list(fields)
     return [f for f in fields if not same(f, found[f], gold[f])]

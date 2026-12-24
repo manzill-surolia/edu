@@ -1,7 +1,11 @@
-"""Two rules for a payout: one that must hold every time, and one that may bend
+"""
+Two rules for a payout: one that must hold every time, one that may bend.
 
-The cap is a number, and a payout above it is wrong every time: a PreToolUse hook denies it. How good a reason is has no
-sharp line: the prompt asks for a good one, and a PostToolUse hook puts a poor one on a person's list. Nobody has to wait.
+The cap is a number; a payout above it is always wrong.
+  - So a PreToolUse hook denies it.
+How good a reason is has no sharp line.
+  - The prompt asks for a good one.
+  - A PostToolUse hook puts a poor one on a person's list. Nobody waits.
 """
 
 from __future__ import annotations
@@ -26,8 +30,10 @@ class PayoutCap:
 
     def __call__(self, event: dict) -> dict:
         claim_id, amount = event["tool_input"]["claim_id"], event["tool_input"]["amount"]
-        # Step 5: Look at the amount before the money goes out, on every pay_out call, whatever Claude has read
-        # or thinks. The whole claim counts, and earlier payouts too: a part of it would pass otherwise.
+        # Step 5: Check the amount before the money goes out, on every pay_out.
+        #   Why: what Claude has read or thinks must not move the cap.
+        #   - The whole claim counts, earlier payouts too.
+        #   - Else paying a part of it would pass.
         paid = sum(p["amount"] for p in store.PAYMENTS if p["claim_id"] == claim_id)
         total = max(store.claim(claim_id)["amount"], paid + amount)
         if total > PAYOUT_CAP:
@@ -46,8 +52,10 @@ class ReasonCheck:
 
     def __call__(self, event: dict) -> dict:
         claim_id, reason = event["tool_input"]["claim_id"], event["tool_input"]["reason"]
-        # Step 7: A poor reason stops nothing: the payout is right, only its text is thin. So the hook runs after
-        # the tool and asks a person to read it again. Counting words is a rough test, good enough for a list.
+        # Step 7: Put a payout with a poor reason on a person's review list.
+        #   Why: the payout is right, only its text is thin, so nothing is stopped.
+        #   - The hook runs after the tool.
+        #   - Counting words is a rough test, good enough for a list.
         vague = len(reason.split()) < 4
         if vague:
             store.review(claim_id, f"the reason only says \"{reason}\"")

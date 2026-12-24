@@ -1,4 +1,9 @@
-"""Tool descriptions: why Claude picks Grep over your better tool
+"""
+Test which tool Claude calls first, with a vague and a clear description.
+
+Claude picks a tool by its description, so a vague one loses to Grep.
+  - The two descriptions are in mcp_server/descriptions.py.
+  - Same questions, tools and prompt: only the description changes.
 
 Run:
   python -m mcp_server.tool_descriptions          scripted, no key
@@ -17,8 +22,10 @@ SYSTEM = "You answer questions about the Depot codebase. Start with the one tool
 
 
 def by_text(ws: CodingTools, function: str) -> list[str]:
-    # Step 1: What Grep can see. It matches text, so of the shop's modules it finds only the wrapper that
-    # passes shipping_fee on. Invoices, labels and the nightly job call it under other names.
+    # Step 1: List what Grep finds for the function's name.
+    #   Why: it shows what a text search misses.
+    #   - Of the shop's modules it finds only the wrapper that passes it on.
+    #   - Invoices, labels and the nightly job call it under other names.
     return [name for name in ws.Grep(function).splitlines() if f"def {function}(" not in ws.text(name)]
 
 
@@ -27,8 +34,9 @@ def tools_with(description: str) -> list[dict]:
 
 
 def first_choice(client, description: str, question: str) -> str:
-    # Step 5: Ask with each description and look at the first tool Claude calls. Only the description
-    # differs between the two runs: same question, same tools, same system prompt.
+    # Step 5: Ask with each description and note the first tool called.
+    #   Why: the first choice shows whether the description works.
+    #   - Same question, tools and system prompt in both runs.
     response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=tools_with(description),
                                       messages=[{"role": "user", "content": question}])
     if response.stop_reason != "tool_use":
@@ -69,8 +77,9 @@ def main() -> None:
             right[label] += picked == wanted
             print(f"      {question}\n        {who}: {picked}{'' if picked == wanted else '   <- wrong tool'}")
 
-    # Step 6: Count both kinds of question. A description that wins the first and loses the second has
-    # only moved the mistake. Before you ship a change like this, use more questions and several runs.
+    # Step 6: Count right choices for both kinds of question.
+    #   Why: winning one kind and losing the other only moves the mistake.
+    #   - Before you ship a change like this, use more questions and runs.
     total = len(QUESTIONS)
     say(f"[6] right tool ({who}): vague {right['vague']} of {total}, clear {right['clear']} of {total}")
 

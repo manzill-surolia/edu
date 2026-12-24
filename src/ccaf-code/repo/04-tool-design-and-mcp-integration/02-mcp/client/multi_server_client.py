@@ -1,9 +1,19 @@
-"""MCP clients — discovery, invocation, and multi-server routing
+"""
+An MCP host that connects to several servers and routes tool calls.
+
+  - One client session per server: initialize, list_tools, call_tool.
+  - Tool names are namespaced, mcp__<server>__<tool>, to avoid clashes.
+  - Claude gets the union of every server's tools in the API's shape.
 
 Run:
-  python multi_server_client.py --offline    routing demo with two in-memory fake servers
-  python multi_server_client.py --discover   connect to ../server/*.py over stdio, list and route (pip install mcp)
-  python multi_server_client.py              the same, plus one Claude turn (pip install mcp anthropic)
+  python multi_server_client.py --offline    routing demo with two
+                                             in-memory fake servers
+  python multi_server_client.py --discover   connect to ../server/*.py
+                                             over stdio, list and route
+                                             (pip install mcp)
+  python multi_server_client.py              the same, plus one Claude
+                                             turn (pip install mcp
+                                             anthropic)
 """
 import asyncio
 import os

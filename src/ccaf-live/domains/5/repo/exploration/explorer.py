@@ -1,7 +1,9 @@
-"""An explorer: it reads the code for one question, and hands over a short answer
+"""An explorer: it reads the code for one question, hands over a short answer.
 
-It is a subagent with a conversation of its own. The files it reads stay there. What it finds goes into the notes at once,
-through save_finding, and only after code has compared the quote with the file.
+It is a subagent with a conversation of its own.
+  - The files it reads stay there.
+  - What it finds goes into the notes at once, through save_finding,
+    after code has compared the quote with the file.
 """
 
 from __future__ import annotations
@@ -56,8 +58,10 @@ class Explorer:
         except ValueError as no:
             return fail(f"Not saved: {no}")
         where, quote, finding = one_line(args["where"]).removesuffix("()"), one_line(args["quote"]), one_line(args["finding"])
-        # Step 3: Write a finding down the moment it is made, and only with proof. The quote has to stand in the file, so
-        # a guess about what such code usually does can't get into the notes. Its version tells later if it still holds.
+        # Step 3: Write a finding down the moment it is made, only with proof.
+        #   Why: a guess about what such code usually does stays out.
+        #   - The quote has to stand in the file.
+        #   - Its version tells later if it still holds.
         wrong = self.problem(file, where, quote, finding)
         self.log(f"[3] {f'NOT saved, {wrong}' if wrong else 'saved'}: {file}, {where}")
         if wrong:
@@ -84,8 +88,9 @@ class Explorer:
 
 def explore(client, manifest: Manifest, question: str, log=quiet) -> dict:
     """Send one explorer. Returns the tool result for the coordinator."""
-    # Step 2: Put the notes in front of the question. An explorer starts with an empty conversation, so this is how it
-    # knows what the ones before it have found. It costs a few hundred characters, not the files they have read.
+    # Step 2: Put the notes in front of the question.
+    #   Why: an explorer starts empty; this is how it knows what was found.
+    #   - It costs a few hundred characters, not the files already read.
     notes, entry = manifest.text(), manifest.start(question)
     log(f"[2] question {entry['number']}, {len(notes):,} characters of notes in front: {question}")
     explorer = Explorer(manifest, entry, log)
@@ -94,8 +99,10 @@ def explore(client, manifest: Manifest, question: str, log=quiet) -> dict:
     if not run.finished:
         return fail(json.dumps({"error": f"the explorer broke off: {run.stopped_by}", "findings": explorer.saved}))
 
-    # Step 4: Hand over the answer and the findings, nothing else. Everything that the explorer has read ends with its
-    # conversation, so the coordinator keeps its view of the whole, however many files are read.
+    # Step 4: Hand over the answer and the findings, nothing else.
+    #   Why: the coordinator keeps its view of the whole.
+    #   - All the explorer has read ends with its conversation,
+    #     however many files that is.
     result = ok({"answer": manifest.answer(entry, run.answer), "findings": explorer.saved or NOTHING_SAVED})
     read, handed = (sum(len(r["content"][0]["text"]) for r in results) for results in ([call.result for call in run.calls], [result]))
     log(f"[4] its explorer has read {read:,} characters and hands over {handed}")

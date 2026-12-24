@@ -34,7 +34,7 @@ class ReviewDeskTest(unittest.TestCase):
             self.assertEqual(item["properties"]["category"]["enum"], ["logic", "security", "resource", "error_handling"])
             self.assertEqual(item["required"], list(item["properties"]))
         self.assertNotIn("<!--", for_claude())  # the notes are for people
-        self.assertNotIn("D4.1", for_claude())
+        self.assertNotIn("Who reads it", for_claude())
 
     def test_fewer_false_positives_and_no_problem_lost(self):
         old, new = score(self.before), score(self.after)

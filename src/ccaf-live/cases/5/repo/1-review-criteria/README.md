@@ -76,14 +76,14 @@ explicit:  "### express_middleware" with code, and CONVENTIONS.md
                                                           -> review/findings.py -> comments on the diff
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Analyze the false positives of 30 days | `dismissed()` in `review/standards.py`, from `evals/history.json` |
-| 2. Take the criteria from the team's standards | `CONVENTIONS.md`, and `gaps()` in `review/standards.py` lists what has no rule |
-| 3. Category definitions with code in `CLAUDE.md` | `.claude/CLAUDE.md` |
-| 4. A JSON schema for the output | `.claude/schemas/review-output.json` |
-| 5. Test on past pull requests | `evals/compare.py`, with `evals/labels.json` |
-| The CI job, before and after | `.github/workflows/code-review.yml`, and `review/command.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Analyze the false positives of 30 days | `dismissed()` in `review/standards.py`, from `evals/history.json` | 1 |
+| 2. Take the criteria from the team's standards | `CONVENTIONS.md`, and `gaps()` in `review/standards.py` lists what has no rule | 3 |
+| 3. Category definitions with code in `CLAUDE.md` | `.claude/CLAUDE.md` | 2 |
+| 4. A JSON schema for the output | `.claude/schemas/review-output.json` | 4 |
+| 5. Test on past pull requests | `evals/compare.py`, with `evals/labels.json` | 6, 7, 8 |
+| The CI job, before and after | `.github/workflows/code-review.yml`, and `review/command.py` | 5 |
 
 **Remember:** with "potential issue" Claude has to guess what your team wants to hear. Say what to report and what to leave out, with code for both.
 

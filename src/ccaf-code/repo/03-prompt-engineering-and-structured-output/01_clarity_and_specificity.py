@@ -1,8 +1,14 @@
-"""Clarity, specificity, and instruction design
+"""
+Rewrites a vague prompt into a clear one and scores both.
+
+  - The clear prompt states goal, audience, constraints and "done".
+  - Each rule says why it exists, so the model can generalise it.
+  - It says what to do, not only what to avoid; the question goes last.
 
 Run:
-  python 01_clarity_and_specificity.py --offline   # prints both prompts, scores them
-  python 01_clarity_and_specificity.py             # calls the API with both
+  python 01_clarity_and_specificity.py --offline   prints both prompts,
+                                                   scores them
+  python 01_clarity_and_specificity.py             calls the API with both
 """
 import os
 import sys
@@ -42,7 +48,7 @@ Deploy 7f3a of payments-api went out at 13:58. Rollback started 14:10.
 </report>"""
 
 # ---------------------------------------------------------------------------
-# A tiny offline "prompt linter". It does not replace an eval (topic 3.11),
+# A tiny offline "prompt linter". It does not replace an eval (11-evals/),
 # but it makes the checklist above concrete: does the prompt state an
 # audience, an output format, a length, a reason, and a missing-data rule?
 # ---------------------------------------------------------------------------
@@ -64,8 +70,8 @@ def lint(prompt: str) -> list[str]:
 def build_request(instructions: str) -> dict:
     # -----------------------------------------------------------------------
     # Long material first, the instruction after it. With long documents the
-    # model answers better when the question comes last (see topic 5.2 on
-    # lost-in-the-middle). The report sits in <report> tags (topic 3.3) so it
+    # model answers better when the question comes last (lost in the middle).
+    # The report sits in <report> tags (03_xml_structure.py) so it
     # reads as data, not as more instructions.
     # -----------------------------------------------------------------------
     return {

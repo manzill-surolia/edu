@@ -1,4 +1,9 @@
-"""Four searches in one reply, and no report with an open gap
+"""
+Four searches in one reply, and no report with an open gap.
+
+The coordinator starts all searches at once, then synthesis writes.
+  - Code holds back a reply that leaves a search out.
+  - Code publishes nothing while a gap still needs a search.
 
 Run:
   python -m coordinator.research          scripted replies, no key
@@ -54,8 +59,9 @@ class Research:
             if response.content:
                 messages.append({"role": "assistant", "content": response.content})
             if response.stop_reason == "tool_use":
-                # All results of one reply go back in ONE message. The docs warn: a message of its own for each result
-                # teaches Claude not to send several calls in a reply.
+                # All results of one reply go back in ONE message.
+                # The docs warn: a message of its own for each result
+                #   teaches Claude not to send several calls in a reply.
                 messages.append({"role": "user", "content": self.run_calls([b for b in response.content if b.type == "tool_use"])})
                 if self.published:
                     break
@@ -115,8 +121,11 @@ class Research:
             self.log("[6] publish_report: NOT YET")
             self.log(f"[6]   {why_not}")
             return {"error": f"Not published: {why_not or 'there is no report'}"}, True
-        # Step 8: What goes out can be checked: each statement names its sources, and `coverage` says for each area and
-        # region how many sources there are, or that a search found nothing. main() reads it back from the website.
+        # Step 8: Publish a report that can be checked.
+        #   Why: a reader can trace every statement to the sources behind it.
+        #   - `coverage` gives each area and region its count of sources,
+        #     or says that a search found nothing.
+        #   - main() reads it back from the website.
         self.published = website.publish({
             "topic": self.brief.topic, **self.coverage.report, "minutes": minutes(self.clock.elapsed()),
             "coverage": {name: self.coverage.state(name) for name in self.brief.needs}})
@@ -135,8 +144,10 @@ class Research:
         self.replies += bool(calls)
         searches = [c for c in calls if c.id not in reasons and c.input["subagent_type"] == SEARCH]
         if searches and self.coverage.report:
-            # Step 7: The gap gets a search of its own, with a narrow task. The findings of the first searches stay in
-            # self.coverage, so they are neither searched nor paid for again. Synthesis then gets the old and the new.
+            # Step 7: Send the gap a search of its own, with a narrow task.
+            #   Why: the first findings stay, so nobody searches or pays again.
+            #   - They are kept in self.coverage.
+            #   - Synthesis then gets the old findings and the new.
             names = ", ".join(c.input["covers"] for c in searches)
             self.log(f"[7] reply {self.replies}, a search for {names} only. {len(self.coverage.findings)} findings are kept")
         elif calls:

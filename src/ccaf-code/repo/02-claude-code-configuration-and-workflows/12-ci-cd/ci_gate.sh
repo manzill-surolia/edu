@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Supporting file for topic 2.12: the deterministic gate after `claude -p`.
+# Decides pass or fail from Claude's review, after `claude -p` in
+# .github/workflows/claude-review.yml.
 #
-# Input: the JSON that `claude -p ... --output-format json` prints. Its "result" field
-# holds Claude's reply, which the prompt asked to be a JSON verdict.
-# Output: exit 0 (pass) or 1 (fail), plus GitHub annotations for each finding.
+# Input: the JSON that `claude -p ... --output-format json` prints.
+#   Its "result" field holds Claude's reply, asked for as a JSON verdict.
+# Output: exit 0 (pass) or 1 (fail), plus a GitHub annotation per finding.
 #
 # Rules, in order:
-#   1. The run itself failed (is_error true, or no result)  -> fail. A crash is not a pass.
-#   2. The reply is not valid JSON                            -> fail, and say so.
-#   3. Any high-severity finding, or verdict "fail"           -> fail.
-#   4. Otherwise                                              -> pass.
+#   1. The run failed (is_error true, or no result)   -> fail.
+#      A crash is not a pass.
+#   2. The reply is not valid JSON                      -> fail, and say so.
+#   3. Any high-severity finding, or verdict "fail"     -> fail.
+#   4. Otherwise                                        -> pass.
 #
-# Run:  bash ci_gate.sh claude-result.json      bash ci_gate.sh --demo   (offline)
+# Run:
+#   bash ci_gate.sh claude-result.json
+#   bash ci_gate.sh --demo               offline
 
 set -euo pipefail
 

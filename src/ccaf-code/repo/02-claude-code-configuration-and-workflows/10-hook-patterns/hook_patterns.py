@@ -1,7 +1,12 @@
-"""Useful hook patterns — logging, safety nets, and automation
+"""
+Hook handlers for logging, safety nets, context and automation.
+
+  - Each handler is matched to the event that fits its job.
+  - A Stop hook that blocks checks stop_hook_active, or it never ends.
+  - Slow work that must not block, such as logging, runs async.
 
 Run:
-  python3 hook_patterns.py --demo                offline walkthrough of every handler
+  python3 hook_patterns.py --demo    offline walkthrough of every handler
   echo '<event json>' | python3 hook_patterns.py <handler>
 """
 from __future__ import annotations

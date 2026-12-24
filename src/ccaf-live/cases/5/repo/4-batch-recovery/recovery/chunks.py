@@ -1,7 +1,10 @@
-"""Cut a long file into chunks: between two functions, never inside one
+"""
+Cut a long file into chunks: between two functions, never inside one.
 
-  chunks(source, 3)     the file in three chunks. The same file and number always give the same chunks
-  split(source, fits)   the number of chunks to make, so that all of them fit. 0 when no cut helps
+  chunks(source, 3)    the file in three chunks; the same file and
+                       number always give the same chunks
+  split(source, fits)  how many chunks make all of them fit;
+                       0 when no cut helps
 """
 
 from __future__ import annotations
@@ -36,8 +39,9 @@ def chunks(source: str, of: int) -> list[Chunk]:
     top, public = take_apart(source)
     if not 1 <= of <= len(public):
         raise ValueError(f"{len(public)} functions can't make {of} chunks")
-    # Step 5: Cut between functions. A cut after so many lines can go through the middle of one, and then no chunk
-    # has it whole. The top of the file goes into every chunk, because all the functions need it.
+    # Step 5: Cut the file between functions, never after so many lines.
+    #   Why: a cut in the middle of a function leaves no chunk with it whole.
+    #   - The top of the file goes into every chunk: all functions need it.
     groups, total, done = [[]], sum(len(text) for _, text in public), 0
     for i, piece in enumerate(public):
         waiting = of - len(groups)  # chunks that are still empty: each one needs a function

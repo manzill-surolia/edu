@@ -1,4 +1,4 @@
-# 07-skills · Topic 2.7
+# 07-skills
 
 ```
 .claude/skills/release-notes/

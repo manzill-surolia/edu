@@ -1,7 +1,10 @@
-"""The three tools of a long investigation: read a document, keep the findings, work out a settlement
+"""
+The three tools of a long investigation: read, keep findings, settle.
 
-Every session gets the same three, also a resumed one and a fork: what a saved conversation says about its tools has to
-stay true. Which version a session has read, and what a finding rests on, is noted in sessions/long_claim.py.
+Every session gets the same three, a resumed one and a fork too.
+  - What a saved conversation says about its tools has to stay true.
+  - sessions/long_claim.py notes which version a session has read,
+    and what a finding rests on.
 """
 
 from __future__ import annotations

@@ -1,9 +1,13 @@
 ---
-# The team's standards for extraction: how a schema, a prompt and a check work together here
-# Who loads it: Claude Code, when Claude reads or edits a file that matches paths below, such as schemas/claim_tool.py.
-# So the standards are there when the extraction changes, and cost no context in other work. Nobody calls it.
-# Parts: the five standards, then how each kind of date is recorded. Claude Code removes the frontmatter, these
-# comments included, before the rule reaches Claude.
+# The team's standards for extraction: how a schema, a prompt and a
+# check work together here.
+#   - Loaded by: Claude Code, when Claude reads or edits a file that
+#     matches paths below, such as schemas/claim_tool.py.
+#   - So the standards are there when the extraction changes, and cost
+#     no context in other work. Nobody calls it.
+#   - Parts: the five standards, then how each kind of date is recorded.
+#   - Claude Code removes the frontmatter, these comments included,
+#     before the rule reaches Claude.
 paths:
   - "schemas/**/*"
   - "prompts/**/*"

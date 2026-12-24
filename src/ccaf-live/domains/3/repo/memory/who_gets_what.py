@@ -1,4 +1,9 @@
-"""Team standards go in git, so a new developer's Claude gets them
+"""
+Team standards go in git, so a new developer's Claude gets them.
+
+Shows who has which standard in context, before and after the move.
+  - Before: standards sit in home folders and scattered CLAUDE.md files.
+  - After: CLAUDE.md, imports and rules, all in git.
 
 Run:
   python -m memory.who_gets_what   works it out from the files, never
@@ -24,9 +29,10 @@ def start(who: str, repo: dict, homes: dict) -> Session:
 
 
 def missing(session: Session, path: str) -> list[str]:
-    # Step 8: Compare what the team agreed on for this file with the lines that are in context. Whoever has them all
-    # can't see the gap, so the check has to run for the newest developer too. In context doesn't mean obeyed: what
-    # must never happen needs a deny rule or a hook.
+    # Step 8: Compare the file's agreed standards with the lines in context.
+    #   Why: whoever has them all can't see the gap, so check the newest too.
+    #   - In context doesn't mean obeyed.
+    #   - What must never happen needs a deny rule or a hook.
     have = session.lines()
     return [text for text in store.standards_for(path) if text not in have]
 
@@ -43,8 +49,10 @@ def audit(people: list[str], paths: list[str], repo: dict, homes: dict) -> dict[
 
 
 def onboarding_gaps(page: str, session: Session) -> list[str]:
-    # Step 9: The onboarding page says what a new developer's session should load. Code goes through the page with a
-    # session, so the page can't promise a file that doesn't load, or keep quiet about one that does.
+    # Step 9: Check the onboarding page against what a new session loads.
+    #   Why: a checklist gets old; code keeps it true.
+    #   - The page can't promise a file that doesn't load.
+    #   - Nor keep quiet about one that does.
     seen = {"at the start": (set(re.findall(r"^- `([^`]+)`$", page, re.M)), set(session.names()))}
     for path, brings in re.findall(r"^\| `([^`]+)` \| (.+) \|$", page, re.M):
         seen[path] = set(re.findall(r"`([^`]+)`", brings)), {e["file_path"] for e in session.open_file(path)}

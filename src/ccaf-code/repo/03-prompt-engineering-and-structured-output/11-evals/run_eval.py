@@ -1,9 +1,15 @@
-"""Prompt evaluation — test datasets, grading, and regression testing
+"""
+Scores a prompt against a test set and fails on any regression.
+
+  - The set has typical, edge and adversarial slices.
+  - Code graders first; a rubric grader only where code can't check.
+  - Each slice is compared with a stored baseline.
 
 Run:
-  python 11-evals/run_eval.py --offline            # scripted classifier, no API key
-  python 11-evals/run_eval.py                      # real calls to the API
-  python 11-evals/run_eval.py --update-baseline    # accept the new scores
+  python 11-evals/run_eval.py --offline           scripted classifier,
+                                                  no API key
+  python 11-evals/run_eval.py                     real calls to the API
+  python 11-evals/run_eval.py --update-baseline   accept the new scores
   Exit code 1 means a regression: wire it into CI next to the unit tests.
 """
 import json

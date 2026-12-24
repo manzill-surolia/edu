@@ -1,7 +1,9 @@
-"""The few-shot examples: one per document format, with the reason behind each answer
+"""
+The few-shot examples: one per document format, each with its reason.
 
-These go into the prompt (extraction/few_shot.py). None of them is a document from documents/inbox/: an example that
-is also a test document would make the score in evals/ meaningless.
+These go into the prompt (extraction/few_shot.py).
+  - None is a document from documents/inbox/: an example that is also
+    a test document would make the score in evals/ meaningless.
 """
 
 from __future__ import annotations
@@ -14,8 +16,10 @@ def record(doc_type, vendor, number, issued, due, po, currency, lines, tax, tota
             "lines": [dict(zip(keys, line)) for line in lines], "tax": tax, "total": total}
 
 
-# Step 1: One example per format, each picked for something that is hard to put in a rule: amounts inside a
-# sentence, a till line with "@", a table with a discount row. "why" gives the reasoning to copy.
+# Step 1: Write one example per format, each with the reason for its answer.
+#   Why: each shows something that is hard to put in a rule.
+#   - Amounts inside a sentence, a till line with "@", a discount row.
+#   - "why" gives the reasoning for Claude to copy.
 EXAMPLES = [
     {"format": "email", "shows": "amounts inside a sentence, no invoice number",
      "why": "The sent date is the issue date. Each item in the sentence is a line. No number is given, so null.",

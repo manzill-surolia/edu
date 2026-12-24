@@ -1,4 +1,9 @@
-"""Validate, retry with the error, know when to stop
+"""
+Checks each record, retries with the exact error, and stops in time.
+
+  - A broken rule sends the paper, the last answer and the error again.
+  - A value still null when asked for by name is absent: it stops there.
+  - What is left goes to a person.
 
 Run:
   python -m validation.retry          scripted replies, no key needed
@@ -18,8 +23,11 @@ MAX_RETRIES = 2
 
 
 def retry_prompt(document: str, failed: dict, errors: dict) -> str:
-    # Step 2: The retry is a complete new request. Without the document Claude can't look again, without its last
-    # answer it may change good fields, and without the exact error it can only guess what was wrong.
+    # Step 2: Send a full new request: document, last answer, exact error.
+    #   Why: each part keeps the retry from guessing.
+    #   - Without the document Claude can't look again.
+    #   - Without its last answer it may change good fields.
+    #   - Without the exact error it can only guess what was wrong.
     listed = "\n".join(f"- {field}: {message}" for field, (_, message) in errors.items())
     return (f"{ask(document)}\n\nAn earlier extraction of this document failed validation.\n"
             f"<failed_extraction>\n{json.dumps(failed, indent=1)}\n</failed_extraction>\n"
@@ -49,8 +57,9 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
         given_up = {field for field, _ in result["absent"]}
         later = {f: e for f, e in problems(again, document).items() if f not in given_up}
 
-        # Step 3: Sort each error by what the retry did to it. A field that was asked for by name and is still
-        # null is absent from the source, so it leaves the loop. Everything else may go round again.
+        # Step 3: Sort each error by what the retry did to it.
+        #   Why: a field still null when asked for by name is not in the source.
+        #   - That field leaves the loop; everything else may go round again.
         for field, (kind, message) in errors.items():
             lost = kind == "format" and again.get(field) is None  # the value was there, and is now gone
             if field not in later and not lost:
@@ -70,14 +79,17 @@ def extract_checked(client, paper: dict, draft: dict | None = None, log=lambda l
 
 
 def destination(result: dict) -> str:
-    # Step 4: Only a clean record goes on. One with an absent or open field goes to a person, who can look for the
-    # full paper. That is something no retry can do.
+    # Step 4: Pass on only a clean record; send the rest to a person.
+    #   Why: a person can look for the full paper, which no retry can do.
+    #   - A record with an absent or open field goes to review.
     return "human review" if result["absent"] or result["open"] else "accepted"
 
 
 def tally(results: list[dict]) -> Counter:
-    # Step 5: Count by kind of error. Many fixed format errors mean "improve the schema or the prompt". Many absent
-    # values mean the sources are thin, and more retries would only cost money.
+    # Step 5: Count the outcomes by kind of error.
+    #   Why: the counts say what to fix next.
+    #   - Many fixed format errors: improve the schema or the prompt.
+    #   - Many absent values: the sources are thin; retries only cost money.
     return Counter((kind, outcome) for r in results for outcome in ("fixed", "absent", "open")
                    for _, kind in r[outcome])
 

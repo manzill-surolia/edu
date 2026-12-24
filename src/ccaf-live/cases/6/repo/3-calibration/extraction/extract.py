@@ -1,4 +1,7 @@
-"""One vehicle claim in, one record out: the call to Claude
+"""
+One vehicle claim in, one record out: the call to Claude.
+
+The labelled claims go through here again after a prompt change.
 """
 
 from __future__ import annotations
@@ -39,6 +42,8 @@ def extract(client, text: str, system: str) -> dict:
 
 
 def extract_again(client, claims: list[Labelled], texts: dict[str, str], system: str) -> list[Labelled]:
-    # Step 7: Extract all labelled claims again, not only the ones that were wrong. An example can also break a
-    # claim that was right. The truth stays as it is, so old and new records are measured in the same way.
+    # Step 7: Extract all labelled claims again, not only the wrong ones.
+    #   Why: an example can also break a claim that was right.
+    #   - The truth stays as it is, so old and new records are measured
+    #     in the same way.
     return [replace(claim, record=extract(client, texts[claim.claim_id], system)) for claim in claims]

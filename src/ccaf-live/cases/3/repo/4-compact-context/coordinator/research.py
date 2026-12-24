@@ -1,4 +1,9 @@
-"""Summaries for the coordinator, full findings in files
+"""
+Summaries for the coordinator, full findings in files.
+
+Each subagent saves its findings to a file and hands over a summary.
+  - The coordinator decides from the summaries alone.
+  - The manifest records what is done, so a new session goes on.
 
 Run:
   python -m coordinator.research          scripted replies, no key
@@ -54,8 +59,9 @@ class Coordinator:
         task = f"Research topic: {state.topic}\nThe report needs these domains: {', '.join(state.domains)}"
         if not state.outputs:
             return task
-        # Step 7: A new conversation starts with what the manifest holds: the summaries, and what is open. That is all
-        # the coordinator needs, so a full context, a crash or a closed laptop costs no research.
+        # Step 7: Start a new conversation from what the manifest holds.
+        #   Why: a full context, a crash or a closed laptop costs no research.
+        #   - The summaries and what is open: all the coordinator needs.
         done = json.dumps({who: entry["compact_output"] for who, entry in state.outputs.items()}, ensure_ascii=False)
         self.log(f"[7] a new coordinator starts with {tokens(done):,} tokens of summaries")
         self.log(f"[7]   still open: {', '.join(state.open()) or 'nothing'}")
@@ -75,8 +81,9 @@ class Coordinator:
                 self.messages.append({"role": "assistant", "content": response.content})
             if response.stop_reason == "tool_use":
                 results = [self.run_call(block) for block in response.content if block.type == "tool_use"]
-                # Step 5: This is all that the coordinator's context grows by. Every later request sends it again, so
-                # one long result is paid for, and read past, for the rest of the session.
+                # Step 5: Add only the compact results to the coordinator's context.
+                #   Why: every later request sends them again.
+                #   - One long result is paid for, and read past, all session long.
                 self.messages.append({"role": "user", "content": results})
                 self.report_size()
                 continue
@@ -176,7 +183,8 @@ def main() -> None:
         print("\nAFTER: a subagent hands over a summary")
 
     library.reset()
-    # A scripted run works in a temporary folder. A --live run keeps its files in projects/, so it can go on later.
+    # A scripted run works in a temporary folder.
+    # A --live run keeps its files in projects/, so it can go on later.
     with nullcontext(Path(__file__).resolve().parents[1]) if LIVE else tempfile.TemporaryDirectory() as folder:
         client = get_client(demo.after())
         team = Coordinator(client, Manifest(folder, demo.SESSION, TOPIC, DOMAINS), show)

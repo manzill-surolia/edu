@@ -1,11 +1,16 @@
-"""What comes out of a run: the data, the comments for GitHub, and whether the job is green
+"""
+What comes out of a run: the data, GitHub comments, and is the job green.
 
-  python3 -m ci.result comments review.json pr.diff comments.json     prints one review for GitHub, as JSON
-  python3 -m ci.result gate review.json comments.json                 the exit code: 0 green, 1 a serious finding, 2 no result
-  python3 -m ci.result tests tests.json <the test file>               adds the new tests to the file
+  python3 -m ci.result comments review.json pr.diff comments.json
+      prints one review for GitHub, as JSON
+  python3 -m ci.result gate review.json comments.json
+      the exit code: 0 green, 1 a serious finding, 2 no result
+  python3 -m ci.result tests tests.json <the test file>
+      adds the new tests to the file
 
-With --output-format json, claude prints an envelope: facts about the run, and Claude's data in `structured_output`. The
-field `result` is text for people. No script reads it.
+  - With --output-format json, claude prints an envelope:
+    facts about the run, and Claude's data in `structured_output`.
+  - The field `result` is text for people. No script reads it.
 """
 
 from __future__ import annotations
@@ -26,8 +31,10 @@ class NoResult(Exception):
 
 def data_of(stdout: str) -> dict:
     """The data of a run that has finished its work."""
-    # Step 7: A run that stopped early has no findings either: it ran out of turns or money, or the API didn't answer. So
-    # first ask whether there is a result at all. Without that question, a broken review looks like a clean one.
+    # Step 7: Ask first whether the run gave a result at all.
+    #   Why: without it, a broken review looks like a clean one.
+    #   - A run that stopped early has no findings either.
+    #   - It ran out of turns or money, or the API didn't answer.
     try:
         run = json.loads(stdout)
     except ValueError:
@@ -57,9 +64,11 @@ def comment_text(finding: dict) -> str:
 
 def github_review(data: dict, diff: str, comments: list[dict]) -> dict:
     """The body for POST /repos/{owner}/{repo}/pulls/{number}/reviews."""
-    # Step 2: Each finding has a file, a line and a severity as fields, so a script can put it on its line. A sentence such as
-    # "there is a problem near the end" can't become a comment. A finding on a line that the diff doesn't show goes into the
-    # text: GitHub would refuse the whole review for it.
+    # Step 2: Put each finding on its line, from its file and line fields.
+    #   Why: "a problem near the end" can't become a comment; fields can.
+    #   - File, line and severity are fields, so a script can place it.
+    #   - A line the diff doesn't show goes into the text:
+    #     GitHub would refuse the whole review for it.
     shown = {(path, number) for path, number, _ in diff_lines(diff) if number}
     on_line = [f for f in data["findings"] if (f["file"], f["line"]) in shown]
     elsewhere = [f"- {f['file']}:{f['line']} {comment_text(f)}" for f in data["findings"] if f not in on_line]

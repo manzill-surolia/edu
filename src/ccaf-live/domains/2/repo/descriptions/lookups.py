@@ -1,7 +1,10 @@
-"""The code behind the six tools: the input is checked against the tool's own schema, then the look-up runs
+"""
+The code behind the six tools: check the input, then run the look-up.
 
-call_tool() returns {"content": [...], "isError": bool}, the shape of an MCP tool result. A failure is a result too, so
-Claude can read what was wrong and try again.
+The input is checked against the tool's own schema.
+call_tool() returns {"content": [...], "isError": bool}: an MCP result.
+  - A failure is a result too,
+    so Claude can read what was wrong and try again.
 """
 
 from __future__ import annotations
@@ -29,8 +32,12 @@ def read_result(result: dict) -> dict:
 
 
 def input_problem(input_schema: dict, args: dict) -> str | None:
-    """What is wrong with this input, in words that help to correct it; None when nothing is. The API doesn't hold Claude
-    to the schema unless a tool has strict: true, so the code looks as well."""
+    """What is wrong with this input, in words that help correct it.
+
+    None when nothing is.
+    The API holds Claude to the schema only when a tool has strict: true,
+    so the code looks as well.
+    """
     fields = input_schema["properties"]
     if not isinstance(args, dict):
         return f"the input needs these fields: {', '.join(fields)}"

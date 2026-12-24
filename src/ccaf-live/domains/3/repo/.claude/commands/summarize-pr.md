@@ -1,13 +1,14 @@
 ---
-# D3.2 · /summarize-pr: what a pull request changes, how risky it is, which test is missing
-# A team command. It is in git, so everybody who clones the repository can type /summarize-pr.
-# Type it on your branch before you open the pull request. A new file counts after `git add`.
-# Words after the name go to the end of the text: /summarize-pr it goes live on Friday.
-# The !`...` line runs git diff before Claude reads this text, and the output takes its place.
-# The example at the end shows the form of the answer better than a description does.
-# allowed-tools: this git diff would need your permission, and a ! line can't ask for it.
-# Without the entry the whole command stops. Only in auto mode Claude gets to run the line itself.
-# The entry names one exact command, not every git diff.
+# /summarize-pr: what a pull request changes, its risk, the missing test.
+#   - A team command in git: everybody who clones can type /summarize-pr.
+#   - Type it on your branch before you open the pull request.
+#     A new file counts after `git add`.
+#   - Words after the name go to the end: /summarize-pr live on Friday.
+#   - The !`...` line runs git diff first; its output takes its place.
+#   - The example at the end shows the answer's form best.
+#   - allowed-tools: the git diff would need your permission, and a !
+#     line can't ask. Without the entry the whole command stops.
+#   - The entry names one exact command, not every git diff.
 description: Summarize a branch for its pull request as JSON. What changed, the risk, the missing test.
 allowed-tools: Bash(git diff --merge-base main)
 ---

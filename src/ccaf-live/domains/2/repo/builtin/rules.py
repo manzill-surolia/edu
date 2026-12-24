@@ -1,10 +1,13 @@
-"""The prompt of the portal desk: who Claude helps, and which question belongs to which tool
+"""
+The portal desk's prompt: who Claude helps, which question needs which tool.
 
-  JOB      what the desk is for, and the form of an answer. The old and the new way share it
-  RULES    how to look, how to change something, and how to find out that it works
+  JOB      what the desk is for, and the form of an answer;
+           the old and the new way share it
+  RULES    how to look, how to change something, how to see it works
 
-The rules call a tool by its name, because here the order of the tools is what matters. What each tool does and gives back
-is in its own description, in builtin/toolbox.py.
+The rules call a tool by its name: here the order of the tools matters.
+  - What each tool does and returns is in its own description,
+    in builtin/toolbox.py.
 """
 
 from __future__ import annotations
@@ -16,13 +19,18 @@ Asked what a function does step by step, answer with one line for each function 
 calls, such as: sign_in (portal/login.py). Asked for a change, say in two short sentences what you have changed."""
 
 RULES = "\n".join([
-    # Step 2: Begin where the flow begins. Grep finds the function without opening a file, Read shows what it calls,
-    # and the next Grep says where those functions are. So the calls decide which files are read, and in which order.
+    # Step 2: Begin where the flow begins, and let the calls lead.
+    #   Why: the calls decide which files are read, and in which order.
+    #   - Grep finds the function without opening a file; Read shows its calls.
+    #   - The next Grep says where those functions are.
     "- To understand a flow, Grep for the function that it begins with, and Read that file. Then Grep for the functions that it "
     "calls, and Read those files in the order of the calls. Leave the other files closed.",
 
-    # Step 4: Ask which files there are, then search only the program's own. The tests only add lines here. Then
-    # follow every other name: who uses the function through a wrapper never writes the name you searched for.
+    # Step 4: Find everyone who uses a function before changing it.
+    #   Why: a caller through a wrapper never writes the name you searched for.
+    #   - Ask which files there are, then search only the program's own.
+    #   - The tests only add lines here.
+    #   - Then follow every other name the function is handed on under.
     "- Before you change a function, find everyone who uses it. Glob shows which folder holds the program and which one the tests; "
     "Grep in the program's folder only. A match in a comment uses nothing. If a file hands the function on under another name, "
     "Read that file and Grep for all the names it offers. Then choose the place where only the right thing changes.",

@@ -1,8 +1,10 @@
 <!--
-The project's memory for Claude Code: cases first, and the cases decide
-What it is for: Claude Code reads this file at the start of every session in this folder, so it checks its own work with
-the cases and doesn't change them to get a pass. It is guidance. The rule that stops an edit of the cases is the deny
-rule in .claude/settings.json. Parts: the function's job, how to work on it, how to run and test.
+The project's memory for Claude Code: cases first, and the cases decide.
+  - Loaded by: Claude Code, at the start of every session in this folder.
+  - So Claude checks its work with the cases, and never edits them to pass.
+  - It is guidance. What stops an edit of the cases is the deny rule
+    in .claude/settings.json.
+  - Parts: the function's job, how to work on it, how to run and test.
 -->
 # Sign-up forms: transform_user_data
 

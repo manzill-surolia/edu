@@ -1,10 +1,13 @@
-"""The strict tools Claude records a document with
+"""
+The strict tools Claude records a document with.
 
-Nothing "runs" when Claude calls one of these. The schema describes the record we want, and the call's input is that
-record. Both designs are common, and to_record() gives both the same shape:
+Nothing "runs" when Claude calls one of these.
+  - The schema describes the record we want; the call's input is it.
+  - Both designs are common; to_record() gives both the same shape.
 
-  BY_TYPE      one tool per document type: Claude's choice of tool tells you the type
-  RECORD_TOOL  one tool for every type, with a doc_type field: one schema to test, batch and route
+  BY_TYPE      one tool per document type: the tool chosen gives the type
+  RECORD_TOOL  one tool for every type, with a doc_type field:
+               one schema to test, batch and route
 """
 
 from __future__ import annotations
@@ -21,10 +24,11 @@ def without(*names: str) -> dict[str, dict]:
     return {name: schema for name, schema in FIELDS.items() if name not in names}
 
 
-# Step 1: One tool per document type, each with only the fields that type has. The description says what
-# kind of document it is for, because that is what Claude chooses by. record_other keeps a pro forma from
-# being forced into one of the first two. It is short because a person takes that document, and because Claude 5.5
-# and earlier allow 16 nullable fields per request, all strict tools together: the first two use them all.
+# Step 1: Define one strict tool per document type, with its own fields.
+#   Why: Claude chooses a tool by its description, so the choice is the type.
+#   - record_other keeps a pro forma out of the first two.
+#   - It is short: a person takes that document, and Claude 5.5 and
+#     earlier allow 16 nullable fields across all strict tools.
 BY_TYPE = [
     strict_tool("record_invoice", "Record a supplier invoice: a request for payment.",
                 **without("doc_type", "doc_type_detail")),
@@ -34,12 +38,13 @@ BY_TYPE = [
                 doc_type_detail=TEXT, vendor=TEXT, currency=FIELDS["currency"]),
 ]
 
-# One tool for every type. The pages from S6.2 on use this one.
+# One tool for every type. Every program after extraction/extract.py uses it.
 ONE_RECORD = "Record one purchase document. Use null for anything it doesn't state."
 RECORD_TOOL = strict_tool("record_document", ONE_RECORD, **FIELDS)
 
-# The same record, plus a confidence for each field where a mistake pays the wrong person or amount. Everything on
-# its way to the ledger uses this one (S6.5, S6.6).
+# The same record, plus a confidence for each field where a mistake pays
+# the wrong person or amount. Everything on its way to the ledger uses it
+# (batch/nightly.py, review/routing.py).
 GATED = ("vendor", "document_number", "total")
 CONFIDENCE = obj(**{name: {"type": "number"} for name in GATED}) | {
     "description": "For each field, 0 to 1: how sure you are that the value matches the document."}

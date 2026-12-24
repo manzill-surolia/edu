@@ -1,4 +1,7 @@
-"""Accuracy on labelled papers, split by document type and field
+"""
+Measures accuracy on labelled papers, by document type and field.
+
+  - Each row is one value: its confidence and whether it was right.
 """
 
 from __future__ import annotations
@@ -11,7 +14,8 @@ from schemas.with_confidence import SCORED, SCORED_TOOL
 
 def read_values(client, papers: list[dict]) -> list[dict]:
     """One row per field: the value, its confidence, and whether it matches the label."""
-    # Step 2: Run the papers a person has already labelled. Without labels there is no accuracy to compare with.
+    # Step 2: Run the papers a person has already labelled.
+    #   Why: without labels there is no accuracy to compare with.
     rows = []
     for paper in papers:
         found = extract(client, ask(paper["text"]), tool=SCORED_TOOL)
@@ -33,8 +37,9 @@ def segment(rows: list[dict], kind: str, field: str) -> list[dict]:
 
 
 def by_segment(rows: list[dict]) -> dict[tuple[str, str], float]:
-    # Step 3: One overall number can hide a segment that is often wrong, so split the same rows by document type
-    # and field. A high average only says that the weak segments are small.
+    # Step 3: Split the accuracy by document type and field.
+    #   Why: one overall number can hide a segment that is often wrong.
+    #   - A high average only says that the weak segments are small.
     return {(kind, field): accuracy(segment(rows, kind, field)) for kind in KINDS for field in SCORED}
 
 

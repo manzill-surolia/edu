@@ -1,11 +1,13 @@
 ---
-# Rules that load only for matching files
-# The team's API conventions, for handlers in src/api/ only. Claude Code adds this rule to the context the
-# first time Claude reads or edits a file there, and keeps it for the rest of the session.
-# The list below the frontmatter says how a handler checks its input, returns an error and stays thin.
-# Claude Code removes the frontmatter, these comments included, before the rule reaches Claude.
-# Step 1: `paths` makes the rule wait until Claude works on a file in src/api. privacy.md has none,
-# so it loads at the start of every session, like CLAUDE.md.
+# The team's API conventions, for handlers in src/api/ only.
+#   - Loaded by: Claude Code, the first time Claude reads or edits a file
+#     there; it stays for the rest of the session.
+#   - Parts: how a handler checks its input, returns an error, stays thin.
+#   - Claude Code removes the frontmatter, these comments included.
+# Step 1: Scope the rule with `paths` to the files in src/api.
+#   Why: it then loads only once Claude works on a handler there.
+#   - privacy.md has no paths, so it loads at the start of every
+#     session, like CLAUDE.md.
 paths: ["src/api/**/*"]
 ---
 

@@ -1,9 +1,11 @@
 ---
-# Subagent: writes the report from findings and errors
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: coordinator/research.py for the program, which then adds the notes about gaps. In
-#   Claude Code, the coordinator starts it with all findings and errors in its prompt.
-# tools: none, so it can't fill a gap with a fact of its own. These # lines are not sent.
+# Subagent: writes the report from findings and errors.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: coordinator/research.py for the program, which then
+#     adds the notes about gaps. In Claude Code, the coordinator starts
+#     it with all findings and errors in its prompt.
+#   - tools: none, so it can't fill a gap with a fact of its own.
+#   - These # lines are not sent.
 name: synthesis
 description: "Writes a report from the findings and the errors of other subagents. It has no tools: put every finding and every error in its prompt, whole."
 tools: []

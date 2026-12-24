@@ -82,14 +82,14 @@ after:   source -> finding = claim + excerpt + url + title + kind + date
          the report: code writes the sources under each claim, from the ids
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The format of a structured finding | `.claude/schemas/structured_finding.json`, read by `provenance/contract.py` |
-| 2. The web search subagent | `.claude/agents/web-search.md` |
-| 3. The document analysis subagent | `.claude/agents/document-analysis.md` |
-| 4. The synthesis subagent: its rules and the report's structure | `.claude/agents/synthesis.md`; `provenance/report.py` checks the rules and writes the report |
-| 5. The coordinator's prompts for the subagents | `prompts/coordinator_subagent_context.md`, sent by `coordinator/pipeline.py` |
-| 6. The contract in the project's memory: a lost source is corrected at the subagent | `CLAUDE.md`; the program does it in `subagents/runner.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The format of a structured finding | `.claude/schemas/structured_finding.json`, read by `provenance/contract.py` | 1, 3 |
+| 2. The web search subagent | `.claude/agents/web-search.md` | 3 |
+| 3. The document analysis subagent | `.claude/agents/document-analysis.md` | 3 |
+| 4. The synthesis subagent: its rules and the report's structure | `.claude/agents/synthesis.md`; `provenance/report.py` checks the rules and writes the report | 5, 6, 7, 8 |
+| 5. The coordinator's prompts for the subagents | `prompts/coordinator_subagent_context.md`, sent by `coordinator/pipeline.py` | 2 |
+| 6. The contract in the project's memory: a lost source is corrected at the subagent | `CLAUDE.md`; the program does it in `subagents/runner.py` | 4 |
 
 **Remember:** a source gets lost at the first hand-over that drops it. Keep claim and source in one record from there on.
 

@@ -1,7 +1,11 @@
-"""RAG architecture — chunking, embedding, and the retrieval pipeline
+"""
+Chunks documents with overlap, embeds them and retrieves by similarity.
+
+  - Overlap keeps a fact on a chunk boundary whole in one chunk.
+  - Each chunk carries metadata (doc_id, title, position) for citing.
 
 Run:
-  python chunk_and_embed.py          (offline, standard library only)
+  python chunk_and_embed.py          offline, standard library only
 """
 
 from __future__ import annotations

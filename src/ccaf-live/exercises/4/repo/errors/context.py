@@ -1,15 +1,18 @@
-"""What the coordinator is told about a failed subagent
+"""
+What the coordinator is told about a failed subagent.
 
-It goes back as the content of the tool_result, with is_error set, in the place
-where the report would have been.
+  - It goes back as the content of the tool_result, with is_error set,
+    in the place where the report would have been.
 """
 
 from __future__ import annotations
 
 
-# Whether a retry is worth it, and what to do instead, by failure type. The same brief would most likely be refused
-# again, so a refusal is not retried. Time, tokens or rounds that ran out, or a reply that is not JSON, may work
-# with a narrower brief: that is the default.
+# Whether a retry is worth it, and what to do instead, by failure type.
+#   - A refusal is not retried: the same brief would most likely be
+#     refused again.
+#   - Time, tokens or rounds that ran out, or a reply that is not JSON,
+#     may work with a narrower brief: that is the default.
 NEXT = {
     "refusal": (False, "Don't send the same brief again: it would most likely be refused again. Use partial_results "
                        "and report the gap."),
@@ -20,8 +23,11 @@ RETRY = (True, "Use partial_results. Retry once with a narrower brief, or go on 
 
 def error_context(agent: str, failure_type: str, query: str, partial: list[dict], detail: str = "") -> dict:
     """`failure_type` is a short name ("timeout", "refusal", "max_tokens" ...); `detail` says it in words."""
-    # Step 3: The failure as data. Type and is_retryable: is a retry worth it? Query: what exactly is missing?
-    # Partial results: what can still be used? Alternatives: what now? "Search failed" would answer none of these.
+    # Step 3: Return the failure as data the coordinator can act on.
+    #   Why: "Search failed" says neither what is missing nor what to do.
+    #   - Type and is_retryable: is a retry worth it?
+    #   - Query: what is missing? Partial results: what can still be used?
+    #   - Alternatives: what to do now.
     retryable, alternatives = NEXT.get(failure_type, RETRY)
     return {"status": "error", "failure_type": failure_type, "is_retryable": retryable, "detail": detail,
             "agent": agent, "attempted_query": query,

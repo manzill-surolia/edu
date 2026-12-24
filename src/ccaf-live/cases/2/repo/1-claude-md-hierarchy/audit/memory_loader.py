@@ -1,11 +1,13 @@
-"""What Claude Code loads, worked out from the files: at the start, and when a file is opened
+"""
+What Claude Code loads, worked out from the files.
 
-  at_launch(machine)                    before the first message: the user level, then the project level
-  on_open(machine, "src/api/users.js")  when Claude reads or edits a file: folder files and path rules
+  at_launch(machine)                    at the start: user, then project
+  on_open(machine, "src/api/users.js")  on a file: folder files, path rules
 
-It follows https://code.claude.com/docs/en/memory and never starts Claude Code. Left out, because this team has none
-of them: a CLAUDE.md managed by the company, AGENTS.md, memory files in the folders above the project, and rules in a
-sub-folder's own .claude/rules/. It reads nothing outside the project: the home folders are pretend ones in machines/.
+It follows https://code.claude.com/docs/en/memory; it never runs Claude.
+  - Left out, as this team has none: a company-managed CLAUDE.md,
+    AGENTS.md, memory files above the project, a sub-folder's rules.
+  - It reads nothing outside the project: the homes are in machines/.
 """
 
 from __future__ import annotations
@@ -98,8 +100,10 @@ def load(machine: Machine, path: Path, hops: int = 0) -> list[Loaded]:
     found = [Loaded(name, visible(path))]
     prose = re.sub(r"^```.*?^```|`[^`\n]*`", "", found[0].text, flags=re.S | re.M)  # in code, @path is only text
     for target in IMPORT.findall(prose) if hops < MAX_HOPS else []:
-        # Step 3: An import path is worked out on the machine that reads it. ~ is that person's own home folder, so
-        # @~/.claude/CLAUDE.md in a shared file names another file on every laptop, never the lead's.
+        # Step 3: Resolve each import path on the machine that reads it.
+        #   Why: ~ is that person's own home folder, never the lead's.
+        #   - So @~/.claude/CLAUDE.md in a shared file
+        #     names another file on every laptop.
         source = machine.home / target[2:] if target.startswith("~/") else path.parent / target
         found += load(machine, source.resolve(), hops + 1)
     return found
@@ -150,13 +154,14 @@ def at_launch(machine: Machine) -> list[Loaded]:
     """What is in the conversation before the first message, in order. The files add up; none replaces another."""
     root = machine.repo.root
     always = [rule for paths, rule in rules(machine) if not paths]  # a rule without paths loads like a CLAUDE.md
-    # Step 1: The user level loads first. It is read from this person's own home folder, so what is written there
-    # loads in every project they open, and on nobody else's machine.
+    # Step 1: Load the user level first, from this person's home folder.
+    #   Why: it loads in all their projects, and on nobody else's machine.
     found = load(machine, machine.home / ".claude" / "CLAUDE.md")
     found += [rule for rule in always if rule.name.startswith("~/")]
 
-    # Step 5: Then the project level, from this person's copy of the repository. It can be CLAUDE.md or
-    # .claude/CLAUDE.md. It is the same for everybody, because git gives everybody the same files.
+    # Step 5: Load the project level next, from this person's clone.
+    #   Why: git gives everybody the same files, so it is the same for all.
+    #   - It can be CLAUDE.md or .claude/CLAUDE.md.
     for name in ("CLAUDE.md", ".claude/CLAUDE.md"):
         found += load(machine, root / name)
     found += [rule for rule in always if not rule.name.startswith("~/")]

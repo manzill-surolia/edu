@@ -1,7 +1,7 @@
-"""The research team's tools: three sources about other banks
+"""The research team's tools: three sources about other banks.
 
-ask_source() returns what the source has said, unchanged, also when that is an error. errors/error_form.py turns it into one
-form before Claude reads it.
+ask_source() returns what the source has said, unchanged, errors too.
+  - errors/error_form.py turns it into one form before Claude reads it.
 """
 
 from __future__ import annotations

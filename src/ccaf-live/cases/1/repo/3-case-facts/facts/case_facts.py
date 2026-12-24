@@ -1,8 +1,12 @@
-"""The case facts: exact amounts, statuses and actions, copied by code from tool results
+"""
+The case facts: exact amounts, statuses and actions, copied from results.
 
-after_tool() runs after every tool call and copies the values the case needs. It takes the event of a PostToolUse or
-PostToolUseFailure hook, in the Claude Agent SDK's own shape. block() is the text that goes with the requests.
-Claude reads the facts and never writes them, so no recap can change a value.
+after_tool() runs after every tool call and copies what the case needs.
+  - It takes a PostToolUse or PostToolUseFailure hook's event,
+    in the Claude Agent SDK's own shape.
+  - block() is the text that goes with the requests.
+  - Claude reads the facts and never writes them,
+    so no recap can change a value.
 """
 
 from __future__ import annotations
@@ -11,8 +15,9 @@ from dataclasses import dataclass
 
 from mcp_server.tools import read_result
 
-# The structure of a case: which fields of which result are facts, and what the block calls them. Everything else in a
-# result (the warehouse, the carrier code) stays out of the block.
+# The structure of a case: which fields of which result are facts,
+# and what the block calls them.
+# Everything else in a result (the warehouse, the carrier code) stays out.
 KEEP = {
     "get_customer": {"email": "email"},
     "lookup_order": {"total": "order total", "status": "status", "due": "due", "tracking_number": "tracking number",
@@ -62,8 +67,9 @@ class CaseFacts:
         """The hook. {} means it changes nothing about the call: it only reads the result."""
         tool, args = event["tool_name"].split("__")[-1], event["tool_input"]
         call = (tool, args.get("order_id", ""))
-        # Step 4: A failed call gives no value, so no value is saved. Save that it failed instead. Without
-        # that line "billing could not be checked" would look the same as "no overcharge was found".
+        # Step 4: Write down a failed call instead of a value.
+        #   Why: "could not check billing" must not look like "no overcharge".
+        #   - A failed call gives no value, so no value is saved.
         if event["hook_event_name"] == "PostToolUseFailure":
             self.failed[call] = event["error"]
             self.log(f"[4] {tool} FAILED: {event['error']}")
@@ -79,16 +85,18 @@ class CaseFacts:
 
     def _save(self, tool: str, data: dict) -> None:
         about, new = data.get("order_id") or data["customer_id"], []
-        # Step 2: Copy the exact values out of the tool's result, right after the call and with the tool's
-        # name. Code does it, from the result: never from Claude's words, and never from a recap.
+        # Step 2: Copy the exact values out of the tool's result.
+        #   Why: Claude's words and a recap can change a value; a result can't.
+        #   - Right after the call, with the tool's name beside each value.
         for field, name in KEEP[tool].items():
             value = "none" if data[field] is None else money(data[field]) if field in MONEY else str(data[field])
             old = self.facts.get((about, name))
             if old is None:
                 self.facts[about, name] = Fact(value, tool)
                 new.append(f"{name} {value}")
-            # Step 6: The same field came back with another value, for example because a person worked on
-            # the order meanwhile. The new value replaces the old one, and "was" keeps what it was before.
+            # Step 6: Replace a value that changed, and keep the old one as "was".
+            #   Why: a person may have worked on the order meanwhile.
+            #   - The facts then say both how it is now and how it was.
             elif old.value != value:
                 self.facts[about, name] = Fact(value, tool, was=", ".join(filter(None, [old.was, old.value])))
                 self.log(f"[6] {name}: {old.value} -> {value}")
@@ -97,8 +105,10 @@ class CaseFacts:
             self.log(f"[2] {tool}: {', '.join(new)}")
 
     def _act(self, tool: str, data: dict) -> None:
-        # Step 5: Write down each action with its reference and who does the work. A refund is done by the
-        # agent. A ticket only passes the work on: a person still has to do it.
+        # Step 5: Write down each action with its reference and who does it.
+        #   Why: the customer must know what is done and what is still open.
+        #   - A refund is done by the agent (automated).
+        #   - A ticket only passes the work on: a person still has to do it.
         if tool == "process_refund":
             done = Action(data["refund_id"], f"refund of {money(data['amount'])} for {data['order_id']}, {data['status']}", "automated", tool)
         else:

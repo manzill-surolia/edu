@@ -1,7 +1,10 @@
-"""The set-up as it was: every developer keeps a list of servers at home, and one server does what GitHub's does already
+"""
+The old set-up: a server list per home, and a home-built issue search.
 
-Kept to compare with .mcp.json on the same questions; nothing else uses it. OLD_HOMES is what stood in three ~/.claude.json
-files. find_issue is the one tool of the "issues" server that the team had built for itself.
+Kept to compare with .mcp.json on the same questions; nothing else uses it.
+  - OLD_HOMES is what stood in three ~/.claude.json files.
+  - find_issue is the one tool of the "issues" server the team built,
+    though GitHub's own server does it already.
 """
 
 from __future__ import annotations
@@ -9,8 +12,10 @@ from __future__ import annotations
 from backend import issue_tracker
 from descriptions.contracts import schema
 
-# Step 1: Look at who has which server. Nobody shares anything: each developer hears about a server from a
-# colleague, copies it and names it. So the copies grow apart, and a new colleague has nothing at all.
+# Step 1: Look at who has which server.
+#   Why: nobody shares anything, so the copies grow apart.
+#   - Each developer hears of a server, copies it and names it.
+#   - A new colleague has nothing at all.
 OLD_HOMES = {
     "Priya": {"mcpServers": {
         "claims": {"command": "python", "args": ["/home/priya/claims/server.py"]},
@@ -26,8 +31,10 @@ ISSUE_TOOLS = [{"name": "find_issue", "description": "Finds an issue in our repo
 
 
 def find_issue(words: str) -> dict:
-    # Step 7: Take the server that exists for a standard tool. This one was quick to write and looks right. But the list
-    # comes in pages of 30 and has pull requests in it. GitHub's own server knows that, and GitHub keeps it up to date.
+    # Step 7: Use the server that exists for a standard tool.
+    #   Why: GitHub's own server knows the details, and GitHub keeps it current.
+    #   - This one was quick to write and looks right.
+    #   - But the list comes in pages of 30 and has pull requests in it.
     asked = issue_tracker.words_of(words)
     matches = [entry for entry in issue_tracker.page(1) if asked and asked <= issue_tracker.words_of(entry["title"])]  # WRONG on purpose
     return {"words": words, "matches": matches, "total": len(matches)}

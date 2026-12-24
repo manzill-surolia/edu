@@ -1,8 +1,11 @@
-"""The team's own four tools: the facts of the event for the researcher, and three narrow ones for the writer
+"""
+Four team tools: the event's facts, and three narrow ones for the writer.
 
-Work is one event report while the team works on it. Only code writes into it, from what the tools really returned. So
-verify_fact and the gate (roles/gate.py) never have to believe a sentence of an agent.
-ask_coordinator is described here, but roles/event_desk.py runs it: it has to start another agent.
+Work is one event report while the team works on it.
+  - Only code writes into it, from what the tools really returned.
+  - So verify_fact and roles/gate.py never believe an agent's sentence.
+ask_coordinator is described here, but roles/event_desk.py runs it:
+  - it has to start another agent.
 """
 
 from __future__ import annotations
@@ -116,8 +119,9 @@ def record_event(work: Work, flight: str, date: str, place: str, cause: str) -> 
 
 
 def verify_fact(work: Work, source: str, words: str) -> dict:
-    # Step 5: One narrow tool for the small thing that the writer needs all the time. It looks for one figure in
-    # a text that the team has already opened. No search field, no address: it can't be used to go looking.
+    # Step 5: Give the writer one narrow tool for its everyday small check.
+    #   Why: with no search field and no address, it can't go looking.
+    #   - It looks for one figure in a text the team has already opened.
     if source not in work.sources:
         raise LookupError(f"{source} is not a source of these findings. They are: {', '.join(work.sources)}. For anything new use ask_coordinator")
     if re.fullmatch(r"[\d\s.,]+", words):

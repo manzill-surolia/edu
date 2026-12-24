@@ -1,4 +1,9 @@
-"""The event desk: each agent has only the tools of its own job
+"""
+The event desk: each agent has only the tools of its own job.
+
+A team of three writes a report on one event.
+  - A gate in code holds the order of the calls.
+  - The writer asks the coordinator for anything new.
 
 Run:
   python -m roles.event_desk          scripted replies, no key
@@ -97,8 +102,10 @@ class EventDesk:
             self.log(f"[5] {args['words']} in {args['source']}: {found}")
 
     def find_out(self, question: str) -> dict:
-        # Step 6: What needs new research goes the long way: the coordinator starts the researcher, and only the
-        # answer and its sources come back. The writer never gets the tools for it, however useful they look.
+        # Step 6: Send new research the long way, through the coordinator.
+        #   Why: the writer never gets the research tools, however useful they look.
+        #   - The coordinator starts the researcher.
+        #   - Only the answer and its sources come back.
         if self.questions == MOST_QUESTIONS:
             return fail(f"{MOST_QUESTIONS} questions were the limit. Say in the report what is still open")
         self.questions += 1

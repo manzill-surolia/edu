@@ -1,7 +1,10 @@
-"""The email desk as it was: three versions, each with one mistake
+"""
+The email desk as it was: three versions, each with one mistake.
 
-Kept to compare with workflow/email_desk.py on the same emails; the tests hold what each one does wrong. No real email runs
-through them. Each returns a line that says what it did; where the claim ended up is in the backend.
+Kept to compare with workflow/email_desk.py on the same emails.
+  - The tests hold what each one does wrong. No real email runs through.
+  - Each returns a line saying what it did.
+  - Where the claim ended up is in the backend.
 """
 
 from __future__ import annotations

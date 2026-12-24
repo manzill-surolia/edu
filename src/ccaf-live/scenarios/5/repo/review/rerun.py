@@ -1,4 +1,8 @@
-"""No repeated comments after a push, and tests that add something
+"""
+Review the next push without repeating comments already posted.
+
+The posted findings go along with the new code, and code checks repeats.
+  - Then review/suggest_tests.py suggests tests the shop doesn't have.
 
 Run:
   python -m review.rerun          saved replies, no key needed
@@ -15,13 +19,14 @@ from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 
 def posted_findings() -> list[dict]:
-    # Step 1: Load what was posted on this pull request. A new `claude -p` run knows nothing about it, so
-    # without this list every push gets the same comments again.
+    # Step 1: Load the findings already posted on this pull request.
+    #   Why: a new `claude -p` run knows nothing about the last one.
+    #   - Without this list, every push gets the same comments again.
     return json.loads((SHOP / "posted_findings.json").read_text(encoding="utf-8"))
 
 
 def rerun_schema() -> dict:
-    """The findings of page S5.1, plus the status of each earlier finding."""
+    """The findings of review/headless.py, plus the status of each earlier finding."""
     schema, earlier = load_schema("findings"), load_schema("earlier")
     schema["properties"] |= earlier["properties"]
     schema["required"] = [*earlier["required"], *schema["required"]]
@@ -30,8 +35,10 @@ def rerun_schema() -> dict:
 
 def review_again(posted: list[dict]) -> tuple[dict[str, str], list[dict]]:
     """The status of each earlier finding by id, and what this run reports."""
-    # Step 2: Send the list with the new code and ask two separate questions: is each old finding fixed, and
-    # what is new. Mixed into one list, "still broken" and "newly broken" can't be told apart.
+    # Step 2: Send the list with the new code, and ask two questions.
+    #   Why: in one list, "still broken" and "newly broken" look the same.
+    #   - Is each old finding fixed?
+    #   - What is new?
     prompt = f"{load_prompt('rerun')} {json.dumps(posted)}"
     code = as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True)
     reply = ask(prompt, rerun_schema(), "rerun/second_push", stdin=code, cwd=SECOND_PUSH,
@@ -45,8 +52,10 @@ def place(finding: dict) -> tuple:
 
 
 def is_repeat(finding: dict, posted: list[dict], status: dict[str, str]) -> bool:
-    # Step 3: Check for repeats in code as well, because a prompt can't guarantee it. Compare with the open
-    # findings only: a fixed bug that comes back should be reported again. No answer counts as open.
+    # Step 3: Check for repeats in code as well.
+    #   Why: a prompt can't guarantee that nothing is repeated.
+    #   - Compare with open findings only: a bug back again is reported.
+    #   - No answer counts as open.
     still_open = [f for f in posted if status.get(f["id"]) != "fixed"]
     return place(finding) in {place(f) for f in still_open}
 

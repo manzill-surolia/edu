@@ -1,8 +1,11 @@
-"""The four subagents of the approval note: what each one is for, how it works, what it may use
+"""
+The four subagents of the approval note: purpose, method and tools.
 
-A definition has the parts of the Agent SDK's AgentDefinition (subagents/sdk_team.py hands them over as they are) and of a
-file in .claude/agents/. The coordinator reads `description` and nothing else. The subagent reads `prompt`, and then the
-one message that the coordinator writes for it.
+A definition has the parts of the Agent SDK's AgentDefinition
+and of a file in .claude/agents/.
+  - subagents/sdk_team.py hands them to the SDK as they are.
+  - The coordinator reads `description` and nothing else.
+  - A subagent reads `prompt`, then the one message the coordinator writes.
 """
 
 from __future__ import annotations
@@ -18,8 +21,10 @@ def with_format(who: Subagent) -> Subagent:
     return replace(who, prompt=who.prompt + FORMAT)
 
 
-# Step 1: A definition is a description, a prompt and the tools of one job. No researcher can file the
-# note, the writer can't search, and none of them has the Agent tool, so only the coordinator starts others.
+# Step 1: Define each subagent: a description, a prompt, one job's tools.
+#   Why: only the coordinator may start others, and each does one job.
+#   - No researcher can file the note; the writer can't search.
+#   - None of them has the Agent tool.
 NOTE_TEAM = {who.name: who for who in [
     with_format(TEAM["incident-search"]),
     with_format(TEAM["policy-analysis"]),

@@ -1,7 +1,10 @@
-"""The writer as it was: every tool of the company on its list, and nothing between a draft and the folder
+"""
+The writer as it was: every company tool, nothing between draft and folder.
 
-Kept to compare with roles/event_desk.py on the same findings; nothing else uses it. The writer's job, the findings and the
-code behind the tools are the same. Only the list is different, and that there is no narrow tool for a small check.
+Kept to compare with roles/event_desk.py on the same findings.
+  - Nothing else uses it.
+  - The job, the findings and the code behind the tools are the same.
+  - Only the list differs, and there is no narrow tool for a small check.
 """
 
 from __future__ import annotations
@@ -12,8 +15,10 @@ from errors.recovery import Recovery
 from roles.team import TOOLBOX, fitted
 from roles.team_tools import Work, file_report
 
-# Step 1: Look at what the writer could choose from. Its job needs one of these tools. The others belong to its
-# colleagues, or to the payout desk. Nothing here checks a single figure, so for that it has to do their work again.
+# Step 1: Look at what the writer could choose from.
+#   Why: its job needs only one of these tools.
+#   - The others belong to its colleagues, or to the payout desk.
+#   - None checks a single figure, so it has to redo their work for that.
 NAMES = [*lookups.HANDLERS, *payout_tools.SCHEMAS, "file_report"]
 ALL_TOOLS = [fitted(tool, NAMES) for tool in [*(TOOLBOX[name] for name in lookups.HANDLERS), *payout_tools.TOOLS, TOOLBOX["file_report"]]]
 

@@ -1,4 +1,9 @@
-"""Path rules: load conventions only for matching files
+"""
+Path rules: which rule in .claude/rules/ loads for which file.
+
+It reads the real rules and matches their paths as Claude Code does.
+  - A rule without paths loads at launch, like CLAUDE.md.
+  - A rule with paths loads when Claude opens a matching file.
 
 Run:
   python -m checks.path_rules   reads the real rules in .claude/rules/,
@@ -23,8 +28,11 @@ def expand(pattern: str) -> list[str]:
 
 
 def matches(pattern: str, path: str) -> bool:
-    """The forms in the Claude Code docs: ** crosses folders, * doesn't, and a pattern without a slash
-    (*.md) matches in every folder. Patterns start from the folder that holds .claude/."""
+    """The forms in the Claude Code docs: ** crosses folders, * doesn't.
+
+    A pattern without a slash (*.md) matches in every folder.
+    Patterns start from the folder that holds .claude/.
+    """
     if "/" not in pattern:
         pattern = "**/" + pattern
     regex = "".join({"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}.get(part, re.escape(part))
@@ -46,35 +54,41 @@ def read_rules() -> list[dict]:
 
 
 def at_launch(rules: list[dict]) -> list[dict]:
-    # Step 2: A rule without paths is in context from the start of every session, like CLAUDE.md. Keep that for
-    # rules that hold everywhere, such as security.md.
+    # Step 2: Leave paths out only for a rule that holds everywhere.
+    #   Why: a rule without paths is in context from the start of every session.
+    #   - It costs context like CLAUDE.md. security.md is such a rule.
     return [r for r in rules if not r["paths"]]
 
 
 def matching(rules: list[dict], path: str) -> list[str]:
-    # Step 3: Match the opened file against each rule's patterns. One file can match several rules: a test of an
-    # API handler gets the API rules and the test rules.
+    # Step 3: Match the opened file against every rule's patterns.
+    #   Why: one file can match several rules, and each of them applies.
+    #   - A test of an API handler gets the API rules and the test rules.
     return [r["name"] for r in rules if any(matches(p, path) for glob in r["paths"] for p in expand(glob))]
 
 
 def load_for_file(rules: list[dict], path: str, in_context: list[str]) -> list[str]:
-    # Step 4: Load what isn't in the conversation yet. Nobody has to ask for it, and it arrives when Claude touches
-    # the file, just before the rule is needed.
+    # Step 4: Load the matching rules that aren't in the conversation yet.
+    #   Why: a rule arrives when Claude touches the file, just before it's needed.
+    #   - Nobody has to ask for it.
     new = [name for name in matching(rules, path) if name not in in_context]
     in_context += new
     return new
 
 
 def folders_with_tests() -> list[str]:
-    # Step 5: Why not a CLAUDE.md per folder? Tests sit next to the code, so the same test rules would need one
-    # copy in each of these folders, and one more for every new folder.
+    # Step 5: List the folders with tests, to compare with a CLAUDE.md per folder.
+    #   Why: tests sit next to the code, so each folder would need a copy.
+    #   - And every new folder one more.
     found = [p.relative_to(PROJECT) for p in (PROJECT / "src").rglob("*.*")]
     return sorted({p.parent.as_posix() for p in found if matches("**/*.test.*", p.as_posix())})
 
 
 def ignored_fields(rule: dict) -> list[str]:
-    # Step 6: Check a draft before you commit it. Claude Code ignores a field it doesn't know, without an error, so a
-    # rule with `globs:` (the name another tool uses) has no paths and loads in every session.
+    # Step 6: Check a draft rule for fields Claude Code doesn't know.
+    #   Why: Claude Code ignores an unknown field, without an error.
+    #   - A rule with `globs:` (the name another tool uses) has no paths,
+    #     so it loads in every session.
     return [field for field in rule["fields"] if field != "paths"]
 
 

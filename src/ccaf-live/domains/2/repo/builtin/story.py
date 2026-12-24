@@ -1,9 +1,12 @@
-"""The calls of a run as lines to print: what was asked for, and what came back in short
+"""
+The calls of a run as lines to print: what was asked, what came back.
 
-  told()        every call with its line. Files that are read one after the other share a line
+  told()        every call with its line; files read one after the
+                other share a line
   tests_say()   the end of a test run: how many failed, and which
 
-What Claude gets back is longer: the whole text of a tool's result. Nothing is decided here.
+What Claude gets back is longer: the whole text of a tool's result.
+Nothing is decided here.
 """
 
 from __future__ import annotations

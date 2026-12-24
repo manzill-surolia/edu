@@ -1,9 +1,10 @@
-"""The sample: which five pull requests, one round on them, and the gate before the batch
+"""
+The sample: which five pull requests, one round, and the batch's gate.
 
-  pick(pulls)                        one pull request of every area
-  try_sample(client, sample, text)   {pull request: the problems of its tests}
-  show(found, log)                   which problem is in which pull requests
-  enough(found)                      True when the batch may go
+  pick(pulls)                       one pull request of every area
+  try_sample(client, sample, text)  {pull request: its tests' problems}
+  show(found, log)                  which problem is in which pulls
+  enough(found)                     True when the batch may go
 """
 
 from __future__ import annotations
@@ -16,9 +17,11 @@ NEEDED = 0.9  # the share of the sample that has to pass
 
 
 def pick(pulls: list[Pull]) -> list[Pull]:
-    # Step 1: One pull request of every area. The newest five would all be of one kind, and the batch would
-    # be the first to meet the other four. Each one comes from another place in its list, so the five belong
-    # to five clients.
+    # Step 1: Pick one pull request from every area of the code.
+    #   Why: the newest five would be of one kind; the batch would meet the
+    #   other four first.
+    #   - Each comes from another place in its list,
+    #     so the five belong to five clients.
     areas: dict[str, list[Pull]] = {}
     for pull in pulls:
         areas.setdefault(pull.area, []).append(pull)
@@ -56,6 +59,8 @@ def show(found: dict[int, list[Problem]], log) -> None:
 
 
 def enough(found: dict[int, list[Problem]]) -> bool:
-    # Step 6: The gate before the batch. The number stands here before the first round, so nobody lowers it
-    # when a deadline is near. In a sample of five, 90% means all five.
+    # Step 6: Let the batch go only when 90% of the sample pass.
+    #   Why: the number is set before the first round, so nobody lowers it
+    #   when a deadline is near.
+    #   - In a sample of five, 90% means all five.
     return bool(found) and good(found) >= NEEDED * len(found)

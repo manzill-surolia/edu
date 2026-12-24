@@ -1,7 +1,8 @@
-"""Runs one subagent on one brief, in a conversation of its own
+"""
+Runs one subagent on one brief, in a conversation of its own.
 
-The coordinator uses it for every Agent call (coordinator/), and the later pages for
-their research and synthesis runs.
+  - The coordinator uses it for every Agent call (coordinator/).
+  - The research and synthesis runs use it too.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ def run_subagent(client, name: str, brief: str, run_tool=tools.run_tool, **extra
                 results.append(tool_result(call, str(exc), failed=True))
         return results
 
-    # Step 3: A new conversation with one message: the brief. The coordinator's history is not passed, and
-    # what the subagent reads stays in here. Only its final text goes back.
+    # Step 3: Start the subagent in a new conversation with one message.
+    #   Why: the brief is all it gets; the coordinator's history stays behind.
+    #   - What the subagent reads stays in here.
+    #   - Only its final text goes back.
     return talk(client, agent["prompt"], [tools.TOOLS[t] for t in agent["tools"]], brief, run_calls, **extra)

@@ -89,7 +89,7 @@ question -> coordinator/pipeline.py, only tool: Agent (delegate.py)
      synthesis/: check the draft -> report with sources, conflicts and gaps
 ```
 
-`python -m coordinator.pipeline` runs this whole picture. Each exam page runs one part of it, so you can see that part alone.
+`python -m coordinator.pipeline` runs this whole picture. Each of the other programs runs one part of it, so you can see that part alone.
 
 **Remember:** a subagent knows only its brief, a finding travels with its source, and a failure is reported, not hidden.
 

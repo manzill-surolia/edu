@@ -1,10 +1,13 @@
 ---
-# Path rule: the test standards, for every test file in any folder
-# Claude Code loads this rule when Claude reads or edits a file that matches paths, for example
-# src/components/UserCard.test.tsx. Until then it takes no room in the conversation.
-# Claude Code removes this frontmatter, comments included, before the rule reaches Claude.
+# Path rule: the test standards, for every test file in any folder.
+#   - Loaded by: Claude Code, when Claude reads or edits a file that
+#     matches paths, for example src/components/UserCard.test.tsx.
+#   - Until then it takes no room in the conversation.
+#   - Claude Code removes this frontmatter, comments too, before Claude.
 
-# Step 6: Tests sit beside the code, in many folders. A glob follows the kind of file, so one rule is enough.
+# Step 6: Match the test files by a glob, in whatever folder they are.
+#   Why: tests sit beside the code in many folders; one rule covers all.
+#   - A glob follows the kind of file, not the folder.
 paths: ["**/*.test.tsx", "**/*.test.ts", "**/*.spec.js"]
 ---
 

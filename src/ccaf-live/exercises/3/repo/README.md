@@ -34,10 +34,10 @@ ccaf-exercise3/
 │   │   ├── office-plants.txt     a narrative paper with inline citations
 │   │   ├── quiet-rooms.txt       a table and a reference list
 │   │   └── labels.json           the right record of each, and why it is right
-│   ├── gaps/                     E3.1, E3.2: 1 complete paper, 2 that leave things out, labels.json
-│   ├── layouts/                  E3.3: 4 test papers, one per mix of formats, and labels.json
+│   ├── gaps/                     1 complete paper, 2 that leave things out, labels.json
+│   ├── layouts/                  4 test papers, one per mix of formats, and labels.json
 │   ├── library.py                loads the papers of the three folders above
-│   ├── corpus.py                 makes 100 more papers from templates, for E3.4 and E3.5
+│   ├── corpus.py                 makes 100 more papers from templates, for the batch and review
 │   └── README.md
 ├── review/                       which values a person checks
 │   ├── routing.py                thresholds per document type and field, then accept or a person
@@ -72,7 +72,7 @@ one paper  -> extraction/extract.py -> record -> validation/rules.py
                                  |                        |
                          fixed -> accepted      still null -> a person
 
-100 papers -> batch/pipeline.py: the request of E3.3, one custom_id for each paper
+100 papers -> batch/pipeline.py: the few-shot request, one custom_id for each paper
               -> only the failures go again
               -> a record that breaks a rule of validation/rules.py goes to a person
 

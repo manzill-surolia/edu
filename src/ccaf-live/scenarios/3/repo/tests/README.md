@@ -1,4 +1,4 @@
-# tests · One file per exam page, and one for `.claude/`
+# tests · One file per program, and one for `.claude/`
 
 | File | The rule it holds |
 | --- | --- |

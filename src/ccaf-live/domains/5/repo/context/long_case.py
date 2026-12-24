@@ -1,4 +1,8 @@
-"""Long cases: the exact facts stay where Claude reads well
+"""Long cases: the exact facts stay where Claude reads well.
+
+A support conversation that keeps its facts in a block of their own.
+  - The block goes with every message, at the end of the request.
+  - A new day starts a fresh conversation from facts read again.
 
 Run:
   python -m context.long_case          scripted replies, no key
@@ -41,8 +45,10 @@ class LongCase:
     def send(self, message: str) -> str:
         """One message of the customer. Returns the answer."""
         message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)  # only our code writes a facts block
-        # Step 4: Send the block with every message, right above the customer's words, at the end of the request.
-        # The older blocks stay where they are, because an earlier part of a conversation must not change.
+        # Step 4: Send the facts block with every message, above its words.
+        #   Why: the end of a request is where Claude reads best.
+        #   - The older blocks stay where they are: an earlier part of a
+        #     conversation must not change.
         request = [{"type": "text", "text": self.facts.block()}, {"type": "text", "text": message}]
         run = run_agent(self.client, request, system=SUPPORT, tools=TOOLS, call_tool=self.use_tool, history=self.messages)
         self.last_request = as_text(run.messages[:-1] if run.finished else run.messages)
@@ -52,8 +58,10 @@ class LongCase:
 
     def next_day(self) -> list[str]:
         """Go on with a new conversation. Returns what has changed at the bank meanwhile."""
-        # Step 5: Leave the long history behind and keep the facts. Code asks the bank for each dispute again, so
-        # the new conversation starts with a block that is true today, and not with a recap of yesterday.
+        # Step 5: Drop the long history, keep the facts, and read them again.
+        #   Why: a new conversation should start from what is true today.
+        #   - Code asks the bank for each dispute again.
+        #   - No recap of yesterday.
         changed = self.facts.read_again()
         self.messages = []
         return changed

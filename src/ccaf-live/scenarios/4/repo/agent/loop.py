@@ -1,8 +1,8 @@
 """
 The agent loop that every job shares: run what Claude asks for until stop_reason is "end_turn"
 
-Scenario 1 is about this loop. Here it carries the coding tools of agent/coding_tools.py, and S4.6 puts hooks around
-the tools that write. agent/sdk_agent.py is the same thing on the Claude Agent SDK, which runs the loop for you.
+Scenario 1 is about this loop. Here it carries the coding tools of agent/coding_tools.py, and agent/boilerplate.py
+puts hooks around the tools that write. agent/sdk_agent.py is the same thing on the Claude Agent SDK, which runs the loop for you.
 """
 
 from __future__ import annotations

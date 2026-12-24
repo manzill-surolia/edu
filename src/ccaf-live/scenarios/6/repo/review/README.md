@@ -8,7 +8,7 @@
 
 | Goes to a person | Goes to the ledger |
 | --- | --- |
-| A check of S6.4 still fails, however sure Claude is | All checks passed, some after a retry |
+| A check of `validation/rules.py` still fails, however sure Claude is | All checks passed, some after a retry |
 | Confidence below this segment's threshold | Every gated field is at or above its threshold |
 | Vendor, number or total is null, or the currency is unclear or other | 1 in 10 of each type goes in `samples`, for a person to compare with the source |
 

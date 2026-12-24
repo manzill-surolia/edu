@@ -1,7 +1,9 @@
-"""The three subagents: what each one is for, what it can use, and the run that keeps it apart
+"""
+The three subagents: what each is for, what it can use, and its run.
 
-The coordinator reads `description` to decide whether a claim needs the subagent. The subagent itself reads `prompt`
-and its brief, and nothing else. Each has the tools of its own job only.
+The coordinator reads `description` to decide if a claim needs one.
+  - The subagent reads only its `prompt` and its brief.
+  - Each has the tools of its own job only.
 """
 
 from __future__ import annotations
@@ -52,8 +54,11 @@ TEAM = {who.name: who for who in [
 
 
 def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = SUBAGENT_TOOLS) -> tuple[dict, list[str]]:
-    """Run one subagent on its brief. Returns the tool result for the coordinator, and the tools the subagent used.
-    `toolbox` holds the tool definitions that who.tools names."""
+    """Run one subagent on its brief.
+
+    Returns the tool result for the coordinator, and the tools it used.
+    `toolbox` holds the tool definitions that who.tools names.
+    """
     worked: list[dict] = []
     failed: dict[str, dict] = {}  # call -> its last error, until the same call works
 
@@ -67,20 +72,24 @@ def run_subagent(client, who: Subagent, brief: str, call_tool, toolbox: dict = S
             worked.append(data)
         return result
 
-    # Step 4: A subagent is the loop of Task 1.1 with its own prompt, its own tools and no `history`. The
-    # brief is its first message. What it reads stays in its own run; only its last message goes back.
+    # Step 4: Run each subagent as a loop of its own, with no shared history.
+    #   Why: what it reads stays in its run; only its last message goes back.
+    #   - It is run_agent() of loop/agent_loop.py, own prompt and own tools.
+    #   - The brief is its first message.
     run = run_agent(client, brief, system=who.prompt, tools=[toolbox[t] for t in who.tools], call_tool=watched)
 
-    # Step 6: A source that never answered goes back as an error with everything the next decision needs.
-    # Code writes it from the tool's own result, so it doesn't depend on the subagent mentioning it.
+    # Step 6: Return a source that never answered as an error, written by code.
+    #   Why: it can't depend on the subagent mentioning it.
+    #   - Code writes it from the tool's own result.
+    #   - It holds everything the next decision needs.
     for error in failed.values():
         if error.get("errorCategory") == "transient":
             details = {k: v for k, v in error.items() if k not in ("errorCategory", "description", "isRetryable")}
             return failure("transient", error["description"], retryable=error["isRetryable"], subagent=who.name, **details,
                            partial_results=worked, recovery_suggestion=who.if_it_fails), run.calls
 
-    # A run that was cut off has no answer, and one that ends without a word has none either. Passed on as a
-    # finding, an empty message would look like "nothing found".
+    # A run cut off, or one that ends without a word, has no answer.
+    # Passed on as a finding, an empty message would read "nothing found".
     if not run.finished or not run.answer.strip():
         how = "ended without an answer" if run.finished else f"stopped early: {run.stopped_by}"
         return failure("unfinished", f"{who.name} {how}", retryable=True, subagent=who.name,

@@ -1,4 +1,9 @@
-"""A project CLAUDE.md that reaches the whole team
+"""Check that the project's CLAUDE.md reaches the whole team.
+
+It works out what Claude Code loads for each person in the team.
+  - Every standard must reach Alice, Ben and Carla alike.
+  - A deny rule and a hook enforce what CLAUDE.md can only ask.
+  - Team commands are in git; a personal one reaches only its owner.
 
 Run:
   python -m checks.team_memory          works out what loads for each
@@ -19,8 +24,8 @@ from pathlib import Path
 from checks.team import HOMES, PROJECT, TEAM, check, split_frontmatter
 from explain import explained
 
-# What the team agreed on. Each phrase must be in the project's CLAUDE.md, because that is the file that travels
-# with the repository.
+# What the team agreed on. Each phrase must be in the project's CLAUDE.md:
+# that is the file that travels with the repository.
 STANDARDS = {
     "coding": ["2-space indentation", "Money is a whole number of cents"],
     "testing": ["Every bug fix starts with a test that fails", "Tests sit beside the code"],
@@ -30,8 +35,10 @@ STANDARDS = {
 
 def memory_at_launch(person: str) -> list[tuple[str, Path, str]]:
     """The CLAUDE.md files Claude Code reads when `person` starts it in the project folder."""
-    # Step 2: Personal file first, project file after it. Both are kept: nothing is overridden, so two files that
-    # disagree leave Claude to pick one. HTML comments are notes for people and are taken out first.
+    # Step 2: Load the personal file first, then the project file.
+    #   Why: both are kept and nothing is overridden.
+    #   - Two files that disagree leave Claude to pick one.
+    #   - HTML comments are notes for people, taken out first.
     places = [("user", HOMES / person / ".claude" / "CLAUDE.md"), ("project", PROJECT / "CLAUDE.md")]
     return [(level, path, re.sub(r"^<!--.*?-->\n?", "", path.read_text(encoding="utf-8"), flags=re.S | re.M))
             for level, path in places if path.is_file()]
@@ -52,11 +59,13 @@ def is_ignored(name: str, gitignore: str) -> bool:
 
 def enforced() -> tuple[list[str], dict[str, tuple[str, str]]]:
     """What the project's settings file enforces: the deny rules, and {call: (shell, command that runs before it)}."""
-    # Step 5: Two needs can't be left to a request in CLAUDE.md. "Never read .env" is a deny rule for Claude's file
-    # tools. "Typecheck before a commit" is a hook: its exit code 2 stops the commit and sends its stderr to Claude.
-    # On Windows Claude can commit with PowerShell too, so there is a handler per tool, each written for one shell.
-    # The PowerShell one says "shell": "powershell"; bash syntax would not even parse in PowerShell, so that hook
-    # would fail on every commit, whatever the typecheck said. Claude Code carries out both, not Claude.
+    # Step 5: Enforce two needs in settings, not by a request in CLAUDE.md.
+    #   Why: Claude can miss a line; Claude Code carries these out itself.
+    #   - "Never read .env": a deny rule for Claude's file tools.
+    #   - "Typecheck before a commit": a hook; exit code 2 stops the
+    #     commit and sends its stderr to Claude.
+    #   - A handler per shell: Bash, and PowerShell with "shell":
+    #     "powershell", where bash syntax would fail on every commit.
     settings = json.loads((PROJECT / ".claude" / "settings.json").read_text(encoding="utf-8"))
     before = {hook.get("if", group.get("matcher", "any tool")): (hook.get("shell", "default shell"), hook.get("command", ""))
               for group in settings.get("hooks", {}).get("PreToolUse", []) for hook in group["hooks"]}
@@ -65,9 +74,11 @@ def enforced() -> tuple[list[str], dict[str, tuple[str, str]]]:
 
 def commands_for(person: str, homes: Path = HOMES) -> dict[str, tuple[str, Path]]:
     """The slash commands `person` can type in the project: {name: (level, file)}."""
-    # Step 6: A command is a Markdown file and its path gives the name: .claude/commands/ticket.md is /ticket, a file
-    # in a subfolder gets the folder in front (/api:check). The project's folder is in git, so everyone has it;
-    # ~/.claude/commands/ stays on one machine. With the same name in both, the personal one wins: it comes last.
+    # Step 6: Find each command by its path: ticket.md is /ticket.
+    #   Why: the project's folder is in git, so everyone has its commands.
+    #   - A subfolder goes in front: api/check.md is /api:check.
+    #   - ~/.claude/commands/ stays on one machine.
+    #   - Same name in both: the personal one wins, as it comes last.
     found = {}
     for level, folder in [("project", PROJECT / ".claude" / "commands"), ("user", homes / person / ".claude" / "commands")]:
         found |= {":".join(f.relative_to(folder).with_suffix("").parts): (level, f) for f in sorted(folder.rglob("*.md"))}
@@ -75,8 +86,13 @@ def commands_for(person: str, homes: Path = HOMES) -> dict[str, tuple[str, Path]
 
 
 def fill(command: Path, typed: str) -> str:
-    """The prompt Claude gets for /name followed by `typed`: the text under the frontmatter, arguments filled in.
-    $ARGUMENTS is everything typed; $0, $1 ... (or $ARGUMENTS[0] ...) are single arguments, counted from 0."""
+    """The prompt Claude gets for /name followed by `typed`.
+
+    It is the text under the frontmatter, with the arguments filled in.
+      - $ARGUMENTS is everything typed.
+      - $0, $1 ... (or $ARGUMENTS[0] ...) are single arguments,
+        counted from 0.
+    """
     args = shlex.split(typed)  # quotes keep words together: "one night too many" is one argument
 
     def one(m: re.Match) -> str:
@@ -104,15 +120,17 @@ def main() -> None:
     for person, files in memory.items():
         say(f"[2] {person} loads: " + ", then ".join(f"{level} CLAUDE.md" for level, _, _ in files))
 
-    # Step 3: The consistency test. For each standard, list the people whose session contains it.
-    # Carla has no personal settings at all, which is what makes her the useful test.
+    # Step 3: List, for each standard, the people whose session has it.
+    #   Why: a standard helps only if it reaches everyone.
+    #   - Carla has no personal settings at all: the useful test.
     everything = [p for phrases in STANDARDS.values() for p in phrases]
     reached = {phrase: who_gets(phrase, memory) for phrase in everything}
     for phrase, people in reached.items():
         say(f"[3] {len(people)}/{len(TEAM)} get: {phrase[:41]}")
 
-    # Step 4: The same test finds the usual mistake. This line was written in Alice's home folder, so it works
-    # on her machine, she reports no problem, and nobody else has it.
+    # Step 4: Run the same test on a line from Alice's home folder.
+    #   Why: it finds the usual mistake, a standard only one person has.
+    #   - It works on her machine, so she reports no problem.
     personal = "Show the diff first"
     only = who_gets(personal, memory)
     say(f"[4] {len(only)}/{len(TEAM)} get: {personal}\n      only {', '.join(only)}: it is in ~/.claude/CLAUDE.md")

@@ -1,10 +1,11 @@
 ---
-# Subagent: finds sources for one area or one region
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: subagents/runner.py for the program. In Claude Code, the coordinator starts it,
-#   several at a time.
-# tools: Claude Code's own. The program gives it search_web instead, on a pretend web
-#   (subagents/search.py). These # lines are not sent.
+# Subagent: finds sources for one area or one region.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: subagents/runner.py for the program. In Claude Code, the
+#     coordinator starts it, several at a time.
+#   - tools: Claude Code's own. The program gives it search_web, on a
+#     pretend web (subagents/search.py).
+#   - These # lines are not sent.
 name: web-search
 description: Finds sources for one area or one region of a research request. Several can work at the same time. Name the topic, the area, and what is missing.
 tools: WebSearch, WebFetch

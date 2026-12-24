@@ -1,7 +1,9 @@
-"""The gate around the desk's tools: a call runs only when the steps before it are done
+"""
+The gate around the desk's tools: a call runs only after its steps.
 
-It is wrapped around call_tool, the one place where run_agent() runs a tool, so no call can go past it. why_closed() is the
-whole workflow, from top to bottom. In the Agent SDK the same check is a PreToolUse hook, and record() a PostToolUse hook.
+It wraps call_tool, where run_agent() runs every tool: no call gets past.
+  - why_closed() is the whole workflow, from top to bottom.
+  - In the Agent SDK it is a PreToolUse hook; record() a PostToolUse one.
 """
 
 from __future__ import annotations
@@ -18,8 +20,10 @@ class Gate:
         self.case, self.run_tool, self.log = case, run_tool, log
 
     def call_tool(self, name: str, args: dict) -> dict:
-        # Step 2: Every call comes through here before its tool runs. If a step before it is missing, the
-        # tool doesn't run. The reason goes back as the call's result and says what to do first.
+        # Step 2: Stop any call whose earlier steps are not done.
+        #   Why: a tool must never run before the steps it depends on.
+        #   - Every call passes here before its tool runs.
+        #   - The reason goes back as the result and says what to do first.
         if reason := self.why_closed(name, args):
             self.case.calls.append(f"{name} (blocked)")
             self.log(f"[2] {name} BLOCKED: {reason.partition('. ')[0]}")
@@ -65,8 +69,10 @@ class Gate:
         """What a tool's result changes for the calls after it."""
         case = self.case
         if name == "verify_customer":
-            # Step 3: Read the result of the check. That the check was called proves nothing: it can also say
-            # false. Only verified_status true opens the next step, and nothing Claude writes can open it.
+            # Step 3: Read what the check returned, not that it was called.
+            #   Why: a check can also say false.
+            #   - Only verified_status true opens the next step.
+            #   - Nothing Claude writes can open it.
             case.checked = True
             if data.get("verified_status") is True:
                 case.customer = data

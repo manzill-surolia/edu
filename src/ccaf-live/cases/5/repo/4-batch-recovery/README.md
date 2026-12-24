@@ -74,16 +74,16 @@ One long file, from the failure to its tests: `pr-1064` is the freight list of F
 | First batch | `pr-1064` | `errored`, `invalid_request_error`. The input has 4,496 tokens, the pretend window holds 4,000 |
 | Retry batch | `pr-1064-chunk-1of3`, `-2of3`, `-3of3` | Three test files. Together they test all 95 functions |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Prepare and submit the batch | `first_batch()` in `recovery/batches.py` |
-| Poll the batch status | `wait()` in `recovery/batches.py` |
-| Analyze the results, group the failures by type | `judge()` in `recovery/causes.py` |
-| Chunk large files for the retry | `chunks()` in `recovery/chunks.py` |
-| Submit the retry batch, with only the failed requests | `next_batch()` in `recovery/night.py`, `retry()` in `recovery/run.py` |
-| Store the metadata of both batches | `save()` in `ci/job.py`, which writes `night.json` |
-| Merge the original and the retry results | `tests()` in `recovery/night.py`, `report()` in `recovery/report.py` |
-| The four jobs of the workflow | `.github/workflows/test-generation-batch-recovery.yml` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Prepare and submit the batch | `first_batch()` in `recovery/batches.py` | 1 |
+| Poll the batch status | `wait()` in `recovery/batches.py` | – |
+| Analyze the results, group the failures by type | `judge()` in `recovery/causes.py` | 2, 3 |
+| Chunk large files for the retry | `chunks()` in `recovery/chunks.py` | 5 |
+| Submit the retry batch, with only the failed requests | `next_batch()` in `recovery/night.py`, `retry()` in `recovery/run.py` | 4, 6 |
+| Store the metadata of both batches | `save()` in `ci/job.py`, which writes `night.json` | – |
+| Merge the original and the retry results | `tests()` in `recovery/night.py`, `report()` in `recovery/report.py` | 7, 8 |
+| The four jobs of the workflow | `.github/workflows/test-generation-batch-recovery.yml` | – |
 
 **Remember:** find the failures by `custom_id`, fix the cause, and send only those again. A pull request in chunks is done when all its chunks are.
 

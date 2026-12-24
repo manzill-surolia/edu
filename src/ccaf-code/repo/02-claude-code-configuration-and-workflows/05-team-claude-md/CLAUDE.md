@@ -1,8 +1,13 @@
 <!--
-Writing effective CLAUDE.md instructions for teams
+Team instructions for a payments API, loaded by Claude Code every session.
+
+  - Exact commands for setup, tests, lint and the local server.
+  - How the team works: branches, failing test first, PR size.
+  - Short and specific; compare with before-CLAUDE.md in this folder.
 
 Run:
-  Reference file. Copy into a repository root and run /memory to confirm it loads.
+  Reference file. Copy into a repository root and run /memory to confirm
+  it loads.
 -->
 
 # Payments API · team instructions

@@ -1,8 +1,13 @@
-"""A conversation in plan mode: Claude looks and shows a plan, and nothing changes until somebody approves it
+"""
+A conversation in plan mode: Claude looks and shows a plan.
+Nothing changes until somebody approves it.
 
-It is the conversation of commands/run_a_command.py with one more state, `planning`, and two more tools with Claude Code's
-own names. ExitPlanMode shows a plan, and Agent starts the Explore subagent. The same tools are there before and after the
-approval. Only what the program does with a call changes.
+The conversation of commands/run_a_command.py, with one more state.
+  - `planning` is that state.
+  - Two more tools, with Claude Code's own names:
+    ExitPlanMode shows a plan, Agent starts the Explore subagent.
+  - The same tools are there before and after the approval.
+  - Only what the program does with a call changes.
 """
 
 from __future__ import annotations
@@ -42,9 +47,11 @@ class PlanSession(Conversation):
         given = block.input if isinstance(block.input, dict) else {}
         if block.name not in [t["name"] for t in tools]:
             return super().use(block, command, tools)  # a subagent has no ExitPlanMode and starts no other subagent
-        # Step 4: In plan mode the program refuses every Edit and Write, whatever settings.json allows. So Claude can't
-        # start by accident, and you can't forget to stop it. Reading and searching work. A shell command is not stopped
-        # by this: it goes by the usual rules, and one that settings.json allows runs and can change a file.
+        # Step 4: Refuse every Edit and Write while in plan mode.
+        #   Why: Claude can't start by accident, and you can't forget to stop it.
+        #   - This holds whatever settings.json allows. Reading and searching work.
+        #   - A shell command is not stopped here: it goes by the usual rules,
+        #     and one that settings.json allows can still change a file.
         if self.planning and block.name in ("Edit", "Write"):
             self.calls.append((block.name, str(given.get("file_path")), "denied"))
             self.log(f"      refused: {block.name} {given.get('file_path')}")
@@ -67,9 +74,11 @@ class PlanSession(Conversation):
         return answer, not approved
 
     def explore(self, prompt: str, kind: str) -> tuple[str, bool]:
-        # Step 7: The Explore subagent works in a list of messages of its own. Every file it reads goes in there, and the
-        # conversation gets the answer. Plan mode decides when files change. It doesn't keep what Claude reads out of the
-        # conversation, so a big search needs both: plan mode, and a subagent that does the reading.
+        # Step 7: Hand a big search to the Explore subagent.
+        #   Why: plan mode decides when files change, not what fills the context.
+        #   - The subagent reads into a message list of its own.
+        #   - The conversation gets only its answer.
+        #   - A big search needs both: plan mode, and a subagent that reads.
         if kind != "Explore":
             return f"There is no subagent {kind!r} here. Use Explore.", True
         self.forks.append([user(prompt)])

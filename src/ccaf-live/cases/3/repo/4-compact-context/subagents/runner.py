@@ -1,7 +1,10 @@
-"""The loop that runs one subagent, in a conversation of its own
+"""
+The loop that runs one subagent, in a conversation of its own.
 
-What the subagent reads and thinks stays in `messages` here. The program decides what leaves this conversation:
-before the fix it is all of it, after the fix a compact hand-over (session/compact.py).
+What the subagent reads and thinks stays in `messages` here.
+The program decides what leaves this conversation:
+  - before the fix, all of it;
+  - after the fix, a compact hand-over (session/compact.py).
 """
 
 from __future__ import annotations

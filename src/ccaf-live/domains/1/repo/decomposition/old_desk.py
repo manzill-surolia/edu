@@ -1,7 +1,10 @@
-"""The audit desk as it was: two versions, each with the wrong way to split a job
+"""
+The audit desk as it was: two versions, each splitting a job wrongly.
 
-Kept to compare with decomposition/audit_desk.py on the same jobs; the tests hold what each one does wrong. No real job runs
-through them. Each files its result under the same name as today's desk, so the two can be compared in the backend.
+Kept to compare with decomposition/audit_desk.py on the same jobs.
+  - The tests hold what each one does wrong. No real job runs through.
+  - Each files its result under the name today's desk uses,
+    so the two can be compared in the backend.
 """
 
 from __future__ import annotations
@@ -42,8 +45,12 @@ def fixed_plan(client) -> str:
 
 
 def same_line(claim_id: str) -> str:
-    """The check for one pattern: which invoices have a labour line without hours, and which of them were asked about?
-    A search can find this one because the page knows what to look for. Claude gets the instructions, not this list."""
+    """The check for one pattern: labour lines without hours.
+
+    Which invoices have one, and which of them were asked about?
+      - A search finds this one because the page knows what to look for.
+      - Claude gets the instructions, not this list.
+    """
     documents = audit_files.claim_file(claim_id)["documents"]
     there = [(name, number) for name, document in documents.items()
              for number, (line, _) in enumerate(document["lines"], 1) if line == "Labour"]

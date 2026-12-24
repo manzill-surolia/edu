@@ -1,11 +1,17 @@
-"""What each job of the workflow runs: pass 1, pass 2, or the merge
+"""
+What each job of the workflow runs: pass 1, pass 2, or the merge.
 
-  python -m ci.job local pr.diff local-issues.json --live               pass 1, one claude run per file
-  python -m ci.job integration pr.diff integration-issues.json --live   pass 2, one claude run
+  python -m ci.job local pr.diff local-issues.json --live
+      pass 1, one claude run per file
+  python -m ci.job integration pr.diff integration-issues.json --live
+      pass 2, one claude run
   python -m ci.job merge pr.diff local-issues.json integration-issues.json
-        prints the comment for the pull request; exit code 2 when something was not reviewed
+      prints the comment for the pull request;
+      exit code 2 when something was not reviewed
 
-The jobs run on different machines, so each pass leaves its result in a file, and GitHub hands the files over.
+The jobs run on different machines.
+  - Each pass leaves its result in a file.
+  - GitHub hands the files over to the merge.
 """
 
 from __future__ import annotations

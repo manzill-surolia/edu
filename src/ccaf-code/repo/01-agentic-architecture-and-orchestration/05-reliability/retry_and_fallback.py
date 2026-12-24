@@ -1,7 +1,14 @@
-"""Fallback and retry strategies
+"""
+Retries transient failures with backoff, then falls back explicitly.
+
+  - Only 429, 5xx, 529 and timeouts are retried, within a budget.
+  - Backoff is exponential with jitter, and honours retry-after.
+  - 400, 401, 403 and 404 stop at once; the fallback chain is logged.
 
 Run:
-  python 05-reliability/retry_and_fallback.py     # offline (simulated flaky calls; no sleeping for real)
+  python 05-reliability/retry_and_fallback.py     offline; simulated
+                                                  flaky calls, no
+                                                  real sleeping
 """
 
 from __future__ import annotations

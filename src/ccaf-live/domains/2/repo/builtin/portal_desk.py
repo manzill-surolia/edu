@@ -1,4 +1,9 @@
-"""The portal desk: search first, read little, change one place
+"""
+The portal desk: search first, read little, change one place.
+
+Claude works on a copy of the claims portal with small built-in tools.
+  - The prompt's rules say how to look and how to change something.
+  - The portal's tests show whether the change works.
 
 Run:
   python -m builtin.portal_desk          scripted replies, no key

@@ -1,12 +1,16 @@
 <!--
-Path-specific rules, subdirectory config, and file exclusion
+Rules that load only for matching paths, and files kept out of reach.
+
+  - .claude/rules/*.md with paths: frontmatter load for matching files.
+  - frontend/CLAUDE.md loads when a file in frontend/ is read.
+  - Read deny rules in settings.json keep files such as .env away.
 
 Run:
-  Reference folder. Inside Claude Code, /permissions shows the effective rules and
-  /memory shows which CLAUDE.md and rule files are loaded.
+  Reference folder. Inside Claude Code, /permissions shows the effective
+  rules and /memory shows which CLAUDE.md and rule files are loaded.
 -->
 
-# 04-path-rules · Topic 2.4
+# 04-path-rules
 
 ```
 04-path-rules/
@@ -38,7 +42,7 @@ Run:
   Deny beats allow, so an allow rule cannot re-open a denied path. Deny rules apply in
   every permission mode, bypassPermissions included. For a stronger boundary that also
   covers Bash (e.g. `cat .env`), enable the sandbox with filesystem.denyRead, or add a
-  PreToolUse hook (topic 2.9) that inspects Bash commands.
+  PreToolUse hook (see ../09-hooks/) that inspects Bash commands.
 -->
 
 ## Which mechanism?

@@ -1,10 +1,12 @@
-"""Why a request gave no tests, and what the next batch gets instead
+"""
+Why a request gave no tests, and what the next batch gets instead.
 
-  cause                                       the next batch gets
-  too long: the input is over the window      chunks of the file
-  cut off: the answer ran out of room         the same request, with twice the room
-  server error, or expired                    the same request again
-  anything else, such as invalid, refusal     nothing: a person looks at it
+  cause                                    the next batch gets
+  too long: the input is over the window   chunks of the file
+  cut off: the answer ran out of room      the same request,
+                                           with twice the room
+  server error, or expired                 the same request again
+  anything else, such as invalid, refusal  nothing: a person looks
 """
 
 from __future__ import annotations
@@ -16,7 +18,8 @@ from recovery.request import read_tests
 
 TOO_LONG, CUT_OFF, SERVER_ERROR, INVALID = "too long", "cut off", "server error", "invalid request"
 CHUNKS, MORE_ROOM, SAME, PERSON = "chunks of the file", "the same with twice the room", "the same again", "a person"
-# schema_enforcement_failed is a stop_reason: in rare cases the answer doesn't match the schema. Sending it again can help.
+# schema_enforcement_failed is a stop_reason: in rare cases the answer
+# doesn't match the schema. Sending it again can help.
 FIX = {TOO_LONG: CHUNKS, CUT_OFF: MORE_ROOM, SERVER_ERROR: SAME, "expired": SAME, "schema_enforcement_failed": SAME}
 
 SERVER_ERRORS = ("api_error", "overloaded_error", "timeout_error", "rate_limit_error")
@@ -45,8 +48,9 @@ def judge(result, tokens: Callable[[], int | None], window: int) -> Try:
     if error.type != "invalid_request_error":
         return Try(cause=error.type, detail=error.message)
 
-    # Step 3: "prompt is too long" has no error type of its own. It is an invalid_request_error, and so is a request
-    # with a mistake in it. The words of a message can change, so don't search them. Count the tokens instead.
+    # Step 3: Count the tokens to tell a too-long input from a bad request.
+    #   Why: both are an invalid_request_error; "too long" has no own type.
+    #   - The words of a message can change, so don't search them.
     count = tokens()
     if count is not None and count > window * NEARLY:
         return Try(cause=TOO_LONG, detail=f"{count:,} tokens, the window holds {window:,}")

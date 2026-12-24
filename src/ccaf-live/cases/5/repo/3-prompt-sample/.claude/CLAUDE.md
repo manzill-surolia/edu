@@ -1,10 +1,12 @@
 <!--
-The team's test standards: the prompt that the sample of five pull requests improves
-What it is for: it says what a good test is in this project. Claude Code loads .claude/CLAUDE.md by itself, for
-example when somebody types /generate-tests-ci. A batch request loads no file, so refine/standards.py puts this
-text into every request, without the notes for people.
-Parts: what every test looks like, then a section for each problem that the checks found. The run starts without
-the sections and adds one when the sample needs it: Fixtures, Existing tests, Edge cases, Examples.
+The team's test standards: the prompt the sample of five improves.
+  - For: saying what a good test is in this project.
+  - Loaded by: Claude Code, by itself, e.g. for /generate-tests-ci.
+  - A batch request loads no file, so refine/standards.py puts this
+    text into every request, without the notes for people.
+  - Parts: what every test looks like, then a section for each problem
+    the checks found: Fixtures, Existing tests, Edge cases, Examples.
+  - The run starts without the sections and adds one when needed.
 -->
 # Test standards for billing
 
@@ -47,7 +49,11 @@ Test the case that the pull request was made for. In billing it is usually one o
 - Twice: the same invoice paid a second time.
 - Limits: the last try that works and the first one that doesn't, both in one test.
 
-<!-- Step 5: Words were not enough. An example shows what they leave open: which values the old code gets wrong. A test with values that both versions get right has a good name and finds nothing. -->
+<!-- Step 5: Show example values that the old code gets wrong.
+     Why: words were not enough; an example shows what they leave open.
+     - A test with values both versions get right finds nothing,
+       however good its name is.
+-->
 ## Examples
 Choose values that give another result without the pull request.
 

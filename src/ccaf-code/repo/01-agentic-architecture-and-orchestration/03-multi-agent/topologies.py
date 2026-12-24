@@ -1,7 +1,12 @@
-"""Multi-agent topology patterns — hub-and-spoke, pipeline, peer-to-peer
+"""
+Prints the message flow of three multi-agent topologies.
+
+  - Hub-and-spoke: one coordinator talks to every worker.
+  - Pipeline: a fixed chain, each stage passes its output on.
+  - Peer-to-peer: agents message each other; it needs a round limit.
 
 Run:
-  python 03-multi-agent/topologies.py     # offline; prints the message flow of each topology
+  python 03-multi-agent/topologies.py     offline; prints each flow
 """
 
 from __future__ import annotations

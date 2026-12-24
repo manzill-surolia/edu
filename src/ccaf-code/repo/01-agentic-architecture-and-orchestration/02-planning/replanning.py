@@ -1,7 +1,13 @@
-"""Dynamic planning, replanning, and ambiguity handling
+"""
+Replans the remaining work when a step fails, and asks when unclear.
+
+  - Done steps are kept; only the rest of the plan changes.
+  - Replanning is capped, so a confused agent can't loop forever.
+  - A request with readings that lead to different outcomes gets
+    a clarifying question before anything runs.
 
 Run:
-  python 02-planning/replanning.py     # offline
+  python 02-planning/replanning.py     offline
 """
 
 from __future__ import annotations

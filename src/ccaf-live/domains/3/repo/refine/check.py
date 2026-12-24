@@ -1,13 +1,18 @@
-"""Runs the code that Claude wrote on every case, and says exactly what differs
+"""
+Runs Claude's code on every case, and says exactly what differs.
 
   python -m refine.check slug      also: record, refund, stock
 
-That line checks the file in your own copy of the shop, so the real Claude Code can run it after each change. In
-refine/next_message.py the same functions check the copy in memory.
+  - That line checks the file in your own copy of the shop,
+    so the real Claude Code can run it after each change.
+  - refine/next_message.py uses the same functions on the copy
+    in memory.
 
-The code is looked through before it runs: it may import a few modules of the standard library, and it can't open a file.
-That stops accidents. It is no sandbox, and an endless loop isn't stopped. So with --live you read each version and say yes
-before it runs. Code that nobody has read belongs in a container.
+The code is looked through before it runs.
+  - It may import a few standard modules, and can't open a file.
+  - That stops accidents. It is no sandbox; an endless loop runs on.
+  - So with --live you read each version and say yes before it runs.
+  - Code that nobody has read belongs in a container.
 """
 
 from __future__ import annotations
@@ -117,8 +122,9 @@ def failures(job: Job, results: list[Result]) -> str:
         return ""
     if isinstance(wrong[0].got, NotRun):
         return f"I could not run {job.path}: {wrong[0].got}."
-    # Step 4: Send the failing cases themselves: input, expected, actual. "It still gets some titles wrong" leaves Claude
-    # with the same guess as before. The cases that are right are counted, so that they stay right.
+    # Step 4: Send the failing cases themselves: input, expected, actual.
+    #   Why: "it still gets some titles wrong" leaves the same guess.
+    #   - The cases that pass are counted, so they stay right.
     blocks = [f"{job.name}: {result.case.shows}\n  input:    {result.case.given!r}\n  expected: {result.case.want!r}\n  got:      {plain(result.got)}"
               for result in wrong]
     return "\n".join([f"{len(wrong)} of {len(results)} cases fail:", *blocks,

@@ -5,7 +5,10 @@ allowed-tools: Read, Grep, Glob, Bash(git diff:*), Bash(git log:*)
 model: claude-opus-5-6
 ---
 <!--
-Custom slash commands — creation, structure, and distribution
+/review: reviews a file or the current diff, and reports without editing.
+
+  - $0 is the target path, $1 the focus; $ARGUMENTS holds both.
+  - allowed-tools limits it to reading and git diff and git log.
 
 Run:
   Copy .claude/commands/review.md into a repository, start claude, type:

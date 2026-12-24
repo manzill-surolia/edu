@@ -1,9 +1,11 @@
 ---
-# Test conventions by path: one rule per area, not one CLAUDE.md
-# The conventions for tests of routes and middleware. Claude Code loads this rule when Claude reads, writes or edits a
-# file that matches a pattern in `paths`, for example src/api/routes/users.test.js, and not before.
-# Three patterns, because this old app has its API code in three folders. One rule covers them all.
-# Claude Code removes this frontmatter, comments included, before the rule reaches Claude.
+# Test conventions by path: the rule for routes and middleware.
+#   - Loaded by: Claude Code, when Claude reads, writes or edits a file
+#     that matches `paths`, e.g. src/api/routes/users.test.js.
+#   - Three patterns: this old app has its API code in three folders.
+#     One rule covers them all.
+#   - Claude Code removes this frontmatter, comments included,
+#     before the rule reaches Claude.
 paths:
   - "src/api/**/*.test.js"
   - "src/routes/**/*.test.js"

@@ -1,4 +1,9 @@
-"""The payout desk: hooks fix what comes back and stop what goes out
+"""
+The payout desk: hooks fix what comes back and stop what goes out.
+
+Five hooks sit around the desk's tools, each with one job.
+  - After a tool: dates and codes into one format, poor reasons to a list.
+  - Before pay_out: no payout over the cap.
 
 Run:
   python -m hooks.payout_desk          scripted replies, no key needed
@@ -30,8 +35,9 @@ give that claim to a person. A call can be refused. Then nothing has happened, a
 
 
 def desk_hooks(log=quiet) -> list[Hook]:
-    # Step 1: Every hook has one job, and a matcher that names its tool. No two of them rewrite the same
-    # result: in the Agent SDK they would run side by side, and only one of the two rewrites would count.
+    # Step 1: Give every hook one job and a matcher that names its tool.
+    #   Why: the Agent SDK runs hooks side by side; only one rewrite would count.
+    #   - So no two hooks rewrite the same result.
     return [
         Hook("PreToolUse", "pay_out", "no payout over the cap", PayoutCap(log), on_failure="block"),
         Hook("PostToolUse", "get_policy", "seconds to a day",

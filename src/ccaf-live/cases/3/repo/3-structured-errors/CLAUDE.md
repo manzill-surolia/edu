@@ -1,9 +1,12 @@
 <!--
-The project's memory for Claude Code: the contract for errors
-What it is for: Claude Code reads this file at the start of every session in this folder, and each subagent in
-.claude/agents/ gets it too. That is how the format of an error reaches them there.
-What enforces the contract in the program: subagents/search.py, subagents/runner.py and coordinator/recovery.py. In a
-Claude Code session nothing does. Parts: how to run, the contract, the recovery, the report, research in a session.
+The project's memory for Claude Code: the contract for errors.
+  - Loaded by: Claude Code, at the start of every session in this
+    folder; each subagent in .claude/agents/ gets it too.
+  - That is how the format of an error reaches them there.
+  - Enforced in the program by subagents/search.py, subagents/runner.py
+    and coordinator/recovery.py. In Claude Code nothing enforces it.
+  - Parts: how to run, the contract, the recovery, the report,
+    research in a session.
 -->
 # Research team: a failure is never an empty result
 

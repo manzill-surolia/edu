@@ -1,4 +1,10 @@
-"""One pass per file, then one pass across the files
+"""
+One pass per file, then one pass across the files.
+
+A big pull request in one request gets an uneven review.
+  - Pass 1 sends each changed file alone, always with the same prompt.
+  - Pass 2 sends all files with one question: what breaks between them?
+  - Code merges both lists into one comment.
 
 Run:
   python -m review.multi_pass          scripted replies, no key
@@ -53,14 +59,18 @@ class Reviewer:
         return [text for name, text in self.sent.items() if name not in self.failed]
 
     def one_pass(self, files: dict) -> list[dict]:
-        # Step 1: The old way: one request with every file and every question. Nothing is cut off, all of it
-        # is there. But one answer has to cover 14 files, and it covers them unevenly.
+        # Step 1: Send every file and every question in one request first.
+        #   Why: this is the old job, to see where it gets shallow.
+        #   - Nothing is cut off: all of it is there.
+        #   - But one answer must cover 14 files, and covers them unevenly.
         self.log(f"[1] one request with {len(files)} files")
         return self.ask(ONE_PROMPT, "local-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
 
     def local_pass(self, files: dict) -> list[dict]:
-        # Step 3: Pass 1: one request per changed file, with that file only and always the same prompt. The
-        # last file gets as much attention as the first. The code sets "file": it knows which one it sent.
+        # Step 3: Review each changed file in a request of its own.
+        #   Why: the last file then gets as much attention as the first.
+        #   - That file only, and always the same prompt.
+        #   - The code sets "file": it knows which one it sent.
         requests = {path: as_text({path: rows}) for path, rows in files.items()}
         answers = self.ask(LOCAL_PROMPT, "local-review", requests)
         self.log(f"[3] {len(requests)} requests, one file in each")
@@ -70,8 +80,10 @@ class Reviewer:
         if len(files) < 2:
             return []  # one file alone has nothing it could disagree with
 
-        # Step 5: Pass 2: one request with all files again, but with one question: what goes wrong between
-        # them? It doesn't get the list of pass 1, which would point it at places that are found already.
+        # Step 5: Send all files again, with one question: what breaks between them?
+        #   Why: only a request that sees both files can find a broken contract.
+        #   - It doesn't get the list of pass 1.
+        #   - That list would point it at places that are found already.
         self.log(f"[5] one request with {len(files)} files, one question")
         return self.ask(INTEGRATION_PROMPT, "integration-review", {TOGETHER: as_text(files)}).get(TOGETHER, [])
 

@@ -1,7 +1,13 @@
-"""Hooks — lifecycle events, implementation, and exit code conventions
+"""
+A PreToolUse hook that blocks dangerous Bash, Edit and Write calls.
+
+  - Claude Code sends the event as JSON on stdin.
+  - Exit 2 blocks the call, and stderr goes back to Claude as the reason.
+  - Exit 0 lets the call through.
 
 Run:
-  python3 guard.py --demo        offline: runs sample events through the guard
+  python3 guard.py --demo                     offline: sample events
+                                              through the guard
   echo '<event json>' | python3 guard.py ; echo $?
 """
 from __future__ import annotations

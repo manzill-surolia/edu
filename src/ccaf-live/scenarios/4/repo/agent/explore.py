@@ -1,4 +1,8 @@
-"""Exploring a codebase: entry point first, then follow the names
+"""
+Answer a question about unknown code: entry point first, then the names.
+
+Claude gets only Grep, Glob and Read, so it can look but not change.
+  - The rules in SYSTEM say how to search; compare() checks the answer.
 
 Run:
   python -m agent.explore          scripted replies, no key needed
@@ -18,24 +22,33 @@ from claude_env import LIVE
 from mcp_server.code_index import find_callers
 
 RULES = [
-    # Step 1: Start where the program starts. The entry point tells you which parts are really used.
+    # Step 1: Start where the program starts: Grep for the entry point.
+    #   Why: the entry point tells you which parts are really used.
     "Start at the entry point: Grep for it.",
 
-    # Step 2: Read that one file. Its imports are the map: here invoice, labels and nightly are the features.
+    # Step 2: Read that one file and follow its imports.
+    #   Why: the imports are the map of the program.
+    #   - Here invoice, labels and nightly are the features.
     "Read it, and see what it imports. Read a file only when a search or an import points to it. "
     "Never read every file.",
 
-    # Step 3: Now the function itself. Note what is missing in the result: none of the three features show up,
-    # though all of them print prices. Something passes the function on.
+    # Step 3: Grep for the function's own name.
+    #   Why: the hits show who calls it, and who seems to be missing.
+    #   - None of the three features show up, yet all print prices.
+    #   - So something passes the function on.
     "To find who uses a function, Grep its name.",
 
-    # Step 4: compat.py uses it without being a feature, so read it. It gives the function two more names:
-    # calc (an alias) and get_rate (a wrapper).
+    # Step 4: Read the file that passes it on, and collect every name.
+    #   Why: stop at the first name and you miss callers.
+    #   - compat.py uses it without being a feature.
+    #   - It adds calc (an alias) and get_rate (a wrapper).
     "If a file only passes it on under other names (an alias, a wrapper function, a re-export), Read that file and "
     "collect ALL those names.",
 
-    # Step 5: Search for every exported name. Read the hits with care: tax.calc is a different function that
-    # happens to share a name, and nightly renames calc once more, to price_it.
+    # Step 5: Grep for every one of those names, and read the hits.
+    #   Why: a shared name is not always the same function.
+    #   - tax.calc is a different function with the same name.
+    #   - nightly renames calc once more, to price_it.
     "Grep for each of those names too.",
 
     "Asked who uses a function, answer with file names, one per line, and how each one reaches the function. "
@@ -51,9 +64,11 @@ def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
 
 
 def compare(answer: str, ws: CodingTools, function: str) -> tuple[list[str], list[str], list[str]]:
-    # Step 6: Check the answer against the code itself. mcp_server/code_index.py reads the syntax tree and
-    # follows aliases and one-line wrappers, which are all the routes shipping_fee takes in Depot, so here it
-    # gives the full list (S4.4 says what it can't see). A file too many is a mistake as well.
+    # Step 6: Check the answer against the callers the syntax tree gives.
+    #   Why: a missed file is a mistake, and a file too many is one too.
+    #   - mcp_server/code_index.py follows aliases and one-line wrappers.
+    #   - Those are all the routes shipping_fee takes in Depot.
+    #   - What it can't see is in mcp_server/descriptions.py.
     callers = sorted({call["file"] for call in find_callers(function, ws.root)})
     missed = [name for name in callers if name not in answer]
     others = [name for name in ws.files() if name in answer and name not in (*callers, "shop/pricing.py")]
@@ -79,7 +94,8 @@ def main() -> None:
     def on_call(round_no: int, name: str, args: dict, output: str) -> None:
         if name == "Read" and not output.startswith("Error"):
             opened.add(ws.name_of(args["file_path"]))
-        # The script makes one call per round, in the order of the flow. Real Claude picks its own route.
+        # The script makes one call per round, in the order of the flow.
+        # Real Claude picks its own route.
         show(name, args, output, f"round {round_no}:" if LIVE else f"[{round_no}]", limit=9, say=say)
 
     words = " ".join(a for a in sys.argv[1:] if not a.startswith("--"))

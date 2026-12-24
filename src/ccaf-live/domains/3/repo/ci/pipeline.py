@@ -1,4 +1,9 @@
-"""A run in CI: it ends, returns data, and knows only what you send
+"""
+A run in CI: it ends, returns data, and knows only what you send.
+
+Runs the review and the test jobs, first as before, then as now.
+  - The jobs before each have one mistake (ci/old_jobs.py).
+  - Now: -p, a JSON schema, a request with what came before.
 
 Run:
   python -m ci.pipeline          scripted replies, no key

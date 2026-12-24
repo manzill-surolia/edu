@@ -1,4 +1,8 @@
-"""Exploring a code base: notes in a file, the reading in subagents
+"""Exploring a code base: notes in a file, the reading in subagents.
+
+A coordinator asks questions; an explorer reads the code for each one.
+  - Findings go into notes on disk the moment they are made.
+  - An answer is accepted only when every file it names has a finding.
 
 Run:
   python -m exploration.find_cause          scripted replies, no key
@@ -71,8 +75,11 @@ class Exploration:
             self.longest = max(self.longest, len(as_text(run.messages[:-1] if run.finished else run.messages)))
             if not run.finished:
                 return run.answer
-            # Step 6: Check the answer against the notes. It has to name files, and each one needs a finding. A general
-            # answer goes back once. If the second one is no better, the reader is told.
+            # Step 6: Check the answer against the notes.
+            #   Why: a general answer can't be traced back to the code.
+            #   - It must name files, and each one needs a finding.
+            #   - A general answer goes back once; if still no better,
+            #     the reader is told.
             wrong = self.problem(run.answer)
             self.log(f"[6] answer {'NOT accepted: ' + wrong if wrong else 'accepted: every file it names has a finding'}")
             if not wrong:

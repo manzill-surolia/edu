@@ -1,9 +1,14 @@
-"""The two strict tools with which Claude records a document
+"""
+The two strict tools with which Claude records a document.
 
-Nothing runs when Claude calls one of them. The schema describes the record that Oakrow wants, and the input of the call is
-that record. Every field is required, so a gap is a null that everybody sees and never a missing key. misfits() holds a value
-against a schema in our own code: the program uses it to compare, the API does the same work for a strict tool. Only the form
-of a date is not looked at here. gap() in examples/example_desk.py does that before an invoice gets on the pay list.
+Nothing runs when Claude calls one: the call's input is the record.
+  - The schema describes the record that Oakrow wants.
+  - Every field is required, so a gap is a null that everybody sees,
+    never a missing key.
+  - misfits() holds a value against a schema in our own code; the API
+    does the same for a strict tool.
+  - The form of a date isn't checked here: gap() in
+    examples/example_desk.py does that before the pay list.
 """
 
 from __future__ import annotations
@@ -24,16 +29,20 @@ def strict_tool(name: str, description: str, **fields: dict) -> dict:
     return {"name": name, "description": description, "strict": True, "input_schema": shape(**fields)}
 
 
-# Step 6: The enum names the kinds we know. "other" and its detail are the way out for the next one: the record still
-# fits, nothing is filed under a wrong name, and the detail says which kind to add to the list one day.
+# Step 6: Give the enum a way out: "other", with a detail.
+#   Why: the next unknown kind must not be filed under a wrong name.
+#   - The record still fits the schema.
+#   - The detail says which kind to add to the list one day.
 KIND = {
     "kind": {"type": "string", "enum": ["invoice", "credit_note", "other"],
              "description": "invoice: asks for money for goods or work. credit_note: gives money back. other: neither of the two"},
     "kind_detail": TEXT_OR_NULL | {"description": "What the document calls itself, when kind is other. Else null"},
 }
 
-# Step 4: Every value that a document may not have can be null, and its description says when. The key stays required:
-# Claude may skip a key that is optional, and then nobody knows if the document has no value or if it was overlooked.
+# Step 4: Let every value a document may lack be null; keep keys required.
+#   Why: a skipped key can't tell "no value" from "overlooked".
+#   - Each description says when the value is null.
+#   - Claude may skip an optional key; a required one always comes.
 VALUES = {
     "supplier": TEXT_OR_NULL | {"description": "The firm that wrote the document"},
     "invoice_number": TEXT_OR_NULL | {"description": "The document's own number, as the supplier writes it"},

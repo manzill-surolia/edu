@@ -1,8 +1,10 @@
 <!--
-The project's memory for Claude Code: how to change the case facts here
-What it is for: Claude Code reads this file at the start of every session in this folder, so whoever edits the agent
-keeps the facts exact. It is not for the support agent: that one calls the Claude API, which never sees this file.
-The agent's own instructions are in agent/prompts.py. Parts: how to run, the rules for facts, where things go.
+The project's memory for Claude Code: how to change the case facts here.
+  - Loaded by: Claude Code, at the start of every session in this folder.
+  - So whoever edits the agent keeps the facts exact.
+  - Not for the support agent: it calls the Claude API, which never sees it.
+  - The agent's own instructions are in agent/prompts.py.
+  - Parts: how to run, the rules for facts, where things go.
 -->
 # Support agent: case facts that a recap can't lose
 

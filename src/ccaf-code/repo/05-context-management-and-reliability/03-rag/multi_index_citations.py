@@ -1,8 +1,16 @@
-"""Multi-index RAG, production hardening, and citation
+"""
+Routes a question to the right indexes, then checks the cited chunks.
+
+  - Each source has its own index; every chunk keeps its source name.
+  - Retrieved text is wrapped as data, never followed as instructions.
+  - Chunk ids in the answer are verified in code.
 
 Run:
-  python multi_index_citations.py                                  (offline: routing, prompt, citation check)
-  python multi_index_citations.py "How long do I have to return a laptop?" --live   (calls Claude)
+  python multi_index_citations.py
+      offline: routing, prompt, citation check
+  python multi_index_citations.py \
+      "How long do I have to return a laptop?" --live
+      calls Claude
 """
 
 from __future__ import annotations

@@ -2,9 +2,8 @@
 
 <!--
   This folder holds one runnable example per syllabus topic, 3.1 to 3.11.
-  Every file opens with a header block: the topic, what the exam tests,
-  the key ideas and the common wrong answers. Then the code, explained by
-  multi-line comments before each step.
+  Every file opens with a short header: what it does, what it shows and
+  how to run it. Then the code, explained by comments before each step.
 
   How to run
     pip install -r ../requirements.txt
@@ -19,8 +18,9 @@
     1. Prefill (ending the request with a partial assistant turn) returns a
        400 on current models. Steer the format with the system prompt or,
        better, structured outputs (output_config.format / messages.parse).
-    2. temperature, top_p and top_k return a 400 on current models. The exam
-       still tests what they do; today the levers are the prompt and effort.
+    2. temperature, top_p and top_k return a 400 on current models.
+       07_generation_parameters.py shows what they do; today the levers are
+       the prompt and effort.
     3. Thinking is adaptive (thinking={"type": "adaptive"}); depth is set with
        output_config={"effort": ...}. budget_tokens is legacy.
 -->

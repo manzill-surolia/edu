@@ -69,16 +69,16 @@ AFTER    Claude's reply -> stop_reason?
            other    -> UNFINISHED, with the reason
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| Before: flawed loop control, bugs 1 to 4 | `before/explorer.py`; steps 1 and 2 of the run |
-| After, fix 1: check `stop_reason` | Steps 3 and 7 in `agent/explorer.py` |
-| After: run every requested tool | Step 4 in `agent/explorer.py`; the tools are in `agent/tools.py` |
-| After: normalize the tool output | Step 5 in `agent/normalizer.py` |
-| After, fix 2: append to the conversation | Step 6 in `agent/explorer.py` |
-| After: no iteration cap that decides | Step 8 in `agent/explorer.py`: a safety net |
-| Test cases | `tests/test_explorer.py`, `tests/test_normalizer.py` |
-| File structure: configuration and rules | `CLAUDE.md`, `.claude/rules/codebase-exploration.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| Before: flawed loop control, bugs 1 to 4 | `before/explorer.py`; steps 1 and 2 of the run | 1, 2 |
+| After, fix 1: check `stop_reason` | Steps 3 and 7 in `agent/explorer.py` | 3, 7 |
+| After: run every requested tool | Step 4 in `agent/explorer.py`; the tools are in `agent/tools.py` | 4 |
+| After: normalize the tool output | Step 5 in `agent/normalizer.py` | 5 |
+| After, fix 2: append to the conversation | Step 6 in `agent/explorer.py` | 6 |
+| After: no iteration cap that decides | Step 8 in `agent/explorer.py`: a safety net | 8 |
+| Test cases | `tests/test_explorer.py`, `tests/test_normalizer.py` | – |
+| File structure: configuration and rules | `CLAUDE.md`, `.claude/rules/codebase-exploration.md` | – |
 
 **Remember:** don't read Claude's text to find out if it is done. `stop_reason` says it, in every reply.
 

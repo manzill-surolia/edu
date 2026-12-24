@@ -9,7 +9,7 @@
 | `scratchpad.py` | The plan, the findings and the files read, in `NOTES.md` |
 | `boilerplate.py` | Writes a new module, with hooks around every write |
 | `loop.py` | The loop all of them share |
-| `sdk_agent.py` | The same on the Claude Agent SDK, for `--live` of S4.3 and S4.6 |
+| `sdk_agent.py` | The same on the Claude Agent SDK, for `--live` of `mcp_server/which_servers.py` and `boilerplate.py` |
 | `workspace.py`, `console.py` | A throwaway copy of the code; printing for a narrow terminal |
 
 | You want to know or do | Tool |

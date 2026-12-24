@@ -1,13 +1,19 @@
-# Explicit review criteria: report this, leave that out
-# What it is for: GitHub runs this job on every push to a pull request. It writes the diff and the review standards
-# to files, runs `claude -p` on them, and shows the findings on the diff. review/command.py builds the same command
-# for the comparison, and a test fails when the two differ.
-# To use it: add an ANTHROPIC_API_KEY secret (repository Settings, Secrets and variables, Actions), and let an owner
-# approve changes to .claude/, CONVENTIONS.md and this file (CODEOWNERS): they decide what a review reports.
+# Explicit review criteria: report this, leave that out.
+#   - Runs: on every push to a pull request.
+#   - Writes the diff and the review standards to files, runs
+#     `claude -p` on them, and shows the findings on the diff.
+#   - review/command.py builds the same command for the comparison;
+#     a test fails when the two differ.
+# To use it:
+#   - Add an ANTHROPIC_API_KEY secret (repository Settings, Secrets
+#     and variables, Actions).
+#   - Let an owner approve changes to .claude/, CONVENTIONS.md and this
+#     file (CODEOWNERS): they decide what a review reports.
 #
-# BEFORE, the job was one step with a prompt that says nothing about what counts as an issue:
-#   claude -p "Review this pull request for bugs, errors, and potential issues. \
-#     Be thorough and check for anything that could break the code." < <(git diff origin/main) > review.json
+# BEFORE, one step, with a prompt that doesn't say what an issue is:
+#   claude -p "Review this pull request for bugs, errors, and
+#     potential issues. Be thorough and check for anything that
+#     could break the code." < <(git diff origin/main) > review.json
 name: Code review
 
 on:
@@ -29,16 +35,19 @@ jobs:
           persist-credentials: false
       - run: npm install -g @anthropic-ai/claude-code
 
-      # HEAD^1 is the base branch without this pull request. -U20 shows 20 lines around each change.
-      # The check stops the job when a category or a dismissed pattern has no rule.
+      # HEAD^1 is the base branch without this pull request.
+      # -U20 shows 20 lines around each change.
+      # The check stops the job when a category or a dismissed pattern
+      # has no rule.
       - name: Write the diff and the standards
         run: |
           git diff -U20 HEAD^1 HEAD > pr.diff
           python3 -m review.standards --check
           python3 -m review.standards > standards.md
 
-      # AFTER: the criteria go in as text, and the schema has a fixed list of categories.
-      # "|| true" leaves a failed run to the next step, which says why it failed.
+      # AFTER: the criteria go in as text.
+      # The schema has a fixed list of categories.
+      # "|| true" leaves a failed run to the next step, which says why.
       - name: Review code
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

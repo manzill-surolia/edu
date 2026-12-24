@@ -1,7 +1,9 @@
-"""The three reasons to hand a case to a person, and what code can show for each one
+"""The three reasons to hand a case to a person, and the proof for each.
 
-The reasons stand in the system prompt, with examples of both sides, because Claude has to recognise them. Code then asks
-for a proof before it lets a hand-over through. How angry a message sounds and how sure Claude feels are on no list.
+The reasons stand in the system prompt, with examples of both sides,
+because Claude has to recognise them.
+  - Code then asks for a proof before it lets a hand-over through.
+  - How angry a message sounds, or how sure Claude feels, is on no list.
 """
 
 from __future__ import annotations
@@ -32,8 +34,9 @@ def criteria() -> str:
 
 def proof(case: Case, reason: str, words: str) -> str:
     """What code can show for this reason. '' when there is nothing."""
-    # Step 4: Each reason needs something that code can check: the customer's own words, the rules that were read,
-    # or a count. A mood or a feeling can't be checked, so no case goes to a person because of one.
+    # Step 4: Demand a proof that code can check for each reason.
+    #   Why: a mood or a feeling can't be checked, so it sends no case.
+    #   - The customer's own words, the rules that were read, or a count.
     if reason == "asked for a person":
         return f'"{words}"'  # the desk has already checked that the customer wrote this
     if reason == "not decided by the rules":
@@ -51,8 +54,9 @@ FIRST = {  # what is missing when there is no proof
 
 def rule_against(name: str, args: dict, customer_id: str) -> str:
     """Why no rule allows this action. '' when one does."""
-    # Step 6: An action needs a rule that fits, and code tests that with the bank's own data. A rule that is only
-    # close doesn't count. Where the rules have a gap, a yes is not Claude's to give, and neither is a no.
+    # Step 6: Allow an action only when a rule fits, tested on bank data.
+    #   Why: where the rules have a gap, neither yes nor no is Claude's.
+    #   - A rule that is only close doesn't count.
     if name == "read_records":
         return ""
     if name not in rules.ALLOWS:

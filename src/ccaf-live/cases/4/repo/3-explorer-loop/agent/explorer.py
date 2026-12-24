@@ -1,4 +1,9 @@
-"""The exploring loop: stop_reason decides when the answer is done
+"""
+The exploring loop: stop_reason decides when the answer is done.
+
+Claude explores the code with Grep, Glob and Read until it ends its turn.
+  - Every call of a reply runs; long results are trimmed with a note.
+  - Only "end_turn" with a text counts as an answer.
 
 Run:
   python -m agent.explorer          scripted replies, no key needed
@@ -63,8 +68,10 @@ def ask(client, messages: list[dict]):
 def run_calls(response, run: Exploration, log=quiet) -> list[dict]:
     """Run the calls of one reply. Returns one tool_result for each, in one list."""
     results = []
-    # Step 4: Run EVERY call of the reply, also when Claude wrote text beside them. Each result carries
-    # the id of its call. A call that fails is answered too, with is_error, so Claude can correct it.
+    # Step 4: Run every call of the reply, also with text beside them.
+    #   Why: Claude waits for a result of every call, text or no text.
+    #   - Each result carries the id of its call.
+    #   - A failed call is answered too, with is_error, so Claude can fix it.
     for call in calls_in(response):
         result = call_tool(call.name, call.input)
         content, cut = normalize_output(call.name, result)
@@ -82,31 +89,36 @@ def explore_codebase(client, question: str, *, max_rounds: int = MAX_ROUNDS, log
     run = Exploration(messages=messages)
     for round_no in range(1, max_rounds + 1):
         response = ask(client, messages)
-        # Step 3: Read stop_reason before anything else. It is a field with fixed values, made for this
-        # question. "tool_use" means Claude waits for results, whatever the text beside the calls says.
+        # Step 3: Read stop_reason before anything else.
+        #   Why: it is a field with fixed values, made for this question.
+        #   - "tool_use": Claude waits for results, whatever the text says.
         run.rounds, run.stopped_by, run.answer = round_no, response.stop_reason, words(response)
         beside = ", with text beside the calls" if run.answer and calls_in(response) else ""
         log(f"[3] round {round_no}: {response.stop_reason}{beside}")
 
         if response.stop_reason == "tool_use":
             results = run_calls(response, run, log)
-            # Step 6: Add Claude's reply unchanged, then all results in ONE user message. The next request
-            # holds both, so Claude knows what it has seen and doesn't have to search for it again.
+            # Step 6: Add Claude's reply unchanged, then all results in one message.
+            #   Why: Claude then knows what it has seen, and won't search again.
+            #   - The next request holds both.
             messages.append({"role": "assistant", "content": response.content})
             messages.append({"role": "user", "content": results})
             if len(results) > 1:
                 log(f"[6]   {len(results)} results go back in one message")
             continue
 
-        # Step 7: "end_turn" with a text is an answer. Anything else is not: cut off (max_tokens), refused
-        # (refusal), or an empty reply. No tool of such a reply runs: a call that was cut off can look whole.
+        # Step 7: Accept only "end_turn" with a text as an answer.
+        #   Why: anything else is cut off, refused, or an empty reply.
+        #   - No tool of such a reply runs.
+        #   - A call that was cut off (max_tokens) can look whole.
         run.finished = response.stop_reason == "end_turn" and bool(run.answer)
         if response.stop_reason == "end_turn" and not run.answer:
             run.stopped_by = "end_turn without a text"
         return run
 
-    # Step 8: The safety net, for a run that never ends. It protects the budget. It doesn't say that the
-    # work is done, so the run stays unfinished.
+    # Step 8: Stop at the round limit, and leave the run unfinished.
+    #   Why: it is a safety net that protects the budget.
+    #   - It doesn't say that the work is done.
     run.stopped_by = f"limit of {max_rounds} rounds"
     return run
 

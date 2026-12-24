@@ -1,10 +1,14 @@
 ---
-# C2.2 · /commit-message: writes the message for the change you have staged
-# Type /commit-message, or /commit-message LIB-42 to name a ticket. It prints the message and commits nothing.
-# The ! line runs git diff before Claude sees the text, and its output takes the line's place. allowed-tools
-# approves git diff ahead of time: a ! line that isn't allowed can stop the whole command.
-# arguments gives the first word a name, so $ticket is LIB-42. With no word typed, a name becomes empty.
-# disable-model-invocation: only you can start this one. Claude never does.
+# /commit-message: writes the message for the change you have staged.
+#   - Type /commit-message, or /commit-message LIB-42 to name a ticket.
+#   - It prints the message and commits nothing.
+#   - The ! line runs git diff before Claude sees the text,
+#     and its output takes the line's place.
+#   - allowed-tools approves git diff ahead of time:
+#     a ! line that isn't allowed can stop the whole command.
+#   - arguments names the first word, so $ticket is LIB-42.
+#     With no word typed, a name becomes empty.
+#   - disable-model-invocation: only you can start this one, never Claude.
 description: Write the commit message for the staged change
 argument-hint: "[ticket]"
 arguments: [ticket]

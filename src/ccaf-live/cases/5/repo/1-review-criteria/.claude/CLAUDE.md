@@ -1,16 +1,23 @@
 <!--
-The review standards: what a review reports and what it leaves out
-What it is for: it replaces "check for potential bugs" with categories and code. Who reads it: Claude Code loads
-.claude/CLAUDE.md by itself when a developer starts it here. The CI job and evals/compare.py start it with --bare,
-which skips this file, so review/standards.py passes the text in, without the notes for people and with CONVENTIONS.md.
-Parts: what to report, what depends on the place, what never to report, the severity levels, a last check.
-The ### names are used in code: a category is one of the schema's, a pattern is one of evals/history.json's.
+The review standards: what a review reports and what it leaves out.
+  - For: replacing "check for potential bugs" with categories and code.
+  - Loaded by: Claude Code, when a developer starts it here.
+  - The CI job and evals/compare.py run --bare, which skips this file:
+    review/standards.py passes the text in, with CONVENTIONS.md and
+    without the notes for people.
+  - Parts: report, depends on the place, never report, severity levels,
+    a last check.
+  - The ### names are used in code: a category is one of the schema's,
+    a pattern one of evals/history.json's.
 -->
 # Code review standards
 
 Report a finding only if it fits a category under "Always report" and no pattern in the two parts after it.
 
-<!-- Step 2: Write each category down with code: a line that is a bug and a line that is not. "Potential issue" can mean anything. "Request data inside the SQL text" is a question with a yes or a no. -->
+<!-- Step 2: Define each category with code: a bug line and an OK line.
+     Why: "potential issue" can mean anything; a rule needs a yes or no.
+     - "Request data inside the SQL text" has a yes or a no.
+-->
 ## Always report
 
 ### security_vulnerability

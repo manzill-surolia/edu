@@ -1,7 +1,11 @@
-"""The three tool definitions Claude reads: BEFORE (one line each) and AFTER (in full)
+"""
+The three tool definitions Claude reads: BEFORE and AFTER.
 
-BEFORE and AFTER have the same names and the same inputs, and the same code runs behind them. Only the descriptions
-differ. mcp_server/server.py offers AFTER to Claude Code, agent/explore.py compares the two.
+BEFORE has one line per tool; AFTER describes each in full.
+  - Same names, same inputs, same code behind them.
+  - Only the descriptions differ.
+  - mcp_server/server.py offers AFTER to Claude Code.
+  - agent/explore.py compares the two.
 """
 
 from __future__ import annotations
@@ -18,16 +22,20 @@ def definitions(words: dict[str, str]) -> list[dict]:
             for name, text in words.items()]
 
 
-# Step 1: What production had: one line per tool. "Searches", "Greps" and "Finds" all sound right for "find
-# all places where X is used". No line says what comes back, or when one of the other two is the right tool.
+# Step 1: Keep the old one-line descriptions, as production had them.
+#   Why: they show why Claude picks the wrong tool.
+#   - "Searches", "Greps" and "Finds" all fit "find where X is used".
+#   - No line says what comes back, or when another tool is right.
 BEFORE = definitions({
     DEFINED: "Searches for symbols in the codebase",
     TEXT: "Greps for text patterns in files",
     USED: "Finds references to a symbol",
 })
 
-# Step 3: The fix. Each description says what the tool is for, what goes in, what comes back, example questions
-# and its limits. "DO NOT use it for" names the other two tools, so every kind of question has one owner.
+# Step 3: Describe each tool in full, with its limits.
+#   Why: then every kind of question has exactly one tool.
+#   - What it is for, what goes in, what comes back, example questions.
+#   - "DO NOT use it for" names the other two tools.
 AFTER = definitions({
     DEFINED: """Use it to find where a name is DEFINED.
 PURPOSE: locate the class, function, method, constant or module that has this name.

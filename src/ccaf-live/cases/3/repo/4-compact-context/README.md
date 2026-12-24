@@ -79,13 +79,13 @@ after:   subagent: pages + thoughts + findings
 | The coordinator | The summaries | The manifest, when it starts new |
 | Synthesis | The summaries and all findings | The files that the summaries name |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The format of the compact output | `.claude/schemas/subagent_output_compact.json`; `session/compact.py` fills it in |
-| 2. The web search subagent returns it | `.claude/agents/web-search.md` and `subagents/research.py` |
-| 3. The manifest of the session | `session/manifest.py`; it writes `projects/<session>/subagent_findings_manifest.json` |
-| 4. The coordinator decides from summaries, synthesis fetches the details | `.claude/agents/research-coordinator.md`, `coordinator/research.py` and `subagents/synthesis.py` |
-| 5. The rules in the project's memory | `CLAUDE.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The format of the compact output | `.claude/schemas/subagent_output_compact.json`; `session/compact.py` fills it in | 1, 3 |
+| 2. The web search subagent returns it | `.claude/agents/web-search.md` and `subagents/research.py` | 2 |
+| 3. The manifest of the session | `session/manifest.py`; it writes `projects/<session>/subagent_findings_manifest.json` | 4, 6, 7 |
+| 4. The coordinator decides from summaries, synthesis fetches the details | `.claude/agents/research-coordinator.md`, `coordinator/research.py` and `subagents/synthesis.py` | 5, 8 |
+| 5. The rules in the project's memory | `CLAUDE.md` | – |
 
 **Remember:** what a subagent returns stays in the coordinator's context for the rest of the session. Return what it needs to decide, and the name of the file with the rest.
 

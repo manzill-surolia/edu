@@ -1,4 +1,10 @@
-"""Long sessions: Explore, /compact, resume and fork
+"""
+Long sessions: Explore, /compact, resume and fork.
+
+It prints the commands for a long hunt for the double-refund bug.
+  - Explore reads; the notes file keeps exact facts.
+  - Changed files decide between resume and a new session.
+  - A fork per fix, each in its own worktree.
 
 Run:
   python -m workflow.long_sessions   reads src/refunds/ and
@@ -30,29 +36,35 @@ def fingerprint(name: str) -> str:
 
 
 def explore_command(name: str) -> str:
-    # Step 1: Let Explore do the reading. It opens the files in its own context and hands back a report, so
-    # the main session keeps its space for the fix.
+    # Step 1: Let the Explore subagent do the reading.
+    #   Why: the main session keeps its space for the fix.
+    #   - Explore opens the files in its own context and hands back a report.
     return f'claude -n {name} "Use the Explore subagent: how does a refund run through {CODE}/?"'
 
 
 def compact_command() -> str:
-    # Step 3: /compact replaces the conversation with a summary, and exact values are easily lost in one. Say what
-    # to keep. CLAUDE.md is read again from disk; an instruction you only typed can get lost.
+    # Step 3: Tell /compact what to keep.
+    #   Why: exact values are easily lost in the summary it makes.
+    #   - /compact replaces the conversation with that summary.
+    #   - CLAUDE.md is read again from disk; a typed instruction can get lost.
     return f"/compact keep the order id, amounts and times.\n      Details are in {NOTES}"
 
 
 def changed_since(saved: dict[str, str]) -> list[str]:
-    # Step 4: Before you go on the next day, compare the files with the fingerprints saved at the end of the
-    # session. The resumed conversation has the contents as Claude read them. Claude Code can add a note when a file
-    # that Claude edited has changed, but don't count on it for a file it only read, like ledger.ts here.
-    # In a git repository, git diff --name-only <last commit of the session> gives the same list.
+    # Step 4: Compare the files with the fingerprints saved at the session's end.
+    #   Why: the resumed conversation has the files as Claude read them.
+    #   - Claude Code can note a change to a file Claude edited; don't count
+    #     on it for a file it only read, like ledger.ts here.
+    #   - In git, git diff --name-only <last commit of the session> says it.
     return [name for name, old in saved.items() if not (PROJECT / name).is_file() or fingerprint(name) != old]
 
 
 def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str, str]:
     """Returns (session name, command)."""
-    # Step 5: A few changed files: resume, and name them, so Claude reads only those again. More than half:
-    # start a new session from the notes, because most of what the old one remembers is wrong now.
+    # Step 5: Resume if a few files changed; start anew if more than half did.
+    #   Why: then most of what the old session remembers is wrong.
+    #   - Resume, and name the changed files, so Claude reads only those.
+    #   - Else start a new session from the notes.
     if len(changed) * 2 > read_files:
         return f"{name}-2", f'claude -n {name}-2 "Read {NOTES}, then check it against the code."'
     if changed:
@@ -62,10 +74,12 @@ def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str
 
 def fork_commands(session: str, fixes: dict[str, str]) -> list[str]:
     """One fork per fix, {branch: fix}: first its worktree, then the fork, started inside it."""
-    # Step 6: Two fixes are possible and both need the same analysis. A fork copies the conversation under a new
-    # id and leaves the original alone. It doesn't copy your files: run each fork in its own git
-    # worktree (a second folder with its own branch), or they overwrite each other's fix. A fork starts in the
-    # folder you launch it from, so cd there first. A worktree is a fresh checkout: run pnpm install in it.
+    # Step 6: Fork the session to try each of two fixes, each in its own worktree.
+    #   Why: both fixes need the same analysis, and a fork copies it.
+    #   - A fork copies the conversation under a new id; the original stays.
+    #   - It doesn't copy files: give each fork a git worktree (own folder,
+    #     own branch), or they overwrite each other's fix.
+    #   - A fork starts where you launch it, so cd there; run pnpm install.
     return [f"git worktree add ../{branch} -b {branch}\n"
             f'cd ../{branch} && claude --resume {session} --fork-session "Try {fix}."' for branch, fix in fixes.items()]
 

@@ -1,8 +1,10 @@
 <!--
-The project's memory for Claude Code: how to change a tool's description here
-What it is for: Claude Code reads this file at the start of every session in this folder, so whoever edits the tools
-keeps the descriptions clear. It is not for the support agent: that one calls the Claude API, which never sees this
-file. The agent's own rules are in agent/prompts.py. Parts: how to run, the rule for descriptions, where things go.
+The project's memory for Claude Code: how to change a tool's description.
+  - Loaded by: Claude Code, at the start of every session in this folder.
+  - So whoever edits the tools keeps the descriptions clear.
+  - Not for the support agent: it calls the Claude API, which never sees it.
+  - The agent's own rules are in agent/prompts.py.
+  - Parts: how to run, the rule for descriptions, where things go.
 -->
 # Support agent: two order look-ups that Claude can tell apart
 

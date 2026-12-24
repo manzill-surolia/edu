@@ -5,9 +5,8 @@
   The folders follow the five exam domains in blueprint order; inside each, the files follow the syllabus order.
 
   HOW TO READ IT
-    - Every topic file starts with a header block: the syllabus topic, its domain and weight,
-      WHAT THE EXAM TESTS, KEY IDEAS (with the usual wrong answers), and how to RUN it.
-    - The code below the header is explained by multi-line comments before each step: what it does and why.
+    - Every file starts with a short header: what it does, what it shows, and how to run it.
+    - The code below the header is explained by comments before each step: what it does and why.
     - Every folder has a README.md that says what is in it and which topic each file covers.
     - Online, the same files are at https://edu.manzill.com/ccaf-code: tree on the left, code in the middle,
       the syllabus on the right.
@@ -40,4 +39,4 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 ## Heads-up from the syllabus
 
 The course description mentions `.claudeignore`, but there is no `.claudeignore` in Claude Code.
-Files are kept out of Claude's reach with `Read` deny rules in `settings.json` (see topic 2.4).
+Files are kept out of Claude's reach with `Read` deny rules in `settings.json` (see `02-claude-code-configuration-and-workflows/04-path-rules/`).

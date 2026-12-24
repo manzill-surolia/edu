@@ -1,7 +1,13 @@
-"""Programmatic enforcement vs. prompt-based guardrails
+"""
+Checks every tool call in code before it runs, beyond the prompt's rules.
+
+  - A prompt rule steers the model; a code check enforces the limit.
+  - A blocked call returns is_error with the limit, so the model can
+    take an allowed path instead.
+  - Every decision is written to an audit log.
 
 Run:
-  python 05-reliability/guardrails.py     # offline
+  python 05-reliability/guardrails.py     offline
 """
 
 from __future__ import annotations

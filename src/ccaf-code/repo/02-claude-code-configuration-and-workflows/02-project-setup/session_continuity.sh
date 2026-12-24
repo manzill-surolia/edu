@@ -1,30 +1,15 @@
 #!/usr/bin/env bash
-# Project setup, context management, and session continuity
-# Domain 2 · Claude Code Configuration & Workflows (20%)
+# Walks through project setup, session resume and context management.
 #
-# WHAT THE EXAM TESTS
-#   - /init creates a starter CLAUDE.md from the codebase; you then edit it by hand.
-#   - Sessions are saved: --continue (-c) reopens the most recent one in this
-#     directory, --resume (-r) picks one by ID or from a list.
-#   - Context management: /compact summarises (keeps the thread), /clear starts
-#     empty (drops the thread); /context shows what fills the window.
-#   - Durable facts go in CLAUDE.md, not in a chat message, because CLAUDE.md is
-#     reloaded every session and after every compaction.
+#   - /init drafts a CLAUDE.md; you then edit it by hand.
+#   - --continue and --resume reopen a saved session (history, not files).
+#   - /compact keeps a summary of the thread; /clear starts empty.
+#   - Durable facts go in CLAUDE.md, which reloads every session.
 #
-# KEY IDEAS
-#   - A session is a stored conversation with an ID. Resuming restores the
-#     message history, not the files: the working tree is whatever is on disk now.
-#   - /compact <focus> lets you say what the summary must keep ("keep the failing
-#     test names"). Use it when the task continues but the history is long.
-#   - /clear is right when you switch to an unrelated task: stale context from the
-#     old task only distracts and costs tokens.
-#   - Distractor: "Use --resume so Claude remembers the coding standards next week."
-#     Wrong: standards belong in CLAUDE.md; resume is for continuing one task.
-#   - Distractor: "/clear keeps a summary." Wrong: that is /compact.
-#
-# RUN
-#   bash session_continuity.sh          print the walkthrough (safe, offline)
-#   bash session_continuity.sh --run    also run the headless steps (needs Claude Code + login)
+# Run:
+#   bash session_continuity.sh         print the walkthrough (safe, offline)
+#   bash session_continuity.sh --run   also run the headless steps
+#                                      (needs Claude Code and a login)
 
 set -euo pipefail
 

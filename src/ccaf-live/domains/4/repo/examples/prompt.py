@@ -1,8 +1,15 @@
-"""The prompt with examples: the instruction as it was, then the worked examples in their own tags
+"""
+The prompt with examples: the instruction as it was, then the examples.
 
-with_examples() puts one of the three example files behind an instruction. read_examples() takes a file apart, so that the
-program can check and list the examples. An example without a reason or an answer stops the run. borrowed() finds lines
-that an example has in common with a test case: Claude would have seen the answer, and the comparison would mean nothing.
+  with_examples()  puts one of the three example files behind
+                   an instruction, each example in its own tags
+  read_examples()  takes a file apart, so the program can check
+                   and list the examples
+  borrowed()       finds lines an example shares with a test case:
+                   Claude would have seen the answer, and the
+                   comparison would mean nothing
+
+An example without a reason or an answer stops the run.
 """
 
 from __future__ import annotations
@@ -48,8 +55,10 @@ def gaps(text: str) -> list[str]:
 
 def with_examples(system: str, path: Path) -> str:
     """The system prompt for one kind of work. It is the same text in every request of that kind."""
-    # Step 4: Leave the instruction as it is and put the examples behind it, in <example> tags, so Claude can't take
-    # their numbers for today's document. That comes in the message, on its own. A gap in an example stops the run.
+    # Step 4: Keep the instruction as it is; put the examples behind it in tags.
+    #   Why: in <example> tags Claude can't take their numbers for today's.
+    #   - Today's document comes in the message, on its own.
+    #   - A gap in an example stops the run.
     text = without_notes(path)
     if missing := gaps(text):
         raise SystemExit(f"{path.name} is not complete: {'; '.join(missing)}")

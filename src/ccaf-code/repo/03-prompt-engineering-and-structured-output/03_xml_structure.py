@@ -1,7 +1,13 @@
-"""XML tags and document structure for complex prompts
+"""
+Separates instructions, documents and data with XML tags, then parses.
+
+  - Each document is tagged with its own source and date.
+  - Long documents go first and the question last.
+  - The reply comes back in tags that code can pull apart.
 
 Run:
-  python 03_xml_structure.py --offline   # builds the prompt, parses a scripted reply
+  python 03_xml_structure.py --offline   builds the prompt, parses a
+                                         scripted reply
   python 03_xml_structure.py
 """
 import os
@@ -55,7 +61,7 @@ def extract(tag: str, text: str) -> str | None:
     # Pull one tagged section out of the reply. Because the prompt asked for
     # <answer>, downstream code can show only the answer to the user and log
     # the analysis. For strict machine-readable output prefer structured
-    # outputs (topic 3.9); tags are the light-weight option.
+    # outputs (09_structured_outputs.py); tags are the light-weight option.
     # -----------------------------------------------------------------------
     m = re.search(rf"<{tag}>(.*?)</{tag}>", text, re.S)
     return m.group(1).strip() if m else None

@@ -1,8 +1,16 @@
-"""Tool descriptions as routing mechanisms
+"""
+Lints two sets of tool descriptions and routes sample requests with them.
+
+  - The model picks a tool by its name and description.
+  - Each description says when to use it and names the sibling tool
+    to use instead.
 
 Run:
-  python descriptions_as_routing.py          offline: lint both tool sets, then route sample requests
-  python descriptions_as_routing.py --live   ask Claude which tool it picks (needs anthropic + credentials)
+  python descriptions_as_routing.py          offline: lint both tool
+                                             sets, route sample requests
+  python descriptions_as_routing.py --live   ask Claude which tool it
+                                             picks (needs anthropic and
+                                             credentials)
 """
 import os
 import re
@@ -64,7 +72,7 @@ PRECISE_TOOLS = [
 
 # ---------------------------------------------------------------------------
 # A description lint you can run in CI over every tool you ship (MCP servers
-# included). The checks mirror what the exam calls a weak description.
+# included). Each check catches one kind of weak description.
 # ---------------------------------------------------------------------------
 def lint_description(tool: dict, siblings: list[str]) -> list[str]:
     d = tool["description"]

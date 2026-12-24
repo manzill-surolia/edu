@@ -1,4 +1,9 @@
-"""The document desk: six tools that Claude can tell apart
+"""
+The document desk: six tools that Claude can tell apart.
+
+The same labelled questions run with the old texts and with the new.
+  - Code notes which tool Claude picked first, and if the answer came back.
+  - One sentence in the prompt can still pull Claude to the wrong tool.
 
 Run:
   python -m descriptions.document_desk          scripted, no key
@@ -28,8 +33,10 @@ class Outcome:
 
 def ask(client, item: dict, *, tools: list[dict], run_tool, system: str = SYSTEM) -> Outcome:
     """One labelled question in a conversation of its own."""
-    # Step 5: Ask the same labelled question in every set-up and look at two things: which tool Claude called
-    # first, and whether what was asked for came back. A wrong pick often gives a tidy result without it.
+    # Step 5: Ask each labelled question in every set-up and score two things.
+    #   Why: a wrong pick often gives a tidy result without what was asked.
+    #   - Which tool Claude called first.
+    #   - Whether what was asked for came back.
     run = run_agent(client, item["ask"], system=system, tools=tools, call_tool=run_tool)
     first = run.calls[0].name if run.calls else ""
     came_back = " ".join(part["text"] for c in run.calls if not c.result["isError"] for part in c.result["content"])

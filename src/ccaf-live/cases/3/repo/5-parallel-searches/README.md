@@ -76,14 +76,14 @@ after:   devices ------+
 
 The case study lists no steps, so this table follows its two fixes: first "start together", then "close the gaps".
 
-| The case study's fix, step by step | Where it is in this project |
-| --- | --- |
-| The searches don't depend on each other: start all four in one response | `.claude/agents/research-coordinator.md` and the tool text in `coordinator/spawning.py` ask for it; `held_back()` there checks it |
-| Four searches then take the time of one, the slowest | `together()` in `coordinator/clock.py` |
-| What synthesis notes about a gap becomes work for the coordinator | `coverage_gaps` in `subagents/synthesis.py`; `take_report()` in `coordinator/coverage.py` turns it into work |
-| Check for gaps before the report goes out | `not_yet()` in `coordinator/coverage.py`, called by `publish()` in `coordinator/research.py` |
-| Send a targeted search for the gap, then run synthesis again | `start()` and `report_start()` in `coordinator/research.py` |
-| Agent definitions and output format (its summary table) | `.claude/agents/`, `FINDINGS` in `subagents/search.py`, `report_format()` in `subagents/synthesis.py` |
+| The case study's fix, step by step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| The searches don't depend on each other: start all four in one response | `.claude/agents/research-coordinator.md` and the tool text in `coordinator/spawning.py` ask for it; `held_back()` there checks it | 1, 3 |
+| Four searches then take the time of one, the slowest | `together()` in `coordinator/clock.py` | 4 |
+| What synthesis notes about a gap becomes work for the coordinator | `coverage_gaps` in `subagents/synthesis.py`; `take_report()` in `coordinator/coverage.py` turns it into work | 2, 5 |
+| Check for gaps before the report goes out | `not_yet()` in `coordinator/coverage.py`, called by `publish()` in `coordinator/research.py` | 6, 8 |
+| Send a targeted search for the gap, then run synthesis again | `start()` and `report_start()` in `coordinator/research.py` | 7 |
+| Agent definitions and output format (its summary table) | `.claude/agents/`, `FINDINGS` in `subagents/search.py`, `report_format()` in `subagents/synthesis.py` | – |
 
 **Remember:** start together what doesn't need each other, and read the report for gaps while you can still close them.
 

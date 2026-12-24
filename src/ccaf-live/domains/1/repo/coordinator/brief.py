@@ -1,7 +1,10 @@
-"""What the desk knows about ONE claim, and the brief it writes from that for a subagent
+"""
+What the desk knows about ONE claim, and the brief a subagent gets.
 
-A Case is made new for every claim. The brief is built from it by code, and the coordinator's history is not sent. The
-question is the one part the coordinator words itself, so a question that names another claim is refused.
+A Case is made new for every claim.
+  - Code builds the brief from it; the coordinator's history is not sent.
+  - The coordinator words only the question.
+  - A question that names another claim is refused.
 """
 
 from __future__ import annotations
@@ -35,8 +38,10 @@ def write_brief(case: Case, subagent: str, question: str) -> str:
     """The one message a subagent starts with."""
     if others := [c for c in claims_in(question) if c != case.claim_id]:
         raise ValueError(f"the question names {', '.join(others)}. Ask about {case.claim_id} only.")
-    # Step 3: The brief is the claim, the question and, for synthesis, what was found about this claim.
-    # The coordinator remembers the whole day. None of that is in here, so it can't change this rating.
+    # Step 3: Build the brief from this claim only.
+    #   Why: nothing else of the coordinator's day may change this rating.
+    #   - The claim and the question.
+    #   - For synthesis, also what was found about this claim.
     parts = [f"Claim {case.claim_id}:\n{json.dumps(case.claim)}", f"Your question: {question}"]
     if subagent == "synthesis":
         parts += [part_of(case, name) for name in ("incident-search", "policy-analysis")]
@@ -53,8 +58,9 @@ def part_of(case: Case, name: str) -> str:
 
 
 def made_from(case: Case) -> str:
-    # Step 7: Code writes into the report what it was made from, and what is missing. If the subagent had
-    # to say it, a report without the incidents could look like one that found none.
+    # Step 7: Write into the report, by code, what it was made from.
+    #   Why: else a report without incidents could look like one that found none.
+    #   - What is missing is named too; no subagent has to say it.
     names = {"policy-analysis": "policy", "incident-search": "incidents"}
     have = " and ".join(word for name, word in names.items() if name in case.findings)
     text = f"{have or 'no findings'}{' only' if have in names.values() else ''}"

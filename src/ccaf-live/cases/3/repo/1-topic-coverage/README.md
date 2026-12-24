@@ -79,14 +79,14 @@ after:   topic + 6 angles
          report + coverage: in the report / nothing found / not researched
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. The coordinator's system prompt: name all major domains, no overlap | `.claude/agents/research-coordinator.md`, the text below its fields |
-| 2. The coordinator's definition, and the tool `think_about_decomposition` | The fields of the same file; the tool is `think_tool()` in `coordinator/topic_map.py` |
-| 3. The prompt template: go through the angles, then assign the domains | `prompts/decomposition_template.md` |
-| 4. The subagent definitions | `.claude/agents/search-*.md`, run by `subagents/runner.py` |
-| 5. The reply: all calls at once, one for each domain | `check_calls()` in `coordinator/topic_map.py`, called by `coordinator/research.py` |
-| Coverage notes for the gaps (at the end of its step 3) | `coordinator/coverage.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. The coordinator's system prompt: name all major domains, no overlap | `.claude/agents/research-coordinator.md`, the text below its fields | 1 |
+| 2. The coordinator's definition, and the tool `think_about_decomposition` | The fields of the same file; the tool is `think_tool()` in `coordinator/topic_map.py` | 2 |
+| 3. The prompt template: go through the angles, then assign the domains | `prompts/decomposition_template.md` | 1 |
+| 4. The subagent definitions | `.claude/agents/search-*.md`, run by `subagents/runner.py` | 4 |
+| 5. The reply: all calls at once, one for each domain | `check_calls()` in `coordinator/topic_map.py`, called by `coordinator/research.py` | 3 |
+| Coverage notes for the gaps (at the end of its step 3) | `coordinator/coverage.py` | 5, 6, 7 |
 
 **Remember:** a subagent can only do the task it was given. If a report misses a whole domain, read the coordinator's split first.
 

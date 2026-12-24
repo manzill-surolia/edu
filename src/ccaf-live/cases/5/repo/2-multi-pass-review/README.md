@@ -87,13 +87,13 @@ after:   file 1   --> pass 1 --+
 
 A bug that needs two files: `reserve()` in `stock/reservations.py` used to raise `OutOfStock` and now returns `False`. `place()` in `stock/orders.py` still waits for the error, so it confirms orders without stock. Each file looks right on its own.
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. See that one pass over many files gets shallow | `one_pass()` in `review/multi_pass.py`, `disagreements()` in `review/merge.py` |
-| 2. Phase 1, local issues per file | `local_pass()` in `review/multi_pass.py`, `.claude/schemas/local-review.json` |
-| 2. Phase 2, cross-file impacts | `integration_pass()` in `review/multi_pass.py`, `.claude/schemas/integration-review.json` |
-| 3. GitHub Actions jobs, and one comment from both passes | `.github/workflows/review-multi-pass.yml`, `ci/job.py`, `review/merge.py` |
-| 4. Test on pull requests whose bugs you know | `evals/stock_tracking.diff`, `evals/labels.json`, `evals/score.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. See that one pass over many files gets shallow | `one_pass()` in `review/multi_pass.py`, `disagreements()` in `review/merge.py` | 1, 2 |
+| 2. Phase 1, local issues per file | `local_pass()` in `review/multi_pass.py`, `.claude/schemas/local-review.json` | 3, 4 |
+| 2. Phase 2, cross-file impacts | `integration_pass()` in `review/multi_pass.py`, `.claude/schemas/integration-review.json` | 5 |
+| 3. GitHub Actions jobs, and one comment from both passes | `.github/workflows/review-multi-pass.yml`, `ci/job.py`, `review/merge.py` | 6 |
+| 4. Test on pull requests whose bugs you know | `evals/stock_tracking.diff`, `evals/labels.json`, `evals/score.py` | 7 |
 
 **Remember:** one pass per file for depth, one pass across the files for what stands between them. Neither can do the other's work.
 

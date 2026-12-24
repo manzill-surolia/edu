@@ -1,4 +1,4 @@
-# 11-agent-sdk · Topic 2.11
+# 11-agent-sdk
 
 `sdk_session.py` drives Claude Code from Python with the **Claude Agent SDK**
 (`pip install claude-agent-sdk`), the library form of Claude Code: same agent loop,

@@ -1,7 +1,11 @@
-"""Cut a document that is too long, and make one record of its parts again
+"""
+Cut a document that is too long, and make one record of its parts.
 
-MAX_PART_CHARS is small, so that a short file shows the cut. For real files set it just below what your model takes in one
-request: every cut is a place where two things that belong together can be separated.
+MAX_PART_CHARS is small, so that a short file shows the cut.
+  - For real files set it just below what your model takes in one
+    request.
+  - Every cut is a place where two things that belong together can be
+    separated.
 """
 
 from __future__ import annotations
@@ -31,8 +35,10 @@ def split(text: str) -> list[str]:
     title, body = (first, rest) if len(first) <= 200 else ("A long document", text)
     room = MAX_PART_CHARS - len(title) - 40  # 40 for the line that says which part it is
 
-    # Step 7: Cut between paragraphs, so a value stays next to the words that explain it. Every part begins with the title of
-    # the document and its own number: Claude sees each part alone and has to know what it is a part of.
+    # Step 7: Cut the document between paragraphs, never inside one.
+    #   Why: a value stays next to the words that explain it.
+    #   - Every part begins with the document's title and its number:
+    #     Claude sees each part alone and must know what it belongs to.
     pieces = [""]
     for paragraph in paragraphs(body.strip(), room):
         if pieces[-1] and len(pieces[-1]) + len(paragraph) + 2 > room:

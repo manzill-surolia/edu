@@ -1,9 +1,12 @@
-"""What the exploration knows, in two files on disk
+"""What the exploration knows, in two files on disk.
 
-  manifest.json   the state for the program: findings, questions, and the version of every file that was read
-  findings.md     the same as a short text: it stands at the start of every request, and people can read it
+  manifest.json   the state for the program: findings, questions,
+                  and the version of every file that was read
+  findings.md     the same as a short text: it starts every request,
+                  and people can read it
 
-Code writes both after every change. So a conversation can end at any moment, and nothing that was found is lost.
+Code writes both after every change.
+  - So a conversation can end at any moment, and nothing found is lost.
 """
 
 from __future__ import annotations
@@ -36,8 +39,10 @@ class Manifest:
         self.findings: list[dict] = []  # file, version, where, quote, finding
         self.changed: list[str] = []  # files that were read once and are different now
         self.files_there = code.files()  # to notice new ones later
-        # Step 5: Load what an earlier process has left. Every question with its answer stands there, and so does every
-        # finding of an explorer that never got to its end. Only what has no answer yet is asked again.
+        # Step 5: Load what an earlier process has left.
+        #   Why: only what has no answer yet is asked again.
+        #   - Every question with its answer stands there.
+        #   - So does every finding of an explorer that never finished.
         if self.path.is_file():
             try:
                 state = json.loads(self.path.read_text(encoding="utf-8"))
@@ -81,8 +86,11 @@ class Manifest:
 
     def drop_changed(self) -> tuple[list[str], int, int]:
         """Returns the files that have changed, and how many findings and answers no longer count."""
-        # Step 7: Compare each file that was read with its version today. What rests on an old version is taken out,
-        # the finding and the answer as well. The notes name the file, so an explorer reads it again, and only this one.
+        # Step 7: Compare each file that was read with its version today.
+        #   Why: a finding on an old version may no longer hold.
+        #   - Its finding and the answer are taken out.
+        #   - The notes name the file, so an explorer reads it again,
+        #     and only this one.
         read = {(f["file"], f["version"]) for f in self.findings} | {pair for q in self.questions for pair in q["files"].items()}
         old = {(file, version) for file, version in read if self.code.version(file) != version}
         changed = sorted({file for file, _ in old})

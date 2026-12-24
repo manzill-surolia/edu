@@ -1,4 +1,4 @@
-# 10-hook-patterns · Topic 2.10
+# 10-hook-patterns
 
 - `hook_patterns.py` (topic file): five handlers in one script, picked by the first argument.
 - `settings.json`: how each handler is registered (copy it into `.claude/settings.json`).

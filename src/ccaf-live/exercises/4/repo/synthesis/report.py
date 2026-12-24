@@ -1,4 +1,5 @@
-"""The report: one section per status, conflicting figures side by side
+"""
+Prints the report: one section per status, conflicting figures together.
 """
 
 from __future__ import annotations
@@ -6,7 +7,8 @@ from __future__ import annotations
 from coordinator.loop import wrap
 from findings.attribution import cite, percentages
 
-# The three statuses a statement can have, and the heading of each one's section.
+# The three statuses a statement can have,
+# and the heading of each one's section.
 SECTIONS = {
     "established": "WELL ESTABLISHED (two or more sources agree)",
     "contested": "CONTESTED (sources disagree)",
@@ -15,8 +17,9 @@ SECTIONS = {
 
 
 def render(statements: list[dict], findings: dict) -> str:
-    # Step 4: One section per status, so a reader sees how firm a statement is before reading it. Contested
-    # figures are listed side by side, each with its own source and date.
+    # Step 4: Write one section per status.
+    #   Why: a reader sees how firm a statement is before reading it.
+    #   - Contested figures stand side by side, each with source and date.
     lines = []
     for status, heading in SECTIONS.items():
         group = [s for s in statements if s["status"] == status]

@@ -1,8 +1,14 @@
-"""Batch API — 50% cost savings, 24-hour window, and workload design
+"""
+Sends requests through the Message Batches API and merges the results.
+
+  - Half the price; a batch ends within 24 hours.
+  - Results come back in any order: matched by custom_id.
 
 Run:
-  python 05_batch_api.py          offline: builds requests, cost comparison, result merge with scripted results
-  python 05_batch_api.py --live   submits a small batch and polls until it ends
+  python 05_batch_api.py          offline: builds requests, compares cost,
+                                  merges scripted results
+  python 05_batch_api.py --live   submits a small batch and polls until
+                                  it ends
 """
 
 from __future__ import annotations

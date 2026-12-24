@@ -1,4 +1,10 @@
-"""The agent loop: let stop_reason drive the support agent
+"""
+The agent loop: stop_reason decides what the support agent does next.
+
+Claude asks for tools; this loop runs them and sends the results back.
+  - It stops when Claude ends its turn, or says why it didn't finish.
+  - The hooks around each tool take the Agent SDK's PreToolUse and
+    PostToolUse dicts, so one hook works in both.
 
 Run:
   python -m agent.loop          scripted replies, no key needed
@@ -33,8 +39,11 @@ def short_name(tool_name: str) -> str:
 
 
 def use_tool(block, call_tool, before_tool, after_tool) -> dict:
-    """One tool call: hook before, the tool itself, hook after. The hooks take and return the same dicts as the
-    Agent SDK's PreToolUse and PostToolUse hooks, so a hook written for this loop also works in the SDK."""
+    """One tool call: hook before, the tool itself, hook after.
+
+    The hooks take and return the Agent SDK's PreToolUse and PostToolUse
+    dicts, so a hook written for this loop also works in the SDK.
+    """
     event = {"tool_name": PREFIX + block.name, "tool_input": block.input, "tool_use_id": block.id}
     if before_tool:
         choice = before_tool({"hook_event_name": "PreToolUse", **event}).get("hookSpecificOutput", {})
@@ -52,8 +61,9 @@ def use_tool(block, call_tool, before_tool, after_tool) -> dict:
 def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool,
               before_tool=None, after_tool=None, log=quiet) -> Run:
     """Loop until Claude ends its turn. call_tool(name, input) returns {"content": [...], "isError": bool}."""
-    # Step 1: The conversation starts with the customer's message. The API keeps nothing between calls,
-    # so this list is the agent's whole memory and is sent again every round.
+    # Step 1: Start the conversation with the customer's message.
+    #   Why: the API keeps nothing between calls; this list is the whole memory.
+    #   - The list is sent again, in full, every round.
     messages = [{"role": "user", "content": request}]
     log(f"[1] customer: {request}")
 
@@ -64,15 +74,19 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             resends += 1  # the reply broke a strict schema: throw it away, run nothing, ask once more
             continue
 
-        # Step 2: Read stop_reason, not the text. "tool_use" means Claude is waiting for results.
-        # The assistant turn goes back into the history unchanged, tool_use blocks included.
+        # Step 2: Read stop_reason, not the text, to see what Claude wants.
+        #   Why: "tool_use" means Claude is waiting for tool results.
+        #   - The assistant turn goes back into the history unchanged,
+        #     tool_use blocks included.
         messages.append({"role": "assistant", "content": response.content})
         log(f"[2] round {round_no}: stop_reason = {response.stop_reason}")
 
         if response.stop_reason == "tool_use":
             results = []
-            # Step 3: Run every tool Claude asked for in this reply. It may ask for several at once. Each
-            # result carries the id of its request, and a failure goes back too, marked is_error.
+            # Step 3: Run every tool Claude asked for in this reply.
+            #   Why: Claude may ask for several tools at once.
+            #   - Each result carries the id of its request.
+            #   - A failure goes back too, marked is_error.
             for block in (b for b in response.content if b.type == "tool_use"):
                 result = use_tool(block, call_tool, before_tool, after_tool)
                 results.append({"type": "tool_result", "tool_use_id": block.id,
@@ -80,14 +94,15 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
                 run.calls.append(block.name)
                 log(f"[3]   {block.name}({json.dumps(block.input)}) -> {'error' if result['isError'] else 'ok'}")
 
-            # Step 4: Send all the results in one user message, then go round again so Claude can
-            # reason about what it just learned.
+            # Step 4: Send all the results back in one user message, then loop again.
+            #   Why: Claude can then reason about what it just learned.
             messages.append({"role": "user", "content": results})
             log(f"[4]   {len(results)} result(s) sent back")
             continue
 
-        # Step 5: "end_turn" is the only normal way out. Anything else (max_tokens, refusal) is
-        # reported as unfinished instead of being passed off as an answer.
+        # Step 5: Stop on "end_turn"; report any other reason as unfinished.
+        #   Why: max_tokens or a refusal must not be passed off as an answer.
+        #   - "end_turn" is the only normal way out.
         run.finished = response.stop_reason == "end_turn"
         run.answer = ("".join(b.text for b in response.content if b.type == "text") if run.finished
                       else f"[stopped early: {response.stop_reason}]")

@@ -1,4 +1,8 @@
-"""Structured errors: tell Claude what kind of failure it was
+"""Structured errors: tell Claude what kind of failure it was.
+
+Every failed tool returns a category, whether to retry, and a description.
+  - The system prompt says what to do for each category.
+  - RetryCap stops a call that keeps failing, in code.
 
 Run:
   python -m mcp_server.errors          scripted replies, no key needed
@@ -12,8 +16,11 @@ from collections import Counter
 
 from backend.expenses import PolicyError
 
-# Step 1: Sort each failure by what Claude should do about it. The exercise names three categories; its
-# "business errors" need a fourth, because a policy "no" is neither bad input nor missing access.
+# Step 1: Sort each failure by what Claude should do about it.
+#   Why: each kind of failure needs a different next move.
+#   - The exercise names three categories.
+#   - Its "business errors" need a fourth: a policy "no" is neither
+#     bad input nor missing access.
 KINDS = {  # exception -> (errorCategory, isRetryable)
     TimeoutError: ("transient", True),
     ConnectionError: ("transient", True),
@@ -24,19 +31,22 @@ KINDS = {  # exception -> (errorCategory, isRetryable)
 }
 
 NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
-    # Step 4: Transient. Nothing is wrong with the call, so the same call again can work.
+    # Step 4: Retry a transient failure with the same call.
+    #   Why: nothing is wrong with the call, so trying again can work.
     "transient": "if isRetryable is true, make the same call again. If it is false, stop: they can try later.",
 
-    # Step 5: Validation. Asking again for a claim that doesn't exist is useless. The error names the tool
-    # that finds the right id.
+    # Step 5: Correct the input after a validation error.
+    #   Why: asking again for a claim that doesn't exist is useless.
+    #   - The error names the tool that finds the right id.
     "validation": "correct the input, for example find the right id with search_expenses.",
 
-    # Step 6: Permission. The employee hears that they have no access, and no details of the claim (amount,
-    # category, status).
+    # Step 6: Say "no access" after a permission error, and nothing more.
+    #   Why: the claim belongs to someone else.
+    #   - No details of it: amount, category, status.
     "permission": "say that they have no access. Give away no details of the claim, such as its amount.",
 
-    # Step 7: Business rule. Nothing is broken, the answer is just no, so the employee needs the reason and
-    # the way forward.
+    # Step 7: Explain the rule and the way forward after a business error.
+    #   Why: nothing is broken, the answer is just no.
     "business": "explain the rule, and what they can do next.",
 }
 
@@ -56,8 +66,10 @@ def ok(data: dict) -> dict:
 
 
 def fail(category: str, retryable: bool, description: str) -> dict:
-    # Step 2: The three fields are the result's content, and isError marks the result as a failure. The agent
-    # loop passes both on to Claude, where the flag is called is_error.
+    # Step 2: Put the three fields in the content, and set isError.
+    #   Why: "Operation failed" would leave Claude guessing.
+    #   - isError marks the result as a failure.
+    #   - The agent loop passes both on; there the flag is is_error.
     error = {"errorCategory": category, "isRetryable": retryable, "description": description}
     return {"content": [{"type": "text", "text": json.dumps(error)}], "isError": True}
 
@@ -92,8 +104,10 @@ class RetryCap:
             self.failures.pop(call, None)  # it worked, so start counting afresh
             return result
 
-        # Step 3: Cap the retries in code. The third failure comes back as not retryable and is remembered:
-        # if Claude makes the call again anyway, it gets the same error and the tool is not run.
+        # Step 3: Cap the retries in code.
+        #   Why: an outage may last, and Claude may keep trying.
+        #   - The third failure comes back as not retryable, and is kept.
+        #   - The same call again gets that error; the tool is not run.
         error = read_result(result)
         if error["isRetryable"]:
             self.failures[call] += 1

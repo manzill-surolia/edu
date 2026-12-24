@@ -1,4 +1,10 @@
-"""CLAUDE.md levels and imports: what loads, in which order
+"""
+Which memory files Claude Code loads, in which order, and for whom.
+
+It reads this project's own CLAUDE.md files, imports and settings.
+  - At launch: the user, project and local levels, with their imports.
+  - Later: a folder's CLAUDE.md, once Claude opens a file there.
+  - Then what Priya has and Tom doesn't, and what settings enforce.
 
 Run:
   python -m checks.what_loads   reads this project's own files, never
@@ -29,8 +35,11 @@ def show(step: int, label: str, path: Path, home: Path | None = None, say=print)
 
 
 def with_imports(path: Path, hops: int = 0, say=print) -> list[Path]:
-    """The file and everything it imports. A path is relative to the file that names it, not to where you started
-    claude. In a code span or a fenced block a path is only text."""
+    """The file and everything it imports.
+
+    A path is relative to the file that names it, not to where you started
+    claude. In a code span or a fenced block a path is only text.
+    """
     body = re.sub(r"```.*?```|`[^`\n]*`", "", visible_text(path), flags=re.S)
     found = [path]
     for target in IMPORT.findall(body) if hops < MAX_HOPS else []:
@@ -41,9 +50,12 @@ def with_imports(path: Path, hops: int = 0, say=print) -> list[Path]:
 
 
 def load_at_launch(home: Path, fresh_clone: bool = False, say=print) -> list[Path]:
-    """What is in context before the first message, broadest level first. Real Claude Code starts with the
-    company's managed CLAUDE.md, if there is one, and also reads the folders above the project. If two files
-    disagree, nothing decides for Claude, so keep them consistent."""
+    """What is in context before the first message, broadest level first.
+
+    Real Claude Code starts with the company's managed CLAUDE.md, if any,
+    and also reads the folders above the project.
+    If two files disagree, nothing decides for Claude: keep them consistent.
+    """
     loaded: list[Path] = []
     user_file = home / ".claude" / "CLAUDE.md"
     if user_file.is_file():
@@ -55,7 +67,7 @@ def load_at_launch(home: Path, fresh_clone: bool = False, say=print) -> list[Pat
             show(2, "project", shared, say=say)
             loaded += with_imports(shared, say=say)
     for rule in sorted((PROJECT / ".claude" / "rules").rglob("*.md")):
-        if not config_reader.read(rule)[0].get("paths"):  # a rule with paths waits for a matching file: page S2.2
+        if not config_reader.read(rule)[0].get("paths"):  # a rule with paths waits for a matching file
             show(2, "project", rule, say=say)
             loaded.append(rule)
 
@@ -78,19 +90,21 @@ def load_for_file(opened: str, say=print) -> list[Path]:
 
 
 def never_reach(teammate: list[Path], me: list[Path]) -> list[str]:
-    # Step 6: Compare what two people get. A rule that only one of them has is either personal taste (fine) or a
-    # team standard in the wrong file. A script can't tell which, so it lists them for a person to decide.
+    # Step 6: List the rules one person gets and the other doesn't.
+    #   Why: each is personal taste (fine) or a team standard in the wrong file.
+    #   - A script can't tell which, so it lists them for a person to decide.
     theirs = [line for f in teammate for line in visible_text(f).splitlines()]
     mine = [line for f in me for line in visible_text(f).splitlines() if line.startswith("- ")]
     return [rule for rule in mine if rule not in theirs]
 
 
 def enforced(settings: dict) -> list[str]:
-    # Step 7: All of the files above are text that Claude usually follows. Settings are carried out by Claude Code,
-    # whatever Claude decides. So "never" is a deny rule and "every time" is a hook. When the types don't fit, this
-    # hook exits with 2, and that shows Claude the errors. A Read deny rule blocks Claude's file tools and the file
-    # commands Claude Code recognises (cat, head ...), not a script that opens the file itself; for a limit from the
-    # operating system, turn on the sandbox.
+    # Step 7: Enforce "never" and "every time" in settings, not in text.
+    #   Why: Claude usually follows text; Claude Code always carries out settings.
+    #   - "never" is a deny rule; "every time" is a hook.
+    #   - The hook exits with 2 when the types don't fit: Claude sees the errors.
+    #   - A Read deny covers Claude's file tools and cat, head ..., not a script
+    #     that opens the file itself; for an OS limit, turn on the sandbox.
     never = [f"never with Claude's file tools: {rule}" for rule in settings["permissions"]["deny"]]
     always = [f"after every {group['matcher']}: {hook['command']}"
               for group in settings["hooks"]["PostToolUse"] for hook in group["hooks"]]

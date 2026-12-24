@@ -1,4 +1,9 @@
-"""Slash commands and skills: where they live, where they work
+"""
+Slash commands and skills: where they live, where they work.
+
+Runs two team jobs with today's files and with the set-up before.
+  - Who has which command depends on the folder it is in.
+  - A forked skill keeps what it reads out of your conversation.
 
 Run:
   python -m commands.run_a_command          scripted replies, no key
@@ -63,7 +68,8 @@ class Conversation:
         self.calls.append((block.name, str(about), says))
         if says == "runs":
             return use_tool(block.name, block.input, self.files)
-        # Nobody sits in front of this program, so the answer to a question ("asks") is no.
+        # Nobody sits in front of this program,
+        # so the answer to a question ("asks") is no.
         return {"denied": f"Permission to use {block.name} has been denied.", "no such tool": f"No such tool available: {block.name}.",
                 "asks": f"{block.name} needs a permission, and nobody has given it."}[says], True
 
@@ -105,13 +111,17 @@ def type_in(client, talk: Conversation, line: str) -> str:
         return str(problem)
 
     if command.fields.get("context") != "fork":
-        # Step 3: Without a fork, the command works in your own conversation. Its text goes in, and so does every file it
-        # reads. All of that stays, and Claude gets it again with each message that you write later.
+        # Step 3: Run a command without a fork in your own conversation.
+        #   Why: this is the default, and its cost stays with you.
+        #   - Its text goes in, and so does every file it reads.
+        #   - All of it stays, and goes again with every later message.
         talk.messages.append(user(text))
         return work(client, talk, talk.messages, command)
 
-    # With `context: fork` a subagent does the work, in a list of messages that starts with this text and nothing else.
-    # (A subagent other than Explore and Plan also gets the CLAUDE.md files.) Your conversation gets the answer.
+    # With `context: fork` a subagent does the work, in messages of its own.
+    #   - They start with this text and nothing else.
+    #   - A subagent other than Explore and Plan also gets the CLAUDE.md files.
+    #   - Your conversation gets only the answer.
     agent = command.fields.get("agent", "general-purpose")
     own = [user(text)] if agent in ("Explore", "Plan") else [user(talk.instructions), user(text)]
     talk.forks.append(own)

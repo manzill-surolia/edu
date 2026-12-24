@@ -1,6 +1,8 @@
-"""The checks: sums, amounts and dates, and whether a gap can be filled at all
+"""
+The checks: sums, amounts and dates, and whether a gap can be filled.
 
-A strict schema makes sure that total is a number. Only code like this can see that it is the wrong number.
+A strict schema makes sure that total is a number.
+  - Only code like this can see that it is the wrong number.
 """
 
 from __future__ import annotations
@@ -40,8 +42,8 @@ def validate(record: dict, document: str) -> tuple[list[str], list[str]]:
     """Two lists: errors a second look may fix, and gaps it can't."""
     fixable, missing = [], []
 
-    # Step 2: Each message names the field and shows the numbers. "Invalid record, try again" would give
-    # Claude nothing new to work with.
+    # Step 2: Name the field and show the numbers in each error.
+    #   Why: "Invalid record, try again" gives Claude nothing new to work with.
     gap = total_gap(record)
     if gap:
         fixable.append(f"total: lines + tax = {record['total'] - gap:.2f}, but total is {record['total']:.2f}")
@@ -51,8 +53,10 @@ def validate(record: dict, document: str) -> tuple[list[str], list[str]]:
         if record[name] is not None and not is_date(record[name]):  # null is allowed
             fixable.append(f"{name}: {record[name]!r} is not a YYYY-MM-DD date")
 
-    # Step 3: An invoice needs a PO number, and every record a total. If the record has null, ask: does the
-    # document mention one at all? If it does, Claude may have missed it. If it doesn't, no retry will find it.
+    # Step 3: Check whether the document mentions a missing value at all.
+    #   Why: if it doesn't, no retry will find it.
+    #   - An invoice needs a PO number, and every record a total.
+    #   - Mentioned but null: Claude may have missed it, so retry.
     if record["po_number"] is None and record["doc_type"] == "invoice":
         if re.search(r"\bPO\b(?!\s*box)|purchase order", document, re.I):
             fixable.append("po_number: null, but the document mentions a purchase order")

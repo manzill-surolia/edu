@@ -1,7 +1,9 @@
-"""The four tool definitions Claude sees: names, descriptions and strict schemas
+"""
+The four tool definitions Claude sees: names, descriptions, strict schemas.
 
-The description is the main thing Claude chooses a tool by. If Claude keeps picking the wrong tool, improve these
-texts first; a routing layer or more examples in the prompt come later, if at all.
+The description is the main thing Claude chooses a tool by.
+  - If Claude keeps picking the wrong tool, improve these texts first.
+  - A routing layer or more examples in the prompt come later, if at all.
 """
 
 from __future__ import annotations
@@ -10,15 +12,19 @@ TEXT, NUMBER, OPTIONAL_TEXT = {"type": "string"}, {"type": "number"}, {"type": [
 
 
 def tool(name: str, description: str, /, **props: dict) -> dict:
-    # Step 2: The schema does the simple checks. Every field is listed in "required" and unknown fields are
-    # refused; a field that may be missing allows null. strict makes the Claude API hold Claude to this.
+    # Step 2: Let a strict schema do the simple checks.
+    #   Why: strict makes the Claude API hold Claude to this schema.
+    #   - Every field is listed in "required"; unknown fields are refused.
+    #   - A field that may be missing allows null.
     return {"name": name, "description": description, "strict": True,
             "input_schema": {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}}
 
 
-# Step 1: The description is what Claude chooses by. Each one says what the tool is for, the input format,
-# what comes back, and when another tool is right. The two look-ups are the easiest to mix up, so they also
-# show a message they are meant for.
+# Step 1: Write each description so Claude can choose the right tool.
+#   Why: the description is what Claude chooses a tool by.
+#   - Each says what the tool is for, the input, and what comes back.
+#   - Each says when another tool is the right one.
+#   - The two look-ups, easiest to mix up, show a message each is for.
 TOOLS = [
     tool("get_customer",
          "Find a customer. Pass the email whenever you have it: only an email match verifies who is writing. Pass a "

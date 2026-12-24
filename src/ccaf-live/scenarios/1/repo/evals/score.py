@@ -1,4 +1,8 @@
-"""The full agent, its hand-over note, and a score against 80%
+"""
+Score the full agent on test tickets, against a target of 80%.
+
+Each ticket is judged by what the backend holds, not by the answer.
+  - A right hand-over's note is printed as the colleague reads it.
 
 Run:
   python -m evals.score          scripted: shows how scoring works
@@ -34,8 +38,9 @@ def load_tickets() -> list[Ticket]:
 
 
 def verdict(ticket: Ticket, run: Run) -> str:
-    # Step 3: Judge by the backend: which refunds exist, and is there a hand-over? "Your refund is on its
-    # way" proves nothing. The answer's text is checked only where the answer is the whole job.
+    # Step 3: Judge each ticket by the backend: refunds paid, hand-overs opened.
+    #   Why: "Your refund is on its way" proves nothing.
+    #   - The answer's text is checked only where it is the whole job.
     paid = {r["order_id"]: store.refunded(r["order_id"]) for r in store.REFUNDS}
     if run.finished and ticket.hand_over and not store.ESCALATIONS:
         return "missed hand-over"
@@ -75,15 +80,18 @@ def main() -> None:
             print(f"    {len(ticket.refunds)} items: {', '.join(run.calls)}\n    one answer: {run.answer}")
         say(f"[3]     {got}" + (f": {run.answer}" if got == "wrong" else ""))
 
-    # Step 4: The rate is resolved tickets out of ALL tickets. A right hand-over is good work but not a
-    # first-contact resolution, so it stays in the total; leaving it out would flatter the number.
+    # Step 4: Count resolved tickets out of ALL tickets.
+    #   Why: leaving out the hand-overs would flatter the number.
+    #   - A right hand-over is good work, but not a first-contact resolution.
     resolved = sum(v == "resolved" for v in verdicts.values())
     rate = resolved / len(tickets)
     say(f"[4] first-contact resolution: {resolved} of {len(tickets)} = {rate:.0%} "
         f"(target {TARGET:.0%}: {'reached' if rate >= TARGET else 'missed'})")
 
-    # Step 5: Then read the ones that went wrong: they say what to fix. A needless hand-over means the prompt's
-    # criteria are unclear. A missed one is worse, because a customer got an answer nobody was allowed to give.
+    # Step 5: Read the tickets that went wrong.
+    #   Why: they say what to fix.
+    #   - A needless hand-over means the prompt's criteria are unclear.
+    #   - A missed one is worse: a customer got an answer nobody may give.
     for kind, fix in (("needless hand-over", "make the criteria clearer"), ("missed hand-over", "make the criteria clearer"),
                       ("wrong", "read the answer")):
         found = ", ".join(t for t, v in verdicts.items() if v == kind)

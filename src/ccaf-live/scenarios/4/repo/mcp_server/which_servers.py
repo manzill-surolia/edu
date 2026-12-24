@@ -1,11 +1,13 @@
-"""Sharing MCP servers: .mcp.json, personal servers, secrets, resources
+"""
+Work out which MCP servers each developer gets, as Claude Code does.
+
+Team servers come from .mcp.json; personal ones from the home folder.
+  - home-example/.claude.json stands in for Asha's home folder.
+  - Yours is never read.
 
 Run:
   python -m mcp_server.which_servers          what Claude Code loads
   python -m mcp_server.which_servers --live   an agent uses code-index
-
-It reads .mcp.json, and home-example/.claude.json as Asha's home folder.
-Yours is never read.
 """
 
 from __future__ import annotations
@@ -27,20 +29,26 @@ def load(path: Path) -> dict:
 
 
 def servers_by_scope(home: dict, project_path: str) -> dict[str, dict]:
-    # Step 1: The team's servers. .mcp.json is at the project's root and committed, so everyone who clones
-    # the project gets them. An interactive session asks you first; `claude -p` and the Agent SDK do not ask.
+    # Step 1: Load the team's servers from .mcp.json at the project root.
+    #   Why: it is committed, so everyone who clones the project gets them.
+    #   - An interactive session asks you first.
+    #   - `claude -p` and the Agent SDK do not ask.
     project = load(ROOT / ".mcp.json")["mcpServers"]
 
-    # Step 2: Personal servers, in one file in the home folder that no teammate sees. At the top level they
-    # load in every project ("user" scope); under a project's path, only in that project ("local" scope).
+    # Step 2: Load personal servers from the file in the home folder.
+    #   Why: no teammate sees that file, so it holds your own servers.
+    #   - At the top level they load in every project ("user" scope).
+    #   - Under a project's path, only there ("local" scope).
     user = home.get("mcpServers", {})
     local = home.get("projects", {}).get(project_path, {}).get("mcpServers", {})
     return {"local": local, "project": project, "user": user}
 
 
 def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
-    # Step 3: One name, one server: local beats project, project beats user. The winner's whole entry is
-    # used, nothing is mixed in from the others. So Asha can try a new code-index without touching the team's.
+    # Step 3: Keep one server per name: local beats project beats user.
+    #   Why: Asha can try a new code-index without touching the team's.
+    #   - The winner's whole entry is used.
+    #   - Nothing is mixed in from the others.
     merged = {}
     for scope in ("user", "project", "local"):
         merged |= {name: (scope, entry) for name, entry in scopes[scope].items()}
@@ -48,9 +56,10 @@ def merge(scopes: dict[str, dict]) -> dict[str, tuple[str, dict]]:
 
 
 def expand(value, env: dict[str, str], missing: set[str]):
-    # Step 4: Fill in ${VAR} and ${VAR:-default} from the developer's environment. A missing variable with
-    # no default is left as written, with a warning. Claude Code does the same, so the server still loads,
-    # but signing in to it fails.
+    # Step 4: Fill in ${VAR} and ${VAR:-default} from the environment.
+    #   Why: secrets stay out of the committed file.
+    #   - A missing variable with no default is left as written, with a warning.
+    #   - Claude Code does the same: the server loads, but sign-in fails.
     def fill(match: re.Match) -> str:
         name, default = match.group(1), match.group(2)
         if name in env:
@@ -68,9 +77,11 @@ def expand(value, env: dict[str, str], missing: set[str]):
 
 
 def agent_options(entry: dict) -> dict:
-    # Step 6: The same server in an Agent SDK agent. Its tools are called mcp__<server>__<tool>, and all
-    # servers' tools sit side by side. allowed_tools approves this one by name; dontAsk refuses the rest.
-    # strict_mcp_config keeps every other server on your computer out of the run.
+    # Step 6: Give an Agent SDK agent the same server, and only its tool.
+    #   Why: an agent should run with the tools it needs and no others.
+    #   - Its tools are called mcp__<server>__<tool>, beside all others.
+    #   - allowed_tools approves this one by name; dontAsk refuses the rest.
+    #   - strict_mcp_config keeps every other server out of the run.
     return {"mcp_servers": {"code-index": entry}, "strict_mcp_config": True, "permission_mode": "dontAsk",
             "tools": ["ListMcpResourcesTool", "ReadMcpResourceTool"],
             "allowed_tools": [CALLERS, "ListMcpResourcesTool", "ReadMcpResourceTool"]}
@@ -119,7 +130,8 @@ def main() -> None:
             print(f"      {item['module']:<13} uses {', '.join(item['uses'])}")
     print("    in a prompt: @code-index:depot://modules")
 
-    # Live, the server needs the `mcp` package, so start it with the Python that runs this page.
+    # Live, the server needs the `mcp` package,
+    # so start it with the Python that runs this page.
     options = agent_options({**team["code-index"], "command": sys.executable if LIVE else "python"})
     say("\n[6] the agent may call:")
     print("\n".join(f"      {name}" for name in options["allowed_tools"]))

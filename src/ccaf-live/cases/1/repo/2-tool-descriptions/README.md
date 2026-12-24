@@ -65,13 +65,13 @@ evals/audit.py        reads the descriptions          no Claude needed
 evals/compare.py      sends the labelled requests     agent/loop.py -> mcp_server/lookups.py -> backend/store.py
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Audit the current descriptions | `evals/audit.py`, run on `BEFORE` in `mcp_server/order_tools.py` |
-| 2. Rewrite both with clear differences | `AFTER` in `mcp_server/order_tools.py` |
-| 3. A decision tree | `TREE` in `agent/prompts.py` |
-| 4. A small set of examples | `EXAMPLES` in `agent/prompts.py` |
-| The results, before and after | Steps 5 and 6 in `evals/compare.py` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Audit the current descriptions | `evals/audit.py`, run on `BEFORE` in `mcp_server/order_tools.py` | 1 |
+| 2. Rewrite both with clear differences | `AFTER` in `mcp_server/order_tools.py` | 2 |
+| 3. A decision tree | `TREE` in `agent/prompts.py` | 3 |
+| 4. A small set of examples | `EXAMPLES` in `agent/prompts.py` | 4 |
+| The results, before and after | Steps 5 and 6 in `evals/compare.py` | 5, 6 |
 
 **Remember:** Claude picks a tool by its description. If two descriptions say the same thing, fix them before you add anything else.
 

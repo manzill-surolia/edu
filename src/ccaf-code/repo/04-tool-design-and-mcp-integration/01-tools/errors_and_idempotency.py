@@ -1,7 +1,14 @@
-"""Tool error handling, idempotency, and partial success
+"""
+Calls a flaky payment API safely: clear errors, no double charges.
+
+  - A failure returns is_error with a message Claude can act on.
+  - Errors are retryable (timeout, 429, 503) or not (bad input).
+  - An idempotency key makes a retried charge happen only once.
+  - A batch reports success per item, so only failures are retried.
 
 Run:
-  python errors_and_idempotency.py    offline: simulated payment API with flaky failures
+  python errors_and_idempotency.py    offline: simulated payment API
+                                      with flaky failures
 """
 import hashlib
 import json

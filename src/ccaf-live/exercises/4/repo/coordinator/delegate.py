@@ -1,11 +1,14 @@
-"""A coordinator that delegates, and briefs that stand alone
+"""
+Runs a coordinator that delegates research to subagents.
+
+  - The coordinator has only the Agent tool, and writes each brief.
+  - Each brief must stand alone: it is the subagent's only message.
+  - This file writes out what the Agent SDK does for you;
+    the same team on the SDK is in coordinator/agent_sdk.py.
 
 Run:
   python -m coordinator.delegate         scripted replies, no key needed
   python -m coordinator.delegate --live  real Claude in every role
-
-This file writes out what the Agent SDK does for you. The same team on
-the SDK is in coordinator/agent_sdk.py.
 """
 
 from __future__ import annotations
@@ -17,12 +20,14 @@ from sources.library import BY_SOURCE
 from sources.tools import TOOLS
 from subagents.team import AGENTS, RESEARCHERS
 
-# Step 1: The coordinator is allowed one tool: Agent. Without it there is no way to delegate. With search_web
-# in this list it could skip the team and do the research itself.
+# Step 1: Give the coordinator one tool only: Agent.
+#   Why: with Agent it can delegate; with search_web as well,
+#     it could skip the team and do the research itself.
 ALLOWED_TOOLS = ["Agent"]
 
-# The prompt states the goal and what a good answer needs, not a fixed list of steps, so Claude can choose which
-# subagents a question needs. The other pages with a coordinator start from the same ROLE.
+# The prompt states the goal and what a good answer needs, not fixed steps,
+# so Claude can choose which subagents a question needs.
+# The other programs with a coordinator start from the same ROLE.
 ROLE = ("You coordinate a research team. Goal: an answer that covers every part of the question and gives a source and "
         "date for each claim. Split the question into parts that don't overlap, choose only the subagents it needs, and "
         "put into each brief everything that subagent has to know.")
@@ -62,12 +67,16 @@ def run_team(client, question: str, log=quiet) -> tuple[str, list[dict]]:
     def run_calls(calls: list) -> list[dict]:
         results = []
         for call in calls:
-            # Step 2: Claude chose the subagent and wrote its brief. This code only carries the call out.
+            # Step 2: Run the subagent and brief that Claude chose.
+            #   Why: picking the subagent and writing its brief is Claude's part.
+            #   - This code only carries the call out, or sends it back.
             name, brief = call.input["subagent_type"], call.input["prompt"]
             log(f"[2] coordinator -> {name}: {call.input['description']}")
 
-            # Step 4: Check the synthesis brief before running it. If it leaves out a source or a percentage, the
-            # subagent can't know it, so refuse and say why. In the Agent SDK a PreToolUse hook on Agent can do this.
+            # Step 4: Check the synthesis brief before running it.
+            #   Why: the subagent can't know a source or percentage the brief omits.
+            #   - If one is left out, refuse and say why.
+            #   - In the Agent SDK a PreToolUse hook on Agent can do this.
             reports = [e["report"] for e in record if e["agent"] in RESEARCHERS and e["ran"]]
             lost = missing_from(brief, reports) if name == "synthesis" else []
             if name == "synthesis" and (lost or not reports):
@@ -110,14 +119,15 @@ def main() -> None:
 
     answer, record = run_team(get_client(delegate_replies.SCRIPT), delegate_replies.QUESTION, log=say)
 
-    # Step 5: The answer rests on what was in the synthesis brief, so check that brief, not only the answer.
+    # Step 5: Check the synthesis brief, not only the answer.
+    #   Why: the answer rests on what was in the synthesis brief.
     ran = [e for e in record if e["ran"]]
     reports = [e["report"] for e in ran if e["agent"] in RESEARCHERS]
     briefs = [e["brief"] for e in ran if e["agent"] == "synthesis"]
     say("[5] answer:")
     print(wrap(answer, 6))
 
-    check("the coordinator's allowed tools include Agent (exam: Task)", "Agent" in ALLOWED_TOOLS)
+    check("the coordinator's allowed tools include Agent (once called Task)", "Agent" in ALLOWED_TOOLS)
     check("it delegated to at least two research subagents",
           len({e["agent"] for e in ran} & set(RESEARCHERS)) >= 2)
     check("the synthesis brief contains every source and percentage found",

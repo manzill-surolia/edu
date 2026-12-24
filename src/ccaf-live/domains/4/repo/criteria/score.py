@@ -1,7 +1,9 @@
-"""Counts: which findings are problems, which are not, and what was missed
+"""
+Counts: which findings are problems, which are not, and what was missed.
 
-It compares findings with backend/decisions.py, where the team wrote down what is a problem. No Claude is needed for that,
-and no finding is taken at its word. The share of the findings that are problems is the precision of a review.
+Compares findings with backend/decisions.py, the team's decisions.
+  - No Claude is needed, and no finding is taken at its word.
+  - The share of findings that are problems is the review's precision.
 """
 
 from __future__ import annotations
@@ -37,8 +39,10 @@ def decision_for(pr: str, finding: dict) -> dict | None:
 
 
 def score(reviews: dict[str, list[dict]]) -> Score:
-    # Step 1: Measure before you change a prompt. Every finding is held against what the team decided, and the
-    # problems that nobody reported count too. "Fewer comments" alone could also mean that more was missed.
+    # Step 1: Measure the reviews before you change the prompt.
+    #   Why: "fewer comments" alone could also mean that more was missed.
+    #   - Every finding is held against what the team decided.
+    #   - The problems that nobody reported count too.
     total = Score()
     for pr, findings in reviews.items():
         for finding in findings:

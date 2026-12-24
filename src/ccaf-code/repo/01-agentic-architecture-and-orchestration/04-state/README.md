@@ -1,4 +1,4 @@
-# 04-state · Where an agent keeps what it knows (topic 1.10)
+# 04-state · Where an agent keeps what it knows
 
 | File | Topic |
 | --- | --- |

@@ -1,7 +1,9 @@
-"""What each area of the question rests on, and what is missing
+"""What each area of the question rests on, and what is missing.
 
-Code keeps this record from the calls themselves. So a subagent can't forget to mention an error, and the report can't hide
-one: write_report() puts the gaps under every section, whatever Claude has written above them.
+Code keeps this record from the calls themselves.
+  - So a subagent can't forget to mention an error.
+  - And the report can't hide one: write_report() puts the gaps under
+    every section, whatever Claude has written above them.
 """
 
 from __future__ import annotations
@@ -73,8 +75,10 @@ class Area:
 
 def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     """One section for each area of the question."""
-    # Step 7: Claude writes only where something was found. Code adds the status, the calls and the gaps of every
-    # area, so no gap depends on a sentence of Claude. An area that nobody could answer is in the report as well.
+    # Step 7: Let Claude write only where something was found.
+    #   Why: no gap may depend on a sentence of Claude.
+    #   - Code adds the status, the calls and the gaps of every area.
+    #   - An area nobody could answer is in the report as well.
     found = [area for area in areas if area.findings]
     wanted = shape(**{area.name: TEXT for area in found})
     texts = ask_in_shape(client, SYNTHESIS, json.dumps([area.as_result() | {"gaps": area.gaps()} for area in areas]), wanted) if found else None

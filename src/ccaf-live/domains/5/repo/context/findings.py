@@ -1,7 +1,9 @@
-"""Investigators that hand over findings in short fields, not a report
+"""Investigators that hand over findings in short fields, not a report.
 
-A complaint has several issues, and each one gets an investigator with its own log. What it hands over is checked by code:
-at most three findings, short texts, and an entry number that is really in the log. overview() puts them in one text.
+Each issue of a complaint gets an investigator with its own log.
+  - Code checks what it hands over: at most three findings, short
+    texts, and an entry number that is really in the log.
+  - overview() puts them in one text.
 """
 
 from __future__ import annotations
@@ -14,7 +16,8 @@ LONGEST = 160  # characters in one field
 MOST = 3  # findings for one issue
 ORDER = ["critical", "high", "medium", "low"]
 
-# The short field stands last: the docs warn that a list can end too early when each entry ends with a long text.
+# The short field stands last: the docs warn that a list can end too
+# early when each entry ends with a long text.
 FINDINGS = shape(findings=list_of(shape(cause=TEXT, evidence=TEXT, action=TEXT, source=TEXT, severity={"type": "string", "enum": ORDER})))
 
 INVESTIGATE = f"""You investigate one issue of a customer's complaint at Reedmoor Bank, a small bank. The message has the log \
@@ -46,8 +49,10 @@ def problems(answer: dict | None, issue: str) -> list[str]:
 def investigate(client, issue: str, log=quiet) -> list[dict]:
     """The findings for one issue. [] when two answers in a row can't be used."""
     message = f"Issue: {issue}\n\n{case_files.as_text(issue)}"
-    # Step 6: Ask each investigator for short fields and check them. An answer with a problem goes back once, with
-    # the reason. After that the issue is handed over as "not explained", never left out.
+    # Step 6: Ask each investigator for short fields, and check them.
+    #   Why: a long report hides its findings; short fields can be checked.
+    #   - An answer with a problem goes back once, with the reason.
+    #   - Then the issue is handed over as "not explained", never left out.
     for attempt in range(2):
         answer = ask_in_shape(client, INVESTIGATE, message, FINDINGS)
         wrong = problems(answer, issue)

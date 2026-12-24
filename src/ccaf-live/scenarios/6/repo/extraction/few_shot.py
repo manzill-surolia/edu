@@ -1,4 +1,9 @@
-"""Few-shot examples for varied document formats
+"""
+Add few-shot examples for varied document formats, and score the result.
+
+The prompt with examples is compared with the plain one, field by field.
+  - The examples are in extraction/examples.py.
+  - evals/field_scores.py scores both prompts against the labels.
 
 Run:
   python -m extraction.few_shot          scripted replies, no key needed
@@ -13,16 +18,19 @@ from extraction.examples import EXAMPLES
 from extraction.extract import as_document
 
 
-# The tool of S6.5 and S6.6 also asks for a confidence. An invented number in an example would be copied, so the
-# examples leave it out, and this line says so. Otherwise they would contradict the tool.
+# The tool of batch/ and review/ also asks for a confidence.
+#   - An invented number in an example would be copied, so the examples
+#     leave it out, and this line says so.
+#   - Otherwise they would contradict the tool.
 NOTE = ("These examples show how to read each format. They leave out confidence: if your tool asks for it, "
         "judge it for each document yourself.")
 
 
 def with_examples(text: str) -> str:
-    """The prompt of every document on its way to the ledger (S6.4 to S6.6)."""
-    # Step 2: Examples go in their own tags, apart from the document, so their numbers are not mistaken for
-    # its content. They show the record as the tool should receive it.
+    """The prompt of every document on its way to the ledger."""
+    # Step 2: Put the examples in their own tags, apart from the document.
+    #   Why: their numbers must not be mistaken for the document's content.
+    #   - They show the record as the tool should receive it.
     shots = "\n".join(f"<example>\n<document>\n{e['document']}\n</document>\n<why>{e['why']}</why>\n"
                       f"<record>{json.dumps(e['record'])}</record>\n</example>" for e in EXAMPLES)
     return f"<examples>\n{NOTE}\n{shots}\n</examples>\n\n{as_document(text)}"

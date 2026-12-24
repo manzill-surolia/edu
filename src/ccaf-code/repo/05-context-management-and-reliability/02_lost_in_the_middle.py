@@ -1,8 +1,15 @@
-"""The lost-in-the-middle effect — evidence and mitigation
+"""
+Orders documents to avoid the middle of a long context, and tests it.
+
+  - Documents at the top, the question at the bottom.
+  - The most relevant chunk at an edge, not in the middle.
+  - A needle test moves one fact through every position.
 
 Run:
-  python 02_lost_in_the_middle.py          offline: shows the orderings and builds the probe prompts
-  python 02_lost_in_the_middle.py --live   runs a small needle test against the API
+  python 02_lost_in_the_middle.py          offline: shows the orderings,
+                                           builds the probe prompts
+  python 02_lost_in_the_middle.py --live   runs a small needle test
+                                           against the API
 """
 
 from __future__ import annotations

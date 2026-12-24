@@ -1,10 +1,14 @@
-"""Where the hook is registered: which tools pass through it
+"""
+Where the hook is registered: which tools pass through it.
 
-  python -m agent.options          prints what the Agent SDK is given, no key needed
-  python -m agent.options --live   real Claude works through the request in the Claude Agent SDK
+One table says which hook runs for which tools.
+  - agent/loop.py reads it.
+  - So does the Claude Agent SDK (ClaudeAgentOptions.hooks),
+    which then runs the loop for you with the same guard.
 
-One table says which hook runs for which tools. agent/loop.py reads it, and so does the Claude Agent SDK
-(ClaudeAgentOptions.hooks), which then runs the loop for you with the same guard.
+Run:
+  python -m agent.options          what the Agent SDK is given, no key
+  python -m agent.options --live   real Claude, in the Claude Agent SDK
 """
 
 from __future__ import annotations
@@ -22,8 +26,10 @@ def quiet(line: str) -> None:
 
 def hooks_for(guard, log=quiet) -> dict:
     """{event: [(matcher, function)]}. A matcher is a pattern for the tool's full name."""
-    # Step 1: Tie the hook to its tools by name. PreToolUse runs before the two guarded tools and can
-    # deny the call. PostToolUse runs after get_customer, the only place a customer gets verified.
+    # Step 1: Tie the hook to its tools by name.
+    #   Why: only calls that need a verified customer should pass through it.
+    #   - PreToolUse runs before the two guarded tools and can deny the call.
+    #   - PostToolUse runs after get_customer, the one place that verifies.
     hooks = {"PreToolUse": [(GUARDED, guard.before_tool)], "PostToolUse": [(RECORDED, guard.after_tool)]}
     log(f"[1] PreToolUse  on {GUARDED}")
     log(f"[1] PostToolUse on {RECORDED}")
@@ -53,7 +59,8 @@ async def _ask(message: str, guard) -> str:
         tools=[], setting_sources=[],  # no built-in tools, and none of your own Claude Code settings
         mcp_servers={"support": create_sdk_mcp_server("support", tools=[as_sdk_tool(t) for t in TOOLS])},
         allowed_tools=[PREFIX + t["name"] for t in TOOLS],  # these run without asking; a hook's deny still wins
-        # If the guard itself crashes, on_failure="block" stops the call. The default would let it through.
+        # If the guard itself crashes, on_failure="block" stops the call.
+        # The default would let it through.
         hooks={event: [HookMatcher(matcher=m, hooks=[as_sdk_hook(fn)], on_failure="block") for m, fn in pairs]
                for event, pairs in table.items()})
     answer = "[no result]"

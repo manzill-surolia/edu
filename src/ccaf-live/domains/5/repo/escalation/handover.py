@@ -1,7 +1,8 @@
-"""The note for the person who takes over
+"""The note for the person who takes over.
 
-That person can't see the conversation. Code writes what it knows for certain, the same way for every case. Claude adds two
-sentences, and they are marked as Claude's.
+That person can't see the conversation.
+  - Code writes what it knows for certain, the same way for every case.
+  - Claude adds two sentences, marked as Claude's.
 """
 
 from __future__ import annotations
@@ -16,8 +17,11 @@ AMOUNT = re.compile(r"\$\s?\d+(?:,\d{3})*(?:\.\d+)?|\b\d[\d,.]*\s?(?:dollars?|US
 
 
 def write_note(case: Case, reason: str, shown: str, words: str = "", request: str = "", suggestion: str = "") -> dict:
-    # Step 5: Code fills in the reason with its proof, the customer, the amounts, what was changed and what a rule
-    # stopped. The person doesn't have to ask again, and no amount depends on how Claude words it.
+    # Step 5: Fill in the hand-over note's facts in code.
+    #   Why: no amount may depend on how Claude words it.
+    #   - The reason with its proof, the customer, the amounts.
+    #   - What was changed, and what a rule stopped.
+    #   - The person doesn't have to ask again.
     facts = [line for line in case.facts.block().splitlines() if line.startswith(("D-", "NOT OPENED"))]
     note = {
         "date": bank.today(),

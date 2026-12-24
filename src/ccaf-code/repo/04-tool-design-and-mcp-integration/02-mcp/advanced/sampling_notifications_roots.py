@@ -1,8 +1,17 @@
-"""Advanced MCP features — sampling, notifications, and roots
+"""
+Shows MCP sampling, notifications, roots and elicitation as messages.
+
+  - Sampling: the server asks the client's model for a completion.
+  - Roots: the client says which folders the server may work in.
+  - Notifications: one-way messages, such as progress in a long call.
 
 Run:
-  python sampling_notifications_roots.py         offline: a scripted exchange, every JSON-RPC message printed
-  python sampling_notifications_roots.py --sdk   the same tool on the real SDK with an in-process Client (pip install mcp)
+  python sampling_notifications_roots.py         offline: a scripted
+                                                 exchange, every JSON-RPC
+                                                 message printed
+  python sampling_notifications_roots.py --sdk   the same tool on the
+                                                 real SDK, in-process
+                                                 Client (pip install mcp)
 """
 import asyncio
 import json

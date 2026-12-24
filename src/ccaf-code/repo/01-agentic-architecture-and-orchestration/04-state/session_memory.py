@@ -1,7 +1,13 @@
-"""State and session management — in-context vs. external memory
+"""
+Carries an agent's state from one session to the next in external memory.
+
+  - The conversation is the in-context state; it is lost when it ends.
+  - A small state object outside the model is written after each step.
+  - A new session starts by reading a compact view of it back in.
 
 Run:
-  python 04-state/session_memory.py     # offline; simulates two sessions sharing external memory
+  python 04-state/session_memory.py     offline; two sessions share
+                                        external memory
 """
 
 from __future__ import annotations

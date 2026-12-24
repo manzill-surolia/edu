@@ -1,4 +1,8 @@
-"""Where a claim goes: on without a person, to a routine review, or to a detailed one
+"""
+Where a claim goes: on without a person, to a routine review, or to a
+detailed one.
+
+The weakest field and the claim type's threshold decide.
 """
 
 from __future__ import annotations
@@ -18,8 +22,10 @@ def route(claim_type: str, record: dict, limits: dict[str, float | None]) -> tup
     if not record:
         return DETAILED, "no record"
 
-    # Step 8: A null has no value to work with, so a person looks, however sure Claude is. Then the weakest field
-    # counts, against the threshold of this claim type. A type without a threshold is never automatic.
+    # Step 8: Route by the weakest field against its type's threshold.
+    #   Why: only a measured type may skip a person.
+    #   - A null has no value to work with: a person looks, however sure.
+    #   - A type without a threshold is never automatic.
     flags = ", ".join(map(str, record.get("flags") or []))
     if missing := gaps(record, fields):
         return DETAILED, f"{' and '.join(missing)} null" + (f" ({flags})" if flags else "")

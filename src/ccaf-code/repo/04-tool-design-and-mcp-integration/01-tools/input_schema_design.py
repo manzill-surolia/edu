@@ -1,8 +1,15 @@
-"""Tool input schema design — parameters, enums, and constraints
+"""
+Compares a vague tool schema with a precise, strict one on sample inputs.
+
+  - One fact per parameter, named for what it is.
+  - Enums, patterns and ranges; required; no additional properties.
+  - strict: true holds the input to the schema; code validates anyway.
 
 Run:
-  python input_schema_design.py          offline: validate good and bad inputs against both schemas
-  python input_schema_design.py --live   send a request to Claude with the precise, strict tool
+  python input_schema_design.py          offline: validate good and bad
+                                         inputs against both schemas
+  python input_schema_design.py --live   send a request to Claude with
+                                         the precise, strict tool
 """
 import os
 import re

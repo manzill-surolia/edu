@@ -1,7 +1,10 @@
-"""What the report covers: traced per domain by code, written under the report, and measured by label
+"""
+What the report covers: traced per domain, and measured by label.
 
-The states of a domain, from the results and from the sources the report cites. The report's own words don't count: a
-report about two domains can sound complete.
+Code works out the state of each domain and writes it under the report.
+  - It reads the results and the sources the report cites.
+  - The report's own words don't count:
+    a report about two domains can sound complete.
 """
 
 from __future__ import annotations
@@ -42,8 +45,10 @@ def coverage(topic_map: TopicMap, results: dict[str, Result], report: str) -> di
 
 
 def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
-    # Step 6: Code writes this part of the report from the map and the results. The reader sees what is covered,
-    # what is not, and what was left out on purpose, whether or not Claude mentions it.
+    # Step 6: Write the coverage part of the report in code.
+    #   Why: the reader sees it, whether or not Claude mentions it.
+    #   - It comes from the map and the results.
+    #   - What is covered, what is not, and what was left out on purpose.
     if not topic_map.domains:
         return "Coverage: unknown. The topic was never mapped."
     states = coverage(topic_map, results, report)
@@ -57,7 +62,9 @@ def note(topic_map: TopicMap, results: dict[str, Result], report: str) -> str:
 
 
 def by_label(report: str) -> dict[str, int]:
-    # Step 7: Measure the report with the library's labels, which are in no prompt and no tool result. That works
-    # only because this library is labelled. The real web has no such list, which is why the map comes first.
+    # Step 7: Measure the report with the library's labels.
+    #   Why: they are in no prompt and no tool result, so they measure fairly.
+    #   - This works only because this library is labelled.
+    #   - The real web has no such list: that is why the map comes first.
     labels = [SOURCES[source]["label"] for source in cited_in(report) if source in SOURCES]
     return {label: labels.count(label) for label in LABELS}

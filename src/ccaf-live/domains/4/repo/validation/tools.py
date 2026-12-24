@@ -1,16 +1,24 @@
-"""The tools of the check desk: a place for two values that disagree, and ids for what belongs together
+"""
+The check desk's tools: room for two values that disagree, and ids.
 
-PAPER is the tool of Task 4.3 with three more fields: the due date, and two for a document that disagrees with itself.
-DELIVERIES and CREDITS are for an invoice that is read page by page. All three are strict, so a wrong shape can't come
-back. What is left for the checks are wrong values.
+  PAPER       the tool of extraction/tools.py with three more fields:
+              the due date, and two for a document that disagrees
+              with itself
+  DELIVERIES  for page 1 of an invoice read page by page
+  CREDITS     for page 2, each credit naming its delivery
+
+All three are strict, so a wrong shape can't come back.
+What is left for the checks are wrong values.
 """
 
 from __future__ import annotations
 
 from extraction.tools import DATE_OR_NULL, KIND, NUMBER, SUPPLIER_PAPER, TEXT, TEXT_OR_NULL, VALUES, shape, strict_tool
 
-# Step 5: A document can give two values for one thing. With one field Claude has to choose, and nobody hears of the
-# other value. Here both have a place, with the words around them, and conflict_detected tells the code to ask a person.
+# Step 5: Give two values for one thing a place of their own.
+#   Why: with one field Claude must choose, and the other value is lost.
+#   - Both are kept, with the words around them.
+#   - conflict_detected tells the code to ask a person.
 CONFLICT = {
     "conflict_detected": {"type": "boolean", "description": "true when the document gives two values for one thing, for "
                           "example a total that is not the sum of its lines, or two due dates"},

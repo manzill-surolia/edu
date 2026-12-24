@@ -1,7 +1,9 @@
-"""One paper into findings: each claim keeps its source, its exact words and its dates
+"""One paper into findings: each claim keeps its source, words and dates.
 
-Claude finds the figure and copies its sentence. Code checks the sentence against the paper, and code writes down the paper's
-name, address and day, because it knows which paper it has just sent.
+Claude finds the figure and copies its sentence.
+  - Code checks the sentence against the paper.
+  - Code writes down the paper's name, address and day,
+    because it knows which paper it has just sent.
 """
 
 from __future__ import annotations
@@ -33,8 +35,10 @@ def findings_shape(questions) -> dict:
                                         value={"type": "number"}, question={"type": "string", "enum": [*questions]})))
 
 
-# Step 2: One record holds the claim, the exact words and the source, from the first moment to the report. When a figure
-# was measured is a field of its own. A date that stands only in a sentence gets lost when somebody shortens it.
+# Step 2: Keep claim, exact words and source in one record to the report.
+#   Why: what travels apart gets lost on the way.
+#   - When a figure was measured is a field of its own.
+#   - A date only in a sentence is lost when somebody shortens it.
 @dataclass(frozen=True)
 class Finding:
     number: str
@@ -105,8 +109,10 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
     message = f"QUESTIONS\n{asked}\n\nPAPER: {paper.name}\n{text}"
     for _ in range(2):
         answer = ask_in_shape(client, READ, message, findings_shape(questions))
-        # Step 3: Look for every quote in the paper, and for the figure in the quote. An answer with a problem goes back
-        # once, with the reason. A finding that is still wrong after that is left out, and the report says so.
+        # Step 3: Look for every quote in the paper, and the figure in it.
+        #   Why: a figure without its sentence in the paper can't be trusted.
+        #   - An answer with a problem goes back once, with the reason.
+        #   - Still wrong after that: left out, and the report says so.
         wrong = problems(answer, paper, text)
         if not wrong:
             break
@@ -114,7 +120,8 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
         log(f"[3] {paper.name} not accepted, {reasons}")
         message += f"\n\nYour last answer was not accepted. {reasons}."
 
-    # The source comes from the code, never from Claude. If a quote names another paper of the list, the figure counts as
+    # The source comes from the code, never from Claude.
+    # If a quote names another paper of the list, the figure counts as
     # taken from there, also when Claude hasn't said so.
     found = []
     for f in (f for f in (answer or {"findings": []})["findings"] if f["question"] not in wrong):

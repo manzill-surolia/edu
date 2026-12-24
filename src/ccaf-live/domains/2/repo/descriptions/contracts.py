@@ -1,15 +1,19 @@
-"""The six tools of the document desk as Claude reads them: each description is a contract in six parts
+"""
+The document desk's six tools as Claude reads them: a contract each.
 
   PURPOSE    what the tool does, in one sentence
   INPUT      every field, with a value that shows its form
   RETURNS    every field that comes back
   USE WHEN   the questions it is for
-  NOT FOR    the questions that belong to another tool, with that tool's name
+  NOT FOR    the questions of another tool, with that tool's name
   EXAMPLE    a question, and the input that answers it
 
-Claude never sees the code behind a tool, only its name, its description and its input_schema. The Claude API has no field
-for what a call returns, so that is in the description too. descriptions/check.py runs every example, so the text and the
-code can't drift apart unseen.
+Claude never sees the code behind a tool.
+  - It sees only the name, the description and the input_schema.
+  - The Claude API has no field for what a call returns,
+    so the description says that too.
+descriptions/check.py runs every example,
+so the text and the code can't drift apart unseen.
 """
 
 from __future__ import annotations
@@ -23,8 +27,10 @@ def schema(**fields: dict) -> dict:
 DOCUMENT_ID = {"type": "string", "pattern": r"^(DOC|LT)-\d+$", "description": "A document number such as DOC-31, or a policy number such as LT-204"}
 
 TOOLS = [
-    # Step 2: Write each description as a contract. The first two tools read the same policy, so RETURNS and
-    # NOT FOR have to tell them apart: one gives the figures, the other says what the text is about.
+    # Step 2: Write each description as a contract in six parts.
+    #   Why: two tools read the same policy, so the text must tell them apart.
+    #   - RETURNS and NOT FOR do that here.
+    #   - One gives the figures; the other says what the text is about.
     {"name": "extract_coverage_terms",
      "description": """PURPOSE: Reads from a policy what it pays for one kind of cover.
 INPUT: policy_id, such as LT-204. cover: medical, baggage, cancellation or delay.
@@ -52,8 +58,9 @@ NOT FOR: a policy in general, as in "What does LT-204 pay for baggage?": use ext
 EXAMPLE: "Can we accept TC-125?" -> {"claim_id": "TC-125"}""",
      "input_schema": schema(claim_id={"type": "string", "pattern": r"^TC-\d+$", "description": "A claim number such as TC-118"})},
 
-    # Step 3: Rename the look-ups after what they take, and give each input one form. They were fetch_url,
-    # load_document and search_documents: three words for "get", and an input that could be any text.
+    # Step 3: Name each look-up after what it takes; give its input one form.
+    #   Why: three words for "get" and any text as input tell Claude nothing.
+    #   - They were fetch_url, load_document and search_documents.
     {"name": "retrieve_external_url",
      "description": """PURPOSE: Opens one public web page of another company, such as an airline's flight status.
 INPUT: url, the full address, starting with https://. Take it from the question, never make one up.

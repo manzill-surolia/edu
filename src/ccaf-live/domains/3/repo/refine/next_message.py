@@ -1,4 +1,9 @@
-"""Refine with examples, tests and questions, not with more words
+"""
+Refine with examples, tests and questions, not with more words.
+
+Four jobs, each first asked in words and then refined the better way.
+  - Examples settle a format, cases test each version,
+    bugs are sent one by one or together, Claude asks first.
 
 Run:
   python -m refine.next_message          scripted replies, no key
@@ -50,15 +55,19 @@ class Work:
 
 
 def only_words(work: Work, messages: list[str]) -> None:
-    # Step 1: Each message only describes what is wanted, or what looks wrong. What can be read in two ways, or isn't said at
-    # all, becomes a guess. One more message in words makes one thing better, and the guess stays.
+    # Step 1: Don't refine with more words alone. (WRONG)
+    #   Why: what can be read two ways, or isn't said, stays a guess.
+    #   - Each message only describes what is wanted, or what looks wrong.
+    #   - One more message fixes one thing, and the guess stays.
     for message in messages:
         work.send(message)
 
 
 def with_examples(request: str) -> str:
-    # Step 2: Show the result. "ISO 8601" doesn't say whether 04/03 is in March or in April, an example does. Two or three are
-    # enough when each one settles something else. The other records stay out, to see whether Claude found the rule.
+    # Step 2: Show the exact result with two or three examples.
+    #   Why: "ISO 8601" doesn't say if 04/03 is March or April; an example does.
+    #   - Each example settles something else.
+    #   - The other records stay out, to see if Claude found the rule.
     return f"{request} {WE_TEST}\n\nThe examples show the exact result. The rule behind them holds for every record.\n\n{examples_page()}"
 
 
@@ -85,8 +94,10 @@ def until_right(work: Work, say=print) -> None:
 def belong_together(rules: dict[str, str], names: list[str]) -> list[tuple[list[str], list[str]]]:
     """Which bugs go into one message, the independent ones first: [(bugs, the fields they share)]. For a bug that stands
     alone, these are the fields of its own rule."""
-    # Step 5: Look at what each rule reads. Do two rules need the same field? Then the right repair of one depends on the
-    # other, and Claude has to see both at once. A rule that shares nothing is independent, and its repair can't hurt them.
+    # Step 5: Check which fields each bug's rule reads.
+    #   Why: two rules on one field must be repaired together.
+    #   - Claude has to see both at once for the right repair.
+    #   - A rule that shares nothing is independent; its repair can't hurt.
     reads = {bug: {name for name in names if re.search(rf"\b{name}\b", rule or "")} for bug, rule in rules.items()}
     if unclear := [bug for bug, its in reads.items() if not its]:
         raise ValueError(f"the rule of {', '.join(unclear)} names no field, so nobody can tell what it touches")
@@ -103,8 +114,10 @@ def belong_together(rules: dict[str, str], names: list[str]) -> list[tuple[list[
 
 
 def one_message(path: str, bugs: list[str], shared: list[str], reports: dict[str, dict]) -> str:
-    # Step 6: An independent bug gets a message of its own. When a case changes, you know what changed it. Bugs that belong
-    # together go in one message, and the message says why: then the first repair already fits the second one.
+    # Step 6: Send an independent bug in a message of its own.
+    #   Why: when a case changes, you know what changed it.
+    #   - Bugs that belong together go in one message, with the reason.
+    #   - Then the first repair already fits the second.
     text = "\n".join(f"- {bug}: {reports[bug]['seen']} The rule: {reports[bug]['rule']}" for bug in bugs)
     why = f"\nThey belong together: {', '.join(shared)} is in more than one of these rules. Repair them in one change." if len(bugs) > 1 else ""
     return f"Repair this in {path}, and nothing else:\n{text}{why}\n{WE_TEST}"

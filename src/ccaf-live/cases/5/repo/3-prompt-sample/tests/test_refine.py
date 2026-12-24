@@ -70,8 +70,8 @@ class Standards(unittest.TestCase):
     """What .claude/CLAUDE.md says has to be true, or Claude learns something wrong."""
 
     def test_the_notes_for_people_are_not_sent(self):
-        self.assertIn("C5.3", FILE.read_text(encoding="utf-8"))
-        self.assertNotIn("C5.3", standards())
+        self.assertIn("Loaded by: Claude Code", FILE.read_text(encoding="utf-8"))
+        self.assertNotIn("Loaded by: Claude Code", standards())
         self.assertNotIn("<!--", standards())
 
     def test_it_lists_the_tests_that_exist(self):

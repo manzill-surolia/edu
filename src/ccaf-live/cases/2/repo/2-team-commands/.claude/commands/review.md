@@ -1,11 +1,15 @@
 ---
-# C2.2 · /review: the team's code review, the same prompt for everybody
-# Type /review src/api/loans.ts src/components/LoanForm.tsx, or only /review for the change you are working on.
-# Everybody who pulls has it, because this folder is in git. The file's name is the command's name.
-# description shows in the / menu. Claude reads it too, so it can start the review when you ask for one.
-# disallowed-tools: Claude's edit tools are blocked while it reviews. Bash is not on the list.
-# $ARGUMENTS below becomes all that you typed. A line with @ and a path adds that file to the prompt.
-# Claude Code removes this part, comments included, before Claude gets the text.
+# /review: the team's code review, the same prompt for everybody.
+#   - Type /review src/api/loans.ts src/components/LoanForm.tsx,
+#     or only /review for the change you are working on.
+#   - Everybody who pulls has it, because this folder is in git.
+#   - The file's name is the command's name.
+#   - description shows in the / menu. Claude reads it too,
+#     so it can start the review when you ask for one.
+#   - disallowed-tools: the edit tools are blocked. Bash is not on the list.
+#   - $ARGUMENTS below becomes all that you typed.
+#   - A line with @ and a path adds that file to the prompt.
+#   - Claude Code removes this part, comments too, before Claude gets it.
 description: Review files, or the change you are working on, against the team's standards
 argument-hint: "[files]"
 disallowed-tools: Edit Write NotebookEdit

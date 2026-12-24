@@ -1,15 +1,16 @@
 """
-Shared demo corpus for the 03-rag examples (topics 5.3, 5.4, 5.5).
+Shared demo corpus for the 03-rag examples.
 
 Two small "indexes" a support assistant might search:
   - POLICIES: customer-facing policy pages
   - TICKETS:  resolved support tickets
 
-Each document has a stable doc_id. The id is what a citation points back to, so
-it must survive chunking, re-indexing and prompt assembly unchanged.
+Each document has a stable doc_id. A citation points back to it,
+so it must survive chunking, re-indexing and prompt assembly unchanged.
 
-One ticket carries an instruction-like sentence ("ignore previous instructions").
-multi_index_citations.py shows how to treat retrieved text as data, not orders.
+One ticket carries an instruction-like sentence
+("ignore previous instructions"). multi_index_citations.py shows how to
+treat retrieved text as data, not orders.
 """
 
 POLICIES = [

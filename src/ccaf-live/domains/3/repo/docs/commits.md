@@ -1,8 +1,9 @@
 <!--
-How a commit has to look
-.claude/CLAUDE.md imports this page, so it loads at the start of every session.
-Parts: what goes into one commit, then its first line.
-Not a CLAUDE.md: the docs don't promise to take this comment out, so count it as context.
+How a commit has to look.
+  - Loaded by: .claude/CLAUDE.md imports it, at every session start.
+  - Parts: what goes into one commit, then its first line.
+Not a CLAUDE.md: the docs don't promise to strip this comment,
+so count it as context.
 -->
 # Commits
 

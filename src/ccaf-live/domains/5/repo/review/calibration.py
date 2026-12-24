@@ -1,7 +1,11 @@
-"""What a confidence is worth: measured for each kind of form and each field, with forms that people have read
+"""What a confidence is worth, per kind of form and field.
 
-A "segment" is one field on one kind of form, such as the income on handwritten forms. Every segment gets its own accuracy and its
-own threshold. Nobody types a threshold in: it belongs to one prompt, one model and one set of labels.
+It is measured with forms that people have read.
+  - A "segment" is one field on one kind of form,
+    such as the income on handwritten forms.
+  - Every segment gets its own accuracy and its own threshold.
+  - Nobody types a threshold in: it belongs to one prompt, one model
+    and one set of labels.
 """
 
 from __future__ import annotations
@@ -47,9 +51,11 @@ class Labels:
         return [label for segment in self.checked for label in self.newest(segment)]
 
     def threshold(self, segment) -> float | None:
-        # Step 4: The lowest confidence from which on the values were right often enough. The average of all that lies
-        # above can hide a bad group right at the threshold. So the 20 nearest labels have to reach the goal as well.
-        # None: no threshold helps, because wrong values have the same confidence as right ones.
+        # Step 4: Find the lowest confidence from which values are right enough.
+        #   Why: each segment needs a threshold its own labels support.
+        #   - The average above it can hide a bad group at the threshold,
+        #     so the 20 nearest labels must reach the goal as well.
+        #   - None: wrong values have the same confidence as right ones.
         labels = sorted(self.newest(segment))
         for limit in sorted({confidence for confidence, _ in labels}):
             above = [label for label in labels if label[0] >= limit]
@@ -79,8 +85,10 @@ class Labels:
 
 def doubtful(values: list[Value], thresholds: dict) -> list[Value]:
     """The values that a person has to check."""
-    # Step 5: Every value is compared with the threshold of its own field on its own kind of form. What nobody has
-    # measured has no threshold, so a new kind of form goes to a person, however sure Claude is.
+    # Step 5: Compare each value with the threshold of its own segment.
+    #   Why: a field on one kind of form says nothing about another.
+    #   - Not measured means no threshold: a new kind of form goes to a
+    #     person, however sure Claude is.
     return [v for v in values if v.value is None or thresholds.get(v.segment) is None or v.confidence < thresholds[v.segment]]
 
 

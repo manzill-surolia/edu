@@ -1,7 +1,9 @@
-"""The desk as it was: three versions that keep everything in one conversation, each with one mistake
+"""
+The desk as it was: three versions, each with one mistake.
 
-Kept to compare with sessions/long_claim.py on the same claim; the tests hold what each one does wrong. No real claim runs
-through them.
+All three keep everything in one conversation.
+Kept to compare with sessions/long_claim.py on the same claim.
+  - The tests hold what each one does wrong. No real claim runs through.
 """
 
 from __future__ import annotations

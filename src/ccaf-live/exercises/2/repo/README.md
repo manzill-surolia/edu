@@ -137,4 +137,4 @@ Let Claude change files in a copy of this folder: the checks expect the app with
 
 ## The app
 
-`npm install`, then `npm test` and `npm run typecheck`. One test fails on purpose: that is ticket PW-31, the bug fix of page E2.5. `.gitignore` keeps the `node_modules/` folder that `npm install` makes out of git.
+`npm install`, then `npm test` and `npm run typecheck`. One test fails on purpose: that is ticket PW-31, the bug fix that `workflow/plan_or_direct.py` does both ways. `.gitignore` keeps the `node_modules/` folder that `npm install` makes out of git.

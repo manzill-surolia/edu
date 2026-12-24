@@ -1,7 +1,11 @@
-"""The claim record as a tool: the rigid schema that rejects valid claims, and the flexible one
+"""
+The claim record as a tool: the rigid schema, and the flexible one.
 
-Nothing runs when Claude calls one of these tools. The schema describes the record, and the call's input is that
-record. schema_errors() is the check the old system used to reject claims; both schemas go through it here.
+The rigid schema rejects valid claims; the flexible one keeps them.
+  - Nothing runs when Claude calls one of these tools.
+  - The schema describes the record; the call's input is that record.
+  - schema_errors() is the check the old system used to reject claims;
+    both schemas go through it here.
 """
 
 from __future__ import annotations
@@ -10,8 +14,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 TOOL_NAME = "extract_claim"
 
-# Step 1: The rigid schema. Every field needs a value and the date has to be ISO. A date copied in another format is
-# refused, and so is null. An ISO date gets through, also when the form gives no date or doesn't settle it.
+# Step 1: Start from the rigid schema: every field required, ISO dates.
+#   Why: it shows why valid claims were rejected.
+#   - A date copied in another format is refused, and so is null.
+#   - An ISO date gets through, even when the form gives no date
+#     or doesn't settle it.
 RIGID_TOOL = {
     "name": TOOL_NAME,
     "description": "Record the data of one insurance claim form.",
@@ -27,13 +34,16 @@ RIGID_TOOL = {
     },
 }
 
-# null is written as a type. For a value with a format or an enum, null is the second branch of an anyOf.
+# null is written as a type.
+# For a value with a format or an enum, null is the 2nd branch of an anyOf.
 TEXT_OR_NULL = {"type": ["string", "null"]}
 DATE_OR_NULL = {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]}
 CONFIDENCE_OR_NULL = {"anyOf": [{"type": "string", "enum": ["certain", "probable", "unclear"]}, {"type": "null"}]}
 
-# Step 2: The flexible schema. Only claimId needs a value; null is a true answer for the rest. The date is asked for
-# twice, as printed and as ISO, so that anyone can check one against the other. "unclear" comes with a reason.
+# Step 2: Make every field but claimId nullable, and ask for the date twice.
+#   Why: null is a true answer for a gap, and the two dates can be checked.
+#   - The date comes as printed and as ISO.
+#   - "unclear" comes with a reason.
 FIELDS = {
     "claimId": {"type": "string", "description": "The claim's id as the form prints it, for example CLM-0042."},
     "claimDateRaw": TEXT_OR_NULL | {
@@ -50,8 +60,9 @@ FIELDS = {
     "policyNumber": TEXT_OR_NULL | {"description": "As printed. null when the form gives none."},
 }
 
-# Every key is in "required", so a gap is a null that everyone can see and never a missing key. The type is what
-# allows the null. strict: true makes the API hold Claude's call to this schema.
+# Every key is in "required": a gap is a null everyone can see, never a
+# missing key. The type is what allows the null.
+# strict: true makes the API hold Claude's call to this schema.
 FLEXIBLE_TOOL = {
     "name": TOOL_NAME,
     "description": "Record the data of one insurance claim form. Use null for anything the form doesn't state.",

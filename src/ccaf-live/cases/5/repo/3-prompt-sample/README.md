@@ -92,16 +92,16 @@ One pull request, three rounds. 1149 changes the daily report: an order now belo
 | 2, "Time zones: ..." in words | `create_order("2025-01-15T12:00:00-05:00")` | Jan 15 | Jan 15 | edge case: the test has the right name, and finds nothing |
 | 3, with an example | `create_order("2025-01-14T23:30:00-08:00")` | Jan 15 | Jan 14 | good |
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Look at the tests that failed | `problems()` in `checks/generated.py`, `by_kind()` in `refine/sample.py` |
-| 2. Find the patterns of the domain | `## Edge cases` in `.claude/CLAUDE.md` |
-| 3. Explicit standards, before and after | `BEFORE` in `refine/standards.py`, `.claude/CLAUDE.md` |
-| 4. A workflow that tries five pull requests | `pick()` in `refine/sample.py`, `.github/workflows/test-generation-refinement.yml` |
-| 5. Run it on the sample and read the output | `try_sample()` in `refine/sample.py` |
-| 6. Change the prompt twice | `refine()` in `refine/loop.py`, `RULES` in `refine/standards.py` |
-| 7. The batch, once 90% of the sample pass | `enough()` in `refine/sample.py`, `submit()` in `ci/batch.py`, `.github/workflows/test-generation-batch.yml` |
-| The skill | `.claude/skills/generate-tests-ci/SKILL.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Look at the tests that failed | `problems()` in `checks/generated.py`, `by_kind()` in `refine/sample.py` | 3 |
+| 2. Find the patterns of the domain | `## Edge cases` in `.claude/CLAUDE.md` | – |
+| 3. Explicit standards, before and after | `BEFORE` in `refine/standards.py`, `.claude/CLAUDE.md` | – |
+| 4. A workflow that tries five pull requests | `pick()` in `refine/sample.py`, `.github/workflows/test-generation-refinement.yml` | 1 |
+| 5. Run it on the sample and read the output | `try_sample()` in `refine/sample.py` | 2 |
+| 6. Change the prompt twice | `refine()` in `refine/loop.py`, `RULES` in `refine/standards.py` | 4, 5 |
+| 7. The batch, once 90% of the sample pass | `enough()` in `refine/sample.py`, `submit()` in `ci/batch.py`, `.github/workflows/test-generation-batch.yml` | 6, 7, 8 |
+| The skill | `.claude/skills/generate-tests-ci/SKILL.md` | – |
 
 **Remember:** a gap in the prompt is in every answer. Find it with five requests, not with 200.
 

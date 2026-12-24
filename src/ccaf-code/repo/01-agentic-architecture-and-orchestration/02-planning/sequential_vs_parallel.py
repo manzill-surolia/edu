@@ -1,7 +1,13 @@
-"""Sequential vs. parallel execution patterns
+"""
+Times the same work run as a chain and run in parallel.
+
+  - A chain fits when each step needs the one before; a gate can stop it.
+  - Parallel fits independent subtasks: sectioning, or voting.
+  - Parallel cuts the wall-clock time, not the tokens.
 
 Run:
-  python 02-planning/sequential_vs_parallel.py     # offline; times both patterns with simulated calls
+  python 02-planning/sequential_vs_parallel.py   offline; simulated
+                                                 calls, both timed
 """
 
 from __future__ import annotations

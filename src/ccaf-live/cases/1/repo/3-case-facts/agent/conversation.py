@@ -1,4 +1,10 @@
-"""Case facts that a condensed history can't lose
+"""
+A support conversation whose case facts a condensed history can't lose.
+
+Old messages become a recap; exact values travel beside it.
+  - The run sends the same three messages twice:
+    first with no case facts, then with them.
+  - The last reply is checked against the facts before it goes out.
 
 Run:
   python -m agent.conversation          scripted replies, no key
@@ -39,9 +45,11 @@ class Conversation:
         block = self.facts.block()
         if not self.send_facts or block == self.sent_block:
             return []
-        # Step 3: Put the changed block at the end: after the tool results, or at the start of the customer's
-        # next message. So every request holds the facts as they are now. The system prompt stays the same:
-        # newer Claude models can refuse a request in which an earlier part was changed (see the README).
+        # Step 3: Add the changed facts block at the end of the request.
+        #   Why: every request then holds the facts as they are now.
+        #   - After the tool results, or at the start of the next message.
+        #   - The system prompt stays the same: newer models can refuse
+        #     a request whose earlier part was changed (see the README).
         self.sent_block = block
         self.log(f"[3] facts sent with the request: {len(block.splitlines()) - 2} line(s), {len(block)} characters")
         return [text_block(block)]
@@ -62,8 +70,9 @@ class Conversation:
                 return f"[stopped early: {response.stop_reason}]"
             answer = "".join(b.text for b in response.content if b.type == "text").strip()
             if response.stop_reason == "end_turn" and not answer:
-                # Claude can end its turn with an empty reply, more often when text follows a tool result, as our facts
-                # do. Sending that reply back doesn't help: leave it out and ask Claude to go on, in a new message.
+                # Claude can end its turn with an empty reply,
+                # more often when text follows a tool result, as our facts do.
+                # Sending it back doesn't help: leave it out, ask Claude to go on.
                 self.messages.append({"role": "user", "content": [text_block("Please continue.")]})
                 continue
             self.messages.append({"role": "assistant", "content": response.content})
@@ -115,7 +124,8 @@ def main() -> None:
     store.work_tickets()
     before.send(second)
     old_answer = before.send(last)
-    # A tool's result says 47.5 where the facts say $47.50, so an amount is only lost when both are missing.
+    # A tool's result says 47.5 where the facts say $47.50,
+    # so an amount is only lost when both are missing.
     lost = [v for v in missing(before.last_request, before.facts) if v.strip("$").rstrip("0") not in before.last_request]
     print(f"missing from the last request to Claude: {', '.join(lost) or 'nothing, all of it was there'}")
     print(f"answer 3: {old_answer}")

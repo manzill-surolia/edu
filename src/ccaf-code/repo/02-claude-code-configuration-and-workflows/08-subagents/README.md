@@ -1,4 +1,4 @@
-# 08-subagents · Topic 2.8
+# 08-subagents
 
 ```
 .claude/agents/

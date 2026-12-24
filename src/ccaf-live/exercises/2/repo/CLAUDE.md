@@ -1,9 +1,10 @@
 <!--
-A project CLAUDE.md that reaches the whole team
-The team's shared memory. It is committed, so everyone who clones Pinewood has it, and Claude Code reads it
-at the start of every session, after each person's own ~/.claude/CLAUDE.md. Neither replaces the other.
-Commands: how to test and typecheck. Coding standards and Testing: the rules every change follows.
-Claude Code strips HTML comments like this one from CLAUDE.md files before Claude sees them.
+The team's shared memory: a project CLAUDE.md that reaches everyone.
+  - Committed, so everyone who clones Pinewood has it.
+  - Loaded by: Claude Code, at the start of every session, after each
+    person's own ~/.claude/CLAUDE.md. Neither replaces the other.
+  - Parts: Commands (test, typecheck), Coding standards, Testing.
+  - Claude Code strips HTML comments like this one before Claude sees it.
 -->
 # Pinewood: campsite bookings
 
@@ -15,7 +16,10 @@ shared date and price code, `src/ui` is the booking form.
 - Check types: `npm run typecheck`. A hook runs it before you commit, and an error stops the commit.
 - After a change to this file, `.claude/` or `.mcp.json`: `python -m unittest`
 
-<!-- Step 1: Everyone who clones the project gets these lines. Each one is concrete enough to check. -->
+<!-- Step 1: Write the team's standards in the project's CLAUDE.md.
+     Why: it is in git, so everyone who clones the project gets them.
+     - Each line is concrete enough to check.
+-->
 ## Coding standards
 - TypeScript: 2-space indentation, single quotes, no `any`.
 - Pass dates around as ISO strings (`2026-07-14`). Parse them only where you compare or show them.
@@ -25,4 +29,5 @@ shared date and price code, `src/ui` is the booking form.
 - Tests sit beside the code: `nights.ts` and `nights.test.ts`.
 - `tests/` holds only the Python tests of this Claude Code setup.
 
-<!-- Maintainers: rules for one area belong in .claude/rules/, not here. These comments are not sent to Claude. -->
+<!-- Maintainers: rules for one area belong in .claude/rules/, not here.
+     These comments are not sent to Claude. -->

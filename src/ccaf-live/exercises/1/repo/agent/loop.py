@@ -1,4 +1,8 @@
-"""The agentic loop: stop_reason decides what happens next
+"""The agentic loop: stop_reason decides what happens next.
+
+Claude asks for tools, the loop runs them and sends the results back.
+  - It ends only on end_turn, with Claude's answer.
+  - Any other stop_reason ends it with no answer and no tool run.
 
 Run:
   python -m agent.loop          scripted replies, no key needed
@@ -31,25 +35,31 @@ def quiet(line: str) -> None:
 
 
 def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
-    """The loop. call_tool(name, input) returns {"content": [...], "isError": bool}, as an MCP server does.
-    `messages` grows as it runs, so the caller can add a message and continue."""
+    """The loop.
+
+    call_tool(name, input) returns {"content": [...], "isError": bool},
+    as an MCP server does.
+    `messages` grows as it runs, so the caller can add one and continue.
+    """
     run = Run()
-    # Step 1: Send the conversation and the tool list. The API remembers nothing between calls, so every
-    # round sends the whole history again.
+    # Step 1: Send the whole conversation and the tool list every round.
+    #   Why: the API remembers nothing between calls.
     log(f"[1] employee: {messages[-1]['content']}")
     for round_no in range(1, MAX_ROUNDS + 1):
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM,
                                           tools=CLAUDE_TOOLS, messages=messages)
 
-        # Step 2: Read stop_reason first. Text proves nothing: Claude often writes a sentence and calls
-        # a tool in the same reply.
+        # Step 2: Read stop_reason first, not the text.
+        #   Why: text proves nothing about whether Claude has finished.
+        #   - Claude often writes a sentence and calls a tool in one reply.
         reason = response.stop_reason
         words = "".join(b.text for b in response.content if b.type == "text")
         log(f"[2] round {round_no}: {reason}" + (", with text" if words else ""))
 
         if reason == "tool_use":
-            # Step 3: Run every tool in the reply. Each result carries the id of the call it answers;
-            # leaving one out makes the next request fail with a 400.
+            # Step 3: Run every tool in the reply, each result with its call's id.
+            #   Why: a call left without a result makes the next request fail.
+            #   - The API answers that request with a 400.
             results = []
             for block in (b for b in response.content if b.type == "tool_use"):
                 result = call_tool(block.name, block.input)
@@ -59,22 +69,26 @@ def run_agent(client, messages: list[dict], call_tool, log=quiet) -> Run:
                                   "output": read_result(result), "failed": result["isError"]})
                 log(f"[3]   {block.name} {' '.join(str(v) for v in block.input.values())}")
 
-            # Step 4: Add Claude's reply unchanged, then all the results in ONE user message, and go round
-            # again. Splitting the results over several messages teaches Claude to stop asking in parallel.
+            # Step 4: Add the reply unchanged, then all results in ONE message.
+            #   Why: split results teach Claude to stop asking in parallel.
+            #   - Then go round again.
             messages.append({"role": "assistant", "content": response.content})
             messages.append({"role": "user", "content": results})
             log(f"[4]   {len(results)} result(s) sent back")
             continue
 
         if reason == "end_turn":
-            # Step 5: Claude has finished. This is the only branch that returns an answer.
+            # Step 5: Return the answer only on end_turn.
+            #   Why: end_turn is the only sign that Claude has finished.
             messages.append({"role": "assistant", "content": response.content})
             run.stop_reason, run.answer = reason, words
             log(f"[5] answer: {words}")
             return run
 
-        # Step 6: max_tokens, refusal, schema_enforcement_failed...: no answer, and no tool is run, because
-        # a cut-off call can look valid and still be wrong. The caller sees the reason and decides.
+        # Step 6: Stop on any other reason, with no answer and no tool run.
+        #   Why: a cut-off call can look valid and still be wrong.
+        #   - max_tokens, refusal, schema_enforcement_failed ...
+        #   - The caller sees the reason and decides.
         run.stop_reason = reason
         log(f"[6] unfinished ({reason}): no tool run, no answer")
         return run

@@ -1,7 +1,10 @@
-"""What the code says: where a name is defined, and every place that uses it
+"""
+What the code says: where a name is defined, and every place it is used.
 
-It reads Python files with `ast`, the standard library's parser. The parser drops comments and keeps a text in quotes
-apart from a name, so neither can turn up as a use. The files in codebase/ are only read, never run.
+It reads Python files with `ast`, the standard library's parser.
+  - The parser drops comments and keeps quoted text apart from names,
+    so neither can turn up as a use.
+  - The files in codebase/ are only read, never run.
 """
 
 from __future__ import annotations
@@ -141,8 +144,10 @@ class CodeIndex:
             raise LookupError(f"{len(followed)} things are called {symbol!r}. Call again with one full name: "
                               f"{', '.join(followed)}")
 
-        # Step 5: Keep what the new description promises. Go through the parsed code of every file and compare
-        # what each name stands for, not how it is spelled. `People` in invites.py is UserService too.
+        # Step 5: Find every use by what a name stands for, not how it is spelled.
+        #   Why: that is what the new description promises.
+        #   - Go through the parsed code of every file.
+        #   - `People` in invites.py is UserService too.
         target, places = followed[0], {}
         home = (found[target]["file"], found[target]["line"])
         for file, tree in self.trees.items():

@@ -1,12 +1,13 @@
-"""Why a request in a batch failed, and the change that fixes it
+"""
+Why a request in a batch failed, and the change that fixes it.
 
-  cause                                    the next batch gets
-  too long                                 one request per page
-  max_tokens (the reply was cut off)       the same request with twice the room
-  no tool call (a text reply)              the same request plus the firmer instruction of S6.1
-  expired, a server error, or              the same request
+  cause                           the next batch gets
+  too long                        one request per page
+  max_tokens (reply cut off)      the same request, twice the room
+  no tool call (a text reply)     the same, plus the firmer instruction
+  expired, a server error, or     the same request
     schema_enforcement_failed
-  anything else, such as refusal           nothing: a person takes the document
+  anything else, such as refusal  nothing: a person takes the document
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from documents.reader import PAGE_BREAK
 from extraction.extract import FIRMER, read_call, request_params
 from extraction.few_shot import with_examples
 
-# Nothing in these requests was wrong, so the same request can succeed next time.
+# Nothing in these requests was wrong, so the same one can succeed next time.
 SAME_AGAIN = ("expired", "api_error", "overloaded_error", "timeout_error", "rate_limit_error",
               "schema_enforcement_failed")
 
@@ -27,9 +28,9 @@ def failure(result) -> str:
         return read_call(result.message)[1]
     if result.type == "errored":
         error = result.error.error
-        # "prompt is too long": the document is longer than Claude's context window. (A whole batch over
-        # 256 MB is refused by create() with a 413, and one over 100,000 requests is refused too: split the
-        # batch then, not a document.)
+        # "prompt is too long": the document is longer than the context window.
+        # A whole batch over 256 MB, or over 100,000 requests, is refused by
+        # create() instead: split the batch then, not a document.
         too_long = error.type == "invalid_request_error" and "too long" in error.message
         return "too long" if too_long else error.type
     return result.type  # expired, or canceled
@@ -37,9 +38,11 @@ def failure(result) -> str:
 
 def fixed_requests(custom_id: str, why: str, params: dict, document: str) -> dict[str, dict]:
     """The requests to send instead: {custom_id: params}. Empty when a person should take it."""
-    # Step 4: The cause decides the change. A text reply gets the firmer instruction, as in S6.1. An identical
-    # request makes sense only when nothing in it was wrong: the server failed, the 24 hours ran out, or
-    # schema_enforcement_failed (the request was valid, so it can succeed next time).
+    # Step 4: Change each failed request to fit the cause of its failure.
+    #   Why: the same request would most likely fail the same way.
+    #   - A text reply gets the firmer instruction.
+    #   - Send it unchanged only if nothing in it was wrong: a server error,
+    #     the 24 hours ran out, or schema_enforcement_failed.
     if why == "too long" and PAGE_BREAK in document:
         return {page_id: request_params(with_examples(page), params["tools"])
                 for page_id, page in split(custom_id, document).items()}

@@ -1,7 +1,12 @@
-"""Error classification — tool, reasoning, and environment errors
+"""
+Classifies each failure as a tool, reasoning or environment error.
+
+  - Tool error: goes back as tool_result is_error, so Claude can fix it.
+  - Reasoning error: nothing raises; only a check finds it.
+  - Environment error: code retries with backoff; 4xx are not retried.
 
 Run:
-  python 05-reliability/error_classification.py     # offline
+  python 05-reliability/error_classification.py     offline
 """
 
 from __future__ import annotations

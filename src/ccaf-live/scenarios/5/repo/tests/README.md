@@ -1,4 +1,4 @@
-# tests · At least one file per exam page
+# tests · At least one file per program
 
 | File | The rule it holds |
 | --- | --- |

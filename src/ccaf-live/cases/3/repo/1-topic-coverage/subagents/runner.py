@@ -1,7 +1,9 @@
-"""The loop that runs one search subagent, and what counts as a finding
+"""
+The loop that runs one search subagent, and what counts as a finding.
 
-A subagent is a definition from .claude/agents/ plus one prompt from the coordinator. It works in a conversation of its
-own and hands back findings, each with the source it came from.
+A subagent is a definition from .claude/agents/ plus one prompt.
+  - It works in a conversation of its own.
+  - It hands back findings, each with the source it came from.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from subagents.tools import FOR, as_result, call_tool, obj, string
 
 MAX_ROUNDS = 10  # safety net only
 
-# Structured output: the subagent's last message is JSON that matches this schema.
+# Structured output: the last message is JSON that matches this schema.
 FINDINGS = {"format": {"type": "json_schema", "schema": obj(findings={
     "type": "array", "description": "One for each opened source that says something about the domain. Empty if there is none.",
     "items": obj(claim=string("What the source says, in one or two sentences"),
@@ -35,8 +37,10 @@ class Result:
 
 
 def run_subagent(client, who: Definition, prompt: str) -> Result:
-    # Step 4: One definition, one prompt, an empty conversation. The subagent sees neither the map nor the other
-    # subagents. It can do its own task well, but it can't know which domain was given to nobody.
+    # Step 4: Start each subagent with one definition, one prompt, no history.
+    #   Why: it can do its own task well, without the rest of the team.
+    #   - It sees neither the map nor the other subagents.
+    #   - So it can't know which domain was given to nobody.
     messages = [{"role": "user", "content": prompt}]
     request = {"model": MODEL, "max_tokens": 16000, "system": who.prompt,
                "tools": [FOR[name] for name in who.tools], "output_config": FINDINGS}

@@ -1,4 +1,9 @@
-"""The team's MCP servers: one shared file, no secret in it, one catalog
+"""
+The team's MCP servers: one shared file, no secret in it, one catalog.
+
+Who has which server, from the team's file and each person's own.
+  - A secret stays out of git: the file names a variable instead.
+  - GitHub's own server replaces the one the team had built.
 
 Run:
   python -m servers.server_desk          scripted replies, no key
@@ -25,8 +30,13 @@ already, answer from it. If nothing here can answer the question, say so."""
 
 
 def ask(client, session: Session, question: str, *resources: tuple[str, str]) -> Run:
-    """One question in a conversation of its own. A resource is content, so this program reads it and puts it in front of the
-    question. In Claude Code a person writes @claims:policy://catalog, or Claude reads it with ReadMcpResourceTool."""
+    """One question in a conversation of its own.
+
+    A resource is content: this program reads it and puts it before
+    the question.
+    In Claude Code a person writes @claims:policy://catalog,
+    or Claude reads it with ReadMcpResourceTool.
+    """
     attached = "".join(f'<resource server="{server}" uri="{uri}">\n{session.read(server, uri)}\n</resource>\n\n'
                        for server, uri in resources)
     return run_agent(client, attached + question, system=SYSTEM, tools=session.tools(), call_tool=session.call_tool)

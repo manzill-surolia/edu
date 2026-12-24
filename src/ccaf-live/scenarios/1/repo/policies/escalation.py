@@ -1,4 +1,9 @@
-"""When to hand a case to a person, and when not to
+"""
+When to hand a case to a person, and when not to.
+
+criteria() writes the triggers and examples for the system prompt.
+  - StuckCheck counts failed calls in code, for the "stuck" trigger.
+  - The run tries one case per trigger and per example.
 
 Run:
   python -m policies.escalation          scripted replies, no key needed
@@ -10,26 +15,34 @@ from __future__ import annotations
 import json
 
 HAND_OVER = [
-    # Step 4: The customer asked for a person. That is their choice, so the hand-over is the first tool call:
-    # no lookup, no "let me try first".
+    # Step 4: Hand over at once when the customer asks for a person.
+    #   Why: it is the customer's choice.
+    #   - The hand-over is the first tool call: no lookup, no "let me try".
     "The customer asks for a person. Do it at once; don't look into the case first.",
 
-    # Step 5: Where the policy is silent, a yes or a no would be a rule the agent made up. A person decides.
+    # Step 5: Hand over where the policy is silent or needs an exception.
+    #   Why: a yes or a no there would be a rule the agent made up.
+    #   - A person decides.
     "The policy says a person must decide, or doesn't cover the request, or would need an exception.",
 
-    # Step 6: "Stuck" is a number, not a feeling. StuckCheck below counts the failures in code and says when it is
-    # reached, so the customer isn't kept waiting by a loop of retries.
+    # Step 6: Hand over when the same step failed twice.
+    #   Why: "stuck" is a number, not a feeling, so code can count it.
+    #   - StuckCheck below counts the failures and says when it is reached.
+    #   - The customer isn't kept waiting by a loop of retries.
     "You can't make progress: the same step failed twice.",
 ]
 
 EXAMPLES = [
-    # Step 2: Angry, but the policy covers it completely. Handing this over costs the customer a wait and the
-    # team a case the agent could close now. So the agent offers the fix; whoever still wants a person gets one.
+    # Step 2: Solve it when the customer is angry but the policy covers it.
+    #   Why: a hand-over costs the customer a wait, and the team a case.
+    #   - The agent could close it now, so it offers the fix.
+    #   - Whoever still wants a person gets one.
     ('"This is the worst shop ever, my lamp is broken!"', "say sorry, verify, check the order, refund. The problem is simple."),
     ('"This takes forever, can nobody fix this?"', "acknowledge it and offer the fix now. If they still want a person, escalate at once."),
 
-    # Step 3: Two customers share this name. Picking one could show or refund a stranger's order, and a person
-    # would have to ask the same question. So the agent asks.
+    # Step 3: Ask for the email when two customers share the name.
+    #   Why: picking one could show or refund a stranger's order.
+    #   - A person would have to ask the same question.
     ('"I\'m Ana Silva" and two customers have that name', "ask for the email on the account. Don't pick one."),
 
     ('"Another shop sells it cheaper, pay me the difference."', "escalate. The policy says nothing about price matching."),
@@ -37,8 +50,10 @@ EXAMPLES = [
 
 
 def criteria() -> str:
-    # Step 1: Write the triggers down as things Claude can check, and show an example of each side. The last
-    # line rules out the two bad signals by name.
+    # Step 1: Write the triggers as checks Claude can make, with examples.
+    #   Why: a trigger Claude can check is applied the same way every time.
+    #   - An example shows each side of the line.
+    #   - The last line rules out the two bad signals by name.
     rules = "\n".join(f"{n}. {rule}" for n, rule in enumerate(HAND_OVER, 1))
     shown = "\n".join(f"{case} -> {action}" for case, action in EXAMPLES)
     return (f"<when_to_escalate>\nCall escalate_to_human when one of these is true:\n{rules}\n"
@@ -47,8 +62,12 @@ def criteria() -> str:
 
 
 class StuckCheck:
-    """Counts failures per call (the tool and its input) in code, so the third trigger doesn't depend on Claude
-    keeping count. Two different wrong order numbers are two questions for the customer, not one step failing twice."""
+    """Counts failures per call (the tool and its input) in code.
+
+    The third trigger then doesn't depend on Claude keeping count.
+    Two different wrong order numbers are two questions for the customer,
+    not one step failing twice.
+    """
 
     def __init__(self, call_tool):
         self.call_tool, self.failures = call_tool, {}

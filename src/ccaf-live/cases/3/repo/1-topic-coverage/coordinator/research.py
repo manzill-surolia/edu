@@ -1,4 +1,9 @@
-"""Map the whole topic before you split it: no domain goes missing
+"""
+Map the whole topic before you split it: no domain goes missing.
+
+The coordinator maps the topic, then starts one subagent per domain.
+  - Code checks the map and the calls before anything runs.
+  - Code writes the coverage under the report.
 
 Run:
   python -m coordinator.research          scripted replies, no key
@@ -56,8 +61,10 @@ class Research:
         if not self.mapped:
             return {"system": files.prompt("coordinator_before"), "tools": [agent_tool(self.team)],
                     "messages": [{"role": "user", "content": f"Research topic: {self.topic}"}]}
-        # Step 1: Ask for the whole topic. The system prompt says: map first. The request lists the angles to go
-        # through, so Claude doesn't stop at the first domains that come to mind.
+        # Step 1: Ask for a map of the whole topic before any search.
+        #   Why: Claude would stop at the first domains that come to mind.
+        #   - The system prompt says: map first.
+        #   - The request lists the angles to go through.
         angles = "\n".join(f"- {name}: {about}" for name, about in ANGLES.items())
         request = files.prompt("decomposition_template").replace("{topic}", self.topic).replace("{angles}", angles)
         self.log(f"[1] the request names {len(ANGLES)} angles and asks for a map first")
@@ -131,8 +138,10 @@ class Research:
         """Run one subagent per call. Returns call id -> the text for the coordinator, and whether it is an error."""
         answers = {}
         for call, result in zip(calls, self.run_all(calls)):
-            # Step 5: Keep each result under its domain, so every part of the topic can be traced. A subagent
-            # that stopped early is an error, and one that found nothing says so: both leave a gap to name.
+            # Step 5: Keep each result under its domain.
+            #   Why: every part of the topic can then be traced.
+            #   - A subagent that stopped early is an error: a gap to name.
+            #   - One that found nothing says so: a gap to name too.
             domain = self.map.find(call.input["domain"]) or call.input["domain"]
             self.results[domain] = result
             self.log(f"[5] {domain}: {result.stopped or ' '.join(result.sources) or 'nothing found'}")

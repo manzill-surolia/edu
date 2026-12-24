@@ -1,10 +1,14 @@
 <!--
-The approved plan for QB-253: from moment to date-fns in three steps
-What it is for: the session in which this plan was made is over. As a file in git, the plan is there for every later
-session and for the people who review the pull requests. A step is one session:
-  claude --permission-mode acceptEdits "Do step 1 of @planning/moment-to-date-fns.md"
-planning/start_a_ticket.py does the same with step 1, and compares the changed files with the plan.
-Parts: the ways and the choice, then the three steps with their files, then the check that ends each step.
+The approved plan for QB-253: from moment to date-fns in three steps.
+  - What for: the session that made the plan is over. In git, the plan
+    is there for every later session and for the reviewers.
+  - A step is one session:
+    claude --permission-mode acceptEdits
+      "Do step 1 of @planning/moment-to-date-fns.md"
+  - planning/start_a_ticket.py does step 1 and compares the changed
+    files with the plan.
+  - Parts: the ways and the choice, the three steps with their files,
+    the check that ends each step.
 -->
 # QB-253: from moment to date-fns
 

@@ -1,4 +1,9 @@
-"""Null, other and unclear: room for an honest answer
+"""
+Compare a closed and an open schema on documents with gaps.
+
+Null, "other" and "unclear" leave room for an honest answer.
+  - The open fields are in schemas/fields.py.
+  - Each kind of gap leads to its own next step.
 
 Run:
   python -m extraction.missing_values          scripted, no key needed
@@ -13,8 +18,10 @@ from extraction.extract import NoRecord, as_document, extract
 from schemas.fields import TEXT
 from schemas.tools import RECORD_TOOL, strict_tool
 
-# Step 1: The closed version, only here to compare with. Every field must hold a string, and each enum lists
-# only what we thought of. A document that has no due date leaves Claude no true answer that fits.
+# Step 1: Build a closed schema, only to compare with.
+#   Why: it shows how a schema can leave no true answer that fits.
+#   - Every field must hold a string; each enum lists only what we knew.
+#   - A document with no due date has no valid true answer.
 CLOSED_TOOL = strict_tool("record_document", "Record one purchase document.",
                           doc_type={"type": "string", "enum": ["invoice", "receipt"]}, due_date=TEXT, po_number=TEXT,
                           currency={"type": "string", "enum": ["GBP", "EUR", "USD"]})
@@ -30,8 +37,8 @@ def refused_fields(tool: dict, record: dict) -> list[str]:
 
 
 def next_actions(record: dict) -> list[str]:
-    # Step 4: Each kind of gap means something different to the code that comes next. An invented value
-    # would have looked like a normal one and gone straight through.
+    # Step 4: Turn each kind of gap into its own next step.
+    #   Why: an invented value looks normal and would go straight through.
     actions = ["due_date: null, leave it blank"] if record["due_date"] is None else []
     if record["po_number"] is None:  # only an invoice needs one (validation/rules.py)
         todo = "a person adds it" if record["doc_type"] == "invoice" else "leave it blank"
@@ -65,8 +72,10 @@ def main() -> None:
     client = get_client(SCRIPT)
     for doc_id in DOCS:
         say(f"\n[3] {doc_id}")
-        # Step 3: Extract with the open schema. BS-440 is a good test: "valid until 2026-12-31" is a date, but
-        # not a due date, so the right answer is null.
+        # Step 3: Extract with the open schema.
+        #   Why: now the schema accepts the true answer, even when it is null.
+        #   - BS-440 is a good test: "valid until 2026-12-31" is a date,
+        #     but not a due date, so the right answer is null.
         try:
             record = extract(client, as_document(read_document(doc_id)))
         except NoRecord as why:

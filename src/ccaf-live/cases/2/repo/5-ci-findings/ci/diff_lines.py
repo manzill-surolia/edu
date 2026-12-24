@@ -1,9 +1,12 @@
-"""Reads the pull request's diff: numbers its lines for Claude, and says which lines can take a comment
+"""
+Reads the pull request's diff: numbers its lines, says which take a comment.
 
-  python -m ci.diff_lines pull_request/change.diff    print the diff with line numbers (the workflow does this)
+A diff names the first line of each block and leaves the counting to you.
+  - A model can miscount, and then the comment is on the wrong line.
+  - So code counts here, and Claude copies the number.
 
-A diff names the first line of each block and leaves the counting to the reader. A model can miscount, and then the
-comment is on the wrong line. So code counts here, and Claude copies the number.
+Run:
+  python -m ci.diff_lines pull_request/change.diff   numbered, as in CI
 """
 
 from __future__ import annotations

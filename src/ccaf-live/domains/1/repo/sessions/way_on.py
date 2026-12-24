@@ -1,7 +1,9 @@
-"""How to go on with a saved session: resume it, resume it and name what was replaced, start fresh, or fork it
+"""
+How to go on with a saved session: resume, name changes, fresh, or fork.
 
-Claude can't make this choice. Nothing in a saved conversation shows that a document outside of it has changed. So code
-compares the versions, before the first message of the day.
+Claude can't make this choice.
+  - Nothing in a saved conversation shows a document changed outside it.
+  - So code compares the versions, before the day's first message.
 """
 
 from __future__ import annotations
@@ -27,8 +29,10 @@ def replaced_since(session: Session) -> list[str]:
 
 def way_on(session: Session, compare: bool = False) -> Way:
     """`compare`: the next question has several answers that should not influence each other."""
-    # Step 2: Two questions. First: how much of what this session knows has been replaced since? Nothing: go on
-    # with it. A part: go on, and name it. Half or more: start fresh. Then: should several ways be compared? Fork.
+    # Step 2: Choose the way on by how much of the session was replaced.
+    #   Why: what the session knows is only worth keeping while it holds.
+    #   - Nothing: resume. A part: resume and name it. Half or more: fresh.
+    #   - Then, if several ways should be compared: fork.
     replaced = replaced_since(session)
     shaky = [about for about, f in session.findings.items() if set(f["documents"]) & set(replaced)]
     if replaced:

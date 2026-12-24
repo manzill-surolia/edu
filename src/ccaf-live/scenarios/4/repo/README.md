@@ -30,7 +30,7 @@ ccaf-live-example4/
 │   ├── scratchpad.py               the plan, the findings and the files read, kept in NOTES.md
 │   ├── boilerplate.py              writes a new module, with a hook before and after every write
 │   ├── loop.py                     the shared loop: runs Claude's tool calls until end_turn
-│   ├── sdk_agent.py                the same on the Claude Agent SDK, for --live of S4.3 and S4.6
+│   ├── sdk_agent.py                the same on the Claude Agent SDK, for two --live runs
 │   ├── workspace.py                a throwaway copy of legacy/depot/, so Depot itself never changes
 │   ├── console.py                  printing for a narrow terminal
 │   └── README.md
@@ -82,14 +82,14 @@ ccaf-live-example4/
 task -> agent/loop.py -> Claude: stop_reason = tool_use
               |
               +-> agent/coding_tools.py -> a copy of legacy/depot/
-              |       S4.6 puts hooks/write_guard.py before and after every Write and Edit
+              |       agent/boilerplate.py puts hooks/write_guard.py around every Write and Edit
               |
-              +-> agent/scratchpad.py -> NOTES.md, for the next session (S4.5)
+              +-> agent/scratchpad.py -> NOTES.md, for the next session
 
 .mcp.json -> mcp_server/server.py -> find_callers and depot://modules, read from legacy/depot/
-                                     for Claude Code, and for the Agent SDK agent of S4.3
+                                     for Claude Code, and for the Agent SDK agent
 
-with --live, S4.3 and S4.6 use agent/sdk_agent.py: the Agent SDK runs the loop and brings the real tools
+with --live, which_servers and boilerplate use agent/sdk_agent.py: the Agent SDK runs the loop and brings the real tools
 ```
 
 **Remember:** search first, read only what the search points to, and let code check the rules and the result.

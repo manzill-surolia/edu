@@ -3,7 +3,7 @@
 | File | What it does |
 | --- | --- |
 | `retry.py` | The loop: validate, send document + answer + error, sort what came back |
-| `rules.py` | The rules, and the kind of each error. The batch of E3.4 checks every record with them too |
+| `rules.py` | The rules, and the kind of each error. The batch (`batch/pipeline.py`) checks every record with them too |
 
 | Error | Example | Can a retry fix it? |
 | --- | --- | --- |

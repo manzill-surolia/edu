@@ -1,4 +1,8 @@
-"""Search_web: "nothing matched" is an answer, "no answer" is an error with details"""
+"""
+search_web: "nothing matched" is an answer; "no answer" is an error.
+
+The error carries details the coordinator can act on.
+"""
 
 from __future__ import annotations
 

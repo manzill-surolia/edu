@@ -38,7 +38,7 @@ class BatchTest(unittest.TestCase):
         again = fixed_requests("TW-1128", "max_tokens", request_params("x", max_tokens=100), "x")
         self.assertEqual(again["TW-1128"]["max_tokens"], 200)
 
-    def test_a_text_reply_is_sent_again_with_the_firmer_instruction(self):  # as in S6.1
+    def test_a_text_reply_is_sent_again_with_the_firmer_instruction(self):  # as in extraction/extract.py
         self.assertEqual(failure(demo.succeeded(stop_reason="end_turn")), "no tool call")
         again = fixed_requests("KB-2041", "no tool call", request_params("x"), "x")
         self.assertEqual(again["KB-2041"]["messages"][0]["content"], f"x\n{FIRMER}")

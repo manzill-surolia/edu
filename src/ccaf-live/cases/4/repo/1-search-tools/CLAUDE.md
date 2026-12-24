@@ -1,8 +1,10 @@
 <!--
-The project's memory for Claude Code: how to change a search tool's description here
-What it is for: Claude Code reads this file at the start of every session in this folder, so whoever edits the tools
-keeps the three descriptions apart. The exploring agent (agent/loop.py) calls the Claude API and never sees this file.
-Parts: how to run, the rule for descriptions, where things go.
+The memory for Claude Code: how to change a search tool's description.
+  - Loaded by: Claude Code, at the start of every session in this
+    folder, so whoever edits the tools keeps the descriptions apart.
+  - The exploring agent (agent/loop.py) calls the Claude API and
+    never sees this file.
+  - Parts: how to run, the rule for descriptions, where things go.
 -->
 # Code search: three tools that Claude can tell apart
 

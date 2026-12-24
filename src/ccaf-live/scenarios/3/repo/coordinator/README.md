@@ -9,7 +9,7 @@
 | `brief.py` | The question, the areas an answer must cover, and the measures code can compare |
 | `follow_up.py` | Sends an open question from synthesis to web-search, then starts synthesis again with the answer |
 | `recovery.py` | Passes failures up with details, and lists what stays open |
-| `pipeline.py` | Plan, research, follow-up rounds, report, restart. It takes the tasks one by one; S3.2 runs them side by side |
+| `pipeline.py` | Plan, research, follow-up rounds, report, restart. It takes the tasks one by one; `decompose.py` runs them side by side |
 
 | Who decides the next step | Where | Good for |
 | --- | --- | --- |

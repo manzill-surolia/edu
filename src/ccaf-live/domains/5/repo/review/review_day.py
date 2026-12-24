@@ -1,4 +1,9 @@
-"""Measure what confidence is worth, then the queue fits the day
+"""Measure what confidence is worth, then make the queue fit the day.
+
+Claude reads loan forms, with a confidence for each field.
+  - Forms that people have read measure what a confidence is worth.
+  - Doubtful values go to people, as many forms as fit in their day.
+  - A sample of the rest is checked, to see if the measure still holds.
 
 Run:
   python -m review.review_day          scripted replies, no key
@@ -20,8 +25,11 @@ TOO_MANY = 2  # wrong values of one field in such a sample. If 98% were right, i
 
 
 def evenly(items: list, many: int) -> list:
-    """`many` of them, spread evenly, so that every run is the same. A pattern in the order of the forms could hide errors
-    from this, so with real forms use random.sample. It takes the same two inputs."""
+    """`many` of them, spread evenly, so that every run is the same.
+
+    A pattern in the order of the forms could hide errors from this.
+    With real forms use random.sample: it takes the same two inputs.
+    """
     return [items[n * len(items) // many] for n in range(many)]
 
 
@@ -35,9 +43,12 @@ class Day:
 
 
 class FormDesk:
-    """Decides day after day what goes on by itself and what a person checks before.
-    person(form_id, field) returns what stands on the paper. It isn't told what Claude has read, because whoever has seen an
-    answer tends to confirm it."""
+    """Decides day after day what goes on by itself and what a person checks.
+
+    person(form_id, field) returns what stands on the paper.
+    It isn't told what Claude has read:
+    whoever has seen an answer tends to confirm it.
+    """
 
     def __init__(self, client, person, log=quiet, pick=evenly, room: int = ROOM):
         self.client, self.person, self.log, self.pick, self.room = client, person, log, pick, room
@@ -52,8 +63,9 @@ class FormDesk:
         return self.looked_up[key]
 
     def learn(self, forms: list[Form]) -> None:
-        # Step 3: Compare forms that people have read, the same number of each kind. In one sample of all forms only a few
-        # would be handwritten. Then look at each field on each kind of form, and not only at the average.
+        # Step 3: Compare forms people have read, the same number of each kind.
+        #   Why: in one sample of all forms, few would be handwritten.
+        #   - Look at each field on each kind of form, not the average.
         for form in forms:
             for value in read_form(self.client, form):
                 self.labels.add(value, self.look_up(value))
@@ -69,8 +81,10 @@ class FormDesk:
             sampled += self.pick(form_ids, min(SAMPLE, len(form_ids), self.room - len(sampled)))
         self.log(f"[6] sample, before anything goes on: {len(sampled)} forms")
 
-        # Step 6: The same number of each kind, and every value on the form. One wrong value can be chance and becomes a
-        # label like the others. Two in one field are none: the labels of last month don't describe these forms any more.
+        # Step 6: Check a sample of each kind that went on, every value on it.
+        #   Why: the labels of last month may no longer describe the forms.
+        #   - One wrong value can be chance: it becomes a label.
+        #   - Two in one field: the field's old labels count no more.
         compared: dict[tuple, list[Value]] = {}
         for value in (v for form_id in sampled for v in readings[form_id] if v not in doubtful(readings[form_id], thresholds)):
             compared.setdefault(value.segment, []).append(value)
@@ -105,8 +119,9 @@ class FormDesk:
         wait = {check.form_id for check in self.waiting}
         went_on = {form_id: {v.field: v.value for v in values} for form_id, values in readings.items() if form_id not in wait}
         for value in (v for check in today for v in check.to_check):
-            # Where people check every value, each one is a label. A queue holds only the doubtful values of a field, so
-            # what they find there would make the field look worse than it is.
+            # Where people check every value, each one is a label.
+            # A queue holds only a field's doubtful values: what they find
+            # there would make the field look worse than it is.
             if thresholds.get(value.segment) is None and (value.form_id, value.field) not in self.looked_up:
                 self.labels.add(value, self.look_up(value))
             went_on[value.form_id][value.field] = self.look_up(value)

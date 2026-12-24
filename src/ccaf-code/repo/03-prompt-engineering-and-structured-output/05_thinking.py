@@ -1,7 +1,13 @@
-"""Chain-of-thought and extended thinking
+"""
+Asks for reasoning two ways: in prompt tags, or as built-in thinking.
+
+  - Tagged chain-of-thought: <thinking>, then <answer>.
+  - Built-in thinking: adaptive thinking plus an effort level.
+  - Only the answer is shown or parsed; the reasoning stays apart.
 
 Run:
-  python 05_thinking.py --offline   # prints the two request shapes, parses a scripted reply
+  python 05_thinking.py --offline   prints the two request shapes,
+                                    parses a scripted reply
   python 05_thinking.py
 """
 import json

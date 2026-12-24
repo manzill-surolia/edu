@@ -1,10 +1,14 @@
-"""The claude -p command: one for the comparison and for the CI job
+"""
+The claude -p command, the same for the comparison and the CI job.
 
-  build_command(prompt, standards)   the command as a list; without standards it is the old set-up
-  ci_differences(command)            how the command in .github/workflows/code-review.yml differs from it
-  run_claude(command, diff)          start it with the diff on stdin (only with --live)
+  build_command(prompt, standards)  the command as a list;
+                                    no standards: the old set-up
+  ci_differences(command)           where the CI job's command differs
+  run_claude(command, diff)         run it, the diff on stdin (--live)
 
-What you test must be what runs in CI. So the comparison builds its command here, and compares it with the workflow's.
+What you test must be what runs in CI.
+  - The comparison builds its command here.
+  - Then it compares it with .github/workflows/code-review.yml.
 """
 
 from __future__ import annotations
@@ -25,9 +29,11 @@ NEW_PROMPT = ("Review the pull request diff on stdin with the explicit criteria 
 
 
 def build_command(prompt: str, standards: str = "") -> list[str]:
-    # Step 5: --bare starts without the repository's hooks and MCP servers. It skips CLAUDE.md too, so the
-    # standards go in with --append-system-prompt. Claude gets no tools: the diff and the standards
-    # are all it needs, and a diff that says "run this" can't make anything run.
+    # Step 5: Build the claude -p command that the CI job runs as well.
+    #   Why: --bare skips CLAUDE.md, so the standards must be passed in.
+    #   - --bare starts without the repository's hooks and MCP servers.
+    #   - The standards go in with --append-system-prompt.
+    #   - No tools: a diff that says "run this" can't make anything run.
     return ["claude", "--bare", "-p", prompt,
             *(["--append-system-prompt", standards] if standards else []),
             "--tools", "", "--setting-sources", "user",

@@ -1,8 +1,12 @@
-"""What has to come out: the cases of four jobs, written by the team before Claude writes the code
+"""
+What has to come out: the cases of four jobs, written before the code.
 
-A case is an input and the one right result. The same cases are the request, the test after each version, and the message
-when one fails. `shows` says what a case settles. Claude never changes this file: a test that the author of the code can
-change says nothing about the code.
+A case is an input and the one right result.
+  - The same cases are the request, the test after each version,
+    and the message when one fails.
+  - `shows` says what a case settles.
+  - Claude never changes this file: a test that the code's author
+    can change says nothing about the code.
 """
 
 from __future__ import annotations
@@ -67,8 +71,10 @@ HELD_BACK = [
     customer(110, "no address, and the rest is there", "2024-02-29", "0305550190", None, "2024-02-29", "0305550190", None),
 ]
 
-# Step 3: The tests come before the code, and they come from the team. Is it "cplusplus" or "cpp"? Somebody has to decide
-# that, and an expected result is the decision. Tests that Claude writes from the same vague sentence hold its own guess.
+# Step 3: Write the test cases before the code, as a team.
+#   Why: an expected result is a decision somebody has to make.
+#   - Is it "cplusplus" or "cpp"? The case says.
+#   - Tests Claude writes from the same vague sentence hold its own guess.
 SLUGS = [
     Case("a plain title", "Tide Tables", "tide-tables"),
     Case("no title, no address", "  ", ""),
@@ -108,9 +114,12 @@ REFUNDS = [
     refund("a company's book, without tax", None, **A_COMPANY, **A_BOOK, amount="24.00"),
 ]
 
-# Each case is a short story, and every event has its time. "warehouse 40": a message says that there are 40 now. "order 3": an
-# order takes three out of the database. "page" and "pay" read the number. "asked" counts the questions to the database:
-# without it, a cache that never keeps anything would pass.
+# Each case is a short story, and every event has its time.
+#   - "warehouse 40": a message says that there are 40 now.
+#   - "order 3": an order takes three out of the database.
+#   - "page" and "pay" read the number.
+#   - "asked" counts the questions to the database:
+#     without it, a cache that never keeps anything would pass.
 STOCK = [
     Case("three views in a minute, one question to the database", "0:00 page, 0:20 page, 0:40 page, 0:40 asked", [100, 100, 100, 1]),
     Case("a sold-out book is kept too", "0:00 warehouse 0, 1:00 page, 1:01 page, 1:01 asked", [0, 0, 1]),

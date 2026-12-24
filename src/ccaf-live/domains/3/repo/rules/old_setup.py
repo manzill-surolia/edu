@@ -1,7 +1,10 @@
-"""The set-up before: one long CLAUDE.md, and the quick repairs that change nothing
+"""
+The set-up before: one long CLAUDE.md, and repairs that change nothing.
 
-It is made from the rules of today, so that a run compares the same text in another place. No session of Claude Code reads
-it. (memory/old_setup.py is about another mistake: there, some developers miss a standard. Here everybody has them all.)
+Made from today's rules, so a run compares the same text in another place.
+  - No Claude Code session reads it.
+  - Here everybody has every standard, all the time.
+  - memory/old_setup.py is the other mistake: some developers miss one.
 """
 
 from __future__ import annotations
@@ -13,8 +16,10 @@ CLAUDE_MD = ".claude/CLAUDE.md"
 
 def one_long_file(now: dict[str, str]) -> dict[str, str]:
     rules = [name for name in now if is_rule(name)]
-    # Step 1: WRONG: components, tests, API, queries and Terraform are parts of one CLAUDE.md. It reaches everybody, but
-    # it loads at the start of every session, and nothing in it says which part is for the file that Claude opens.
+    # Step 1: Don't keep every part in one long CLAUDE.md. (WRONG)
+    #   Why: it loads in every session, whatever file Claude opens.
+    #   - Components, tests, API, queries and Terraform are all in it.
+    #   - It reaches everybody, but nothing says which part fits a file.
     parts = [split_frontmatter(now[name])[1] for name in rules]
     return {name: text for name, text in now.items() if name not in rules} | {CLAUDE_MD: "\n".join([now[CLAUDE_MD], *parts])}
 
@@ -22,9 +27,11 @@ def one_long_file(now: dict[str, str]) -> dict[str, str]:
 def quick_repairs(now: dict[str, str]) -> dict[str, dict]:
     """Each has a file per area in .claude/rules/, and one mistake."""
     rules = {name: text for name, text in now.items() if is_rule(name)}
-    # Step 2: WRONG, all three: only `paths` makes a rule wait. Without it, the rule loads at the start like a CLAUDE.md.
-    # Claude Code ignores a field with another name and reports nothing. An import loads the file at the start, whatever
-    # its paths say. (Nobody has to import a rule: Claude Code finds every .md file in .claude/rules/ by itself.)
+    # Step 2: Don't drop `paths`, rename it, or @import a rule. (all WRONG)
+    #   Why: only `paths` makes a rule wait for its files.
+    #   - Without it, the rule loads at the start like a CLAUDE.md.
+    #   - Claude Code ignores a field with another name, and says nothing.
+    #   - An import loads at the start, whatever its paths say.
     return {
         "without paths": now | {name: split_frontmatter(text)[1] for name, text in rules.items()},
         "globs: instead of paths:": now | {name: text.replace("\npaths:", "\nglobs:") for name, text in rules.items()},
@@ -34,6 +41,8 @@ def quick_repairs(now: dict[str, str]) -> dict[str, dict]:
 
 def with_a_copy(moved: dict[str, str], before: dict[str, str]) -> dict[str, str]:
     """The rule is new, and its text also stays in CLAUDE.md, "until we know that the rule works"."""
-    # Step 5: WRONG: nobody can find out whether the rule works. Its pattern can match nothing at all, and every file
-    # still has the standards, from CLAUDE.md. And when the pattern is right, a session carries the text twice.
+    # Step 5: Don't keep the moved part in CLAUDE.md as well. (WRONG)
+    #   Why: nobody can then find out whether the rule works.
+    #   - A pattern that matches nothing goes unseen: CLAUDE.md has it all.
+    #   - When the pattern is right, a session carries the text twice.
     return moved | {CLAUDE_MD: before[CLAUDE_MD]}

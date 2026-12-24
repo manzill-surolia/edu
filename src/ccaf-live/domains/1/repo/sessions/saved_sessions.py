@@ -1,7 +1,10 @@
-"""A session as it is saved: the conversation, what it has read, what it has found out
+"""
+A session as it is saved: the conversation, what it read and found out.
 
-Every session is one JSON text under its name, as Claude Code keeps one file per session. Here the texts stay in memory. To
-keep them after the program has ended, write them to a file or a database: the rest stays the same.
+Every session is one JSON text under its name.
+  - Claude Code keeps one file per session in the same way.
+  - Here the texts stay in memory.
+  - To keep them after the run, write them to a file or a database.
 """
 
 from __future__ import annotations
@@ -35,9 +38,9 @@ class SavedSessions:
         self.texts: dict[str, str] = {}
 
     def save(self, session: Session) -> None:
-        # Step 1: The API keeps nothing, so a conversation that has to last until tomorrow is saved here: every
-        # message, and beside them the version of each document. Without the versions nobody could tell later
-        # what has gone out of date.
+        # Step 1: Save every message, with the version of each document read.
+        #   Why: the API keeps nothing, and the claim goes on tomorrow.
+        #   - Without the versions nobody could tell later what is out of date.
         self.texts[session.name] = json.dumps(vars(session), default=as_data)
 
     def load(self, name: str) -> Session:
@@ -51,8 +54,10 @@ class SavedSessions:
         return next(n for n in (name, *(f"{name}-{i}" for i in range(2, len(self.texts) + 3))) if n not in self.texts)
 
     def fork(self, name: str, new_name: str) -> Session:
-        # Step 6: A fork is a copy under a name of its own. It starts with everything the first session has read
-        # and found, and goes its own way from there. The first session stays as it is and can be forked again.
+        # Step 6: Fork by copying the session under a name of its own.
+        #   Why: a second way can start from all the first one read and found.
+        #   - The fork goes its own way from there.
+        #   - The first stays as it is and can be forked again.
         branch = self.load(name)
         branch.name, branch.parent = self.free_name(new_name), name
         self.save(branch)

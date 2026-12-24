@@ -1,7 +1,9 @@
-"""The five tools of the payout desk: three that read, one that pays, one that calls a person
+"""
+The payout desk's five tools: three read, one pays, one calls a person.
 
-Each of the first three passes on what its system answers, in that system's own format. No tool checks an amount or
-converts a date: hooks/ does that around them, so a tool stays the same when a rule changes.
+The three that read pass on their system's answer in its own format.
+  - No tool checks an amount or converts a date: hooks/ does that.
+  - So a tool stays the same when a rule changes.
 """
 
 from __future__ import annotations

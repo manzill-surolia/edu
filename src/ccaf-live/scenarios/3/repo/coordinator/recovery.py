@@ -1,4 +1,9 @@
-"""What the coordinator does with a failure: read it, try another source, and list what stays open"""
+"""
+What the coordinator does with a failure.
+
+  - It reads the failure and tries another source.
+  - Code lists what stays open, in the coverage notes.
+"""
 
 from __future__ import annotations
 
@@ -27,9 +32,11 @@ def report_up(client, call, log=quiet) -> dict:
         searches.failures.append({"failure_type": f"subagent stopped: {exc}", "attempts": 1,
                                   "attempted_query": call.input["description"]})
 
-    # Step 4: Send up the partial results together with the failures. status says at a glance whether the
-    # work is complete; a failed search doesn't throw away what the other searches found. "partial" needs at
-    # least one search that was answered: a subagent that only says "no answer" has failed.
+    # Step 4: Send up the partial results together with the failures.
+    #   Why: a failed search doesn't throw away what the others found.
+    #   - status says at a glance whether the work is complete.
+    #   - "partial" needs at least one answered search: a subagent that only
+    #     says "no answer" has failed.
     answered = searches.found or searches.empty
     status = "complete" if not searches.failures else "partial" if answer and answered else "failed"
     log(f"[4] {who.name} reports: {status}, {len(searches.empty)} empty, {len(searches.failures)} failed")
@@ -49,8 +56,10 @@ class Recovery:
         why = "[5] after the failure, coordinator tries" if after_failure else "coordinator starts"
         results = []
         for call in calls:
-            # Step 5: The coordinator (Claude) has read the failure and its alternatives, and picks what to do:
-            # here it asks another subagent for a related number instead of repeating the same search.
+            # Step 5: Let the coordinator pick the next move from the failure.
+            #   Why: it has read the failure and its alternatives.
+            #   - Here it asks another subagent for a related number
+            #     instead of repeating the same search.
             self.log(f"{why}: {call.input['subagent_type']}, {call.input['description']}")
             report = report_up(self.client, call, self.log)
             self.reports.append(report)
@@ -59,8 +68,9 @@ class Recovery:
         return results
 
     def coverage_notes(self) -> list[str]:
-        # Step 6: Code writes the coverage notes from the recorded reports, so a smooth answer can't hide a gap.
-        # The two kinds stay apart: "nothing found" is a result, "not reached" is an open question.
+        # Step 6: Write the coverage notes in code, from the recorded reports.
+        #   Why: a smooth answer can't hide a gap.
+        #   - "Nothing found" is a result; "not reached" is an open question.
         notes = [f"searched, nothing found: {query}" for r in self.reports for query in r["empty_searches"]]
         notes += [f"NOT REACHED ({f['failure_type']}, {f['attempts']} attempts): {f['attempted_query']}"
                   for r in self.reports for f in r["failures"]]

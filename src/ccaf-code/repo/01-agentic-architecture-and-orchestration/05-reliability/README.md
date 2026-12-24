@@ -1,4 +1,4 @@
-# 05-reliability · Failing safely (topics 1.11 – 1.14)
+# 05-reliability · Failing safely
 
 | File | Topic |
 | --- | --- |

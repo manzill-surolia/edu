@@ -1,4 +1,9 @@
-"""The payout desk: errors that say what to do next
+"""
+The payout desk: errors that say what to do next.
+
+The same four messages run with the old error and with the new errors.
+  - Each error has a category, so code knows what may be repeated.
+  - What can't be solved goes to the team that can solve it.
 
 Run:
   python -m errors.payout_desk          scripted replies, no key
@@ -25,8 +30,12 @@ def first_message(customer_id: str, says: str) -> str:
 
 
 def answer(client, desk, says: str, *, system: str = SYSTEM, history=()) -> Run:
-    """One message of a customer, answered. `desk` holds the tools of this customer for the whole conversation: a Recovery,
-    or an OldDesk. history: the messages so far, when the customer writes again after an answer."""
+    """One message of a customer, answered.
+
+    `desk` holds this customer's tools for the whole conversation:
+    a Recovery, or an OldDesk.
+    history: the messages so far, when the customer writes again.
+    """
     run = run_agent(client, says if history else first_message(desk.customer_id, says), system=system, tools=TOOLS,
                     call_tool=desk.call_tool, history=history)
     desk.close(run.finished)

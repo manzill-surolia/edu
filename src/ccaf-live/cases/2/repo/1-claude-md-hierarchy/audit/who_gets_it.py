@@ -1,4 +1,9 @@
-"""Team standards that reach all eight machines, not only the lead's
+"""
+Team standards that reach all eight machines, not only the lead's.
+
+The audit counts who gets each standard, before and after the move.
+  - Before: the standards are in the lead's ~/.claude/CLAUDE.md.
+  - After: in the project's files, which git gives everybody.
 
 Run:
   python -m audit.who_gets_it   reads this project's own files and

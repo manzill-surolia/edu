@@ -1,11 +1,17 @@
-"""The batch of 200: build it, send it only after the sample has passed, and collect it by id
+"""
+The batch of 200: build it, send it after the sample passed, collect it.
 
-  python -m ci.batch sample --live         one round on the five, with .claude/CLAUDE.md as it is now
-  python -m ci.batch submit --live         the same round; if it passes, send the batch and print its id
-  python -m ci.batch submit 1041 --live    the same, but the batch holds only the pull requests named here
-  python -m ci.batch collect <id> --live   check every result, save the good test files in generated/
+  python -m ci.batch sample --live
+      one round on the five, with .claude/CLAUDE.md as it is now
+  python -m ci.batch submit --live
+      the same round; if it passes, send the batch and print its id
+  python -m ci.batch submit 1041 --live
+      the same, but only for the pull requests named here
+  python -m ci.batch collect <id> --live
+      check every result, save the good test files in generated/
 
-The jobs in .github/workflows/ run these commands. The exit code is 1 when the sample doesn't pass.
+The jobs in .github/workflows/ run these commands.
+  - The exit code is 1 when the sample doesn't pass.
 """
 
 from __future__ import annotations
@@ -24,14 +30,17 @@ GENERATED = Path(__file__).resolve().parents[1] / "generated"
 
 
 def batch_requests(pulls: list[Pull], text: str) -> list[dict]:
-    # Step 7: One request for each pull request, with the text that passed. A batch returns its results in any
-    # order, so custom_id is the only way back to the pull request. Each one must be different.
+    # Step 7: Build one request per pull request, with the text that passed.
+    #   Why: a batch returns results in any order; custom_id leads back.
+    #   - Each custom_id must be different.
     return [{"custom_id": f"pr-{pull.number}", "params": request_for(pull, text)} for pull in pulls]
 
 
 def cost(rounds: list[dict[int, list[Problem]]], everything: int) -> str:
-    # Step 8: Count in the price of one batch request. A direct request costs 2, because a batch is half
-    # price. Then play the same rounds without a sample: what fails goes into the next batch.
+    # Step 8: Compare the cost with and without the sample.
+    #   Why: a sample costs direct requests, so show what it saves.
+    #   - A batch request costs 1, a direct one 2: a batch is half price.
+    #   - Without a sample, what fails goes into the next batch.
     direct, batches, left = sum(len(found) * 2 for found in rounds), [], everything
     for found in rounds:
         batches += [left] if left else []

@@ -1,9 +1,11 @@
 <!--
-The project's memory for Claude Code: the contract for every hand-over
-What it is for: Claude Code reads this file at the start of every session in this folder, and each subagent in
-.claude/agents/ gets it too. That is how the format of a finding reaches them there.
-What enforces the contract in the program: provenance/contract.py and provenance/report.py. In a Claude Code session
-nothing does. Parts: how to run, the contract, the merge, researching in a session.
+The project's memory for Claude Code: the contract for every hand-over.
+  - Loaded by: Claude Code, at the start of every session in this
+    folder; each subagent in .claude/agents/ gets it too.
+  - That is how the format of a finding reaches them there.
+  - Enforced in the program by provenance/contract.py and
+    provenance/report.py. In a Claude Code session nothing enforces it.
+  - Parts: how to run, the contract, the merge, research in a session.
 -->
 # Research team: every claim keeps its source
 

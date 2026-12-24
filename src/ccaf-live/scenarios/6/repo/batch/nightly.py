@@ -1,4 +1,10 @@
-"""Batch API: match by custom_id, resubmit only failures
+"""
+Extract a night's documents through the Batch API.
+
+Results are matched by custom_id; only the failures are sent again.
+  - batch/failures.py decides the change for each failure.
+  - batch/split.py splits a long document and joins its pages.
+  - In the morning, the records take the path of every other document.
 
 Run:
   python -m batch.nightly          scripted results, no key needed
@@ -35,21 +41,25 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
     """`batches` is client.messages.batches, `documents` is {document id: its text}."""
     night = Night()
 
-    # Step 1: One request per document, with the document's own id as custom_id. The body is the one an
-    # ordinary call uses. An id may hold letters, digits, - and _, up to 64 characters.
+    # Step 1: Build one request per document, its id as custom_id.
+    #   Why: results come back in any order; the id finds the document.
+    #   - The body is the one an ordinary call uses.
+    #   - An id may hold letters, digits, - and _, up to 64 characters.
     pending = {doc_id: request_params(with_examples(text), [CONFIDENT_TOOL]) for doc_id, text in documents.items()}
     log(f"[1] {len(pending)} requests: {', '.join(pending)}")
 
     for number in range(1, MAX_BATCHES + 1):
-        # Step 2: Send, then wait for "ended". That says every request is finished, not that every one
-        # worked. There is nothing to stream, so check once in a while.
+        # Step 2: Send the batch, then check now and then until it has ended.
+        #   Why: there is nothing to stream; "ended" says all are finished.
+        #   - Finished is not the same as worked: check each result.
         batch = batches.create(requests=[{"custom_id": i, "params": p} for i, p in pending.items()])
         night.sent += len(pending)
         while (batch := batches.retrieve(batch.id)).processing_status != "ended":
             time.sleep(30)
         log(f"\n[2] batch {number}: {len(pending)} sent, {batch.processing_status}")
 
-        # Step 3: Read each result by its custom_id. The order they arrive in means nothing.
+        # Step 3: Read each result by its custom_id.
+        #   Why: the order the results arrive in means nothing.
         failed = {}
         for entry in batches.results(batch.id):
             why = failure(entry.result)
@@ -59,7 +69,8 @@ def run_night(batches, documents: dict[str, str], log=quiet) -> Night:
             else:
                 night.records[entry.custom_id] = to_record(read_call(entry.result.message)[0])
 
-        # Step 5: The next batch holds only the failures. Records we already have are not paid for twice.
+        # Step 5: Resubmit only the failures in the next batch.
+        #   Why: records we already have are not paid for twice.
         resend = {}
         for custom_id, why in failed.items():
             changed = fixed_requests(custom_id, why, pending[custom_id], documents.get(custom_id, ""))
@@ -88,8 +99,10 @@ def hand_over(client, night: Night, documents: dict[str, str], router: Router, l
     """The morning after: the night's documents join the path of every other document (review/routing.py)."""
     log("")
     for doc_id, source in documents.items():
-        # Step 7: Check, retry, route, post: the same function as for a single document. A retry is an ordinary call,
-        # because one more batch could take 24 hours more. A split document gets none: it is too long for one call.
+        # Step 7: Check, retry, route and post as for a single document.
+        #   Why: a night's record must pass the same checks as any other.
+        #   - A retry is an ordinary call: one more batch could take a day.
+        #   - A split document gets no retry: it is too long for one call.
         if record := night.records.get(doc_id):
             retries = 0 if doc_id in night.pages else MAX_RETRIES
             done = process(client, router, doc_id, source, record, max_retries=retries)

@@ -1,4 +1,7 @@
-"""Send the requests and collect the results by custom_id, as a batch or one by one
+"""
+Sends the requests and collects the results by custom_id.
+
+  - As a batch at half price, or one by one when time is short.
 """
 
 from __future__ import annotations
@@ -13,9 +16,11 @@ from extraction.few_shot import with_examples
 
 
 def build(custom_id: str, document: str, max_tokens: int = 16000) -> dict:
-    # Step 1: One request per paper, with the paper's own id as custom_id. The params are the request that
-    # extraction/few_shot.py measured, examples included. Test it there first: a batch reports a bad request only after
-    # it has ended.
+    # Step 1: Build one request per paper, with the paper's id as custom_id.
+    #   Why: the id is how each result finds its paper again.
+    #   - The params are the request extraction/few_shot.py measured.
+    #   - Test a request there first: a batch reports a bad request
+    #     only after it has ended.
     return {"custom_id": custom_id, "params": request_for(ask(document), with_examples(), max_tokens=max_tokens)}
 
 
@@ -26,7 +31,8 @@ def run_batch(client, requests: list[dict], log=lambda line: None) -> tuple[dict
     while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
         time.sleep(60)
 
-    # Step 2: Store results under their custom_id. The order of the results says nothing about the order sent.
+    # Step 2: Store the results under their custom_id.
+    #   Why: the order of the results says nothing about the order sent.
     entries = list(client.messages.batches.results(batch.id))
     results = {entry.custom_id: entry.result for entry in entries}
     hours = (batch.ended_at - batch.created_at).total_seconds() / 3600
@@ -40,7 +46,8 @@ def run_now(client, requests: list[dict], log=lambda line: None) -> tuple[dict, 
     results, start = {}, time.monotonic()
     for r in requests:
         try:
-            # Streamed, because the SDK refuses a large max_tokens without it (it could take over 10 minutes).
+            # Streamed: the SDK refuses a large max_tokens without it,
+            # because the call could take over 10 minutes.
             with client.messages.stream(**r["params"]) as stream:
                 results[r["custom_id"]] = SimpleNamespace(type="succeeded", message=stream.get_final_message())
         except Exception as exc:  # noqa: BLE001 - any API error becomes a result, as it does in a batch

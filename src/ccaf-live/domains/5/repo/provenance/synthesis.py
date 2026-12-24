@@ -1,7 +1,9 @@
-"""The report in a fixed shape, and a check of what stands in it
+"""The report in a fixed shape, and a check of what stands in it.
 
-The shape has a part for each kind of knowledge, so a conflict or a gap can't be left out unnoticed. It guarantees that the
-fields are there. Whether they are right is checked by problems().
+The shape has a part for each kind of knowledge,
+so a conflict or a gap can't be left out unnoticed.
+  - The shape guarantees that the fields are there.
+  - problems() checks whether they are right.
 """
 
 from __future__ import annotations
@@ -28,8 +30,10 @@ or findings in the text: the program writes the source and the dates next to eve
 
 
 def report_shape(questions) -> dict:
-    # Step 5: Every part is a required list, so an answer without conflicts or gaps has to say so with an empty one.
-    # An entry names its findings by number. The sources stay in the code and don't have to be typed again.
+    # Step 5: Make every part a required list.
+    #   Why: no conflicts or gaps must be said, with an empty list.
+    #   - An entry names its findings by number.
+    #   - The sources stay in the code; nobody types them again.
     question = {"type": "string", "enum": [*questions]}
     entries = lambda **more: list_of(shape(text=TEXT, **more, findings=list_of(TEXT), question=question))
     return shape(**{part: entries(why_they_differ=TEXT) if part == "contested" else entries() for part in PARTS})
@@ -46,8 +50,11 @@ def problems(draft: dict | None, questions: dict[str, str], found: dict[str, lis
         if [place for place, _ in mine] != [part]:
             wrong[question] = [f"it needs one entry, in {part}"]
             continue
-        # Step 6: Compare the entry with its findings. A figure that is missing was dropped in silence. A number that
-        # no finding has is an average, a guess, or something that Claude knows from elsewhere.
+        # Step 6: Compare each entry with its findings.
+        #   Why: a figure can be dropped, or a number made up, in silence.
+        #   - A missing figure was dropped.
+        #   - A number no finding has is an average, a guess, or something
+        #     Claude knows from elsewhere.
         entry = mine[0][1]
         text, why = entry["text"], entry.get("why_they_differ", "")
         behind = (f"{f.claim} {f.quote} {f.method} {f.measured} {f.published}" for f in findings)

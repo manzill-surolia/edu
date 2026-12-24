@@ -1,7 +1,13 @@
-"""Human-in-the-loop escalation design
+"""
+Pauses high-impact actions for a person's approval, with full context.
+
+  - Triggers are explicit rules: amount, irreversible, low confidence.
+  - The gate sits between the model's tool_use and its execution.
+  - A reject or a timeout means "do not act".
 
 Run:
-  python 05-reliability/human_escalation.py     # offline; approvals are simulated
+  python 05-reliability/human_escalation.py     offline; approvals are
+                                                simulated
 """
 
 from __future__ import annotations

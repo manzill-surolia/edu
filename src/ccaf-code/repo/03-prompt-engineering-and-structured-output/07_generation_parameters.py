@@ -1,7 +1,13 @@
-"""Temperature, top_p, top_k — generation parameter control
+"""
+Simulates temperature, top_p and top_k on a toy next-token distribution.
+
+  - Low temperature suits extraction; higher suits brainstorming.
+  - Change temperature or top_p, not both.
+  - Temperature 0 is close to deterministic, not guaranteed identical.
 
 Run:
-  python 07_generation_parameters.py   # offline: simulates sampling on a toy distribution
+  python 07_generation_parameters.py   offline: simulates sampling on a
+                                       toy distribution
 """
 import math
 import random

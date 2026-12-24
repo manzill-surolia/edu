@@ -4,11 +4,15 @@ description: Drafts release notes from the git history since the last tag, group
 allowed-tools: Bash(python:*), Bash(git log:*), Bash(git describe:*), Read
 ---
 <!--
-Skills — SKILL.md, frontmatter, triggers, and enterprise deployment
+The release-notes skill: drafts release notes from the git history.
+
+  - Claude loads it when a request matches the description above.
+  - A script collects the commits; reference.md holds the house format.
 
 Run:
-  Copy the release-notes folder into .claude/skills/ of a git repository, start claude and
-  ask "write the release notes since v1.2". The script alone runs offline:
+  Copy the release-notes folder into .claude/skills/ of a git repository,
+  start claude and ask "write the release notes since v1.2".
+  The script alone runs offline:
     python scripts/collect_commits.py --demo
 -->
 

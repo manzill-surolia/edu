@@ -77,14 +77,14 @@ flexible:  form -> claimDateRaw         "03/04/2024"   what the form prints
            validation/routing.py   process | process with a note | human review
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| The schema before the change | `RIGID_TOOL` in `schemas/claim_tool.py` |
-| The updated schema | `FLEXIBLE_TOOL` in `schemas/claim_tool.py` |
-| The updated prompt with normalization rules | `prompts/flexible.md` |
-| Development step 1: the extraction handler | `extract()` in `extraction/extract.py` |
-| Development step 2: the check after the extraction | `validation/dates.py`, then `validation/routing.py` |
-| The rule file for the team | `.claude/rules/extraction.md` |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| The schema before the change | `RIGID_TOOL` in `schemas/claim_tool.py` | 1 |
+| The updated schema | `FLEXIBLE_TOOL` in `schemas/claim_tool.py` | 2 |
+| The updated prompt with normalization rules | `prompts/flexible.md` | 3 |
+| Development step 1: the extraction handler | `extract()` in `extraction/extract.py` | 4 |
+| Development step 2: the check after the extraction | `validation/dates.py`, then `validation/routing.py` | 5, 6, 7 |
+| The rule file for the team | `.claude/rules/extraction.md` | – |
 
 **Remember:** give a missing value a true answer (null), keep the text as printed, and let code check the date. Then no valid claim is rejected for its format, and a date that can mean two days waits for a person.
 

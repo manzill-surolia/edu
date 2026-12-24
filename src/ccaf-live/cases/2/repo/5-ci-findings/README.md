@@ -81,12 +81,12 @@ after:   git diff -> ci/diff_lines.py -> the diff with line numbers
                            |-- no  --> a line in the summary
 ```
 
-| The case study's step | Where it is in this project |
-| --- | --- |
-| 1. Define a JSON schema for review findings | `.claude/schemas/pr-review-schema.json`, used by `schema_errors()` in `ci/read_result.py` |
-| 2. CI instructions in the project's CLAUDE.md | `.claude/CLAUDE.md`, "Reviewing a pull request in CI" |
-| 3. The GitHub Actions workflow | `.github/workflows/pr-review.yml`. `ci/post_comments.py` posts the inline comments and the summary |
-| 4. Test the workflow | `ci/review_pr.py` does the whole job on your computer; `tests/` checks its rules |
+| The case study's step | Where it is in this project | Steps in the run |
+| --- | --- | --- |
+| 1. Define a JSON schema for review findings | `.claude/schemas/pr-review-schema.json`, used by `schema_errors()` in `ci/read_result.py` | 1 |
+| 2. CI instructions in the project's CLAUDE.md | `.claude/CLAUDE.md`, "Reviewing a pull request in CI" | 2 |
+| 3. The GitHub Actions workflow | `.github/workflows/pr-review.yml`. `ci/post_comments.py` posts the inline comments and the summary | 3, 4, 5, 6, 7 |
+| 4. Test the workflow | `ci/review_pr.py` does the whole job on your computer; `tests/` checks its rules | – |
 
 **Remember:** the schema fixes the shape of the answer. Whether the run finished and whether the line exists, your code has to check.
 

@@ -1,6 +1,8 @@
-"""The messages to Claude: the sentence, the examples, "please fix it" and the failing case
+"""
+The messages to Claude: the sentence, examples, "please fix it", a failure.
 
-The words are the whole difference between the two runs. The model, the system prompt and the first sentence are the same.
+The words are the whole difference between the two runs.
+  - The model, the system prompt and the first sentence are the same.
 """
 
 from __future__ import annotations
@@ -27,8 +29,10 @@ def as_example(number: int, case: dict) -> str:
 
 
 def with_examples(examples: list[dict]) -> str:
-    # Step 2: Say the result with examples, before there is any code. "Validate" can mean an error, a flag or an
-    # empty field; an example with its output means one thing. The same data is the test afterwards.
+    # Step 2: Show the exact result with examples, before there is any code.
+    #   Why: "validate" can mean an error, a flag or an empty field.
+    #   - An example with its output means one thing.
+    #   - The same data is the test afterwards.
     shown = [as_example(number, case) for number, case in enumerate(examples, 1)]
     return "\n\n".join([SENTENCE, "This is the exact result for each kind of input:", *shown,
                         "The examples show the rule. Write the function for every form, not only for these."])
@@ -39,8 +43,9 @@ def failing_cases(results: list[Result], passed_before: set[int]) -> str:
     failed = [r for r in results if r.differs]
     if isinstance(failed[0].actual, NotRun):  # no case ran, so there is one thing to say and not one per case
         return f"Your code did not run: {failed[0].actual}. Send the complete function again."
-    # Step 5: Send back the case itself: the input, the expected result, the actual result and where they differ.
-    # All failing cases go in one message, because repairs in one function can affect each other.
+    # Step 5: Send back each failing case itself, all in one message.
+    #   Why: repairs in one function can affect each other.
+    #   - The input, the expected result, the actual one, where they differ.
     parts = []
     for r in failed:
         again = " It passed with your last version." if r.number in passed_before else ""

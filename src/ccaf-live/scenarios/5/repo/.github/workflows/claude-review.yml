@@ -1,21 +1,24 @@
-# The pipeline: GitHub Actions workflow, gate, sync or batch
-# The review job. GitHub runs it on every push to a pull request: it checks out the code, installs Claude Code,
-# prepares the diff and the prompt, runs `claude -p` on them into review.json, and then ci/gate.py decides.
+# The review job. GitHub runs it on every push to a pull request.
+#   - It checks out the code and installs Claude Code.
+#   - It prepares the diff and the prompt.
+#   - It runs `claude -p` on them into review.json; ci/gate.py decides.
 #
-# It is written for this project's folders. To use it in your own repository:
-#   1. Copy this file, REVIEW.md, ci/, review/, runner/, prompts/, schemas/, claude_env.py and explain.py.
-#      Put your own review rules in REVIEW.md, and your project's CLAUDE.md in place of shop/CLAUDE.md below.
-#   2. Add an ANTHROPIC_API_KEY secret (repository Settings, Secrets and variables, Actions). If you use
-#      Dependabot, add it under Dependabot there too: its pull requests can't read the Actions secrets, so
-#      the check would always fail.
-#   3. Make the "review" check required (repository Settings, Branches or Rules). Without that, a red
-#      check is only a warning and people can still merge.
-#   4. Anyone who can push a branch can edit this file and everything it uses, REVIEW.md included, so
-#      have an owner review changes to them (CODEOWNERS).
+# It is written for this project's folders. To use it in your own repo:
+#   1. Copy this file, REVIEW.md, ci/, review/, runner/, prompts/,
+#      schemas/, claude_env.py and explain.py. Put your review rules in
+#      REVIEW.md, and your CLAUDE.md in place of shop/CLAUDE.md below.
+#   2. Add an ANTHROPIC_API_KEY secret (Settings, Secrets and variables,
+#      Actions). With Dependabot, add it under Dependabot too: its pull
+#      requests can't read Actions secrets, so the check would fail.
+#   3. Make the "review" check required (Settings, Branches or Rules).
+#      Without that, a red check is only a warning.
+#   4. Anyone who can push a branch can edit this file and all it uses,
+#      REVIEW.md too, so have an owner review changes (CODEOWNERS).
 name: Claude review
 
-# Step 1: Run on every push to a pull request, with a GitHub token that can only read. The review text
-# comes from code somebody else wrote, so give the job as little as possible: this token and one API key.
+# Step 1: Run on every push to a pull request, with a read-only token.
+#   Why: the review reads code somebody else wrote, so trust it little.
+#   - The job gets only this token and one API key.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -24,8 +27,9 @@ permissions:
 
 jobs:
   review:
-    # Pull requests from forks get no secrets, so the run could not sign in. Skip them, and skip drafts.
-    # GitHub counts a skipped job as passed, so a person has to review pull requests from forks.
+    # Pull requests from forks get no secrets, so the run can't sign in.
+    # Skip them, and drafts. GitHub counts a skipped job as passed,
+    # so a person has to review pull requests from forks.
     if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -39,19 +43,22 @@ jobs:
           persist-credentials: false
       - run: npm install -g @anthropic-ai/claude-code
 
-      # HEAD is this pull request merged into the base branch and HEAD^1 is that branch without it, so the diff
-      # holds nobody else's changes. runner/claude_cli.py prints the prompt and the rules without their
-      # <!-- notes for people -->: the same text as on your computer. This step has no key.
+      # HEAD is the pull request merged into the base branch; HEAD^1 is
+      # that branch without it, so the diff holds nobody else's changes.
+      # runner/claude_cli.py prints the prompt and rules without their
+      # <!-- notes for people -->, as on your computer. No key here.
       - name: Prepare the diff and the prompt
         run: |
           git diff HEAD^1 HEAD > pr.diff
           python3 -m runner.claude_cli prompts/review_diff.md > prompt.md
           python3 -m runner.claude_cli shop/CLAUDE.md REVIEW.md > rules.md
 
-      # Step 2: --bare starts without the hooks and MCP servers in the checkout. --setting-sources user ignores
-      # its .claude/settings.json too, whose env block could send the API key to another server. --bare also skips
-      # CLAUDE.md, and only /code-review and the managed Code Review read REVIEW.md by themselves, so both are passed in.
-      # "|| true" leaves a failed run to the gate below.
+      # Step 2: Start Claude Code bare, ignoring the checkout's settings.
+      #   Why: the pull request could plant hooks or leak the API key.
+      #   - --bare skips the checkout's hooks, MCP servers and CLAUDE.md.
+      #   - --setting-sources user ignores its .claude/settings.json,
+      #     whose env block could send the key to another server.
+      #   - The rules are passed in; "|| true" leaves failure to the gate.
       - name: Review the diff
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

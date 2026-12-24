@@ -1,7 +1,10 @@
-"""Two ways to send: a batch, and an ordinary call
+"""
+Two ways to send: a batch, and an ordinary call.
 
-Both take {custom_id: request} and give {custom_id: result}, with the results as a batch has them. So whatever reads them
-doesn't have to know which way a request went. The body of a request is the same in both.
+Both take {custom_id: request} and give {custom_id: result}.
+  - The results look as a batch has them, either way.
+  - So whatever reads them needn't know which way a request went.
+  - The body of a request is the same in both.
 """
 
 from __future__ import annotations
@@ -32,8 +35,10 @@ class Sent(NamedTuple):
 
 def review_now(client, pr: str) -> bool:
     """True: reviewed, and the comments are posted. False: no review, whatever an earlier one of this pull request said."""
-    # Step 3: Nobody can merge before this review is there, so it goes now, at the full price, with a time limit. No answer
-    # in time is not the same as "nothing found": the merge stays closed, and a person takes the pull request.
+    # Step 3: Send the blocking review now, at the full price, with a time limit.
+    #   Why: nobody can merge before this review is there.
+    #   - No answer in time is not "nothing found".
+    #   - The merge stays closed, and a person takes the pull request.
     try:
         store.post(pr, review(client.with_options(timeout=ONE_TRY, max_retries=1), pr))
         return True
@@ -54,9 +59,11 @@ def check_names(documents: list[str]) -> None:
 
 def run_batch(client, requests: dict[str, dict], sleep: Callable[[float], None], log=lambda line: None) -> tuple[object, list]:
     """Send one batch and wait for its end. Returns it, and its results in the order in which they came."""
-    # Step 4: One request for each document, and the custom_id says which one it is. Then look now and then until the batch
-    # has "ended". That means every request is finished, not that every one worked. Its own number is in the log: if this
-    # program stops, the batch goes on, and its results can be read for 29 days.
+    # Step 4: Send one request per document, its custom_id naming it, then poll.
+    #   Why: results come back in any order; the custom_id says whose it is.
+    #   - "ended" means every request is finished, not that each worked.
+    #   - The batch's id is logged: if this program stops, the batch goes on,
+    #     and its results can be read for 29 days.
     batch = client.messages.batches.create(requests=[{"custom_id": i, "params": params} for i, params in requests.items()])
     log(f"{batch.id}, {len(requests)} requests")
     while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":

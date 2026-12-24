@@ -10,6 +10,6 @@ calls Claude with the same tools.
 - `errors_and_idempotency.py` (4.3): structured `is_error` results Claude can act on, idempotency keys so
   a retried call doesn't charge twice, and partial success reported item by item.
 
-Exam reflex: when a question says "Claude keeps calling the wrong tool", the answer is almost always
+Rule of thumb: when "Claude keeps calling the wrong tool", the fix is almost always
 "improve the tool descriptions" (or merge/split overlapping tools), not "add few-shot examples" or
 "fine-tune".

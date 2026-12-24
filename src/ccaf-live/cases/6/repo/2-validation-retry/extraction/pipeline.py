@@ -1,4 +1,9 @@
-"""Send the exact error back, and don't retry what isn't there
+"""
+Send the exact error back, and don't retry what isn't there.
+
+Three figures are read out of financial reports and checked in code.
+  - A misread figure goes back to Claude with the exact error.
+  - A figure the report doesn't give goes to a person, never a retry.
 
 Run:
   python -m extraction.pipeline          scripted replies, no key needed
@@ -44,9 +49,10 @@ def ask(client, messages: list[dict]):
     """The reply that holds a record, and the tool call in it. Raises NoRecord when there is none."""
     why = ""
     for _ in range(MAX_ASKS):
-        # Step 2: One request, one tool call: its input is the record. The exam forces the call with tool_choice
-        # {"type": "tool", "name": ...}. Newer models, the default here too, answer that with a 400 error, so the
-        # request asks for the call in words and the code checks that it came.
+        # Step 2: Ask for one tool call, whose input is the record.
+        #   Why: forcing it with tool_choice {"type": "tool", ...} gives a 400
+        #   error on newer models, the default here too.
+        #   - So the request asks in words, and the code checks the call came.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=[TOOL],
                                           tool_choice=TOOL_CHOICE, messages=messages)
         call = next((block for block in response.content if block.type == "tool_use"), None)
@@ -83,8 +89,10 @@ def extract_with_retry(client, report: str, max_retries: int = MAX_RETRIES, log=
             if route != RETRY:
                 return Result(route, why, record, found, retries)
 
-            # Step 4: The retry. The report and the failed call stay in the conversation, as they were. The call gets
-            # its result: is_error, the exact error, and the lines to read again. So Claude has all three at hand.
+            # Step 4: Retry with the exact error as the failed call's tool_result.
+            #   Why: Claude then has the report, its call and the error at hand.
+            #   - The report and the failed call stay in the conversation.
+            #   - The result has is_error, the error, and the lines to reread.
             retries += 1
             messages.append({"role": "assistant", "content": response.content})
             messages.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": call.id, "is_error": True,
@@ -126,8 +134,9 @@ def one_try(client, report_id: str, report: str) -> str:
 
 
 def outcomes(report_ids, labels: dict, rest: str) -> dict[str, str]:
-    # Step 7: Compare what was saved with the figures a person read in the reports. "It passed the check" is not the
-    # proof: a wrong figure that was saved is worse than a report that waits.
+    # Step 7: Compare what was saved with the figures a person read.
+    #   Why: "it passed the check" is no proof the figures are right.
+    #   - A wrong figure that was saved is worse than a report that waits.
     return {r: (RIGHT if store.SAVED[r] == labels[r] else WRONG) if r in store.SAVED else rest for r in report_ids}
 
 

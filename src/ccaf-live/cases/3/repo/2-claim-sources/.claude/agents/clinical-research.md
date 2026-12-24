@@ -1,10 +1,12 @@
 ---
-# Subagent: searches medical research and regulators, and hands over findings
-# What it is for: the text under the second --- line is the subagent's system prompt.
-# Who loads it: prompts/files.py for the program. In Claude Code, the session starts this
-#   subagent when its description fits; the format reaches it through CLAUDE.md.
-# tools: Claude Code's own web tools. The program gives it search_studies instead, on the
-#   pretend library (subagents/tools.py). These # lines are not sent.
+# Subagent: searches medical research and regulators, hands over findings.
+#   - The text under the second --- line is its system prompt.
+#   - Loaded by: prompts/files.py for the program. In Claude Code, the
+#     session starts it when its description fits.
+#   - The format of a finding reaches it there through CLAUDE.md.
+#   - tools: Claude Code's web tools. The program gives it search_studies,
+#     on the pretend library (subagents/tools.py).
+#   - These # lines are not sent.
 name: clinical-research
 description: Searches medical studies and regulators' texts on one topic. Hands over structured findings, each with its source. Name the topic and its domains.
 tools: WebSearch, WebFetch

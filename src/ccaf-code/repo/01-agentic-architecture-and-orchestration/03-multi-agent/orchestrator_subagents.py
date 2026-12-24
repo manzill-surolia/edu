@@ -1,8 +1,14 @@
-"""Orchestrator–subagent model — roles, scope, and context isolation
+"""
+Runs an orchestrator that briefs subagents and combines their results.
+
+  - Each subagent starts with a fresh context holding only its brief.
+  - Each gets only the tools its job needs.
+  - Only a compact summary goes back to the orchestrator.
 
 Run:
-  python 03-multi-agent/orchestrator_subagents.py           # offline
-  python 03-multi-agent/orchestrator_subagents.py --live    # subagents call Claude
+  python 03-multi-agent/orchestrator_subagents.py          offline
+  python 03-multi-agent/orchestrator_subagents.py --live   subagents
+                                                           call Claude
 """
 
 from __future__ import annotations

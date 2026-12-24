@@ -1,4 +1,8 @@
-"""Split a document that is too long, and join the records of its pages again
+"""
+Split a document that is too long, and join its pages' records again.
+
+  - batch/failures.py splits it when a request fails as too long.
+  - batch/nightly.py joins the pages once all batches are done.
 """
 
 from __future__ import annotations
@@ -23,8 +27,10 @@ def merge(parts: list[dict]) -> dict:
 
 def join(doc_id: str, page_ids: list[str], records: dict[str, dict], log=quiet) -> dict | None:
     """Takes the pages out of `records`. Returns the whole document's record, or None if a page is missing."""
-    # Step 6: Put the pages back together, in order. Only the whole record can be checked: the total is on the
-    # last page, the lines are on all of them. If a page is missing, a person takes the document.
+    # Step 6: Join the pages' records into one, in order.
+    #   Why: only the whole record can be checked.
+    #   - The total is on the last page; the lines are on all of them.
+    #   - If a page is missing, a person takes the document.
     found = [records.pop(i) for i in page_ids if i in records]
     record = merge(found) if len(found) == len(page_ids) else None
     log(f"\n[6] {doc_id}: {len(found)} of {len(page_ids)} pages, "

@@ -1,8 +1,14 @@
-"""Prompt caching — eligibility rules, cache placement, and cost impact
+"""
+Lays out a request for prompt caching and models what it saves.
+
+  - The cache is an exact prefix match: tools, system, then messages.
+  - The breakpoint ends the stable part; volatile content goes after.
+  - --live shows a cache write, then a cache read, in usage.
 
 Run:
-  python 04_prompt_caching.py          offline: layout check + cost model
-  python 04_prompt_caching.py --live   two calls, prints cache write then cache read
+  python 04_prompt_caching.py          offline: layout check and cost model
+  python 04_prompt_caching.py --live   two calls, prints cache write then
+                                       cache read
 """
 
 from __future__ import annotations

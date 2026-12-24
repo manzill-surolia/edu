@@ -50,7 +50,7 @@ class Tools(unittest.TestCase):
 class TheText(unittest.TestCase):
     def test_the_prompt_is_the_rule_without_its_frontmatter(self):
         self.assertTrue(SYSTEM.startswith("# Exploring the code"))
-        self.assertNotIn("C4.3", SYSTEM)
+        self.assertNotIn("Loaded by", SYSTEM)
         self.assertNotIn("paths:", SYSTEM)
 
     def test_the_labelled_flow_is_in_the_code(self):

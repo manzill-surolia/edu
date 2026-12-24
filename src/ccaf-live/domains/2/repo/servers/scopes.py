@@ -1,11 +1,14 @@
-"""Who gets which server: the team's .mcp.json, a person's own ~/.claude.json, and the values from the environment
+"""
+Who gets which server: the team's file, a person's own, the environment.
 
-  servers_for()      the servers of one person's session, as Claude Code puts them together
-  secret_findings()  a secret that somebody has written into a file, or hidden behind a default
-  documented()       what servers/variables.example says about each variable
+  servers_for()      one person's servers, put together as Claude Code does
+  secret_findings()  a secret written into a file, or hidden in a default
+  documented()       what servers/variables.example says of each variable
 
-This is a model of what Claude Code does, for this page and its tests. Claude Code reads the two files by itself. The model
-leaves one thing out: the guarded names that always read as empty (servers/README.md, "When a variable is missing").
+A model of what Claude Code does, for this page and its tests.
+  - Claude Code reads .mcp.json and ~/.claude.json by itself.
+  - The model leaves out the guarded names that always read as empty
+    (servers/README.md, "When a variable is missing").
 """
 
 from __future__ import annotations
@@ -43,8 +46,9 @@ def expand(value, env: dict[str, str], missing: list[str]):
         return value
 
     def fill(found: re.Match) -> str:
-        # Step 3: Take the value from this person's environment, else the default. With neither, Claude Code warns and
-        # sends the text ${GITHUB_PAT} as it stands, so signing in fails. The warning has the name to look up.
+        # Step 3: Take the value from this person's environment, else the default.
+        #   Why: with neither, ${GITHUB_PAT} is sent as it stands; sign-in fails.
+        #   - Claude Code warns, and the warning has the name to look up.
         name, default = found.groups()
         if name in env:
             return env[name]
@@ -57,9 +61,11 @@ def expand(value, env: dict[str, str], missing: list[str]):
 
 
 def servers_for(team_file: dict, own_file: dict, env: dict[str, str], project_path: str = "") -> dict[str, Entry]:
-    # Step 4: Keep what isn't for the team in your own ~/.claude.json. At the top level a server is yours in every
-    # project ("user"), under a project's path only there ("local"). All are added together. When two have the same
-    # name, one whole entry wins: local before project, project before user.
+    # Step 4: Keep what isn't for the team in your own ~/.claude.json.
+    #   Why: what only you use doesn't belong in the team's shared file.
+    #   - At the top level: yours in every project ("user").
+    #   - Under a project's path: only there ("local").
+    #   - All add up; for one name, one whole entry wins: local, project, user.
     local = own_file.get("projects", {}).get(project_path, {}).get("mcpServers", {})
     scopes = (("user", own_file.get("mcpServers", {})), ("project", team_file.get("mcpServers", {})), ("local", local))
     chosen = {name: (scope, settings) for scope, servers in scopes for name, settings in servers.items()}
@@ -92,8 +98,10 @@ def named_values(settings: dict):
 
 
 def secret_findings(servers: dict) -> list[str]:
-    # Step 2: Write down in .mcp.json what the whole team needs. The file is in git, so everyone who clones the project
-    # gets the same servers, and a token in it would reach them all. This looks for one that isn't just a ${NAME}.
+    # Step 2: Write down in .mcp.json what the whole team needs.
+    #   Why: it is in git, so everyone who clones gets the same servers.
+    #   - A token in it would reach them all too.
+    #   - This looks for a value that isn't just a ${NAME}.
     findings = []
     for server, settings in servers.items():
         for where, name, value in named_values(settings):

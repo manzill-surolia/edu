@@ -1,8 +1,12 @@
-"""What each match of a text search really is: a use in code, a comment, a text in quotes, a longer name
+"""
+What each match of a text search is: a use, comment, quote, longer name.
 
-grep_files returns lines that hold some letters. Python's own tokenizer splits a file into names, strings and comments,
-so it can say what those letters are in each line. This check needs no Claude and doesn't ask find_references. (On Python
-3.10 and 3.11 a name inside an f-string counts as text in quotes: there the tokenizer takes the f-string as one piece.)
+grep_files returns lines that hold some letters.
+  - Python's tokenizer splits a file into names, strings and comments,
+    so it can say what those letters are in each line.
+  - This check needs no Claude and doesn't ask find_references.
+  - On Python 3.10 and 3.11 a name inside an f-string counts as quoted
+    text: there the tokenizer takes the f-string as one piece.
 """
 
 from __future__ import annotations
@@ -20,8 +24,10 @@ def what_it_is(source: str, name: str) -> dict[int, str]:
     kinds: dict[int, str] = {}
     before = ""  # the name or keyword in front of this one
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
-        # Step 2: Look at what each match is. The letters can stand in a comment, in quotes or inside a longer
-        # name. Only a token that is exactly the name can be a use, and after class or def it's the definition.
+        # Step 2: Sort each match of the text search by what it is.
+        #   Why: the letters can stand in a comment, in quotes or a longer name.
+        #   - Only a token that is exactly the name can be a use.
+        #   - After class or def, it is the definition.
         if token.type == tokenize.NAME:
             kind = LONGER if token.string != name else DEFINITION if before in ("class", "def") else USE
         else:

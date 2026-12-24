@@ -1,9 +1,12 @@
 <!--
-The project's memory for Claude Code: summaries in the context, full findings in files
-What it is for: Claude Code reads this file at the start of every session in this folder, and each subagent in
-.claude/agents/ gets it too. That is how the format of a summary reaches them there.
-What enforces it in the program: session/compact.py (size and counts) and session/manifest.py (no search twice). In a
-Claude Code session nothing does. Parts: how to run, the two outputs, the manifest, research in a session.
+The memory for Claude Code: summaries in context, full findings in files.
+  - Loaded by: Claude Code, at the start of every session in this
+    folder; each subagent in .claude/agents/ gets it too.
+  - That is how the format of a summary reaches them there.
+  - Enforced in the program by session/compact.py (size and counts)
+    and session/manifest.py (no search twice). Not in Claude Code.
+  - Parts: how to run, the two outputs, the manifest,
+    research in a session.
 -->
 # Research team: the coordinator reads summaries
 

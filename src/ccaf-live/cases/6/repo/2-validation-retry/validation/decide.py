@@ -1,6 +1,9 @@
-"""After the check: save the record, send it back once more, or give it to a person
+"""
+After the check: save the record, send it back once more, or give it
+to a person.
 
-The case study's rule "when to retry, when to escalate" as one function. The program does what it returns.
+The rule "when to retry, when to escalate" as one function.
+  - The program does what it returns.
 """
 
 from __future__ import annotations
@@ -18,13 +21,16 @@ def same_figures(one: dict, other: dict) -> bool:
 
 def decide(record: dict, found: Findings, before: dict | None, retries: int, max_retries: int = MAX_RETRIES) -> tuple[str, str]:
     """(what to do now, why a person is needed). `before` is the record of the try before this one."""
-    # Step 6: The figure is not in the report. Asking again can't find it, and a model that is asked again and again
-    # may make one up. So this comes first: no retry, a person gets the question.
+    # Step 6: Give a figure that isn't in the report to a person, no retry.
+    #   Why: asking again can't find it, and may make Claude invent one.
+    #   - So this check comes first.
     if found.absent:
         return PERSON, "a figure is not in the report, so no retry can find it"
 
-    # Step 5: The loop ends when nothing is left to correct, when the same figures come back (Claude stands by them, so
-    # the report itself may be wrong), or at the limit. Claude's own doubts go to a person too.
+    # Step 5: End the loop when nothing is left to fix, or at the limit.
+    #   Why: more retries can't fix what Claude stands by.
+    #   - The same figures again: the report itself may be wrong.
+    #   - Claude's own doubts go to a person too.
     if not found.fixable:
         if record["extractionConfidence"] == "low" or record["flags"]:
             return PERSON, "Claude doubts it: " + ("; ".join(record["flags"]) or "low confidence")

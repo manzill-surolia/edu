@@ -1,4 +1,9 @@
-"""Few-shot examples for papers laid out differently
+"""
+Adds two worked examples to the prompt and measures what they change.
+
+  - The examples cover papers laid out in different formats.
+  - Four other papers are scored without and with the examples.
+  - The batch sends this same prompt.
 
 Run:
   python -m extraction.few_shot          scripted replies, no key needed
@@ -18,8 +23,9 @@ SCORED = ("study_type", "published", "sample_size", "cited_works")
 
 
 def with_examples() -> str:
-    # Step 1: Each example shows the document, the right record, and the reason for the choice that is easy to get
-    # wrong. Two are enough here because between them they cover all four formats.
+    # Step 1: Show worked examples: document, right record, and the reason.
+    #   Why: the reason teaches the choice that is easy to get wrong.
+    #   - Two examples are enough: between them they cover all four formats.
     shown = [f"<example>\n<document>\n{e['text']}\n</document>\n<record>{json.dumps(e['gold'])}</record>\n"
              f"<why>{e['why']}</why>\n</example>" for e in EXAMPLES]
     return SYSTEM + "\n\n<examples>\n" + "\n".join(shown) + "\n</examples>"
@@ -39,12 +45,14 @@ def correct_fields(client, system: str, log=lambda line: None) -> int:
 
 def compare(client, say=print) -> tuple[int, int]:
     """Correct fields without and with the examples."""
-    # Step 3: The baseline: same papers, same tool, no examples. Without it you can't say the examples helped.
+    # Step 3: Score a baseline: same papers, same tool, no examples.
+    #   Why: without it you can't say the examples helped.
     say("[3] without examples")
     before = correct_fields(client, SYSTEM, log=lambda line: say(f"[3]   {line}"))
 
-    # Step 4: Only the system prompt changes. The test papers are new to Claude, so a better score means that the
-    # rule carried over to other papers.
+    # Step 4: Score again with the examples; change only the system prompt.
+    #   Why: the test papers are new to Claude, so a better score
+    #     means the rule carried over to other papers.
     say("[4] with examples")
     after = correct_fields(client, with_examples(), log=lambda line: say(f"[4]   {line}"))
     return before, after

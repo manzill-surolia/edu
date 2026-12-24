@@ -1,7 +1,11 @@
-"""The system prompt: how to explore, read from .claude/rules/codebase-exploration.md
+"""
+The system prompt: how to explore, from the rule codebase-exploration.md.
 
-The Claude API reads no file of yours, so this code sends the text itself. Claude Code loads the same file as a rule.
-The prompt doesn't say when to stop, and no word of the answer ends the loop: agent/explorer.py reads stop_reason.
+It is read from .claude/rules/codebase-exploration.md.
+The Claude API reads no file of yours, so this code sends the text.
+  - Claude Code loads the same file as a rule.
+  - The prompt doesn't say when to stop; no word of the answer ends
+    the loop: agent/explorer.py reads stop_reason.
 """
 
 from __future__ import annotations

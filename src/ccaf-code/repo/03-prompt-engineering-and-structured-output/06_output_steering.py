@@ -1,7 +1,12 @@
-"""Prefilling, output steering, and format anchoring
+"""
+Steers the output format without prefill, which current models reject.
+
+  - Format anchors in the instructions, with a parser that checks them.
+  - Stop sequences, tagged output and structured outputs as other tools.
 
 Run:
-  python 06_output_steering.py --offline   # shows the requests, tests the anchor parser
+  python 06_output_steering.py --offline   shows the requests, tests the
+                                           anchor parser
   python 06_output_steering.py
 """
 import os
@@ -49,7 +54,7 @@ ANCHORED_REQUEST = {
 # ---------------------------------------------------------------------------
 # Modern replacement 2: structured outputs. When the format must be machine-
 # valid JSON, constrain decoding to a schema instead of steering by text.
-# Topic 3.9 covers this in depth.
+# 09_structured_outputs.py covers this in depth.
 # ---------------------------------------------------------------------------
 SCHEMA_REQUEST = {
     "model": MODEL,

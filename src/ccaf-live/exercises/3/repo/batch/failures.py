@@ -1,4 +1,8 @@
-"""What to do with each failed paper, and how to split one that is too long and put it back together
+"""
+Decides what to do with each failed paper.
+
+  - Same request again, more room, a split, or a person.
+  - A paper that is too long is split, and its parts merged again.
 """
 
 from __future__ import annotations
@@ -10,9 +14,11 @@ MAX_CHARS = 12_000  # a rejected paper longer than this is split. Set low for th
 
 def next_step(result, document: str) -> str:
     """"done", "split", "more room", "same again", or "review" for a person."""
-    # Step 3: Each outcome needs its own answer. Expired and server errors were not the paper's fault, and with "auto"
-    # a reply can be text without a record: the same request goes again. An invalid request fails every time unless it
-    # changes. A refusal or a canceled request is for a person.
+    # Step 3: Pick the next move from the kind of outcome.
+    #   Why: each outcome needs its own answer.
+    #   - Expired, server error, or text without a record: send it again.
+    #   - An invalid request fails every time unless it changes.
+    #   - A refusal or a canceled request goes to a person.
     if result.type == "succeeded":
         if read_record(result.message) is not None:
             return "done"

@@ -1,4 +1,9 @@
-"""The batch desk: half the price for work that can wait a day
+"""
+The batch desk: half the price for work that can wait a day.
+
+Sends today's work now or in a batch, and repairs what failed.
+  - The blocking review goes now; documents go in a batch.
+  - Results are matched by custom_id; each failure gets its repair.
 
 Run:
   python -m batches.batch_desk          scripted, no key needed
@@ -54,8 +59,11 @@ def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lam
     night, left = Night({document: [document] for document in documents}), needed_in
     waiting = {document: document_request(document) for document in night.made_of}
     for tries in range(1, MAX_ROUNDS + 1):
-        # Step 6: After the first round `waiting` holds only what failed. An answer that is there is paid for, so it stays.
-        # The next batch can take 24 hours again. If there isn't enough time for that, these few go out as ordinary calls.
+        # Step 6: Send only what failed next round; keep every answer that came.
+        #   Why: an answer that is there is paid for.
+        #   - After the first round, `waiting` holds only what failed.
+        #   - The next batch can take 24 hours again; if there isn't time,
+        #     these few go out as ordinary calls.
         go, begin = way(left), "[4]" if tries == 1 else f"[6] {hours(left)} hours left:"
         sent = send(client, waiting, go, sleep, lambda line: log(f"{begin} {line}"))
         left -= sent.took

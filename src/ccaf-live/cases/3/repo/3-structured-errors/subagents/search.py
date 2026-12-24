@@ -1,7 +1,10 @@
-"""The search of a subagent: it names a failure where it happens, and keeps what has arrived
+"""
+One search: name a failure where it happens, keep what has arrived.
 
-run_search() always returns a Search. It holds the years that were answered, the documents, and a structured error when
-something went wrong. The format of the error is in .claude/schemas/structured_error.json.
+run_search() always returns a Search. It holds:
+  - the years that were answered, and the documents;
+  - a structured error when something went wrong.
+The error's format: .claude/schemas/structured_error.json.
 """
 
 from __future__ import annotations
@@ -108,16 +111,20 @@ def run_search(section: str, source: str, years: list[int], log=quiet) -> Search
     try:
         fetch(search)
     except OSError as failure:
-        # Step 2: Name the failure here, where the reason is known. The error keeps the documents that arrived,
-        # says which years were not reached, and lists what else could be tried.
+        # Step 2: Name the failure here, where its reason is known.
+        #   Why: no later step knows what went wrong or what arrived.
+        #   - The error keeps the documents that arrived.
+        #   - It says which years were not reached.
+        #   - It lists what else could be tried.
         kind, retryable = next((k, again) for error, k, again in KINDS if isinstance(failure, error))
         what = f"the {source} did not answer: {failure or type(failure).__name__}"  # "reset" alone says too little
         search.error = structured_error(kind, what if len(str(failure)) < 20 else str(failure), search, retryable=retryable,
                                         suggestions=ways_on(search, kind, retryable))
         log(f"[2] {section}, {search}: {kind}, {len(search.documents)} kept")
         return search
-    # Step 4: The source answered every year. No documents is a normal result then: "we looked, and there is
-    # nothing". It must never look like a failure, and a failure must never look like this.
+    # Step 4: Report no documents as a normal result once every year answered.
+    #   Why: "we looked, and there is nothing" is an answer, not a failure.
+    #   - It must never look like a failure, nor a failure like it.
     log(f"[4] {section}, {search}: answered, {len(search.documents)} documents")
     return search
 

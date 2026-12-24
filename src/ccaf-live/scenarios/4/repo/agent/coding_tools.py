@@ -1,9 +1,10 @@
-"""Grep, Glob, Read, Edit, Write and Bash: small versions of Claude Code's built-in tools
+"""
+Small versions of Claude Code's tools: Grep, Glob, Read, Edit, Write, Bash.
 
-Same names, same main arguments, same rules. With the Agent SDK you get the real ones and write none of this
-(agent/sdk_agent.py); here you can read what each one does, and why it refuses.
-
-They work on a throwaway copy of legacy/depot/ (agent/workspace.py), so no page changes the sample code.
+Same names, same main arguments, same rules as the built-in ones.
+  - With the Agent SDK you get the real ones (agent/sdk_agent.py).
+  - Here you can read what each one does, and why it refuses.
+  - They work on a throwaway copy of legacy/depot/ (agent/workspace.py).
 """
 
 from __future__ import annotations
@@ -20,8 +21,10 @@ class CodingTools(Workspace):
 
     def Grep(self, pattern: str, path: str = ".", output_mode: str = "files_with_matches") -> str:
         """Which file CONTENTS match a regular expression?"""
-        # Step 1: You know a word in the code, not where it is. That is a content search: Grep. Its default
-        # output is only the file names, which keeps a broad search cheap.
+        # Step 1: Search file contents with Grep when you know a word, not a file.
+        #   Why: a word in the code is a content search, not a name search.
+        #   - By default it returns only file names,
+        #     which keeps a broad search cheap.
         try:
             wanted = re.compile(pattern)
         except re.error as exc:
@@ -39,15 +42,18 @@ class CodingTools(Workspace):
 
     def Glob(self, pattern: str) -> str:
         """Which file NAMES match?"""
-        # Step 2: "Is there a test file?" is a question about names, so Glob. It never opens a file.
+        # Step 2: Match file names with Glob.
+        #   Why: "Is there a test file?" is a question about names.
+        #   - Glob never opens a file.
         hits = sorted(p.relative_to(self.root).as_posix() for p in self.root.glob(pattern)
                       if p.is_file() and "__pycache__" not in p.parts)
         return "\n".join(hits) or "No files found"
 
     def Read(self, file_path: str) -> str:
         """One whole file, with line numbers."""
-        # Step 3: Read the one file that matters, not all ten. An edit needs the exact text and its
-        # surroundings, and a list of matching lines doesn't show those.
+        # Step 3: Read the one file that matters, not all ten.
+        #   Why: an edit needs the exact text and the lines around it.
+        #   - A list of matching lines doesn't show those.
         return "\n".join(f"{n}\t{line}" for n, line in enumerate(self.text(file_path).splitlines(), 1))
 
     def Edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> str:
@@ -57,15 +63,18 @@ class CodingTools(Workspace):
         if count == 0:
             raise ToolError("old_string was not found in the file")
 
-        # Step 4: Too short: "fee += 9" is in two functions, so Edit refuses and changes nothing. That is the
-        # tool protecting you: it won't guess which one you meant. Of the two ways out it names, only the
-        # first is right here. The exam guide's way out, Read + Write, needs no unique text at all.
+        # Step 4: Refuse an edit whose text matches more than once.
+        #   Why: Edit won't guess which match you meant, so it changes nothing.
+        #   - "fee += 9" is in two functions: too short to be unique.
+        #   - Of the two ways out it names, only the first is right here.
+        #   - Read + Write is another way out: it needs no unique text.
         if count > 1 and not replace_all:
             raise ToolError(f"{count} matches of old_string, and replace_all is false.\n"
                             "Add surrounding lines so it matches once,\nor set replace_all to change every match.")
 
-        # Step 5: The same edit with the lines above it. "/ 2" occurs only in return_fee, so the text now
-        # matches once and the normal shipping price is left alone.
+        # Step 5: Retry the edit with the lines above it, so it matches once.
+        #   Why: only return_fee should change, not the normal shipping price.
+        #   - "/ 2" occurs only in return_fee.
         self.path(file_path).write_text(body.replace(old_string, new_string), encoding="utf-8")
         return f"{file_path} updated, places changed: {count}"
 
@@ -78,7 +87,8 @@ class CodingTools(Workspace):
 
     def Bash(self, command: str) -> str:
         """Run one allowed command. A real agent needs Bash to run things; this one needs only the tests."""
-        # Step 6: Running something is Bash's job. No other tool here can tell you that the fix works.
+        # Step 6: Run the tests with Bash.
+        #   Why: no other tool here can tell you that the fix works.
         if command.strip() != TEST_COMMAND:
             raise ToolError(f"only `{TEST_COMMAND}` is allowed here")
         code, output = self.run_tests()

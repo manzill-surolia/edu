@@ -1,7 +1,8 @@
-"""The synthesis subagent: combines findings, and has no tools
+"""
+The synthesis subagent: combines findings, and has no tools.
 
-Without tools it can only use the findings in its prompt. How its drafts are checked
-is in synthesis/ and findings/.
+  - Without tools it can only use the findings in its prompt.
+  - How its drafts are checked is in synthesis/ and findings/.
 """
 
 from __future__ import annotations

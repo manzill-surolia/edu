@@ -1,4 +1,4 @@
-# 11-evals · Topic 3.11 Prompt evaluation
+# 11-evals · Prompt evaluation
 
 <!--
   A complete, small eval harness for one prompt: classify support tickets.

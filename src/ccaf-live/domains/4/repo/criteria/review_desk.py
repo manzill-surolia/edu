@@ -1,4 +1,11 @@
-"""The review desk: say what to report and what to leave out
+"""
+The review desk: say what to report and what to leave out.
+
+Reviews the same pull requests before and after, against the team's
+decisions on what is a problem.
+  - Before: a vague prompt. A confidence cut-off doesn't fix it,
+    and switching categories off hides real problems too.
+  - After: the explicit rules in criteria/rules.md.
 
 Run:
   python -m criteria.review_desk          scripted replies, no key needed
@@ -37,15 +44,19 @@ def review_all(client, reviewer=review) -> tuple[dict[str, list[dict]], list[dic
 
 
 def switch_off(reviews: dict[str, list[dict]]) -> list[str]:
-    # Step 3: Switch off the categories in which most findings were dismissed, so that people read the others
-    # again. It is for a short time only: the real problems in them are hidden too, until the rules for them are written.
+    # Step 3: Switch off the categories where most findings were dismissed.
+    #   Why: people start to read the other comments again.
+    #   - For a short time only: real problems there are hidden too,
+    #     until the rules for them are written.
     return [category for category, (posted, noise) in by_category(reviews).items() if posted >= MIN_JUDGED and noise * 2 > posted]
 
 
 def compare(before: dict[str, list[dict]], after: dict[str, list[dict]]) -> list[tuple[str, Score, Score]]:
     """[(pull request, its score before, its score after)]"""
-    # Step 7: Review the same pull requests with the rules, every category switched on again, and count the same
-    # way. A pull request that one of the two didn't finish is left out of both.
+    # Step 7: Review the same pull requests again with the rules, and count alike.
+    #   Why: only the same work, counted the same way, shows what changed.
+    #   - Every category is switched on again.
+    #   - A pull request that one run didn't finish is left out of both.
     return [(pr, score({pr: before[pr]}), score({pr: after[pr]})) for pr in QUEUE if pr in before and pr in after]
 
 

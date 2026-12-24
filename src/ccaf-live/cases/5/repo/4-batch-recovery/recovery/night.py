@@ -1,8 +1,12 @@
-"""One night: what came back from all its batches, what goes out again, and what is done
+"""
+One night: what came back from its batches, what goes out again.
 
-  night.read(results)     the results of one batch: the first, a retry, or both one after the other
-  night.next_batch()      the requests that are worth sending, and the pull requests that need a person
-  night.tests(number)     the test files of a pull request, once all of it is there
+  night.read(results)  the results of one batch: the first, a retry,
+                       or both one after the other
+  night.next_batch()   the requests worth sending, and the pull
+                       requests that need a person
+  night.tests(number)  the test files of a pull request, once all of
+                       it is there
 """
 
 from __future__ import annotations
@@ -42,8 +46,10 @@ class Night:
 
     def read(self, results) -> list[str]:
         """Take the results of one batch in. Returns their custom_ids in the order they came."""
-        # Step 2: "ended" says that every request is finished, not that it worked. Go by the custom_id, never by
-        # the position. Of a request that worked, keep the answer: nobody has to pay for it again.
+        # Step 2: Read every result by its custom_id, never by its position.
+        #   Why: "ended" says each request is finished, not that it worked.
+        #   - Results come in any order.
+        #   - Keep the answer of a request that worked: nobody pays twice.
         came = []
         for entry in results:
             number, _, of = read_id(entry.custom_id)
@@ -66,9 +72,10 @@ class Night:
 
     def tests(self, number: int) -> dict[str, str]:
         """{file name: test file}, or {} while something is missing."""
-        # Step 7: Put the chunks of a pull request together again. It is done when all of them are good, not before.
-        # Each chunk keeps its own file: two chunks can have a class of the same name, and in one file the second
-        # class would take the place of the first.
+        # Step 7: Put the chunks of a pull request together again.
+        #   Why: a pull request is done when all its chunks are good, not before.
+        #   - Each chunk keeps its own file: two chunks can have a class of
+        #     the same name, and in one file the second would replace the first.
         units = [custom_id(number)] if self.good(custom_id(number)) else self.units(number)
         files = {f"test_{unit.replace('-', '_')}.py": self.good(unit) for unit in units}
         return files if all(files.values()) else {}
@@ -110,8 +117,10 @@ class Night:
         last = tries[-1]
         why = ": ".join(filter(None, (last.cause, last.detail)))
 
-        # Step 4: The cause picks the fix. The same request again helps only when nothing was wrong with it. More
-        # max_tokens helps an answer that was cut off, never an input that is too long: that one needs chunks.
+        # Step 4: Pick the fix from the cause of the failure.
+        #   Why: the same request again helps only when nothing was wrong.
+        #   - More max_tokens helps an answer that was cut off.
+        #   - An input that is too long needs chunks instead.
         fix = FIX.get(last.cause, PERSON) if len(tries) < MAX_TRIES else PERSON
         if fix == CHUNKS:
             made = {} if of else self.in_chunks(self.pulls[number])

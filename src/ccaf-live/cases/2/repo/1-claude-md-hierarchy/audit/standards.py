@@ -1,10 +1,12 @@
-"""Who gets each team standard, and did the move out of the home folder lose any?
+"""
+Who gets each team standard, and did moving them out of ~ lose any?
 
-  who_gets(standards, machines)    for each topic: the people who get it, and which files bring it in
-  check_move(standards, machines)  lost, written twice, still in somebody's home folder, or hidden from git
+  who_gets(standards, machines)    per topic: who gets it, and which files
+  check_move(standards, machines)  lost, doubled, left at home, git-ignored
 
-A standard is one bullet line. It counts only when it is there word for word: this compares text, and never asks
-Claude whether it follows the line.
+A standard is one bullet line.
+  - It counts only when it is there word for word.
+  - This compares text; it never asks Claude whether it follows the line.
 """
 
 from __future__ import annotations
@@ -58,15 +60,17 @@ def who_gets(standards: dict[str, list[str]], machines: list[Machine]) -> list[R
         code = [name for name in machine.repo.files("src") if not name.endswith(".md")]
         opened = {name: start | bullets(on_open(machine, name)) for name in code}
         for one in reached:
-            # Step 2: Is every line of this topic in front of Claude, at the start or once Claude opens a file? A line
-            # that isn't loaded can't be followed, however well it is written.
+            # Step 2: Count who has every line of each topic in front of Claude.
+            #   Why: a line that isn't loaded can't be followed, however good.
+            #   - At the start, or once Claude opens a file.
             want = set(standards[one.topic])
             files = [name for name, lines in opened.items() if want <= lines]
             if want <= start or files:
                 one.people.append(machine.name)
 
-            # Step 7: Standards that wait for a file reach everybody too. Keep the files that bring them in, so a
-            # person can see whether the rule's paths say what was meant.
+            # Step 7: Keep the files that bring in a standard that waits for one.
+            #   Why: a person can see whether the rule's paths say what was meant.
+            #   - Standards that wait for a file reach everybody too.
             if files and not want <= start:
                 one.brought_by = files
     return reached

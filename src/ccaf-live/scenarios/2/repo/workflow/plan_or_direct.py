@@ -1,4 +1,9 @@
-"""Plan mode or direct execution
+"""
+Plan mode or direct execution: pick one for each ticket.
+
+It measures each ticket in the code, then picks a way to start.
+  - A question goes to Explore; a big or open change gets a plan.
+  - A small, clear change is edited directly, with a test.
 
 Run:
   python -m workflow.plan_or_direct   searches src/ and legacy/ for four
@@ -19,36 +24,44 @@ STEP = {"explore": 2, "plan": 3, "direct": 4}  # the step in this page that chos
 
 
 def files_using(needle: str) -> list[str]:
-    # Step 1: Measure the size instead of guessing it: which files contain the thing the ticket is about?
-    # A title such as "replace a package" sounds like one line and turns out to be four files.
+    # Step 1: Count the files that contain what the ticket is about.
+    #   Why: measure the size instead of guessing it from the title.
+    #   - "Replace a package" sounds like one line and turns out to be 4 files.
     code = [p for folder in ("src", "legacy") for p in (PROJECT / folder).rglob("*") if p.suffix in CODE]
     return sorted(p.relative_to(PROJECT).as_posix() for p in code if needle in p.read_text(encoding="utf-8"))
 
 
 def choose(ticket: dict, files: list[str]) -> tuple[str, str]:
     """Returns (mode, reason). One sign is enough for a plan."""
-    # Step 2: A question changes nothing, so there is nothing to plan. Send the search to the Explore subagent: it has
-    # no Edit or Write tool, and the files it reads stay out of your conversation. It also reads, not only matches:
-    # src/jobs/partner-webhook.ts sends data away too, but its address is a variable, so the search above misses it.
+    # Step 2: Send a question to the Explore subagent.
+    #   Why: a question changes nothing, so there is nothing to plan.
+    #   - Explore has no Edit or Write tool; what it reads stays out of your
+    #     conversation.
+    #   - It reads, not only matches: src/jobs/partner-webhook.ts sends data
+    #     away too, but its address is a variable, so the search misses it.
     if not ticket["change"]:
         return "explore", "a question, no change"
 
-    # Step 3: Plan when a person has something to decide first, or when many files must change together. Going back
-    # on an approach is cheap in a plan and expensive after four edited files.
+    # Step 3: Plan when a person must decide first, or many files change together.
+    #   Why: going back is cheap in a plan, expensive after four edited files.
     signs = [f"{len(files)} files change together"] if len(files) >= MANY else []
     signs += [f"undecided: {choice}" for choice in ticket["open_choices"]]
     if signs:
         return "plan", "\n      ".join(signs)
 
-    # Step 4: What is left is small and clear. A plan would only repeat the ticket, so go straight to the edit
-    # and let a test show that it works.
+    # Step 4: Edit directly when the change is small and clear.
+    #   Why: a plan would only repeat the ticket.
+    #   - A test shows that the edit works.
     return "direct", "one clear change, nothing to decide"
 
 
 def what_to_type(mode: str, ticket: dict) -> str:
-    # Step 5: Write down how to start. There is no --plan flag: it is --permission-mode plan, or in most
-    # sessions Shift+Tab or /plan. In a wide fullscreen terminal, newer versions open a plan sidebar for /plan
-    # instead, and there Claude can still edit. The flag always gives you plan mode; the status bar confirms it.
+    # Step 5: Write down the command that starts the session.
+    #   Why: there is no --plan flag; plan mode is --permission-mode plan.
+    #   - In most sessions Shift+Tab or /plan works too. In a wide fullscreen
+    #     terminal, newer versions open a plan sidebar for /plan instead,
+    #     and there Claude can still edit.
+    #   - The flag always gives you plan mode; the status bar confirms it.
     title = f"{ticket['id']}: {ticket['title']}"
     if mode == "plan":
         return f'claude --permission-mode plan "{title}"'
@@ -58,8 +71,9 @@ def what_to_type(mode: str, ticket: dict) -> str:
 
 
 def after_the_plan(planned: list[str]) -> str:
-    # Step 6: Plan mode ends when you approve the plan. Claude Code then leaves it and starts to edit, in the same
-    # session, so the plan is still in context. Ask for changes to the plan as often as you need before that.
+    # Step 6: Approve the plan to leave plan mode and start editing.
+    #   Why: the same session goes on, so the plan is still in context.
+    #   - Before that, ask for changes to the plan as often as you need.
     return (f"after a plan ({', '.join(planned)}):\n      read it, correct it (Ctrl+G opens it in your editor)\n"
             "      approve it: Claude leaves plan mode and edits")
 

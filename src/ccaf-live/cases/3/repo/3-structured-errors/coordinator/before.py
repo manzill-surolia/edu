@@ -1,7 +1,10 @@
-"""The team before the fix: a failed search comes back as an empty list, marked as a success
+"""
+The team before the fix: a failed search looks like a success.
 
-Kept to compare. The register is the same and the failures are the same. Only the reason gets lost on the way.
-It runs with scripted replies only: --live starts with the team after the fix.
+It comes back as an empty list, marked "success". Kept to compare:
+  - the register and the failures are the same;
+  - only the reason gets lost on the way.
+It runs with scripted replies only: --live starts with the fix.
 """
 
 from __future__ import annotations
@@ -20,8 +23,10 @@ SYNTHESIS = "You get the results of a research team. Combine them into one coher
 def old_search(section: str, log=quiet) -> dict:
     """What every subagent got from its search, whatever happened."""
     documents, seconds = [], 0
-    # Step 1: This is the problem. The failure is caught, a vague line goes to a log that the coordinator never
-    # reads, and the documents that did arrive are thrown away. What is left looks like "nothing was published".
+    # Step 1: Show the problem: a failed search looks like "nothing published".
+    #   Why: this is the old code, kept to compare with the fix.
+    #   - The failure is caught; a vague line goes to a log nobody reads.
+    #   - The documents that did arrive are thrown away.
     try:
         for year, took, found in sources.read("register", section, list(sources.YEARS)):
             seconds, documents = seconds + took, documents + found
