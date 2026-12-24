@@ -27,15 +27,18 @@ TOOLS = [
                     "shop, amount and date. Use it first: every other tool needs something it returns.",
      "input_schema": schema(claim_id=CLAIM_ID)},
 
-    # Step 6: Say in the description when to use the tool and when to skip it.
-    #   Why: the code holds no order of tools; Claude picks from this text.
-    #   - It also says what the answer means.
-    #   - Claude reads it with the last result and picks the next tool.
+    # Step 6: Leave model-driven decision-making to Claude: each description says when to use the tool and when to skip it.
+    #
+    #   There are two ways to choose the next tool. With pre-configured decision trees or tool sequences, code always calls read, check, pay: the old fixed_order pays CL-302 although its policy isn't on file. With model-driven decision-making, Claude reasons about which tool to call next from the claim in front of it: CL-304 is only $140, so it skips check_policy.
+    #
+    #   So the code holds no order of tools; each description says when the tool fits, when to skip it and what its answer means, and run_agent(client, request, system, tools, call_tool) sends TOOLS with every request.
     {"name": "check_policy",
+     # The description is the rule: after read_claim for $250 or more, skipped below that, and on_file false means hand_to_person.
      "description": "Check a claim against the customer's policy: is this damage covered, up to which amount, and which "
                     "fund pays? Use it after read_claim for every claim of $250 or more. Skip it for a smaller claim: "
                     "the desk pays those without a check. on_file false means that the policy could not be checked, so "
                     "the claim can't be paid: use hand_to_person.",
+     # schema(**fields) makes policy_id, damage and amount required; call_tool(name, args) runs whichever tool Claude picks.
      "input_schema": schema(policy_id={"type": "string"}, damage={"type": "string", "description": "From read_claim"}, amount=AMOUNT)},
 
     {"name": "check_fund",

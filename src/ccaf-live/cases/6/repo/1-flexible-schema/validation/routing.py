@@ -49,13 +49,17 @@ def route(record: dict, form: str) -> Routed:
         kept |= {"claimDateNormalized": None, "dateConfidence": "unclear" if record["claimDateRaw"] else None,
                  "dateNote": record["dateNote"] or why}
 
-    # Step 6: Route each claim on, on with a note, or to a person.
-    #   Why: a gap is a reason to ask, never to reject a valid claim.
-    #   - No agreed date, or a value not in the form: a person looks.
-    #   - A converted date or an open field: on, with a note.
-    #   - All clear: it goes on.
+    # Step 6: Route to human review what the checks can't settle, proceed with annotation when probable, and process the rest.
+    #
+    #   A claim with a gap is still a valid claim: CLM-1002 has no claim date and CLM-3001 no amount yet, and the answer to a gap is to ask somebody, never to send the claim back as the rigid schema did.
+    #
+    #   So the route follows from what the checks kept, not from Claude's word alone: route(record, form) returns a Routed with the record, the route and the reasons.
+    # The reason from settle(record, form), and any value that made_up(record, form) can't find in the form, send the claim to REVIEW.
     if reasons := [why] * bool(why) + made_up(record, form):
         return Routed(kept, REVIEW, reasons, dropped=None if day else record["claimDateNormalized"])
+    # A date converted with probable confidence gets a note naming the printed text, such as "Jan 15, 2024".
     notes = [f'date converted from "{kept["claimDateRaw"]}"'] * (kept["dateConfidence"] == "probable")
+    # A null claimAmount or policyNumber is a question for the customer, so it is a note too, not a rejection.
     notes += [f"{name} is null: ask the customer" for name in ("claimAmount", "policyNumber") if kept[name] is None]
+    # With notes the claim goes on as NOTE; with none it is PROCESS and goes on by itself.
     return Routed(kept, NOTE if notes else PROCESS, notes)

@@ -616,15 +616,20 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
   var briefEl = $("#brief"), side = $("#side"), exercise = DATA.kind === "exercises";
   // href is split from the text before it, here and in section(): build.py reads " href=…" in a script as a real link.
   var link = function (cls, to, html) { return '<a class="' + cls + '" ' + 'href="#/' + to + '" title="Open ' + to + '">' + html + "</a>"; };
-  var words = function (parts) { return parts.map(function (t) { return t.to ? link("ph", t.to, esc(t.words)) : esc(t.words); }).join(""); };
+  // A phrase that a step of a program says too lights that step, as a task statement's bullet does.
+  var words = function (parts) { return parts.map(function (t) {
+    if (!t.to) return esc(t.words);
+    if (t.step === undefined) return link("ph", t.to, esc(t.words));
+    return '<a class="ph" ' + 'href="#/' + t.to + '" data-page="' + t.page + '" data-step="' + t.step + '" title="Step ' + t.step + " in " + esc(t.to) + '">' + esc(t.words) + "</a>";
+  }).join(""); };
   // One step of a program, as its comment says it: the action, why, the details, and [n] that lights it in the code.
   function stepBody(pg, n, base, tag) {
     var st = PAGES[pg].steps[n];
     return (tag ? '<span class="wf-tag">' + esc(tag) + "</span><br>" : "") +
       '<a class="st-go" ' + 'href="#/' + st.file + '" data-page="' + pg + '" data-step="' + n + '" title="Show step ' + n + ' in the code (' + esc(st.file) + ')">[' + n + "]</a>" +
       "<b>" + inline(st.action, base) + "</b>" +
-      (st.why ? '<p class="why"><i>Why:</i>' + inline(st.why, base) + "</p>" : "") +
-      (st.more.length ? "<ul>" + st.more.map(function (m) { return "<li>" + inline(m, base) + "</li>"; }).join("") + "</ul>" : "");
+      ["means", "fix"].map(function (k) { return st[k] ? '<p class="why">' + inline(st[k], base) + "</p>" : ""; }).join("") +
+      (st.how && st.how.length ? "<ul>" + st.how.map(function (m) { return "<li>" + inline(m, base) + "</li>"; }).join("") + "</ul>" : "");
   }
   // A program's steps in run order, as one timeline (a task's program, or one program of a scenario or an exercise).
   function programFlow(pg, base, tags) {
@@ -767,8 +772,8 @@ mark { background: var(--clay-soft); color: inherit; border-radius: 2px; }
     if (p !== page) { page = p; termReset(); }
     show(p.steps[a.dataset.step].file, { from: "text" });
     goStep(+a.dataset.step);
-    stmtEl.querySelectorAll("a.step.on").forEach(function (x) { x.classList.remove("on"); }); // the clicked bullet alone
-    a.classList.add("on");
+    if (stmtEl) stmtEl.querySelectorAll("a.step.on").forEach(function (x) { x.classList.remove("on"); }); // the clicked bullet alone
+    if (a.classList.contains("step")) a.classList.add("on");
   });
 
   function showPane(name) {

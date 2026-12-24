@@ -69,13 +69,18 @@ class EmailDesk:
 
     def run_calls(self, case: EmailCase, call_tool, calls: list) -> list[dict]:
         """The calls of one reply, in their order: the gate has to know the result of one before it judges the next."""
-        # Step 4: Run all look-ups of one reply and record them together.
-        #   Why: every concern is then judged with all results in view.
-        #   - The look-ups don't need each other, so one reply can ask for all.
+        # Step 4: Investigate every concern using shared context: all look-ups of one reply go into one record.
+        #
+        #   Each concern needs its own look-up: read_damage for the wall, read_payments for the missing $250, read_account for the premium. They don't need each other, so Claude can ask for all three in one reply. Kept in one record, the overlap shows: the drying is open work both under the damage and under the payment.
+        #
+        #   So the calls of one reply run in order, because the gate must see each result before it judges the next, and every result goes into this email's one EmailCase: run_calls(case, call_tool, calls) runs them.
+        # one_by_one(call_tool, calls) runs them in their order; call_tool is the gate's, which records each result in the case.
         results = one_by_one(call_tool, calls)
+        # read lists the look-ups of this reply that worked.
         read = [c.name for c, r in zip(calls, results) if c.name in LOOK_UPS.values() and not r["isError"]]
         if read:
             self.log(f"[4] one reply, {len(read)} look-up{'s' * (len(read) > 1)}: {', '.join(read)}")
+            # For each concern, the log shows what its look-up found to pay, from case.to_pay(n).
             for n, concern in enumerate(case.concerns, 1):
                 if LOOK_UPS.get(concern["kind"]) in read:
                     work = [f"{name} ${amount:,.2f}" for name, amount in case.to_pay(n).items()]

@@ -54,41 +54,57 @@ def read_rules() -> list[dict]:
 
 
 def at_launch(rules: list[dict]) -> list[dict]:
-    # Step 2: List the rules without paths: they load at launch.
-    #   Why: such a rule costs context in every session, like CLAUDE.md.
-    #   - Keep that for rules that hold everywhere, such as security.md.
+    # Step 2: Find the rules without conditional rule activation: with no paths, they load at launch, like CLAUDE.md.
+    #
+    #   security.md has no paths on purpose: "Never log a customer's address or phone number" holds for every file, so it is in context from the first message of every session, as the project's CLAUDE.md configurations are. Every rule written that way costs its tokens even in a session that only edits README.md.
+    #
+    #   So only rules that hold everywhere go without paths, and the run lists them with their cost: at_launch(rules) keeps each rule whose paths are empty.
+    # read_rule(path) gives an empty paths list to a rule with no paths field, so it is one of these.
     return [r for r in rules if not r["paths"]]
 
 
 def matching(rules: list[dict], path: str) -> list[str]:
-    # Step 3: Match the opened file against every rule's patterns.
-    #   Why: one file can match several rules, and each of them applies.
-    #   - A test of an API handler gets the API rules and the test rules.
+    # Step 3: Match the opened file against every glob, as path-scoped rules load only when editing matching files.
+    #
+    #   When Claude opens src/api/orders.test.ts, two rules fit: api.md, because the file is under src/api/, and testing.md, because it is a test. Both apply. src/api/orders.ts matches only api.md, and README.md matches none, so it brings no rule at all.
+    #
+    #   So every pattern of every rule is tried against the file's path: matching(rules, path) returns the name of each rule that fits.
+    # expand(glob) turns src/web/**/*.{ts,tsx} into one pattern per ending, and matches(pattern, path) tries each one on the file.
     return [r["name"] for r in rules if any(matches(p, path) for glob in r["paths"] for p in expand(glob))]
 
 
 def load_for_file(rules: list[dict], path: str, in_context: list[str]) -> list[str]:
-    # Step 4: Load the matching rules that aren't in the conversation yet.
-    #   Why: a rule arrives when Claude touches the file, just before it's needed.
-    #   - Nobody has to ask for it.
+    # Step 4: Load each matching rule once, when its file is opened, reducing irrelevant context and token usage.
+    #
+    #   Nobody asks for a rule: the moment Claude opens src/web/ParcelCard.tsx, Claude Code adds react.md, just before it is needed. The next test file doesn't bring testing.md again, because it is already in the conversation and stays there for the rest of the session.
+    #
+    #   So only the matching rules that aren't in the conversation yet are added, and noted in in_context: load_for_file(rules, path, in_context).
+    # matching(rules, path) gives every rule that fits the file; a name already in in_context is left out.
     new = [name for name in matching(rules, path) if name not in in_context]
+    # The new rules join the conversation, so the next file that matches them loads nothing more.
     in_context += new
     return new
 
 
 def folders_with_tests() -> list[str]:
-    # Step 5: List the folders with tests, to compare with a CLAUDE.md per folder.
-    #   Why: tests sit next to the code, so each folder would need a copy.
-    #   - And every new folder one more.
+    # Step 5: Prefer a path rule over subdirectory CLAUDE.md files for test files spread across the codebase.
+    #
+    #   Parcelo has tests in three folders under src/. With a CLAUDE.md in each, every one would hold a copy of the same test rules, and a new folder with tests would start with none until someone remembered. One glob in testing.md covers them all, today's folders and tomorrow's.
+    #
+    #   So the run lists every folder that holds a test, one copy each for a CLAUDE.md per folder, by testing every file under src/ with matches(pattern, path): folders_with_tests().
+    # Every file under src/, as a path from the project's root, the form a rule's glob is written in.
     found = [p.relative_to(PROJECT) for p in (PROJECT / "src").rglob("*.*")]
+    # The folder of each file that the test glob **/*.test.* matches, each folder once, in order.
     return sorted({p.parent.as_posix() for p in found if matches("**/*.test.*", p.as_posix())})
 
 
 def ignored_fields(rule: dict) -> list[str]:
-    # Step 6: Check a draft rule for fields Claude Code doesn't know.
-    #   Why: Claude Code ignores an unknown field, without an error.
-    #   - A rule with `globs:` (the name another tool uses) has no paths,
-    #     so it loads in every session.
+    # Step 6: Check a draft's YAML frontmatter path scoping: Claude Code reads paths and ignores any other field.
+    #
+    #   demo/draft-rules/jobs.md was written with globs:, the name another tool uses. Claude Code ignores a field it doesn't know, without an error, so this rule has no paths at all and would load in every session instead of only for src/jobs/.
+    #
+    #   So before a rule is committed, every field other than paths is listed as one Claude Code will ignore: ignored_fields(rule).
+    # rule["fields"] holds every key that read_rule(path) found in the frontmatter; any key but paths does nothing in Claude Code.
     return [field for field in rule["fields"] if field != "paths"]
 
 

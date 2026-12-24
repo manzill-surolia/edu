@@ -33,9 +33,14 @@ def accuracy(rows: list[tuple[float, bool]]) -> float:
 
 
 def calibrate(segments: dict, log=quiet) -> dict[tuple[str, str], float | None]:
-    # Step 1: Measure accuracy overall, then per document type and field.
-    #   Why: the average hides a weak corner; the split shows it.
+    # Step 1: Analyze accuracy by document type and field, to verify consistent performance across all segments.
+    #
+    #   A system that maintains high accuracy overall can still be poor in one corner. In review/review_log.csv all checked values together are right 92% of the time, but a receipt's total only 73%: the average hides that weak corner, and the split shows it.
+    #
+    #   So the program prints the accuracy of all checked values at once, then of each document type and field: calibrate(segments, log) does it with accuracy(rows), on the segments load_log() reads.
+    # accuracy(rows) over every checked value at once: the one number that can look fine.
     log(f"[1] accuracy, all fields together: {accuracy([r for rows in segments.values() for r in rows]):.0%}")
+    # The same for each (document type, field) segment, as load_log() grouped the rows of review_log.csv.
     for (doc_type, field), rows in segments.items():
         log(f"[1]   {doc_type:<8} {field:<16} {accuracy(rows):>4.0%}")
 
@@ -46,12 +51,17 @@ def calibrate(segments: dict, log=quiet) -> dict[tuple[str, str], float | None]:
 
 
 def threshold(rows: list[tuple[float, bool]]) -> float | None:
-    # Step 2: Find the lowest confidence from which values reach the target.
-    #   Why: above it, values were right often enough to skip a person.
-    #   - Only with enough rows to mean something.
-    #   - None: no threshold is good enough; a person checks every one.
+    # Step 2: Calibrate review thresholds using labeled validation sets: the lowest confidence that reaches the target.
+    #
+    #   Claude says how sure it is of each field, but a 0.9 from Claude doesn't mean right 9 times in 10. The values people already checked show what it does mean: a receipt's total was right often enough only from 0.96 up, an invoice's document number from 0.82.
+    #
+    #   So for each segment we look for the lowest confidence from which at least MIN_ROWS (8) checked values are right at least TARGET (98%) of the time, or None: threshold(rows) finds it.
+    # Each confidence that occurs in the rows, lowest first, is tried as the threshold.
     for limit in sorted({confidence for confidence, _ in rows}):
+        # above holds the checked values that Claude was at least that sure of.
         above = [row for row in rows if row[0] >= limit]
+        # Enough rows to mean something (MIN_ROWS), and right often enough (TARGET): this is the threshold.
         if len(above) >= MIN_ROWS and accuracy(above) >= TARGET:
             return limit
+    # No confidence is good enough, so a person checks every value of this segment.
     return None

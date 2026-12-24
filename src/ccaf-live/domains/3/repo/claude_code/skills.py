@@ -57,27 +57,35 @@ class Command:
 def find(disk: dict[str, str]) -> dict[str, Command]:
     """Every command and skill that one person can type, by its name. `disk` is what that person's laptop has."""
     found = {}
-    # Step 1: Decide who has a command by where its file is.
-    #   Why: .claude/ is in git; ~/.claude/ is one person's laptop.
-    #   - Every clone has the project's commands.
-    #   - Nobody else has a home folder's, and no update gets there.
+    # Step 1: Put project-scoped commands in .claude/commands/, shared via version control; user-scoped commands stay personal.
+    #
+    #   Before, /summarize-pr was in Nadia's ~/.claude/commands/. Only she could type it: Tomas, Ines, Kofi, Mila and Sam couldn't, and no update of hers ever reached them. A file in the project's .claude/commands/ is in git instead, so every clone has it on the first day.
+    #
+    #   So Claude Code decides who has a command by the folder its file is in, and the team's commands go into .claude/commands/ and .claude/skills/: find(disk) lists every command and skill that one person can type.
+    # PLACES is the four folders Claude Code looks in: the two in .claude/ come with the clone, the two in ~/.claude/ are on one laptop.
     for folder, kind in PLACES:
+        # `disk` is what this person's laptop has, so a file in somebody else's home folder is never found here.
         for place in sorted(p for p in disk if p.startswith(folder)):
             path = place.removeprefix(folder)
+            # A skill is a folder with a SKILL.md; another file in that folder belongs to the skill and is no command.
             if kind == "skill" and not re.fullmatch(r"[^/]+/SKILL\.md", path):
-                continue  # a file that belongs to a skill, not a skill
+                continue
+            # split_frontmatter(text) gives the fields between the --- lines, and the text that Claude gets.
             fields, body = split_frontmatter(disk[place])
-            # commands/api/endpoint.md is /api:endpoint.
-            # A skill has the name of its folder, or the one in `name`.
+            # commands/api/endpoint.md is /api:endpoint; a skill has the name of its folder, or the one in `name`.
             name = path.removesuffix(".md").replace("/", ":") if kind == "command" else fields.get("name") or path.split("/")[0]
+            # A later place with the same name replaces an earlier one: a personal skill named like the team's hides it, for that person only.
             found[name] = Command(name, kind, place, fields, body)
     return dict(sorted(found.items()))
 
 
 def at_start(commands: dict[str, Command]) -> list[str]:
-    # Step 2: List one line per command at the start: its name and its purpose.
-    #   Why: the full text loads only when somebody uses the command.
-    #   - A line in CLAUDE.md is in every session, even those that don't need it.
+    # Step 2: Choose skills for on-demand invocation for task-specific workflows, CLAUDE.md for always-loaded universal standards.
+    #
+    #   The first repair put the text of all four commands into CLAUDE.md. Then every session carries thousands of characters more, whether it needs them or not, and still nobody can type /summarize-pr: a slash only finds files. A skill costs one line until somebody uses it: Claude sees its name and description at the start, and the full text only when it runs.
+    #
+    #   So CLAUDE.md keeps the standards that hold in every session, and each job is a command or a skill: at_start(commands) builds the one line per command that every session starts with.
+    # One line each, "- name: description"; a command with disable-model-invocation gets none, because only a person starts it.
     return [f"- {c.name}: {c.description}" for c in commands.values() if not c.is_on("disable-model-invocation")]
 
 

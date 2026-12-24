@@ -39,33 +39,38 @@
    "id": "E4.1",
    "title": "A coordinator that delegates, and briefs that stand alone",
    "tasks": ["1.3", "1.2"],
-   "files": ["coordinator/delegate.py", "subagents/runner.py", "subagents/web_search.py", "subagents/document_analysis.py", "subagents/synthesis.py", "coordinator/agent_sdk.py"]
+   "files": ["coordinator/delegate.py", "subagents/runner.py", "subagents/web_search.py", "subagents/document_analysis.py", "subagents/synthesis.py", "coordinator/agent_sdk.py"],
+   "say": {"the coordinator's allowedTools includes \"Task\"": 1, "a coordinator agent that delegates": 2, "rather than relying on automatic context inheritance": 3, "each subagent receives its research findings directly in its prompt": 4, "delegates to at least two subagents": 5}
   },
   {
    "id": "E4.2",
    "title": "Two subagents at once, and the time it saves",
    "tasks": ["1.3"],
    "files": ["coordinator/parallel.py"],
+   "say": {"sequential execution": 1, "emit multiple Task tool calls in a single response": 2, "parallel subagent execution": 3, "in a single response": 4, "Measure the latency improvement": 5},
    "live": "runs the team twice with real Claude and your key, and measures real seconds."
   },
   {
    "id": "E4.3",
    "title": "Findings that keep their source",
    "tasks": ["5.6", "1.3"],
-   "files": ["findings/attribution.py", "findings/schema.py", "findings/collect.py", "synthesis/drafts.py"]
+   "files": ["findings/attribution.py", "findings/schema.py", "findings/collect.py", "synthesis/drafts.py"],
+   "say": {"structured output for subagents that separates content from metadata": 1, "a claim, evidence excerpt, source URL/document name, and publication date": 1, "evidence excerpt": 2, "structured claim-source mappings": 3, "complete findings from prior agents directly in the subagent's prompt": 4, "the synthesis subagent preserves source attribution when combining findings": 5, "source URL/document name": 6}
   },
   {
    "id": "E4.4",
    "title": "A subagent times out, and the report says what is missing",
    "tasks": ["5.3", "2.2"],
    "files": ["errors/coverage.py", "errors/deadline.py", "errors/context.py"],
+   "say": {"partial results": 1, "simulate a subagent timeout": 2, "access failures": 2, "valid empty results": 2, "structured error context (failure type, attempted query, partial results)": 3, "Implement error propagation": 4, "proceed with partial results": 5, "annotate the final output with coverage gaps": 6},
    "live": "uses real Claude and your key. The slow search is still simulated, so nothing really waits."
   },
   {
    "id": "E4.5",
    "title": "Two credible sources disagree, and the report keeps both",
    "tasks": ["5.6"],
-   "files": ["synthesis/conflicts.py", "synthesis/report.py"]
+   "files": ["synthesis/conflicts.py", "synthesis/report.py"],
+   "say": {"Test with conflicting source data": 1, "two credible sources with different statistics": 1, "distinguish well-established from contested findings": 2, "the synthesis output preserves both values with source attribution rather than arbitrarily selecting one": 3, "explicit sections distinguishing well-established findings from contested ones": 4}
   }
  ]
 }

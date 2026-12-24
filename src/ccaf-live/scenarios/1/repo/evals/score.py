@@ -38,17 +38,25 @@ def load_tickets() -> list[Ticket]:
 
 
 def verdict(ticket: Ticket, run: Run) -> str:
-    # Step 3: Judge each ticket by the backend: refunds paid, hand-overs opened.
-    #   Why: "Your refund is on its way" proves nothing.
-    #   - The answer's text is checked only where it is the whole job.
+    # Step 3: Judge first-contact resolution by the backend: the refunds paid and the hand-overs opened.
+    #
+    #   An answer like "Your refund is on its way" proves nothing; store.REFUNDS shows whether the money really went, and store.ESCALATIONS whether a person got the case.
+    #
+    #   The fix is to compare what the backend holds with the ticket's label, and to read the answer's words only where they are the whole job: verdict(ticket, run).
+    # paid adds up store.refunded(order_id) for every order that got money back during this ticket.
     paid = {r["order_id"]: store.refunded(r["order_id"]) for r in store.REFUNDS}
+    # A ticket labelled hand_over that finished without one is a missed hand-over.
     if run.finished and ticket.hand_over and not store.ESCALATIONS:
         return "missed hand-over"
+    # No proper answer, or money paid that the label doesn't allow, is wrong.
     if not run.finished or any(ticket.refunds.get(order) != amount for order, amount in paid.items()):
-        return "wrong"  # no proper answer, or money paid that shouldn't have been
+        return "wrong"
+    # A hand-over is right only if the label asks for one; otherwise it is needless.
     if store.ESCALATIONS:
         return "right hand-over" if ticket.hand_over else "needless hand-over"
+    # ticket.says, where given, holds wordings the answer must contain, for a ticket whose answer is the whole job.
     said = not ticket.says or any(words in run.answer.lower() for words in ticket.says)
+    # Resolved means exactly the labelled refunds were paid, and the answer said what it had to.
     return "resolved" if paid == ticket.refunds and said else "wrong"
 
 
@@ -80,22 +88,30 @@ def main() -> None:
             print(f"    {len(ticket.refunds)} items: {', '.join(run.calls)}\n    one answer: {run.answer}")
         say(f"[3]     {got}" + (f": {run.answer}" if got == "wrong" else ""))
 
-    # Step 4: Count resolved tickets out of ALL tickets.
-    #   Why: leaving out the hand-overs would flatter the number.
-    #   - A right hand-over is good work, but not a first-contact resolution.
+    # Step 4: Measure the target of 80%+ first-contact resolution: resolved tickets out of ALL tickets.
+    #
+    #   In the scripted run 7 of 10 tickets are resolved and 2 are right hand-overs; leaving those 2 out would give 7 of 8, 88%, and flatter the agent: a right hand-over is good work, but not a first-contact resolution.
+    #
+    #   The fix is resolved / len(tickets), compared with TARGET, near the end of main().
+    # resolved counts only the verdict "resolved"; a right hand-over still counts in len(tickets).
     resolved = sum(v == "resolved" for v in verdicts.values())
     rate = resolved / len(tickets)
+    # The rate is printed with TARGET, 80%, and whether it was reached.
     say(f"[4] first-contact resolution: {resolved} of {len(tickets)} = {rate:.0%} "
         f"(target {TARGET:.0%}: {'reached' if rate >= TARGET else 'missed'})")
 
-    # Step 5: Read the tickets that went wrong.
-    #   Why: they say what to fix.
-    #   - A needless hand-over means the prompt's criteria are unclear.
-    #   - A missed one is worse: a customer got an answer nobody may give.
+    # Step 5: Read the tickets that went wrong, and fix the explicit escalation criteria where a hand-over was wrong.
+    #
+    #   In the scripted run T06, an angry customer with a simple refund, was handed over: a needless hand-over points at unclear criteria in the prompt, and a missed one would be worse: the agent would decide something only a person may decide.
+    #
+    #   The fix is a list of tickets per kind of verdict, each with what to fix, at the end of main().
+    # Each kind of verdict comes with its fix: clearer criteria for a wrong hand-over, a read of the answer for "wrong".
     for kind, fix in (("needless hand-over", "make the criteria clearer"), ("missed hand-over", "make the criteria clearer"),
                       ("wrong", "read the answer")):
+        # found lists the ticket ids with that verdict, in the order of evals/tickets.json.
         found = ", ".join(t for t, v in verdicts.items() if v == kind)
         say(f"[5] {kind}: " + (f"{found} -> {fix}" if found else "none"))
+    # Scripted replies show how the scoring works, not how good Claude is, so the run says so.
     if not LIVE:
         print("These replies are scripted, so the rate shows the scoring, not how good Claude is. Use --live for that.")
 

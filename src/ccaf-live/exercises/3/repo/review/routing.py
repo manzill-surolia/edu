@@ -23,14 +23,19 @@ MIN_LABELS = 5  # fewer accepted labels than this prove nothing. Use far more fo
 
 
 def threshold(rows: list[dict]) -> float | None:
-    # Step 4: Find the lowest score at which accepted values reach the target.
-    #   Why: above it, a value is right often enough to skip a person.
-    #   - None: no score separates right from wrong in this segment,
-    #     so a person checks every value of it.
+    # Step 4: Calibrate review thresholds using labeled validation sets: one confidence threshold per segment.
+    #
+    #   A threshold is the score from which a value is trusted without a person: too low, and wrong values slip through; too high, and people check values that were right. The labelled rows show where it lies. In the scripted run, values scored 0.95 or more were right often enough in most segments, but no score makes sample_size in narrative papers safe, because Claude was wrong there with high confidence.
+    #
+    #   So each score of the segment is tried from the lowest up, and the first at which enough accepted values reach TARGET is the threshold, or None: threshold(rows) finds it, and set_thresholds(rows) runs it for every segment.
+    # Every score that occurs in this segment, from the lowest up, is tried as the limit.
     for limit in sorted({r["confidence"] for r in rows}):
+        # The values a person would skip at this limit: those scored at or above it.
         accepted = [r for r in rows if r["confidence"] >= limit]
+        # The first limit with at least MIN_LABELS accepted values, TARGET (95%) of them right, is the threshold.
         if len(accepted) >= MIN_LABELS and accuracy(accepted) >= TARGET:
             return limit
+    # None: no score separates right from wrong here, so a person checks every value of this segment.
     return None
 
 
@@ -41,23 +46,31 @@ def set_thresholds(rows: list[dict]) -> dict[tuple[str, str], float | None]:
 def route(rows: list[dict], limits: dict) -> tuple[list[dict], list[dict]]:
     """The accepted values, and the ones a person checks."""
     accepted, queue = [], []
-    # Step 5: Route each value of new papers by its segment's threshold.
-    #   Why: one doubtful date must not hold up the rest of the record.
-    #   - The papers played no part in setting the thresholds.
+    # Step 5: Route low-confidence extractions to human review, value by value, by each segment's threshold.
+    #
+    #   Each value of a new paper goes its own way, so one doubtful date does not hold up the rest of the record. In the scripted run paper-082's month comes back scored 0.55, below its segment's 0.95, so a person checks that one value while its other fields go on; and sample_size in narrative papers has no threshold, so it goes to a person even at 0.98 (paper-041).
+    #
+    #   So every value of set B, papers that played no part in setting the thresholds, goes to accepted or to the queue for a person: route(rows, limits) does it.
     for r in rows:
+        # limits[kind, field] is the threshold set_thresholds(rows) found for this value's segment, or None.
         limit = limits[r["kind"], r["field"]]
+        # Accepted only with a threshold and a confidence at or above it; everything else joins the queue for a person.
         (accepted if limit is not None and r["confidence"] >= limit else queue).append(r)
     return accepted, queue
 
 
 def measure(accepted: list[dict]) -> tuple[float, tuple[str, str], float]:
     """Accuracy of the accepted values, then the weakest segment and its accuracy."""
-    # Step 6: Measure the accuracy of the accepted values.
-    #   Why: nobody will look at them again.
-    #   - In production there are no labels for these,
-    #     so a person keeps checking the ones audit_sample() picks.
+    # Step 6: Measure error rates in high-confidence extractions, segment by segment, before reducing human review.
+    #
+    #   Accepted values skip the person, so nobody will look at them again: if they are often wrong, nothing shows it. Set B has labels, so here they can be measured; in real use a person checks a few accepted values from every segment, picked by audit_sample(accepted, per_segment). In the scripted run one 0.80 threshold for everything would look fine at 97% overall, while sample_size in narrative papers would be only 50% right.
+    #
+    #   So the accepted values are scored overall and per segment, and the weakest segment, the one with most errors, is named: measure(accepted) does it.
+    # by_segment(rows) gives the accuracy of every document type and field among the accepted values.
     split = by_segment(accepted)
+    # The weakest segment is the one with the lowest accuracy: the first place to look before trusting the thresholds.
     weakest = min(split, key=split.get)
+    # The overall accuracy, then the weakest segment and its own accuracy.
     return accuracy(accepted), weakest, split[weakest]
 
 

@@ -45,30 +45,43 @@ class CaseFacts:
         name, data = short_name(event["tool_name"]), read_result(event["tool_response"])
         self.raw_size += len(json.dumps(data))
         if name == "lookup_order":
-            # Step 1: Trim the order BEFORE it enters the conversation.
-            #   Why: cutting it later means editing history that was already sent.
-            #   - That breaks prompt caching and can be refused by the API.
+            # Step 1: Trim lookup_order's verbose tool outputs to only relevant fields before they accumulate in context.
+            #
+            #   Every order from the shop's system comes with a dozen extra fields of warehouse, tracking, box and payment data; a refund case needs five fields, and the rest would ride along in every later request.
+            #
+            #   The fix is a PostToolUse hook, code that runs after each tool and before Claude reads the result, that keeps only the KEEP fields: CaseFacts.after_tool(event).
+            # Only the five KEEP fields stay; cutting here, before Claude reads it, means no history already sent has to be edited later.
             short = {k: data[k] for k in KEEP}
+            # self.orders keeps the short order under its order_id, for the case facts.
             self.orders[short["order_id"]] = short
             self.log(f"[1] lookup_order {short['order_id']}: {len(json.dumps(data))} -> {len(json.dumps(short))} characters")
+            # new_output(short) is the Agent SDK's updatedToolOutput: Claude reads the short order, not the tool's own result.
             return new_output(short)
 
-        # Step 2: Save exact values as they arrive, by kind, in one format.
-        #   Why: Claude never has to guess what "status 2" is.
-        #   - Refunds come with a status number and a Unix time; they are
-        #     turned into the orders' words and ISO dates.
-        #   - An order was saved above, in its short form.
+        # Step 2: Normalize heterogeneous data formats (Unix timestamps, ISO 8601, numeric status codes) and save exact values.
+        #
+        #   The refund system answers "status": 2 and "created": 1797292800, while orders use words and dates like "2026-12-02"; Claude shouldn't have to guess that 2 means approved, and the facts should hold one format.
+        #
+        #   The fix is to turn the refund's numbers into the orders' words and dates and save it, with a verified customer and each hand-over: CaseFacts.after_tool(event) does it.
+        # A refund comes in the refund system's own format, so it is normalized before Claude reads it.
         if name == "process_refund":
+            # REFUND_STATUS.get(status) turns the number into a word: 2 is "approved", and a number it doesn't know is "unknown".
             word = REFUND_STATUS.get(data["status"], "unknown")
+            # datetime.fromtimestamp(created, timezone.utc) turns the Unix time into an ISO 8601 date, the orders' format.
             day = datetime.fromtimestamp(data["created"], timezone.utc).date().isoformat()
             self.log(f"[2] {data['refund_id']}: status {data['status']}, created {data['created']} -> {word}, {day}")
+            # The refund keeps its exact refund_id and amount; only the status and the date change form.
             refund = data | {"status": word, "created": day}
+            # self.refunds keeps it for the case facts, and new_output(refund) gives Claude the same normalized form.
             self.refunds.append(refund)
             return new_output(refund)
+        # One match by email is the verified customer, saved as the case's customer.
         if name == "get_customer" and data.get("matched_by") == "email" and len(data["matches"]) == 1:
             self.customer = data["matches"][0]
-        elif name == "escalate_to_human":  # "about" lets the facts answer "what is still open?"
+        # A hand-over is saved with its ticket_id, reason and root cause, so the facts can answer "what is still open?".
+        elif name == "escalate_to_human":
             self.handovers.append({"ticket_id": data["ticket_id"], "reason": data["reason"], "about": data["summary"]["root_cause"]})
+        # {} for any other result: Claude reads it unchanged.
         return {}
 
     def block(self) -> str:
@@ -87,26 +100,38 @@ def next_request(facts: CaseFacts, recap: list[str], message: str) -> str:
     if not recap:
         return message
 
-    # Step 3: Shrink the earlier talk to one short line per message.
-    #   Why: losing a value here is fine: none of them lives only here.
+    # Step 3: Keep the summarized history short: one line per earlier message, never the only home of a value.
+    #
+    #   A recap line like "agent: The hub was delivered on 2026-12-08. The chair refund needs a..." has lost words, and a summary can lose amounts or dates too; that is safe only because the case facts hold every exact value.
+    #
+    #   The fix is one short line per earlier message, wrapped in <earlier_messages>: next_request(facts, recap, message) adds it to the request.
+    # Each line of recap was cut by shorten(words, limit) in Conversation.send(message); here they are joined into one block.
     earlier = "<earlier_messages>\n" + "\n".join(recap) + "\n</earlier_messages>"
 
-    # Step 4: Build the next request: facts, then the recap, then the message.
-    #   Why: details get lost in the middle of a long input, so facts go first.
-    #   - A new customer message starts a new request; its question goes last.
-    #   - Old tool results are not sent again; the system prompt stays.
+    # Step 4: Send the persistent "case facts" block first in each prompt, then the recap, then the new message.
+    #
+    #   Models read the start and the end of a long input best and can miss the middle, the "lost in the middle" effect; so Asha's exact refunds and orders go first, and her new question goes last.
+    #
+    #   The fix is a request of three parts in that order, without the old tool results, while the system prompt stays the same: next_request(facts, recap, message) builds it.
+    # facts.block() writes the customer, the orders, the refunds and the hand-overs as one <case_facts> block.
     facts.log(f"[4] sent: facts {len(facts.block())} + recap {len(earlier)} + message {len(message)} characters")
+    # The facts come first and the new message last, the two places a long input is read best.
     return f"{facts.block()}\n\n{earlier}\n\n{message}"
 
 
 def not_in_facts(answer: str, facts: CaseFacts) -> list[str]:
-    # Step 5: Compare every id and amount in the answer with the facts.
-    #   Why: code can catch a wrong value before the customer reads it.
-    #   - A value not in the facts was worked out, misremembered, made up,
-    #     or only claimed by the customer.
+    # Step 5: Compare the order IDs, amounts and other ids in the answer with the case facts.
+    #
+    #   If an answer says "$78.00 for the chair" or names a ticket H-002 that doesn't exist, the value was worked out, misremembered, made up or only claimed by the customer, and code can spot it because the facts hold every real value.
+    #
+    #   The fix is to pull every dollar amount and every A-, R- or H- id out of the answer and look for it in the facts: not_in_facts(answer, facts) returns those it can't find.
+    # known holds every order total, refund amount and REFUND_LIMIT from the facts, written with two decimals.
     known = {f"{n:.2f}" for n in [*(o["total"] for o in facts.orders.values()), *(r["amount"] for r in facts.refunds), REFUND_LIMIT]}
+    # re.findall pulls each $ amount out of the answer, with its commas removed.
     amounts = [a.replace(",", "") for a in re.findall(r"\$(\d[\d,]*(?:\.\d\d)?)", answer)]
+    # ids are the A-, R- and H- numbers in the answer, and known_ids those in facts.block().
     ids, known_ids = (re.findall(r"\b[ARH]-\d+", words) for words in (answer, facts.block()))
+    # What the answer holds and the facts don't comes back as a list; Conversation.send(message) keeps it in self.unknown.
     return [f"${a}" for a in amounts if f"{float(a):.2f}" not in known] + [i for i in ids if i not in known_ids]
 
 

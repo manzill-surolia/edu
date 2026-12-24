@@ -74,7 +74,8 @@
    "tasks": ["3.1"],
    "files": ["CLAUDE.md", "docs/coding-standards.md", "docs/log-format.md", "docs/pull-requests.md", "CLAUDE.local.md", "legacy/CLAUDE.md", "home-example/priya/.claude/CLAUDE.md", ".claude/settings.json", "checks/what_loads.py"],
    "run": "checks/what_loads.py",
-   "live": false
+   "live": false,
+   "say": {"user-level (~/.claude/CLAUDE.md)": 1, "not shared with teammates via version control": [1, 4], "CLAUDE.md configurations": 2, "project-level (.claude/CLAUDE.md or root CLAUDE.md)": 2, "@import syntax for referencing external files to keep CLAUDE.md modular": 3, "subdirectory CLAUDE.md files": 5, "configuration hierarchy issues": 6, "a new team member not receiving instructions": 6, "a prohibition, or an action that must run every time": 7, "settings permission rules": 7}
   },
   {
    "id": "S2.2",
@@ -82,7 +83,8 @@
    "tasks": ["3.3"],
    "files": [".claude/rules/testing.md", ".claude/rules/api.md", ".claude/rules/react.md", ".claude/rules/security.md", "checks/path_rules.py"],
    "run": "checks/path_rules.py",
-   "live": false
+   "live": false,
+   "say": {"YAML frontmatter paths fields containing glob patterns": 1, "conditional rule activation": 2, "CLAUDE.md configurations": 2, "path-scoped rules load only when editing matching files": 3, "reducing irrelevant context and token usage": 4, "subdirectory CLAUDE.md files": 5, "files spread across the codebase": 5, "YAML frontmatter path scoping": 6}
   },
   {
    "id": "S2.3",
@@ -90,27 +92,31 @@
    "tasks": ["3.2"],
    "files": [".claude/commands/pr-check.md", ".claude/commands/fix-issue.md", ".claude/commands/api/endpoint.md", ".claude/commands/changelog.md", ".claude/skills/map-legacy/SKILL.md", ".claude/skills/release/SKILL.md", "home-example/priya/.claude/skills/map-legacy/SKILL.md", "home-example/priya/.claude/commands/standup.md", "checks/commands_and_skills.py"],
    "run": "checks/commands_and_skills.py",
-   "live": false
+   "live": false,
+   "say": {"custom slash commands": [1, 5], "personal variants in ~/.claude/skills/ with different names": 2, "project-scoped slash commands in .claude/commands/": 3, "prompt developers for required parameters": 4, "allowed-tools in skill frontmatter": 6, "restrict tool access during skill execution": 7, "preventing skill outputs from polluting the main conversation": 8}
   },
   {
    "id": "S2.4",
    "title": "Plan mode or direct execution",
    "tasks": ["3.4"],
    "files": ["workflow/plan_or_direct.py"],
-   "live": false
+   "live": false,
+   "say": {"when to use plan mode vs direct execution": 1, "Explore subagent for isolating verbose discovery output": 2, "multiple valid approaches, architectural decisions, and multi-file modifications": 3, "Direct execution is appropriate for simple, well-scoped changes": 4, "integrate it into your development workflow": 5, "Combining plan mode for investigation with direct execution for implementation": 6}
   },
   {
    "id": "S2.5",
    "title": "Iterate with an interview, examples and tests",
    "tasks": ["3.5"],
-   "files": ["workflow/iterate.py"]
+   "files": ["workflow/iterate.py"],
+   "say": {"having Claude ask questions": 1, "interview pattern": 1, "concrete input/output examples": 2, "test-driven iteration": 3, "writing test suites first": 3, "code generation": 4, "progressive improvement": 5, "multiple interacting issues in a single detailed message": 6}
   },
   {
    "id": "S2.6",
    "title": "Long sessions: Explore, /compact, resume and fork",
    "tasks": ["5.4", "1.7"],
    "files": ["workflow/long_sessions.py", "workflow/notes/refund-bug.md"],
-   "live": false
+   "live": false,
+   "say": {"trace refund flow dependencies": 1, "isolating verbose exploration output": 1, "scratchpad files for persisting key findings across context boundaries": 2, "/compact to reduce context usage during extended exploration sessions": 3, "changes to previously analyzed files": 4, "session resumption (when prior context is mostly valid)": 5, "specific file changes for targeted re-analysis": 5, "fork_session for creating independent branches from a shared analysis baseline": 6}
   }
  ]
 }

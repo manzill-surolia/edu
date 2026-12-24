@@ -1,6 +1,7 @@
 """
 The report-writer subagent, and the code that cites its sentences.
 
+  - The subagent that generates reports for city staff.
   - The writer returns sentences with finding ids.
   - Code turns the ids into numbered sources.
 """
@@ -24,10 +25,15 @@ REPORT = json_format(title=TEXT, sections={"type": "array", "items": SECTION})
 
 
 def write_report(client, points: list[dict]) -> dict:
-    # Step 5: Ask the writer for sentences with finding ids, never urls.
-    #   Why: code adds the sources, so none can be mistyped.
+    # Step 5: Have the subagent that generates reports write sentences with finding ids, never urls.
+    #
+    #   A writer that copied urls into its sentences could mistype one or drop it, and a reader would trust a sentence whose source can't be found; an id such as F3 is short, and code can check it.
+    #
+    #   So the writer gets the points with their finding ids and returns REPORT, sections of sentences that each carry their finding_ids: write_report(client, points) asks for it.
+    # The points go in as JSON with their finding ids; the writer has no tools, and its prompt says to add no new facts.
     prompt = ("Write the report. Give each sentence its finding ids.\n"
               f"<points>{json.dumps(points, ensure_ascii=False)}</points>")
+    # run_subagent(client, REPORT_WRITER, prompt, REPORT) returns the report as data, with ids and no urls.
     return run_subagent(client, REPORT_WRITER, prompt, REPORT)
 
 
@@ -38,13 +44,18 @@ def with_sources(report: dict, findings: dict[str, dict]) -> tuple[list[str], st
     for section in report["sections"]:
         lines.append(f"\n## {section['heading']}")
         for item in section["sentences"]:
-            # Step 6: Check every citation while numbering the sources.
-            #   Why: a sentence without a real source must not pass as fact.
-            #   - A finding id that doesn't exist is marked in the text.
-            #   - So is a sentence with no source.
+            # Step 6: Turn finding ids into cited reports: check every citation while numbering the sources.
+            #
+            #   If the writer gave a sentence the id F9 and there is no F9, or gave it no id at all, the sentence would look as well sourced as the others: a reader must see at once that nothing backs it.
+            #
+            #   So code looks up each sentence's finding_ids, numbers each new url once, and marks what has no source: with_sources(report, findings) returns the lines and a count of what is wrong.
+            # The urls of the sentence's findings, each once; an id that is no finding gives no url.
             urls = list(dict.fromkeys(findings[i]["url"] for i in item["finding_ids"] if i in findings))
+            # A url seen for the first time gets the next number, so a source cited twice keeps one number.
             sources += [u for u in urls if u not in sources]
+            # Ids that are no finding are kept apart, to be marked [UNKNOWN: id] in the text.
             bad = [i for i in item["finding_ids"] if i not in findings]
+            # The sentence gets its source numbers, or [NO SOURCE] when none of its ids leads to a source.
             marks = [f"[{sources.index(u) + 1}]" for u in urls] or ["[NO SOURCE]"]
             lines.append(f"{item['text']} " + "".join(marks + [f"[UNKNOWN: {i}]" for i in bad]))
 

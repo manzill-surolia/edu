@@ -21,13 +21,16 @@ def with_format(who: Subagent) -> Subagent:
     return replace(who, prompt=who.prompt + FORMAT)
 
 
-# Step 1: Define each subagent: a description, a prompt, one job's tools.
-#   Why: only the coordinator may start others, and each does one job.
-#   - No researcher can file the note; the writer can't search.
-#   - None of them has the Agent tool.
+# Step 1: Write each subagent's AgentDefinition configuration: a description, a system prompt, tool restrictions.
+#
+#   A subagent type is set up once, in a definition, and used each time it is started. The description tells the coordinator when to pick it ("For every claim with a repair invoice"), the system prompt tells the subagent how to work, and the tool restrictions keep it to one job: shop-check can read the trade register and nothing else, and note-writer can file the note but can't search.
+#
+#   So each subagent is a Subagent(name, description, prompt, tools, if_it_fails), the parts of the Agent SDK's AgentDefinition, and none has the Agent tool, so only the coordinator starts others: NOTE_TEAM holds the four.
 NOTE_TEAM = {who.name: who for who in [
+    # with_format(who) reuses two subagents of the risk desk, with FORMAT added to their prompt so findings come back as fields.
     with_format(TEAM["incident-search"]),
     with_format(TEAM["policy-analysis"]),
+    # shop-check's only tool is read_shop: it reads what the trade register has on the shop, and knows nothing of the damage.
     Subagent(name="shop-check",
              description="reads what the trade register has on the shop that sent the invoice. For every claim with a repair "
                          "invoice. It knows nothing about the damage or the policy.",
@@ -35,6 +38,7 @@ NOTE_TEAM = {who.name: who for who in [
                     "each with its date. If there is none, say so." + RULES + FORMAT,
              tools=("read_shop",),
              if_it_fails="A note without the shop is possible. Tell note-writer that the shop was not checked."),
+    # note-writer's only tool is file_note: it can't search, so all it knows must be in the prompt it is started with.
     Subagent(name="note-writer",
              description="writes the approval note and files it. Start it last, in a later reply than the researchers: it can't "
                          "search, so it needs all of their findings in its prompt.",
@@ -45,4 +49,5 @@ NOTE_TEAM = {who.name: who for who in [
              tools=("file_note",),
              if_it_fails="Start it once more. If it fails again, give the claim to a person."),
 ]}
+# RESEARCHERS are the three that find things out; note-writer comes after them.
 RESEARCHERS = [name for name in NOTE_TEAM if name != "note-writer"]

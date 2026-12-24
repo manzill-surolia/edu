@@ -1,5 +1,7 @@
 # prompts · Every prompt as a file
 
+We design prompts as files: a change to one is reviewed like code, and each program sends the text that is here, with the shape of the answer in `schemas/`.
+
 | File | Used for |
 | --- | --- |
 | `review_diff.md` | The review of a pull request, here and in the GitHub workflow |

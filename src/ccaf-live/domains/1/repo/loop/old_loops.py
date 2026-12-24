@@ -4,6 +4,14 @@ The desk's earlier loops, each with one mistake.
 Kept to compare with loop/agent_loop.py on the same claim.
   - The tests hold what each one does wrong.
   - No real claim runs through them.
+They show the mistakes to avoid:
+  - reads_the_words: parsing natural language signals to
+    determine loop termination, or checking for assistant text
+    content as a completion indicator.
+  - stops_at_five: setting arbitrary iteration caps as the
+    primary stopping mechanism.
+  - forgets_results and fixed_order: results kept out of the
+    history, and one order of tools for every claim.
 Each returns a line saying what it did; where the claim ended up
 is in the backend.
 """

@@ -16,14 +16,17 @@ from descriptions.lookups import call_tool, fail, ok, read_result
 
 TEXT = {"type": "string"}
 
-# Step 1: Show what Claude had to choose by: one short sentence per tool.
-#   Why: five of the six sentences say only "document" or "content".
-#   - None says what goes in or what comes back.
-#   - None says when another tool is the right one.
+# Step 1: The old way: minimal descriptions lead to unreliable selection among similar tools.
+#
+#   Claude never sees the code behind a tool, only its name, its description and its input fields: the description is the primary mechanism LLMs use for tool selection. Here each of the six tools got one short sentence, and five of the six sentences use only the word "document" or "content" for what they work on. So when a colleague asks "What is the limit for lost baggage on policy LT-204?", nothing says which tool holds a limit, and in the scripted run Claude picks analyze_content and gets a summary with no limit in it.
+#
+#   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. OLD_TOOLS lists the six old tools, and call_old_tool(name, args) runs the same look-ups behind them as the new tools do.
 OLD_TOOLS = [
+    # analyze_content and extract_coverage_terms both work on documents and take any text: neither sentence says which gives figures, or what goes in.
     {"name": "analyze_content", "description": "Analyzes document content and returns findings", "input_schema": schema(content=TEXT)},
     {"name": "extract_coverage_terms", "description": "Extracts coverage terms from documents", "input_schema": schema(content=TEXT)},
     {"name": "verify_claim_against_policy", "description": "Verifies claims", "input_schema": schema(claim_data=TEXT, policy_data=TEXT)},
+    # The three look-ups say only "get", and schema(url=TEXT) and the rest take any text, so a web address can go to load_document.
     {"name": "fetch_url", "description": "Retrieves content from URLs", "input_schema": schema(url=TEXT)},
     {"name": "load_document", "description": "Loads documents from storage", "input_schema": schema(path=TEXT)},
     {"name": "search_documents", "description": "Searches document database", "input_schema": schema(query=TEXT)},

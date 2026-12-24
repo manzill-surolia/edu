@@ -49,13 +49,17 @@ def ask(client, messages: list[dict]):
     """The reply that holds a record, and the tool call in it. Raises NoRecord when there is none."""
     why = ""
     for _ in range(MAX_ASKS):
-        # Step 2: Ask for one tool call, whose input is the record.
-        #   Why: forcing it with tool_choice {"type": "tool", ...} gives a 400
-        #   error on newer models, the default here too.
-        #   - So the request asks in words, and the code checks the call came.
+        # Step 2: Call Claude with tool_use for structured output: one call of the tool, whose input is the record.
+        #
+        #   The report goes in with the extract_financial_data tool, and the three figures come back as the input of a tool call, already in the schema's shape; but Claude is only asked to call the tool, not forced, so it may answer in plain text instead.
+        #
+        #   So the request asks in words for one call, and the reply is checked for a tool_use block: ask(client, messages) returns the reply and its call, or raises NoRecord(why).
+        # client.messages.create(...) offers only TOOL. TOOL_CHOICE is "auto": forcing it with {"type": "tool", ...} gives a 400 error on newer models, the default here too.
         response = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=[TOOL],
                                           tool_choice=TOOL_CHOICE, messages=messages)
+        # The record is the input of the tool_use block in response.content.
         call = next((block for block in response.content if block.type == "tool_use"), None)
+        # Only a reply that stopped for tool_use and holds a call counts; otherwise the lines below ask once more with AGAIN.
         if response.stop_reason == "tool_use" and call:
             return response, call
 
@@ -89,14 +93,19 @@ def extract_with_retry(client, report: str, max_retries: int = MAX_RETRIES, log=
             if route != RETRY:
                 return Result(route, why, record, found, retries)
 
-            # Step 4: Retry with the exact error as the failed call's tool_result.
-            #   Why: Claude then has the report, its call and the error at hand.
-            #   - The report and the failed call stay in the conversation.
-            #   - The result has is_error, the error, and the lines to reread.
+            # Step 4: Retry with error feedback that has the original document, the failed extraction, and specific validation errors.
+            #
+            #   Told only "try again", Claude has no reason to read FR-101 differently; told that revenue minus expenses is 2,000,000 while netIncome is 1,500,000, with the report's three lines to read again, it can see which value it misread and correct it.
+            #
+            #   So the report and the failed call stay in the conversation, and the error goes back as that call's tool_result with is_error: extract_with_retry(client, report, max_retries, log) adds both.
+            # retries counts the second looks, which decide(record, found, before, retries, max_retries) holds to MAX_RETRIES.
             retries += 1
+            # Claude's failed reply, response.content with its tool call, is added to messages, so the report and the failed record stay in view.
             messages.append({"role": "assistant", "content": response.content})
+            # The answer to that call is a tool_result with is_error True, and feedback(found.fixable, report) names each error and the lines to read.
             messages.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": call.id, "is_error": True,
                                                           "content": feedback(found.fixable, report)}]})
+            # The log shows lines_to_read(report): the report's lines for the three figures, any of which can be the misread one.
             log(f"[4] retry {retries}: tool_result, is_error, with these lines to read again:")
             for line in lines_to_read(report):
                 log(f"      {line}")
@@ -134,9 +143,12 @@ def one_try(client, report_id: str, report: str) -> str:
 
 
 def outcomes(report_ids, labels: dict, rest: str) -> dict[str, str]:
-    # Step 7: Compare what was saved with the figures a person read.
-    #   Why: "it passed the check" is no proof the figures are right.
-    #   - A wrong figure that was saved is worse than a report that waits.
+    # Step 7: Check what was saved against what a person read: a record that passed schema validation can still be wrong.
+    #
+    #   Fewer rejections are good news only if the saved figures are right: a record can fit the schema and pass a check and still hold a misread figure, and a wrong figure that was saved does more harm than a report that waits for a person.
+    #
+    #   So both runs are held against reports/labels.json, the figures a person read in each report: outcomes(report_ids, labels, rest) says whether each was saved as printed, saved but wrong, or not saved.
+    # store.SAVED holds what was saved; a report that isn't there gets rest: "rejected" before the change, "waits for a person" after it.
     return {r: (RIGHT if store.SAVED[r] == labels[r] else WRONG) if r in store.SAVED else rest for r in report_ids}
 
 

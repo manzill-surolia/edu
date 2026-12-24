@@ -35,17 +35,24 @@ give that claim to a person. A call can be refused. Then nothing has happened, a
 
 
 def desk_hooks(log=quiet) -> list[Hook]:
-    # Step 1: Give every hook one job and a matcher that names its tool.
-    #   Why: the Agent SDK runs hooks side by side; only one rewrite would count.
-    #   - So no two hooks rewrite the same result.
+    # Step 1: Set up the desk's hook patterns: one job per hook, and a matcher that names its tool.
+    #
+    #   Five checks sit around the desk's tools: one stops payouts over the cap, three put each system's dates and codes into one format, one reads a payout's reason. The old version with one hook for the results of all tools also turned a reference number into a date: 1204004417 became 2008-02-26. And the Agent SDK runs the hooks that match a call side by side, so two rewrites of one result would not add up.
+    #
+    #   So each Hook(event, matcher, job, run, on_failure) names its event and its one tool, and no two hooks rewrite the same tool's result: desk_hooks(log) builds the list.
     return [
+        # PayoutCap(log) runs before pay_out; on_failure="block" means a crash in it stops the payout instead of letting it through.
         Hook("PreToolUse", "pay_out", "no payout over the cap", PayoutCap(log), on_failure="block"),
+        # DeskFormat(date_field, read_day, words, log) knows one system: the policy system writes Unix seconds and number codes.
         Hook("PostToolUse", "get_policy", "seconds to a day",
              DeskFormat("starts", day_from_seconds, {1: "active", 2: "on hold", 3: "ended"}, log)),
+        # The claims system writes an ISO 8601 time in UTC, and codes in capitals.
         Hook("PostToolUse", "get_claim", "a UTC time to a day",
              DeskFormat("damage_date", day_from_iso, {"OPEN": "open", "PAID": "paid"}, log)),
+        # The payout register writes the month first; may_be_none=True, because null there means that no payout was made.
         Hook("PostToolUse", "get_last_payout", "month first to a day",
              DeskFormat("last_payout", day_from_month_first, {"PD": "paid", "RV": "taken back"}, log, may_be_none=True)),
+        # ReasonCheck(log) runs after pay_out and changes nothing; it only puts a poor reason on a list.
         Hook("PostToolUse", "pay_out", "a poor reason to a list", ReasonCheck(log)),
     ]
 

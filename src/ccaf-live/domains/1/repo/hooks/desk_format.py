@@ -46,14 +46,20 @@ class DeskFormat:
 
     def __call__(self, event: dict) -> dict:
         record, unread = read_result(event["tool_response"]), []
-        # Step 3: Turn the date into a day, read in this system's own format.
-        #   Why: the value can't show its format: 12/04/2026 is April or December.
-        #   - This hook belongs to one tool, so to one system, and knows its format.
+        # Step 3: Normalize heterogeneous data formats: turn each system's date into a day, read in that system's format.
+        #
+        #   Three systems write dates three ways: the policy system in Unix timestamps (1685577600), the claims system in ISO 8601 (2026-12-03T21:15:00Z), the payout register month first (12/04/2026). The value alone can't show its format: 12/04/2026 is 4 December, or 12 April. Only the hook of that one system knows which.
+        #
+        #   So each DeskFormat hook is given its own system's reader, day_from_seconds, day_from_iso or day_from_month_first, and writes the day as YYYY-MM-DD: convert(step, field, record, read, unread) reads it.
+        # self.read_day is this system's reader; a value it can't read becomes null and is named in unread, so nobody guesses.
         record[self.date_field] = self.convert("[3]", self.date_field, record, self.read_day, unread)
 
-        # Step 4: Turn the status code into a word.
-        #   Why: a 1 or PD says nothing to Claude, and a guess would look like a fact.
-        #   - A code that is not on the list stays unknown and is named.
+        # Step 4: Turn numeric status codes into words: 1 becomes active, PD becomes paid.
+        #
+        #   A status of 1 or PD says nothing to Claude, and a guess would look like a fact: is 2 "on hold" or "ended"? Each system has its own list of codes, and only that list says what a code means.
+        #
+        #   So each hook has its system's words, such as {1: "active", 2: "on hold", 3: "ended"}, and a code that isn't on the list stays unknown and is named in cannot_read: convert(step, field, record, read, unread) does it.
+        # self.words.__getitem__ looks the code up; one that isn't on the list raises KeyError, so convert() makes it null and names it.
         record["status"] = self.convert("[4]", "status", record, self.words.__getitem__, unread)
 
         return new_result(record | {"cannot_read": unread} if unread else record)

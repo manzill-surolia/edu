@@ -33,17 +33,21 @@ CONCERNS_SCHEMA = {
 
 
 def split(client, message: str) -> list[dict]:
-    # Step 1: List the concerns in a separate call, as structured output.
-    #   Why: code then has a list to check the reply against.
-    #   - Structured outputs guarantee the shape.
-    #   - If the call fails, the whole message is one concern.
+    # Step 1: Test with multi-concern messages: first, a separate call decomposes the request into a list of concerns.
+    #
+    #   One message can hold several requests: pay back EX-204, pay EX-215 too, why hasn't EX-211 been paid, and what was the November 2026 total? An agent that just starts answering can easily lose one, and nobody could tell, because nothing says what the four were.
+    #
+    #   So a first call only lists the concerns, each with its claim id or null, as structured output (JSON in a fixed shape), and code keeps the list to check the reply against: split(client, message) makes the call.
+    # client.messages.create(..., output_config=...) asks for JSON in the shape of CONCERNS_SCHEMA; the system prompt says to list, not to answer.
     response = client.messages.create(
         model=MODEL, max_tokens=16000, messages=[{"role": "user", "content": message}],
         system="List every separate thing the employee asks for, in order. Do not answer them.",
         output_config={"format": {"type": "json_schema", "schema": CONCERNS_SCHEMA}})
+    # Only a finished reply (end_turn) is read; json.loads(...) turns its text into the list of concerns.
     concerns = []
     if response.stop_reason == "end_turn":
         concerns = json.loads("".join(b.text for b in response.content if b.type == "text"))["concerns"]
+    # With no list, the whole message becomes one concern, so nothing is dropped.
     return concerns or [{"request": message, "expense_id": None}]
 
 
@@ -70,48 +74,69 @@ def handle(client, message: str, log=quiet) -> tuple[list[dict], list[dict], str
     for i, c in enumerate(concerns, 1):
         log(f"[1] {i}. {c['request']} ({c['expense_id'] or 'no id'})")
 
-    # Step 2: Give one agent the whole list, with retry cap and payment hook.
-    #   Why: seeing everything at once, it can look things up in parallel.
-    #   - One blocked payment doesn't stop the rest.
+    # Step 2: Give one agent the whole list, investigating each in parallel using shared context.
+    #
+    #   An agent that sees all four concerns at once can look up EX-204, EX-215 and EX-211 and search November in a single reply, and what it learns about one claim is there for the others. A blocked payment for EX-215 is one error result; it doesn't stop the rest.
+    #
+    #   So the order sends the message with a numbered checklist and asks for one reply to all of it, and the loop runs with the guarded tools: run_agent(client, messages, call_tool, log) runs it.
+    # checklist numbers the concerns of Step 1, so Claude works through the same list the code will check.
     checklist = "\n".join(f"{i}. {c['request']}" for i, c in enumerate(concerns, 1))
+    # The order is the employee's message, then the checklist and the request for one reply that covers all of it.
     order = f"{message}\n\nHandle each of these, then send one reply that covers all of them:\n{checklist}"
+    # agent_tools() puts the payment hook and RetryCap(call_tool) in front of the tools, as for every run of the agent.
     messages, tools = [{"role": "user", "content": order}], agent_tools()
+    # run_agent(client, messages, tools) is the loop of agent/loop.py; messages keeps the history for Step 4.
     run = run_agent(client, messages, tools)
     log(f"[2] {len(run.calls)} tool calls, ended with {run.stop_reason}")
 
-    # Step 3: Take what happened from the tool calls, not from the wording.
-    #   Why: the record is what you would log, or show to the manager.
+    # Step 3: Verify that the agent handles each concern from the record of tool calls, not from the reply's wording.
+    #
+    #   Claude's reply could say "EX-204 is paid" whether or not a payment was made. The record of tool calls says what really happened: which claims were looked up, which payment went through, and which call failed and why.
+    #
+    #   So the program shows every call with its result, and every manager ticket, from the record; that is what you would log or show a manager. The loop over run.calls in handle(client, message, log) does it.
+    # run.calls holds each call's name, input, output and whether it failed, as run_agent() recorded them.
     for c in run.calls:
         out = c["output"]
+        # A failed call shows its errorCategory; a good one its payment_id or ticket_id, or "ok" for a look-up.
         result = (out["errorCategory"] + " error" if c["failed"]
                   else out.get("payment_id") or out.get("ticket_id") or "ok")
         log(f"[3] {c['name']} {' '.join(str(v) for v in c['input'].values())} -> {result}")
+    # expenses.TICKETS is read directly, because the hook opens a ticket without a tool call of its own.
     for t in expenses.TICKETS:
         log(f"[3] ticket {t['ticket_id']} for {t['expense_id'] or 'no claim'}: {t['reason']} {t['recommended_action']}")
 
-    # Step 4: Compare the draft with the list, and ask once for what's missing.
-    #   Why: a claim left out of the reply is a concern left unanswered.
-    #   - The missing claims are named in the request.
-    #   - The history is kept, so Claude needn't look the facts up again.
+    # Step 4: Check the draft against the list before synthesizing a unified resolution, and ask once for what's missing.
+    #
+    #   end_turn means Claude has finished, not that it covered everything. The scripted draft of this run simply leaves out EX-211, the taxi with no receipt, so one of the four concerns would go unanswered.
+    #
+    #   So code looks for each concern's claim id in the draft and, if one is missing, asks once in the same conversation, so Claude needn't look the facts up again: missing(concerns, answer) finds the gaps.
+    # missing(concerns, run.answer) lists the concerns whose claim id the draft never mentions.
     gaps = missing(concerns, run.answer)
     log(f"[4] claim ids missing from the draft: {', '.join(c['expense_id'] for c in gaps) or 'none'}")
+    # A concern with no id, such as the November total, can't be checked this way, and the log says so.
     unchecked = [c["request"] for c in concerns if not c["expense_id"]]
     log(f"[4] no id, so not checked: {'; '.join(unchecked) or 'none'}")
+    # Only when the draft has gaps does code ask again, once, naming each missing claim with its request.
     if gaps and run.answer:
         todo = "; ".join(f"{c['expense_id']}: {c['request']}" for c in gaps)
+        # The new user message goes onto the same messages, so Claude still has every tool result.
         messages.append({"role": "user", "content": f"Your reply leaves out {todo}. "
                                                     "Send one complete reply to everything I asked."})
+        # run_agent(client, messages, tools) runs again; its calls join the record, and its reply, if it has text, replaces the draft.
         again = run_agent(client, messages, tools)
         run.calls += again.calls
         run.answer = again.answer or run.answer
 
-    # Step 5: Send one reply, with code adding what it leaves out.
-    #   Why: payments and tickets happened even if the run was cut off.
-    #   - Payments and tickets first, then claims still not answered.
-    #   - Narrow check: only ids, so the November total, or a claim
-    #     named but not answered, gets past it.
+    # Step 5: Send a unified response: one reply to everything, with code adding what it leaves out.
+    #
+    #   The employee should get one reply to all four things, not four. A payment or a ticket happened even if Claude's text forgets it, or the run was cut off before any text, so the reply must still say so.
+    #
+    #   So code adds each payment and ticket the reply doesn't mention, then names any claim still not answered; it checks only ids, so a missing total gets past it: happened(calls) gives the facts.
+    # With no text at all, for example after max_tokens, the reply still starts with a plain sentence.
     answer = run.answer or "I couldn't finish this request."
+    # happened(run.calls) gives each payment and ticket with its id; those whose id the reply lacks are added.
     answer = " ".join([answer, *(words for i, words in happened(run.calls) if i not in answer)])
+    # missing(concerns, answer) runs again on the final reply; a claim still left out is named as not answered yet.
     if still_open := missing(concerns, answer):
         answer += " Not answered yet: " + ", ".join(c["expense_id"] for c in still_open) + "."
     return concerns, run.calls, answer

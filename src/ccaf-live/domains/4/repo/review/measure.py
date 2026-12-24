@@ -33,11 +33,12 @@ def limit(rows: list[Rows], target: float, enough: int = ENOUGH) -> float | None
 
 
 def limits(values: dict[str, dict[str, list[Rows]]], target: float) -> dict[Segment, float | None]:
-    # Step 6: Set a limit per kind of document and per field, not one average.
-    #   Why: an average hides a kind that comes in seldom.
-    #   - 60 bad scans hardly move the figure for 1,000 invoices.
-    #   - 0.80 isn't the same promise everywhere: it is Claude's own guess.
-    #   - Only answers a person has read show what it is worth.
+    # Step 6: For calibrated review routing, measure a limit per kind of document and per field, not one average.
+    #
+    #   "95% are right" is an average of 4,000 values, and it hides a kind that comes in seldom: a scan is right only about half the time. And 0.80 isn't the same promise everywhere, since it is Claude's own guess; only answers a person has read show what it is worth.
+    #
+    #   So the values people read again are counted for each kind and each field, and each gets the lowest confidence from which on the target is met: limits(values, target) builds the rule.
+    # limit(rows, target) returns None where no confidence is good enough, so a person reads every such value.
     return {(kind, field): limit(rows, target) for kind, fields in values.items() for field, rows in fields.items()}
 
 
@@ -61,11 +62,12 @@ def as_share(confidence: object) -> float:
 
 
 def alarms(samples: dict[Segment, tuple[int, ...]]) -> list[Segment]:
-    # Step 7: Keep reading a sample of the values nobody has to check.
-    #   Why: a field right for months can go wrong in one.
-    #   - A new supplier, a new form, another model.
-    #   - Confidence doesn't show it: these were the sure ones.
-    #   - The field stops being automatic first; then look for the cause.
+    # Step 7: Keep running verification passes on a sample of the values nobody has to check any more.
+    #
+    #   A field that was right for months can go wrong in one: a new supplier, a new form, another model. Confidence doesn't show it, because these were the sure ones. In May the supplier of a mail went from 1 wrong in 100 to 6.
+    #
+    #   So a person keeps reading a sample of every kind, and a field whose mistakes jump stops being automatic until the cause is found: alarms(samples) names those fields.
+    # An alarm needs at least AT_LEAST (3) wrong values this month, and more than JUMP (3) times the months before on average.
     return [segment for segment, wrong in samples.items()
             if wrong[-1] >= AT_LEAST and wrong[-1] > JUMP * sum(wrong[:-1]) / max(len(wrong) - 1, 1)]
 

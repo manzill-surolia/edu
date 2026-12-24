@@ -24,12 +24,14 @@ TOMORROW = f"{SYSTEM}\n{DAY_FIRST}"  # today's prompt with one rule more
 
 
 def try_on_sample(client, system: str, sample: list[str] = SAMPLE) -> dict[str, Answer]:
-    # Step 8: Try a new prompt on a few documents now, before a batch.
-    #   Why: a mistake in it would cost a whole batch, and up to a day.
-    #   - Ordinary calls at the full price, but only for a few.
-    #   - What counts is the first answer: does it pass the check?
-    #   - full_batch() builds the batch only when every one passes.
+    # Step 8: Use prompt refinement on a sample set before batch-processing large volumes.
+    #
+    #   A mistake in a new prompt would cost a whole batch, and up to a day before anyone sees it, then the resubmission costs again. A few documents sent now show in minutes whether the first answers pass, which is how you maximize first-pass success rates.
+    #
+    #   So the new prompt goes first to SAMPLE, three hard documents, as ordinary calls, and full_batch() builds the batch only when all pass: try_on_sample(client, system, sample) returns their first answers.
+    # send_now(client, requests) sends each sample document with the new system prompt, at the full price but only for three.
     sent = send_now(client, {d: document_request(d) | {"system": system} for d in sample})
+    # read_result(result, check) gives each first answer with what check() of validation/ found wrong in it.
     return {d: read_result(sent.results.get(d), partial(check, text=text_of(d))) for d in sample}
 
 

@@ -62,13 +62,17 @@ def run_subagent(client, who: Definition, prompt: str, *, schema: dict | None = 
         problems, hand_overs = check(result.text, result.sources), hand_overs + 1
         if not problems or hand_overs == MAX_HAND_OVERS:
             return result
-        # Step 4: Send what breaks a rule back to the subagent that wrote it.
-        #   Why: it can look at the source again; the next step never saw it.
-        #   - Anyone later would have to guess.
-        #   - The message is added at the end of its conversation.
+        # Step 4: Treat a lost source as a CONTRACT VIOLATION: fix the subagent, not the synthesis layer.
+        #
+        #   Only web search still has that page in front of it; synthesis never saw the page, so if a wrong excerpt reached it, the best it could do is guess.
+        #
+        #   The fix sends the problems back into the same subagent's conversation, for a whole new hand-over, at most MAX_HAND_OVERS in all: run_subagent(client, who, prompt, schema, check, log).
+        # Only problems get this far: a clean hand-over, or the last one allowed, has already returned.
         log(f"[4] back to {who.name}: correct it and hand it over again")
+        # They go at the end of its own conversation, where its tool results with the sources still are.
         messages.append({"role": "user", "content": "This can't be used yet:\n" + "\n".join(f"- {p}" for p in problems)
                          + "\nCorrect it and hand over the whole result again, in the same format."})
+    # A subagent that uses all MAX_ROUNDS without a hand-over that ends the loop is marked as stopped, for the notes.
     result.stopped = "round limit"
     return result
 

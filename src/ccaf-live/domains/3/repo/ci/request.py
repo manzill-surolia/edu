@@ -62,11 +62,14 @@ def earlier_findings(comments: list[dict]) -> list[dict]:
 
 
 def review_request(diff: str, comments: list[dict]) -> str:
-    # Step 4: Send the findings of earlier pushes, each with its id.
-    #   Why: without them, every push brings the same comments again.
-    #   - Claude says of each one whether it is fixed.
-    #   - It reports only what is new.
+    # Step 4: Include prior review findings in context when re-running reviews, each with its id, to avoid duplicate comments.
+    #
+    #   On the second push a new run knows nothing of the first. Given only the diff, it reports the old findings again, so a line of the pull request can get two comments for one problem.
+    #
+    #   So the request carries every earlier finding of this pipeline with its id, and /review-pr tells Claude to say of each whether it is fixed and to report only new or still-unaddressed issues: review_request(diff, comments) writes the request.
+    # earlier_findings(comments) keeps this pipeline's own comments: id, file, the line where GitHub shows it now, and the text.
     earlier = json.dumps(earlier_findings(comments), indent=1, ensure_ascii=False)
+    # numbered(diff) puts each line's number in the new file in front of it, because code counts better than a model.
     return f"Findings from earlier pushes:\n{earlier}\n\nThe diff. The number in front is the line in the new file:\n\n{numbered(diff)}\n"
 
 
@@ -98,11 +101,14 @@ def helpers_in(test_code: str) -> list[str]:
 
 def tests_request(path: str, test_path: str, files: dict[str, str]) -> str:
     code, test_code = files[path], files.get(test_path, "")
-    # Step 5: List what each existing test does, and the fixtures.
-    #   Why: a path only says that a test file exists.
-    #   - Claude can see which cases are taken.
-    #   - A new test uses the fixtures and builds no second set.
+    # Step 5: Provide existing test files in context: what each test does and the fixtures, so new tests avoid duplicate scenarios.
+    #
+    #   Given only the paths of the code and its test file, Claude knows that tests exist, not which cases they cover: in the old pipeline, three of six new tests copy one that exists. Listing what each test does shows which cases are taken, and naming the fixtures means a new test uses them instead of building a second set.
+    #
+    #   So the request lists each existing test with what it says and does, then the fixtures and helpers: tests_request(path, test_path, files) writes it.
+    # tests_in(test_code, functions) reads each test: its name, the first line of its docstring, its cases, mocks and calls of the code.
     tests = [f"- {t['name']}: {'; '.join(filter(None, [t['says'], *t['does']]))}" for t in tests_in(test_code, functions_of(code))]
+    # helpers_in(test_code) names the fixtures and helpers with their arguments, as a new test would call them.
     return "\n".join([f"The code: {path}", f"Its test file: {test_path}", "", "Tests that exist:", *(tests or ["none"]), "",
                       f"Fixtures and helpers: {', '.join(helpers_in(test_code)) or 'none'}"]) + "\n"
 

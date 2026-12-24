@@ -60,25 +60,35 @@ def run_tests(code: str, tests: list) -> tuple[int, list[str]]:
 def agree_on_the_task(client, messages: list, idea: str, decisions: str, examples: list,
                       edge_cases: list, say=print) -> tuple[str, list]:
     """Before any code: returns the request with its examples, and the tests."""
-    # Step 1: Let Claude interview you before it writes any code.
-    #   Why: one sentence of prose hides decisions nobody has made yet.
-    #   - Claude's questions bring them up now, while an answer costs a line
-    #     of text and not a rewrite.
+    # Step 1: Start with the interview pattern: having Claude ask questions before it writes any code.
+    #
+    #   The idea is one sentence, a function that turns the weight a seller typed into grams, and it hides decisions nobody has made yet: is 1,5 kg one and a half kilos? What does a number with no unit mean? Claude's questions bring them up now, while an answer costs a line of text and not a rewrite.
+    #
+    #   So the first message gives the idea and asks for at most 3 short questions and no code: agree_on_the_task(client, messages, idea, decisions, examples, edge_cases, say) starts with it.
+    # ask(client, messages, message) adds the idea to the session and returns Claude's questions, with no code yet.
     questions = ask(client, messages, f"{idea}\nDon't write code yet. Ask me at most 3 short questions about cases "
                                       "I may have forgotten.")
+    # Each question is printed on a line of its own, so that we can answer every one.
     say("[1] Claude asks:\n" + "\n".join("      " + q for q in questions.splitlines()))
 
-    # Step 2: Answer the questions, and add examples of input and output.
-    #   Why: "turn it into grams" reads several ways; ("heavy", None) can't.
-    #   - Four examples, because each one settles a different case.
+    # Step 2: Answer the questions and add concrete input/output examples, because prose can be read in more than one way.
+    #
+    #   "Turn it into grams" can be read several ways, but parse_weight('heavy') == None can't: it says what comes back for text that is no weight. Each of the four examples settles a different case: kilos with a point, grams with no space, a bare number, and a word.
+    #
+    #   So our answers and the examples, each written as a call and its result, go into one request: agree_on_the_task(client, messages, idea, decisions, examples, edge_cases, say) builds it.
+    # The decisions, then one line per example, such as parse_weight('750') == 750, so input and output can't be misread.
     request = f"{decisions}\nExamples:\n" + "\n".join(f"parse_weight({i!r}) == {o!r}" for i, o in examples)
+    # The run shows the last example, the one for text that is no weight.
     say(f"\n[2] we answer, with {len(examples)} examples such as\n      {request.splitlines()[-1]}")
 
-    # Step 3: Write the tests before the code, from the decisions.
-    #   Why: they check what was decided, not Claude's answer.
-    #   - They go further than the examples, so a function that only copes
-    #     with the examples fails.
+    # Step 3: Practise test-driven iteration: writing test suites first, from the decisions, before any code exists.
+    #
+    #   Tests written after the code tend to check what Claude wrote; written first, they check what was decided. They also go further than the examples, with "1,5 KG", "2 LB", "-3 kg" and an empty text, so a function that only copes with the four examples fails.
+    #
+    #   So the tests are the examples plus the edge cases, ready before the first attempt: agree_on_the_task(client, messages, idea, decisions, examples, edge_cases, say) returns them with the request.
+    # Every example is a test too, and each edge case adds a case the examples don't show.
     tests = examples + edge_cases
+    # No code exists yet: the tests wait for the first attempt.
     say(f"\n[3] {len(tests)} tests are ready, no code yet")
     return request, tests
 
@@ -87,27 +97,39 @@ def iterate(client, messages: list, request: str, tests: list, say=print) -> boo
     """Ask, test, send the failures back. True when every test passes."""
     message = request + "\nNow write the function."
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        # Step 4: Ask for the code in the same session.
-        #   Why: Claude still has the questions, the answers and its last attempt.
-        #   - The schema gives us the source only, with no text around it.
+        # Step 4: Ask for code generation in the same session, which still holds the questions and the answers.
+        #
+        #   Claude writes parse_weight in the session where it asked its questions and got our answers and examples, and on a later attempt it also has its own last code and the failures it caused. A new session would have to be told all of that again.
+        #
+        #   So every attempt is one more message in messages, with a schema that returns the source only: iterate(client, messages, request, tests, say) asks with ask(client, messages, message, output_config=CODE_FORMAT).
+        # CODE_FORMAT asks for {"code": ...} alone, so json.loads(...)["code"] is the Python source, with no text around it.
         code = json.loads(ask(client, messages, message, output_config=CODE_FORMAT))["code"]
+        # The run prints the size of each attempt, in lines.
         say(f"\n[4] attempt {attempt}: {len(code.splitlines())} lines of code")
 
-        # Step 5: Let the tests decide whether it is done.
-        #   Why: a test is proof; Claude's own opinion or a quick look is not.
+        # Step 5: Run every test on every attempt: the tests, not Claude's opinion, measure progressive improvement.
+        #
+        #   Claude may say the function is done, and the code may look right at a glance, but neither is proof. In the scripted run the first attempt passes 7 of 9 tests, because it reads "1,5 KG" and "2 LB" wrong; only when every test passes is the work done.
+        #
+        #   So each attempt runs against all the tests, and the loop ends when none fails or after MAX_ATTEMPTS (4): run_tests(code, tests) returns how many pass and one line per failure.
+        # run_tests(code, tests) loads the code (with --live it asks you first) and calls parse_weight on every test input.
         passed, failures = run_tests(code, tests)
         say(f"[5]   {passed} of {len(tests)} tests pass")
+        # No failure: every test passes, so the work is done.
         if not failures:
             return True
+        # The last attempt failed too: stop here, before a [6] line could say that the failures were sent back.
         if attempt == MAX_ATTEMPTS:
-            break  # nothing more is sent, so don't say it was
+            break
 
-        # Step 6: Send every failure back in one message: input, result, expected.
-        #   Why: fixes in one function can affect each other.
-        #   - Here "1,5 KG" needs two: with only the letter case fixed it goes
-        #     from None to 15000, which is worse.
-        #   - Independent bugs can go one at a time.
+        # Step 6: Send every failure back, addressing multiple interacting issues in a single detailed message.
+        #
+        #   In the scripted run the first attempt has two bugs that touch each other: it takes the comma in "1,5 KG" for a thousands separator, and it doesn't know KG in capitals. Fix only the letter case and "1,5 KG" goes from None to 15000, which is worse, so both failures go back together; independent bugs could go one at a time.
+        #
+        #   So every failing test goes back in one message, with its input, what came back and what was expected, and the loop asks again: iterate(client, messages, request, tests, say) makes that list the next message.
+        # One message with all the failures, each line from run_tests(code, tests), such as parse_weight('2 LB') returned None, expected 907.
         message = "These tests fail. Fix them together:\n" + "\n".join(failures)
+        # The run shows exactly what was sent back.
         say("[6]   sent back:\n" + "\n".join("      " + f for f in failures))
     print(f"\nStill failing after {MAX_ATTEMPTS} attempts:\n" + "\n".join("      " + f for f in failures)
           + "\nRead the code yourself, or go back to the examples.")

@@ -21,17 +21,21 @@ class Before(Research):
         return OLD_INSTRUCTIONS
 
     def held_back(self, calls: list) -> dict[str, str]:
-        # Step 1: Show the first problem: a reply with one search is accepted.
-        #   Why: then every search waits for the one before it to come back.
-        #   - The program can only run what the reply asks for.
-        #   - This is the old code, kept to compare with the fix.
+        # Step 1: Show the first problem: the coordinator spawns its four search subagents one per turn, and code accepts it.
+        #
+        #   Devices, patient data, liability and daily use each wait for the search before them, although none of the searches depends on another, so 8 minutes of searching pass one after another.
+        #
+        #   This is the team before the fix, kept to compare with it: Before.held_back(calls) holds nothing back, so every reply runs as Claude sent it.
+        # An empty dict means that no call is held back: a reply with one search runs, and the next search waits for the next reply.
         return {}
 
     def not_yet(self) -> str:
-        # Step 2: Show the second problem: a noted gap asks for no search.
-        #   Why: the report goes out with the gap still in it.
-        #   - Synthesis wrote that a region is missing.
-        #   - The coordinator has that note, but nothing asks for a search.
+        # Step 2: Show the second problem: the coordinator publishes the report as soon as synthesis returns.
+        #
+        #   The synthesis subagent's report notes that it found no EU sources, but nothing turns that note into a search, so the report goes out at 9:00 without the EU.
+        #
+        #   This is the old check before publishing: Before.not_yet() never has a reason to wait, so publish_report goes through at once.
+        # An empty reason means "publish it": the gap that synthesis named is never read.
         return ""
 
     def report_start(self, calls: list, reasons: dict[str, str]) -> None:

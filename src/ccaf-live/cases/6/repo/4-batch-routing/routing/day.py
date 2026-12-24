@@ -102,12 +102,16 @@ def run_day(client, claims: list[Claim], clock, choose=path_for, log=quiet) -> N
 
 
 def show_result(claims: list[Claim], labels: dict[str, dict], log=quiet) -> None:
-    # Step 9: Count from the claims that came in, not from the results.
-    #   Why: then a claim that got lost on the way shows.
-    #   - Compare with the records a person made: a result matched to the
-    #     wrong claim would show here.
+    # Step 9: Process all results by custom_id mapping, and count from the claims that came in, not from the results.
+    #
+    #   A claim whose result got lost, or went to the wrong claim, leaves no trace among the results themselves; counted from the nine claims of the inbox, a lost one shows as lost, and the records a person made show a mix-up.
+    #
+    #   So every claim must end saved or with a person, and each saved record is compared with its label: show_result(claims, labels, log) prints the count and what was paid.
+    # The ids come from the claims that came in, so a claim with no result at all is still counted.
     ids = [claim.claim_id for claim in claims]
+    # A claim that is neither in store.SAVED nor in store.WITH_PERSON got lost on the way.
     lost = [i for i in ids if i not in store.SAVED and i not in store.WITH_PERSON]
+    # Each saved record must equal labels[i], the record a person made, or a result went to the wrong claim.
     right = sum(store.SAVED[i] == labels[i] for i in store.SAVED)
     log(f"[9] {len(ids)} claims: {len(store.SAVED)} saved, {len(store.WITH_PERSON)} with a person, {len(lost)} lost")
     print(f"    saved as a person read them: {right} of {len(store.SAVED)}")

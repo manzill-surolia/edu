@@ -15,13 +15,16 @@ from __future__ import annotations
 
 from extraction.tools import DATE_OR_NULL, KIND, NUMBER, SUPPLIER_PAPER, TEXT, TEXT_OR_NULL, VALUES, shape, strict_tool
 
-# Step 5: Give two values for one thing a place of their own.
-#   Why: with one field Claude must choose, and the other value is lost.
-#   - Both are kept, with the words around them.
-#   - conflict_detected tells the code to ask a person.
+# Step 5: Add "conflict_detected" booleans for inconsistent source data, and keep both values.
+#
+#   LC-310 prints TOTAL DUE $421.00, but its three lines add up to $412.00. The document disagrees with itself, so no retry can make it right, and with one field Claude must choose, and the other value is lost.
+#
+#   So the record gets a flag and a list of both values with the words beside them, while code still adds up a calculated_total to hold against stated_total: CONFLICT is added to PAPER.
 CONFLICT = {
+    # Claude sets conflict_detected; when in_conflict(record) is true, file_checked() in validation/check_desk.py hands both_values(record) to a person.
     "conflict_detected": {"type": "boolean", "description": "true when the document gives two values for one thing, for "
                           "example a total that is not the sum of its lines, or two due dates"},
+    # conflicting_values keeps each value with the words beside it, so a person sees both and code never picks one.
     "conflicting_values": {"type": "array", "description": "Each of these values, also a sum that you added up. [] without a conflict",
                            "items": shape(where=TEXT | {"description": "The words beside it in the document"}, value=TEXT)},
 }

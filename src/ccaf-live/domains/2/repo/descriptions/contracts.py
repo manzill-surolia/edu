@@ -27,10 +27,12 @@ def schema(**fields: dict) -> dict:
 DOCUMENT_ID = {"type": "string", "pattern": r"^(DOC|LT)-\d+$", "description": "A document number such as DOC-31, or a policy number such as LT-204"}
 
 TOOLS = [
-    # Step 2: Write each description as a contract in six parts.
-    #   Why: two tools read the same policy, so the text must tell them apart.
-    #   - RETURNS and NOT FOR do that here.
-    #   - One gives the figures; the other says what the text is about.
+    # Step 2: Write tool descriptions that clearly differentiate each tool's purpose, with input formats and example queries.
+    #
+    #   Three of these tools read the same policy, so a vague text can't tell them apart: extract_coverage_terms gives the figures (a limit, a deductible), analyze_document says only what a text is about, and verify_claim_against_policy checks one claim. The old analyze_content promised "findings" on any content, which sounds like it answers everything. Now each is one of three purpose-specific tools, and its text must say which questions are its own and which belong to similar alternatives.
+    #
+    #   So every description is a contract in six parts, defined input/output contracts: PURPOSE, INPUT with its input formats, RETURNS with every field, USE WHEN, NOT FOR with boundary explanations that name the rival tool, and EXAMPLE, a question with its input; schema(**fields) makes every INPUT field required.
+    # extract_coverage_terms is for the figures of a policy; its NOT FOR sends one claim to verify_claim_against_policy and an overview to analyze_document.
     {"name": "extract_coverage_terms",
      "description": """PURPOSE: Reads from a policy what it pays for one kind of cover.
 INPUT: policy_id, such as LT-204. cover: medical, baggage, cancellation or delay.
@@ -41,6 +43,7 @@ EXAMPLE: "How much does LT-207 pay if I have to cancel?" -> {"policy_id": "LT-20
      "input_schema": schema(policy_id={"type": "string", "pattern": r"^LT-\d+$", "description": "A policy number such as LT-204"},
                             cover={"type": "string", "enum": ["medical", "baggage", "cancellation", "delay"],
                                    "description": "The kind of cover"})},
+    # analyze_document only summarises: its RETURNS says the summary has no limits or amounts, so a question about a figure goes elsewhere.
     {"name": "analyze_document",
      "description": """PURPOSE: Says in a few sentences what one of our documents is about.
 INPUT: document_id, such as DOC-31, or a policy number such as LT-204.
@@ -49,6 +52,7 @@ USE WHEN: someone wants a short overview of a document that they haven't read.
 NOT FOR: a limit or a deductible: use extract_coverage_terms. The exact words: use retrieve_internal_document.
 EXAMPLE: "What is DOC-35 about?" -> {"document_id": "DOC-35"}""",
      "input_schema": schema(document_id=DOCUMENT_ID)},
+    # verify_claim_against_policy takes only a claim_id that matches ^TC-\d+$, so a policy number given to it is refused.
     {"name": "verify_claim_against_policy",
      "description": """PURPOSE: Checks one claim against the customer's policy and works out what can be paid. It pays nothing itself.
 INPUT: claim_id, such as TC-118. The tool finds the policy by itself.
@@ -58,9 +62,12 @@ NOT FOR: a policy in general, as in "What does LT-204 pay for baggage?": use ext
 EXAMPLE: "Can we accept TC-125?" -> {"claim_id": "TC-125"}""",
      "input_schema": schema(claim_id={"type": "string", "pattern": r"^TC-\d+$", "description": "A claim number such as TC-118"})},
 
-    # Step 3: Name each look-up after what it takes; give its input one form.
-    #   Why: three words for "get" and any text as input tell Claude nothing.
-    #   - They were fetch_url, load_document and search_documents.
+    # Step 3: Eliminate functional overlap: rename the three look-ups after what they take, one input form each.
+    #
+    #   The old look-ups were fetch_url, load_document and search_documents: three words for "get", and each took any text. In Claude's eyes their jobs overlapped, so in the scripted run "Load https://status.ternair.example/TA214" went to load_document, and "the full text of document DOC-32 out of the database" went to search_documents.
+    #
+    #   Renaming tools after what they take fixes it, with descriptions updated to match: retrieve_external_url takes a url, retrieve_internal_document a document_id, query_document_index a query, and schema(**fields) gives each input one form.
+    # retrieve_external_url: only an address that starts with https://, so a document number such as DOC-32 is refused.
     {"name": "retrieve_external_url",
      "description": """PURPOSE: Opens one public web page of another company, such as an airline's flight status.
 INPUT: url, the full address, starting with https://. Take it from the question, never make one up.
@@ -69,6 +76,7 @@ USE WHEN: the question gives a web address (https://...).
 NOT FOR: our own documents, which have a number and no address: use retrieve_internal_document.
 EXAMPLE: "Was it raining? https://weather.example/porto/2026-11-12" -> {"url": "https://weather.example/porto/2026-11-12"}""",
      "input_schema": schema(url={"type": "string", "pattern": r"^https://\S+$", "description": "The full address, starting with https://"})},
+    # retrieve_internal_document: one of our own documents by its number (DOCUMENT_ID), and every word of it comes back.
     {"name": "retrieve_internal_document",
      "description": """PURPOSE: Opens one of our own documents and gives back every word of it.
 INPUT: document_id, such as DOC-31, or a policy number such as LT-204.
@@ -77,6 +85,7 @@ USE WHEN: the question names a document and needs its full text or its exact wor
 NOT FOR: a short overview: use analyze_document. A web address: use retrieve_external_url. No number given: use query_document_index.
 EXAMPLE: "Read me the notice DOC-35." -> {"document_id": "DOC-35"}""",
      "input_schema": schema(document_id=DOCUMENT_ID)},
+    # query_document_index: one to three words when nobody gave a number; total 0 means that no document holds them.
     {"name": "query_document_index",
      "description": """PURPOSE: Finds out which of our documents mention something.
 INPUT: query, one to three words. A document is found when it holds all of them.

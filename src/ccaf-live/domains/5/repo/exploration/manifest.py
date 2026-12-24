@@ -7,6 +7,8 @@
 
 Code writes both after every change.
   - So a conversation can end at any moment, and nothing found is lost.
+  - They are scratchpad files for persisting key findings across
+    context boundaries: a crash, a new process, a new day.
 """
 
 from __future__ import annotations
@@ -39,14 +41,18 @@ class Manifest:
         self.findings: list[dict] = []  # file, version, where, quote, finding
         self.changed: list[str] = []  # files that were read once and are different now
         self.files_there = code.files()  # to notice new ones later
-        # Step 5: Load what an earlier process has left.
-        #   Why: only what has no answer yet is asked again.
-        #   - Every question with its answer stands there.
-        #   - So does every finding of an explorer that never finished.
+        # Step 5: Use structured state persistence for crash recovery: load the manifest an earlier process left.
+        #
+        #   When the connection is lost during question 3, the process ends, and every conversation with it. What was found must not go too: each finding was already exported to manifest.json, a known location, so a new process can go on from there.
+        #
+        #   So the coordinator loads a manifest on resume, and only the questions without an answer are asked again: Manifest(folder, code) reads manifest.json when it is there.
+        # self.path is manifest.json in the exploration-state folder; when it isn't there, this is a first run with empty notes.
         if self.path.is_file():
             try:
+                # Every question with its answer, every finding (also of an explorer that never finished) and the files seen come back, by KEYS.
                 state = json.loads(self.path.read_text(encoding="utf-8"))
                 self.questions, self.findings, self.changed, self.files_there = (state[key] for key in KEYS)
+            # A file that can't be read stops the run with a clear message, rather than going on from half the notes.
             except (KeyError, TypeError, ValueError) as problem:
                 raise ValueError(f"{self.path} can't be read ({problem}). Delete it to start again") from None
 
@@ -86,19 +92,23 @@ class Manifest:
 
     def drop_changed(self) -> tuple[list[str], int, int]:
         """Returns the files that have changed, and how many findings and answers no longer count."""
-        # Step 7: Compare each file that was read with its version today.
-        #   Why: a finding on an old version may no longer hold.
-        #   - Its finding and the answer are taken out.
-        #   - The notes name the file, so an explorer reads it again,
-        #     and only this one.
+        # Step 7: Keep the findings true across context boundaries: drop those that rest on a changed file.
+        #
+        #   Overnight a developer changed orders/double.py. A finding read from yesterday's version may no longer hold, and an answer built on it would be about code that is gone.
+        #
+        #   So code compares each file that was read with its version today, takes out what rests on a changed file, and names that file in the notes, so an explorer reads it again: drop_changed() does it.
+        # Every (file, version) that a finding rests on, or that a question's explorer opened.
         read = {(f["file"], f["version"]) for f in self.findings} | {pair for q in self.questions for pair in q["files"].items()}
+        # self.code.version(file) is a fingerprint of the file's text today; a pair with another version is old.
         old = {(file, version) for file, version in read if self.code.version(file) != version}
         changed = sorted({file for file, _ in old})
+        # The findings on an old version are taken out, and so are the answers whose files have changed.
         findings = [f for f in self.findings if (f["file"], f["version"]) not in old]
         answers = [q for q in self.questions if q["answer"] and old & set(q["files"].items())]
         for entry in self.questions:
             entry["answer"] = "" if entry in answers else entry["answer"]
             entry["files"] = {file: version for file, version in entry["files"].items() if (file, version) not in old}
+        # self.changed puts the files in the notes as CHANGED, so the next explorer reads them; self.save() writes both files.
         gone, self.findings, self.changed = len(self.findings) - len(findings), findings, sorted({*changed, *self.changed})
         self.save()
         return changed, gone, len(answers)

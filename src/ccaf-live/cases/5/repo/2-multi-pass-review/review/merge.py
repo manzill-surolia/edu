@@ -33,39 +33,48 @@ def places(issue: dict) -> list[Place]:
 
 
 def disagreements(review: dict, files: dict[str, list[Row]]) -> list[tuple[dict, Place]]:
-    # Step 2: Look for each reported line in the other files.
-    #   Why: the same code reported in one file and not another was judged
-    #   two ways.
-    #   - Code can find that; a person has to settle it.
+    # Step 2: Find the contradictory findings: a pattern flagged as problematic in one file, identical code approved in another.
+    #
+    #   In the one big request, line 10 of receiving.py (file 8) is reported as a bug, while the very same line in returns.py (file 12) gets no word. Both can't be right, so the review contradicts itself. Code can find such a pair by comparing the text of the lines; only a person can say which verdict is the right one.
+    #
+    #   So every reported line is looked for in all other changed files, and each copy that nobody reported is listed, by disagreements(review, files).
+    # Every place that some issue already names, from both passes, so a copy that is reported too is no contradiction.
     reported = {at for issue in review["local"] + review["integration"] for at in places(issue)}
     found = []
     for issue in review["local"]:
+        # code_at(rows, line) gives the text of the reported line in the new version of its file.
         code = code_at(files.get(issue["file"], []), issue["line"])
-        if len(code) < 20:  # "return total" is the same everywhere and says nothing
+        # A short line such as "return total" is the same everywhere and says nothing, so it is skipped.
+        if len(code) < 20:
             continue
+        # The same text on a line of any changed file that no issue names is the identical code that was approved.
         found += [(issue, (path, line)) for path, rows in files.items() for line, _, text in rows
                   if line and text.strip() == code and (path, line) not in reported]
     return found
 
 
 def merge(local: list[dict], across: list[dict], files: dict[str, list[Row]]) -> dict:
-    # Step 6: Tag every issue with its pass, and drop what is there twice.
-    #   Why: the pull request gets one comment, without repeats.
-    #   - Two bugs can sit on one line: a repeat needs the same place,
-    #     category and text.
-    #   - Pass 2 on the same code in two files repeats only when both lines
-    #     are reported already.
-    #   - A broken contract never repeats: only pass 2 can see it.
+    # Step 6: Merge both passes' outputs, tag by phase, and drop what is there twice: one comment for the pull request.
+    #
+    #   The two passes never see each other's lists, so they can name the same thing twice: pass 2 may call the same line in receiving.py and returns.py an inconsistent pattern when pass 1 has reported both lines already. The pull request should get one comment, with each issue once and the pass it came from, while two different bugs on one line both stay.
+    #
+    #   So code joins the lists without Claude: pass 1's issues go under "local", pass 2's under "integration", repeats under "dropped", in merge(local, across, files).
     review = {"local": [], "integration": [], "dropped": []}
+    # known holds every key and place seen so far, so a later issue can be checked against it.
     known: set = set()
-    for issue in sorted(local, key=lambda one: SEVERITY.index(one["severity"])):  # of two equal ones, keep the worse
+    # Sorted from CRITICAL down, so of two equal issues the worse one is kept.
+    for issue in sorted(local, key=lambda one: SEVERITY.index(one["severity"])):
+        # A repeat needs the same place, category and text: two different bugs can sit on one line.
         key = (*places(issue), issue["category"], one_line(issue["explanation"]))
         review["dropped" if key in known else "local"].append(dict(issue))
         known |= {key, *places(issue)}
     for issue in sorted(across, key=lambda one: SEVERITY.index(one["severity"])):
+        # An issue of pass 2 has two places, from and to; frozenset() makes their order not matter.
         key = (frozenset(places(issue)), issue["category"], one_line(issue["explanation"]))
+        # code_at(rows, line) reads both lines: same_code means pass 2 calls two identical lines an inconsistent_pattern.
         codes = {code_at(files.get(path, []), line) for path, line in places(issue)}
         same_code = issue["category"] == "inconsistent_pattern" and len(codes) == 1 and "" not in codes
+        # That repeats pass 1 only when both lines are reported already; a broken contract never repeats, as only pass 2 sees it.
         repeat = key in known or (same_code and known.issuperset(places(issue)))
         review["dropped" if repeat else "integration"].append(dict(issue))
         known.add(key)

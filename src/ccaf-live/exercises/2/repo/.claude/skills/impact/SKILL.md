@@ -11,12 +11,14 @@ description: List every place that uses a function or library and what a change 
 argument-hint: "[function or library name]"
 context: fork
 agent: general-purpose
-# Step 1: Pre-approve the test run; block Edit, Write and NotebookEdit.
-#   Why: the report must never change a file.
-#   - allowed-tools saves a question: these run without asking you.
-#   - disallowed-tools blocks: these can't run while the skill works.
-#   - Read, Grep, Glob and grep need neither in the project folder.
+# Step 1: Set allowed-tools restrictions on the project-scoped skill in .claude/skills/: allow the tests, disallow every edit.
+#
+#   /impact only reports, so it must never change a file, even when Claude thinks an edit would help. In older docs allowed-tools alone limited a skill; today it only pre-approves, so what may run without asking you and what is blocked are two fields.
+#
+#   So allowed-tools names the test run, disallowed-tools names the three tools that edit, and reading and searching the project need neither; checks/skill_isolation.py decides each call with permission(tool, call, skill).
+# allowed-tools: the test run, Bash(npx vitest run *), runs without asking you; it pre-approves, and blocks nothing.
 allowed-tools: Bash(npx vitest run *)
+# disallowed-tools: Edit, Write and NotebookEdit can't run while the skill works, so the report changes no file.
 disallowed-tools: Edit Write NotebookEdit
 ---
 

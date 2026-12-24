@@ -46,29 +46,38 @@ def expand(value, env: dict[str, str], missing: list[str]):
         return value
 
     def fill(found: re.Match) -> str:
-        # Step 3: Take the value from this person's environment, else the default.
-        #   Why: with neither, ${GITHUB_PAT} is sent as it stands; sign-in fails.
-        #   - Claude Code warns, and the warning has the name to look up.
+        # Step 3: Use environment variable expansion: ${GITHUB_PAT} is filled from each person's own environment.
+        #
+        #   This is credential management without committing secrets: .mcp.json says only which variable holds the token, and each developer sets it on their own computer. On Lena's first day GITHUB_PAT isn't set, so the header goes out as it stands, "Bearer ${GITHUB_PAT}", and GitHub refuses the sign-in with HTTP 400.
+        #
+        #   So a value that is set wins, a default after :- comes next, and a name with neither is noted as missing, for the warning and for variables.example: fill(found) does it for every ${...} that expand(value, env, missing) meets.
+        # REFERENCE matched ${NAME} or ${NAME:-default}; found.groups() gives the name, and the default or None.
         name, default = found.groups()
+        # A value in this person's env wins.
         if name in env:
             return env[name]
+        # No value and no default: the reference stays as written, and missing gets the name for the warning.
         if default is None:
             missing.append(name)
             return found[0]
+        # Else the default, such as python in ${LARKWAY_PYTHON:-python}.
         return default
 
     return REFERENCE.sub(fill, value)
 
 
 def servers_for(team_file: dict, own_file: dict, env: dict[str, str], project_path: str = "") -> dict[str, Entry]:
-    # Step 4: Keep what isn't for the team in your own ~/.claude.json.
-    #   Why: what only you use doesn't belong in the team's shared file.
-    #   - At the top level: yours in every project ("user").
-    #   - Under a project's path: only there ("local").
-    #   - All add up; for one name, one whole entry wins: local, project, user.
+    # Step 4: Configure personal/experimental MCP servers in user-scoped ~/.claude.json, beside the team's file.
+    #
+    #   MCP server scoping decides who gets a server. Priya is trying out a data-model server that the team doesn't need: in .mcp.json it would reach everybody, so it stays in her own ~/.claude.json, which git never sees. Personal/experimental servers at its top level are hers in every project (user scope); under a project's path, only there (local scope).
+    #
+    #   All the lists add up, and for one name one whole entry wins, local over project over user: servers_for(team_file, own_file, env, project_path) puts one person's servers together, as Claude Code does.
+    # The local servers stand under "projects", at this project's path, in the person's own file.
     local = own_file.get("projects", {}).get(project_path, {}).get("mcpServers", {})
+    # In the order user, project, local: a later scope's entry for the same name replaces the earlier one whole.
     scopes = (("user", own_file.get("mcpServers", {})), ("project", team_file.get("mcpServers", {})), ("local", local))
     chosen = {name: (scope, settings) for scope, servers in scopes for name, settings in servers.items()}
+    # expand(settings, env, missing) fills in the variables; each Entry keeps its scope and the variables still missing.
     entries = {}
     for name, (scope, settings) in sorted(chosen.items()):
         missing: list[str] = []
@@ -98,16 +107,21 @@ def named_values(settings: dict):
 
 
 def secret_findings(servers: dict) -> list[str]:
-    # Step 2: Write down in .mcp.json what the whole team needs.
-    #   Why: it is in git, so everyone who clones gets the same servers.
-    #   - A token in it would reach them all too.
-    #   - This looks for a value that isn't just a ${NAME}.
+    # Step 2: Configure shared MCP servers in project-scoped .mcp.json, with no authentication tokens written in it.
+    #
+    #   The team's file sits in git, so whoever clones the project gets the same two servers, claims and github, without copying anything by hand. But a token written into it would reach everybody too, and stay in git's history, so a secret may only appear as a name such as ${GITHUB_PAT}, which each person's own environment fills in.
+    #
+    #   So every value that looks like a secret must be nothing but a ${NAME}: secret_findings(servers) reports each one that isn't, and an empty default such as ${GITHUB_PAT:-} too.
     findings = []
     for server, settings in servers.items():
+        # named_values(settings) yields every value that has a name: env, headers, args, and the parts of a url.
         for where, name, value in named_values(settings):
+            # Only a value whose name sounds secret (SECRET_NAME) or that looks like a GitHub or Slack token (SECRET_FORM) is checked.
             if not (SECRET_NAME.search(name) or SECRET_FORM.search(value)):
                 continue
+            # Take out every ${NAME} and a leading Bearer: whatever is left was written in plain text.
             rest = re.sub(r"\$\{\w+\}|^(?:Bearer|Basic|token)\b", "", value, flags=re.I).strip()
+            # ${NAME:-} would quietly become empty, so nobody would be told that the variable is missing.
             if re.fullmatch(r"\$\{\w+:-\}", rest):
                 findings.append(f"{server} {where} has an empty default, so nobody is told that the variable is missing")
             elif rest:

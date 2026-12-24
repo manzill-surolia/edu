@@ -22,27 +22,32 @@ IN_WORDS = INVOICE_TASK + "\nAnswer only with JSON: supplier, invoice_number, in
 
 
 def read_by_words(client, document: str) -> tuple[dict | None, str]:
-    # Step 1: Don't ask for JSON in the prompt alone.
-    #   Why: nothing holds Claude to it, and the program behind it stops.
-    #   - One friendly sentence, one missing comma, one number as text.
-    #   - Repairing such texts in code never ends.
+    # Step 1: Don't ask for JSON in the prompt alone: it comes back with JSON syntax errors.
+    #
+    #   "Answer only with JSON" is a wish, not a rule. One reply starts with a friendly sentence, one loses a comma, one writes the total as the text "$60.00", and each time the program behind it stops. Repairing such texts in code never ends.
+    #
+    #   So the old desk shows what that costs: the same words with nothing to hold Claude to them, parsed and checked by hand in read_by_words(client, document).
+    # record_request(document, IN_WORDS) without its output_config: the JSON form is asked for in words only, and nothing enforces it.
     request = {k: v for k, v in record_request(document, IN_WORDS).items() if k != "output_config"}
     response = client.messages.create(**request)
     if response.stop_reason != "end_turn":
         return None, response.stop_reason
     try:
+        # json.loads() fails on a sentence before the JSON or on a missing comma: these are the syntax errors.
         record = json.loads("".join(block.text for block in response.content if block.type == "text"))
     except json.JSONDecodeError as error:
         return None, f"{error.msg}, character {error.pos}"
+    # Even valid JSON can have the wrong shape: misfits(RECORD, record) finds a total written as text.
     wrong = misfits(RECORD, record)
     return (None, wrong[0]) if wrong else (record, "")
 
 
-# Step 3: Don't leave a strict schema without room for the truth.
-#   Why: with no true answer that fits, Claude must make one up.
-#   - Every field must hold a text, and the enum knows two kinds.
-#   - A document without an order number has no answer that fits.
-#   - "Never guess" in the prompt can't change that.
+# Step 3: Don't close the schema: with no room for the truth, Claude ends up fabricating values to satisfy required fields.
+#
+#   A strict tool always fits its schema, so the schema decides what Claude can write. If po_number must be a text and the invoice has none, the only answers that fit are made up, like "PO-310" or "N/A", and "never guess" in the prompt can't change that.
+#
+#   So the old desk keeps this closed tool to compare with: every field a plain TEXT or NUMBER and a kind enum of only two values, built with strict_tool(name, description, **fields).
+# The kind enum knows invoice and credit_note only, so a receipt or a statement must be called one of them; po_number and tax_id can't be null.
 CLOSED_TOOL = strict_tool(
     "record_invoice", "Records an invoice of a supplier.", kind={"type": "string", "enum": ["invoice", "credit_note"]},
     supplier=TEXT, invoice_number=TEXT, invoice_date=TEXT, total=NUMBER, po_number=TEXT, tax_id=TEXT)

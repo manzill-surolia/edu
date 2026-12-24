@@ -26,26 +26,34 @@ def percentages(value: str) -> set[str]:
 
 def citation_problems(statements: list[dict], findings: dict) -> list[str]:
     """What is wrong with the links between statements and findings, in words the subagent can act on."""
-    # Step 5: Check the links between statements and findings in code.
-    #   Why: sources get lost when findings are combined.
-    #   - Every statement rests on findings that exist; every finding is used.
-    #   - A percentage must be in an excerpt the statement cites: this
-    #     catches a wrong source and averages nobody published.
-    #   - Only numbers with a % sign are checked; other links need a reader.
+    # Step 5: Verify that the synthesis subagent preserves source attribution when combining findings: check it in code.
+    #
+    #   Sources get lost when findings are combined: a statement that merges two findings can drop one, or keep a number and pin it on the wrong study. In the scripted run the first draft states the 20% less written feedback with no finding given, and leaves F3 unused.
+    #
+    #   So code checks every link between statements and findings, and says what is wrong in words the subagent can act on; citation_problems(statements, findings) does it.
+    # cited is every finding id that some statement names.
     cited = {i for s in statements for i in s["finding_ids"]}
+    # A statement with no finding_ids has no source at all.
     problems = [f"no finding given for: {s['text']}" for s in statements if not s["finding_ids"]]
+    # An id that is not in findings was made up, or mistyped.
     problems += [f"{i} does not exist" for i in sorted(cited - set(findings))]
+    # A percentage must be in an excerpt that its statement cites: this catches a wrong source, and an average nobody published.
     for s in statements:
         excerpts = " ".join(findings[i]["content"]["evidence"] for i in s["finding_ids"] if i in findings)
+        # percentages(value) finds the numbers with a % sign. Other links between words and sources still need a reader.
         if s["finding_ids"] and (stray := percentages(s["text"]) - percentages(excerpts)):
             problems.append(f"{', '.join(sorted(stray))} is not in the cited findings: {s['text']}")
+    # Last, a finding that no statement uses is a problem too, since its source would drop out of the report.
     return problems + [f"{i} is not used in any statement" for i in findings if i not in cited]
 
 
 def cite(finding: dict) -> str:
-    # Step 6: Write the citation from the stored metadata.
-    #   Why: Claude only chose the id, so it couldn't make a source up.
-    #   - It never had to retype the address or the date.
+    # Step 6: Write each citation's source URL/document name and publication date from the stored metadata.
+    #
+    #   A citation is what a reader uses to go and check a claim. If Claude typed sources into its text, it could get a date wrong or name a study that doesn't exist, and nothing would show it.
+    #
+    #   So code writes each citation from the metadata stored with the finding: Claude only chose the id, so it never retyped an address or a date. cite(finding) does it.
+    # finding["metadata"] holds the source and date that Research.add(output) checked; a finding without a date says "no date".
     return f"{finding['metadata']['source']}, {finding['metadata']['published'] or 'no date'}"
 
 

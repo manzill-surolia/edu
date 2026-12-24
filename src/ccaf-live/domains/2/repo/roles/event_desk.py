@@ -105,14 +105,17 @@ class EventDesk:
             self.log(f"[5] {args['words']} in {args['source']}: {found}")
 
     def find_out(self, question: str) -> dict:
-        # Step 6: Send new research the long way, through the coordinator.
-        #   Why: a writer with research tools would do the research again.
-        #   - It never gets them, however useful they look.
-        #   - The coordinator starts the researcher; only answer and sources return.
+        # Step 6: Give no agent tools outside their specialization: new research goes through the coordinator.
+        #
+        #   Agents with tools outside their specialization tend to misuse them: a writer that could search would do the research again, as the old writer did in Step 1. Its everyday small check is verify_fact, one of the scoped cross-role tools for high-frequency needs, but a question that no finding answers, such as the weather in Porto that day, is new research.
+        #
+        #   So the writer calls ask_coordinator, and the coordinator, this code, starts the researcher and hands back only its answer and sources, routing complex cases through the coordinator: find_out(question) does it.
+        # At most MOST_QUESTIONS (3) questions for one report, so the writer can't hand all its work back.
         if self.questions == MOST_QUESTIONS:
             return fail(f"{MOST_QUESTIONS} questions were the limit. Say in the report what is still open")
         self.questions += 1
         self.log(f'[6] the writer asks: "{question}"')
+        # self.start("researcher", ...) runs the researcher with its own tools, and tells it that the event is recorded already.
         run = self.start("researcher", f"{question}\n\nThe event is recorded already: {json.dumps(self.work.event)}")
 
         sources = dict.fromkeys(source for call in run.calls if not call.result["isError"]

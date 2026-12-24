@@ -4,6 +4,10 @@ The approval note: subagents know only what their prompt says.
 A coordinator starts researchers in one reply, then a writer.
   - Each subagent gets one message: the prompt the coordinator wrote.
   - Code checks the writer's prompt and the note's sources.
+SYSTEM asks the coordinator for prompts that specify research goals
+and quality criteria (the goal, and what a good answer needs) rather
+than step-by-step procedural instructions, to enable subagent
+adaptability: each subagent finds its own way to the goal.
 
 Run:
   python -m subagents.approval_note          scripted replies, no key
@@ -91,12 +95,16 @@ class NoteDesk:
         """All the calls of one reply. The findings are taken in when the whole reply is done, in the order of its calls."""
         names = [str(call.input.get("subagent_type")) for call in calls if call.name == "Agent"]
         self.replies += [names] if names else []
-        # Step 3: Run all subagents of one reply side by side.
-        #   Why: calls spread over several replies would wait for each other.
-        #   - Claude decides how many subagents one reply starts.
-        #   - All results go back in one message.
+        # Step 3: Start parallel subagents in a single coordinator response, and run its Agent calls side by side.
+        #
+        #   Three researchers, incident-search, policy-analysis and shop-check, don't need each other's findings. Started one per reply, each waits for the one before: the second old version takes 4 replies for 4 subagents. Asked for in a single coordinator response, rather than across separate turns, they can work at the same time, and their results go back in one message.
+        #
+        #   So run_agent() hands all the calls of one reply to this method, and side_by_side() runs them together with --live, one by one in the scripted run, where nothing waits: run_calls(call_tool, calls) does it.
+        # The log names the subagents this one reply asked for; Claude decides how many it starts at once.
         self.log(f"[3] one reply, {len(calls)} call{'s' * (len(calls) > 1)}: {', '.join(names) or calls[0].name}")
+        # side_by_side(call_tool, calls) gives each call a thread of its own with --live; the results keep the order of the calls.
         results = side_by_side(call_tool, calls)
+        # run_tools() then sends every one of these results back to the coordinator in one user message.
         if len(calls) > 1:
             self.log(f"[3] {len(results)} results go back, in one message")
 
@@ -107,10 +115,12 @@ class NoteDesk:
 
     def call_tool(self, name: str, args: dict) -> dict:
         """The coordinator's two tools."""
-        # Step 2: Put the Agent tool on the coordinator's list.
-        #   Why: starting a subagent is a tool call like any other.
-        #   - Without "Agent" on its list, it can plan, and nobody starts.
-        #   - Its name was "Task" until Claude Code 2.1.63.
+        # Step 2: Put the Agent tool, the mechanism for spawning subagents, on the coordinator's allowed tools.
+        #
+        #   Starting a subagent is a tool call like any other: the coordinator asks for the Agent tool, called the Task tool until Claude Code 2.1.63, with the subagent_type and its prompt. That tool is the mechanism for spawning subagents, so allowedTools must include it: without "Agent" on the list the coordinator can plan the whole note, and still nobody starts, as in the first old version.
+        #
+        #   So ALLOWED_TOOLS is ("Agent", "hand_to_person"), and any other tool the coordinator asks for is refused before it runs: call_tool(name, args) checks the list.
+        # A tool that isn't in self.allowed_tools is refused with fail(message), so it never runs.
         if name not in self.allowed_tools:
             return fail(f"the tool {name} is not allowed for this agent")
 
@@ -125,21 +135,29 @@ class NoteDesk:
         """Run one subagent on the prompt of one Agent call."""
         who = self.team[name]
         if name == "note-writer":
-            # Step 6: Check the writer's prompt holds every finding before it starts.
-            #   Why: the prompt is the only way to the writer.
-            #   - Every finding must be there, with its source and date.
-            #   - If not, the call goes back and says what is missing.
+            # Step 6: Include complete findings from prior agents directly in the subagent's prompt, checked before it starts.
+            #
+            #   note-writer can't search, so all it will ever know is its prompt. If the coordinator writes "Write the approval note from what the others found", as in the second old version, the writer has nothing to work from and no point of the note has a source. The incidents, the clause and the shop's record must be pasted into the prompt, unchanged.
+            #
+            #   So before the writer starts, code compares its prompt with every finding that came back, and refuses the start, naming what is missing: start(name, prompt) does it with left_out(findings, prompt).
+            # left_out(self.findings, prompt) lists each finding whose claim, source or date isn't in the prompt, word for word.
             missing, so_far = left_out(self.findings, prompt), len(self.findings)
             self.log(f"[6] findings so far: {so_far}, in the prompt for {name}: {so_far - len(missing)}")
+            # A prompt that leaves out a finding, or comes before any are back, is refused, and fail(message) says what is missing.
             if missing or not so_far:
                 return fail(f"{name} did not start. Its prompt must hold every finding of the researchers, unchanged. "
                             f"Missing: {json.dumps(missing) if missing else 'all, because no findings are back yet'}")
 
-        # Step 4: Start each subagent with a new history of one message.
-        #   Why: it knows only what the coordinator wrote into its prompt.
-        #   - The request, the plan and other findings are not in it.
+        # Step 4: Start each subagent from one message: its context must be explicitly provided in the prompt.
+        #
+        #   A subagent doesn't see the coordinator's conversation: not the request, not the plan, not what the other subagents found. Subagents do not automatically inherit parent context or share memory between invocations, so whatever one needs, such as the claim file of CL-303, the coordinator must write into its prompt.
+        #
+        #   So each start is a new run whose whole history is that one prompt, and the log shows how long it is: start(name, prompt) runs it.
+        # The log shows that the subagent gets 1 message, and how many characters the prompt has.
         self.log(f"[4]   {name} gets 1 message, {len(prompt):,} characters")
+        # self.prompts keeps each prompt, so you can check later what a subagent was told.
         self.prompts[name] = prompt
+        # run_subagent(client, who, prompt, call_tool, toolbox) starts a new history with the prompt as its only message.
         result, _ = run_subagent(self.client, who, prompt, partial(self.subagent_tool, who), note_tools.NOTE_TOOLS)
 
         if name == "note-writer" and (self.claim_id in store.NOTES or not result["isError"]):
@@ -165,14 +183,19 @@ class NoteDesk:
         if name != "file_note":
             return note_tools.call_tool(name, args)
         try:
-            # Step 7: Mark every point of the note that no finding stands behind.
-            #   Why: the person who decides must see what nothing supports.
-            #   - Code compares each point's source and date with the findings.
+            # Step 7: Preserve attribution to the end: mark every point of the note that no finding stands behind.
+            #
+            #   Dana Cole checks each point of the note before she approves. A point with a made-up source, or with none, looks just as solid as one from the city damage register. She needs to see which points lead back to a finding that really came back, and which nothing supports.
+            #
+            #   So when the writer files the note, code compares each point's source and date with the findings and stores the answer with the point: subagent_tool(who, name, args) does it for file_note.
+            # traced(point, findings) is True only when a finding that came back has the same source and date as the point.
             points = [{"text": p["text"], "source": p.get("source"), "date": p.get("date"), "traced": traced(p, self.findings)}
                       for p in args["points"]]
+            # store.file_note(claim_id, points) files the note with each point's traced mark, for the person who approves.
             filed = store.file_note(self.claim_id, points)
             self.log(f"[7] the note has {len(points)} points, {sum(p['traced'] for p in points)} lead back to a finding")
             return ok(filed)
+        # A note in the wrong shape is not filed, and the writer gets the reason back.
         except (KeyError, TypeError, ValueError) as problem:
             return fail(f"the note was not filed: {problem}")
 

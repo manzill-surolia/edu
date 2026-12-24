@@ -38,19 +38,24 @@ def failure(result) -> str:
 
 def fixed_requests(custom_id: str, why: str, params: dict, document: str) -> dict[str, dict]:
     """The requests to send instead: {custom_id: params}. Empty when a person should take it."""
-    # Step 4: Change each failed request to fit the cause of its failure.
-    #   Why: the same request would most likely fail the same way.
-    #   - A text reply gets the firmer instruction.
-    #   - Send it unchanged only if nothing in it was wrong: a server error,
-    #     the 24 hours ran out, or schema_enforcement_failed.
+    # Step 4: Handle batch failures with appropriate modifications, such as chunking documents that exceeded context limits.
+    #
+    #   The same request would most likely fail the same way, so the cause decides the change. In this scripted run MS-900 is a scan of hundreds of pages, longer than Claude's context window, TW-1128's reply was cut off by max_tokens, and GS-77 ran out of its 24 hours.
+    #
+    #   So a document too long goes page by page, a cut-off reply gets twice the room, a text reply the firmer line, and a request with nothing wrong in it goes again as it was: fixed_requests(custom_id, why, params, document) returns them.
+    # A document too long for one request is chunked, if it has page breaks: split(doc_id, document) gives one request per page, each with its own custom_id, such as MS-900-p1.
     if why == "too long" and PAGE_BREAK in document:
         return {page_id: request_params(with_examples(page), params["tools"])
                 for page_id, page in split(custom_id, document).items()}
+    # A reply cut off by max_tokens gets the same request with twice the max_tokens.
     if why == "max_tokens":
         return {custom_id: params | {"max_tokens": params["max_tokens"] * 2}}
+    # A text reply gets the same document with FIRMER at the end, which asks for one tool call and no text.
     if why == "no tool call":
         firmer = f"{params['messages'][0]['content']}\n{FIRMER}"
         return {custom_id: params | {"messages": [{"role": "user", "content": firmer}]}}
+    # Nothing in the request was wrong (a server error, the 24 hours ran out, schema_enforcement_failed): a cause in SAME_AGAIN sends it unchanged.
     if why in SAME_AGAIN:
         return {custom_id: params}
+    # Anything else, such as a refusal, gets no new request: an empty dict means a person takes the document.
     return {}

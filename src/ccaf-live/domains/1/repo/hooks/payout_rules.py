@@ -6,6 +6,9 @@ The cap is a number; a payout above it is always wrong.
 How good a reason is has no sharp line.
   - The prompt asks for a good one.
   - A PostToolUse hook puts a poor one on a person's list. Nobody waits.
+That is the line between using hooks for deterministic guarantees (the
+cap) and relying on prompt instructions for probabilistic compliance
+(the reason).
 """
 
 from __future__ import annotations
@@ -30,16 +33,21 @@ class PayoutCap:
 
     def __call__(self, event: dict) -> dict:
         claim_id, amount = event["tool_input"]["claim_id"], event["tool_input"]["amount"]
-        # Step 5: Check the amount before the money goes out, on every pay_out.
-        #   Why: what Claude has read or thinks must not move the cap.
-        #   - The whole claim counts, earlier payouts too.
-        #   - Else paying a part of it would pass.
+        # Step 5: Intercept outgoing tool calls to enforce compliance rules: check every pay_out before money moves.
+        #
+        #   No claim gets more than $2,500 without a person. The old prompt said so too, "NEVER pay more than $2,500", and CL-311 was still paid $4,200; a check after the tool ran only flagged it once the money had gone. The check must also count the whole claim, earlier payouts too, or paying it in parts would pass.
+        #
+        #   So PayoutCap runs before every pay_out, adds what the claim was paid already, and denies the call when the total is over PAYOUT_CAP: its __call__(event) returns deny(reason), or {} for no objection.
+        # paid adds up every earlier payout of this claim in store.PAYMENTS.
         paid = sum(p["amount"] for p in store.PAYMENTS if p["claim_id"] == claim_id)
+        # total is the larger of the claim's amount and what would be paid with this call, so a part payment can't slip under.
         total = max(store.claim(claim_id)["amount"], paid + amount)
+        # Over PAYOUT_CAP, deny(reason) says that the tool must not run, and the reason names what to do instead.
         if total > PAYOUT_CAP:
             self.log(f"[5] pay_out {claim_id} ${amount:,.2f}: DENIED, the tool does not run")
             return deny(f"{claim_id} comes to ${total:,.2f}, over the cap of ${PAYOUT_CAP:,.2f}. This call paid nothing. "
                         "Call hand_to_person, and don't pay a part.")
+        # {} means no objection, and the payout runs.
         self.log(f"[5] pay_out {claim_id} ${amount:,.2f}: not over the cap, no objection")
         return {}
 
@@ -52,12 +60,16 @@ class ReasonCheck:
 
     def __call__(self, event: dict) -> dict:
         claim_id, reason = event["tool_input"]["claim_id"], event["tool_input"]["reason"]
-        # Step 7: Put a payout with a poor reason on a person's review list.
-        #   Why: the payout is right, only its text is thin, so nothing is stopped.
-        #   - The hook runs after the tool.
-        #   - Counting words is a rough test, good enough for a list.
+        # Step 7: Leave the reason to probabilistic compliance: a poor one goes on a review list, and nothing is stopped.
+        #
+        #   How good a payout's reason is has no sharp line, so the prompt asks for a good one, and Claude follows it most of the time, not always. CL-309's payout is right; only its reason, "Approved.", is thin. Stopping it would hold up money that is owed, so a person reads the reason once more instead.
+        #
+        #   So a PostToolUse hook on pay_out runs after the money has gone out, and a reason of fewer than four words goes on the review list: __call__(event) of ReasonCheck does it.
+        # Counting words is a rough test, but good enough to choose what a person reads again.
         vague = len(reason.split()) < 4
+        # store.review(claim_id, why) puts the claim on the review list, with the reason as it was written.
         if vague:
             store.review(claim_id, f"the reason only says \"{reason}\"")
         self.log(f"[7] pay_out {claim_id}, reason \"{reason}\": {'paid, and on the review list' if vague else 'fine'}")
+        # {} changes nothing: the result goes on to Claude as it is.
         return {}

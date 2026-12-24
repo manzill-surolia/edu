@@ -33,6 +33,7 @@
     "id": "C1.1",
     "title": "Verify the customer before any refund: a hook, not a prompt",
     "tasks": ["1.4", "1.5"],
+    "say": {"PreToolUse and PostToolUse hooks to enforce prerequisites": 1, "Check stop reason": 2, "Track successful verification": 3, "block downstream tool calls until prerequisite steps have completed": 4, "Return the blocked call to the model as an error result": 5, "Issue refund only if customer verified via get_customer": 6, "Agent finished without needing more tools": 7},
     "files": ["agent/loop.py", "hooks/verify_first.py", "agent/options.py", "mcp_server/tools.py", "CLAUDE.md"]
    }
   },
@@ -65,6 +66,7 @@
     "id": "C1.2",
     "title": "Two look-ups Claude can tell apart: fix the descriptions first",
     "tasks": ["2.1", "4.2"],
+    "say": {"Audit Current Tool Descriptions": 1, "Rewrite Descriptions with Clear Differentiation": 2, "Order Lookup Decision Tree": 3, "Add Few-Shot Examples": 4, "check my order": 5, "Incorrect tool selection": 6},
     "files": ["evals/compare.py", "evals/audit.py", "mcp_server/order_tools.py", "agent/prompts.py", "mcp_server/lookups.py", "CLAUDE.md"]
    }
   },
@@ -98,6 +100,7 @@
     "id": "C1.3",
     "title": "Case facts that a condensed history can't lose",
     "tasks": ["5.1", "1.5"],
+    "say": {"Progressive summarization risks": 1, "Extract and update case facts from result": 2, "facts block in every prompt": 3, "outside summarized history": 3, "If facts incomplete": 4, "Call missing tools to fill gaps": 4, "Which actions were automated vs escalated": 5, "Order status changed during resolution": 6, "Never lose precision on amounts, dates, or statuses": 7, "Output Final Summary with Preserved Facts": 8},
     "files": ["agent/conversation.py", "facts/case_facts.py", "facts/closing.py", "agent/history.py", "mcp_server/tools.py", "CLAUDE.md"]
    }
   }

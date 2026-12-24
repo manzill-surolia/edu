@@ -61,13 +61,17 @@ class Research:
         if not self.mapped:
             return {"system": files.prompt("coordinator_before"), "tools": [agent_tool(self.team)],
                     "messages": [{"role": "user", "content": f"Research topic: {self.topic}"}]}
-        # Step 1: Ask for a map of the whole topic before any search.
-        #   Why: Claude would stop at the first domains that come to mind.
-        #   - The system prompt says: map first.
-        #   - The request lists the angles to go through.
+        # Step 1: Decompose this topic into ALL relevant subdomains: ask for a map of the whole topic before any search.
+        #
+        #   Asked about blockchain in healthcare, the coordinator split it into payments, medical records and hospital administration, the first three ideas that came to mind, and so clinical decision support, drug development and regulatory compliance were never researched.
+        #
+        #   The fix is a first message that names six angles to look from (money, data, operations, rules, emerging, industry) and asks for a map before anybody starts: Research.first_request() builds it.
+        # ANGLES from coordinator/topic_map.py become one line each, so Claude has to look at every side of the topic.
         angles = "\n".join(f"- {name}: {about}" for name, about in ANGLES.items())
+        # files.prompt("decomposition_template") reads prompts/decomposition_template.md and fills in its {topic} and {angles}.
         request = files.prompt("decomposition_template").replace("{topic}", self.topic).replace("{angles}", angles)
         self.log(f"[1] the request names {len(ANGLES)} angles and asks for a map first")
+        # The system prompt of .claude/agents/research-coordinator.md says map first; think_tool(team) hands the map in, agent_tool(team) starts subagents.
         return {"system": files.agent(files.COORDINATOR).prompt,
                 "tools": [think_tool(list(self.team)), agent_tool(self.team)],
                 "messages": [{"role": "user", "content": request}]}
@@ -138,14 +142,19 @@ class Research:
         """Run one subagent per call. Returns call id -> the text for the coordinator, and whether it is an error."""
         answers = {}
         for call, result in zip(calls, self.run_all(calls)):
-            # Step 5: Keep each result under its domain.
-            #   Why: every part of the topic can then be traced.
-            #   - A subagent that stopped early is an error: a gap to name.
-            #   - One that found nothing says so: a gap to name too.
+            # Step 5: Do the result aggregation by domain: keep each subagent's result under the domain it was started for.
+            #
+            #   If all the results were piled together, a domain whose subagent found nothing, like telemedicine and genomic data in this library, or one that stopped early, would vanish without a trace.
+            #
+            #   The fix files every result under its domain of the map and tells the coordinator plainly when a subagent found nothing or stopped: Research.research(calls) does it for each call.
+            # self.map.find(name) gives the map's own name for the domain, so a result is never filed under another spelling.
             domain = self.map.find(call.input["domain"]) or call.input["domain"]
+            # self.results keeps the Result under that name, for the coverage note under the report.
             self.results[domain] = result
             self.log(f"[5] {domain}: {result.stopped or ' '.join(result.sources) or 'nothing found'}")
+            # The coordinator reads the findings, or "searched, nothing found" when the subagent brought back an empty list.
             back = {"domain": domain, "findings": result.findings or "searched, nothing found"}
+            # A subagent that stopped early comes back as an error (is_error), so the coordinator knows it can start it again.
             if result.stopped:
                 back = {"domain": domain, "error": f"no result: {result.stopped}. You can start it again"}
             answers[call.id] = json.dumps(back, ensure_ascii=False), bool(result.stopped)

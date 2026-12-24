@@ -33,10 +33,12 @@ def why_unfinished(envelope: object) -> str | None:
 
 
 def findings(envelope: dict) -> list[dict] | None:
-    # Step 6: Check that the run finished before reading the review.
-    #   Why: else an outage counts as a review without false positives.
-    #   - None means "it didn't finish".
-    #   - An empty list means "it found nothing".
+    # Step 6: Read the machine-parseable structured findings only from a run that finished.
+    #
+    #   A review that fails, for example by running out of turns (error_max_turns) or with an API error, posts no findings either. If we read that as an empty list, a broken run would look like the best review of all, "No issues found", and the comparison would count it as one without false positives.
+    #
+    #   So why_unfinished(envelope) is asked first, and findings(envelope) returns None for "it didn't finish" and a list for "it found these".
+    # None means the review didn't finish; a finished run's structured_output["issues"] may be empty, and then it found nothing.
     return None if why_unfinished(envelope) else envelope["structured_output"]["issues"]
 
 

@@ -21,23 +21,32 @@ def same_figures(one: dict, other: dict) -> bool:
 
 def decide(record: dict, found: Findings, before: dict | None, retries: int, max_retries: int = MAX_RETRIES) -> tuple[str, str]:
     """(what to do now, why a person is needed). `before` is the record of the try before this one."""
-    # Step 6: Give a figure that isn't in the report to a person, no retry.
-    #   Why: asking again can't find it, and may make Claude invent one.
-    #   - So this check comes first.
+    # Step 6: Give it to a person, since retries are ineffective when the required information is simply absent.
+    #
+    #   FR-103 is a flash report whose books are not closed yet: it prints no expenses and says the net income follows in November, so no second look can find those figures, and pressing Claude for them could only make it invent some.
+    #
+    #   So this check comes first, before any retry: decide(record, found, before, retries, max_retries) returns PERSON as soon as check(record, report) has put a figure in found.absent.
+    # found.absent holds each figure that no line of the report gives, such as FR-103's totalExpenses.
     if found.absent:
+        # A person gets the question at once, and no retry is sent.
         return PERSON, "a figure is not in the report, so no retry can find it"
 
-    # Step 5: End the loop: all fixed, the same figures back, or the limit.
-    #   Why: a retry helps only while a figure is left to fix.
-    #   - The same figures again: Claude stands by them, so the report
-    #     itself may be wrong.
-    #   - Claude's own doubts go to a person too.
+    # Step 5: Save a record that passes the checks, and escalate to human review when a retry can no longer help.
+    #
+    #   FR-104 prints a net income of 1,400,000 beside revenue of 6,200,000 and expenses of 4,700,000, so after a retry the same figures come back: the report itself doesn't add up, and a third try would cost a call and change nothing.
+    #
+    #   So the loop ends when nothing is left to fix, when the same figures return, or at the limit: decide(record, found, before, retries, max_retries) returns SAVE, RETRY or PERSON, with the reason.
+    # Nothing left to fix: the record is saved, unless Claude itself doubts it.
     if not found.fixable:
+        # extractionConfidence "low", or any flags Claude raised about the report, send it to a person with those words.
         if record["extractionConfidence"] == "low" or record["flags"]:
             return PERSON, "Claude doubts it: " + ("; ".join(record["flags"]) or "low confidence")
         return SAVE, ""
+    # same_figures(record, before): Claude stood by its figures after the error, so the report itself may be wrong.
     if before is not None and same_figures(record, before):
         return PERSON, "the same figures came back after a retry"
+    # Max retries exceeded: after MAX_RETRIES (2) second looks, a person takes over.
     if retries >= max_retries:
         return PERSON, f"still wrong after {retries} retries"
+    # Otherwise a figure is left to fix and a second look can help, so the loop sends the error back.
     return RETRY, ""

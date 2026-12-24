@@ -98,12 +98,19 @@ def embed(data: object) -> str:
 
 
 def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list[str]]:
-    """Where each step happens: {n: {file, from, to, action, why, more, text}}. A step's block is its comment and the
-    code under it, up to the first blank line. The comment is an action, the reason, and up to three details:
+    """Where each step happens: {n: {file, from, to, action, means, fix, how, comment, text}}. A step's block is its
+    comment and the code under it, up to the first blank line. The comment tells the step as a short story: the guide's
+    words, then two paragraphs split by an empty comment line (#): what that means in plain English (one line), and what
+    the fix is (one line). How the code does it is said in the code itself, a comment above each part ("how"):
 
-        # Step 3: Block every file change while in plan mode.
-        #   Why: Claude may read and search, but a plan must never cost a file.
-        #   - The Write is stopped before it runs, whatever reason Claude gives.
+        # Step 2: Tell access failures from valid empty results.
+        #
+        #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, ...
+        #
+        #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply: ...
+        if isinstance(raw, TimeoutError):
+            # A timeout means the source never answered: an access failure, worth a retry.
+            problem = ("transient", str(raw))
     """
     steps: dict[int, dict] = {}
     problems = []
@@ -126,35 +133,119 @@ def find_steps(files: dict[str, str], page: dict) -> tuple[dict[int, dict], list
                 while j < len(lines) and lines[j].strip().startswith(mark) and not STEP.match(lines[j]):
                     said.append(lines[j].strip()[len(mark):].strip())
                     j += 1
+            start, inline = j, []  # the code under the comment; a comment line in it says what the line below does
             while j < len(lines) and lines[j].strip() and not STEP.match(lines[j]):
+                code = lines[j].strip()
+                if code.startswith(mark):
+                    inline.append(code[len(mark):].replace("-->", "").strip())
                 j += 1
             said = [x.replace("-->", "").strip() for x in said]
-            parts: list[list[str]] = [[said[0]]]  # the action, then "Why: ...", then "- ..." details; other lines go on
-            for x in said[1:]:
-                if not x:
-                    continue
-                if x.startswith(("Why:", "- ")):
-                    parts.append([x])
-                else:
-                    parts[-1].append(x)
-            texts = [" ".join(p) for p in parts]
-            why = [t[4:].strip() for t in texts[1:] if t.startswith("Why:")]
-            steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], "why": why[0] if why else "",
-                        "more": [t[2:].strip() for t in texts[1:] if t.startswith("- ")], "said": said,
-                        "text": texts[0] + (f" Why: {why[0]}" if why else "".join(" " + t for t in texts[1:]))}
+            paras: list[list[str]] = [[]]  # the action (it may run on), then the paragraphs, split by empty lines
+            for k, x in enumerate(said):
+                if len(paras) == 3 and paras[2]:  # the fix is one line: what follows it is the code's first comment
+                    inline[:0] = [y for y in said[k:] if y]
+                    break
+                if x:
+                    paras[-1].append(x)
+                elif paras[-1]:
+                    paras.append([])
+            texts = [" ".join(p) for p in paras if p]
+            told = dict(zip(("means", "fix"), texts[1:3]))
+            steps[n] = {"file": rel, "from": i + 1, "to": j, "action": texts[0], "means": told.get("means", ""),
+                        "fix": told.get("fix", ""), "how": [x for x in inline if x], "paragraphs": len(texts) - 1,
+                        "lines": [len(x) for x in paras if x][1:],
+                        "said": said, "comment": " ".join(texts + inline),
+                        "text": texts[0] + (" " + SENTENCE.split(told["means"])[0] if told.get("means") else "")}
     return steps, problems
 
 
-def check_step(pid: str, n: int, step: dict) -> list[str]:
-    """A step comment reads as a call to action and the reason for it, in short lines (see find_steps)."""
+def names_code(how: str, here: str, files: dict[str, str]) -> bool:
+    """A How: line names real code: a function or class the project defines (`after_tool(name, args)`), a file of the
+    project (`errors/error_form.py`, `SKILL.md`), or a `name` in backticks that the step's own file has."""
+    for name in re.findall(r"([A-Za-z_][\w.]*)\(", how):
+        last = name.split(".")[-1]
+        if any(re.search(rf"^\s*(?:async\s+)?(?:def|class|function)\s+{re.escape(last)}\b|^\s*(?:export\s+)?(?:const|let|var)\s+{re.escape(last)}\b"
+                         rf"|^{re.escape(last)}\s*=", t, re.M) for f, t in files.items() if not f.startswith("course/")):
+            return True
+    words = set(re.findall(r"[\w./-]+", how))
+    if any(f in words or f.split("/")[-1] in words for f in files if "." in f.split("/")[-1] and f.split("/")[-1] != "__init__.py"):
+        return True
+    return any(x in files.get(here, "") for x in re.findall(r"`([^`\n]{2,})`", how))
+
+
+def norm(text: str) -> str:
+    """Text as compared for the guide's words: lower case, plain quotes and dashes, one space."""
+    text = text.translate(str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-"}))
+    return " ".join(text.lower().split())
+
+
+def is_phrase(words: str) -> bool:
+    """Words worth tying a step to: two or more words (10 characters or more), or a name from the code (process_refund)."""
+    return (len(words.split()) >= 2 and len(words) >= 10) or bool(re.fullmatch(r"[\w.]*[_.(][\w.()]*", words) and len(words) >= 6)
+
+
+def check_said(pid: str, say: object, sources: list[str], steps: dict, tied: dict[int, list[str]]) -> tuple[dict, list[str]]:
+    """The code says the guide's words: pages.json "say" ({"the guide's words": step or [steps]}) ties each step of the
+    program to words of the text that the right pane shows for it (or of its task statements). Every phrase is in that
+    text and in the step's comment, word for word; and every step's action (its first line) has one of its phrases.
+    `tied` holds what else already ties a step (a domain bullet's "words"). Returns {step: [phrases]} and the problems."""
+    problems, have = [], {str(n): list(v) for n, v in tied.items()}
+    if not isinstance(say, dict):
+        return have, [f'{pid}: pages.json needs "say": {{"words of the right pane": step, ...}}, so each step of the program '
+                      "says the guide's words (AUTHORING.md)"]
+    text = norm(" \n ".join(sources))
+    for words, at in say.items():
+        nums = at if isinstance(at, list) else [at]
+        if not is_phrase(words):
+            problems.append(f"{pid}: say: {words!r} is too short: two or more words, or a name from the code")
+        elif norm(words) not in text:
+            problems.append(f"{pid}: say: {words!r} is not in the text the right pane shows for this program, word for word")
+        for n in nums:
+            n = str(n) if isinstance(n, int) else None
+            if n not in steps:
+                problems.append(f"{pid}: say: {words!r} points at a step the program doesn't have: {at!r}")
+            elif norm(words) not in norm(steps[n]["comment"]):
+                problems.append(f"{pid}: say: {words!r} is not in the comment of Step {n} ({steps[n]['file']}:{steps[n]['from']})")
+            else:
+                have.setdefault(n, []).append(words)
+    for n, st in steps.items():
+        if not any(norm(w) in norm(st["action"]) for w in have.get(n, [])):
+            problems.append(f"{pid}: {st['file']}:{st['from']} Step {n}: its first line says none of the guide's words; "
+                            "tie it with \"say\" and put the words in the action")
+    return have, problems
+
+
+def plain_text(path: str, files: dict[str, str]) -> str:
+    """What a file (or a folder: its README) says, as norm() compares it: comment marks taken off each line. A JSON file
+    can't hold a comment, so its folder's README speaks for it too."""
+    path = path.rstrip("/")
+    folder = path if path not in files else path.rsplit("/", 1)[0] if "/" in path else ""
+    texts = [files.get(path, ""), files.get(f"{folder}/README.md" if folder else "README.md", "")]
+    return norm(" ".join(re.sub(r"^\s*(?:#+|//|\*|<!--|-->)\s?", "", line) for t in texts for line in t.splitlines()))
+
+
+def statement_text(page: dict, tasks: dict) -> list[str]:
+    """The exam guide's text of a program's task statements: titles, Knowledge and Skills bullets."""
+    return [x for t in page.get("tasks", []) for x in [tasks.get(t, {}).get("title", ""), *tasks.get(t, {}).get("knowledge", []),
+                                                       *tasks.get(t, {}).get("skills", [])]]
+
+
+def check_step(pid: str, n: int, step: dict, files: dict[str, str] | None = None) -> list[str]:
+    """A step comment is the guide's words and two one-line paragraphs: what they mean in plain English, and the fix.
+    The code under it says how, line by line: a comment above each part, naming real code (see find_steps)."""
     where, problems = f"{pid}: {step['file']}:{step['from']} Step {n}", []
-    if not step["action"] or len(step["action"]) > 70:
-        problems.append(f"{where}: the first line is the action, at most 70 characters ({len(step['action'])})")
-    if not step["why"]:
-        problems.append(f"{where}: add a line 'Why: <the reason this step is done>' under the action")
-    if len(step["more"]) > 3:
-        problems.append(f"{where}: at most 3 '- ' details ({len(step['more'])})")
-    problems += [f"{where}: a comment line over 76 characters: {x[:50]!r}" for x in step.pop("said") if len(x) > 76][:1]
+    if not step["action"] or len(step["action"]) > 120:
+        problems.append(f"{where}: the first line is the guide's words, at most 120 characters ({len(step['action'])})")
+    if step["paragraphs"] != 2 or step["lines"] != [1, 1]:
+        problems.append(f"{where}: after the first line, two paragraphs of one comment line each, split by an empty '#' line: "
+                        "what the guide's words mean in plain English, then what the fix is")
+    if not step["how"]:
+        problems.append(f"{where}: say how the code does it inside the code: a comment line above each part of it")
+    elif files is not None and not names_code(" ".join([step["fix"], *step["how"]]), step["file"], files):
+        problems.append(f"{where}: the comments in the code name no function (with its parameters), class or file of the project")
+    step.pop("said")
+    problems += [f"{where}: a comment in the code is one sentence or two, at most 200 characters: {x[:50]!r}"
+                 for x in step["how"] if len(x) > 200][:1]
     return problems
 
 
@@ -374,7 +465,7 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
     """The scenario's sentences, each cut into plain and linked parts. A link's target is a page id or a path in repo/."""
     first = {p["id"]: p["files"][0] for p in pages}
     owner = {f: p["id"] for p in reversed(pages) for f in p["files"]}
-    problems, spans = [], []
+    problems, spans, lit = [], [], {}
     for words, to in links.items():
         path = first.get(to, to).rstrip("/")
         if text.count(words) != 1:
@@ -383,6 +474,15 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
             problems.append(f"links: {to!r} is neither a page id nor a path in repo/")
         else:
             spans.append((text.index(words), text.index(words) + len(words), path))
+            if to in first:  # the code says these words too: in a step of that program, which the link lights
+                i = next(k for k, p in enumerate(pages) if p["id"] == to)
+                hit = [n for n, st in pages[i].get("steps", {}).items() if norm(words) in norm(st["comment"])]
+                if hit:
+                    lit[words] = (i, hit[0], pages[i]["steps"][hit[0]]["file"])
+                else:
+                    problems.append(f"links: {words!r} leads to {to}, but no step comment of {to} says these words")
+            elif norm(words) not in plain_text(path, files):
+                problems.append(f"links: {words!r} leads to {path}, which doesn't say these words (its header or its folder's README)")
     spans.sort()
     problems += [f"links: {text[a[0]:a[1]]!r} and {text[b[0]:b[1]]!r} overlap" for a, b in zip(spans, spans[1:]) if b[0] < a[1]]
     reached = {owner.get(path) for _, _, path in spans}
@@ -393,7 +493,10 @@ def text_links(text: str, links: dict[str, str], pages: list[dict], files: dict[
         for start, end, path in [s for s in spans if at <= s[0] < stop]:
             if end > stop:
                 problems.append(f"links: {text[start:end]!r} runs over the end of a sentence")
-            parts += [{"words": text[at:start]}, {"words": text[start:end], "to": path}]
+            part = {"words": text[at:start]}, {"words": text[start:end], "to": path}
+            if text[start:end] in lit:
+                part[1].update(zip(("page", "step", "to"), lit[text[start:end]]))
+            parts += part
             at = end
         out.append([p for p in [*parts, {"words": text[at:stop]}] if p["words"]])
         at = stop + 1
@@ -430,7 +533,7 @@ def check_page(page: dict, kind: str, files: dict[str, str], out: str, weights: 
     found, dup = find_steps(files, page)
     problems += dup
     for n, st in found.items():
-        problems += check_step(pid, n, st)
+        problems += check_step(pid, n, st, files)
     printed = {int(m) for m in re.findall(r"^\[(\d+)\]", out, re.M)}
     if not found:
         problems.append(f"{pid}: no '# Step 1:' comment in {', '.join(page['files'])}")
@@ -643,15 +746,30 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
     on the task's page, {"k1": {"step": 2}, "s3": {"file": "loop/old_loops.py"}} (k: knowledge, s: skills, from 1).
     Every bullet needs one, as every step of an exercise has its code: a step of the task's own program (its file and
     [n] light up), or a file of the project."""
-    guide, out = page.get("guide") or {}, {}
+    guide, out, tied = page.get("guide") or {}, {}, page.setdefault("tied", {})
     for key, letter in (("knowledge", "k"), ("skills", "s")):
         out[key] = []
         for i, text in enumerate(task.get(key, []), 1):
             g, at = guide.get(f"{letter}{i}") or {}, f"{page.get('id')}: guide {letter}{i}"
+            words = g.get("words") if isinstance(g.get("words"), list) else []
+            if not words:
+                problems.append(f"{at}: \"words\": the bullet's own words that the code's comment says too, word for word "
+                                f"(one or more of {text[:60]!r}…)")
+            for w in words:
+                if not is_phrase(w) or norm(w) not in norm(text):
+                    problems.append(f"{at}: words: {w!r} is not two or more words of the bullet, word for word")
             if "step" in g and str(g["step"]) in page.get("steps", {}):
-                out[key].append({"text": text, "step": str(g["step"]), "to": page["steps"][str(g["step"])]["file"], "why": g.get("why", "")})
+                st = page["steps"][str(g["step"])]
+                for w in words:
+                    if norm(w) not in norm(st["comment"]):
+                        problems.append(f"{at}: words: {w!r} is not in the comment of Step {g['step']} ({st['file']}:{st['from']})")
+                    else:
+                        tied.setdefault(int(g["step"]), []).append(w)
+                out[key].append({"text": text, "step": str(g["step"]), "to": st["file"], "why": g.get("why", ""), "words": words})
             elif "file" in g and (g["file"] in files or any(f.startswith(g["file"].rstrip("/") + "/") for f in files)):
-                out[key].append({"text": text, "to": g["file"], "why": g.get("why", "")})
+                said = plain_text(g["file"], files)
+                problems += [f"{at}: words: {w!r} is not in {g['file']} (its header or its folder's README)" for w in words if norm(w) not in said]
+                out[key].append({"text": text, "to": g["file"], "why": g.get("why", ""), "words": words})
             else:
                 problems.append(f"{at}: give the step of this program or the file of the project that shows {text[:60]!r}…")
                 out[key].append({"text": text})
@@ -660,12 +778,21 @@ def statement_links(page: dict, task: dict, files: dict, problems: list[str]) ->
     return out
 
 
+def said_of(page: dict, tasks: dict, problems: list[str]) -> dict:
+    """A domain's program: its steps say the words of its task statement's bullets ("words" in "guide", read by
+    statement_links first), and "say" ties the steps no bullet leads to. Returns nothing for the section itself."""
+    page["said"], bad = check_said(page["id"], page.get("say", {}), statement_text(page, tasks), page["steps"],
+                                   {int(n): w for n, w in page.pop("tied", {}).items()})
+    problems += bad
+    return {}
+
+
 def page_out(p: dict) -> dict:
     """What the web page needs of a program. In a page of several projects, its paths start with its project's folder."""
     base = p.get("base", "")
     at = (lambda f: f"{base}/{f}") if base else (lambda f: f)
     change = {"files": lambda v: [at(f) for f in v], "run": at, "steps": lambda v: {n: {**st, "file": at(st["file"])} for n, st in v.items()}}
-    out = {k: change.get(k, lambda v: v)(p[k]) for k in ("title", "files", "run", "module", "steps", "output", "live") if k in p}
+    out = {k: change.get(k, lambda v: v)(p[k]) for k in ("title", "files", "run", "module", "steps", "output", "live", "said") if k in p}
     return out | ({"base": base} if base else {})
 
 
@@ -733,6 +860,9 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
             steps, bad = developer_steps(own.get("README.md", ""), own, at, good[0] if good else None)
             problems += bad
             for p in good:
+                sheet_text = [x for x in case["lines"] if not re.match(r"\s*[A-E]\)", x) and not x.rstrip().endswith("?")]
+                p["said"], bad = check_said(p["id"], p.get("say"), sheet_text + statement_text(p, tasks), p["steps"], {})
+                problems += [f"{at}: {x}" for x in bad]
                 p["base"] = folder
                 sections.append({"kicker": f"Case study {k}", "title": case["title"], "to": folder, "base": folder, "page": len(pages),
                                  "program": f"{folder}/{p['run']}", "problem": proj.get("problem"), "fix": steps, "about": proj.get("about")})
@@ -767,6 +897,7 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
                 sections.append({"kicker": f"Task {t}", "title": tasks[t]["title"], "href": f"/CCAF/#nav-task-{slug}", "to": page["files"][0],
                                  "page": pages.index(page), "program": page["run"],
                                  "statement": statement_links(page, tasks[t], files, problems),
+                                 **said_of(page, tasks, problems),
                                  "lectures": [{"id": x["id"], "files": lecture_out(x)["files"]} for x in lectures[t]],
                                  "uses": imported_folders(page["files"][0].split("/")[0], files)})
         named = {m.split("/")[0] for step in (data.get("about") or {}).get("flow") or [] for m in re.findall(r"`([^`]+)`", step)}
@@ -786,6 +917,10 @@ def build(kind: str, n: int, pool: ThreadPoolExecutor, tasks: dict, weights: dic
         ok, bad = check_programs(where, kind, repo, files, pages, data.get("about"), [one(i) for i in range(1, spec["pages"] + 1)], pool, tasks, weights)
         problems += bad
         shown = {"domains": brief["domains"]}  # the exam's text, broken down
+        for i, p in enumerate(ok):
+            source = [brief["steps"][i]] if kind == "exercises" and i < len(brief["steps"]) else [brief.get("text", "")]
+            p["said"], bad = check_said(p["id"], p.get("say"), source + statement_text(p, tasks), p["steps"], {})
+            problems += [f"{where}: {x}" for x in bad]
         if kind == "exercises":
             shown |= {"objective": brief["objective"], "steps": [{"to": p["files"][0], "lines": SENTENCE.split(s)} for p, s in zip(ok, brief["steps"])]}
         elif len(ok) == spec["pages"]:

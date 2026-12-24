@@ -45,21 +45,26 @@ def refine(client, sample: list[Pull], log=quiet) -> Refined:
         if enough(done.rounds[-1]):
             return done
 
-        # Step 4: Add the section that answers each kind of problem.
-        #   Why: a kind of problem shows a gap in the prompt; one test doesn't.
-        #   - The sections of one round go in together.
-        #   - A kind that comes back despite its section means the words were
-        #     not clear: the next section holds examples.
+        # Step 4: Iterate on the prompt based on sample results: add the section that answers each kind of problem.
+        #
+        #   In this scripted run, with the three vague lines, all five answers build their own data, repeat a test the project already has and miss the case the change is about: tests that don't match the project's fixture conventions and duplicate scenarios already covered by existing tests. The same problem in many answers is a gap in the prompt, not a bad test, so it is fixed in the standards.
+        #
+        #   So each kind of problem of this round gets the next section of .claude/CLAUDE.md that answers it, from RULES, all in one go, in refine(client, sample, log).
         added = []
+        # by_kind(found) groups the round's problems by kind: own data, repeat, edge case, broken.
         for kind in by_kind(done.rounds[-1]):
+            # RULES[kind] lists the sections that answer a kind, in order: first the words, then the examples.
             sections = RULES.get(kind, [])
+            # The first section not used yet is added; a kind that comes back despite its words gets the next one.
             if new := next((name for name in sections if name not in done.sections), None):
                 added.append(new)
                 log(f"[{4 if new == sections[0] else 5}] {kind} -> add the section \"{new}\"")
             else:
                 log(f"    {kind} -> no section is left for this")
+        # No section is left for any problem: more rounds would only cost requests.
         if not added:
             return done
+        # standards(sections) builds the new text from .claude/CLAUDE.md, with only the sections chosen so far.
         done.sections += added
         done.text = standards(done.sections)
 

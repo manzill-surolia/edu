@@ -42,21 +42,28 @@ class Outcome:
 
 
 def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
-    # Step 5: Send one labelled request through the agent loop.
-    #   Why: one loop for every set-up, so a difference comes from the words.
-    #   - Right means: the run ended normally,
-    #     and it called the labelled tool and no other.
+    # Step 5: Test tool selection: run each labelled request, like "check my order", and compare its calls with the label.
+    #
+    #   evals/requests.json has five customer messages, each labelled with the tool that is right for it, or none ("Can you look at my order?" should get a question back). Each of the three set-ups ("vague" descriptions, "clear" descriptions, and clear ones "+ prompt") sends the same message through the same loop, so any difference in the pick comes from the words Claude reads.
+    #
+    #   So each request runs through the agent loop and is judged by what it really called and what came back: try_request(client, item, tools, system).
+    # run_agent(client, request, system, tools, call_tool) is the same loop for all three set-ups; only tools and system change.
     run = run_agent(client, item["request"], system=system, tools=tools, call_tool=call_tool)
-    wanted = {item["tool"]} if item["tool"] else set()  # no label means: call nothing, ask the customer
+    # No label means the right move is to call nothing and ask the customer.
+    wanted = {item["tool"]} if item["tool"] else set()
+    # Right means the run ended normally and called the labelled tool and no other; orders_in(result) counts what came back.
     return Outcome(run, right=run.finished and set(run.calls) == wanted,
                    orders=sum(orders_in(r) for r in run.results),
                    size=sum(len(part["text"]) for r in run.results for part in r["content"]))
 
 
 def score(outcomes: list[Outcome]) -> str:
-    # Step 6: Count the results over all requests, of both kinds.
-    #   Why: winning one kind and losing the other only moves the mistake.
-    #   - Count right picks, orders sent back and characters read.
+    # Step 6: Count incorrect tool selection and response size over all requests, for each set-up.
+    #
+    #   One request proves little: a set-up that always picks lookup_order would win the "where is my order" messages and lose every "list my orders" one. The mistake also shows in the size of what came back: the wrong pick sends back 25 orders, about 2,500 characters that Claude reads again on every later turn.
+    #
+    #   So for each set-up the run adds up the right picks (every other request is an incorrect tool selection), the orders sent back and their characters: score(outcomes).
+    # Right picks out of all requests, then the orders and characters the tools sent back to Claude.
     return (f"{sum(o.right for o in outcomes)} of {len(outcomes)} right, {sum(o.orders for o in outcomes)} orders, "
             f"{sum(o.size for o in outcomes):,} characters")
 

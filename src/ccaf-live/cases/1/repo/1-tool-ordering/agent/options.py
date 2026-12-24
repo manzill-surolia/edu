@@ -26,11 +26,15 @@ def quiet(line: str) -> None:
 
 def hooks_for(guard, log=quiet) -> dict:
     """{event: [(matcher, function)]}. A matcher is a pattern for the tool's full name."""
-    # Step 1: Tie the hook to its tools by name.
-    #   Why: only calls that need a verified customer should pass through it.
-    #   - PreToolUse runs before the two guarded tools and can deny the call.
-    #   - PostToolUse runs after get_customer, the one place that verifies.
+    # Step 1: Register PreToolUse and PostToolUse hooks to enforce prerequisites, each tied to its tools by name.
+    #
+    #   A hook is our own function that runs around a tool call: a PreToolUse hook runs before the tool and can stop it, a PostToolUse hook runs after it and reads its result. Our rule needs both: before lookup_order or process_refund it must ask "who is verified?", and after get_customer it must note who was found. get_customer itself must never be blocked, or nobody could ever be verified.
+    #
+    #   So one table ties each hook to a pattern of tool names, and agent/loop.py and the Agent SDK both read it: hooks_for(guard, log) builds it.
+    # GUARDED matches lookup_order and process_refund, so guard.before_tool(event) runs before each of them.
+    # RECORDED matches only get_customer, so guard.after_tool(event) runs after the one tool that can verify a customer.
     hooks = {"PreToolUse": [(GUARDED, guard.before_tool)], "PostToolUse": [(RECORDED, guard.after_tool)]}
+    # The run prints the table, so you can see which tool names each hook watches.
     log(f"[1] PreToolUse  on {GUARDED}")
     log(f"[1] PostToolUse on {RECORDED}")
     return hooks

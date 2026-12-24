@@ -46,21 +46,24 @@ def comment_text(issue: dict) -> str:
 
 
 def takes_comment(issue: dict, shown: set[tuple[str, int]]) -> bool:
-    # Step 5: Comment inline only on diff lines; the rest go in the summary.
-    #   Why: GitHub answers 422 to a comment on any other line.
-    #   - Claude may read more files than the pull request changes,
-    #     and an issue in one of them is still worth telling.
-    #   - A loop that doesn't expect the 422 stops: later issues are lost.
+    # Step 5: Post inline comments at specific line numbers only on lines of the diff; the rest go in the summary.
+    #
+    #   Claude may read more files than the pull request changes; in the scripted run its issue in src/lib/db.js, line 6, is on no line of the diff, where GitHub answers 422 to an inline comment.
+    #
+    #   So each issue is checked against the lines that the diff shows before anything is posted: takes_comment(issue, shown) says whether it can go on its line.
+    # shown holds a (path, line) pair for every line of the new files that the diff shows.
     return (issue["path"], issue["line"]) in shown
 
 
 def has_comment(issue: dict, comments: list[dict]) -> bool:
-    # Step 7: Skip an issue that already has its comment.
-    #   Why: the job runs after every push, and a comment must not come twice.
-    #   - Same file, line and category: same issue, however Claude words it.
-    #   - GitHub moves a comment's line when lines above it change,
-    #     and drops it when that line changed: then a new comment is due.
+    # Step 7: Avoid duplicate comments when re-running reviews after new commits: skip an issue that has its comment.
+    #
+    #   The job runs after every push, so the SQL injection on line 10 of src/api/auth.js would get a second comment each time, however Claude words it.
+    #
+    #   So code, not Claude, compares the issue with the comments from earlier pushes: has_comment(issue, comments) looks for the same file, line and category.
+    # The category is matched in the "[SEVERITY] category: " start of the comment, as comment_text(issue) writes it.
     category = re.escape(issue["category"])
+    # GitHub moves a comment's line when lines above it change, and drops it when that line changed: then no comment matches, and a new one is due.
     return any((c.get("path"), c.get("line")) == (issue["path"], issue["line"])
                and re.match(rf"\[[A-Z]+\] {category}: ", c.get("body") or "") for c in comments)
 
@@ -73,15 +76,18 @@ def post(review: dict, shown: set[tuple[str, int]], github: GitHub) -> Posted:
             done.in_summary.append(issue)
         elif has_comment(issue, there):
             done.already.append(issue)
-        # Step 6: Post one comment per issue, on its file and line.
-        #   Why: an issue on its line is seen where the code is.
-        #   - With the commit that the line number belongs to.
-        #   - If GitHub refuses the line, the issue goes into the summary,
-        #     so no issue gets lost on the way.
+        # Step 6: Workflow posts inline comments at specific lines: one comment per issue, on its file and line.
+        #
+        #   An issue on its line is seen where the code is: the developer opens src/api/auth.js in the pull request and finds the comment on its SQL injection right under line 10.
+        #
+        #   So every issue that takes a comment gets one call, with the commit its line number belongs to: post(review, shown, github) goes through them, the most serious first.
+        # github.comment_on_line(path, line, body) posts comment_text(issue) and returns False when GitHub refuses the line with a 422.
         elif github.comment_on_line(issue["path"], issue["line"], comment_text(issue)):
             done.on_line.append(issue)
+        # A refused line puts the issue in the summary, so no issue gets lost on the way.
         else:
             done.in_summary.append(issue)
+    # summary_text(review, done) counts the levels and lists what is not on a line; github.comment(body) posts it once.
     done.summary = summary_text(review, done)
     github.comment(done.summary)
     return done

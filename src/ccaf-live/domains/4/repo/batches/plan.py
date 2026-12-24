@@ -5,6 +5,10 @@ The plan: now or in a batch, its cost, and when a batch has to leave.
            failed, when time has passed
   slack()  the sum behind both questions of time: when must a batch
            go out, and how often, if work comes in all day?
+
+The Message Batches API: 50% cost savings (BATCH_PRICE), an up to
+24-hour processing window (BATCH_LIMIT), and no guaranteed latency
+SLA: most batches end within an hour, but nobody promises that.
 """
 
 from __future__ import annotations
@@ -22,11 +26,12 @@ GAPS = (24, 12, 8, 6, 4, 3, 2, 1)  # hours between two batches, so that they lea
 
 
 def way(needed_in: timedelta, own_tools: bool = False) -> str:
-    # Step 2: Ask when the result is needed, and send it now if that's too soon.
-    #   Why: a batch can take 24 hours, and a small one isn't faster.
-    #   - Needed within 24 hours plus the time for a repair: now.
-    #   - Claude needs our own tools on the way: now too. Nobody runs our
-    #     code inside a batch, so every turn would be a batch of its own.
+    # Step 2: Batch only non-blocking, latency-tolerant workloads: send work now if its result is needed too soon.
+    #
+    #   A batch costs half, but it can take 24 hours, and a small one isn't faster. Tracing a payment is no fit either, however long it may take: the batch API does not support multi-turn tool calling within a single request, so each turn Claude takes with our tools would be a batch of its own.
+    #
+    #   So each kind of work is asked when its result is needed and whether it needs our tools on the way: way(needed_in, own_tools) answers "now" or "batch".
+    # BATCH_LIMIT + REPAIR is 25 hours: a batch may take 24, and one hour is kept for repairs; own_tools sends it now whatever the time.
     return NOW if own_tools or needed_in < BATCH_LIMIT + REPAIR else BATCH
 
 
@@ -37,11 +42,12 @@ def cost(work: Work, go: str) -> float:
 
 
 def slack(needed_in: timedelta, waits: timedelta = timedelta(0)) -> timedelta:
-    # Step 7: Count back from when the result is needed, with the whole 24 hours.
-    #   Why: what is left is the time to repair the failed requests.
-    #   - Not the usual hour: the whole 24 hours.
-    #   - If work comes in all day, it also waits for the next batch:
-    #     at most the time between two of them.
+    # Step 7: Calculate batch submission frequency based on SLA constraints, counting with the whole 24 hours.
+    #
+    #   An invoice that comes in just after a batch left waits for the next one, then the batch may take 24 hours. With a batch every 4 hours, 30 - 4 - 24 leaves 2 hours to repair what failed: 4-hour windows to guarantee 30-hour SLA with 24-hour batch processing.
+    #
+    #   So the plan counts back from the promise, never with the usual hour, and every(promise) picks the longest gap that still leaves REPAIR: slack(needed_in, waits) gives the time that is left.
+    # needed_in - waits - BATCH_LIMIT: the promise, less the wait for the next batch, less its full 24 hours.
     return needed_in - waits - BATCH_LIMIT
 
 

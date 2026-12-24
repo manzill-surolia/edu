@@ -37,31 +37,36 @@
    "id": "E1.1",
    "title": "Four MCP tools, two of them easy to confuse",
    "tasks": ["2.1"],
-   "files": ["mcp_server/tools.py"]
+   "files": ["mcp_server/tools.py"],
+   "say": {"two tools with similar functionality": 1, "selection confusion": 1, "detailed descriptions that clearly differentiate each tool's purpose, expected inputs, and boundary conditions": 2, "boundary conditions": 3, "avoid selection confusion": 4}
   },
   {
    "id": "E1.2",
    "title": "The agentic loop: stop_reason decides what happens next",
    "tasks": ["1.1"],
-   "files": ["agent/loop.py"]
+   "files": ["agent/loop.py"],
+   "say": {"sending requests to Claude": 1, "stop_reason to determine whether to continue tool execution or present the final response": 2, "continue tool execution": 3, "tool results to conversation context between iterations": 4, "present the final response": 5, "stop reasons correctly": 6}
   },
   {
    "id": "E1.3",
    "title": "Structured errors: tell Claude what kind of failure it was",
    "tasks": ["2.2"],
-   "files": ["mcp_server/errors.py", "mcp_server/server.py"]
+   "files": ["mcp_server/errors.py", "mcp_server/server.py"],
+   "say": {"errorCategory (transient/validation/permission)": 1, "Add structured error responses to your tools": 2, "isRetryable boolean, and human-readable descriptions": 2, "wasted retry attempts": 3, "retrying transient errors": [3, 4], "handles each error type appropriately": 4, "validation errors (invalid input)": 5, "permission errors": 6, "business errors to the user": 7}
   },
   {
    "id": "E1.4",
    "title": "A hook that blocks payments over $500 and escalates them",
    "tasks": ["1.5", "5.2"],
-   "files": ["hooks/payment_limit.py", "escalation/workflow.py"]
+   "files": ["hooks/payment_limit.py", "escalation/workflow.py"],
+   "say": {"to enforce a business rule": 1, "programmatic hook that intercepts tool calls": 2, "threshold amount": [3, 4], "redirecting to an escalation workflow when triggered": 4, "deterministic guarantees": 5, "business rules require guaranteed compliance": 6}
   },
   {
    "id": "E1.5",
    "title": "One message, four concerns, one reply",
    "tasks": ["1.4"],
-   "files": ["agent/concerns.py"]
+   "files": ["agent/concerns.py"],
+   "say": {"multi-concern messages": 1, "decomposes the request": 1, "investigating each in parallel using shared context": 2, "handles each concern": 3, "before synthesizing a unified resolution": 4, "a unified response": 5}
   }
  ]
 }

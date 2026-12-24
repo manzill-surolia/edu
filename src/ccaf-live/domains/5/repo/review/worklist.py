@@ -35,11 +35,14 @@ class Check:
 
 def worklist(checks: list[Check], room: int) -> tuple[list[Check], list[Check]]:
     """(today, waiting)"""
-    # Step 7: Put sampled forms first, then the oldest day, riskiest first.
-    #   Why: sampled forms watch over all that goes on by itself.
-    #   - Within a day: the most wrong values to expect come first.
-    #   - What has no room waits; no threshold is lowered to make it fit.
+    # Step 7: Fit the list to limited reviewer capacity: the sample first, then the oldest day, riskiest first.
+    #
+    #   People can check 50 forms a day, and opening a form is what takes the time. Every form with a value of low model confidence goes to human review, but limited reviewer capacity sets how many fit: when more forms are doubtful than fit, the list decides which come first.
+    #
+    #   What has no room waits for the next day; no threshold is lowered to make it fit, and nothing goes on unchecked: worklist(checks, room) returns today's list and the forms that wait.
+    # Sorted by (not sampled, came_on, -risk, form_id): the sample watches all that goes on, and risk is how many wrong values to expect.
     order = sorted(checks, key=lambda check: (not check.sampled, check.came_on, -check.risk, check.form_id))
+    # order[:room] is today's list, as long as the reviewers' day; order[room:] waits, and is not sent on unchecked.
     return order[:room], order[room:]
 
 

@@ -54,16 +54,21 @@ def by_id(judged: list[dict], claims: list[dict]) -> dict[str, dict]:
 
 
 def route(finding: dict, verdict: dict | None, limits: dict[str, float | None]) -> tuple[str, str]:
-    # Step 5: Route a finding by its level; use confidence only to call a person.
-    #   Why: the level says how bad it is, confidence how sure the check is.
-    #   - Not: "post it from 0.85 on, else hide it".
-    #   - That hides a serious problem because it is hard to prove,
-    #     and posts a small one because it is easy to see.
+    # Step 5: Enable calibrated review routing: the level says where a finding goes, a low confidence brings a person.
+    #
+    #   The check is a verification pass where the model self-reports confidence alongside each finding. "Post it from 0.85 on, else hide it" would hide a serious problem because it is hard to prove, and post a small one because it is easy to see.
+    #
+    #   So the level decides the place, and a confidence below its measured limit only calls a person, never hides a finding: route(finding, verdict, limits) gives where it goes and why.
+    # takes(finding) says if it takes one file or two to see; each has its own limit, measured on earlier verdicts.
     limit = limits.get(takes(finding))
+    # No verdict from the check: a person looks first.
     if verdict is None:
         return PERSON, "no verdict"
+    # No limit, or a confidence below it: a person looks first, whatever the verdict.
     if limit is None or verdict["confidence"] < limit:
         return PERSON, f"{verdict['verdict']}, but only {verdict['confidence']:.2f} sure"
+    # Rejected and sure enough: dropped, with the check's reason in the log.
     if verdict["verdict"] == "rejected":
         return DROPPED, verdict["why"]
+    # Confirmed and sure enough: BY_LEVEL[level] decides; high closes the merge, medium and low are a comment.
     return BY_LEVEL[finding["level"]], ""

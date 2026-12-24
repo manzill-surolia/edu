@@ -45,11 +45,14 @@ def held_back(calls: list, coverage: Coverage) -> dict[str, str]:
     good = [c for c in calls if c.id not in reasons]
     searches = [c for c in good if c.input["subagent_type"] == SEARCH]
     names = [c.input["covers"] for c in searches]
-    # Step 3: Hold back a reply that leaves out a search that is still needed.
-    #   Why: no search needs another's result, so waiting only costs time.
-    #   - If one is missing, none starts.
-    #   - The reason names what is missing.
+    # Step 3: Insist on emitting multiple Task tool calls in a single coordinator response: hold back a reply that lacks one.
+    #
+    #   In the scripted run the coordinator's first reply starts only devices; if code let it run, patient data, liability and daily use would each wait a turn, though none needs another's result.
+    #
+    #   The fix holds back every call of a reply that leaves out a search still in coverage.open (the Task tool is now Agent): held_back(calls, coverage).
+    # missing is every area or region in coverage.open that no search call of this reply covers.
     missing = [name for name in coverage.open if name not in names]
+    # If one is missing, none of the reply's usable calls starts, and the reason asks for all of them in one reply.
     if searches and missing:
         return reasons | {c.id: f"Not started. These need a search too: {', '.join(missing)}. Send all of them in one reply"
                           for c in good}

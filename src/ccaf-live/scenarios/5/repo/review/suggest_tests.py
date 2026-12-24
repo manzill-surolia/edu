@@ -1,7 +1,8 @@
 """
 Suggest tests the project doesn't have yet, and check them first.
 
-Claude gets the code and the existing tests; code checks each idea.
+Claude generates test cases from the code and the existing tests.
+  - Code checks each one before a person reads it.
   - review/rerun.py calls show_suggestions() at the end of its run.
 
 Run:
@@ -21,13 +22,18 @@ from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 
 def suggest_tests(file: str) -> list[dict]:
-    # Step 4: Send the existing tests and fixtures along with the code.
-    #   Why: Claude can then suggest only tests that are missing.
-    #   - The standards come from shop/CLAUDE.md, which Claude Code
-    #     loads because it runs in the shop's folder.
+    # Step 4: Provide existing test files in context so test generation avoids suggesting duplicate scenarios.
+    #
+    #   Asked for tests with only the code, Claude may well suggest a test for the full price without a code, which tests/test_cart.py already has. Shown the existing tests and the conftest.py fixture, it can suggest only what is missing, and shop/CLAUDE.md gives it the team's testing standards: what is worth testing, and the cart_items fixture to use.
+    #
+    #   So suggest_tests(file) sends the shop's code and its tests on stdin, names the file to test, and starts the run in shop/first_push/, so Claude Code loads shop/CLAUDE.md: ask(prompt, schema, replay, stdin, cwd).
+    # as_text(FIRST_PUSH, ...) puts the shop's files and the files of its tests folder, tests and fixtures, on stdin.
     code = as_text(FIRST_PUSH, python_files(FIRST_PUSH) + python_files(FIRST_PUSH, "tests"))
+    # The file to test goes after "File to test:", the last words of prompts/suggest_tests.md.
     prompt = f"{load_prompt('suggest_tests')} {file}"
+    # cwd=FIRST_PUSH makes Claude Code load shop/CLAUDE.md, with its testing standards and the cart_items fixture.
     reply = ask(prompt, load_schema("tests"), "rerun/suggested_tests", stdin=code, cwd=FIRST_PUSH)
+    # Each suggested test has a name, the behaviour it covers and its code, as schemas/tests.json requires.
     return reply["structured_output"]["tests"]
 
 
@@ -38,19 +44,24 @@ def existing_names() -> set[str]:
 
 
 def why_reject(test: dict, names: set[str]) -> str | None:
-    # Step 5: Check each test in code before a person reads it.
-    #   Why: a test that asserts nothing always passes, and proves nothing.
-    #   - Valid Python, a new name, and an assertion.
-    #   - Then run them: one that fails may have found a real bug.
+    # Step 5: Reduce low-value test output: check each suggested test in code before a person reads it.
+    #
+    #   Some suggested tests look useful and add nothing. A test that asserts nothing always passes, so it proves nothing, and one named like an existing test would clash with it. Code can catch both for certain, and code that is not even valid Python, before anyone spends time reading them.
+    #
+    #   So why_reject(test, names) gives the reason to reject a test, or None to keep it; names comes from existing_names(), every function in the tests folder.
+    # ast.parse(test["code"]) fails on code that is not valid Python, so such a test is rejected first.
     try:
         nodes = list(ast.walk(ast.parse(test["code"])))
     except SyntaxError:
         return "reject: not valid Python"
+    # A function name already in the tests folder, a test or a fixture, means a duplicate.
     if names & {n.name for n in nodes if isinstance(n, ast.FunctionDef)}:
         return "reject: a test with this name exists"
+    # pytest.raises counts as a check, and so does an assert; a test with neither checks nothing.
     raises = any(isinstance(n, ast.Attribute) and n.attr == "raises" for n in nodes)
     if not raises and not any(isinstance(n, ast.Assert) for n in nodes):
         return "reject: it checks nothing"
+    # A test that passes all three checks is kept. Running it comes next: one that fails may have found a real bug.
     return None
 
 

@@ -53,37 +53,43 @@
    "id": "S6.1",
    "title": "Tool use with a JSON schema: the record is the tool's input",
    "tasks": ["4.3", "2.3"],
-   "files": ["extraction/extract.py", "schemas/tools.py"]
+   "files": ["extraction/extract.py", "schemas/tools.py"],
+   "say": {"extraction tools with JSON schemas as input parameters": 1, "model may return text instead of calling a tool": 2, "the model calls a tool rather than returning conversational text": 3, "structured data from the tool_use response": 4, "extracts information": 4}
   },
   {
    "id": "S6.2",
    "title": "Null, other and unclear: room for an honest answer",
    "tasks": ["4.3"],
-   "files": ["extraction/missing_values.py", "schemas/fields.py"]
+   "files": ["extraction/missing_values.py", "schemas/fields.py"],
+   "say": {"fabricating values to satisfy required fields": 1, "schema fields as optional (nullable)": 2, "enum values like \"unclear\" for ambiguous cases": 2, "source documents may not contain the information": 3, "handle edge cases gracefully": 4}
   },
   {
    "id": "S6.3",
    "title": "Few-shot examples for varied document formats",
    "tasks": ["4.2"],
-   "files": ["extraction/few_shot.py", "extraction/examples.py", "evals/field_scores.py"]
+   "files": ["extraction/few_shot.py", "extraction/examples.py", "evals/field_scores.py"],
+   "say": {"few-shot examples showing correct extraction from documents with varied formats": 1, "unstructured documents": 1, "correct handling of varied document structures": 2, "effectiveness of few-shot examples": 3, "empty/null extraction of required fields": 4}
   },
   {
    "id": "S6.4",
    "title": "Validate and retry, and when a retry can't help",
    "tasks": ["4.4"],
-   "files": ["validation/retry.py", "validation/rules.py"]
+   "files": ["validation/retry.py", "validation/rules.py"],
+   "say": {"schema syntax errors": 1, "semantic validation errors": 1, "specific validation errors": [2, 4], "validates the output": 2, "information is simply absent from the source document": 3, "follow-up requests that include the original document, the failed extraction, and specific validation errors": 4, "when retries will be ineffective": 5}
   },
   {
    "id": "S6.5",
    "title": "Batch API: match by custom_id, resubmit only failures",
    "tasks": ["4.5"],
-   "files": ["batch/nightly.py", "batch/failures.py", "batch/split.py"]
+   "files": ["batch/nightly.py", "batch/failures.py", "batch/split.py"],
+   "say": {"custom_id fields for correlating batch request/response pairs": 1, "structured data extraction system": 1, "up to 24-hour processing window": 2, "correlating batch request/response pairs": 3, "with appropriate modifications": 4, "chunking documents that exceeded context limits": [4, 6], "resubmitting only failed documents (identified by custom_id)": 5, "Matching API approach to workflow latency requirements": 7}
   },
   {
    "id": "S6.6",
    "title": "Confidence routing, human review and the ledger",
    "tasks": ["5.5"],
-   "files": ["review/routing.py", "review/calibration.py", "downstream/ledger.py"]
+   "files": ["review/routing.py", "review/calibration.py", "downstream/ledger.py"],
+   "say": {"accuracy by document type and field": 1, "maintains high accuracy": 1, "review thresholds using labeled validation sets": 2, "field-level confidence scores": 3, "low model confidence or ambiguous/contradictory source documents to human review": 4, "stratified random sampling of high-confidence extractions": 5, "integrate with downstream systems": 6}
   }
  ]
 }

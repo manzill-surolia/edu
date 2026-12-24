@@ -37,10 +37,14 @@ class Result:
 
 
 def run_subagent(client, who: Definition, prompt: str) -> Result:
-    # Step 4: Start each subagent with one definition, one prompt, no history.
-    #   Why: it does its own task well, but can't see a domain given to nobody.
-    #   - It sees neither the map nor the other subagents.
+    # Step 4: Create Subagent Definitions, and start each subagent with its definition and one prompt, no history.
+    #
+    #   A search subagent such as search-clinical-operations does its own task well, but it sees neither the map nor the other subagents, so it can't notice a domain that was given to nobody.
+    #
+    #   The fix is a definition file for each search subagent in .claude/agents/ (search-any-domain takes a domain no other one has), each run in a conversation that holds only the coordinator's prompt: run_subagent(client, who, prompt).
+    # The only message is the prompt the coordinator wrote: subagents do not inherit the coordinator's conversation history automatically.
     messages = [{"role": "user", "content": prompt}]
+    # who.prompt is the definition's system prompt, FOR[name] gives only the tools it lists, and FINDINGS asks for claims with their source ids.
     request = {"model": MODEL, "max_tokens": 16000, "system": who.prompt,
                "tools": [FOR[name] for name in who.tools], "output_config": FINDINGS}
 

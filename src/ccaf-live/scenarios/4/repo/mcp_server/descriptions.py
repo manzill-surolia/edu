@@ -6,23 +6,28 @@ Two descriptions, the server's instructions, and the tool's name.
   - The server needs no agent and no key.
 """
 
-# Step 3: Show the vague description the tool started with.
-#   Why: "Searches code" is what Grep does too, so Claude picks Grep.
-#   - It gives no reason to prefer an unknown tool.
-#   - It says nothing about aliases, the input or the result.
+# Step 3: Start from the vague one: minimal descriptions lead to unreliable selection among similar tools.
+#
+#   "Searches code for a function" is what Grep does too, so Claude has no reason to try a tool it doesn't know. It says nothing about aliases, about what to put in, or about what comes back.
+#
+#   So this file keeps the five words the tool started with, to test them against a clear one: tools_with(description) in mcp_server/tool_descriptions.py.
+# VAGUE is that first description, word for word.
 VAGUE = "Searches code for a function."
 
-# Step 4: Write a description that says what the tool does and when.
-#   Why: Claude chooses a tool by its description alone.
-#   - What it finds, the input and the result, each with an example.
-#   - When to use it instead of Grep, and when Grep is right.
-#   - What the tool can't see.
+# Step 4: Write MCP tool descriptions to explain capabilities and outputs in detail, and when Grep is the better tool.
+#
+#   Claude chooses a tool by its description alone. A good one gives the input formats, example queries, edge cases, and boundary explanations: what it finds, what goes in, what comes back, and where it stops.
+#
+#   So FIND_CALLERS says all of that in plain sentences, and mcp_server/server.py offers it as the find_callers tool: tools_with(description) in mcp_server/tool_descriptions.py tests it.
+# FIND_CALLERS opens with what the tool finds, then the input and the result, each with an example.
 FIND_CALLERS = (
     "Find every place a Python function is called, including calls through import aliases, re-exports and "
     "one-line wrapper functions. Input: the function's own name, e.g. shipping_fee. Returns file, line and "
     "the name used at each call, e.g. {\"file\": \"shop/labels.py\", \"line\": 6, \"called_as\": \"compat.calc\"}. "
+    # Then when to use it instead of Grep, and when Grep is the right tool.
     "Use this instead of Grep for 'who calls X' or 'what breaks if I change X': Grep finds only the text X and "
     "misses renamed calls. For plain text, such as an error message or a comment, use Grep. "
+    # Last, its edge case: what it can't see, and what to do then.
     "It lists calls only: a function stored in a dict or passed as a value is not a call. So when the list is "
     "empty or short, Grep the name too."
 )

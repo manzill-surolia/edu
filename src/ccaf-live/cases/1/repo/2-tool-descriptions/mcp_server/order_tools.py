@@ -31,11 +31,13 @@ BEFORE = [
     },
 ]
 
-# Step 2: Rewrite both descriptions together, with clear differences.
-#   Why: the boundary between the two is what tells them apart.
-#   - Each says what goes in, what comes back, and when to use it.
-#   - Each gives an example message, and says when the OTHER tool is right.
+# Step 2: Rewrite descriptions with clear differentiation: purpose, input format, output, boundary.
+#
+#   Two tools that do similar work are told apart by their boundary: where one stops and the other begins. "Where is order O-12345?" is one order, small and with a tracking number; "Show me all my orders" is the whole list, long and expensive. Each description has to say that, and name the other tool for the case it doesn't cover.
+#
+#   So AFTER keeps BEFORE's names and inputs and changes only the words: each description says its input, what it returns, when to use it, an example message, and when the other tool is right, so audit(tools) in evals/audit.py finds nothing missing.
 AFTER = [
+    # lookup_order: ONE order by its number, with the tracking number; for a list, it points to lookup_customer_order_history.
     {
         "name": ONE,
         "description": (
@@ -50,6 +52,7 @@ AFTER = [
                 "order_id": {"type": "string", "description": "The number the customer gave, for example O-12345"}},
             "required": ["verified_customer_id", "order_id"], "additionalProperties": False},
     },
+    # lookup_customer_order_history: MANY orders without items or tracking; for one order, it points to lookup_order.
     {
         "name": MANY,
         "description": (

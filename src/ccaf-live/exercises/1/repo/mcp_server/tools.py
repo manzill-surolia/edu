@@ -21,21 +21,27 @@ def tool(name: str, description: str, **props: dict) -> dict:
                             "additionalProperties": False}}
 
 
-# Step 1: Don't describe both look-up tools as "gets expense information".
-#   Why: then only names and inputs differ, so Claude's pick is unreliable.
-#   - Kept here to compare with the clear version.
+# Step 1: See the selection confusion of two tools with similar functionality and one-line descriptions.
+#
+#   Picture two look-up tools, get_expense and search_expenses, labelled "Gets expense information." and "Gets expense information for an employee." When an employee asks "What is the status of EX-204?", Claude has only the names and inputs to tell them apart, so it may pick the wrong one.
+#
+#   So we keep that vague pair as the "before", to compare with the clear one in Step 2; a --live run of main() sends each test message with both versions to pick_tool(client, message, tools).
+# VAGUE maps each look-up tool's name to its one-line description; main() swaps these into a copy of TOOLS for the comparison.
 VAGUE = {"get_expense": "Gets expense information.", "search_expenses": "Gets expense information for an employee."}
 
-# Step 2: Describe each similar tool fully, and name the other one.
-#   Why: Claude picks a tool by its description alone.
-#   - Purpose, an example question, input format, what comes back.
-#   - The edge case, and when the OTHER tool is the right one.
+# Step 2: Write detailed descriptions that clearly differentiate each tool's purpose, expected inputs, and boundary conditions.
+#
+#   Claude chooses a tool by reading its description, like a new colleague reading the labels on two drawers. A good label says what is inside, gives an example question, names the input it needs (EX-123) and says when to open the other drawer instead.
+#
+#   So each look-up tool states its purpose, an example, its input format, what comes back, its edge case, and the other tool for what it doesn't cover: tool(name, description, **props) builds each one.
 SIMILAR = [
+    # tool("get_expense", ...) is for ONE claim whose id you already have; an unknown id is an error, and questions by person or month go to search_expenses.
     tool("get_expense",
          "Get ONE expense claim when you already have its id, for example 'What is the status of EX-204?'. Input: "
          "expense_id, format EX-123. Returns amount, category, status and receipt. An unknown id is an error. "
          "Do not use it to find claims by person or month: use search_expenses.",
          expense_id={"type": "string", "description": "Claim id, format EX-123"}),
+    # tool("search_expenses", ...) lists one month's claims when there is no id; an empty list means none, and status or receipt questions go to get_expense.
     tool("search_expenses",
          "List an employee's expense claims for one month when you do NOT have an id, for example 'What did I claim "
          "in November 2026?'. Input: employee_id (format EMP-12) and month (YYYY-MM). Returns the id, category and "
@@ -45,15 +51,18 @@ SIMILAR = [
          month={"type": "string", "description": "Month as YYYY-MM"}),
 ]
 
-# Step 3: State the limits of the two tools that change something.
-#   Why: Claude can plan around a limit it has been told about.
-#   - A description can't enforce the $500 limit.
-#   - hooks/payment_limit.py enforces it in code.
+# Step 3: State the boundary conditions of the two tools that change something: the $500 limit, and when to hand over.
+#
+#   approve_reimbursement and escalate_to_manager don't just read: one pays money, the other opens a ticket for a manager. If Claude knows that payments stop at $500 and that a missing receipt is no reason for a manager, it can pick the right one before it acts.
+#
+#   So each description says its limit and its alternative, but a description is only advice: hooks/payment_limit.py enforces the limit in code. tool(name, description, **props) builds both tools.
 ACTIONS = [
+    # tool("approve_reimbursement", ...) pays up to $500, sends larger amounts to escalate_to_manager, and asks for get_expense first to confirm the amount.
     tool("approve_reimbursement",
          "Pay back one claim. Input: expense_id and the exact amount in dollars. Works up to $500; larger amounts "
          "must go to escalate_to_manager. Call get_expense first to confirm the amount.",
          expense_id={"type": "string"}, amount={"type": "number"}),
+    # tool("escalate_to_manager", ...) says when to hand over and when not (a missing receipt), and that it returns a ticket id but pays nothing.
     tool("escalate_to_manager",
          "Hand a claim to a manager when it is over $500, when the policy doesn't cover the case, or at once when "
          "the employee asks for a person. Not for a missing receipt: explain the rule instead. Input: expense_id, a "
@@ -62,6 +71,7 @@ ACTIONS = [
                      "description": "The claim, or null if the employee just wants a person"},
          reason={"type": "string"}, recommended_action={"type": "string"}),
 ]
+# TOOLS = SIMILAR + ACTIONS is the one set of four: agent/loop.py gives it to Claude, mcp_server/server.py serves it.
 TOOLS = SIMILAR + ACTIONS
 
 
@@ -76,12 +86,15 @@ def for_claude(tools: list[dict]) -> list[dict]:
 
 
 def pick_tool(client, message: str, tools: list[dict]) -> str:
-    # Step 4: Send a test message with all four tools, see which one is used.
-    #   Why: only a real pick shows whether the descriptions work.
-    #   - Without --live the reply is scripted.
-    #   - A --live run tries both versions, vague and clear.
+    # Step 4: Check that the descriptions avoid selection confusion: send a test message with all four tools.
+    #
+    #   A description can read well to us and still mislead Claude. The only proof is to ask: give Claude "What did EMP-12 claim in November 2026?" with all four tools, and see whether it calls search_expenses or get_expense.
+    #
+    #   So the test sends each sample message with the tools and reads which tool Claude asked for; without --live the reply is scripted: pick_tool(client, message, tools) does it.
+    # client.messages.create(...) sends the message with the tools in the Messages API's form, for_claude(tools), so Claude can pick one.
     response = client.messages.create(model=MODEL, max_tokens=16000, tools=for_claude(tools),
                                       messages=[{"role": "user", "content": message}])
+    # The name of the first tool_use block in response.content is Claude's pick, or "no tool" if Claude answered in text.
     return next((b.name for b in response.content if b.type == "tool_use"), "no tool")
 
 

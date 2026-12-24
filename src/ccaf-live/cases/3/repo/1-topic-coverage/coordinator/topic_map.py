@@ -80,15 +80,20 @@ def read_map(args: dict, team: list[str], accepted: TopicMap) -> tuple[TopicMap,
         else:
             new.domains[name] = {"angle": angle, "scope": scope, "expected_subagent": who}
 
-    # Step 2: Check the map itself, not the number of subtasks.
-    #   Why: no side of the topic may be skipped without a word.
-    #   - Each angle needs a domain, or a reason why it has none.
-    #   - A subject in two domains would be researched twice.
+    # Step 2: Use 'think_about_decomposition' tool first to map the full landscape, and check that map in code.
+    #
+    #   The first map for blockchain in healthcare had three domains and nothing at all for rules, emerging uses or what only healthcare does, and hospital administration took billing and patient files that the other two already had.
+    #
+    #   The fix checks the map itself, not the number of subtasks: every angle needs a domain or a reason, and no subject may be in two domains, to minimize duplication: read_map(args, team, accepted).
+    # empty lists the ANGLES that no domain of the new map was given.
     empty = [a for a in ANGLES if a not in {entry["angle"] for entry in new.domains.values()}]
+    # rows_in(args, "angles_without_a_domain") gives Claude's reasons; an angle with a reason is kept in new.left_out for the coverage note.
     reasons = {same(r.get("angle")): r["reason"] for r in rows_in(args, "angles_without_a_domain") if same(r.get("reason"))}
     new.left_out = {a: reasons[a] for a in empty if a in reasons}
+    # An angle with neither a domain nor a reason is a problem, and the map goes back to Claude.
     skipped = [a for a in empty if a not in reasons]
     problems += [f"no domain and no reason for: {', '.join(skipped)}"] if skipped else []
+    # taken collects each domain's scope in turn, so a subject that an earlier domain has is named: it would be researched twice.
     taken: set[str] = set()
     for name, entry in new.domains.items():
         if twice := [subject for subject in entry["scope"] if subject in taken]:
@@ -113,11 +118,13 @@ def check_calls(calls: list, topic_map: TopicMap, team: list[str], done: set[str
     if not topic_map.domains:
         return [f"there is no accepted map yet. Hand one in with {THINK}"]
     problems, here = [], set()
-    # Step 3: Compare the calls with the map before any of them runs.
-    #   Why: each domain gets one subagent: none forgotten, none done twice.
-    #   - If something is wrong, none of the calls runs.
-    #   - So nothing is paid for before the plan is right.
+    # Step 3: Emit multiple Task calls in single response to spawn all subagents in parallel, one for each domain of the map.
+    #
+    #   A map is only a plan: Claude could still start five subagents for six domains, or two for one domain, and a forgotten domain would show only as a gap at the end, after every search was paid for.
+    #
+    #   The fix compares the Agent calls of one reply (the Task tool is now called Agent) with the accepted map before any of them runs: check_calls(calls, topic_map, team, done, started).
     for call in calls:
+        # A call must be usable(call, team), name a domain that topic_map.find(name) knows, and not repeat a domain of this reply or one with findings.
         domain = topic_map.find(call.input["domain"]) if usable(call, team) else None
         if not usable(call, team):
             problems.append("a call needs a domain, a prompt and a subagent of the team")
@@ -126,5 +133,6 @@ def check_calls(calls: list, topic_map: TopicMap, team: list[str], done: set[str
         elif domain in here or domain in done:
             problems.append(f"{domain} already has a subagent")
         here |= {domain} if domain else set()
+    # missing is every domain of the map that no reply has started; one problem of any kind and Research.start() holds back the whole reply.
     missing = [d for d in topic_map.domains if d not in here | started]
     return problems + ([f"no subagent for: {', '.join(missing)}"] if missing else [])

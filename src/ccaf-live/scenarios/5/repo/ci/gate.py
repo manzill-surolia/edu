@@ -31,15 +31,20 @@ def escape(value: object, in_property: bool = False) -> str:
 
 def gate(envelope: dict) -> tuple[int, list[str]]:
     """The exit code, and one line per finding that GitHub shows on the diff."""
-    # Step 3: Fail the build on an unfinished run; block only on high.
-    #   Why: "no findings field" read as "no findings" makes outages green.
-    #   - Only high severity blocks a merge.
-    #   - The rest are notes on the diff.
+    # Step 3: Gate blocking pre-merge checks in code: a high finding fails, and so does a review that did not finish.
+    #
+    #   A pre-merge check is a test a pull request must pass before it can be merged; once the check is required, a red one blocks the merge. Claude reports, but a script decides, so the same review always gets the same verdict, and the team changes what blocks a merge here, not in a prompt. The dangerous mistake is to read a missing findings field as "no findings": then every outage or failed sign-in would turn the check green.
+    #
+    #   So gate(envelope) first asks why_unfinished(envelope), returns 2 for a run that did not finish, and otherwise turns each finding into a line that GitHub shows on the diff, next to the code, and returns 1 if any is high.
+    # A review that did not finish gets exit code 2 and one ::error:: line that asks for a new run: it never passes.
     if why := why_unfinished(envelope):
         return 2, [f"::error::The review did not finish ({escape(why)}). Run the job again."]
+    # Only a finished run's findings are read, from structured_output.
     findings = envelope["structured_output"]["findings"]
+    # Each finding becomes a ::error or ::warning line with its file and line, which GitHub shows on the diff; escape() keeps review text from starting a command.
     lines = [f"::{'error' if f['severity'] in BLOCKING else 'warning'} file={escape(f['file'], True)},line={f['line']}"
              f"::{escape(f['issue'])}" for f in findings]
+    # The exit code is 1 when any severity is in BLOCKING (high), else 0: the rest are notes, not blockers.
     return int(any(f["severity"] in BLOCKING for f in findings)), lines
 
 

@@ -37,11 +37,14 @@ def request(**blanks: str) -> str:
 
 
 def guarded(ws: CodingTools, log=quiet) -> Hooks:
-    # Step 1: Tie each hook to its event and to the tools that write files.
-    #   Why: a hook only sees the tools its matcher names.
-    #   - The agent gets no Bash: a shell command can write files too,
-    #     and this matcher would never see it.
+    # Step 1: Generate boilerplate code with hooks for tool call interception, on the tools that write files.
+    #
+    #   The agent writes a new module from the team's template, and it may touch nothing else in Depot. A hook is our own code that runs around a tool call, but only around the tools it is tied to, so the agent gets no Bash: a shell command could write files these hooks never see.
+    #
+    #   So both hooks are tied to Write and Edit, the two tools that write files: guarded(ws, log).
+    # WriteGuard(root, log) holds the rules for this run, on the copy made by CodingTools.
     guard = WriteGuard(ws.root, log)
+    # Hooks(matcher, before, after) ties before_tool to PreToolUse and after_tool to PostToolUse, only for "Write|Edit"; use_tool(name, args, functions, hooks) calls them.
     hooks = Hooks(matcher="Write|Edit", before=guard.before_tool, after=guard.after_tool)
     log(f"[1] hooks on {hooks.matcher}: PreToolUse, PostToolUse; no Bash")
     return hooks
@@ -62,11 +65,16 @@ def write_module_sdk(ws: CodingTools, task: str, hooks: Hooks) -> str:
 
 
 def report(ws: CodingTools, say=print) -> None:
-    # Step 6: Compare the folder with the original.
-    #   Why: it proves the hook's promise: files added, none changed.
+    # Step 6: Compare the folder with the original: the proof of guaranteed compliance, whatever the answer claims.
+    #
+    #   The answer says shop/return_labels.py is ready and run.py was left alone, but an answer is only words. The folder itself shows whether files were only added and every old file is still the same.
+    #
+    #   So the run ends by comparing the copy with legacy/depot/, and checking each new file once more: report(ws, say).
+    # ws.changes() gives the old files whose text differs now, and the files that are new.
     changed, added = ws.changes()
     say(f"\n[6] existing files changed: {len(changed)} of {len(ws.files()) - len(added)}")
     print(f"    added: {', '.join(added) or 'nothing'}")
+    # problems_in(source) runs the house rules over each new file, to show that none are left.
     for name in added:
         print(f"    {name}: {len(problems_in(ws.text(name)))} problem(s) left")
 

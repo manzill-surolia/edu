@@ -59,12 +59,16 @@ class Coordinator:
         task = f"Research topic: {state.topic}\nThe report needs these domains: {', '.join(state.domains)}"
         if not state.outputs:
             return task
-        # Step 7: Start a new conversation from what the manifest holds.
-        #   Why: a full context, a crash or a closed laptop costs no research.
-        #   - The summaries and what is open: all the coordinator needs.
+        # Step 7: The coordinator loads a manifest on resume: a new conversation starts from what it holds.
+        #
+        #   When the program closed, the coordinator's conversation and its context were gone; a new coordinator that started empty would search everything again.
+        #
+        #   The fix writes the summaries so far and the open domains into the first message of the new conversation: Coordinator.first_message() builds it.
+        # done holds only each subagent's compact_output from state.outputs, not their findings: 1,432 tokens in the scripted run.
         done = json.dumps({who: entry["compact_output"] for who, entry in state.outputs.items()}, ensure_ascii=False)
         self.log(f"[7] a new coordinator starts with {tokens(done):,} tokens of summaries")
         self.log(f"[7]   still open: {', '.join(state.open()) or 'nothing'}")
+        # state.open() names the domains still open, so the new coordinator starts with exactly what is left.
         return (f"{task}\n\nThis session has started already. The summaries so far:\n{done}\n\n"
                 f"Still open: {', '.join(state.open()) or 'nothing'}")
 
@@ -81,20 +85,25 @@ class Coordinator:
                 self.messages.append({"role": "assistant", "content": response.content})
             if response.stop_reason == "tool_use":
                 results = [self.run_call(block) for block in response.content if block.type == "tool_use"]
-                # Step 5: Add the hand-overs, nothing else, to the coordinator's context.
-                #   Why: every later request sends them again.
-                #   - One long result is paid for, and read past, all session long.
-                #   - After the fix a hand-over is a compact summary; before, everything.
+                # Step 5: Make sure the coordinator receives ONLY compact summaries in its context.
+                #
+                #   Every request to the coordinator sends its whole conversation again, so one long tool result is paid for, and read past, all session long; with summaries its context stays at 23%, not 96%.
+                #
+                #   The fix adds the tool results of the reply, each made by Coordinator.hand_over(done), and nothing else: Coordinator.coordinate(rounds) runs the loop.
+                # results has one tool_result per Agent call: a compact summary with open_in_this_session, or an error that says why a call was refused.
                 self.messages.append({"role": "user", "content": results})
+                # report_size() prints self.size(): instructions, tools and the whole conversation, all sent again with the next request.
                 self.report_size()
                 continue
+            # When the coordinator ends its turn while manifest.open() still lists a domain, it is reminded once.
             left = self.left_open()
             if response.stop_reason == "end_turn" and left and not reminded:
                 reminded = True
                 self.messages.append({"role": "user", "content": f"No findings yet, and not everybody has looked: {left}. "
                                                                  "Start a subagent for it, or end your turn again."})
                 continue
-            if response.stop_reason != "end_turn":  # cut off or refused. The manifest still knows what is done
+            # Cut off or refused: the coordinator stops here, but the manifest still knows what is done.
+            if response.stop_reason != "end_turn":
                 self.log(f"    the coordinator stopped early: {response.stop_reason}")
             return "".join(block.text for block in response.content if block.type == "text")
         return ""

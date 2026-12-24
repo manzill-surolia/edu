@@ -22,21 +22,27 @@ def definitions(words: dict[str, str]) -> list[dict]:
             for name, text in words.items()]
 
 
-# Step 1: Show the old one-line descriptions, as production had them.
-#   Why: all three fit "find where X is used", so Claude may pick wrongly.
-#   - "Searches", "Greps" and "Finds" all sound right for it.
-#   - No line says what comes back, or when another tool is right.
+# Step 1: Start from the minimal tool descriptions, one line per tool, as production had them.
+#
+#   Claude chooses a tool by reading its description, the way you choose a drawer by its label. Here each label is one short line, so when an engineer asks "Find all places where the UserService class is used", all three sound right: UserService is a symbol, each use of it is a reference, and its letters are a text pattern. No line says what comes back, or when another tool is the better one, so Claude may well reach for grep_files.
+#
+#   We keep these three lines exactly as they were, so the run can show the problem before the fix: definitions(words) turns them into the tool definitions called BEFORE.
 BEFORE = definitions({
+    # search_codebase: "Searches for symbols" also seems to fit a question about uses, since UserService is a symbol.
     DEFINED: "Searches for symbols in the codebase",
+    # grep_files: nothing warns that a text search also returns comments, quoted text and longer names.
     TEXT: "Greps for text patterns in files",
+    # find_references: the right tool for uses, but its line never says it is the one to pick for them.
     USED: "Finds references to a symbol",
 })
 
-# Step 3: Describe each tool in full, with its limits.
-#   Why: then every kind of question has exactly one tool.
-#   - What it is for, what goes in, what comes back, example questions.
-#   - "DO NOT use it for" names the other two tools.
+# Step 3: Write detailed tool descriptions that clearly differentiate each tool's purpose, expected inputs and outputs.
+#
+#   A good description is a full label: what the tool is for, what to put in, what comes back, a few example questions, and its limits. Above all it says when not to use it and which of the other two tools is right instead, so a question about where UserService is used fits one tool only: find_references.
+#
+#   The names, the inputs and the code behind the tools stay the same, and only the words change: definitions(words) builds AFTER from the three new descriptions, each with PURPOSE, INPUT, OUTPUT, EXAMPLES, BOUNDARIES and "DO NOT use it for".
 AFTER = definitions({
+    # search_codebase is for where a name is DEFINED; its "DO NOT use it for" sends uses to find_references.
     DEFINED: """Use it to find where a name is DEFINED.
 PURPOSE: locate the class, function, method, constant or module that has this name.
 INPUT: query, the exact name, for example "PaymentClient" or "MAX_RETRIES". Upper and lower case count.
@@ -48,6 +54,7 @@ BOUNDARIES: definitions only. It does not list the places that import or call th
 DO NOT use it for:
 - who imports, calls or uses a name (use find_references)
 - words in comments, messages or settings files (use grep_files)""",
+    # grep_files is for TEXT anywhere; its BOUNDARIES warn that it knows letters, not code, so it matches comments too.
     TEXT: """Use it to find TEXT in any file.
 PURPOSE: find a piece of text wherever it stands: comments, messages, settings files, code.
 INPUT: pattern, a Python regular expression, for example "FIXME" or "retries\\s*=". Write \\. for a real dot. Upper
@@ -61,6 +68,7 @@ message with that word in it.
 DO NOT use it for:
 - who uses a class, function, constant or module (use find_references)
 - where one is defined (use search_codebase)""",
+    # find_references is for where a name is USED in Python code, and it promises real uses only, never comments.
     USED: """Use it to find where a name is USED in Python code.
 PURPOSE: list every place that imports, calls, extends or otherwise uses a class, function, constant or module.
 INPUT: symbol, the exact name, for example "PaymentClient". Upper and lower case count.

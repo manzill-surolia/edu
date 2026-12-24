@@ -80,13 +80,14 @@ def both_values(record: dict) -> str:
 
 
 def log_findings(document: str, got: Checked) -> None:
-    # Step 7: Log what each first answer got wrong, and whether a retry fixed it.
-    #   Why: the count shows which mistake keeps coming back.
-    #   - A retry repairs one record, and costs a request every time.
-    #   - The mistake that comes back is worth an example in the prompt.
-    #   - A conflict no retry ends is most likely the supplier's mistake;
-    #     no prompt can help there.
+    # Step 7: Build feedback loops for extraction quality: log what each first answer got wrong, and if the retry fixed it.
+    #
+    #   A retry repairs one record and costs a request every time. The mistake that keeps coming back is worth an example in the prompt instead, and a conflict that no retry ends is most likely the supplier's own, where no prompt can help.
+    #
+    #   So every finding of a first answer is written down by its pattern, with whether the retry repaired it: log_findings(document, got) does it for each document.
+    # got.left holds the findings still wrong after the retry; only their fields are kept here.
     left = {f.field for f in got.left}
+    # store.log_check(document, pattern, field, repaired) records each first finding; a conflict never counts as repaired.
     for f in got.found:
         store.log_check(document, f.pattern, f.field, repaired=f.field not in left and not in_conflict(got.record))
 

@@ -52,19 +52,25 @@ class BoardReport:
 
     def as_text(self) -> list[str]:
         """The report. It is complete without Claude's words too: every figure, every conflict and every gap is there."""
-        # Step 7: Write source and dates next to every figure, in code.
-        #   Why: people and programs can then look up each figure.
-        #   - From the same records that came from the readers.
-        #   - The same records go on as data.
+        # Step 7: Annotate conflicts with source attribution: code writes source and dates next to every figure.
+        #
+        #   The board will ask where 2.4% comes from. When conflicting statistics from credible sources stand side by side, each needs its source and date, rather than arbitrarily selecting one value. Rendering different content types appropriately matters too: cited text lines for the board, data rows for the planning table, not one uniform format.
+        #
+        #   So code writes the report from the same Finding records the readers made, and the same records go on as data: BoardReport.as_text() writes the text, as_data() the rows.
+        # The report goes through PARTS in order, so each part that has a question gets its own heading.
         lines = []
         for part, meaning in PARTS.items():
+            # part_of(findings) decides each question's part from its findings again, not from Claude's draft.
             here = [question for question, findings in self.found.items() if part_of(findings) == part]
             lines += [f"{part.replace('_', ' ').upper()}: {meaning}"] if here else []
             for question in here:
+                # Claude's text for the question, or the question itself when no entry passed the check.
                 entry = self.entries.get(question, {})
                 lines += [f"  {entry.get('text') or self.questions[question]}"]
+                # cite(f) writes each figure with its source, date, data month and whom it repeats, from the Finding itself.
                 lines += [f"    {cite(f)}" for f in self.found[question]]
                 lines += [f"    Why they differ: {entry['why_they_differ']}"] if entry.get("why_they_differ") else []
+        # Every paper that could not be read is named at the end, with why.
         return lines + [f"NOT READ: {paper}: {why}" for paper, why in self.not_read.items()]
 
     def as_data(self) -> list[dict]:

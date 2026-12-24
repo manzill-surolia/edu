@@ -30,15 +30,18 @@ JOBS = [("review before merge", True, True),
 
 
 def choose(somebody_waits: bool, needs_tools: bool) -> str:
-    # Step 4: Choose claude -p or a batch by who is waiting for the result.
-    #   Why: a batch may take up to 24 hours, at half the price.
-    #   - That can't hold up a merge; a late overnight report blocks nobody.
-    #   - Work with a firm deadline goes in at least 24 hours before it.
-    #   - Work that needs a tool loop stays with claude -p.
+    # Step 4: Match the API approach to workflow latency requirements: claude -p before a merge, a batch overnight.
+    #
+    #   The Message Batches API costs half the price, but it may take up to 24 hours and promises no time, so a developer waiting to merge can't wait for it, while a report read next morning can. A batch request also can't run tools mid-request, so work that runs commands or reads files along the way stays with claude -p, on a schedule.
+    #
+    #   So choose(somebody_waits, needs_tools) picks claude -p now, claude -p on a schedule, or the Message Batches API, and main() asks it for each of the four JOBS.
+    # Somebody waiting means a blocking check: a batch could hold up the merge for as long as 24 hours.
     if somebody_waits:
         return "claude -p, now: a batch may take 24 h"
+    # Nobody waits, but the job needs a tool loop, which a batch request can't run.
     if needs_tools:
         return "claude -p, on a schedule: needs tools"
+    # Nobody waits and no tools are needed: the batch, at half the price.
     return "Message Batches API: half the price"
 
 

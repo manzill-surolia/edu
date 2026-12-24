@@ -61,11 +61,13 @@ def called(record: dict) -> str:
 
 
 def with_sum(record: dict) -> dict:
-    # Step 7: Keep the total as printed, and add up the lines next to it in code.
-    #   Why: "fits the schema" only says the total is a number, not the right one.
-    #   - Only a second value can show that it is right.
-    #   - A deposit has a field of its own.
+    # Step 7: Catch line items that don't sum to total: keep the printed total, and add up the lines next to it in code.
+    #
+    #   Strict JSON schemas via tool use eliminate syntax errors but do not prevent semantic errors: LC-310 prints $421.00 while its lines add up to $412.00, and both are valid numbers. Only a second value can show that one is wrong.
+    #
+    #   So stated_total stays as printed, and code adds calculated_total beside it; disagrees(record) then holds them against each other: with_sum(record) adds the sum.
     amounts = [line["amount"] for line in record["lines"]]
+    # A line without an amount leaves calculated_total None, so a total is never checked against half of its lines.
     return record | {"calculated_total": round(sum(amounts), 2) if amounts and None not in amounts else None}
 
 

@@ -39,14 +39,17 @@ def old_report(client, questions: dict[str, str], log) -> str:
     for area, question in questions.items():
         agent = TEAM[WHO[area]]
         run = run_agent(client, f"{question}\nTask: Find out.", system=agent.system, tools=[TOOLS[agent.tool]], call_tool=old_ask)
-        # Step 1: Show the old way: each error is lost twice on its way up.
-        #   Why: an empty list can't be told from "nothing found".
-        #   - First it becomes "search failed": the same for a source that
-        #     is down, a wrong query, a long text and a missing right.
-        #   - Then .get("results", []) makes it an empty list, silently.
+        # Step 1: The old way: generic error statuses hide valuable context.
+        #
+        #   This is the "before" picture, kept so you can see what goes wrong. Every failure comes back as the same "search failed". A source that is down, a wrong query, a text that is too long and a missing right to read all look alike. So the coordinator has no clue what happened, and can't choose a sensible next move.
+        #
+        #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. old_report(client, questions, log) runs the old team, whose old_ask(name, args) answers any failure with fail({"error": "search failed"}).
+        # The last tool result of the area: the old "search failed", or the results.
         last = read_result(run.calls[-1].result) if run.calls else {}
+        # .get("results", []) turns that error into an empty list, so the error is lost a second time: now not even the fact that there was one is left.
         results[area] = last.get("results", [])
         log(f"[1] {area}: {last.get('error', 'answered')}, goes on as {len(results[area])} results")
+    # The synthesis gets only lists, so a failed area reads like an area where nothing was found.
     report = ask(client, OLD_SYNTHESIS, json.dumps(results)) or "[no report]"
     log("report:\n" + "\n".join(f"  {line}" for line in report.splitlines()))
     return report

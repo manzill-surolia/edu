@@ -29,12 +29,16 @@ def build():
         except ValueError as exc:  # only a ToolError's words reach Claude; another error loses its text
             raise ToolError(str(exc)) from exc
 
-    # Step 5: Offer the module list as a resource.
-    #   Why: one read tells Claude what exists and how it connects.
-    #   - Without it, Claude opens file after file to learn the same.
+    # Step 5: Use MCP resources as a mechanism for exposing content catalogs: offer the module list as depot://modules.
+    #
+    #   To learn what Depot holds, Claude would open file after file, one tool call each. A catalogue of every module, what it is for and what it imports, tells it the same in one read.
+    #
+    #   So the server offers that list as a resource, which Claude reads, beside the find_callers tool it calls: build().
+    # server.resource("depot://modules", ...) registers the catalogue under that address, with a description that says to read it before exploring.
     @server.resource("depot://modules", name="modules", mime_type="application/json",
                      description="Every Depot module, what it is for and what it imports. Read it before exploring.")
     def modules_resource() -> list[dict]:
+        # modules(root) in mcp_server/code_index.py reads each module's docstring and imports from the syntax tree.
         return modules()
 
     return server

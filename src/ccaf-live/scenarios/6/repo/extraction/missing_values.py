@@ -18,10 +18,12 @@ from extraction.extract import NoRecord, as_document, extract
 from schemas.fields import TEXT
 from schemas.tools import RECORD_TOOL, strict_tool
 
-# Step 1: Show the closed schema, kept only to compare with.
-#   Why: with no due date in a document, Claude has no true answer to give.
-#   - Every field must hold a string; each enum lists only what we knew.
-#   - So Claude has to put something there, true or not.
+# Step 1: Show the old way: a closed schema leaves Claude fabricating values to satisfy required fields.
+#
+#   Brightwell Signs' pro forma BS-440 has no due date and no purchase order, and it is neither an invoice nor a receipt. A schema where every field must hold a string, and each list holds only the kinds we knew, gives Claude no true answer to put there, so it has to put something, true or not.
+#
+#   There is no fix in this step: it is kept only to compare with, and refused_fields(tool, record) shows which true values it turns away. strict_tool(name, description, **fields) builds it.
+# CLOSED_TOOL wants text in due_date and po_number, and allows only invoice or receipt, and only GBP, EUR or USD.
 CLOSED_TOOL = strict_tool("record_document", "Record one purchase document.",
                           doc_type={"type": "string", "enum": ["invoice", "receipt"]}, due_date=TEXT, po_number=TEXT,
                           currency={"type": "string", "enum": ["GBP", "EUR", "USD"]})
@@ -37,14 +39,21 @@ def refused_fields(tool: dict, record: dict) -> list[str]:
 
 
 def next_actions(record: dict) -> list[str]:
-    # Step 4: Turn each kind of gap into its own next step.
-    #   Why: an invented value looks normal and would go straight through.
+    # Step 4: Turn each kind of gap into its own next step, so the system can handle edge cases gracefully.
+    #
+    #   A gap that is said out loud can be dealt with; an invented value looks like a normal one and goes straight through to the ledger. A null due date on a receipt is fine, but a bare "$" on the Harbour Hardware till slip could be US or Canadian dollars, and only a person can settle it.
+    #
+    #   So each kind of answer leads to its own action: leave it blank, a person adds it, don't pay it, or ask a person. next_actions(record) gives that list for one record.
+    # A null due_date just stays blank: plenty of documents, such as a paid receipt, have none.
     actions = ["due_date: null, leave it blank"] if record["due_date"] is None else []
-    if record["po_number"] is None:  # only an invoice needs one (validation/rules.py)
+    # A missing po_number matters only on an invoice (validation/rules.py asks for one there), so only then does a person add it.
+    if record["po_number"] is None:
         todo = "a person adds it" if record["doc_type"] == "invoice" else "leave it blank"
         actions.append(f"po_number: null, {todo}")
+    # doc_type "other" is a kind nobody listed, such as a pro forma: doc_type_detail says what it is, and it isn't paid.
     if record["doc_type"] == "other":
         actions.append(f"doc_type: other ({record['doc_type_detail']}), don't pay it")
+    # A currency that is "unclear" or "other" can't be settled from the record, so a person reads the document.
     if record["currency"] in ("unclear", "other"):
         actions.append(f"currency: {record['currency']}, ask a person")
     return actions
@@ -72,13 +81,16 @@ def main() -> None:
     client = get_client(SCRIPT)
     for doc_id in DOCS:
         say(f"\n[3] {doc_id}")
-        # Step 3: Extract with the open schema.
-        #   Why: now the schema accepts the true answer, even when it is null.
-        #   - BS-440 is a good test: "valid until 2026-12-31" is a date,
-        #     but not a due date, so the right answer is null.
+        # Step 3: Extract with the open schema, where the source documents may not contain the information.
+        #
+        #   BS-440 is a good test: it says "Offer valid until 2026-12-31", which is a date but not a due date, so the right answer for due_date is null. With the open schema Claude can give that answer instead of copying the wrong date.
+        #
+        #   So Claude now extracts each document with the open RECORD_TOOL, whose fields come from schemas/fields.py: extract(client, content) sends it and returns the record.
         try:
+            # extract(client, content) uses RECORD_TOOL when no tools are given; as_document(text) wraps the document and asks for the call.
             record = extract(client, as_document(read_document(doc_id)))
         except NoRecord as why:
+            # NoRecord means Claude gave no usable record at all, so a person takes the document.
             say(f"[4]   to a person: {why}")
             continue
 

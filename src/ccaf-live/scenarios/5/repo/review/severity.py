@@ -37,17 +37,24 @@ def rate(with_rules: bool, replay: str, cases: list[dict]) -> dict[str, str]:
 
 
 def rate_twice(with_rules: bool, name: str, cases: list[dict]) -> list[dict[str, str]]:
-    # Step 3: Rate new snippets twice without REVIEW.md and twice with it.
-    #   Why: one run can't show a stable level; one answer always looks fine.
+    # Step 3: Rate new snippets twice without the few-shot examples and twice with them.
+    #
+    #   One answer always looks fine, because there is nothing to hold it against. A level is stable only if a second run of the same prompt on the same code gives it again, so the same three new snippets are rated four times: twice with the task alone, twice with REVIEW.md and its examples added. They are new code, because testing on the examples themselves would only show that Claude can copy.
+    #
+    #   So rate_twice(with_rules, name, cases) calls rate(with_rules, replay, cases) for a first and a second run; with with_rules set, ask() adds REVIEW.md to the system prompt.
+    # Each call is a run of its own, with its own saved reply: severity/<name>_first, then severity/<name>_second.
     return [rate(with_rules, f"severity/{name}_{n}", cases) for n in ("first", "second")]
 
 
 def compare(runs: list[dict[str, str]], cases: list[dict]) -> tuple[int, int]:
-    # Step 4: Check both runs agree, and agree on the team's level.
-    #   Why: a prompt can be perfectly stable and still wrong.
-    #   - Stable: both runs give the same level.
-    #   - Right: both give the team's level.
+    # Step 4: Check that both runs agree, and agree on the team's level, to achieve consistent classification.
+    #
+    #   Agreeing is not enough: a prompt could call snippet C "low" in both runs and still be wrong both times, because the team decided that C, a default the ops runbook documents, needs no comment at all. So two counts are kept: the snippets that got the same level twice, and those that got the team's level twice.
+    #
+    #   So compare(runs, cases) returns the two counts, stable and right, and main() prints them for the runs without REVIEW.md and the runs with it.
+    # stable counts the snippets that got the same level in runs[0] and in runs[1].
     stable = sum(runs[0].get(c["id"]) == runs[1].get(c["id"]) for c in cases)
+    # right counts the snippets where every run gave c["level"], the level the team chose in evals/severity_snippets.json.
     right = sum(all(run.get(c["id"]) == c["level"] for run in runs) for c in cases)
     return stable, right
 

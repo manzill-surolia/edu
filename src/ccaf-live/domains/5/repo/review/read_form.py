@@ -66,9 +66,12 @@ def usable(field: str, part) -> tuple[str | int | None, float]:
 
 
 def read_form(client, form: Form) -> list[Value]:
-    # Step 2: Ask for a confidence next to every field, not one per form.
-    #   Why: a person can then check one value and leave the others.
-    #   - No answer, a value in a wrong form, or a confidence of 7
-    #     counts as "not read".
+    # Step 2: Have Claude output field-level confidence scores, one next to every field, not one per form.
+    #
+    #   A loan form has four values, and Claude may be sure of three and unsure of one: on form F-2758 the name is clear, but the amount reads "74,000 (fourteen thousand)". One confidence for the whole form would send all four values to a person, or none of them.
+    #
+    #   So Claude fills in a value and a confidence for each field, and code checks both; calibrating review thresholds using labeled validation sets comes after, in calibration.py: read_form(client, form) returns one Value per field.
+    # ask_in_shape(client, READ, form.text, FORM) asks for each field's value and confidence; no usable answer becomes {}.
     answer = ask_in_shape(client, READ, form.text, FORM) or {}
+    # usable(field, part) turns a value in the wrong form, or a confidence outside 0 to 1, into (None, 0.0): not read, so a person checks it.
     return [Value(form.form_id, form.kind, field, *usable(field, answer.get(field))) for field in FIELDS]

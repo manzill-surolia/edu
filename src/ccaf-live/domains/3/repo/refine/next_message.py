@@ -55,19 +55,24 @@ class Work:
 
 
 def only_words(work: Work, messages: list[str]) -> None:
-    # Step 1: Don't refine with more words alone.
-    #   Why: what can be read two ways, or isn't said, stays a guess.
-    #   - Each message only describes what is wanted, or what looks wrong.
-    #   - One more message fixes one thing, and the guess stays.
+    # Step 1: Don't refine with more words alone: natural language descriptions produce inconsistent results.
+    #
+    #   Before, each request went in words, and so did every correction, such as "Phone numbers have to be normalized. And some dates are still wrong." A message like that says what looks wrong, not what is right. What can be read two ways, or isn't said, stays a guess: in the scripted run the customer record takes three messages and still gets 01/02/2022 wrong, which is the 2nd of January.
+    #
+    #   There is no fix in this step: it shows the old way, and Steps 2 to 7 refine with examples, tests and questions. only_words(work, messages) sends each message, and every case runs on each version.
+    # Each message only describes: what is wanted, or what looks wrong.
     for message in messages:
+        # work.send(message) gets Claude's next version, and Work.look(answer) runs every case on the file as it is now.
         work.send(message)
 
 
 def with_examples(request: str) -> str:
-    # Step 2: Show the exact result with two or three examples.
-    #   Why: "ISO 8601" doesn't say if 04/03 is March or April; an example does.
-    #   - Each example settles something else.
-    #   - The other records stay out, to see if Claude found the rule.
+    # Step 2: Provide 2-3 concrete input/output examples to clarify transformation requirements: the exact result, not more prose.
+    #
+    #   The billing program needs each customer record in one exact form. The prose said "All dates are ISO 8601", but that doesn't say whether 04/03/2021 is in March or in April: prose descriptions are interpreted inconsistently, and an example isn't. The first example shows 04/03/2021 becoming 2021-04-03 and (030) 555-0142 becoming 0305550142.
+    #
+    #   So the request carries the three examples of refine/billing-examples.md, each settling something else, and the expected transformations of seven more records stay out, to see whether Claude found the rule: with_examples(request) builds that message.
+    # examples_page() is the page of examples without its comment for people; WE_TEST says that we run the cases ourselves.
     return f"{request} {WE_TEST}\n\nThe examples show the exact result. The rule behind them holds for every record.\n\n{examples_page()}"
 
 
@@ -94,11 +99,14 @@ def until_right(work: Work, say=print) -> None:
 def belong_together(rules: dict[str, str], names: list[str]) -> list[tuple[list[str], list[str]]]:
     """Which bugs go into one message, the independent ones first: [(bugs, the fields they share)]. For a bug that stands
     alone, these are the fields of its own rule."""
-    # Step 5: Check which fields each bug's rule reads.
-    #   Why: two rules on one field must be repaired together.
-    #   - Claude has to see both at once for the right repair.
-    #   - A rule that shares nothing is independent; its repair can't hurt.
+    # Step 5: Tell interacting problems from independent problems: check which fields each bug's rule reads.
+    #
+    #   Kofi has three reports about the refund check. QB-261 (a null customer_id) and QB-263 (tax on a refund) both depend on company_id, so a repair of one can break the other: they are interacting problems. QB-262 is about paid_on alone, an independent problem, and its repair can't hurt the others.
+    #
+    #   So code checks which fields of the request each bug's rule names, and bugs that share a field form one group: belong_together(rules, names) returns the groups, the independent ones first, with the fields they share.
+    # For each bug, the fields of the request that its rule names, found as whole words.
     reads = {bug: {name for name in names if re.search(rf"\b{name}\b", rule or "")} for bug, rule in rules.items()}
+    # A rule that names no field can't be placed in a group, so it is an error instead of a guess.
     if unclear := [bug for bug, its in reads.items() if not its]:
         raise ValueError(f"the rule of {', '.join(unclear)} names no field, so nobody can tell what it touches")
 
@@ -114,12 +122,16 @@ def belong_together(rules: dict[str, str], names: list[str]) -> list[tuple[list[
 
 
 def one_message(path: str, bugs: list[str], shared: list[str], reports: dict[str, dict]) -> str:
-    # Step 6: Send an independent bug in a message of its own.
-    #   Why: when a case changes, you know what changed it.
-    #   - Bugs that belong together go in one message, with the reason.
-    #   - Then the first repair already fits the second.
+    # Step 6: Send interacting bugs in a single detailed message; use sequential iteration for independent issues.
+    #
+    #   QB-262 goes first, in a message of its own: when cases change after it, it is clear what changed them, here the two days with a time. QB-261 and QB-263 go together, with the field they share, so Claude sees both rules at once and the first repair already fits the second.
+    #
+    #   So each group gets one message, with what was seen, the rule, and for a group the reason it belongs together: one_message(path, bugs, shared, reports) writes it.
+    # One line per bug: its report and its rule, from REFUND_BUGS in backend/store.py.
     text = "\n".join(f"- {bug}: {reports[bug]['seen']} The rule: {reports[bug]['rule']}" for bug in bugs)
+    # Only a group gets the reason: the fields that more than one of its rules read.
     why = f"\nThey belong together: {', '.join(shared)} is in more than one of these rules. Repair them in one change." if len(bugs) > 1 else ""
+    # The message names the one file to repair; WE_TEST says that we run the cases ourselves.
     return f"Repair this in {path}, and nothing else:\n{text}{why}\n{WE_TEST}"
 
 

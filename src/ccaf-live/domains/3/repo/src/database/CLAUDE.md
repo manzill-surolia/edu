@@ -8,9 +8,13 @@ Claude Code takes comments like this one out, so they cost no context.
 -->
 # src/database
 
-<!-- Step 7: Put what belongs to one folder into that folder's CLAUDE.md.
-     Why: only work in this folder needs it.
-     - The page it imports comes along only with this file.
+<!-- Step 7: Use @import to selectively include relevant standards files in this folder's CLAUDE.md.
+
+     Only work in src/database/ changes the database, so the page on migrations, docs/migrations.md, is needed here and nowhere else. The people who look after this folder know that, and that maintainer domain knowledge decides what this file imports: a session that only works in src/api/ never loads the page.
+
+     So the folder's own standard and its one import live in src/database/CLAUDE.md, which loads only when Claude works with a file of this folder: Session.open_file(path) loads it, and the page it imports with it.
 -->
+<!-- The folder's own standard: it holds here and nowhere else. -->
 - Changes that belong together run in one transaction.
+<!-- The import: docs/migrations.md comes along only with this file. -->
 - How the database changes: @../../docs/migrations.md

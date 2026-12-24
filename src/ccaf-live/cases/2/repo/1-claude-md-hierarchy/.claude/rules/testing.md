@@ -5,9 +5,12 @@
 #   - Until then it takes no room in the conversation.
 #   - Claude Code removes this frontmatter, comments too, before Claude.
 
-# Step 6: Match the test files by a glob, in whatever folder they are.
-#   Why: tests sit beside the code in many folders; one rule covers all.
-#   - A glob follows the kind of file, not the folder.
+# Step 6: Use glob patterns in path-specific rules to apply conventions to files by type regardless of directory location.
+#
+#   The tests sit beside the code in three folders, src/components, src/api and src/reports, so a CLAUDE.md per folder would mean three copies; one rule that matches every test file covers them all.
+#
+#   The rule loads only when Claude opens a file its paths match, as the audit works out: on_open(machine, opened) tries each pattern with matches(pattern, path).
+# Each pattern is quoted, so YAML keeps the * as text; **/ lets it match a test file in any folder, such as src/components/UserCard.test.tsx.
 paths: ["**/*.test.tsx", "**/*.test.ts", "**/*.spec.js"]
 ---
 

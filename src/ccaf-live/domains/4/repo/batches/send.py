@@ -35,13 +35,16 @@ class Sent(NamedTuple):
 
 def review_now(client, pr: str) -> bool:
     """True: reviewed, and the comments are posted. False: no review, whatever an earlier one of this pull request said."""
-    # Step 3: Send the blocking review now, at the full price, with a time limit.
-    #   Why: nobody can merge before this review is there.
-    #   - No answer in time is not "nothing found".
-    #   - The merge stays closed, and a person takes the pull request.
+    # Step 3: Use the synchronous API for blocking pre-merge checks, at the full price, with a time limit.
+    #
+    #   A developer can't merge PR-61 before its review is there. In a batch it could take a day, so this one request is worth the full price. And no answer in time is not "nothing found": it must never look like an empty review.
+    #
+    #   So the review goes as an ordinary call with a time limit, and a failure goes to a person: review_now(client, pr) returns True only when the comments are posted.
     try:
+        # client.with_options(timeout=ONE_TRY, max_retries=1) gives review(client, pr) 140 seconds and one more try.
         store.post(pr, review(client.with_options(timeout=ONE_TRY, max_retries=1), pr))
         return True
+    # A review that broke off, or an API error, goes to a person with store.hand_over(pr, reason), and nothing is posted.
     except NotReviewed as why:
         store.hand_over(pr, f"not reviewed: {why}")
     except Exception as error:
@@ -59,13 +62,16 @@ def check_names(documents: list[str]) -> None:
 
 def run_batch(client, requests: dict[str, dict], sleep: Callable[[float], None], log=lambda line: None) -> tuple[object, list]:
     """Send one batch and wait for its end. Returns it, and its results in the order in which they came."""
-    # Step 4: Send one request per document, its custom_id naming it, then poll.
-    #   Why: results come back in any order; the custom_id says whose it is.
-    #   - "ended" means every request is finished, not that each worked.
-    #   - The batch's id is logged: if this program stops, the batch goes on,
-    #     and its results can be read for 29 days.
+    # Step 4: Send one request per document, with custom_id fields for correlating batch request/response pairs.
+    #
+    #   Results come back in any order, so each request needs a name that its result carries back. A number like request-3 says nothing; the document's own name, HP-4417-mail, says whose result it is.
+    #
+    #   So the batch has one entry per document, named after it, and the program waits until the whole batch has ended: run_batch(client, requests, sleep, log) sends it and reads the results.
+    # client.messages.batches.create(requests=...) gets each body under its custom_id, the key of `requests`; run_night() checks every name first with check_names(documents).
     batch = client.messages.batches.create(requests=[{"custom_id": i, "params": params} for i, params in requests.items()])
+    # The batch's id is logged: if this program stops, the batch goes on, and its results can still be read.
     log(f"{batch.id}, {len(requests)} requests")
+    # "ended" means every request is finished, not that each worked; sleep(LOOK_EVERY) waits 60 seconds between looks.
     while (batch := client.messages.batches.retrieve(batch.id)).processing_status != "ended":
         sleep(LOOK_EVERY)
     return batch, list(client.messages.batches.results(batch.id))

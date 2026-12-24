@@ -81,6 +81,13 @@ hold a comment: its folder README and the page's program explain it. The build c
 - `links` (scenarios): words of the exam's text in `briefs.json` -> a page id or a path. Each must occur exactly once in the
   text, and every page needs at least one. Pick the words whose meaning that code carries out. Never change `briefs.json`.
 - `moved`: old address -> new file, for every file or folder an earlier version had at another path. Leave out paths that still exist.
+- `say` ties every step to the guide: `{"words of the right pane": step}` (or `[steps]`). Each phrase (two or more
+  words, or a name from the code such as `process_refund`) is word for word in the text the right pane shows for the
+  page (the scenario's text, the exercise's step, the case study's sheet but not its questions or options, or the
+  page's task statements in `tasks.json`) and in that step's comment; every step's first line holds one of its
+  phrases. On a domain page a bullet's `words` (below) tie its step, and `say` ties the steps no bullet leads to.
+- `links` (scenarios): a phrase that leads to a page id must be said in a step comment of that page (the link lights
+  that step); one that leads to a file must be in that file or its folder's README.
 - `tasks` are the 1-2 task statements of the exam guide (`tasks.json`) that the
   page practises, the main one first.
 - `about`: "How this project works", shown under the exam's text, in plain words for someone who has not opened a file yet.
@@ -97,24 +104,43 @@ hold a comment: its folder README and the page's program explain it. The build c
 ## Code and output
 
 - **Tied by step number.** The page's `files` have the comments `# Step 1: ...`, `# Step 2: ...` and so on, each number
-  once (`//` or `<!--` in other file types), and the run prints at least one line starting `[n]` for each. The highlighted
+  once (`<!--` in Markdown), and the run prints at least one line starting `[n]` for each. The highlighted
   block is the comment plus the code under it up to the first blank line, so keep the code that does the step right under
-  it. Put it on the application's code, not on demo data.
-- **A step comment is a call to action and the reason for it**, in short lines, never a paragraph:
+  it, with no empty line inside. Put it on the application's code, not on demo data.
+- **A step tells its story in the guide's words** (the owner's pattern; `domains/5/repo/errors/` is the example):
 
-      # Step 3: Block every file change while in plan mode.
-      #   Why: Claude may read and search, but a plan must never cost a file.
-      #   - The Write is stopped before it runs, whatever reason Claude gives.
-      #   - Claude is told what to do instead: show the plan.
+      # Step 2: Tell access failures from valid empty results.
+      #
+      #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, the source never answered, so we still know nothing and a retry may be worthwhile. That is an access failure. If the search ran and matched zero records, the source did answer, and its answer was "none". That is a valid empty result, and retrying it would be pointless.
+      #
+      #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply: after_tool(name, args, raw, attempts, partial_results) receives the raw reply.
+      if isinstance(raw, TimeoutError):
+          # A timeout means the source never answered: an access failure, worth a retry.
+          problem = ("transient", str(raw))
+      else:
+          # Any other reply goes to the reader for that tool, READERS[name](raw).
+          problem = READERS[name](raw)
 
-  The first line is the action, imperative, at most 70 characters. `Why:` (required) is one reason. Up to 3 `- ` details.
-  Every line at most 76 characters. In Markdown: `<!-- Step 2: ...` then the `Why:` and `- ` lines, and `-->` at the end.
-  The right pane shows the steps in this shape (action in bold, why, details, and `[n]` that lights the step in the code).
+  - **The first line is the guide's words**: words of the text the right pane shows for this step, word for word
+    (a Knowledge or Skills bullet, the scenario's or exercise's text, the case study's sheet, or the page's task
+    statements), said as what to do. At most 120 characters.
+  - **Then two paragraphs, one comment line each**, split by a bare `#` line (an empty line would end the step):
+    what those words mean, in plain English a beginner follows (the story behind them, with a small example); then
+    what the fix is, ending with the function that runs the step and its parameters.
+  - **How the code does it is said in the code**: a comment line right above each part of the step's code, never at
+    the end of a code line. Name the functions with their parameters (`READERS[name](raw)`, `ok(data)`), say what
+    each part does and why. One or two sentences each, at most 200 characters. At least one per step, and together
+    they name real code of the project.
+  - No labels (`Why:`, `Means:`), no exam notes. Every sentence is true of the code under it: read the code first.
+  - In Markdown: `<!-- Step 2: ...`, an empty line, the two paragraphs (an empty line between), `-->`; then a
+    `<!-- ... -->` line above each part.
+  - The right pane shows the step's first line, its two paragraphs and its inline comments as a list.
 - **The run explains itself.** Above the first `[n]` line of every step the program prints 1-3 comment lines (`# ...`, at
   most 48 characters, which fits a phone) that say what happens there and why. `main()` makes a print function with
   `say = explained({1: "...", 2: "..."})` from `explain.py` and uses it wherever a `[n]` line is printed: `say(f"[2] ...")` or
   `run_agent(..., log=say)`. One text per step, one or two short sentences, at most about 115 characters: `explain.py` wraps it.
-  - Shorten the idea of the step's `# Step n:` comment; don't repeat the printed line or name the step again.
+  - Shorten the idea of the step's `# Step n:` comment (its plain-English paragraph); don't repeat the printed line or
+    name the step again.
   - It must be true in every run, `--live` too: say what the step does and why, never what Claude answered this time or how
     many there were ("Code counts the failures", not "The lookup failed twice").
   - No other line of the output starts with `#`.
@@ -184,8 +210,10 @@ domain, in the exam guide's order (`tasks.json`). Check with `python build_live.
   a "Task N.i" tag for every task folder its paths name, a link to that task's program, so `flow` must name every task's
   folder at least once (the build checks it). The task's problem, fix and lectures are in the library, not here.
 - **Every bullet links to its code.** Each page has `guide`: for every Knowledge (`k1`, `k2`, …) and Skills (`s1`, …)
-  bullet of its task, in `tasks.json` order, where it shows: a step of this program, `{"step": 2, "why": "…"}`, or a
-  file of the project, `{"file": "loop/old_loops.py", "why": "…"}` (an anti-pattern's "before" file, a README).
+  bullet of its task, in `tasks.json` order, where it shows: a step of this program, `{"step": 2, "words": ["access
+  failures", "valid empty results"], "why": "…"}`, or a file of the project, `{"file": "loop/old_loops.py", "words":
+  […], "why": "…"}` (an anti-pattern's "before" file, a README). `words` are the bullet's own words, word for word,
+  that the step's comment (or the file's header or folder README) says too.
   The bullet becomes a link that opens it (a step lights up), with "Step 2 · agent_loop.py" after it; `why` is its
   tooltip. The build fails on a bullet with none, a step the program doesn't have, or a file that isn't there.
 - **One page per task** is written beside the domain's, at the task's own address from the CCAF library's

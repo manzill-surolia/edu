@@ -43,12 +43,14 @@ def read_by_page(client, document: str) -> ByPage:
     """Both pages, each one checked. With an error left on page 1 there is nothing that page 2 could point to."""
     first, second = pages_of(document)
     page1 = checked_record(client, page_request(document, first, DELIVERIES, ASK_DELIVERIES), partial(check_deliveries, text=first))
-    # Step 6: Number the deliveries in code, and send the ids with the next page.
-    #   Why: then a credit is joined to its delivery by code, not by words.
-    #   - No id is there twice or changes from run to run.
-    #   - The next schema has a field for the id.
-    #   - In words, "2 desk lamps" fits two deliveries to two shops.
+    # Step 6: Number the deliveries in code, so a credit with a wrong id is one of the structural output errors a retry fixes.
+    #
+    #   Page 2 of the lamp invoice is read on its own, and "2 desk lamps" fits two deliveries to two shops. Joined by words, a credit can land on the wrong shop, and no check can tell.
+    #
+    #   So code numbers the deliveries, page 2 is read with that list, and each credit names its id; an unknown id goes back like any other error: read_by_page(client, document) reads both pages.
+    # The ids D1, D2, ... follow the order on page 1, so none is there twice and none changes from run to run.
     deliveries = {f"D{n}": delivery for n, delivery in enumerate(page1.record["deliveries"], 1)}
+    # With an error still left on page 1, there is nothing that page 2 could point to, so a person takes it from here.
     if page1.left:
         return ByPage(deliveries, [], [page1])
 

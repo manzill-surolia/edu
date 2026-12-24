@@ -60,13 +60,15 @@ def check_plan(plan: object, shop: dict[str, str]) -> list[str]:
     if found := shape_problems(plan):
         return found
     phases = plan["phases"]
-    # Step 4: Check the plan like code, before it becomes code.
-    #   Why: a hole in a plan costs a sentence now and many files later.
-    #   - Is every file in a phase?
-    #   - Does a shared part move before the first file that needs it?
-    #   - Does every phase run the tests of what it changes?
+    # Step 4: When the design proposal emerges, check it like code before it becomes code.
+    #
+    #   Claude's plan comes as data, phases with their files and tests, so code can see what a quick read misses: a file in no phase, or a shared handler that moves after the routes that need it.
+    #
+    #   A person still decides the approach; what can be counted, code counts: check_plan(plan, shop) returns the findings, and an empty list means it found no hole.
+    # affected(shop) gives every file tied to Express, to compare with the files and tests that the phases name.
     kinds = affected(shop)
     in_files, in_tests = ({name for phase in phases for name in phase[key]} for key in ("files", "tests"))
+    # A name that is not in the shop, a "test" that is none, and a file that no phase moves are each a finding.
     if unknown := [name for name in sorted(in_files | in_tests) if name not in shop]:
         found.append(f"no such file: {', '.join(unknown[:3])}")
     if wrong := [name for name in sorted(in_tests) if name in shop and kinds.get(name) != "tests"]:

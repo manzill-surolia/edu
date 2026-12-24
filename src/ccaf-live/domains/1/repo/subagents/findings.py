@@ -24,13 +24,17 @@ Your last message is JSON and nothing else, with one entry per fact:
 
 def read_findings(last_message: str) -> dict:
     """The researcher's last message as data. Raises ValueError with the reason when it is not in the FORMAT."""
-    # Step 5: Check the report's format where the message arrives.
-    #   Why: a finding without a source must never reach the next subagent.
-    #   - The format is part of the definition.
-    #   - Sentences, or a finding without a source, go back as an error.
+    # Step 5: Use structured data formats to separate content from metadata, and check them where a message arrives.
+    #
+    #   A sentence such as "Hale Roofing was warned for sending one invoice twice. (trade register, 2021-05-10)" mixes the fact with where it came from, and the next agent that retells it drops the brackets: the third old version's writer got the warning without its source. With the claim and its evidence in fields of their own, and the source and date in others, attribution survives being passed on.
+    #
+    #   So every researcher's prompt ends with FORMAT, JSON with claim, evidence, source, date and confidence, and code reads it the moment it arrives, refusing sentences: read_findings(last_message) does it.
+    # The JSON is cut out of the last message, from its first { to its last }.
     try:
         report = json.loads(last_message[last_message.find("{"):last_message.rfind("}") + 1])
+        # Each finding is rebuilt from the FIELDS alone; one that lacks a field raises KeyError.
         findings = [{field: entry[field] for field in FIELDS} for entry in report["findings"]]
+    # Anything that isn't JSON in the format becomes a ValueError, which as_fields(name, last_message) sends back as an error.
     except (KeyError, TypeError, ValueError) as problem:
         raise ValueError(f"the last message is not JSON in the format asked for ({type(problem).__name__}: {problem})") from None
 

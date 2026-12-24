@@ -20,15 +20,17 @@ def obj(**fields: dict) -> dict:
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
 
-# Step 2: Open the schema with null, "other" and "unclear".
-#   Why: Claude needs a true answer for every document, gaps included.
-#   - null: the document doesn't say.
-#   - "other" + detail: a kind we didn't list.
-#   - "unclear": the document says something, but not enough to decide.
+# Step 2: Design schema fields as optional (nullable), with enum values like "unclear" for ambiguous cases and "other" + detail.
+#
+#   Claude needs a true answer for every document, gaps included. A till slip has no due date, a pro forma is neither an invoice nor a receipt, and a bare "$" doesn't say which dollar: null, "other" and "unclear" let Claude say exactly that instead of making something up.
+#
+#   So a field the document may not state can be null, doc_type has "other" with a doc_type_detail string, and currency has "other" and "unclear": FIELDS holds them, and obj(**fields) still puts every key in required.
 FIELDS = {
+    # doc_type has "other" for a kind nobody listed, and doc_type_detail (null otherwise) says what it is, such as "pro forma invoice".
     "doc_type": {"type": "string", "enum": ["invoice", "receipt", "credit_note", "other"]},
     "doc_type_detail": TEXT_OR_NULL | {"description": "What it is, when doc_type is other. Else null."},
     "vendor": TEXT,
+    # TEXT_OR_NULL lets a field be null when the document doesn't print it; its description tells Claude when that is.
     "document_number": TEXT_OR_NULL | {"description": "Invoice or receipt number. null if none is printed."},
     "issue_date": TEXT_OR_NULL,
     "due_date": TEXT_OR_NULL | {"description": "Date payment is due. null if the document gives none."},

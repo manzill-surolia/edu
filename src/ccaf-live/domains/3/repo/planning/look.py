@@ -87,15 +87,18 @@ def short(paths) -> str:
 
 
 def loose_ends(before: dict[str, str], after: dict[str, str]) -> list[str]:
-    # Step 1: Compare who writes each shared value before and after the change.
-    #   Why: one file can be right and still break its neighbours.
-    #   - A file stops writing a value that another still reads:
-    #     the reader now gets an old value.
-    #   - The type check can't see it, because the value is still there.
+    # Step 1: Find the costly rework of an edit-first start: compare who writes each shared value before and after.
+    #
+    #   Tomas starts QB-252 the old way, with one file: "Start with card.ts: checkCard gives its result back. The other files come later." card.ts is right on its own, but it no longer writes cardOk and cardType, which postcode.ts and problem.ts still read, so they now get an old value. The type check can't see it, because the value is still there.
+    #
+    #   So code looks at the files, not at what Claude says it did: loose_ends(before, after) compares the files that write each shared value before and after the change, and names every reader left behind.
+    # shared_values(files) gives, for each value of `state`, the files that write it and the files that read it.
     old, found = shared_values(before), []
+    # A value that is still read, and that a file wrote before but doesn't any more, is a loose end.
     for name, (writers, readers) in shared_values(after).items():
         if readers and (gone := old.get(name, (set(), set()))[0] - writers):
             found.append(f"{name} is still read in {short(readers)}, and {short(gone)} no longer writes it")
+    # An import of a file that isn't there any more is a loose end too: imported_file(after, path, name) says where it leads.
     for path, text in after.items():
         for name in IMPORTED.findall(code_of(text)):
             if (target := imported_file(after, path, name)) and target not in after:

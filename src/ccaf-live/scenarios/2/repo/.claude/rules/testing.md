@@ -5,12 +5,16 @@
 #   and not before.
 # Claude Code removes the frontmatter, these comments included,
 #   before the rule reaches Claude.
-# Step 1: Give the rule a paths glob that finds test files in every folder.
-#   Why: the tests sit next to the code they test.
-#   - `paths` is the only field Claude Code reads from a rule.
+# Step 1: Use YAML frontmatter paths fields containing glob patterns, so this rule loads for test files in any folder.
+#
+#   Parcelo's tests sit next to the code they test, src/api/orders.test.ts beside the order handler and src/web/ParcelCard.test.tsx beside the card, so no single folder holds them all. A glob such as **/*.test.* matches a test file in any folder, at any depth, and the rule loads only when Claude opens one.
+#
+#   So paths lists that one glob, and it is the only field Claude Code reads from a rule; checks/path_rules.py reads it with read_rule(path) and checks a file against it with matches(pattern, path).
+# One glob for every test file: ** crosses any number of folders, so matches("**/*.test.*", path) holds for a test anywhere.
 paths:
   - "**/*.test.*"
 ---
+
 # Test files
 
 - One behaviour per test. Name it after the behaviour: "rejects a past delivery date".

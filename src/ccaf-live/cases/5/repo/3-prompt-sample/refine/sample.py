@@ -17,14 +17,16 @@ NEEDED = 0.9  # the share of the sample that has to pass
 
 
 def pick(pulls: list[Pull]) -> list[Pull]:
-    # Step 1: Pick one pull request from every area of the code.
-    #   Why: the newest five would be of one kind; the batch would meet the
-    #   other four first.
-    #   - Each comes from another place in its list,
-    #     so the five belong to five clients.
+    # Step 1: Create a refinement workflow for sample testing (5 PRs): pick one pull request from every area of the code.
+    #
+    #   The team made the 200 pull requests one fix after the other, each fix for all 40 clients, so the five newest are all journal fixes. A prompt that writes good tests for those five can still fail on logins, refunds, payments and reports, and the batch would be the first to find out. A sample is only worth something if it looks like the whole backlog.
+    #
+    #   So the sample takes one pull request of each of the five areas, each from another place in its list, so the five belong to five clients, in pick(pulls).
+    # The pull requests are grouped by area, the billing file they change, in the order they come.
     areas: dict[str, list[Pull]] = {}
     for pull in pulls:
         areas.setdefault(pull.area, []).append(pull)
+    # Group i gives the one at (2i + 1) / 10 of its length, so each of the five comes from another client.
     return [group[len(group) * (2 * i + 1) // (2 * len(areas))] for i, group in enumerate(areas.values())]
 
 
@@ -59,8 +61,10 @@ def show(found: dict[int, list[Problem]], log) -> None:
 
 
 def enough(found: dict[int, list[Problem]]) -> bool:
-    # Step 6: Let the batch go only when 90% of the sample pass.
-    #   Why: the number is set before the first round, so nobody lowers it
-    #   when a deadline is near.
-    #   - In a sample of five, 90% means all five.
+    # Step 6: Let the batch go only when it is approved for batch processing after 90%+ success on samples.
+    #
+    #   The gate is a number written down before the first round, NEEDED = 0.9, so nobody lowers it when a deadline is near. In a sample of five, 90% means all five: four good test files out of five is 80%, and the batch would carry that gap into about 40 of the 200 requests.
+    #
+    #   So the batch may go only when at least 90% of the sample's pull requests have no problem at all, in enough(found).
+    # good(found) counts the pull requests without any problem; an empty sample never lets the batch go.
     return bool(found) and good(found) >= NEEDED * len(found)

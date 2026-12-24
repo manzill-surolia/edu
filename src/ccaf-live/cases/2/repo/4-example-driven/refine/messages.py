@@ -29,11 +29,14 @@ def as_example(number: int, case: dict) -> str:
 
 
 def with_examples(examples: list[dict]) -> str:
-    # Step 2: Show the exact result with examples, before there is any code.
-    #   Why: "validate" can mean an error, a flag or an empty field.
-    #   - An example with its output means one thing.
-    #   - The same data is the test afterwards.
+    # Step 2: Define expected behavior with concrete examples, before there is any code.
+    #
+    #   "Validate email addresses" can mean an exception, a True or False flag or an empty field; Example 2 shows the one meant: invalid.email@ gives email None and the error "Invalid email format".
+    #
+    #   So three of the four cases in examples/cases.json go into the first request, and the same data tests every version later: with_examples(examples) writes the message.
+    # as_example(number, case) writes one case as Example n, with its input and its exact output.
     shown = [as_example(number, case) for number, case in enumerate(examples, 1)]
+    # The examples follow the sentence, and the last line asks for the rule, so the function is for every form, not only these.
     return "\n\n".join([SENTENCE, "This is the exact result for each kind of input:", *shown,
                         "The examples show the rule. Write the function for every form, not only for these."])
 
@@ -43,14 +46,18 @@ def failing_cases(results: list[Result], passed_before: set[int]) -> str:
     failed = [r for r in results if r.differs]
     if isinstance(failed[0].actual, NotRun):  # no case ran, so there is one thing to say and not one per case
         return f"Your code did not run: {failed[0].actual}. Send the complete function again."
-    # Step 5: Send back each failing case itself, all in one message.
-    #   Why: repairs in one function can affect each other.
-    #   - The input, the expected result, the actual one, where they differ.
+    # Step 5: Share failures: each failing case itself goes back, with input, expected and actual, all in one message.
+    #
+    #   In the scripted run case 4, 31/13/2023, came back as 2023-13-31; sending that exact case shows Claude what is wrong, where "the dates are not right" would not, and one message keeps repairs that touch each other together.
+    #
+    #   The message names the cases that pass too, so a repair keeps them passing: failing_cases(results, passed_before) writes it.
     parts = []
+    # Each failed Result gives its case's input and expected output, plain(r.actual) and r.differs; again marks a case that passed with the last version.
     for r in failed:
         again = " It passed with your last version." if r.number in passed_before else ""
         parts.append(f"Test case {r.number} FAILED: {r.case['shows']}.{again}\nInput:    {r.case['input']!r}\n"
                      f"Expected: {r.case['output']!r}\nActual:   {plain(r.actual)}\nMismatch: {'; '.join(r.differs)}")
+    # The cases that pass now are listed too, with "Keep them passing."
     passed = [str(r.number) for r in results if not r.differs]
     keep = [f"Test cases that pass: {', '.join(passed)}. Keep them passing."] if passed else []
     return "\n\n".join([*parts, *keep, "Repair the rule behind it, not only this input. Send the complete function."])

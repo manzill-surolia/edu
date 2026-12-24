@@ -81,15 +81,21 @@ def error(category: str, tool: str, args: dict, raw_error: str, attempts: int = 
 
 def after_tool(name: str, args: dict, raw, attempts: int = 1, partial_results=()) -> dict:
     """What Claude gets: the source's data unchanged, or its error in the one form."""
-    # Step 2: Read the error right behind the call.
-    #   Why: only there is it known which source has spoken.
-    #   - An answer is only what looks like one.
-    #   - What no reader knows becomes "unknown", never an empty result.
+    # Step 2: Tell access failures from valid empty results.
+    #
+    #   When a tool comes back with nothing, there are two very different stories behind it. If the call timed out, the source never answered, so we still know nothing and a retry may be worthwhile. That is an access failure. If the search ran and matched zero records, the source did answer, and its answer was "none". That is a valid empty result, and retrying it would be pointless.
+    #
+    #   The two are easiest to tell apart at the moment the call returns, so that is where we read each reply: after_tool(name, args, raw, attempts, partial_results) receives the raw reply.
     if isinstance(raw, TimeoutError):
+        # A timeout means the source never answered: an access failure, worth a retry.
         problem = ("transient", str(raw))
     else:
+        # Any other reply goes to the reader for that tool, READERS[name](raw).
         problem = READERS[name](raw)
     if problem is None:
+        # The reader found no error: the source answered, even if the answer is empty, so the result goes on as ok(data).
         return ok(raw["hits"] if name == "search_rates" else raw)
+    # It returned an error category instead, so we wrap it as fail(error(category, tool, args, raw_error, ...)).
+    # That structured error context always carries the same fields, so whatever handles it next can see what failed, what was tried, and whether to try again.
     chapters = raw.get("chapters") if problem[0] == "context_exceeded" else None
     return fail(json.dumps(error(problem[0], name, args, problem[1], attempts, partial_results, chapters)))

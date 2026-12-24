@@ -58,12 +58,14 @@ def prompt_for(command: Command, typed: str) -> str:
         received = True
         return backslashes + (words[place] if place < len(words) else "")
 
-    # Step 5: Fill what you typed into the command's text.
-    #   Why: one file then serves every file or ticket you name.
-    #   - $ARGUMENTS is all of it, $0 the first word, $1 the second.
-    #   - A name from `arguments` gets its word, in order.
-    #   - No placeholder takes the words: Claude Code adds them at the end.
+    # Step 5: Stop manually formatting review prompts: fill the words typed after the command into its text.
+    #
+    #   Developers spent 5 minutes writing the same review prompt and naming the files each time; now Ben types /review src/api/loans.ts, and that path takes the place of $ARGUMENTS in review.md.
+    #
+    #   So one command file serves every file or ticket somebody names: prompt_for(command, typed) puts the typed words into the command's text.
+    # PLACEHOLDER.sub(fill, command.text) puts in all the words for $ARGUMENTS, one word for $0 or $1, and a word for each name in the arguments field.
     prompt = PLACEHOLDER.sub(fill, command.text)
+    # When no placeholder took the words, they go at the end after ARGUMENTS:, as Ivy's /plain-words shows.
     if typed and not received:
         prompt += f"\n\nARGUMENTS: {typed}"
     return prompt

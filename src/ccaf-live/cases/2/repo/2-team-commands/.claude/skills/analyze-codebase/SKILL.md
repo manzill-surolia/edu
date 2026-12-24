@@ -10,10 +10,14 @@
 name: analyze-codebase
 description: Map the codebase with its entry points, folders and duplicated code. Use it before a bigger change.
 argument-hint: "[area]"
-# Step 7: Run the skill in a subagent with context: fork.
-#   Why: all that it searches and reads stays in that conversation.
-#   - The subagent gets the skill's text, not your messages.
+# Step 7: Use the context: fork frontmatter option for running skills in an isolated sub-agent context.
+#
+#   Mapping the loans code takes many searches and reads; with context: fork they happen in a second conversation that starts without Dana's messages, so none of them lands in hers.
+#
+#   Claude Code starts that subagent when somebody types /analyze-codebase, and the check does the same: run_skill(client, skill, typed, conversation) reads this field.
+# context: fork gives the skill a conversation of its own, with the text below as its first message.
 context: fork
+# agent: Explore picks the built-in subagent that searches and reads, and has no tool to edit files.
 agent: Explore
 ---
 Analyse the code in `src/`. Area to look at first: $ARGUMENTS

@@ -13,14 +13,19 @@ from jsonschema import Draft202012Validator
 from extraction.verify import not_in_source
 from schemas.study_record import FIELDS, SCHEMA
 
-# Step 1: Check the rules the tool schema doesn't enforce.
-#   Why: the schema lets these values through, so code must catch them.
-#   - These three are JSON Schema and run through jsonschema.
-#   - The last rule in problems() compares two fields: plain code.
+# Step 1: Implement a validation-retry loop: first run JSON schema validation with rules the tool's schema leaves out.
+#
+#   The record_study schema only says what type each value has, so "March 2024" passes as a month and "https://doi.org/10.5555/demo.desk" passes as a DOI: both are strings. Neither is in the form the database wants (2024-03, and the DOI without its link), so something must catch them before the record is stored.
+#
+#   So RULES is the same schema with stricter rules for three fields, and problems(found, document) checks a record against it with jsonschema, adds the values not found in the paper, and flags a trial with no sample size.
 RULES = {**SCHEMA, "properties": {
+    # Every field keeps its rule from FIELDS in schemas/study_record.py; the three below replace theirs.
     **FIELDS,
+    # A month must be written YYYY-MM, like 2024-03.
     "published": {"type": ["string", "null"], "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"},
+    # A sample size, when there is one, is at least 1.
     "sample_size": {"type": ["integer", "null"], "minimum": 1},
+    # A DOI starts with 10. and has no https://doi.org/ in front of it.
     "doi": {"type": ["string", "null"], "pattern": r"^10\.\d{4,}/\S+$"}}}
 
 

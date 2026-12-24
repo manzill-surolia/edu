@@ -47,31 +47,45 @@ class SearchLog:
             try:
                 results = library.search(query)
             except TimeoutError as exc:
-                # Step 1: Retry a timeout here, close to the failure.
-                #   Why: most timeouts pass, and then the coordinator never hears of them.
-                #   - The wait doubles each time.
+                # Step 1: Implement local recovery for transient failures: retry a timeout here, in the subagent's search tool.
+                #
+                #   When the search for heat deaths by age gets no answer within 10 seconds, that is often a transient failure, a short hiccup of the service: a moment later it usually works, and then the coordinator never needs to hear of it.
+                #
+                #   So the subagent's search tool catches the TimeoutError and tries again, up to ATTEMPTS times: SearchLog.search(query) does it, close to the failure.
+                # Each attempt that timed out is logged with its number and the error, so the retries show.
                 self.log(f"[1]   '{query}' attempt {attempt}: timeout, {exc}")
+                # With --live the wait doubles, 1 s and then 2 s; the scripted run doesn't wait, so it stays fast.
                 if LIVE and attempt < ATTEMPTS:
                     time.sleep(2 ** (attempt - 1))
+                # continue goes round the for loop again: the next attempt, with the same query.
                 continue
 
-            # Step 2: Keep "no matches" as a normal, successful result.
-            #   Why: "we looked and found nothing" is worth reporting.
-            #   - is_error stays false.
-            #   - Empty searches are kept in their own list.
+            # Step 2: Keep valid empty results, successful queries with no matches, as a normal answer, not an error.
+            #
+            #   The search for drinking fountains ran and matched no page: the service did answer, and its answer was "nothing"; "we looked and found nothing" is worth reporting, and the same search again would find nothing again.
+            #
+            #   So an answered search returns status "answered" with its results, even an empty list, and an empty one is noted in a list of its own: SearchLog.search(query) records it.
+            # The urls found go into self.found, and a query that matched nothing into self.empty.
             self.found += [r["url"] for r in results]
             self.empty += [] if results else [query]
+            # The log shows every answered search with its number of results, 0 included.
             self.log(f"[2]   '{query}': answered, {len(results)} result(s)")
+            # This reply is no error, so Claude reads an empty list as an answer, not as a failure.
             return {"status": "answered", "results": results}
 
-        # Step 3: Describe the failure when there is still no answer.
-        #   Why: the reader can then decide what to do next.
-        #   - A bare "search unavailable" would leave it guessing.
+        # Step 3: Describe a lasting failure with structured error context: failure type, what was attempted, partial results.
+        #
+        #   After three timeouts the search for heat deaths by age still has no answer, and generic error statuses such as "search unavailable" would hide what the coordinator needs to decide: wait, try another source, or report a gap.
+        #
+        #   So the error names its failure_type, attempted_query, attempts, isRetryable, the urls found_so_far and the alternatives, and goes up as a ToolError: SearchLog.search(query) raises it.
+        # found_so_far keeps the partial results, and ALTERNATIVES names other ways: the city documents document-analysis can read, or reporting a gap.
         failure = {"errorCategory": "transient", "failure_type": "timeout", "attempted_query": query,
                    "attempts": ATTEMPTS, "isRetryable": True, "found_so_far": list(self.found),
                    "alternatives": ALTERNATIVES}
+        # The failure is kept in self.failures, so the report upwards comes from code, not from the subagent's memory.
         self.failures.append(failure)
         self.log(f"[3]   gave up after {ATTEMPTS} attempts: failure_type=timeout, isRetryable=true")
+        # The message says plainly that no answer does not mean no results; call_tool(name, args, allowed, toolbox) hands every field to Claude as an error.
         raise ToolError(message="The search service did not answer. That does not mean there are no results.",
                         **failure)
 

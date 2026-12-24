@@ -25,6 +25,8 @@ SAVE = tool("save_finding", "Write one finding into the notes that every later q
             "something that helps to answer the question, before you read on.", file="The file that shows it",
             where="The function, class or constant in that file", quote="One line of the file, copied exactly",
             finding="What this code does, in one short sentence")
+# Spawning subagents to investigate specific questions: the coordinator's only tool,
+# so it keeps the high-level coordination and never reads code itself.
 EXPLORE = tool("explore", "Send an explorer into the code with one question. It gets the notes and your question, nothing else. "
                "Returns its answer and the findings it has saved.", question="One narrow question, with the names you know already")
 

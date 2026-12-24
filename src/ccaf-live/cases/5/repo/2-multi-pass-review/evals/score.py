@@ -35,10 +35,13 @@ def is_about(issue: dict, bug: dict) -> bool:
 
 
 def verdict(bug: dict, requests: list[str], issues: list[dict]) -> str:
-    # Step 7: Check that some request held every file the bug needs.
-    #   Why: only then does "found" or "missed" say something about the
-    #   review.
-    #   - If none did, no prompt and no model could have found it there.
+    # Step 7: Before counting missed integration bugs, check that some request held every file the bug needs.
+    #
+    #   The bug between reservations.py and orders.py can only be found by a request that holds both files. Pass 1 never sends them together, so there it "can't see" the bug: no prompt and no model could have found it. Only when some request held every file does "found" or "missed" say something about the review.
+    #
+    #   So the requests really sent are read first, before the answers, and then each issue is compared with the bug from labels.json, in verdict(bug, requests, issues).
+    # paths_in(text) lists the files of a request; if none holds all of the bug's files, it can't be seen there.
     if not any(set(paths_in(text)) >= {at["file"] for at in bug["places"]} for text in requests):
         return "can't see"
+    # is_about(issue, bug): an issue with two places names both files of the bug; one with one place points at a line of it.
     return "found" if any(is_about(issue, bug) for issue in issues) else "missed"

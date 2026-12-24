@@ -28,10 +28,12 @@ OLD_THRESHOLD = 0.90  # the old rule: from here on a claim is automatic, whateve
 
 
 def overall(month: dict[str, list[str]], scores: dict[str, Score]) -> float:
-    # Step 1: Show the one accuracy for all claims, as it was reported.
-    #   Why: a small type can be bad without moving the average.
-    #   - Each type counts as much as it has claims in the month.
-    #   - So the big type decides the average.
+    # Step 1: Report the 96% accuracy overall as before: aggregate accuracy metrics may mask poor performance.
+    #
+    #   Last month 4,400 of the 5,000 automatic claims were medical and only 350 were vehicle claims, so an average over all claims is mostly the medical number: vehicle claims can be wrong one time in five and the total still reads 96%.
+    #
+    #   We keep that number as it was reported, to show what it hides: overall(month, scores) weights each type's accuracy by its claims in the month.
+    # Each type's Score.accuracy counts as many times as the type has claims in month, so the big medical type decides the average.
     return sum(len(ids) * scores[kind].accuracy for kind, ids in month.items()) / sum(map(len, month.values()))
 
 

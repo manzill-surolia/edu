@@ -40,10 +40,12 @@ def run_subagent(client, who: Subagent, prompt: str, output: dict | None = None,
     It is parsed when `output` is a JSON format.
     on_call(block, result) sees each tool call.
     """
-    # Step 3: Start the subagent with a new list that holds one message.
-    #   Why: the coordinator's history is not passed on by itself.
-    #   - A fact such as the budget is known here only if the coordinator
-    #     wrote it into the prompt.
+    # Step 3: Start each subagent fresh: subagents do not automatically inherit parent context or share memory.
+    #
+    #   A subagent is a new conversation, not the next turn of the coordinator's: in the scripted run the web-search subagent never hears of the $2 million budget, because the prompt it was given doesn't name it.
+    #
+    #   So the subagent's message list starts with exactly one message, the coordinator's prompt: run_subagent(client, who, prompt, output, toolbox, on_call, log) builds it.
+    # The new list holds one user message, the prompt; none of the coordinator's messages is copied in.
     messages = [{"role": "user", "content": prompt}]
     log(f"[3]   {who.name}: starts with 1 message only")
 
@@ -53,11 +55,15 @@ def run_subagent(client, who: Subagent, prompt: str, output: dict | None = None,
     if output:
         request["output_config"] = output
     for _ in range(MAX_ROUNDS):
-        # Step 4: Let the subagent work in its own loop, with its own tools.
-        #   Why: what it reads on the way is added to this list only.
-        #   - It has its own system prompt too, not the coordinator's.
+        # Step 4: Let the subagent work in its own loop, with its own tools: subagents operate with isolated context.
+        #
+        #   While the web-search subagent looks for evidence on street trees, the pages it gets back pile up in its own conversation; the coordinator never sees them, and the subagent never sees the coordinator's.
+        #
+        #   So each round calls Claude with this subagent's own system prompt and tools, and adds every reply and tool result to its own list: run_subagent(client, who, prompt, ...) keeps that list.
+        # request holds who.prompt, the subagent's own system prompt, and definitions(who.tools, toolbox), only the tools of its role.
         response = client.messages.create(**request, messages=messages)
         messages.append({"role": "assistant", "content": response.content})
+        # run_tool(block, who.tools, toolbox) runs each tool call, refusing one outside the role; the results join this subagent's list only.
         if response.stop_reason == "tool_use":
             results = []
             for block in (b for b in response.content if b.type == "tool_use"):
@@ -71,11 +77,16 @@ def run_subagent(client, who: Subagent, prompt: str, output: dict | None = None,
         if response.stop_reason != "end_turn":
             raise AgentStopped(response.stop_reason)
 
-        # Step 5: Return only the last message to the coordinator.
-        #   Why: it keeps the coordinator's context small.
-        #   - The pages the subagent read stay here and are dropped.
+        # Step 5: Route all subagent communication through the coordinator: return only the subagent's last message.
+        #
+        #   The web-search subagent may read three pages to answer one question, but the coordinator needs only its conclusion: passing every page up would fill the coordinator's context with text it never asked for.
+        #
+        #   So when Claude ends its turn, only the text of that last reply goes back to the coordinator, as the return value of run_subagent(client, who, prompt, output, ...).
+        # Only the text blocks of the final reply are kept; the pages read on the way stay in messages and are dropped.
         texts = [b.text for b in response.content if b.type == "text"]
-        final = texts[-1] if output else "".join(texts)  # a JSON reply is in the last text block
+        # A JSON reply is in the last text block, and json.loads(final) turns it into data; plain text is joined.
+        final = texts[-1] if output else "".join(texts)
         log(f"[5]     returns 1 message; the other {len(messages) - 1} stay behind")
         return json.loads(final) if output else final
+    # A subagent still calling tools after MAX_ROUNDS rounds raises AgentStopped; a caller such as delegate(client, call, log) turns it into a failed result.
     raise AgentStopped("round limit")

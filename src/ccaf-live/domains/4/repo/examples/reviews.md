@@ -15,12 +15,14 @@ A function without a try is not a problem by itself. These examples show how to 
 that looks different too.
 
 <examples>
-<!-- Step 6: Show one function twice: error unheard, error passed on.
-     Why: only the pair shows where the line is.
-     - The second one keeps a false positive away.
-     - The third example has a try, and is a problem all the same.
+<!-- Step 6: Provide few-shot examples distinguishing acceptable code patterns from genuine issues.
+
+A function without a try looks like a problem, but it is fine when its caller catches the error and tells a person. Only a pair of examples shows where the line is: the same save() twice, once with nobody left to hear of the error and once passed on to a caller who tells someone. That keeps a false positive away, and a third example, a try that answers 0, shows that a try alone is no proof of good code.
+
+So each example gives its answer in the specific desired output format, the finding's file, line, category, problem, goes_wrong and level, or an empty list: with_examples(rules, prompt.REVIEWS) puts them behind the review rules.
 -->
 <example shows="nobody is left to hear of the error">
+<!-- review_change(client, system) sends PR-67 with and without these examples, so the run can show which lines change from reported to left out. -->
 <change>
 paydesk/export.py
    5 + def save(rows):

@@ -1,6 +1,7 @@
 """
 search_web: "nothing matched" is an answer; "no answer" is an error.
 
+The tool of the web-search subagent, the one that searches the web.
 The error carries details the coordinator can act on.
 """
 

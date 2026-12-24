@@ -50,13 +50,17 @@ def run_tools(response, call_tool, log=quiet, run_calls=one_by_one) -> list[dict
     """Run every tool Claude asked for in one reply, and return one tool_result for each call."""
     results = []
     calls = [b for b in response.content if b.type == "tool_use"]
-    # Step 3: Run each tool Claude asks for and send back its result.
-    #   Why: Claude only asks; this code is what runs the tool.
-    #   - Each result carries the id of its call.
-    #   - A failure goes back too, marked is_error, so Claude can react.
+    # Step 3: Answer a "tool_use" reply by executing requested tools and returning results for the next iteration.
+    #
+    #   Claude can't run anything itself: a tool_use block in its reply is only a request, like "please run read_claim for CL-301". Our code has to run it and answer with a tool_result that carries the same id, so Claude knows which answer belongs to which request. A tool that fails gives an answer too, "the input has no amount", and Claude should hear it rather than guess.
+    #
+    #   So every call in the reply is run, and each one gets exactly one tool_result back, a failure marked as an error: run_tools(response, call_tool, log, run_calls) does it.
+    # run_calls(call_tool, calls) runs every call of the reply (one_by_one() takes them in order), and zip() pairs each call with its result.
     for block, result in zip(calls, run_calls(call_tool, calls)):
+        # tool_use_id=block.id ties the result to its call; is_error is True when call_tool(name, input) failed, so Claude can react.
         results.append({"type": "tool_result", "tool_use_id": block.id,
                         "content": result["content"], "is_error": result["isError"]})
+        # The log line shows the tool, the start of its input, and whether it worked.
         given = " ".join(str(v) for v in block.input.values())
         log(f"[3]   {block.name} {given[:60]} -> {'error' if result['isError'] else 'ok'}")
     return results
@@ -72,46 +76,69 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
     `history`: the messages of an earlier run to go on from (not changed).
     `run_calls`: runs all calls of one reply; results in the same order.
     """
-    # Step 1: Start the history with the request.
-    #   Why: the API keeps nothing between calls; this list is all Claude knows.
-    #   - Every round sends all of it.
+    # Step 1: Start the history with the request, before sending requests to Claude.
+    #
+    #   The Messages API remembers nothing between calls: each time we ask, Claude knows only the messages sent with that call. So the desk's request, "New claim CL-301. Decide where it goes.", becomes the first entry of a list that every later round sends again, whole.
+    #
+    #   So the loop keeps that list itself and starts it here, after the messages of an earlier run if it was given any: run_agent(client, request, system, tools, call_tool, history, max_rounds, log, run_calls) begins the run.
+    # The request goes after the messages in history, if there are any; a new list is made, so history itself is not changed.
     messages = [*(history or []), {"role": "user", "content": request}]
+    # Run(messages=messages) holds that same list, so the record of the run always shows the whole history.
     run = Run(messages=messages)
     log(f"[1] request: {request}")
 
     for round_no in range(1, max_rounds + 1):
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
-        # Step 2: Read stop_reason first, never the text.
-        #   Why: Claude can write a sentence and ask for a tool in one reply.
-        #   - "tool_use" is the only value that keeps the loop going.
+        # Step 2: Read each reply by inspecting stop_reason first, never its text.
+        #
+        #   Every reply from Claude says why it stopped writing. "tool_use" means it is waiting for a tool's result; "end_turn" means it has finished. The text can mislead: in one reply Claude may write "I'll check the policy now" and ask for check_policy too, so the words can't tell us whether it is done.
+        #
+        #   So the loop takes response.stop_reason from the reply that client.messages.create(model, max_tokens, system, tools, messages) just returned, and only that value decides what happens next.
+        # The run keeps the round number and the last stop_reason, so whoever reads the Run sees how it ended.
         run.rounds, run.stopped_by = round_no, response.stop_reason
+        # words(response) is used only to note in the log that the reply had text too; it decides nothing.
         log(f"[2] round {round_no}: {response.stop_reason}{', with text' if words(response) else ''}")
 
         if response.stop_reason == "tool_use":
             results = run_tools(response, call_tool, log, run_calls)
             run.calls += [b.name for b in response.content if b.type == "tool_use"]
-            # Step 4: Add Claude's reply unchanged, then all results in one user message.
-            #   Why: the next round sends them too, so Claude decides from what it learned.
+            # Step 4: Add the tool results to conversation context between iterations: Claude's reply first, then the results.
+            #
+            #   Claude learns only from the history we send. If the results were left out, the next round would look just like the first, and Claude would ask for read_claim again and again, as the old loop forgets_results does. This is how tool results are appended to conversation history so the model can reason about the next action and incorporate new information, such as "the storm fund is on hold".
+            #
+            #   So the reply and its results go onto messages in the order the API expects, and the next round sends them: run_agent(client, request, ...) appends both, then goes round again.
+            # Claude's reply goes in unchanged: response.content, with its text and its tool_use blocks.
             messages.append({"role": "assistant", "content": response.content})
+            # Then one user message that holds every tool_result from run_tools(response, call_tool, log, run_calls).
             messages.append({"role": "user", "content": results})
             log(f"[4]   history: {len(messages)} messages")
+            # continue starts the next round, which sends the longer history.
             continue
 
-        # Step 5: End normally only on "end_turn", whatever the text says.
-        #   Why: only end_turn says that Claude has finished its reply.
-        #   - max_tokens, refusal and the rest are reported as unfinished.
-        #   - No tool of such a reply runs: a cut-off call can look complete.
+        # Step 5: Write agentic loop control flow that terminates when stop_reason is "end_turn", whatever the text says.
+        #
+        #   Any reply that isn't "tool_use" ends the loop, but only "end_turn" means Claude finished what it meant to say. "max_tokens" means the reply was cut off half-way, "refusal" that Claude declined; taking either as a decision would let a half-worked claim through. The words prove nothing either: a reply can say "done" and still be cut off.
+        #
+        #   So only "end_turn" counts as finished, any other stop is reported as unfinished, and no tool of such a reply runs, because a cut-off call can look complete: run_agent(client, request, ...) returns the Run here.
+        # finished is True only for "end_turn"; max_tokens, refusal and any other value count as unfinished.
         run.finished = response.stop_reason == "end_turn"
+        # words(response) becomes the answer only for a finished reply; any other gets "[stopped early: ...]" instead.
         run.answer = words(response) if run.finished else f"[stopped early: {response.stop_reason}]"
-        if run.finished and response.content:  # the answer is part of the history, for a run that goes on from here
+        # A finished answer joins the history as well, so a later run that goes on from here sees it.
+        if run.finished and response.content:
             messages.append({"role": "assistant", "content": response.content})
         log(f"[5] {response.stop_reason}: {run.answer}")
+        # Returning here ends the loop; process_claim(client, claim_id) then gives an unfinished claim to a person.
         return run
 
-    # Step 7: Stop a run that never ends at the round limit, as unfinished.
-    #   Why: the limit protects the budget; it doesn't mean the work is done.
-    #   - Only a run that never ends gets here.
+    # Step 7: Avoid arbitrary iteration caps as the primary stopping mechanism: the round limit is only a safety net.
+    #
+    #   A cap such as "stop after 5 rounds" sounds safe, but it ends the run whether Claude is done or not. CL-303 needs 6 rounds, so the old stops_at_five pays the claim and then cuts the run off, and the claim also lands with a person as unfinished. A limit should catch only a run that never ends, to protect the budget.
+    #
+    #   So MAX_ROUNDS is 20, far above what any claim here needs, and a run that reaches it is marked unfinished, never done: run_agent(client, request, ..., max_rounds) gets here only when the for loop runs out.
+    # Only a run whose every round asked for tools gets here, so stopped_by says "round limit" instead of a stop_reason.
     run.stopped_by = "round limit"
+    # run.finished stays False and the answer says so, so process_claim(client, claim_id) hands the claim to a person.
     run.answer = f"[stopped: {max_rounds} rounds without an end]"
     return run
 

@@ -5,6 +5,9 @@ Kept to compare with hooks/payout_desk.py on the same claims.
   - The tests hold what each one does wrong. No real claim runs through.
   - Each returns a line saying what it did.
   - Where the claim ended up is in the backend.
+Two of them put a rule in the prompt alone. They show why this desk
+chooses hooks over prompt-based enforcement when business rules
+require guaranteed compliance.
 """
 
 from __future__ import annotations

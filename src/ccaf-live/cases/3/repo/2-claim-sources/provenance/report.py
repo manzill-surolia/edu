@@ -55,17 +55,22 @@ def read_draft(text: str, findings: dict[str, dict]) -> Draft:
 
 
 def unbacked(entry: dict, findings: dict[str, dict]) -> list[str]:
-    # Step 6: Follow each claim back to its findings.
-    #   Why: a claim that names none is synthesis's own idea.
-    #   - However well it reads.
-    #   - A finding in no claim (above) counts too: a lost side of a conflict.
+    # Step 6: Stop synthesis hallucinating intermediate claims without evidence: follow each claim back to its findings.
+    #
+    #   The first draft said "trials finish sooner and cost less", which reads well, but no finding says it: it is synthesis's own idea, and a reader would take it for research.
+    #
+    #   The fix refuses a claim whose ids lead to no finding, or that has a number its findings don't have: unbacked(entry, findings) checks each claim of the draft.
+    # supporting_findings and contradicting_findings hold ids such as F1, the only link from a claim to its sources.
     claim, behind, against = entry["claim"], entry["supporting_findings"], entry["contradicting_findings"]
+    # A claim with no supporting finding is refused, however well it reads.
     if not behind:
         return [f'no finding behind "{claim}"']
+    # An id that is not in findings was made up, and one id can't both support and contradict the same claim.
     if unknown := [i for i in behind + against if i not in findings]:
         return [f'{", ".join(unknown)} is no finding: "{claim}"']
     if both := [i for i in behind if i in against]:
         return [f'{", ".join(both)} can\'t support and contradict "{claim}"']
+    # Every number of the claim must be in the claims or excerpts of its findings, so no figure is added on the way.
     known = " ".join(f"{findings[i]['claim']} {findings[i]['evidence_excerpt']}" for i in behind + against)
     if extra := numbers(claim) - numbers(known):
         return [f'the number {", ".join(sorted(extra))} is in no finding behind "{claim}"']
@@ -77,14 +82,19 @@ def write(draft: Draft, findings: dict[str, dict]) -> list[str]:
     blocks = []
     for entry in draft.claims:
         yes, no = (ranked(entry[side], findings) for side in ("supporting_findings", "contradicting_findings"))
-        # Step 7: Write the sources in code, from the findings.
-        #   Why: then no url, date or excerpt is ever typed again.
-        #   - The most credible source comes first.
-        #   - Sources that disagree stay under one claim, with both sides' dates.
+        # Step 7: Organize by credibility and show both with publication dates and source types: code writes the sources.
+        #
+        #   For "blockchain reduces trial enrollment time" there are a journal of 2024 and a start-up's undated advert, and against it a study of 2022; a reader needs all three, with kind and date, to judge the claim.
+        #
+        #   The fix writes each source of a claim from its finding, the most credible first, with a CONFLICT line when findings disagree: write(draft, findings) does it for every claim.
+        # evidence(f) shows each finding's kind, date, url, title and excerpt, for and against, in the order that ranked(ids, findings) gave.
         lines = [f"- {entry['claim']}", *(f"  for: {evidence(f)}" for f in yes), *(f"  against: {evidence(f)}" for f in no)]
+        # When a finding contradicts the claim, dates(findings) sets both sides' dates side by side, so an old result is told from a new one.
         lines += [f"  CONFLICT: for {dates(yes)}; against {dates(no)}"] if no else []
-        kinds = Counter({f["source_url"]: f["source_type"] for f in yes + no}.values())  # a source counts once
+        # Counter counts the kinds of source, each url once, and CREDIBILITY lists them in order, peer_reviewed first.
+        kinds = Counter({f["source_url"]: f["source_type"] for f in yes + no}.values())
         count = ", ".join(f"{kinds[kind]} {kind}" for kind in CREDIBILITY if kind in kinds)
+        # The claim's block ends with that count and the confidence_assessment from synthesis.
         blocks.append("\n".join([*lines, f"  {count}; confidence: {entry['confidence_assessment']}"]))
     return blocks
 
@@ -118,8 +128,10 @@ def named_in(text: str, sources: dict[str, dict]) -> list[str]:
 
 
 def traced(claims: list[str], sources: dict[str, dict]) -> int:
-    # Step 8: Ask of every claim: where does this come from?
-    #   Why: that is what a reader asks.
-    #   - Traced: it names a source that a subagent really read.
-    #   - The same count works for prose and for a report of findings.
+    # Step 8: Check that developers can reconstruct claim-to-source mappings: count the claims that name a source.
+    #
+    #   When developers asked where "blockchain reduces trial enrollment time" came from, the report before the fix named none of the 5 sources that were read, so nobody could say.
+    #
+    #   The fix is one count for the prose report and for the report of findings, so the two can be compared: traced(claims, sources) counts them.
+    # named_in(claim, sources) looks for the url or title of a source that a subagent really read, so a made-up url doesn't count.
     return sum(bool(named_in(claim, sources)) for claim in claims)

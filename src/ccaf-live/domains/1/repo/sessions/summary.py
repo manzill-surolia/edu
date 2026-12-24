@@ -17,17 +17,23 @@ from tools.folder_tools import SUBJECTS
 
 def fresh_from(old: Session, name: str, replaced: list[str]) -> tuple[Session, str]:
     """A new session without messages, and the first message for it."""
-    # Step 4: Start the fresh session from a short summary, no old messages.
-    #   Why: an old number left in could stand beside the new one.
-    #   - Findings that still hold, each with its documents; then what is open.
-    #   - Then the replaced documents as they are now.
-    #   - The unchanged documents' versions come along: it builds on them.
+    # Step 4: Start fresh from a structured summary, not by resuming with stale tool results.
+    #
+    #   By Wednesday most of what the session read is out of date: the repair now costs $9,800.00 and takes 30 days, no longer $4,200.00 and 10. Resumed, the conversation would hold both numbers, and whatever Claude worked out on Monday would still stand there. A new session that starts from a short summary of what still holds is more reliable.
+    #
+    #   So the fresh session gets no old message: the findings that still hold, what is open again, and the replaced documents as they are now. fresh_from(old, name, replaced) builds it.
+    # Session(name, versions, findings) copies the versions and findings, but not one message.
     new = Session(name, versions=dict(old.versions), findings=dict(old.findings))
+    # has_read(document, version) notes each new version, and drops the findings that rested on the old one.
     for document in replaced:
         new.has_read(document, claim_folder.version(document))
+    # holds lists each finding that still stands, with the documents it rests on.
     holds = [f"- {about}: {f['says']} [{', '.join(f['documents'])}]" for about, f in new.findings.items()]
+    # still_open lists each subject of SUBJECTS that has no finding now.
     still_open = [f"- {about}: {what}" for about, what in SUBJECTS.items() if about not in new.findings]
+    # texts are the replaced documents as they are now, from claim_folder.as_text(document).
     texts = [claim_folder.as_text(document) for document in replaced]
+    # The first message puts these together; an old number that is no longer true is not in it.
     return new, "\n".join([
         f"Claim {claim_folder.CLAIM_ID}. An earlier session, {old.name}, has worked on it. This is a summary. Its conversation is not here.",
         "", "What it found out, and what still holds:", *(holds or ["- nothing"]),

@@ -5,6 +5,9 @@ Kept to compare with workflow/email_desk.py on the same emails.
   - The tests hold what each one does wrong. No real email runs through.
   - Each returns a line saying what it did.
   - Where the claim ended up is in the backend.
+only_a_prompt shows why: when deterministic compliance is required,
+such as identity verification before financial operations, prompt
+instructions alone have a non-zero failure rate.
 """
 
 from __future__ import annotations

@@ -46,17 +46,23 @@ class Night:
 
     def read(self, results) -> list[str]:
         """Take the results of one batch in. Returns their custom_ids in the order they came."""
-        # Step 2: Read every result by its custom_id, never by its position.
-        #   Why: results come in any order; custom_id is the one way back.
-        #   - "ended" says each request is finished, not that it worked.
-        #   - Keep the answer of a request that worked: nobody pays twice.
+        # Step 2: Analyze Results: read every result by its custom_id, never by its position.
+        #
+        #   "ended" says that every request of the batch is finished, not that it worked: in the pretend run 180 succeeded and 20 errored. The results come in any order, pr-1003 first and then pr-1103, so the tenth result is not the tenth pull request. Its custom_id is the one way back, and an answer that worked is kept, so nobody pays for it twice.
+        #
+        #   So each result is matched to its pull request by its custom_id, judged, and added to what became of that request, in read(results).
         came = []
         for entry in results:
+            # read_id(custom_id) gives the pull request, the chunk and the number of chunks: "pr-1064-chunk-2of3" is (1064, 2, 3).
             number, _, of = read_id(entry.custom_id)
+            # A custom_id that no pull request of tonight has means results of another batch: stop rather than mix them.
             if number not in self.pulls:
                 raise ValueError(f"this batch is not from here: nobody knows {entry.custom_id}")
+            # judge(result, tokens, window) finds what became of it; the lambda counts the tokens only when judge needs it.
             done = judge(entry.result, lambda: self.count(self.request(entry.custom_id)), self.window)
+            # Every try is kept, batch after batch, so a good answer is never lost and the number of tries is known.
             self.tries.setdefault(entry.custom_id, []).append(done)
+            # A chunk's result says into how many chunks its pull request was cut.
             if of:
                 self.cut[number] = of
             came.append(entry.custom_id)
@@ -72,12 +78,16 @@ class Night:
 
     def tests(self, number: int) -> dict[str, str]:
         """{file name: test file}, or {} while something is missing."""
-        # Step 7: Put the chunks of a pull request together again.
-        #   Why: a pull request is done when all its chunks are good, not before.
-        #   - Each chunk keeps its own file: two chunks can have a class of
-        #     the same name, and in one file the second would replace the first.
+        # Step 7: Merge Original + Retry Results: put the chunks of a pull request together again.
+        #
+        #   "succeeded" only says that a request ran: in the pretend run pr-1104-chunk-2of3 succeeded, but its answer was cut off, so that pull request has two good chunks and one hole. A pull request in chunks is done when all its chunks are good, not before. And for each request the rule is: if the original succeeded, use it; if original failed + retry succeeded, use retry.
+        #
+        #   So the test files of a pull request are its whole-file answer, or one good file per chunk, or nothing while a chunk is missing, in tests(number).
+        # good(unit) is the first good answer of that request; if the whole file had one, that is the pull request's test.
         units = [custom_id(number)] if self.good(custom_id(number)) else self.units(number)
+        # Each chunk keeps its own file: two chunks can have a class of the same name, and in one file the second would replace the first.
         files = {f"test_{unit.replace('-', '_')}.py": self.good(unit) for unit in units}
+        # One chunk without a good answer, and the pull request has no tests yet.
         return files if all(files.values()) else {}
 
     def untested(self, number: int) -> list[str]:
@@ -117,16 +127,21 @@ class Night:
         last = tries[-1]
         why = ": ".join(filter(None, (last.cause, last.detail)))
 
-        # Step 4: Pick the fix from the cause of the failure.
-        #   Why: the same request again helps only when nothing was wrong.
-        #   - More max_tokens helps an answer that was cut off.
-        #   - An input that is too long needs chunks instead.
+        # Step 4: Resubmit failures with appropriate modifications: pick the fix from the cause of each failure.
+        #
+        #   The same request again helps only when nothing was wrong with it, after a server error or an expired request. More max_tokens helps an answer that was cut off, but not an input that is too long: max_tokens caps the answer, so that file needs chunks. And a request with a mistake fails every time, so it is marked "manual review needed" for a person.
+        #
+        #   So FIX maps each cause to its fix, and every failed request gets new requests or a reason for a person, in fix(unit).
+        # FIX[cause] names the fix; an unknown cause, or MAX_TRIES (3) tries already, goes to a person.
         fix = FIX.get(last.cause, PERSON) if len(tries) < MAX_TRIES else PERSON
+        # Too long: in_chunks(pull) cuts the file. A chunk that is still too long can't be cut again, and a file no cut helps goes to a person.
         if fix == CHUNKS:
             made = {} if of else self.in_chunks(self.pulls[number])
             return made, "" if made else f"{why}; " + ("it is a chunk already" if of else "no cut between two functions helps")
+        # No requests, only the reason, which next_batch() puts on the list for a person.
         if fix == PERSON:
             return {}, why if len(tries) < MAX_TRIES else f"{len(tries)} tries, the last one: {why}"
+        # The same request, built again by request(unit): after a cut-off answer it gets twice the room in max_tokens.
         return {unit: self.request(unit)}, ""
 
     def in_chunks(self, pull: Pull) -> dict[str, dict]:

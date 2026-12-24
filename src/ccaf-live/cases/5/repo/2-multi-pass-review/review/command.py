@@ -32,18 +32,25 @@ def build_command(prompt: str, schema: str) -> list[str]:
 
 
 def why_unfinished(envelope: object) -> str | None:
-    # Step 4: Check that the run finished before using its answer.
-    #   Why: a failed pass finds nothing too, so an unread file looks clean.
-    #   - An API error says "success" in subtype, so is_error counts too.
+    # Step 4: Use a pass's structured_output only when its run finished: a failed pass must not look like a clean file.
+    #
+    #   Pass 1 makes 14 runs, one per file, and any one of them can fail, for example by running out of turns, and then it has no structured_output, the JSON answer that follows the schema. A failed run finds nothing, just like a run over a file with no bugs. If we read both the same way, a file that nobody read would look clean in the comment.
+    #
+    #   So each answer is checked before it is used, and a run that didn't finish gets a reason, which goes on the comment as "Not reviewed", from why_unfinished(envelope).
+    # No JSON at all: claude didn't start, or printed something else.
     if not isinstance(envelope, dict):
         return "no output"
+    # Any subtype other than "success" means the run stopped early, for example error_max_turns.
     if envelope.get("subtype") != "success":
-        return str(envelope.get("subtype") or "no output")  # for example error_max_turns
+        return str(envelope.get("subtype") or "no output")
+    # An API error still says "success" in subtype, so is_error is read too.
     if envelope.get("is_error"):
         return f"error: {envelope.get('result')}"
+    # A finished run must hold structured_output with an issues list; for example, a declined request has none.
     answer = envelope.get("structured_output")
     if not isinstance(answer, dict) or not isinstance(answer.get("issues"), list):
-        return "no structured_output"  # for example, Claude declined the request
+        return "no structured_output"
+    # None means the answer can be used, even when its issues list is empty.
     return None
 
 

@@ -100,11 +100,14 @@ def load(machine: Machine, path: Path, hops: int = 0) -> list[Loaded]:
     found = [Loaded(name, visible(path))]
     prose = re.sub(r"^```.*?^```|`[^`\n]*`", "", found[0].text, flags=re.S | re.M)  # in code, @path is only text
     for target in IMPORT.findall(prose) if hops < MAX_HOPS else []:
-        # Step 3: Resolve each import path on the machine that reads it.
-        #   Why: ~ is that person's own home folder, never the lead's.
-        #   - So @~/.claude/CLAUDE.md in a shared file
-        #     names another file on every laptop.
+        # Step 3: Resolve the @import syntax for referencing external files on the machine that reads the import.
+        #
+        #   A shortcut would be one line, @~/.claude/CLAUDE.md, in the shared file; but ~ means the home of whoever reads it, so on Hugo's laptop it points at Hugo's own folder, where no standards are.
+        #
+        #   So an import is followed on each machine in turn, never once for everybody: load(machine, path, hops) resolves every @path against this machine.
+        # A path that starts with ~/ is joined to machine.home, this person's own home; any other path is read beside the file that imports it.
         source = machine.home / target[2:] if target.startswith("~/") else path.parent / target
+        # load(machine, source.resolve(), hops + 1) reads the imported file, which may import again up to MAX_HOPS deep; a file this laptop lacks adds nothing.
         found += load(machine, source.resolve(), hops + 1)
     return found
 
@@ -154,18 +157,28 @@ def at_launch(machine: Machine) -> list[Loaded]:
     """What is in the conversation before the first message, in order. The files add up; none replaces another."""
     root = machine.repo.root
     always = [rule for paths, rule in rules(machine) if not paths]  # a rule without paths loads like a CLAUDE.md
-    # Step 1: Load the user level first, from this person's home folder.
-    #   Why: it loads in all their projects, and on nobody else's machine.
+    # Step 1: Audit current configuration location: start with the user level, ~/.claude/CLAUDE.md.
+    #
+    #   The lead wrote all 14 standards in ~/.claude/CLAUDE.md, in the lead's own home folder; Hugo's laptop has no such file and git never copies one, so the first thing to find out is what each laptop's home holds.
+    #
+    #   The audit loads memory the way Claude Code does, the user level first, from this person's home: at_launch(machine) starts with machine.home.
+    # load(machine, path) reads ~/.claude/CLAUDE.md from this machine's home only; where the file is missing, as on Hugo's, it adds nothing.
     found = load(machine, machine.home / ".claude" / "CLAUDE.md")
+    # A rule in ~/.claude/rules/ without paths loads at the start too, and it is just as private to this one machine.
     found += [rule for rule in always if rule.name.startswith("~/")]
 
-    # Step 5: Load the project level next, from this person's clone.
-    #   Why: git gives everybody the same files, so it is the same for all.
-    #   - It can be CLAUDE.md or .claude/CLAUDE.md.
+    # Step 5: Verify team members receive the config: load the project level from each person's own clone.
+    #
+    #   After git pull, Hugo's copy of the repository holds the same .claude/CLAUDE.md as the lead's, so the standards no longer depend on whose laptop Claude runs on.
+    #
+    #   The audit reads the project level after the user level, from machine.repo, which is what git gives that person: at_launch(machine) goes on with the clone.
+    # load(machine, root / name) reads CLAUDE.md and .claude/CLAUDE.md, each one this clone has; a file that .gitignore hides is not in the clone, so it loads nothing.
     for name in ("CLAUDE.md", ".claude/CLAUDE.md"):
         found += load(machine, root / name)
+    # The project's rules without paths come next, then CLAUDE.local.md, a person's own notes for this project that .gitignore should list.
     found += [rule for rule in always if not rule.name.startswith("~/")]
-    found += load(machine, root / "CLAUDE.local.md")  # personal notes for one project; .gitignore should list it
+    found += load(machine, root / "CLAUDE.local.md")
+    # once(found) keeps each file once, so a file that is imported twice is not counted twice; none of the files replaces another.
     return once(found)
 
 

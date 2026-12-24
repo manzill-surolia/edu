@@ -19,9 +19,12 @@ from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 
 def posted_findings() -> list[dict]:
-    # Step 1: Load the findings already posted on this pull request.
-    #   Why: a new `claude -p` run knows nothing about the last one.
-    #   - Without this list, every push gets the same comments again.
+    # Step 1: Include prior review findings in context when re-running reviews after new commits.
+    #
+    #   Each `claude -p` run starts with an empty memory. When the author pushes a fix, a fresh review knows nothing of the comments it posted last time, so it can post the same feedback on pull requests again, and developers soon learn to skip the bot. The comments already posted are the memory it lacks.
+    #
+    #   So posted_findings() loads shop/posted_findings.json, the findings posted after the first push, to send along with the new code.
+    # json.loads(...) reads each posted finding with its id, file, line, function (symbol), category and issue, as the pull request shows them.
     return json.loads((SHOP / "posted_findings.json").read_text(encoding="utf-8"))
 
 
@@ -35,14 +38,19 @@ def rerun_schema() -> dict:
 
 def review_again(posted: list[dict]) -> tuple[dict[str, str], list[dict]]:
     """The status of each earlier finding by id, and what this run reports."""
-    # Step 2: Send the list with the new code, and ask two questions.
-    #   Why: in one list, "still broken" and "newly broken" look the same.
-    #   - Is each old finding fixed?
-    #   - What is new?
+    # Step 2: Instruct Claude to report only new or still-unaddressed issues to avoid duplicate comments.
+    #
+    #   In one flat list, "still broken" and "newly broken" look alike, so the reviewer can't tell what to leave out. Two questions keep them apart: is each earlier finding fixed or still open, and which problems are new, not in that list?
+    #
+    #   So review_again(posted) sends the posted findings after prompts/rerun.md, with the code of the second push on stdin, and reads both answers from one reply: ask(prompt, schema, replay, stdin, cwd, review_rules).
+    # json.dumps(posted) puts the posted findings after "Earlier findings:", the last words of prompts/rerun.md.
     prompt = f"{load_prompt('rerun')} {json.dumps(posted)}"
+    # as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True) is the code after the author's next push, numbered by line.
     code = as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True)
+    # rerun_schema() adds "earlier", a status for each id, to the findings of schemas/findings.json.
     reply = ask(prompt, rerun_schema(), "rerun/second_push", stdin=code, cwd=SECOND_PUSH,
                 review_rules=True)["structured_output"]
+    # Back come the status of each earlier finding by id, and the findings this run reports.
     return {e["id"]: e["status"] for e in reply["earlier"]}, reply["findings"]
 
 
@@ -52,11 +60,14 @@ def place(finding: dict) -> tuple:
 
 
 def is_repeat(finding: dict, posted: list[dict], status: dict[str, str]) -> bool:
-    # Step 3: Check for repeats in code as well.
-    #   Why: a prompt can't guarantee that nothing is repeated.
-    #   - Compare with open findings only: a bug back again is reported.
-    #   - No answer counts as open.
+    # Step 3: Avoid duplicate comments in code too: hold back a new finding that repeats one still open.
+    #
+    #   A prompt can ask Claude not to repeat itself, but it cannot guarantee it: the card number in the log may come back as a "new" finding on another line. Line numbers move with every push, so a repeat is matched on what stays put: the file, the function and the kind of problem.
+    #
+    #   So is_repeat(finding, posted, status) compares place(finding) with the places of the posted findings that are still open; main() posts only what is not a repeat.
+    # Only findings not marked "fixed" count, so a bug that comes back after its fix is reported again. No answer counts as open.
     still_open = [f for f in posted if status.get(f["id"]) != "fixed"]
+    # place(finding) is the file, the symbol and the category, which stay the same when lines move.
     return place(finding) in {place(f) for f in still_open}
 
 

@@ -39,12 +39,15 @@ def write_a_new_test(setup: Setup, file: str, create_first: bool) -> tuple[str, 
     """Claude writes a test file that doesn't exist yet. Returns the conventions it had in context while it wrote the
     tests, and the rules that arrived too late for that."""
     session = Session(setup)
-    # Step 5: Create a new test file first, then write its tests.
-    #   Why: a rule arrives with the result of the first call on its file.
-    #   - For a new file, that call is the Write itself: no rule yet.
-    #   - /generate-test writes one comment line first to bring it in.
+    # Step 5: Make /generate-test create the test file first, so it uses loaded rules when it writes the tests.
+    #
+    #   A rule arrives with the result of the first tool call on its file. For a test file that doesn't exist yet, such as src/components/Card.test.tsx, that first call is the Write that holds all the tests, so they are written before testing-frontend.md is there.
+    #
+    #   So /generate-test first creates the file with one comment line, which brings the rule in, and then writes the tests: write_a_new_test(setup, file, create_first) plays both ways.
+    # With create_first, a Write with only a comment line comes first: session.use("Write", file) brings the rule in.
     if create_first:
         session.use("Write", file)
+    # names(session) is what Claude had while it wrote the tests; session.use() for the tests' own call returns the rules that came too late.
     return names(session), session.use("Edit" if create_first else "Write", file)
 
 
@@ -70,13 +73,19 @@ def main() -> None:
     say("[1] sets of conventions when a session starts:")
     for area, text in conventions(Session(before).context).items():
         print(f"      {area:<9}{len(text):>4} characters")
-    # Step 2: Show the problem: open one test file with the old CLAUDE.md.
-    #   Why: all three sets are in context, and two say the opposite.
-    #   - For a new test, Claude has little more than the path to go by.
+    # Step 2: Show why it sometimes applies the wrong convention set: open one test file with the old CLAUDE.md.
+    #
+    #   With the old file, all three sets are already in front of Claude when it opens src/models/User.test.js, a database test. Claude must infer whether it's frontend/API/DB from little more than the path, and the sets disagree: the API set says "Mock the models", the database set "Never mock a model".
+    #
+    #   The code opens that one file in a new session with the old setup and lists the sets then in context: after_opening(before, MODEL_TEST) does it.
+    # after_opening(setup, *files) starts a Session and reads each file with session.use("Read", file).
     session = after_opening(before, MODEL_TEST)
+    # names(session) lists the areas whose test conventions are in session.context: all three.
     say(f"\n[2] Claude opens {MODEL_TEST}\n      in context: {names(session)}")
+    # says_about("mock", text) quotes what the API and the database sets say about mocks.
     for area in ("api", "database"):
         print(f'      {area} says "{says_about("mock", conventions(session.context)[area])}"')
+    # The same for every test file: with the old setup, each one has all three sets in context.
     counts = sorted({len(conventions(after_opening(before, file).context)) for file in files})
     say(f"[2] sets in context, for each test file: {', '.join(map(str, counts))}")
 
@@ -107,12 +116,15 @@ def main() -> None:
         found = ", ".join(conventions(after_opening(after, file).context))
         say(f"[6] {file} -> {found or 'NO RULE'}")
 
-    # Step 7: Compare the characters in context, before and after.
-    #   Why: the old file is loaded whole for every task.
-    #   - The new one is short; a test file adds the one set it needs.
-    #   - The size is the smaller gain.
+    # Step 7: Count what CLAUDE.md saves with its removed test conventions, reducing irrelevant context and token usage.
+    #
+    #   The old CLAUDE.md came whole into every session, so even a task that touches no test carried all three sets. The new one is short, and a test file adds only the one set it needs. Less in context is the smaller gain: the bigger one is that Claude gets the right set.
+    #
+    #   Code counts the characters of every instruction file in context, with the old setup and the new: after_opening(setup, *opened) loads them for each piece of work.
+    # One row per piece of work: the start of a session, then one test file of each area from ONE_PER_AREA.
     say("\n[7] characters in context      before   after")
     for work, opened in {"start of a session": [], **ONE_PER_AREA}.items():
+        # The lengths of all the texts in after_opening(setup, *opened).context add up to what each setup puts in context.
         old, new = (sum(map(len, after_opening(setup, *opened).context.values())) for setup in (before, after))
         print(f"      {work:<24}{old:>7,} {new:>7,}")
 

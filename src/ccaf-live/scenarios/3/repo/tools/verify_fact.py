@@ -14,14 +14,20 @@ from tools.schema import tool
 
 
 def verify_fact(url: str, value: str) -> dict:
-    # Step 1: Look for one value in one source the findings already have.
-    #   Why: a narrow tool can check a fact, but not go looking for new ones.
-    #   - It has no query field.
+    # Step 1: Provide scoped cross-role tools for high-frequency needs: verify_fact checks one value in one known source.
+    #
+    #   Synthesis has to check numbers all the time, such as whether the heat plan says ambulance calls fell to 289 or to 298; a round trip through the coordinator for each would be slow, and a full search tool would let synthesis go researching.
+    #
+    #   So this tool takes only a url the findings already hold and a value, and says whether that exact value is in the source: verify_fact(url, value) runs it.
+    # library.source_at(url) looks the url up among our sources; there is no query field, so the tool can't find a new one.
     source = library.source_at(url)
+    # A url that isn't one of our sources is refused with ToolError(errorCategory="validation", ...).
     if source is None:
         raise ToolError(errorCategory="validation", isRetryable=False, message=f"{url} is not one of our sources")
-    whole = rf"(?<![\d.,]){re.escape(value)}(?!\d|[.,]\d)"  # "12" is not in "412", nor "$90" in "$900"
+    # The value must stand whole in the text: "12" is not found in "412", nor "$90" in "$900".
+    whole = rf"(?<![\d.,]){re.escape(value)}(?!\d|[.,]\d)"
     found = re.search(whole, source["text"]) is not None
+    # The reply holds the source's text and date too, so synthesis can see what the value refers to.
     return {"found": found, "source_text": source["text"], "published": source["published"]}
 
 

@@ -66,19 +66,26 @@ class Score:
 
 
 def score(claims: list[Labelled]) -> Score:
-    # Step 3: Score each claim type against what a person read.
-    #   Why: a type's own accuracy shows what the average hides.
-    #   - Next to it goes the confidence Claude gave.
-    #   - When the two are far apart, the confidence can't be used as is.
+    # Step 3: Measure accuracy by document type, beside the confidence Claude stated, and the calibration error between them.
+    #
+    #   Vehicle claims were 39 of 50 right, 78%, while Claude stated 94% for them: a gap of 16 percentage points, so for a vehicle claim 0.94 doesn't mean 94% right, while medical claims, 98% right and 96% stated, are close.
+    #
+    #   So each claim type is scored against what a person read, its confidence taken from its weakest field: score(claims) returns a Score with right, stated, accuracy and gap.
+    # A claim counts as right only when wrong_fields(claim) finds no field that differs from claim.truth.
     right = sum(not wrong_fields(claim) for claim in claims)
+    # weakest(record, fields) gives the confidence of the field Claude was least sure of, so a sure make can't hide a doubtful amount.
     stated = sum(weakest(claim.record, claim.truth)[0] for claim in claims) / max(len(claims), 1)
+    # Score.gap is then the calibration error: how far the stated confidence is from the share that was right, in points.
     return Score(len(claims), right, stated)
 
 
 def wrong_per_field(claims: list[Labelled]) -> Counter:
-    # Step 4: Count the wrong claims field by field.
-    #   Why: "78% right" says something is wrong; the field says what.
-    #   - So it says which kind of example the prompt needs.
+    # Step 4: Then analyze accuracy by document type and field: count the wrong vehicle claims field by field.
+    #
+    #   78% right says that vehicle claims go wrong, not why: field by field, 5 wrong amounts are a range turned into one number, 4 wrong dates are a day filled in where the claim gives none, and 3 models are cut short, like Mustang for Mustang Mach-E.
+    #
+    #   Counting per field says what kind of example the prompt needs: wrong_per_field(claims) counts the field names that wrong_fields(claim) returns for each claim.
+    # wrong_fields(claim) lists the fields where same(kept, truth) fails: amounts must match to the cent, and null is right only where the claim gives no value.
     return Counter(name for claim in claims for name in wrong_fields(claim))
 
 

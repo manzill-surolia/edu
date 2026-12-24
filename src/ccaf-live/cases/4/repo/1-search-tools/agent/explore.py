@@ -36,21 +36,29 @@ class Outcome:
 
 
 def explore(client, item: dict, tools: list[dict]) -> Outcome:
-    # Step 4: Send the question with one set of descriptions.
-    #   Why: all else stays the same, so a new pick comes from the words.
-    #   - Same question, system prompt and inputs.
-    #   - Same code behind the tools.
+    # Step 4: Send the same question with each set of descriptions, to see that the agent now correctly routes it.
+    #
+    #   To be sure the words made the difference, everything else stays the same: the question, the system prompt, the inputs and the code behind the tools. So if Claude calls grep_files with the old lines and find_references with the new ones, only the descriptions can explain it.
+    #
+    #   Each run is judged by what Claude called and what came back, not by its answer: explore(client, item, tools) runs one question with one set of descriptions.
+    # run_agent(client, question, tools=tools, call_tool=call_tool) runs the agent loop; call_tool runs each search on the teamcal code.
     run = run_agent(client, item["question"], tools=tools, call_tool=call_tool)
+    # found keeps every match that came back from all calls together, by file and line, as matches_in(result) reads them.
     found = {f"{match['file']}:{match['line']}": match for result in run.results for match in matches_in(result)}
+    # right_tool: Claude finished and its first call was the tool in evals/questions.json; missed: right places no call sent back.
     return Outcome(run, right_tool=run.finished and bool(run.calls) and run.calls[0][0] == item["tool"],
                    found=found, missed=[place for place in item["places"] if place not in found])
 
 
 def score(outcomes: list[Outcome]) -> str:
-    # Step 6: Count over every kind of question: a use, a definition, a text.
-    #   Why: a fix for uses may only move the mistake to another tool.
-    #   - A description that takes the other questions too is no better.
+    # Step 6: Ask every kind of question, because overlapping tool descriptions cause misrouting.
+    #
+    #   A description that grabs too much can fix one question and break another: if find_references now also took "Where is the function move_event defined?", the mistake would only have moved. So the five questions cover every kind, uses of a name, a definition and texts, and each one goes to Claude with both sets.
+    #
+    #   For each set, code adds up the right first picks, the right places found and the extra matches: score(outcomes) does it over all the questions.
+    # places counts the right places listed in evals/questions.json; missed counts those that no call sent back.
     places, missed = sum(len(item["places"]) for item in QUESTIONS), sum(len(o.missed) for o in outcomes)
+    # matches counts all that came back, so the noise is every match beyond the right places found.
     matches = sum(len(o.found) for o in outcomes)
     return (f"right tool {sum(o.right_tool for o in outcomes)} of {len(outcomes)}, places {places - missed} of {places}, "
             f"noise {matches - places + missed}")

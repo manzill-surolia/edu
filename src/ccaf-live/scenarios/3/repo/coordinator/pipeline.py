@@ -53,13 +53,19 @@ PLANNER = Subagent(
 
 
 def start(client, manifest: Manifest, log=quiet) -> None:
-    # Step 1: Read the manifest if there is one; else plan and write it down first.
-    #   Why: the manifest, not a conversation, is the record of what is done.
+    # Step 1: Make sure the coordinator loads a manifest on resume: go on from manifest.json, or plan and save it first.
+    #
+    #   In the scripted run the connection is lost after task T1: if the plan lived only in a conversation, run 2 would plan from nothing and research trees again; in manifest.json the plan and what is done survive the crash.
+    #
+    #   So a run that finds manifest.json goes on from it, and a new run has the planner split the question and saves the tasks first: start(client, manifest, log) does both.
+    # manifest.found is True when an earlier process left manifest.json behind; then nothing is planned again.
     if manifest.found:
+        # A manifest of another question is refused rather than mixed with this one.
         if manifest.data["question"] != QUESTION:
             raise SystemExit(f"{manifest.folder.name}/ holds a run for another question. Delete it to start this one.")
         log("[1] manifest found: " + ", ".join(f"{t['id']} {t['status']}" for t in manifest.tasks))
         return
+    # With no manifest, the planner splits QUESTION into tasks, and manifest.add(tasks) saves them as open before any work starts.
     manifest.data["question"] = QUESTION
     manifest.add(run_subagent(client, PLANNER, QUESTION, PLAN)["tasks"])
     log(f"[1] no manifest: planned {len(manifest.tasks)} tasks and saved them")
@@ -86,17 +92,24 @@ def do_open_tasks(client, manifest: Manifest, log=quiet) -> None:
 
 def conclude(client, findings: dict, no_answer: list[str], log=quiet) -> dict:
     """Points with finding ids, plus the gaps. Points that hide one side of a conflict go back (provenance/conflicts.py)."""
-    # Step 3: Let synthesis conclude from the saved findings and list the gaps.
-    #   Why: what the findings can't answer becomes the next round's work.
+    # Step 3: Conclude from the saved findings, so the coordinator evaluates synthesis output for gaps.
+    #
+    #   After run 2 the saved findings cover trees, roofs and cooling centres, but none says what the measures cost: synthesis can see that this part of the question has no answer yet, and name it as a gap instead of guessing.
+    #
+    #   So synthesis gets every saved finding with its id, the conflicts and what got no answer, and returns points and gaps: conclude(client, findings, no_answer, log) asks for them.
+    # compare(findings)[0] finds the conflicts, so synthesis is told to keep both values in one point.
     conflicts = compare(findings)[0]
+    # The prompt holds every saved finding in full, with its id, and asks for gaps only where no finding covers the question.
     prompt = (f"Question: {QUESTION}\n<findings>{json.dumps(findings, ensure_ascii=False)}</findings>\n"
               f"<conflicts>{conflicts}</conflicts>\n"
               "Code has already checked each excerpt against its source. Give the conclusions with finding ids; "
               "keep both values in one point when findings disagree. In gaps, list only tasks needed to answer the "
               "question that no finding covers yet. Leave gaps empty if there are none.")
+    # Tasks and searches that got no answer are named too, so synthesis lists them as gaps, not as "nothing to find".
     if no_answer:
         prompt += ("\nThese tasks and searches got no answer, which does not mean there is nothing to find. List each "
                    f"as a gap unless the findings cover it by now: {json.dumps(no_answer, ensure_ascii=False)}")
+    # Up to MAX_DRAFTS drafts: one_sided(points, conflicts) sends back points that keep only one side of a conflict.
     sent_back = ""
     for _ in range(MAX_DRAFTS):
         result = run_subagent(client, SYNTHESIS, prompt + sent_back, CONCLUSIONS_AND_GAPS)
@@ -118,11 +131,16 @@ def research_until_covered(client, manifest: Manifest, log=quiet) -> tuple[list,
         if not result["gaps"] or manifest.data["follow_ups"] == MAX_FOLLOW_UPS:
             return result["points"], result["gaps"]
 
-        # Step 4: Turn each gap into a new, narrow task, and go round again.
-        #   Why: only the gap needs work, so finished tasks are not run again.
-        #   - A gap still open after the last round is stated in the report.
+        # Step 4: Turn each gap into a new task: the coordinator re-delegates to search and analysis subagents with targeted queries.
+        #
+        #   The system researches topics in rounds: the gap on cost becomes task T4, document-analysis reads eastvale-budget.pdf, and synthesis runs again, while T1 to T3 are done and don't run a second time.
+        #
+        #   So each gap is saved as an open task, and the loop goes round until no gap is left or MAX_FOLLOW_UPS rounds are used: research_until_covered(client, manifest, log) runs it.
+        # The round is counted in the manifest, so the limit holds across a restart too.
         manifest.data["follow_ups"] += 1
+        # manifest.add(result["gaps"]) saves each gap as an open task, and do_open_tasks(client, manifest, log) runs only open tasks.
         manifest.add(result["gaps"])
+        # The log names the follow-up round and the prompt of each new task.
         log(f"[4]   follow-up {manifest.data['follow_ups']}: " + "; ".join(g["prompt"] for g in result["gaps"]))
 
 

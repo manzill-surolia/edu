@@ -64,13 +64,17 @@ class SupportDesk:
         if name == "hand_to_person":
             return self.hand_over(args)
 
-        # Step 3: Run a record tool only when it is certain who is writing.
-        #   Why: every other tool reads or changes a customer's records.
-        #   - The call names no customer: code fills in the number,
-        #     so Claude can't get it wrong.
+        # Step 3: Put ambiguity resolution first: run a record tool only when it is certain who is writing.
+        #
+        #   Every tool but find_customer, read_rules and hand_to_person reads or changes a customer's records. If Claude calls change_phone before Elena Marsh has said which Elena Marsh she is, the change would land on a guess, so the call has to wait.
+        #
+        #   So code stops such a call until the customer is certain, and the call itself names no customer: SupportDesk.call_tool(name, args) fills in the number from case.customer.
+        # case.customer is filled in only by identify(case, name, detail, log); without it no record is read or changed.
         if case.customer is None:
+            # The case is marked unclear, so Step 7 counts the answers that still don't settle who is writing.
             case.unclear = True
             self.log(f"[3] {name} STOPPED: it is not certain who is writing")
+            # fail(...) tells Claude to ask for the name and one more detail, then to call find_customer.
             return fail(f"It is not certain who is writing. Ask for the name and {ASK_FOR}, then call find_customer.")
 
         if why := rule_against(name, args, case.customer["customer_id"]):
@@ -137,13 +141,16 @@ class SupportDesk:
             return self.by_code(f"the answer broke off: {run.stopped_by}")
         self.messages = run.messages
 
-        # Step 7: Count the answers that got no further; hand over after two.
-        #   Why: else a customer who can't prove who they are is asked
-        #   again and again.
-        #   - Code counts and hands the case over itself.
+        # Step 7: Hand over when the desk can't make meaningful progress: after two answers that got no further.
+        #
+        #   A customer who can say no more than a name would otherwise be asked for a detail again and again. In the morning's third talk, somebody who gives only the name Elena Marsh has no papers with her and asks "Can't you just look?": the talk goes in circles, and only a person can help.
+        #
+        #   So code counts the answers sent while it is not certain who is writing, and at MOST_QUESTIONS (2) it hands the case over itself: SupportDesk.send(message) calls by_code(shown) with the proof.
+        # Two answers already went out without a certain customer: by_code(...) hands over with proof(case, "no progress", "").
         if case.unclear and case.asked == MOST_QUESTIONS:
             self.log(f"[7] asked {case.asked} times, still not certain: code hands the case over")
             return self.by_code(proof(case, "no progress", ""))
+        # Each answer sent while the case is unclear counts as one more question that got no further.
         case.asked += 1 if case.unclear else 0
         return run.answer
 

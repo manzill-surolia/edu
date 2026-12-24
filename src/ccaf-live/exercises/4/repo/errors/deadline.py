@@ -30,16 +30,25 @@ def with_deadline(partial: list[dict], took, log=quiet):
         used += took(name, args)
         query = " ".join(args.values())
 
-        # Step 2: Stop the subagent at the deadline; name the unanswered query.
-        #   Why: an empty list would say "nothing exists", which isn't true.
+        # Step 2: Simulate a subagent timeout: stop the subagent at the deadline, and name the query that got no answer.
+        #
+        #   A search can come back with nothing for two reasons. In access failures, such as a timeout, the source never answered, so nobody knows what exists; in valid empty results, the search ran and matched nothing. In the scripted run the search "fully remote tickets per hour" needs 60 made-up seconds, past the 30-second deadline: an access failure, so an empty list, which would say "no studies exist", would be wrong.
+        #
+        #   So once the seconds used pass DEADLINE, code stops the subagent with an exception that carries the query, instead of handing it an empty list; run(name, args) inside with_deadline(partial, took, log) does it.
+        # used adds up took(name, args) for every tool call of this subagent. Past DEADLINE, the subagent may not go on.
         if used > DEADLINE:
             log(f"[2] \"{query}\": no answer in {DEADLINE} simulated s")
+            # SubagentTimeout(query) ends the subagent's conversation, and run_call(client, call, partial) turns it into the error the coordinator gets.
             raise SubagentTimeout(query)
 
-        # Step 1: Keep each result the moment it arrives, outside the subagent.
-        #   Why: a stopped subagent's conversation is gone with it.
-        #   - This list is all that is left then.
+        # Step 1: Keep partial results: save each tool result the moment it arrives, outside the subagent.
+        #
+        #   When a subagent is stopped, its conversation goes with it, and so does everything it had read. In the scripted run web-search has already found the hybrid-trial page when its second search hangs; with no copy outside the subagent, that page would be lost too.
+        #
+        #   So every tool result is added to the caller's list partial as it arrives, and that list is what is left when the subagent stops; run(name, args) inside with_deadline(partial, took, log) does it.
+        # run_tool(name, args) from sources/tools.py runs the search or the document read itself.
         output = run_tool(name, args)
+        # partial is the caller's list, so it outlives the subagent: run_call(client, call, partial) puts it into the error if the subagent fails.
         partial.extend(output)
         log(f"[1] {name} returned {len(output)} source(s), kept")
         return output

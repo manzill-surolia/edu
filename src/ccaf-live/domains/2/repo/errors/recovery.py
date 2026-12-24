@@ -88,17 +88,21 @@ class Recovery:
         return result
 
     def repeat(self, name: str, args: dict) -> dict:
-        # Step 5: Repeat only what isRetryable allows, up to three times.
-        #   Why: code can wait and count; the same call may work a moment later.
-        #   - Each try waits longer than the last.
-        #   - After the last try the error says "no more".
+        # Step 5: Do local error recovery for transient failures: repeat only retryable errors, up to three times.
+        #
+        #   There are retryable and non-retryable errors. A bank that gave no answer may answer a moment later, but a wrong claim number or a weekly limit stays the same however often we ask, and repeating a payment is a risk. Because every error says isRetryable, returning structured metadata prevents wasted retry attempts.
+        #
+        #   So code repeats only a call whose error says isRetryable, after 1 s and then 2 s, and after the third failure only the final error goes up to Claude, with what was attempted and "Tried 3 times": Recovery.repeat(name, args) does it.
+        # Up to TRIES (3) calls of call_tool(name, args, customer_id), the very same call each time.
         for attempt in range(1, TRIES + 1):
             result = call_tool(name, args, self.customer_id)
             error = read_result(result) if result["isError"] else {}
             if error or attempt > 1:
                 self.log(f"[5] {name}, try {attempt}: {error.get('system_message', 'worked')}")
+            # A result, or an error that isn't retryable, goes back at once: asking again can't help.
             if not error.get("isRetryable"):
                 return result
+            # self.wait() waits 1 s, then 2 s; the transfer key stays the same, so the bank can't pay twice.
             if attempt < TRIES:
                 self.log(f"[5]   {error['errorCategory']}, isRetryable: wait {2 ** (attempt - 1)} s, same call again")
                 self.wait(2 ** (attempt - 1))
@@ -116,12 +120,16 @@ class Recovery:
         return ok({"ticket_id": ticket["ticket_id"], "team": ticket["team"]})
 
     def open_ticket(self, about: str, claim_id: str, note: str) -> dict:
-        # Step 7: Send each request to the team that can solve it.
-        #   Why: it then reaches people who can act on it, not one shared queue.
-        #   - The error's category picks the team, in code.
-        #   - Its ticket has the error's facts: nobody reads the conversation first.
+        # Step 7: Hand errors that cannot be resolved locally to the team that can solve them.
+        #
+        #   Some errors no second try and no new input can fix: a locked account needs the security team, a customer who wants more than the weekly limit needs a claims manager, a bank that stayed silent three times needs the payments team. In one shared queue, each would wait until somebody read the whole conversation to learn what happened.
+        #
+        #   So the error's category picks the team in code, from MOVES, and the ticket carries the error's facts: open_ticket(about, claim_id, note) opens one ticket per claim.
+        # self.unsolved holds the last error about this claim, or about none, as Recovery.call_tool() kept it.
         error = self.unsolved.get(about, {})
+        # MOVES[category].team picks the team; with no error, NO_ERROR (the claims team) gets the request.
         team = MOVES[Category(error["errorCategory"])].team if error else NO_ERROR
+        # payouts.open_ticket(...) gets the category, what happened and the attempted action, so nobody has to read the conversation.
         if about not in self.tickets:
             self.tickets[about] = payouts.open_ticket(
                 team=team, customer_id=self.customer_id, claim_id=claim_id, category=error.get("errorCategory", "no error"),

@@ -31,17 +31,21 @@ class NoResult(Exception):
 
 def data_of(stdout: str) -> dict:
     """The data of a run that has finished its work."""
-    # Step 7: Ask first whether the run gave a result at all.
-    #   Why: without it, a broken review looks like a clean one.
-    #   - A run that stopped early has no findings either.
-    #   - It ran out of turns or money, or the API didn't answer.
+    # Step 7: When Claude Code itself stops a run, there is no result: ask first whether the run gave one at all.
+    #
+    #   A run can end without doing its work: it ran out of turns or money, the API didn't answer, or Claude wrote a text and no data. Then there are no findings either, and a gate that only counts findings turns green, so a broken review looks like a clean one.
+    #
+    #   So no script reads a result before this check, and a run without one turns the gate red: data_of(stdout) returns the structured_output of a finished run, or raises NoResult with the reason.
+    # First, the output has to be JSON at all.
     try:
         run = json.loads(stdout)
     except ValueError:
         raise NoResult("claude printed no JSON") from None
+    # is_error, or a subtype other than success (such as error_max_turns), means the run stopped early; why(run) says how.
     if not isinstance(run, dict) or run.get("is_error") or run.get("subtype") != "success":
         raise NoResult(why(run) if isinstance(run, dict) else "claude printed another kind of JSON")
-    if not isinstance(run.get("structured_output"), dict):  # Claude wrote a text and no data; the exit code is 0 all the same
+    # Claude may write a text and no data, and the exit code is 0 all the same: that is no result either.
+    if not isinstance(run.get("structured_output"), dict):
         raise NoResult("no structured_output")
     return run["structured_output"]
 
@@ -64,16 +68,21 @@ def comment_text(finding: dict) -> str:
 
 def github_review(data: dict, diff: str, comments: list[dict]) -> dict:
     """The body for POST /repos/{owner}/{repo}/pulls/{number}/reviews."""
-    # Step 2: Put each finding on its line, from its file and line fields.
-    #   Why: "a problem near the end" can't become a comment; fields can.
-    #   - File, line and severity are fields, so a script can place it.
-    #   - A line the diff doesn't show goes into the text:
-    #     GitHub would refuse the whole review for it.
+    # Step 2: Post machine-parseable structured findings as inline PR comments: each one on its line, by its file and line fields.
+    #
+    #   A finding such as "a problem near the end of the handler" can't become a comment on a line. With --output-format json and --json-schema, every finding comes with the fields file, line and severity, so a script can place it, as "critical: Nobody checks who sent the message" on line 7 in the run. But GitHub refuses the whole review if one comment is on a line the diff doesn't show.
+    #
+    #   So code, not Claude, decides where each finding goes: github_review(data, diff, comments) builds the body for GitHub's review API, a comment on its line for each finding the diff shows, and the others in the text.
+    # diff_lines(diff) numbers every line of the diff; only a line with a number can take a comment.
     shown = {(path, number) for path, number, _ in diff_lines(diff) if number}
+    # A finding whose file and line the diff shows goes on that line.
     on_line = [f for f in data["findings"] if (f["file"], f["line"]) in shown]
+    # Any other finding goes into the review's text, so GitHub doesn't refuse the whole review for it.
     elsewhere = [f"- {f['file']}:{f['line']} {comment_text(f)}" for f in data["findings"] if f not in on_line]
+    # by_status(data, comments) sorts the earlier findings into still open and fixed, by what Claude said of each id.
     still_open, fixed = by_status(data, comments)
     counts = f"New: {len(data['findings'])}. Still open: {len(still_open)}. Fixed: {len(fixed)}."
+    # One review: the counts and the other findings in its body, and one inline comment per finding on its line.
     return {"event": "COMMENT", "body": "\n".join([counts, *elsewhere]),
             "comments": [{"path": f["file"], "line": f["line"], "side": "RIGHT", "body": comment_text(f)} for f in on_line]}
 

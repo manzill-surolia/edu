@@ -25,26 +25,37 @@ from mcp_server.schemas import SCHEMAS, TOOLS
 
 
 def input_problem(name: str, args: dict) -> str | None:
-    # Step 3: Check what the schema can't, before touching the backend.
-    #   Why: the message shows the right form, so Claude can correct the call.
-    #   - Missing fields are checked too: not every MCP client uses strict.
+    # Step 3: Catch validation errors (invalid input) before touching the backend, with a message that shows the right form.
+    #
+    #   Some mistakes a schema can't see: Claude may send order_id "1001" without the A-, and a reply that says "Use the format A-1234" lets it correct the call instead of guessing.
+    #
+    #   The fix is to check each call against the tool's rules first and say the problem in words: input_problem(name, args) returns it, or None when the call is fine.
+    # Exactly the fields in SCHEMAS[name]["required"]: not every MCP client uses strict, so missing or extra fields are checked here too.
     if set(args) != set(SCHEMAS[name]["required"]):
         return f"{name} needs exactly these fields: {', '.join(SCHEMAS[name]['required'])}."
+    # An order_id must look like A-1234; the message shows the form, or tells Claude to ask the customer for it.
     if "order_id" in args and not re.fullmatch(r"A-\d{4}", str(args["order_id"])):
         return f"order_id {args['order_id']!r} is not valid. Use the format A-1234, or ask the customer for it."
+    # An amount must be a number of dollars above 0.
     if "amount" in args and not (isinstance(args["amount"], (int, float)) and args["amount"] > 0):
         return "amount must be a number of dollars above 0."
+    # get_customer needs an email or a name to search by.
     if name == "get_customer" and not (args["email"] or args["name"]):
         return "Pass an email or a name. If you have neither, ask the customer for the email."
+    # None means the call is well formed and may go on to the backend.
     return None
 
 
 def get_customer(email: str | None, name: str | None) -> dict:
-    # Step 5: Return an empty list when nobody matches, with isError false.
-    #   Why: no match is an answer, not a failure: the search worked.
-    #   - A name match shows no emails: it may be the wrong person.
+    # Step 5: Return valid empty results when nobody matches: an empty list, with isError false.
+    #
+    #   A search for nobody@example.com works and finds no one: that is a successful query with no matches, an answer Claude can act on by asking for another email, not a failure to retry.
+    #
+    #   The fix is to return the list of matches as it is, empty or not, and let call_tool wrap it in ok(data): get_customer(email, name) does the search.
+    # An email search returns full records from store.find_by_email(email); an empty list is still a normal answer.
     if email:
         return {"matches": store.find_by_email(email), "matched_by": "email"}
+    # A name search, store.find_by_name(name), shows only ids and names: two customers can share one, so it may be the wrong person.
     return {"matches": [{"customer_id": c["customer_id"], "name": c["name"]} for c in store.find_by_name(name)], "matched_by": "name"}
 
 
@@ -66,18 +77,24 @@ def call_tool(name: str, args: dict) -> dict:
     if problem := input_problem(name, args):
         return fail("validation", False, problem)
 
-    # Step 4: Name the kind of failure in the error result.
-    #   Why: only a transient failure is worth the same call again.
-    #   - A business rule's message is one Claude can explain to the customer.
+    # Step 4: Return structured error metadata that names each failure: transient, validation, business or permission errors.
+    #
+    #   A timeout of the order system and a refund above the order total both fail, but only the timeout may work if sent again; a bare "Operation failed" would leave Claude guessing whether to retry, correct the call or explain.
+    #
+    #   The fix is to turn each kind of exception into fail(category, retryable, message), in call_tool(name, args).
+    # HANDLERS[name](**args) runs the tool against backend/store.py; a normal answer goes back as ok(data), with isError false.
     try:
         return ok(HANDLERS[name](**args))
+    # A timeout or a lost connection is transient: isRetryable is true, so the same call once more may work.
     except (TimeoutError, ConnectionError):
         return fail("transient", True, "The system did not answer in time. Try the same call once more.")
+    # Someone else's order is a permission error: no retry, and Claude must not share its details.
     except PermissionError as exc:
         return fail("permission", False, f"Not allowed: {exc}. Do not share details of that order.")
     except LookupError as exc:
         # An order id that doesn't exist isn't an empty search: the input is wrong, and no retry fixes it.
         return fail("validation", False, f"Not found: {exc}. Check the number with the customer.")
+    # A broken refund rule from backend/store.py is a business error, with a message Claude can explain to the customer.
     except ValueError as exc:
         return fail("business", False, f"Refund rule: {exc}. Explain this to the customer.")
 
@@ -153,10 +170,14 @@ def main() -> None:
             print(f"      ok: {json.dumps(data)}")
 
     def traced(name: str, args: dict) -> dict:
-        # Step 6: Hand isError and the reason back to Claude as the tool result.
-        #   Why: Claude decides what happens next, not the code.
-        #   - Claude reads the category, then repeats, corrects or explains.
+        # Step 6: Use the MCP isError flag pattern for communicating tool failures back to the agent.
+        #
+        #   In this run the first look-up of Asha's hub A-1004 times out; the result goes back to Claude with isError true and errorCategory "transient", and it is Claude, reading that, that sends the same call once more.
+        #
+        #   The fix is to hand the result of call_tool(name, args) back unchanged, so the loop gives Claude isError and the reason: traced(name, args) does that here.
+        # call_tool(name, args) always returns a result: isError, and on a failure the errorCategory, isRetryable and message.
         result = call_tool(name, args)
+        # read_result(result) opens the error's JSON so the run can print its errorCategory; the result itself is not changed.
         say(f"[6]   {name} -> " + (f"{read_result(result)['errorCategory']} error" if result["isError"] else "ok"))
         return result
 

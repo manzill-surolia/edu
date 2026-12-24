@@ -144,16 +144,22 @@ class CodeIndex:
             raise LookupError(f"{len(followed)} things are called {symbol!r}. Call again with one full name: "
                               f"{', '.join(followed)}")
 
-        # Step 5: Find every use by what a name stands for, not how it is spelled.
-        #   Why: that is what the new description promises.
-        #   - Go through the parsed code of every file.
-        #   - `People` in invites.py is UserService too.
+        # Step 5: Return actual code references: every use by what a name stands for, not how it is spelled.
+        #
+        #   In invites.py the class is imported "as People", so the letters UserService never stand where it is used there, and a text search misses those two uses while it finds comments instead. A real reference is a piece of code that means the class, whatever it is called at that spot.
+        #
+        #   So the code is parsed with ast, which reads it the way Python does and leaves comments out, and every name is followed back through its imports to what it means: references(symbol) does it for each file in self.trees, as the new description promises.
+        # target is the full name of the one thing self.find(symbol) found; places keeps each use once, by file and line.
         target, places = followed[0], {}
+        # home is where it is defined: the definition itself is not a use.
         home = (found[target]["file"], found[target]["line"])
         for file, tree in self.trees.items():
+            # self._imports(file) gives every import line, also "import X as Y", and those that bring in target count.
             uses = [(line if self._origin(full) == target else start, "import") for start, line, _, full, source in
                     self._imports(file) if target in (self._origin(full), source)]
+            # self._uses(tree, module) walks every name of the code and gives its line, how it is used and what it stands for; those that stand for target count.
             uses += [(line, how) for line, how, full in self._uses(tree, self.module[file]) if full == target]
             for line, how in uses:
                 places.setdefault((file, line), self._place(file, line, how=how))
-        return [places[at] for at in sorted(places) if at != home]  # the definition itself is not a use
+        # The uses go back sorted by file and line, without the definition at home.
+        return [places[at] for at in sorted(places) if at != home]

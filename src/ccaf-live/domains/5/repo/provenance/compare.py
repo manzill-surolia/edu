@@ -45,14 +45,17 @@ def origins(findings: list[Finding]) -> set[str]:
 
 def part_of(findings: list[Finding]) -> str:
     """The part of the report in which a question belongs."""
-    # Step 4: Sort the figures by how far they agree; let none of them win.
-    #   Why: picking one would hide the doubt from the reader.
-    #   - Equal figures need two sources of their own to be established.
-    #   - Different figures about the same time are contested.
-    #   - Not the newest wins, nor the one repeated most.
+    # Step 4: Keep conflicting values included and explicitly annotated: sort each question's figures, let none win.
+    #
+    #   Two credible sources can give different figures: the Rate Portal Index says savings pay 3.1%, State Bulletin 7 says 2.4%. Picking one, the newest or an average would hide the doubt; and figures from different years are no conflict, as long as dates keep temporal differences from being misinterpreted as contradictions.
+    #
+    #   So code puts each question into one part of the report, by values, dates and sources, and none of the figures wins: part_of(findings) returns the part.
+    # No finding at all: the question is a coverage gap, and the report says so.
     if not findings:
         return "coverage_gaps"
+    # Equal figures are well established only with two sources of their own: origins(findings) counts a paper that repeats another as no second one.
     if len({f.value for f in findings}) == 1:
         return "well_established" if len(origins(findings)) > 1 else "one_source"
+    # Different figures less than SAME_TIME (12) months apart, by months(f), are about the same time: contested; otherwise they changed over time.
     same_time = any(a.value != b.value and abs(months(a) - months(b)) < SAME_TIME for a, b in combinations(findings, 2))
     return "contested" if same_time else "changed_over_time"

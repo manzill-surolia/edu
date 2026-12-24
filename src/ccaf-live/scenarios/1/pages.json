@@ -52,36 +52,42 @@
    "id": "S1.1",
    "title": "The agent loop: let stop_reason drive the support agent",
    "tasks": ["1.1"],
+   "say": {"customer support resolution agent": 1, "stop_reason (\"tool_use\" vs \"end_turn\")": 2, "executing requested tools": 3, "tool results to conversation context between iterations": 4, "when stop_reason is \"end_turn\"": 5},
    "files": ["agent/loop.py", "agent/sdk_agent.py"]
   },
   {
    "id": "S1.2",
    "title": "An MCP server whose tools say when to use them, and why they failed",
    "tasks": ["2.1", "2.2"],
+   "say": {"custom Model Context Protocol (MCP) tools": 1, "when to use it versus similar alternatives": 1, "expected inputs": 2, "validation errors (invalid input)": 3, "structured error metadata": 4, "permission errors": 4, "valid empty results": 5, "The MCP isError flag pattern for communicating tool failures back to the agent": 6},
    "files": ["mcp_server/server.py", "mcp_server/schemas.py", "mcp_server/errors.py"]
   },
   {
    "id": "S1.3",
    "title": "A hook that stops a refund the rules don't allow",
    "tasks": ["1.5", "1.4"],
+   "say": {"process_refund until get_customer has returned a verified customer ID": 1, "intercept tool results": 2, "refunds exceeding $500": 3, "redirect to alternative workflows": 3, "business rules": 4, "process_refund": [1, 4], "deterministic guarantees": 5},
    "files": ["hooks/refund_guard.py"]
   },
   {
    "id": "S1.4",
    "title": "When to hand a case to a person, and when not to",
    "tasks": ["5.2"],
+   "say": {"knowing when to escalate": 1, "explicit escalation criteria with few-shot examples": 1, "high-ambiguity requests": 1, "frustration while offering resolution when the issue is within the agent's capability": 2, "ask for additional identifiers when tool results return multiple matches": 3, "explicit customer requests for human agents immediately": 4, "without first attempting investigation": 4, "policy is ambiguous or silent on the customer's specific request": 5, "inability to make meaningful progress": 6},
    "files": ["policies/escalation.py"]
   },
   {
    "id": "S1.5",
    "title": "Keep the case facts, drop the rest",
    "tasks": ["5.1", "1.5"],
+   "say": {"verbose tool outputs to only relevant fields before they accumulate in context": 1, "lookup_order": 1, "normalize heterogeneous data formats": 2, "Unix timestamps, ISO 8601, numeric status codes": 2, "summarized history": 3, "persistent \"case facts\" block": 4, "lost in the middle": 4, "order IDs, amounts": 5},
    "files": ["agent/case_facts.py"]
   },
   {
    "id": "S1.6",
    "title": "The full agent, its hand-over note, and a score against 80%",
    "tasks": ["1.4", "5.2"],
+   "say": {"shared context": 1, "structured handoff summaries (customer ID, root cause, refund amount, recommended action)": 2, "first-contact resolution": [3, 4], "80%+ first-contact resolution": 4, "explicit escalation criteria": 5},
    "files": ["agent/support_agent.py", "agent/handoff.py", "evals/score.py"],
    "run": "evals/score.py"
   }

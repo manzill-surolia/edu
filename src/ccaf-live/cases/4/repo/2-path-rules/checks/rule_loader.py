@@ -108,21 +108,27 @@ class Session:
 
     def __init__(self, setup: Setup):
         self.rules = setup.rules
-        # Step 1: Load CLAUDE.md whole at the start of every session.
-        #   Why: Claude Code does so, before Claude has opened any file.
-        #   - A rule without `paths` loads the same way.
-        #   - So what is in there is in every conversation, needed or not.
+        # Step 1: Start from a monolithic CLAUDE.md that lists all conventions: it loads whole at the start of every session.
+        #
+        #   Claude Code reads CLAUDE.md as soon as a session starts, before Claude has opened a single file. In the old setup that one file held the test conventions of all three areas, so a session about one React button carried the API and database sets too, needed or not.
+        #
+        #   To show what Claude has to go by, the code loads the files the way Claude Code does at that moment: Session(setup) starts self.context with CLAUDE.md and every rule that has no paths.
+        # CLAUDE.md goes in whole, as setup.claude_md, which read_setup(folder) has already cleared of its <!-- --> comments.
         self.context = {"CLAUDE.md": setup.claude_md}
+        # A rule without paths loads the same way, at the start; a rule with paths waits for use(tool, path).
         self.context |= {rule.name: rule.text for rule in setup.rules if not rule.paths}
 
     def use(self, tool: str, path: str) -> list[str]:
         """Claude uses a tool on one file. Returns the rules that arrive with the tool's result."""
         found = rules_for(path, self.rules)
-        # Step 4: Bring a rule in when a matching file is read, written or edited.
-        #   Why: the path decides, so Claude doesn't have to choose.
-        #   - Once per session.
-        #   - A change with a shell command such as sed -i brings nothing.
+        # Step 4: Let path-scoped rules load only when Claude edits files that match their globs, or reads or writes them.
+        #
+        #   When Claude opens src/models/User.test.js, Claude Code looks at its path, finds the one rule whose patterns match it, testing-database.md, and adds that rule with the tool's result. No inference needed: Claude doesn't guess the area from the file name, because the path has already chosen.
+        #
+        #   A rule arrives once per session, and only with Claude's own file tools: use(tool, path) returns the rules that one tool call on one file brings in.
+        # Only Read, Write and Edit bring a rule in (a change made with a shell command such as sed -i brings nothing), and only once.
         new = [rule for rule in found if tool in ("Read", "Write", "Edit") and rule.name not in self.context]
+        # The new rules join self.context and stay there for the rest of the session; their names go back to the caller.
         self.context |= {rule.name: rule.text for rule in new}
         return [rule.name for rule in new]
 

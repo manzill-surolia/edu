@@ -28,14 +28,19 @@ class Conversation:
     """One customer's case, over as many messages as it takes."""
 
     def __init__(self, client, log=quiet):
-        # Step 1: Start everything new for each customer.
-        #   Why: no verification or fact may leak from one customer to the next.
-        #   - The guard holds this case's hard rules.
-        #   - The prompt holds the judgement calls; the facts, the exact values.
+        # Step 1: Start each customer's case with fresh shared context: a new guard, new case facts, an empty recap.
+        #
+        #   When Asha asks about her chair A-1002 and her hub A-1004 in one case, every look-up and every message of it shares one context: the same guard and the same case facts. None of it may carry over, or the next customer could act on her case.
+        #
+        #   The fix is to make RefundGuard(), CaseFacts(log) and StuckCheck(self.call) inside Conversation(client, log), one set per customer.
+        # RefundGuard() holds this case's hard rules and CaseFacts(log) its exact values; the system prompt keeps the judgement calls.
         self.client, self.guard, self.facts = client, RefundGuard(), CaseFacts(log)
+        # StuckCheck(self.call) counts the failed calls of this case only, in front of Conversation.call(name, args).
         self.tools = StuckCheck(self.call)
-        self.recap: list[str] = []  # the earlier talk, one short line per message
-        self.unknown: list[str] = []  # ids and amounts in the last answer that no tool result holds
+        # self.recap holds the earlier talk, one short line per message.
+        self.recap: list[str] = []
+        # self.unknown holds the ids and amounts of the last answer that no tool result holds.
+        self.unknown: list[str] = []
 
     def call(self, name: str, args: dict) -> dict:
         if name == "escalate_to_human" and not input_problem(name, args):

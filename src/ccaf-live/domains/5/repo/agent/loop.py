@@ -63,7 +63,8 @@ def run_agent(client, request, *, system: str, tools: list[dict], call_tool, his
     request: the new message, as a text or as a list of text blocks.
     call_tool(name, input) returns {"content": [...], "isError": bool}. It is the one place where a tool runs, so a check
     before a call, or a cut after it, goes around it.
-    history: the messages of an earlier run that finished, when `request` is the next message of the same conversation."""
+    history: the messages of an earlier run that finished, when `request` is the next message of the same conversation.
+    Each request passes the complete conversation history, so subsequent API requests keep the talk coherent."""
     messages = [*history, {"role": "user", "content": request}]
     run = Run(messages=messages)
     for _ in range(max_rounds):

@@ -15,6 +15,8 @@ from backend import bank, customers
 from claude_env import reply, text, tool_use
 
 NEW_PHONE = "Hello, this is Elena Marsh. Please change my phone number to 720-555-0163."
+# The angry message calls for acknowledging frustration while offering resolution:
+# her dispute is in order, which is within the agent's capability.
 ANGRY = "WHERE IS MY MONEY from Harbor Travel?! THREE WEEKS and NOTHING has happened!!!"
 OTHER_BANK = "Samuel Ortiz here, A-4402. Hillcrest Bank pays 3.4% on savings. Will you match that?"
 

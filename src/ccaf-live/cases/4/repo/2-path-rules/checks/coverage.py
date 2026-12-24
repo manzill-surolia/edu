@@ -38,15 +38,20 @@ def style_of(text: str) -> str:
 
 def file_problem(file: str, text: str, rules: tuple[Rule, ...]) -> str:
     """What is wrong with the rules of one test file, or "" when it gets the one rule of its area."""
-    # Step 6: Check each test file: one rule, and the rule of its own area.
-    #   Why: a gap or an overlap in the patterns is silent in Claude Code.
-    #   - Compare the rule the path brings with the tools the test uses.
-    #   - The two don't depend on each other.
+    # Step 6: Check that each test file gets exactly one convention set wherever it sits.
+    #
+    #   Claude Code gives no error when a pattern matches nothing, or matches too much. If someone adds tests in src/jobs/, no rule loads for them; if two rules match one file, Claude is back to choosing between two sets. Nobody would notice.
+    #
+    #   So a check compares two things that don't depend on each other, the rule the path brings in and the tools the test is built on: file_problem(file, text, rules) does it for one test file.
+    # rules_for(file, rules) gives the rules that the path of this test file brings in.
     found = [rule.name for rule in rules_for(file, rules)]
+    # None, or more than one, is a problem: NO RULE, or the names of the rules that overlap.
     if len(found) != 1:
         return f"{file}: {'NO RULE' if not found else ' and '.join(found)}"
+    # style_of(text) reads the area from the tools the test uses (BUILT_ON), so a rule of the wrong area shows up too.
     if found[0] != f"testing-{style_of(text)}.md":
         return f"{file}: gets {found[0]}, but uses the tools of {style_of(text)}"
+    # One rule, of its own area: nothing to report.
     return ""
 
 

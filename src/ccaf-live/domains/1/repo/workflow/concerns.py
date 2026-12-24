@@ -57,16 +57,22 @@ class EmailCase:
 
 def split(client, email_text: str) -> list[dict]:
     """The concerns of an email. If the call fails, the whole email is one concern of the kind other, for a person."""
-    # Step 1: List the concerns in a call of their own, in a fixed shape.
-    #   Why: with the list in code, a concern nobody checked shows by number.
-    #   - The shape is set with structured outputs.
+    # Step 1: Decompose multi-concern customer requests into distinct items, in a call of their own.
+    #
+    #   Nora's email holds three concerns at once: the kitchen wall is wet again, $250 of the invoice was never paid, and a premium shows twice. Read in one pass, one of them easily gets lost, as in the second old version, which never called read_account. A numbered list in code lets the desk see which concern nobody has looked into yet.
+    #
+    #   So a first call only lists the concerns, in a fixed shape set with structured outputs, CONCERNS, and code keeps the list in the EmailCase: split(client, email_text) makes that call.
+    # client.messages.create(...) with output_config asks for JSON in the CONCERNS schema: each concern's request and kind.
     response = client.messages.create(
         model=MODEL, max_tokens=16000, system=SPLIT, messages=[{"role": "user", "content": email_text}],
         output_config={"format": {"type": "json_schema", "schema": CONCERNS}})
+    # The list is read only from a reply that ended normally, with "end_turn"; any other leaves it empty.
     try:
         concerns = json.loads(words(response))["concerns"] if response.stop_reason == "end_turn" else []
+    # A reply that isn't the JSON asked for leaves the list empty too.
     except (KeyError, TypeError, ValueError):
         concerns = []
+    # An empty list becomes one concern of the kind other, which only a person can decide, so nothing is dropped.
     return concerns or [{"kind": "other", "request": "the whole email, because it could not be split"}]
 
 
@@ -77,16 +83,21 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
         raise ValueError(f"Give exactly one finding for each concern: {', '.join(map(str, numbers))}.")
     if silent := [str(f["concern"]) for f in findings if not isinstance(f["finding"], str) or not f["finding"].strip()]:
         raise ValueError(f"The finding for concern {', '.join(silent)} says nothing. A person may have to decide from it.")
-    # Step 5: Put all findings side by side before anything is paid.
-    #   Why: each is right alone, but two can ask for the same work.
-    #   - The amounts come from the look-ups, not from Claude.
+    # Step 5: Put all findings side by side before synthesizing a unified resolution, so each work is paid once.
+    #
+    #   Each finding is right on its own: concern 1 says pay the drying and the plaster, concern 2 says pay the drying. Paid one by one, as in the second old version, the drying is paid twice: $870.00 instead of $620.00. Only with all findings in one plan can the desk see that two concerns ask for the same work.
+    #
+    #   So Claude sends one finding per concern to combine_findings, and code refuses work listed twice or found by no look-up; the amounts come from the look-ups, not from Claude: combine(case, findings) makes the plan.
+    # under maps each piece of work to the concerns whose findings ask to pay it.
     under: dict[str, list[int]] = {}
     for f in findings:
         for work in f["pay"]:
             under.setdefault(work, []).append(f["concern"])
+    # Work under two concerns is the same work, so the plan is refused and Claude is told to list it once.
     for work, where in under.items():
         if len(where) > 1:
             raise ValueError(f"{work} stands under concerns {' and '.join(map(str, where))}. It is the same work: list it once.")
+        # Work that no look-up found open is refused as well: case.to_pay(number) holds only what the records say.
         if work not in case.to_pay(where[0]):
             raise ValueError(f"The look-up for concern {where[0]} has no open work called {work}.")
 
@@ -98,12 +109,16 @@ def combine(case: EmailCase, findings: list[dict]) -> dict:
 
 def why_a_person(case: EmailCase, total: float) -> str:
     """The reason why this desk can't decide alone, or '' when it can."""
-    # Step 6: Check the limit on the sum of the whole plan.
-    #   Why: payment by payment, $250 and $370 would both pass.
-    #   - The limit is for the whole email.
-    #   - The reason names the limit and by how much it is passed.
+    # Step 6: Check the limit on the sum of the whole plan, escalating to human agents above it.
+    #
+    #   This desk may pay up to $500 for one email without a person. Checked payment by payment, $250 for the drying and $370 for the plaster would each pass, and $620 would go out. The limit is for the whole email, so it has to be checked on the plan's total.
+    #
+    #   So the plan's total is compared with DESK_LIMIT, and above it the reason names the limit and by how much it is passed, so the gate refuses pay_claim and Claude must use hand_to_person: why_a_person(case, total) gives that reason.
+    # Above DESK_LIMIT the reason says by how much, such as "$620.00 is $120.00 over the $500.00 that this desk pays alone".
     if total > DESK_LIMIT:
         return f"${total:,.2f} is ${total - DESK_LIMIT:,.2f} over the ${DESK_LIMIT:,.2f} that this desk pays alone"
+    # A concern of the kind other has no tool at this desk, so a person decides that email too.
     if other := [c["request"] for c in case.concerns if c["kind"] not in LOOK_UPS]:
         return f"no tool of this desk fits: {'; '.join(other)}"
+    # An empty reason means that the desk may pay the plan alone.
     return ""

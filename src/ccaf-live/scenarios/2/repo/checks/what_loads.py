@@ -90,24 +90,31 @@ def load_for_file(opened: str, say=print) -> list[Path]:
 
 
 def never_reach(teammate: list[Path], me: list[Path]) -> list[str]:
-    # Step 6: List the rules one person gets and the other doesn't.
-    #   Why: each is personal taste (fine) or a team standard in the wrong file.
-    #   - A script can't tell which, so it lists them for a person to decide.
+    # Step 6: Find configuration hierarchy issues, such as a new team member not receiving instructions a teammate gets.
+    #
+    #   Priya and Tom work on the same repository, yet Tom's Claude never hears "Every API error uses the shape { code, message, requestId }", because that line sits in Priya's user-level file on her laptop. Nothing warns either of them: Tom simply gets answers that don't follow the team's standard.
+    #
+    #   So we compare what loads for each of them, line by line, and list the rules only Priya has, for a person to sort into her own taste or a team standard in the wrong file: never_reach(teammate, me).
+    # Every line Tom's Claude sees, from the files that load_at_launch(home, fresh_clone=True) found for him.
     theirs = [line for f in teammate for line in visible_text(f).splitlines()]
+    # Priya's rules: the "- " lines of her files as visible_text(path) gives them, so a comment Claude Code strips doesn't count.
     mine = [line for f in me for line in visible_text(f).splitlines() if line.startswith("- ")]
+    # Each rule of hers that Tom lacks. A script can't tell taste from a misplaced standard, so it only lists them.
     return [rule for rule in mine if rule not in theirs]
 
 
 def enforced(settings: dict) -> list[str]:
-    # Step 7: Enforce "never" and "every time" in settings, not in text.
-    #   Why: Claude usually follows text; Claude Code always carries out settings.
-    #   - "never" is a deny rule; "every time" is a hook.
-    #   - The hook exits with 2 when the types don't fit: Claude sees the errors.
-    #   - A Read deny covers Claude's file tools and cat, head ..., not a script
-    #     that opens the file itself; for an OS limit, turn on the sandbox.
+    # Step 7: Turn a prohibition, or an action that must run every time, into settings permission rules and hooks.
+    #
+    #   CLAUDE.md is advice: Claude usually follows "Fix what it reports", but it may not. "Never read .env" is a prohibition and "check the types after every edit" is an action that must run every time, so both live in .claude/settings.json, where Claude Code carries them out whatever Claude decides.
+    #
+    #   So the deny rule and the PostToolUse hook sit in .claude/settings.json, and the hook exits with 2 on a type error, so Claude sees the errors and can fix them; enforced(settings) lists both.
+    # Each deny rule: Claude's file tools can never read ./.env. A script that opens the file itself isn't stopped; for that, turn on the sandbox.
     never = [f"never with Claude's file tools: {rule}" for rule in settings["permissions"]["deny"]]
+    # Each PostToolUse hook with its matcher: after every Edit or Write, Claude Code runs the type check itself.
     always = [f"after every {group['matcher']}: {hook['command']}"
               for group in settings["hooks"]["PostToolUse"] for hook in group["hooks"]]
+    # Both lists, the rules Claude Code enforces for Priya and for Tom alike.
     return never + always
 
 

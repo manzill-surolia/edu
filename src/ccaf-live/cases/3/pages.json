@@ -28,7 +28,8 @@
     "id": "C3.1",
     "title": "Map the whole topic before you split it: no domain goes missing",
     "tasks": ["1.2", "1.6"],
-    "files": ["coordinator/research.py", "coordinator/topic_map.py", "coordinator/coverage.py", "subagents/runner.py", ".claude/agents/research-coordinator.md", "prompts/decomposition_template.md", ".claude/agents/search-clinical-operations.md"]
+    "files": ["coordinator/research.py", "coordinator/topic_map.py", "coordinator/coverage.py", "subagents/runner.py", ".claude/agents/research-coordinator.md", "prompts/decomposition_template.md", ".claude/agents/search-clinical-operations.md"],
+    "say": {"Decompose this topic into ALL relevant subdomains": 1, "map the full landscape": 2, "minimize duplication": 2, "Emit multiple Task calls in single response to spawn all subagents in parallel": 3, "Create Subagent Definitions": 4, "do not inherit the coordinator's conversation history automatically": 4, "result aggregation": 5, "Coordinate synthesis with coverage annotations for gaps": 6, "Comprehensive decomposition = complete coverage": 7}
    }
   },
   {
@@ -57,7 +58,8 @@
     "id": "C3.2",
     "title": "Findings, not prose: every claim in the report leads to its source",
     "tasks": ["5.6", "1.3"],
-    "files": ["coordinator/pipeline.py", "provenance/contract.py", "provenance/report.py", "subagents/runner.py", ".claude/schemas/structured_finding.json", "prompts/coordinator_subagent_context.md", ".claude/agents/web-search.md", ".claude/agents/document-analysis.md", ".claude/agents/synthesis.md", "CLAUDE.md"]
+    "files": ["coordinator/pipeline.py", "provenance/contract.py", "provenance/report.py", "subagents/runner.py", ".claude/schemas/structured_finding.json", "prompts/coordinator_subagent_context.md", ".claude/agents/web-search.md", ".claude/agents/document-analysis.md", ".claude/agents/synthesis.md", "CLAUDE.md"],
+    "say": {"Define Structured Finding Format": 1, "structured claim-source mappings": 1, "Create Coordinator Task Template": 2, "subagent context must be explicitly provided in the prompt": 2, "Verify source_url is accessible and correct": 3, "fix the subagent, not the synthesis layer": 4, "Merge by claim, not by rewriting": 5, "hallucinating intermediate claims without evidence": 6, "Organize by credibility": 7, "show both with publication dates and source types": 7, "reconstruct claim-to-source mappings": 8}
    }
   },
   {
@@ -84,7 +86,8 @@
     "id": "C3.3",
     "title": "Errors the coordinator can act on: no silent gap in the report",
     "tasks": ["5.3", "2.2"],
-    "files": ["coordinator/research.py", "coordinator/before.py", "subagents/search.py", "subagents/runner.py", "coordinator/recovery.py", "coordinator/gaps.py", ".claude/schemas/structured_error.json", ".claude/agents/research-coordinator.md", ".claude/agents/document-analysis.md", ".claude/agents/synthesis.md", "CLAUDE.md"]
+    "files": ["coordinator/research.py", "coordinator/before.py", "subagents/search.py", "subagents/runner.py", "coordinator/recovery.py", "coordinator/gaps.py", ".claude/schemas/structured_error.json", ".claude/agents/research-coordinator.md", ".claude/agents/document-analysis.md", ".claude/agents/synthesis.md", "CLAUDE.md"],
+    "say": {"returns empty results marked as successful": 1, "silently suppressing errors": 1, "Define Error Response Schema": 2, "Include partial results for partial failures": 3, "Empty Result (not an error)": 4, "valid empty results": 4, "Let coordinator decide retry strategy": 5, "Do not retry as-is": 6, "Annotate report gaps when failures occur": 7, "why the system missed them": 8}
    }
   },
   {
@@ -112,7 +115,8 @@
     "id": "C3.4",
     "title": "Summaries for the coordinator, full findings in files",
     "tasks": ["5.4", "5.1"],
-    "files": ["coordinator/research.py", "coordinator/before.py", "subagents/research.py", "subagents/runner.py", "subagents/synthesis.py", "session/compact.py", "session/manifest.py", ".claude/schemas/subagent_output_compact.json", ".claude/agents/research-coordinator.md", ".claude/agents/web-search.md", ".claude/agents/synthesis.md", "CLAUDE.md"]
+    "files": ["coordinator/research.py", "coordinator/before.py", "subagents/research.py", "subagents/runner.py", "subagents/synthesis.py", "session/compact.py", "session/manifest.py", ".claude/schemas/subagent_output_compact.json", ".claude/agents/research-coordinator.md", ".claude/agents/web-search.md", ".claude/agents/synthesis.md", "CLAUDE.md"],
+    "say": {"intermediate reasoning chains from all subagents": 1, "Findings preserved externally for synthesis to access": 2, "Define Compact Output Schema": 3, "Create Subagent Scratchpad File": 4, "Records coverage status": 4, "Coordinator receives ONLY compact summaries": 5, "Prevents duplicate searches": 6, "the coordinator loads a manifest on resume": 7, "Synthesis can fetch external findings directly without burdening coordinator context": 8}
    }
   },
   {
@@ -139,7 +143,8 @@
     "id": "C3.5",
     "title": "Four searches in one reply, and no report with an open gap",
     "tasks": ["1.3", "1.2"],
-    "files": ["coordinator/research.py", "coordinator/spawning.py", "coordinator/coverage.py", "coordinator/clock.py", "coordinator/before.py", "subagents/search.py", "subagents/synthesis.py", "subagents/runner.py", ".claude/agents/research-coordinator.md", ".claude/agents/web-search.md", ".claude/agents/synthesis.md", "CLAUDE.md"]
+    "files": ["coordinator/research.py", "coordinator/spawning.py", "coordinator/coverage.py", "coordinator/clock.py", "coordinator/before.py", "subagents/search.py", "subagents/synthesis.py", "subagents/runner.py", ".claude/agents/research-coordinator.md", ".claude/agents/web-search.md", ".claude/agents/synthesis.md", "CLAUDE.md"],
+    "say": {"spawns its four search subagents one per turn": 1, "publishes the report as soon as synthesis returns": 2, "notes that it found no EU sources": 2, "emitting multiple Task tool calls in a single coordinator response": 3, "parallel subagents": 4, "synthesis output for gaps": 5, "until coverage is sufficient": 6, "with targeted queries": 7, "AI regulation in healthcare": 8}
    }
   }
  ]

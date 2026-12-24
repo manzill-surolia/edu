@@ -23,11 +23,15 @@ SCORED = ("study_type", "published", "sample_size", "cited_works")
 
 
 def with_examples() -> str:
-    # Step 1: Show worked examples: document, right record, and the reason.
-    #   Why: the reason teaches the choice that is easy to get wrong.
-    #   - Two examples are enough: between them they cover all four formats.
+    # Step 1: Add few-shot examples demonstrating extraction from documents with varied formats.
+    #
+    #   A paper can give the same fact in different shapes. office-plants says it in a sentence ("We invited 70 clerks ... the analysis covers 58") with inline citations (Haddad, 2018); quiet-rooms puts the numbers in an Enrolled and Analysed table and cites [1] from a bibliography at the end. Told only "the sample size", Claude may take the 70 people invited, or give null when the number sits in a table; an example with the right record, and why, settles it.
+    #
+    #   So each example is the document, the record a person made for it, and the reason for the choice that is easy to get wrong, all added after SYSTEM: with_examples() builds that system prompt from EXAMPLES.
+    # Each paper in EXAMPLES (papers/few_shot/) becomes an <example>: the document, its gold record as JSON, and its why.
     shown = [f"<example>\n<document>\n{e['text']}\n</document>\n<record>{json.dumps(e['gold'])}</record>\n"
              f"<why>{e['why']}</why>\n</example>" for e in EXAMPLES]
+    # The examples go after the usual SYSTEM text, so the prompt is the only thing that changes.
     return SYSTEM + "\n\n<examples>\n" + "\n".join(shown) + "\n</examples>"
 
 
@@ -45,15 +49,22 @@ def correct_fields(client, system: str, log=lambda line: None) -> int:
 
 def compare(client, say=print) -> tuple[int, int]:
     """Correct fields without and with the examples."""
-    # Step 3: Score a baseline: same papers, same tool, no examples.
-    #   Why: without it you can't say the examples helped.
+    # Step 3: Score a baseline first: detailed instructions alone, the same papers and tool, no examples.
+    #
+    #   To say the examples helped, you need a number to compare with. The four test papers in papers/layouts/, one for each mix of inline citations or bibliography with narrative or table, are first read with SYSTEM alone: in the scripted run it gets 12 of 16 fields right.
+    #
+    #   So every test paper goes through extract() with the plain SYSTEM prompt, and the fields that match the label are counted: correct_fields(client, SYSTEM, log) does it.
     say("[3] without examples")
+    # correct_fields(client, system, log) extracts every paper in FORMAT_TESTS with this prompt and counts the fields that match.
     before = correct_fields(client, SYSTEM, log=lambda line: say(f"[3]   {line}"))
 
-    # Step 4: Score again with the examples; change only the system prompt.
-    #   Why: the test papers are new to Claude, so a better score
-    #     means the rule carried over to other papers.
+    # Step 4: Score again with the examples, to verify improved handling of structural variety.
+    #
+    #   The test papers are not the examples, and two of them mix the formats in a way no example does: inline-table has its numbers in a table like quiet-rooms, but cites inline like office-plants. A better score on them means Claude carried the rule over to new papers, not that it copied an answer it was shown.
+    #
+    #   So only the system prompt changes, to with_examples(), and the same papers are scored again: correct_fields(client, with_examples(), log).
     say("[4] with examples")
+    # Same client, tool and papers as the baseline; both scores go back to main(), which compares them.
     after = correct_fields(client, with_examples(), log=lambda line: say(f"[4]   {line}"))
     return before, after
 

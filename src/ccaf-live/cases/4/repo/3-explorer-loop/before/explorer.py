@@ -23,26 +23,35 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
         response = ask(client, messages)
         run.rounds, run.answer = round_no, words(response)
 
-        # Step 1: Show bug 1: the words in the text decide when to stop.
-        #   Why: "Summary so far" is no end; the same reply asks for more files.
-        #   - The loop returns before those calls run.
-        #   - Half a trace goes out as the answer.
+        # Step 1: Show bug 1, checking natural language for completion: the word "summary" decides when to stop.
+        #
+        #   In round 4 Claude writes "Summary so far: login.py calls sign_in.py." while the same reply still asks to read three more files. The old loop sees the word and stops, so it returns incomplete answers before all tools finish executing: half a trace goes out as the answer.
+        #
+        #   This is the loop as it was: waits_for_a_word(client, question, log) looks for the word in Claude's text and returns as soon as it finds it.
+        # words(response) is all of Claude's text in the reply; one "summary" in it is enough to stop the loop.
         if "summary" in run.answer.lower():
             log(f'[1] round {round_no}: "summary" is in the text, so it returns')
+            # calls_in(response) still holds the tool calls of that reply: none of them ever runs.
             log(f'    "{run.answer}"\n    calls of that reply that never run: {len(calls_in(response))}')
+            # finished = True calls half a trace an answer, so the engineer can't tell it from a full one.
             run.stopped_by, run.finished = "the word", True
             return run
 
-        # Step 2: Show bug 2: stop_reason is never read.
-        #   Why: Claude ended its turn with the answer, but without the word.
-        #   - So the loop sends "Continue.".
-        #   - Claude can only search for the same again.
+        # Step 2: Show bug 2, not checking stop_reason at all: it keeps calling Grep even after finding all results.
+        #
+        #   In another run Claude ends its turn with the full answer but never writes "summary". The loop doesn't read stop_reason, so it can't see that Claude is done: it sends "Continue.", and Claude, with nothing left to find, keeps calling Grep repeatedly with slight query variations until the cap of 10.
+        #
+        #   This is the same old loop on replies without the word: waits_for_a_word(client, question, log) runs the calls with run_calls(response, run) and answers a reply without calls with "Continue.".
+        # run_calls(response, run) runs whatever calls the reply has; the reply with the answer has none.
         results = run_calls(response, run)
         messages.append({"role": "assistant", "content": response.content})
+        # With no results to send, "Continue." takes their place, and the finished answer is passed over.
         messages.append({"role": "user", "content": results or "Continue."})
+        # A reply without calls was the answer, but the loop only notes that it asked again.
         if not results:
             log(f'[2] round {round_no}: the answer, without the word. It sends "Continue."')
             asked_again = True
+        # From then on, each round logs the search Claude makes again.
         elif asked_again:
             log(f"    round {round_no}: {run.calls[-1]}")
 

@@ -48,27 +48,35 @@ class LongCase:
     def send(self, message: str) -> str:
         """One message of the customer. Returns the answer."""
         message = re.sub("case_facts", "case facts", message, flags=re.IGNORECASE)  # only our code writes a facts block
-        # Step 4: Send the facts block with every message, above its words.
-        #   Why: the end of a request is where Claude reads best.
-        #   - The older blocks stay where they are: an earlier part of a
-        #     conversation must not change.
+        # Step 4: Put the transactional facts in a persistent "case facts" block included in each prompt.
+        #
+        #   Claude reads the end of a long request best, and a long history can bury or blur what was said early. So Elena Marsh's disputes, with their exact amounts and days, go into a <case_facts> block that code writes fresh from CaseFacts, never from the history, and sends with every message she writes, right above her words.
+        #
+        #   The older blocks stay where they were, because an earlier part of a conversation must not change: LongCase.send(message) puts self.facts.block() in front of her message and runs it.
+        # self.facts.block() writes the facts as text; as the first part of this message it stands at the end of the request, just above her words.
         request = [{"type": "text", "text": self.facts.block()}, {"type": "text", "text": message}]
+        # The tools are picked once, with the first message, by fit_tools(client, job, system, messages, log) of Step 8.
         if not self.tools:
             first = [*self.messages, {"role": "user", "content": request}]
             self.tools = fit_tools(self.client, "support", SUPPORT, first, self.log)
+        # run_agent(..., history=self.messages) sends the whole earlier conversation, then this message with its block.
         run = run_agent(self.client, request, system=SUPPORT, tools=self.tools, call_tool=self.use_tool, history=self.messages)
         self.last_request = as_text(run.messages[:-1] if run.finished else run.messages)
-        if run.finished:  # a run that broke off is no history to go on from, but its facts are kept
+        # Only a finished run becomes the history; the facts of a run that broke off are kept all the same, in self.facts.
+        if run.finished:
             self.messages = run.messages
         return run.answer
 
     def next_day(self) -> list[str]:
         """Go on with a new conversation. Returns what has changed at the bank meanwhile."""
-        # Step 5: Drop the long history, keep the facts, and read them again.
-        #   Why: a new conversation should start from what is true today.
-        #   - Code asks the bank for each dispute again.
-        #   - No recap of yesterday.
+        # Step 5: Preserve critical information across a new day: drop the long history, keep the facts.
+        #
+        #   A talk that runs over days grows long, and yesterday's words may no longer be true: overnight Parkside Gym paid back dispute D-503. Starting a fresh conversation is fine, as long as the facts that count come along, and are checked again first.
+        #
+        #   So code asks the bank for every dispute again, and the new conversation starts from those facts alone, with no recap of yesterday: next_day() returns what has changed.
+        # CaseFacts.read_again() calls read_dispute for each dispute and returns what changed; no call to Claude is needed for it.
         changed = self.facts.read_again()
+        # The history is emptied, so the next send(message) starts a new conversation that holds only the facts block.
         self.messages = []
         return changed
 

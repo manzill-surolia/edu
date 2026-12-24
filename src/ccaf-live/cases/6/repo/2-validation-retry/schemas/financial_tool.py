@@ -28,14 +28,17 @@ FIELDS = {
                              "description": "How sure you are of the three figures."},
 }
 
-# Step 1: Define the record as a strict tool: a figure is a number or null.
-#   Why: the API then holds every record to this shape.
-#   - It can't say that the figures belong together.
-#   - A wrong net income is a number too, so it fits.
+# Step 1: Define the record as a strict tool: strict JSON schemas via tool use eliminate syntax errors, not wrong sums.
+#
+#   In FR-101 Claude wrote a net income of 1,500,000 where the report prints 2,000,000: the record has every field and each figure is a number, so it passed schema validation, yet revenue minus expenses is 2,000,000 and the values don't sum.
+#
+#   So the tool fixes the shape of the record and nothing more, and the meaning is left to code: TOOL is the extract_financial_data tool, and schema_errors(record) is the shape check that check(record, report) runs first.
 TOOL = {
     "name": "extract_financial_data",
     "description": "Record the three figures of one financial report. Use null for a figure the report doesn't give.",
+    # "strict": True makes the API hold every call to the schema, so a record always has its fields, each figure a number or null.
     "strict": True,
+    # FIELDS makes each figure NUMBER_OR_NULL and every field required; a misread net income is still a number, so it fits.
     "input_schema": {"type": "object", "properties": FIELDS, "required": list(FIELDS), "additionalProperties": False},
 }
 

@@ -119,15 +119,21 @@ def record_event(work: Work, flight: str, date: str, place: str, cause: str) -> 
 
 
 def verify_fact(work: Work, source: str, words: str) -> dict:
-    # Step 5: Give the writer one narrow tool for its everyday small check.
-    #   Why: with no search field and no address, it can't go looking.
-    #   - It looks for one figure in a text the team has already opened.
+    # Step 5: Use constrained alternatives: verify_fact checks one figure in a source the team has opened.
+    #
+    #   Before a figure goes into the report, the writer wants to be sure of it: is it really $90 for TC-127? With an open look-up such as retrieve_external_url it could open any page and go researching. Replacing generic tools with a narrow one keeps the check small: verify_fact has no search field and no address.
+    #
+    #   It looks for one figure, with its unit, in a text the team has already opened, and notes each figure it finds for the gate: verify_fact(work, source, words) does it.
+    # Only a source in work.sources, one the team has opened; for anything new the error points to ask_coordinator.
     if source not in work.sources:
         raise LookupError(f"{source} is not a source of these findings. They are: {', '.join(work.sources)}. For anything new use ask_coordinator")
+    # A bare number such as 90 could stand for anything, so the figure needs its unit, as the report will say it.
     if re.fullmatch(r"[\d\s.,]+", words):
         raise ValueError(f"{words} alone can stand for anything. Give the figure with its unit, as the report will say it")
+    # plain(text) makes $1,180.00 and $1180 the same; whole(words) finds $90 but not $900, and in_full() refuses half of a figure.
     text = plain(work.sources[source])
     found = any(in_full(text, match) for match in whole(words).finditer(text))
+    # Only a figure that was found goes into work.verified, which must_wait() reads before file_report.
     if found:
         work.verified.add((source, plain(words).strip()))
     return {"source": source, "words": words, "is_verified": found, "note": f"The source says: {text}"}

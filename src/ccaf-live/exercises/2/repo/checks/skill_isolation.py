@@ -55,14 +55,18 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
     """Run the skill. Returns the messages it worked in and what each tool call was told."""
     skill, body = read_frontmatter(SKILL)
     decisions = []
-    # Step 2: Start the fork with project memory and the skill's text only.
-    #   Why: nothing you said before reaches the skill's subagent.
-    #   - The rules that always load would come too (left out here).
-    #   - Without a fork, the skill's text and all its work land in
-    #     your own conversation.
+    # Step 2: Use context: fork for running skills in an isolated sub-agent context: project memory and the skill's text only.
+    #
+    #   Before Carla types /impact moment, her conversation already holds 2 messages, such as "Ben is on holiday". A forked skill runs in a fresh subagent, a helper Claude with an empty conversation of its own, that sees none of them: it starts with the project's CLAUDE.md and the text of SKILL.md, so that text must state the whole task.
+    #
+    #   So the fork's messages are only those two, and without a fork the task goes into the main conversation instead: run_skill(argument, conversation, script, files, fork).
+    # body.replace() puts the typed argument, here moment, where SKILL.md says $ARGUMENTS.
     task = {"role": "user", "content": body.replace("$ARGUMENTS", argument)}
+    # memory_at_launch("carla") gives the project's CLAUDE.md, which a fork still gets; the rules that always load would come too, left out here.
     memory = {"role": "user", "content": "\n".join(t for _, _, t in memory_at_launch("carla"))}
+    # With a fork the subagent works in a new list of two messages; without one it works in the conversation itself.
     work = [memory, task] if fork else conversation
+    # Without a fork the skill's text is added to your own conversation, and all its searches and reads follow it there.
     if not fork:
         conversation.append(task)
 
@@ -75,9 +79,12 @@ def run_skill(argument: str, conversation: list, script: list, files: dict[str, 
 
     answer = agent_loop(script, work, use_tool)
     if fork:
-        # Step 3: Send only the closing answer back to your conversation.
-        #   Why: searches and file contents would fill it for nothing.
-        #   - They stay in `work`, which nobody reads again.
+        # Step 3: Send back only the answer, so the skill runs in isolation without polluting the main conversation context.
+        #
+        #   In the fork the subagent searched for moment and read three files: far more text than Carla needs to see. Only the command and its five-line answer join her conversation; the searches and file contents stay in the fork.
+        #
+        #   So when the fork ends we add two messages to the main conversation, the command and the closing answer that agent_loop(script, work, use_tool) returned.
+        # The fork's own messages stay in `work`, returned only so the checks can look at them; nobody sends them to Claude again.
         conversation += [{"role": "user", "content": f"/impact {argument}"}, {"role": "user", "content": answer}]
     return work, decisions
 
@@ -117,12 +124,16 @@ def main() -> None:
     say("[2] " + "\n[2] ".join(dict.fromkeys(decisions)))
     say(f"[3] comes back in this scripted run:\n      {len(ANSWER.splitlines())} lines, {len(ANSWER)} characters")
 
-    # Step 4: Run the same skill and replies without `context: fork`.
-    #   Why: the difference in size is what the fork keeps out.
-    #   - The skill's text, search output and file contents, all real.
-    #   - Only which files to open, and the answer, are scripted.
+    # Step 4: Verify the skill runs in isolation: run it again without context: fork and compare the sizes.
+    #
+    #   To see what the fork keeps out, we run the same skill with the same scripted replies, this time without the fork. The skill's text, the search output and the file contents are real; only Claude's choices, which tool calls to make and the closing answer, are scripted.
+    #
+    #   So we run it a second time on a copy of the earlier conversation and count what each run added: run_skill(ARGUMENT, inline_chat, SCRIPT, files, fork=False).
+    # fork=False puts the skill's text and every search and file it reads into inline_chat.
     run_skill(ARGUMENT, inline_chat, SCRIPT, files, fork=False)
+    # size(messages) counts the characters a model would read; taking off size(EARLIER) leaves what each run added.
     forked, inline = size(main_chat) - size(EARLIER), size(inline_chat) - size(EARLIER)
+    # Both numbers are from this scripted run: they show what the fork keeps out, not how real Claude would search.
     say(f"[4] added to the main conversation in this scripted run:\n      with fork {forked} characters, without {inline}")
 
     check("the skill is in the project, so the team shares it", SKILL.is_file() and skill["context"] == "fork")

@@ -30,12 +30,16 @@ or findings in the text: the program writes the source and the dates next to eve
 
 
 def report_shape(questions) -> dict:
-    # Step 5: Make every part a required list.
-    #   Why: an answer without conflicts or gaps must say so, with [].
-    #   - An entry names its findings by number.
-    #   - The sources stay in the code; nobody types them again.
+    # Step 5: Give the report explicit sections distinguishing well-established findings from contested ones.
+    #
+    #   A report in free text can quietly leave out what is uncomfortable: the conflict about savings rates, or that nobody could read the credit union table. The board must see what is well established, what is contested and why, and what is not known.
+    #
+    #   So the report has a fixed shape with a required list for every part, and a contested entry says why_they_differ from the sources' methods, preserving their methodological context: report_shape(questions) builds it.
+    # question can only be one of the report's question keys, so every entry belongs to a question that was asked.
     question = {"type": "string", "enum": [*questions]}
+    # Each entry has its text, its findings by number (MF-1, ...) and its question; the sources themselves stay in code.
     entries = lambda **more: list_of(shape(text=TEXT, **more, findings=list_of(TEXT), question=question))
+    # One required list per part of PARTS, contested entries with why_they_differ: a part with nothing in it says so with [].
     return shape(**{part: entries(why_they_differ=TEXT) if part == "contested" else entries() for part in PARTS})
 
 
@@ -50,16 +54,20 @@ def problems(draft: dict | None, questions: dict[str, str], found: dict[str, lis
         if [place for place, _ in mine] != [part]:
             wrong[question] = [f"it needs one entry, in {part}"]
             continue
-        # Step 6: Compare each entry with its findings.
-        #   Why: a figure can be dropped, or a number made up, in silence.
-        #   - A missing figure was dropped.
-        #   - A number no finding has is an average, a guess, or something
-        #     Claude knows from elsewhere.
+        # Step 6: Check that the synthesis keeps the structured claim-source mappings: compare each entry with its findings.
+        #
+        #   The synthesis agent must preserve and merge the claim-source mappings when it combines findings, but a fixed shape only guarantees the fields, not the truth. Here draft 1 leaves out 2.4% and 3.1% and writes 2.75, an average that no paper has.
+        #
+        #   So code compares each entry with the findings behind it, and write_entries() sends a draft with a problem back once: problems(draft, questions, found) says what is wrong.
+        # The one entry of this question: its text and, for a contested one, why_they_differ.
         entry = mine[0][1]
         text, why = entry["text"], entry.get("why_they_differ", "")
+        # known is every number of the question and of its findings, their dates too; no other number may stand in the text.
         behind = (f"{f.claim} {f.quote} {f.method} {f.measured} {f.published}" for f in findings)
         known = numbers(" ".join([questions[question], *behind]))
+        # missing is a figure the text dropped; own is a number no finding has: an average, a guess, or something from elsewhere.
         missing, own = {f.value for f in findings} - numbers(text), numbers(f"{text} {why}") - known
+        # The entry must name exactly its findings' numbers, leave out no figure, add no number of its own, and have a text.
         checks = [
             (sorted(entry["findings"]) == sorted(f.number for f in findings),
              "it has to name " + (", ".join(f.number for f in findings) or "no findings")),

@@ -20,9 +20,12 @@ from sources.library import BY_SOURCE
 from sources.tools import TOOLS
 from subagents.team import AGENTS, RESEARCHERS
 
-# Step 1: Give the coordinator one tool only: Agent.
-#   Why: with Agent it can delegate; with search_web as well,
-#     it could skip the team and do the research itself.
+# Step 1: Ensure the coordinator's allowedTools includes "Task", which is called Agent now, and nothing else.
+#
+#   The coordinator is the manager of the research team: it hands each part of the question to a teammate and does not search itself. If it had search_web as well as Agent, it could skip its team and answer "what does working from home change?" from one quick search of its own.
+#
+#   So the coordinator's list of allowed tools holds one name, Agent, the tool that starts a subagent and was once called Task, and coordinate(client, question, run_calls) gives Claude only the tools on that list.
+# ALLOWED_TOOLS is the coordinator's whole tool list. ALL_TOOLS below turns the name Agent into AGENT_TOOL, the tool's definition for the API.
 ALLOWED_TOOLS = ["Agent"]
 
 # The prompt states the goal and what a good answer needs, not fixed steps,
@@ -67,22 +70,33 @@ def run_team(client, question: str, log=quiet) -> tuple[str, list[dict]]:
     def run_calls(calls: list) -> list[dict]:
         results = []
         for call in calls:
-            # Step 2: Run the subagent and brief that Claude chose.
-            #   Why: picking the subagent and writing its brief is Claude's part.
-            #   - This code only carries the call out, or sends it back.
+            # Step 2: Build a coordinator agent that delegates: run the subagent and the brief that Claude chose.
+            #
+            #   Delegating means the coordinator decides who does what. In the scripted run, for the question about resignations and new starters, Claude asks web-search for studies on resignations and document-analyst for the staff survey and the mentoring review, each with a brief, the text that says what to do.
+            #
+            #   Choosing the subagent and writing its brief is Claude's part, so this code only reads them from each Agent call and runs it, or sends it back as in Step 4, in run_calls(calls) inside run_team(client, question, log).
+            # Every Agent call names its subagent in subagent_type and holds its brief in prompt, as the input_schema of AGENT_TOOL requires.
             name, brief = call.input["subagent_type"], call.input["prompt"]
+            # The log line shows who got which task, in the three-to-five-word description that Claude wrote for it.
             log(f"[2] coordinator -> {name}: {call.input['description']}")
 
-            # Step 4: Check the synthesis brief before running it.
-            #   Why: the subagent can't know a source or percentage the brief omits.
-            #   - If one is left out, refuse and say why.
-            #   - In the Agent SDK a PreToolUse hook on Agent can do this.
+            # Step 4: Make sure each subagent receives its research findings directly in its prompt: check the synthesis brief.
+            #
+            #   Synthesis combines what the other subagents found, but it sees nothing except its own brief. In the scripted run the coordinator first writes "Combine the findings above into a short answer.", and "above" is a conversation the synthesis subagent never sees, so it would not know a single source or percentage.
+            #
+            #   So before synthesis runs, code compares its brief with the research reports so far, and refuses the call when a source or percentage is missing; missing_from(brief, reports) finds them.
+            # reports holds the final text of every research subagent that has run, web-search and document-analyst.
             reports = [e["report"] for e in record if e["agent"] in RESEARCHERS and e["ran"]]
+            # missing_from(brief, reports) lists the source names and percentages that the reports have and the brief leaves out. Only a synthesis brief is checked.
             lost = missing_from(brief, reports) if name == "synthesis" else []
+            # A synthesis brief that loses one of them, or that comes before any research, is not run.
+            # In the Agent SDK, a PreToolUse hook on the Agent tool could make the same check.
             if name == "synthesis" and (lost or not reports):
                 log(f"[4]   refused, the brief was: \"{brief[:60]}\"")
                 log(f"      sources and percentages left out: {len(lost)}")
+                # The refused call goes into the record with ran set to False, so the checks at the end can tell it apart.
                 record.append({"agent": name, "brief": brief, "report": "", "ran": False})
+                # tool_result(call, reason, failed=True) sends the coordinator an error that names what is missing, so it can write the brief again.
                 reason = ("Not run. The subagent sees only your prompt. Put every finding in it, with source and date. "
                           f"Missing: {', '.join(lost) or 'all research'}")
                 results.append(tool_result(call, reason, failed=True))
@@ -119,11 +133,17 @@ def main() -> None:
 
     answer, record = run_team(get_client(delegate_replies.SCRIPT), delegate_replies.QUESTION, log=say)
 
-    # Step 5: Check the synthesis brief, not only the answer.
-    #   Why: the answer rests on what was in the synthesis brief.
+    # Step 5: Check that it delegates to at least two subagents, and look in the synthesis brief, not only in the answer.
+    #
+    #   An answer can read well and still have lost something on the way: if the 25% from the staff survey was not in the synthesis brief, synthesis could only leave it out or guess. The answer rests on that brief, so the brief is where to look.
+    #
+    #   So the program keeps the calls that really ran, sorts their briefs and reports by subagent, and the PASS lines test them with missing_from(briefs[-1], reports).
+    # record from run_team(client, question, log) has every Agent call; ran keeps the ones that ran, without the refused brief.
     ran = [e for e in record if e["ran"]]
+    # reports holds what the research subagents found, and briefs what synthesis was given, the last one last.
     reports = [e["report"] for e in ran if e["agent"] in RESEARCHERS]
     briefs = [e["brief"] for e in ran if e["agent"] == "synthesis"]
+    # The answer is printed in short lines by wrap(answer, 6), so it fits the terminal on the web page.
     say("[5] answer:")
     print(wrap(answer, 6))
 

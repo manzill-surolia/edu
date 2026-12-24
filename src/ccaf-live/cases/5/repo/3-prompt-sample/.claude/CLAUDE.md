@@ -49,11 +49,13 @@ Test the case that the pull request was made for. In billing it is usually one o
 - Twice: the same invoice paid a second time.
 - Limits: the last try that works and the first one that doesn't, both in one test.
 
-<!-- Step 5: Show example values that the old code gets wrong.
-     Why: words were not enough; an example shows what they leave open.
-     - A test with values both versions get right finds nothing,
-       however good its name is.
+<!-- Step 5: Give concrete input/output examples when prose descriptions are interpreted inconsistently.
+
+"Test rounding" leaves the values open: a tenth of 20.00 is 2.00 with the old code and with the new, so a test with those values passes both times and finds nothing, however good its name is. An example with values the old code gets wrong, like a third of 20.00 that must be 6.67 and not 6.666, shows what the words left open.
+
+So when a kind of problem comes back despite its words, refine(client, sample, log) adds this section, which standards(sections) in refine/standards.py puts into the prompt.
 -->
+<!-- The first line is the rule; each example below gives an input and the output that only the new code gives. -->
 ## Examples
 Choose values that give another result without the pull request.
 

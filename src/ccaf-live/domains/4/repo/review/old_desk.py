@@ -22,11 +22,12 @@ def all_rules() -> str:
 
 
 def one_pass(client, pr: str) -> list[dict]:
-    # Step 1: Don't review a large change in one request.
-    #   Why: one answer has to cover every file and every pair of files.
-    #   - Some get a close look, others a quick one.
-    #   - The same line can be a problem in one file and pass in the next.
-    #   - A larger context window doesn't help: the text was never too long.
+    # Step 1: Don't review a large change in one request: it brings attention dilution and contradictory findings.
+    #
+    #   One answer has to cover nine files and every pair of them, so some get a close look and others a quick one. The same line can be reported in abroad_file.py and pass in transfer_file.py. A larger context window doesn't help: the text was never too long.
+    #
+    #   So the old desk shows the mistake: every file and both sets of rules in one request, one_pass(client, pr).
+    # whole_request(pr) holds every file of the change and all_rules(); ask(client, request) reads one answer for all of it.
     return ask(client, whole_request(pr))
 
 
@@ -36,14 +37,17 @@ def whole_request(pr: str) -> dict:
 
 
 def by_author(client, pr: str) -> list[dict]:
-    # Step 2: Don't let the session that wrote the change review it.
-    #   Why: its own reasons are still there, so its decisions look right.
-    #   - It doesn't ask again about what it has explained once.
-    #   - "Now be critical" adds a sentence and takes nothing away.
-    #   - More thinking happens with the same reasons in view.
+    # Step 2: Don't let the session that wrote the change review it: it is less likely to question its own decisions.
+    #
+    #   A model retains reasoning context from generation: the session that wrote PR-68 has already explained to itself why each choice is right, so it doesn't ask again. "Now be critical" adds a sentence and takes nothing away, and more thinking happens with the same reasons in view.
+    #
+    #   So the old desk shows the mistake: the same review request, with the author's own task and report in front of it, by_author(client, pr).
+    # AUTHOR[pr] holds the task the author was given and its own report, with the reasons for its choices.
     task, report = AUTHOR[pr]
     request = whole_request(pr)
+    # They go in as earlier messages, so this instance reads the change with its own reasons in view.
     written = [{"role": "user", "content": task}, {"role": "assistant", "content": report}]
+    # The same request as one_pass(client, pr): only the history in front of it differs.
     return ask(client, request | {"messages": written + request["messages"]})
 
 

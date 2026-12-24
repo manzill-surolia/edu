@@ -15,15 +15,19 @@ from errors.payout_tools import run_tool
 
 
 def old_call_tool(name: str, args: dict, customer_id: str) -> dict:
-    # Step 1: Don't end every failure in the same two words.
-    #   Why: the reason, known one line earlier, is thrown away here.
-    #   - A slow bank, a rule and a locked account all look alike.
-    #   - Even "no claims found" counts as a failure.
+    # Step 1: The old way: uniform error responses, a generic "Operation failed" for every failure.
+    #
+    #   Inside the tool the reason is known: the bank is slow, $565 is over the weekly limit of $500, the account is locked. But every failure leaves as the same "Operation failed", so the agent can't make appropriate recovery decisions: it can't tell a call worth repeating from a rule to explain, or from an account that a person must check. Even "no claims since 1 December", a true answer, comes back as a failure.
+    #
+    #   There is no fix in this step: it only shows the problem, and Steps 2 to 7 are the fix. old_call_tool(name, args, customer_id) runs the same tools and answers any failure with fail("Operation failed").
     try:
+        # run_tool(name, args, customer_id) is the same code as the new desk's, and its Failure says exactly what went wrong.
         data = run_tool(name, args, customer_id)
+        # A list without claims is raised as an error, so a true answer becomes a failure too.
         if name == "find_claims" and not data["claims"]:
             raise LookupError("no rows")
         return ok(data)
+    # Whatever was raised, the reason is dropped here, and the agent reads only "Operation failed".
     except Exception:  # WRONG on purpose
         return fail("Operation failed")
 

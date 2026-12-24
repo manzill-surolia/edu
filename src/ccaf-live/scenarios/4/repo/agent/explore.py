@@ -22,33 +22,46 @@ from claude_env import LIVE
 from mcp_server.code_index import find_callers
 
 RULES = [
-    # Step 1: Start where the program starts: Grep for the entry point.
-    #   Why: the entry point tells you which parts are really used.
+    # Step 1: Explore unfamiliar codebases by starting with Grep to find entry points, the files that start the program.
+    #
+    #   An engineer asks who calls shipping_fee, in code nobody on the team wrote. Opening files at random wastes time, but the file that starts the program, here run.py, shows which parts of Depot are really used.
+    #
+    #   So the first rule tells Claude where to begin, and explore(client, ws, question, on_call) sends the rules as the system prompt, with only Grep, Glob and Read.
+    # This rule becomes one line of SYSTEM; in the scripted run, Grep for `__main__` finds run.py.
     "Start at the entry point: Grep for it.",
 
-    # Step 2: Read that one file and follow its imports.
-    #   Why: the imports are the map of the program.
-    #   - Here invoice, labels and nightly are the features.
+    # Step 2: Then use Read to follow imports and trace flows, rather than reading all files upfront.
+    #
+    #   run.py imports invoice, labels and nightly: those three are Depot's features, and the imports are the map of the program. Reading all ten files upfront would fill the context with code that doesn't matter.
+    #
+    #   So the rule says to open a file only when a search or an import points to it, and explore(client, ws, question, on_call) sends it with the other rules.
+    # These two strings are one rule of SYSTEM: read the entry point, then only what an import or a search points to.
     "Read it, and see what it imports. Read a file only when a search or an import points to it. "
     "Never read every file.",
 
-    # Step 3: Grep for the function's own name.
-    #   Why: the hits show who calls it, and who seems to be missing.
-    #   - None of the three features show up, yet all print prices.
-    #   - So something passes the function on.
+    # Step 3: Select Grep for searching code content across a codebase: search the function's own name.
+    #
+    #   A Grep for shipping_fee shows who calls it by that name: compat.py and tests.py. But invoice, labels and nightly all work out prices and none of them shows up, so something must pass the function on.
+    #
+    #   So the rule says to Grep the name first, and Grep(pattern, path, output_mode) with output_mode "content" shows each matching line.
+    # This rule of SYSTEM asks for the search by name; the gaps it leaves are what Steps 4 and 5 fill.
     "To find who uses a function, Grep its name.",
 
-    # Step 4: Read the file that passes it on, and collect every name.
-    #   Why: stop at the first name and you miss callers.
-    #   - compat.py uses it without being a feature.
-    #   - It adds calc (an alias) and get_rate (a wrapper).
+    # Step 4: Trace function usage across wrapper modules, by first identifying all exported names they give it.
+    #
+    #   compat.py is not a feature, yet it uses shipping_fee: it gives it two more names, calc (an alias) and get_rate (a wrapper function). If you stop at the first name you find, you miss the files that use the others.
+    #
+    #   So the rule says to Read such a file and collect ALL its names before searching again, with Read(file_path).
+    # These two strings are one rule of SYSTEM: an alias, a wrapper function and a re-export all count as other names.
     "If a file only passes it on under other names (an alias, a wrapper function, a re-export), Read that file and "
     "collect ALL those names.",
 
-    # Step 5: Grep for every one of those names, and read the hits.
-    #   Why: a shared name is not always the same function.
-    #   - tax.calc is a different function with the same name.
-    #   - nightly renames calc once more, to price_it.
+    # Step 5: Then Grep every name, searching for each name across the codebase, and read the hits with care.
+    #
+    #   A Grep for get_rate and calc finds invoice, labels and nightly. But tax.calc is another function that only shares the name, and nightly renames calc once more, to price_it, so each hit needs a look.
+    #
+    #   So the rule asks Claude to search for each name the wrapper gave, and one Grep(pattern, path, output_mode) can take them all in one regular expression.
+    # This rule of SYSTEM closes the search; the rule after it says how to write the answer, one file per line.
     "Grep for each of those names too.",
 
     "Asked who uses a function, answer with file names, one per line, and how each one reaches the function. "
@@ -64,13 +77,16 @@ def explore(client, ws: CodingTools, question: str, on_call=None) -> str:
 
 
 def compare(answer: str, ws: CodingTools, function: str) -> tuple[list[str], list[str], list[str]]:
-    # Step 6: Check the answer against the callers the syntax tree gives.
-    #   Why: a missed file is a mistake, and a file too many is one too.
-    #   - mcp_server/code_index.py follows aliases and one-line wrappers.
-    #   - Those are all the routes shipping_fee takes in Depot.
-    #   - What it can't see is in mcp_server/descriptions.py.
+    # Step 6: Check the answer against the syntax tree: finding all callers of a function means none missed, none extra.
+    #
+    #   An answer can sound sure and still be wrong. A file it missed is a mistake, and so is a file it names that never calls shipping_fee, so we check it against a list that code works out, not Claude.
+    #
+    #   So the program compares the answer with the files found in the syntax tree, Python's own breakdown of the code into calls and names, which sees a call under any name: compare(answer, ws, function).
+    # find_callers(function, ws.root) in mcp_server/code_index.py reads the syntax tree and follows aliases and one-line wrappers: all the routes shipping_fee takes in Depot.
     callers = sorted({call["file"] for call in find_callers(function, ws.root)})
+    # missed is every calling file the answer doesn't name.
     missed = [name for name in callers if name not in answer]
+    # others is every file of the copy that the answer names but that doesn't call it (shop/pricing.py defines it, so it is left out).
     others = [name for name in ws.files() if name in answer and name not in (*callers, "shop/pricing.py")]
     return callers, missed, others
 

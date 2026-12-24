@@ -7,13 +7,16 @@
 # Call: /api:endpoint GET /orders/{parcelId} (the method, then the path).
 # description is what Claude matches to start it by itself;
 #   argument-hint shows while you type.
-# Step 5: Name the typed words with arguments: $method, then $path.
-#   Why: the text can say $method and $path instead of $0 and $1.
-#   - The names take the words in order: $method is the first (GET).
-#   - A name with no word becomes empty, so the text below asks Claude
-#     to check that both are there.
+# Step 5: Give the typed words of custom slash commands names with arguments: $method, then $path.
+#
+#   In /api:endpoint GET /orders/{parcelId} the text reads more easily as $method and $path than as $0 and $1. The names in arguments take the typed words in order, so $method is GET; a name with no word becomes empty, which is why the text asks Claude to check that both are there.
+#
+#   So arguments lists the two names and argument-hint shows them; prompt_for(command, typed) gives each name the word at its place in arguments, or nothing.
+# description is what Claude matches to start /api:endpoint by itself.
 description: Add an API endpoint with its handler, schema, test and OpenAPI entry
+# The hint "[method] [path]" shows while you type.
 argument-hint: "[method] [path]"
+# The names, in the order the words are typed: $method takes the first word, $path the second.
 arguments: [method, path]
 ---
 Add the endpoint $method $path to the Parcelo API.

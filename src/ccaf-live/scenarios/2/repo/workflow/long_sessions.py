@@ -36,51 +36,60 @@ def fingerprint(name: str) -> str:
 
 
 def explore_command(name: str) -> str:
-    # Step 1: Let the Explore subagent do the reading.
-    #   Why: the main session keeps its space for the fix.
-    #   - Explore opens the files in its own context and hands back a report.
+    # Step 1: Ask the Explore subagent to trace refund flow dependencies, isolating verbose exploration output.
+    #
+    #   Debugging the double refund starts with a lot of reading: every file in src/refunds/, the refund, the provider, the ledger and the webhook, which the main session would otherwise carry to the end. Explore opens those files in its own context and hands back a short report, so the main session keeps its space for the fix.
+    #
+    #   So the first command names the session and asks Explore one specific question: explore_command(name).
+    # -n gives the session a name, so that Tuesday's claude --resume can find it by that name.
     return f'claude -n {name} "Use the Explore subagent: how does a refund run through {CODE}/?"'
 
 
 def compact_command() -> str:
-    # Step 3: Tell /compact what to keep.
-    #   Why: exact values are easily lost in the summary it makes.
-    #   - /compact replaces the conversation with that summary.
-    #   - CLAUDE.md is read again from disk; a typed instruction can get lost.
+    # Step 3: Use /compact to reduce context usage during extended exploration sessions, and say what it must keep.
+    #
+    #   /compact replaces the whole conversation with a summary, and a summary keeps the story but drops exact values: the sample summary on this page keeps one of the five details, the 30 seconds, and loses the order id, the amount, the time and the amount_cents column. CLAUDE.md is read again from disk afterwards, but an instruction you only typed can get lost.
+    #
+    #   So the /compact line names what to keep, and points to the notes file for the rest: compact_command().
+    # The words after /compact steer the summary; NOTES is the file from Step 2, where the details are safe.
     return f"/compact keep the order id, amounts and times.\n      Details are in {NOTES}"
 
 
 def changed_since(saved: dict[str, str]) -> list[str]:
-    # Step 4: Compare the files with the fingerprints saved at the session's end.
-    #   Why: the resumed conversation has the files as Claude read them.
-    #   - Claude Code can note a change to a file Claude edited; don't count
-    #     on it for a file it only read, like ledger.ts here.
-    #   - In git, git diff --name-only <last commit of the session> says it.
+    # Step 4: Before you resume, find the changes to previously analyzed files by comparing their fingerprints.
+    #
+    #   On Monday Claude read the four files in src/refunds/; by Tuesday ledger.ts has changed. The resumed conversation still holds Monday's ledger.ts, and Claude Code can note a change to a file Claude edited, but you can't count on it for a file Claude only read, like this one.
+    #
+    #   So each file's fingerprint, saved at the end of Monday's session, is compared with the file today (in git, git diff --name-only says the same): changed_since(saved).
+    # A file has changed when it is gone, or when fingerprint(name), the start of its SHA-256, differs from the saved one.
     return [name for name, old in saved.items() if not (PROJECT / name).is_file() or fingerprint(name) != old]
 
 
 def how_to_continue(name: str, changed: list[str], read_files: int) -> tuple[str, str]:
     """Returns (session name, command)."""
-    # Step 5: Resume if a few files changed; start anew if more than half did.
-    #   Why: then most of what the old session remembers is wrong.
-    #   - Resume, and name the changed files, so Claude reads only those.
-    #   - Else start a new session from the notes.
+    # Step 5: Choose session resumption (when prior context is mostly valid), or start fresh when most files changed.
+    #
+    #   If only ledger.ts changed, most of Monday's conversation is still true: resume it by name and say which file to read again, so Claude re-reads that one and not all four. If more than half changed, most of what the old session remembers is wrong, and a new session that starts from the notes file is more reliable.
+    #
+    #   So the number of changed files, against the number Claude read, decides the command to type: how_to_continue(name, changed, read_files).
+    # More than half changed: a new session, refund-bug-2, that reads the notes and checks them against the code.
     if len(changed) * 2 > read_files:
         return f"{name}-2", f'claude -n {name}-2 "Read {NOTES}, then check it against the code."'
+    # A few changed: claude --resume by name, with specific file changes for targeted re-analysis, so Claude reads only those again.
     if changed:
         return name, f'claude --resume {name} "Read {" and ".join(changed)} again: changed since Monday."'
+    # Nothing changed: resume the session as it is.
     return name, f"claude --resume {name}"
 
 
 def fork_commands(session: str, fixes: dict[str, str]) -> list[str]:
     """One fork per fix, {branch: fix}: first its worktree, then the fork, started inside it."""
-    # Step 6: Fork the session to try each of two fixes, each in its own worktree.
-    #   Why: both fixes need the same analysis, and a fork copies it.
-    #   - A fork copies the conversation under a new id; the original stays.
-    #   - It doesn't copy files: give each fork a git worktree (own folder,
-    #     own branch), or they overwrite each other's fix.
-    #   - A fork starts where you launch it, so cd there; a new worktree is
-    #     a fresh checkout, so run pnpm install in it.
+    # Step 6: Use fork_session for creating independent branches from a shared analysis baseline, one per fix.
+    #
+    #   Two fixes are on the table, a lock per order and an idempotency key, and both need the same understanding of the bug. A fork copies the conversation under a new id and leaves the original as it was, but it doesn't copy files: two forks in one folder would overwrite each other's fix, so each gets its own git worktree, a folder with its own branch.
+    #
+    #   So each fix gets git worktree add, then claude --resume with --fork-session, started inside that worktree: fork_commands(session, fixes).
+    # A fork starts where you launch it, so each command first goes into its own worktree with cd, then resumes with --fork-session.
     return [f"git worktree add ../{branch} -b {branch}\n"
             f'cd ../{branch} && claude --resume {session} --fork-session "Try {fix}."' for branch, fix in fixes.items()]
 

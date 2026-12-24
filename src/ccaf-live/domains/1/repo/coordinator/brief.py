@@ -38,13 +38,17 @@ def write_brief(case: Case, subagent: str, question: str) -> str:
     """The one message a subagent starts with."""
     if others := [c for c in claims_in(question) if c != case.claim_id]:
         raise ValueError(f"the question names {', '.join(others)}. Ask about {case.claim_id} only.")
-    # Step 3: Build the brief from this claim only.
-    #   Why: nothing else of the coordinator's day may change this rating.
-    #   - The claim and the question.
-    #   - For synthesis, also what was found about this claim.
+    # Step 3: Keep a controlled information flow: build each subagent's brief from this claim only.
+    #
+    #   The coordinator's history runs on all day, from claim to claim. Sent to a subagent, it would carry the storm incidents found for CL-303 into the rating of CL-301, a burst pipe, as it did at the old desk. A subagent should get what its job needs, and nothing it could mistake for evidence.
+    #
+    #   So code, not the coordinator, writes the brief: the claim, the coordinator's question and, for synthesis, what was found about this claim. write_brief(case, subagent, question) builds it; a question naming another claim was refused just above.
+    # The claim's own file and the question are always in it; the coordinator's history never is.
     parts = [f"Claim {case.claim_id}:\n{json.dumps(case.claim)}", f"Your question: {question}"]
+    # synthesis also gets part_of(case, name) for each research subagent: what it found, that it failed, or that it never started.
     if subagent == "synthesis":
         parts += [part_of(case, name) for name in ("incident-search", "policy-analysis")]
+    # The parts become the one message that the subagent starts with.
     return "\n\n".join(parts)
 
 
@@ -58,12 +62,19 @@ def part_of(case: Case, name: str) -> str:
 
 
 def made_from(case: Case) -> str:
-    # Step 7: Write into the report, by code, what it was made from.
-    #   Why: else a report without incidents could look like one that found none.
-    #   - What is missing is named too; no subagent has to say it.
+    # Step 7: Show incomplete coverage: write into the report, by code, what it was made from.
+    #
+    #   If the coordinator splits the work too narrowly, part of the question gets no subagent at all. That overly narrow task decomposition leads to incomplete coverage nobody sees: a report rated without the incident search looks just like one whose search found nothing. CL-301 is routine, so it gets no search, and the search for CL-305 failed; a reader of either report must see that.
+    #
+    #   So code, not synthesis, notes what each report was made from, and names what is missing and why: made_from(case) writes the note, and subagent_tool(case, name, args) files it with the report.
+    # The two research subagents, and the word each adds to the note when it found something.
     names = {"policy-analysis": "policy", "incident-search": "incidents"}
+    # have names the parts whose findings are in the case, such as "policy and incidents".
     have = " and ".join(word for name, word in names.items() if name in case.findings)
+    # A note with one part only says "only", so "policy only" can't be read as the whole picture.
     text = f"{have or 'no findings'}{' only' if have in names.values() else ''}"
+    # A subagent that failed is named: "policy only (incident-search failed)".
     if failed := [name for name in names if name in case.failures]:
         return f"{text} ({' and '.join(failed)} failed)"
+    # With no search, the note says why, from the coordinator's judgement: "(routine claim, no search)".
     return text if "incident-search" in case.findings else f"{text} ({case.kind} claim, no search)"

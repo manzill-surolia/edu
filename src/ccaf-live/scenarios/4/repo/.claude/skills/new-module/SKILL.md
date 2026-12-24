@@ -1,5 +1,6 @@
 ---
 # Drafts one more Depot module and its command from the team's template.
+# It is how the team uses Claude Code to automate repetitive tasks.
 # A project skill: Claude Code loads it from .claude/skills/. Call it as:
 #   /new-module shop/return_labels.py "price_line(weight, zone)"
 #     "the price line for a RETURN parcel" return-label

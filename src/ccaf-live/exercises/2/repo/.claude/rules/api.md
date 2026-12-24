@@ -4,10 +4,12 @@
 #     there; it stays for the rest of the session.
 #   - Parts: how a handler checks its input, returns an error, stays thin.
 #   - Claude Code removes the frontmatter, these comments included.
-# Step 1: Scope the rule with `paths` to the files in src/api.
-#   Why: a session that never touches a handler doesn't carry these lines.
-#   - privacy.md has no paths, so it loads at the start of every
-#     session, like CLAUDE.md.
+# Step 1: Create .claude/rules/ files with YAML frontmatter glob patterns for different code areas.
+#
+#   A rule file is a few lines of conventions that Claude Code adds to Claude's context. With a glob in its `paths`, these API conventions load only once Claude works on a handler in src/api/, so a session spent on the booking form never carries them; privacy.md has no paths, so it loads in every session, like CLAUDE.md.
+#
+#   So api.md names its code area in `paths`, and testing.md does the same for test files with ["**/*.test.*"]; checks/rule_loading.py reads each rule's paths with read_frontmatter(path).
+# paths: ["src/api/**/*"] for API conventions: every file under src/api/, at any depth, as matches(pattern, file) in checks/rule_loading.py works it out.
 paths: ["src/api/**/*"]
 ---
 

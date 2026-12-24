@@ -14,19 +14,24 @@ MAX_CHARS = 12_000  # a rejected paper longer than this is split. Set low for th
 
 def next_step(result, document: str) -> str:
     """"done", "split", "more room", "same again", or "review" for a person."""
-    # Step 3: Pick the next move from the kind of outcome.
-    #   Why: some failures are not the paper's fault; others need a change.
-    #   - Expired, server error, or text without a record: send it again.
-    #   - An invalid request fails every time unless it changes.
-    #   - A refusal or a canceled request goes to a person.
+    # Step 3: Handle failures by custom_id: pick the next move for each paper from the kind of outcome.
+    #
+    #   Requests fail for very different reasons. A server error or an expired request is not the paper's fault, and the same request may work next time. paper-033 ran out of room (max_tokens) before its record was done, so it needs more; paper-007 is too long, and sent whole again it would fail every time. A refusal is a case for a person.
+    #
+    #   So each paper's result is sorted into "done", "same again", "more room", "split" or "review": next_step(result, document) decides, and process() asks it for every custom_id.
+    # A result that succeeded is done only when read_record(message) finds a record in it.
     if result.type == "succeeded":
         if read_record(result.message) is not None:
             return "done"
-        if result.message.stop_reason == "model_context_window_exceeded":  # it fitted, but left no room to answer
+        # The paper fitted, but left no room to answer: a long one is split, a short one goes to a person.
+        if result.message.stop_reason == "model_context_window_exceeded":
             return "split" if len(document) > MAX_CHARS else "review"
+        # Cut off at max_tokens, it needs more room, and a refusal goes to a person; anything else, such as text without a tool call, goes again.
         return {"max_tokens": "more room", "refusal": "review"}.get(result.message.stop_reason, "same again")
+    # An invalid request fails every time unless it changes: a paper longer than MAX_CHARS is split, any other goes to a person.
     if result.type == "errored" and result.error.error.type == "invalid_request_error":
         return "split" if len(document) > MAX_CHARS else "review"
+    # A canceled request goes to a person; an expired one or a server error is sent again unchanged.
     return "review" if result.type == "canceled" else "same again"
 
 

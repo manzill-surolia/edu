@@ -80,27 +80,34 @@ class Sources:
 
     def ask(self, name: str, args: dict) -> dict:
         """One call, made again only when that can help."""
-        # Step 3: Repair here what can be repaired here.
-        #   Why: for any other error, a second try is wasted.
-        #   - Transient: code makes the same call again, after 1 and 2 s.
-        #   - A wrong input goes back to Claude, who can correct it.
+        # Step 3: Implement local recovery for transient failures.
+        #
+        #   Some failures go away on their own: a timeout or a busy server may answer if we simply ask again a moment later. These are transient failures. Other failures won't change by waiting: a wrong input, a missing right to read, a text that is too long. Retrying those only wastes time.
+        #
+        #   So the subagent repairs what it can by itself, and will only propagate errors it cannot resolve, with what was attempted and its partial results: Subagent.ask(name, args) makes the call, and again only when that can help.
+        # Up to TRIES (3) tries of the very same call.
         for attempt in range(1, TRIES + 1):
             try:
                 raw = ask_source(name, args, self.room)
             except TimeoutError as slow:
+                # A timeout is a reply too: Step 2 reads it as an access failure.
                 raw = slow
+            # after_tool(...) from Step 2 says what the reply was: a result, or an error with its category.
             result = after_tool(name, args, raw, attempt, self.got)
             problem = read_result(result) if result["isError"] else {}
             if problem and attempt == 1:
                 self.log(f"[2] {self.area.name}: {problem['raw_error']} -> {problem['category']}")
+            # Only a transient error is worth another try; any other error ends the loop at once and goes up.
             if not problem.get("is_retryable"):
                 break
             if attempt < TRIES:
+                # Wait 1 second, then 2 (longer if the source asked for it with retry_after), and call again.
                 self.wait(max(2 ** (attempt - 1), raw.get("retry_after", 0) if isinstance(raw, dict) else 0))
         if attempt > 1:
             self.log(f"[3] {self.area.name}, the same call again: {'still no answer' if problem else 'answered'} at try {attempt}")
             if not problem:  # solved, but on record: a source that is often down should not stay unnoticed
                 self.area.repaired.append(f"{as_call(name, args)}: transient, answered at try {attempt}")
+        # Back to Claude goes an answer, or an error the subagent cannot resolve; a wrong input can be corrected there.
         return result
 
 

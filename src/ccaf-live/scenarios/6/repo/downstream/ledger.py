@@ -14,13 +14,16 @@ class Ledger:
         self.entries: dict[tuple, dict] = {}
 
     def post(self, record: dict) -> str:
-        # Step 6: Post under a key made from the document itself.
-        #   Why: a resent invoice or a rerun job is skipped, not paid twice.
-        #   - Only the vendor's letters and digits count ("Ltd." is "LTD").
-        #   - A real ledger keys on the supplier's id from its supplier list:
-        #     Claude can write one name two ways ("Ltd" and "Limited").
+        # Step 6: Integrate with downstream systems: post under a key made from the document itself.
+        #
+        #   The ledger is the downstream system here, and it can see one document twice: Kestrel Bearings sent invoice KB-2041 a second time, and a job that is run again sends everything again. Paying twice would be a real loss, so a post must be safe to repeat.
+        #
+        #   So each record is posted under its vendor and its document number, and a key the ledger already has is skipped: post(record) of the Ledger does it.
+        # Only the vendor's letters and digits count ("Ltd." is "ltd"). A real ledger keys on the supplier's id from its supplier list: Claude can write one name two ways ("Ltd" and "Limited").
         key = ("".join(c for c in record["vendor"].lower() if c.isalnum()), record["document_number"])
+        # The same vendor and number again, such as KB-2041-resent: skipped, not paid twice.
         if key in self.entries:
             return "already posted, skipped"
+        # The ledger keeps the record without its confidence, which only the review needed.
         self.entries[key] = {name: value for name, value in record.items() if name != "confidence"}
         return f"posted {record['total']:.2f} {record['currency']}"

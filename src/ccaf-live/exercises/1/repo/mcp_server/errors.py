@@ -16,37 +16,54 @@ from collections import Counter
 
 from backend.expenses import PolicyError
 
-# Step 1: Sort each failure by what Claude should do about it.
-#   Why: each kind of failure needs a different next move.
-#   - The exercise names three categories.
-#   - Its "business errors" need a fourth: a policy "no" is neither
-#     bad input nor missing access.
-KINDS = {  # exception -> (errorCategory, isRetryable)
+# Step 1: Give every failure an errorCategory (transient/validation/permission), and "business" for a rule that says no.
+#
+#   When a tool fails, Claude needs to know what kind of failure it was. A timeout may pass in a moment; a claim id that doesn't exist never will; a colleague's claim is off limits; a missing receipt is a company rule saying no. Each needs a different next move, so the three categories need a fourth, "business".
+#
+#   So KINDS maps each exception the expense system raises to its errorCategory and whether the same call may work later (isRetryable): explain(exc) looks the exception up there.
+# KINDS maps an exception to (errorCategory, isRetryable); a timeout or a lost connection is transient, so the same call may work in a moment.
+KINDS = {
     TimeoutError: ("transient", True),
     ConnectionError: ("transient", True),
+    # LookupError and ValueError mean bad input, such as an unknown claim id or a month like 2026-13: the same call fails again.
     LookupError: ("validation", False),
     ValueError: ("validation", False),
+    # PermissionError is a claim of another employee, and PolicyError from backend/expenses.py a rule that says no, such as a missing receipt.
     PermissionError: ("permission", False),
     PolicyError: ("business", False),
 }
 
 NEXT_MOVE = {  # errorCategory -> what the system prompt tells Claude to do
-    # Step 4: Retry a transient failure with the same call.
-    #   Why: nothing is wrong with the call, so trying again can work.
+    # Step 4: Test that the agent handles each error type appropriately, starting with retrying transient errors.
+    #
+    #   A transient error is a hiccup: the expense system didn't answer in time, but nothing is wrong with the call. Asking again for EX-204 a moment later can work, and isRetryable true says so.
+    #
+    #   So the system prompt tells Claude to make the same call again while isRetryable is true, and to stop once it is false; main() tests it with a first lookup set to time out. next_moves() puts this line in the prompt.
+    # NEXT_MOVE["transient"]: the same call again while isRetryable is true; RetryCap(call_tool) makes it false on the third failure of the same call.
     "transient": "if isRetryable is true, make the same call again. If it is false, stop: they can try later.",
 
-    # Step 5: Correct the input after a validation error.
-    #   Why: asking again for a claim that doesn't exist is useless.
-    #   - The error names the tool that finds the right id.
+    # Step 5: Handle validation errors (invalid input): correct the input instead of repeating the call.
+    #
+    #   A validation error means the input itself is wrong, like EX-240 when the employee meant EX-204. Asking again for EX-240 fails the same way every time, so a retry only wastes a round.
+    #
+    #   So the prompt tells Claude to correct the input, for example to find the right id with search_expenses, which the error's own description names; next_moves() puts this line in the prompt.
+    # NEXT_MOVE["validation"]: fix the input; own_claim(expense_id) in backend/expenses.py names search_expenses in its error for an unknown id.
     "validation": "correct the input, for example find the right id with search_expenses.",
 
-    # Step 6: Say "no access" after a permission error, and nothing more.
-    #   Why: the claim belongs to someone else.
-    #   - No details of it: amount, category, status.
+    # Step 6: Handle permission errors: say that there is no access, and give away nothing more.
+    #
+    #   A permission error means the claim exists but belongs to someone else, like a colleague's hotel claim EX-301. Even a polite refusal that mentions its $320 amount would leak what the employee may not see.
+    #
+    #   So the prompt tells Claude only to say that they have no access, with no details such as the amount; a retry wouldn't change the answer. next_moves() puts this line in the prompt.
+    # NEXT_MOVE["permission"]: no access and no details; own_claim(expense_id) raises the PermissionError for a claim of another employee.
     "permission": "say that they have no access. Give away no details of the claim, such as its amount.",
 
-    # Step 7: Explain the rule and the way forward after a business error.
-    #   Why: nothing is broken, the answer is just no.
+    # Step 7: Explain business errors to the user: the rule that says no, and what they can do next.
+    #
+    #   A business error means nothing is broken: the request is clear and allowed, but a company rule says no, like the $64 taxi claim EX-211 that has no receipt. A retry can't change a rule, but the employee needs to hear why, and what would make it work.
+    #
+    #   So the prompt tells Claude to explain the rule and the way forward, such as adding a receipt; next_moves() puts this line in the prompt.
+    # NEXT_MOVE["business"]: explain the rule; approve_reimbursement(expense_id, amount) raises PolicyError for a missing receipt or a claim already paid.
     "business": "explain the rule, and what they can do next.",
 }
 
@@ -66,11 +83,14 @@ def ok(data: dict) -> dict:
 
 
 def fail(category: str, retryable: bool, description: str) -> dict:
-    # Step 2: Put the three fields in the content, and set isError.
-    #   Why: "Operation failed" would leave Claude guessing.
-    #   - isError marks the result as a failure.
-    #   - The agent loop passes both on; there the flag is is_error.
+    # Step 2: Add structured error responses to your tools: errorCategory, isRetryable boolean, and human-readable descriptions.
+    #
+    #   A tool that only says "Operation failed" leaves Claude guessing: try again, fix the id, or tell the employee no? Three fields answer that: what kind of failure it was, whether the same call can work later, and a sentence a person can read, like "There is no claim EX-999."
+    #
+    #   So every failure comes back as a normal MCP result, with those three fields as JSON in its content and isError set: fail(category, retryable, description) builds it.
+    # The error object holds errorCategory, isRetryable and description, the three fields that next_moves() explains to Claude in the system prompt.
     error = {"errorCategory": category, "isRetryable": retryable, "description": description}
+    # "isError": True marks the result as a failure, as MCP does; agent/loop.py passes it on to Claude as is_error.
     return {"content": [{"type": "text", "text": json.dumps(error)}], "isError": True}
 
 
@@ -104,13 +124,17 @@ class RetryCap:
             self.failures.pop(call, None)  # it worked, so start counting afresh
             return result
 
-        # Step 3: Cap the retries in code.
-        #   Why: an outage may last, and Claude may keep trying.
-        #   - The third failure comes back as not retryable, and is kept.
-        #   - The same call again gets that error; the tool is not run.
+        # Step 3: Prevent wasted retry attempts: cap the retries of a transient failure in code.
+        #
+        #   Retrying transient errors is right, but an outage can last longer than a few tries, and Claude may keep asking for the same get_expense call again and again. Each try costs a round and still fails.
+        #
+        #   So code counts the failures of each exact call; the third comes back as not retryable and is kept, so the same call again gets that error without running the tool: RetryCap(call_tool) does it, called as (name, args).
+        # read_result(result) opens the error object of the failed call, to see whether it may be retried.
         error = read_result(result)
+        # Only a retryable failure is counted; self.failures[call] counts this exact name and input.
         if error["isRetryable"]:
             self.failures[call] += 1
+            # At MAX_TRIES (3), fail(category, False, words) makes it not retryable, and self.given_up keeps it for the same call again.
             if self.failures[call] >= MAX_TRIES:
                 words = f"{error['description']} Tried {MAX_TRIES} times. Try again later."
                 result = self.given_up[call] = fail(error["errorCategory"], False, words)

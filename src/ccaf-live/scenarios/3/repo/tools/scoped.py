@@ -26,12 +26,16 @@ TOOLBOX = {
     "verify_fact": (VERIFY_FACT, verify_fact),
 }
 
-# Step 2: Give each role its own list of tools.
-#   Why: a tool not on the list is never sent, so Claude doesn't know it.
-#   - call_tool below also refuses it, in case a call arrives anyway.
+# Step 2: Give specialized subagents scoped tool access, restricting each subagent's tool set to those relevant to its role.
+#
+#   A synthesis subagent that had search_web could start searching the web instead of combining the findings it was given, and every extra tool is one more choice that can go wrong; the report writer needs no tool at all.
+#
+#   So TOOLS_FOR holds one short list per role: definitions(names, toolbox) sends only the tools on it, and call_tool(name, args, allowed, toolbox) refuses any other.
 TOOLS_FOR = {
+    # web-search and document-analysis each get the one tool that fetches their kind of source.
     "web-search": ["search_web"],
     "document-analysis": ["read_document"],
+    # synthesis gets only the narrow verify_fact, and report-writer writes from its prompt alone, with no tool.
     "synthesis": ["verify_fact"],
     "report-writer": [],
 }
