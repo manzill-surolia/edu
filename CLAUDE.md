@@ -29,8 +29,8 @@ and deployed by `.github/workflows/pages.yml`. See README.md.
   folder line in the accent colour; a tooltip saying what each folder is for. On a case-study page the first page lists
   all projects; with one case study chosen, only its files and its text show.
 - **Right pane:** the exam's text first, then "How this project works" (the project, the backend, the logic step by
-  step, the code structure, with links into the tree). Running text bright enough to read: `#d6dbe2` on dark, `#3a424c`
-  on light, never faint grey (4.5:1 or more).
+  step, the code structure, with links into the tree). Running text strong enough to read, weight 450: `#f3f5f8` on
+  dark, `#20262d` on light; its small headings `#c3cad4` and `#4a5460`. Never faint grey (7:1 or more).
 - **Every key file says what it is for** at the top, in a multi-line comment: page id, purpose, how it is loaded or
   called (e.g. `/pr-check src/api security`). JSON can't hold comments, so its folder README says it.
 - **Plenty of real examples:** a page about a feature (slash commands, hooks, skills) shows several working examples,
