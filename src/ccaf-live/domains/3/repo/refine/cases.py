@@ -71,15 +71,12 @@ HELD_BACK = [
     customer(110, "no address, and the rest is there", "2024-02-29", "0305550190", None, "2024-02-29", "0305550190", None),
 ]
 
-# Step 3: Use test-driven iteration: write test suites first, as a team, with the one right result for each case.
-#
-#   An expected result is a decision somebody has to make: is the address of "C++ for Gardeners" cplusplus-for-gardeners or cpp-for-gardeners? Tests that Claude writes from the same vague sentence would only hold its own guess. So Ines writes the cases before implementation, for expected behavior, edge cases, and performance requirements: an empty title, an accent, C# and C++, and for the stock cache how often the database may be asked.
-#
 #   Good practice: decide the expected results yourself and write them as tests before Claude writes the code, and deny it edits to them, so the tests judge each version.
+
 #   Bad practice: letting Claude write the tests from the same vague request: they hold its own guess, so the code passes them and can still be wrong.
-#
-#   So this file holds every job's cases, and Claude never changes it (.claude/settings.json denies the edit): the same cases are the request, the test after each version, and the message when one fails. Each Case(shows, given, want) is one input and its one right result.
-# SLUGS are the cases for slug(title), the address of a book's page; `shows` says what each case settles.
+
+# Step 3:
+
 SLUGS = [
     Case("a plain title", "Tide Tables", "tide-tables"),
     Case("no title, no address", "  ", ""),

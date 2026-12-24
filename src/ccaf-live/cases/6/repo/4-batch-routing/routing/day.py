@@ -101,16 +101,13 @@ def run_day(client, claims: list[Claim], clock, choose=path_for, log=quiet) -> N
         process(client, batch, BATCH, clock, read_at, log)
 
 
+#   Good practice: count outcomes from the list of inputs you sent, not from the results that came back, so a lost or mismatched result shows up.
+
+#   Bad practice: counting only the results that came back: a request with no result leaves no trace, and the report says everything worked.
+
 def show_result(claims: list[Claim], labels: dict[str, dict], log=quiet) -> None:
-    # Step 9: Process all results by custom_id mapping, and count from the claims that came in, not from the results.
-    #
-    #   A claim whose result got lost, or went to the wrong claim, leaves no trace among the results themselves; counted from the nine claims of the inbox, a lost one shows as lost, and the records a person made show a mix-up.
-    #
-    #   Good practice: count outcomes from the list of inputs you sent, not from the results that came back, so a lost or mismatched result shows up.
-    #   Bad practice: counting only the results that came back: a request with no result leaves no trace, and the report says everything worked.
-    #
-    #   So every claim must end saved or with a person, and each saved record is compared with its label: show_result(claims, labels, log) prints the count and what was paid.
-    # The ids come from the claims that came in, so a claim with no result at all is still counted.
+    # Step 9:
+
     ids = [claim.claim_id for claim in claims]
     # A claim that is neither in store.SAVED nor in store.WITH_PERSON got lost on the way.
     lost = [i for i in ids if i not in store.SAVED and i not in store.WITH_PERSON]

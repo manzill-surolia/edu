@@ -66,15 +66,13 @@ def read_routes(shop: dict[str, str]) -> dict[str, Route]:
         code, framework = code_of(shop[file]), used_by_app(app, file)
         everywhere = "".join(re.findall(r"addHook\([^;]*;", code))  # a guard for all routes of the file
         starts = sorted([*SHORT.finditer(code), *LONG.finditer(code)], key=lambda m: m.start())
-        # Step 6: Before the implementation guide's first phase, write down from the code what each route must keep.
-        #
-        #   Say phase 1 moves POST /login and GET /users/:id to Fastify; afterwards they must still be for the same callers and answer errors through the shared handler, or callers notice.
-        #
+
         #   Good practice: before Claude changes code, write down from the current code what each part must keep doing, so every phase can be checked against it.
+
         #   Bad practice: taking the promises from Claude's own plan: the plan can miss what the code does today, so a phase that breaks a caller still looks done.
-        #
-        #   A phase can only be checked against promises made before it, so they are read from the code, not from the plan: read_routes(shop) returns a Route for each.
-        # Each route's block runs from where it starts to where the next one starts.
+
+        # Step 6:
+
         for start, end in zip(starts, [m.start() for m in starts[1:]] + [len(code)]):
             block = code[start.end():end]
             own_code = HANDLER.search(block)
@@ -116,18 +114,15 @@ def packages_missing(shop: dict[str, str]) -> list[str]:
     return [f"package.json doesn't list {name}" for name in sorted(asked - known) if not name.startswith((".", "node:"))]
 
 
+#   Good practice: accept each phase only when a check of the code passes, then move to the next; Claude saying 'done' is not a result.
+
+#   Bad practice: moving on as soon as Claude reports a phase finished: a stray file change or a broken route turns up phases later, mixed in with new edits.
+
 def check_phase(old: dict[str, str], new: dict[str, str], phase: dict, moves: bool = True) -> list[str]:
     """What is wrong after one phase. An empty list is the only way on to the next phase. With a wrapper, `moves` is
     False: the routes stay on Express."""
-    # Step 8: Validate at each step: accept a phase only when the check passes, then continue to Phase 2.
-    #
-    #   Claude may say phase 1 is done, but done is what the code shows: only the phase's own files changed, its routes run on Fastify, and all 12 routes keep their promises, the waiting ones too.
-    #
-    #   Good practice: accept each phase only when a check of the code passes, then move to the next; Claude saying 'done' is not a result.
-    #   Bad practice: moving on as soon as Claude reports a phase finished: a stray file change or a broken route turns up phases later, mixed in with new edits.
-    #
-    #   So the next phase starts only on an empty list of findings: check_phase(old, new, phase, moves) compares the shop before and after.
-    # A file that changed but is not in the phase is a finding of its own.
+    # Step 8:
+
     changed = sorted(name for name in old.keys() | new.keys() if old.get(name) != new.get(name))
     found = [f"{name}: changed, but it isn't in this phase" for name in changed if name not in phase["files"]]
     # With a replacement, every route of the phase's files must be on Fastify now.

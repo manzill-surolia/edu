@@ -45,15 +45,13 @@ class Conversation:
         block = self.facts.block()
         if not self.send_facts or block == self.sent_block:
             return []
-        # Step 3: Include the facts block in every prompt, in the newest turn, outside summarized history.
-        #
-        #   The recap may forget that John was overcharged $47.50, but Claude still has to see it on every request. That is why the facts travel as their own <case_facts> block, written by code, never by the recap. Only a changed block is added again, so the newest copy in the messages is always the facts as they are now.
-        #
+
         #   Good practice: Send a facts block written by code with every request, in the newest user turn, outside any recapped history, so Claude always sees the exact values.
+
         #   Bad practice: Leaving the facts in old messages or trusting the recap to carry them: once the history is condensed, the values are gone from what Claude reads.
-        #
-        #   So the block goes into the newest user turn, after the tool results or before the customer's next message, while the system prompt stays the same: Conversation.new_facts().
-        # Remember what was sent, so the same block isn't added twice; send() empties it after a recap, so the block goes again.
+
+        # Step 3:
+
         self.sent_block = block
         self.log(f"[3] facts sent with the request: {len(block.splitlines()) - 2} line(s), {len(block)} characters")
         return [text_block(block)]

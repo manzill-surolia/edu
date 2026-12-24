@@ -44,16 +44,13 @@ def write_report(client, manifest: Manifest, log=quiet) -> dict[str, str]:
             "Read the full findings in the files at storage_location before you write.")
     needed = [summary["external_reference"]["storage_location"] for summary in summaries.values()]
 
+    #   Good practice: let synthesis read the full findings from files with a tool, in its own conversation, and let that tool open only the files your record lists.
+
+    #   Bad practice: routing every finding through the coordinator to synthesis: they stay in its context and are sent again with each of its later requests.
+
     def call(name: str, args: dict) -> dict:
-        # Step 8: Synthesis can fetch external findings directly without burdening coordinator context.
-        #
-        #   Synthesis needs all 51 findings, not the 12 in the summaries, to write the report; passing them through the coordinator would fill its context again.
-        #
-        #   Good practice: let synthesis read the full findings from files with a tool, in its own conversation, and let that tool open only the files your record lists.
-        #   Bad practice: routing every finding through the coordinator to synthesis: they stay in its context and are sent again with each of its later requests.
-        #
-        #   The fix is the tool read_findings, which opens a file that the manifest names, in synthesis's own fresh conversation: call(name, args) inside write_report(client, manifest, log).
-        # manifest.read_findings(location) opens only a file that the manifest lists, whatever path Claude asks for; opened keeps what was read.
+        # Step 8:
+
         try:
             opened[args.get("storage_location")] = findings = manifest.read_findings(args.get("storage_location"))
         # A wrong path comes back as an error that lists the files there are, so synthesis can ask again.

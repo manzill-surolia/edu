@@ -71,15 +71,12 @@ def run_subagent(client, section: str, task: str, log=quiet) -> HandOver:
             break
         messages.append({"role": "user", "content": "Please go on: write down what the documents say."})  # an empty reply
 
-    # Step 3: Include partial results for partial failures: write the error into the hand-over, from the recorded searches.
-    #
-    #   If Claude wrote the hand-over alone, it could forget the timeout or call a failed search "nothing found"; for guidance the coordinator must get the 2 documents that arrived and the error that says 2022-2024 are missing.
-    #
     #   Good practice: build a subagent's hand-over in code from its recorded tool calls, so a timeout or a partial result can't fall out of Claude's own summary.
+
     #   Bad practice: passing on only the subagent's final text: Claude may leave out the timeout or call a failed search "nothing found", and the gap is hidden.
-    #
-    #   The fix builds the hand-over in code from done.searches, findings and error together, whatever Claude's text says: hand_over(section, searches, text, stop_reason, wrong_call).
-    # hand_over() counts findings only with documents behind them, and makes a subagent that never searched, or was cut off, an error too.
+
+    # Step 3:
+
     done = hand_over(section, done.searches, text, response.stop_reason, wrong_call)
     # report(section, done, log) prints what the coordinator will read: isError, the error_type, the documents and the years missed.
     report(section, done, log)

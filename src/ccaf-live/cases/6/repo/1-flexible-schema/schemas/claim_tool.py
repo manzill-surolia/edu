@@ -14,14 +14,12 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 TOOL_NAME = "extract_claim"
 
-# Step 1: Keep the old schema to show the root cause: rigid required fields, no "unclear" option for ambiguous values.
-#
-#   A scanned form prints its date as 01/15/2024 and an old claim card has no amount yet: both are valid claims, but a schema that wants every field filled and every date in ISO format (2024-01-15) refuses them, and a form with no date at all pushes Claude to make one up so that the record fits.
-#
 #   Good practice: require only the fields every document really has, and offer an "unclear" value for what can be read two ways, so Claude never has to force a value to fit.
+
 #   Bad practice: requiring every field and one strict format, as RIGID_TOOL does: valid claims are rejected, and a form with no date gets a made-up one so the record passes.
-#
-#   So the run first shows what the old schema does to the eight claims: RIGID_TOOL holds it unchanged, and try_rigid(client, form, system) checks each record with schema_errors(tool, record).
+
+# Step 1:
+
 RIGID_TOOL = {
     "name": TOOL_NAME,
     "description": "Record the data of one insurance claim form.",
@@ -46,14 +44,12 @@ TEXT_OR_NULL = {"type": ["string", "null"]}
 DATE_OR_NULL = {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]}
 CONFIDENCE_OR_NULL = {"anyOf": [{"type": "string", "enum": ["certain", "probable", "unclear"]}, {"type": "null"}]}
 
-# Step 2: Make fields nullable rather than required when source variance is expected, and capture the raw date.
-#
-#   Three sources print the same day as 2024-01-15, 01/15/2024 or Jan 15, 2024, and some forms print no date or no amount at all: when a field may be null, Claude can say "the form doesn't say" instead of inventing a value, and a date copied as printed lets us check its conversion later.
-#
 #   Good practice: allow null for any field the source may lack, and ask Claude to copy the raw text beside each converted value, so code can check the conversion.
+
 #   Bad practice: asking only for the converted value: when it is wrong nothing shows what the form printed, and a field the form lacks gets a likely value instead of null.
-#
-#   So only claimId must hold a value, and the date comes twice, as printed and as ISO, with a confidence: FIELDS lists the fields of FLEXIBLE_TOOL, and may_be_null(tool) finds the seven that accept null.
+
+# Step 2:
+
 FIELDS = {
     # claimId is the one value every claim has, so it stays a plain string that can't be null.
     "claimId": {"type": "string", "description": "The claim's id as the form prints it, for example CLM-0042."},

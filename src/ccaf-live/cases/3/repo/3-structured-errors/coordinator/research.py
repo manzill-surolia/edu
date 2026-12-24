@@ -95,15 +95,13 @@ class Research:
             self.log(f"[6] {args.get('subagent_id')}: {args.get('recovery_action')}, NOT DONE")
             self.log(f"[6]   {problem}")
             return {"isError": True, "failure_description": f"Not done: {problem}"}
-        # Step 5: Let coordinator decide retry strategy, then carry out its decision about the error.
-        #
-        #   For guidance the coordinator asked the register again for 2023-2024 only, and for inspections, whose key had expired, it asked the portal; when nothing more can help, it chooses proceed_with_partial or escalate.
-        #
+
         #   Good practice: let Claude choose the recovery through a tool with a fixed set of actions (retry narrower, another source, go on with partial, escalate), and carry it out in code.
+
         #   Bad practice: hard-coding "retry three times" for every error: a narrower request or another source would have worked, and an expired key is retried for nothing.
-        #
-        #   The fix is the tool handle_subagent_error: a new search gets a new subagent, any other decision stays on the section for the report: Research.recover(args) carries it out.
-        # read_decision(args, sections) has already refused a decision that can't be carried out; what names the new search, or the years still missing.
+
+        # Step 5:
+
         what = f"{source} {spans(years)}" if source else f"without {spans(section.missing)}"
         self.log(f"[5] {section.name}: {action}, {what}")
         # A changed search, fewer years or another source, runs in a new subagent: Research.work(section, task).

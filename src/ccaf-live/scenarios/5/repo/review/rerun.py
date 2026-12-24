@@ -18,16 +18,13 @@ from review.sources import SECOND_PUSH, SHOP, as_text, python_files
 from runner.claude_cli import SOURCE, load_prompt, load_schema, note
 
 
+#   Good practice: Send the comments already posted along with every re-review, because each claude -p run starts with no memory of the last one.
+
+#   Bad practice: Expecting a new run to remember the last review: it can't, so every push gets the same comments again, and developers stop reading them.
+
 def posted_findings() -> list[dict]:
-    # Step 1: Include prior review findings in context when re-running reviews after new commits.
-    #
-    #   Each `claude -p` run starts with an empty memory. When the author pushes a fix, a fresh review knows nothing of the comments it posted last time, so it can post the same feedback on pull requests again, and developers soon learn to skip the bot. The comments already posted are the memory it lacks.
-    #
-    #   Good practice: Send the comments already posted along with every re-review, because each claude -p run starts with no memory of the last one.
-    #   Bad practice: Expecting a new run to remember the last review: it can't, so every push gets the same comments again, and developers stop reading them.
-    #
-    #   So posted_findings() loads shop/posted_findings.json, the findings posted after the first push, to send along with the new code.
-    # json.loads(...) reads each posted finding with its id, file, line, function (symbol), category and issue, as the pull request shows them.
+    # Step 1:
+
     return json.loads((SHOP / "posted_findings.json").read_text(encoding="utf-8"))
 
 
@@ -39,17 +36,14 @@ def rerun_schema() -> dict:
     return schema
 
 
+#   Good practice: On a re-review, have Claude give each earlier finding a status, fixed or open, by its id, apart from the list of new findings.
+
+#   Bad practice: Asking for one flat list of everything wrong: an old problem still open looks like a new one, so its comment is posted a second time.
+
 def review_again(posted: list[dict]) -> tuple[dict[str, str], list[dict]]:
     """The status of each earlier finding by id, and what this run reports."""
-    # Step 2: Instruct Claude to report only new or still-unaddressed issues to avoid duplicate comments.
-    #
-    #   In one flat list, "still broken" and "newly broken" look alike, so the reviewer can't tell what to leave out. Two questions keep them apart: is each earlier finding fixed or still open, and which problems are new, not in that list?
-    #
-    #   Good practice: On a re-review, have Claude give each earlier finding a status, fixed or open, by its id, apart from the list of new findings.
-    #   Bad practice: Asking for one flat list of everything wrong: an old problem still open looks like a new one, so its comment is posted a second time.
-    #
-    #   So review_again(posted) sends the posted findings after prompts/rerun.md, with the code of the second push on stdin, and reads both answers from one reply: ask(prompt, schema, replay, stdin, cwd, review_rules).
-    # json.dumps(posted) puts the posted findings after "Earlier findings:", the last words of prompts/rerun.md.
+    # Step 2:
+
     prompt = f"{load_prompt('rerun')} {json.dumps(posted)}"
     # as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True) is the code after the author's next push, numbered by line.
     code = as_text(SECOND_PUSH, python_files(SECOND_PUSH), numbers=True)
@@ -65,16 +59,13 @@ def place(finding: dict) -> tuple:
     return finding["file"], finding["symbol"], finding["category"]
 
 
+#   Good practice: Drop repeat comments in code as well, matched on file, function and kind of problem, because a prompt can ask Claude not to repeat but can't guarantee it.
+
+#   Bad practice: Trusting the prompt alone, or matching repeats by line number: lines move with every push, so an old finding comes back as a "new" one.
+
 def is_repeat(finding: dict, posted: list[dict], status: dict[str, str]) -> bool:
-    # Step 3: Avoid duplicate comments in code too: hold back a new finding that repeats one still open.
-    #
-    #   A prompt can ask Claude not to repeat itself, but it cannot guarantee it: the card number in the log may come back as a "new" finding on another line. Line numbers move with every push, so a repeat is matched on what stays put: the file, the function and the kind of problem.
-    #
-    #   Good practice: Drop repeat comments in code as well, matched on file, function and kind of problem, because a prompt can ask Claude not to repeat but can't guarantee it.
-    #   Bad practice: Trusting the prompt alone, or matching repeats by line number: lines move with every push, so an old finding comes back as a "new" one.
-    #
-    #   So is_repeat(finding, posted, status) compares place(finding) with the places of the posted findings that are still open; main() posts only what is not a repeat.
-    # Only findings not marked "fixed" count, so a bug that comes back after its fix is reported again. No answer counts as open.
+    # Step 3:
+
     still_open = [f for f in posted if status.get(f["id"]) != "fixed"]
     # place(finding) is the file, the symbol and the category, which stay the same when lines move.
     return place(finding) in {place(f) for f in still_open}

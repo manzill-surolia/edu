@@ -14,15 +14,9 @@ The review standards: what a review reports and what it leaves out.
 
 Report a finding only if it fits a category under "Always report" and no pattern in the two parts after it.
 
-<!-- Step 2: Update CLAUDE.md with explicit category definitions + code examples.
-
-"Check for potential bugs" leaves Claude to guess where a bug starts, so it reports anything that might go wrong one day. A category with a one-sentence definition and a BUG line next to an OK line, such as request data inside the SQL text next to the same query with a parameter, gives every finding a clear yes or no.
-
-Good practice: Define each review category in one sentence with a BUG line next to an OK line, so Claude can give every finding a clear yes or no.
-Bad practice: A vague prompt like OLD_PROMPT ("bugs, errors, and potential issues") makes Claude report anything that might go wrong one day.
-
-So each rule is a ### name under "Always report", "Depends on the place" or "Never report", with a sentence and a code example, and for_claude(path) in review/standards.py turns this file into the text that every review gets.
--->
+<!-- Good practice: Define each review category in one sentence with a BUG line next to an OK line, so Claude can give every finding a clear yes or no. -->
+<!-- Bad practice: A vague prompt like OLD_PROMPT ("bugs, errors, and potential issues") makes Claude report anything that might go wrong one day. -->
+<!-- Step 2: -->
 <!-- Only these categories are reported: each ### name below is one of the category names in .claude/schemas/review-output.json. -->
 ## Always report
 

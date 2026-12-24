@@ -41,16 +41,13 @@ class Outcome:
     size: int  # characters of tool results: Claude reads them again on every later turn
 
 
+#   Good practice: Test tool choice on sample requests, each labelled with the right tool or none, and judge each run by the calls it made, not by its answer.
+
+#   Bad practice: Comparing set-ups that also differ in model, loop or messages: when the score changes, you can't tell whether the new words did it.
+
 def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
-    # Step 5: Test tool selection: run each labelled request, like "check my order", and compare its calls with the label.
-    #
-    #   evals/requests.json has five customer messages, each labelled with the tool that is right for it, or none ("Can you look at my order?" should get a question back). Each of the three set-ups ("vague" descriptions, "clear" descriptions, and clear ones "+ prompt") sends the same message through the same loop, so any difference in the pick comes from the words Claude reads.
-    #
-    #   Good practice: Test tool choice on sample requests, each labelled with the right tool or none, and judge each run by the calls it made, not by its answer.
-    #   Bad practice: Comparing set-ups that also differ in model, loop or messages: when the score changes, you can't tell whether the new words did it.
-    #
-    #   So each request runs through the agent loop and is judged by what it really called and what came back: try_request(client, item, tools, system).
-    # run_agent(client, request, system, tools, call_tool) is the same loop for all three set-ups; only tools and system change.
+    # Step 5:
+
     run = run_agent(client, item["request"], system=system, tools=tools, call_tool=call_tool)
     # No label means the right move is to call nothing and ask the customer.
     wanted = {item["tool"]} if item["tool"] else set()
@@ -60,16 +57,13 @@ def try_request(client, item: dict, tools: list[dict], system: str) -> Outcome:
                    size=sum(len(part["text"]) for r in run.results for part in r["content"]))
 
 
+#   Good practice: Score each set-up over all test requests, counting wrong picks and the size of what the tools sent back, because every result stays in context for later turns.
+
+#   Bad practice: Judging by one request, or by the answer's text: a set-up that always picks one tool can look fine, and a wrong pick raises no error, so only counting shows it.
+
 def score(outcomes: list[Outcome]) -> str:
-    # Step 6: Count incorrect tool selection and response size over all requests, for each set-up.
-    #
-    #   One request proves little: a set-up that always picks lookup_order would win the "where is my order" messages and lose every "list my orders" one. The mistake also shows in the size of what came back: the wrong pick sends back 25 orders, about 2,500 characters that Claude reads again on every later turn.
-    #
-    #   Good practice: Score each set-up over all test requests, counting wrong picks and the size of what the tools sent back, because every result stays in context for later turns.
-    #   Bad practice: Judging by one request, or by the answer's text: a set-up that always picks one tool can look fine, and a wrong pick raises no error, so only counting shows it.
-    #
-    #   So for each set-up the run adds up the right picks (every other request is an incorrect tool selection), the orders sent back and their characters: score(outcomes).
-    # Right picks out of all requests, then the orders and characters the tools sent back to Claude.
+    # Step 6:
+
     return (f"{sum(o.right for o in outcomes)} of {len(outcomes)} right, {sum(o.orders for o in outcomes)} orders, "
             f"{sum(o.size for o in outcomes):,} characters")
 

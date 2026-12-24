@@ -16,16 +16,13 @@ from escalation.identify import Case
 AMOUNT = re.compile(r"\$\s?\d+(?:,\d{3})*(?:\.\d+)?|\b\d[\d,.]*\s?(?:dollars?|USD)\b", re.IGNORECASE)
 
 
+#   Good practice: fill a hand-over note's facts (amounts, dates, ids) in code, and let Claude add only a short marked comment, because a retelling can blur exact values.
+
+#   Bad practice: asking Claude to retell the case for the person taking over: exact amounts and dates get rounded or lost, and they must call the customer back.
+
 def write_note(case: Case, reason: str, shown: str, words: str = "", request: str = "", suggestion: str = "") -> dict:
-    # Step 5: For an effective escalation, fill in the hand-over note's facts in code.
-    #
-    #   The person who takes over can't see the conversation. If Claude retold the case, "$412.00, papers due 2026-05-11" could come out as "a dispute of about 400 dollars", and the person would have to call the customer back to ask. A note of exact facts lets them start at once.
-    #
-    #   Good practice: fill a hand-over note's facts (amounts, dates, ids) in code, and let Claude add only a short marked comment, because a retelling can blur exact values.
-    #   Bad practice: asking Claude to retell the case for the person taking over: exact amounts and dates get rounded or lost, and they must call the customer back.
-    #
-    #   So code writes what it knows for certain, the same way for every case, and Claude adds two sentences, marked as Claude's: write_note(case, reason, shown, words, request, suggestion) builds the note.
-    # The dispute lines and refusals come from case.facts.block(), with the exact amounts and days that code copied.
+    # Step 5:
+
     facts = [line for line in case.facts.block().splitlines() if line.startswith(("D-", "NOT OPENED"))]
     # Code fills in the other fields: today's date, the reason with its proof, and from the Case the customer, the rules read, what was done, what a rule stopped and the customer's words.
     note = {

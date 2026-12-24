@@ -35,14 +35,12 @@ def findings_shape(questions) -> dict:
                                         value={"type": "number"}, question={"type": "string", "enum": [*questions]})))
 
 
-# Step 2: Have readers output structured claim-source mappings, with publication or data collection dates.
-#
-#   A figure that travels apart from its paper is soon a figure from nowhere, and a date inside a sentence is lost when somebody shortens it: 31% from 2021 and 58% from 2026 would look like two answers to the same question. The correct temporal interpretation needs dates in fields of their own.
-#
 #   Good practice: have Claude return each claim in fixed fields (claim, value, quote, month measured), and let code add the source, which it already knows.
+
 #   Bad practice: leaving the date or source inside a sentence: the next summary shortens it away, and figures from different years look like a conflict.
-#
-#   So each claim travels as one Finding from the reader to the report, which downstream agents preserve through synthesis: read_paper(client, paper, questions, first, log) fills it in, with code adding source, url, publication date and the day it was read.
+
+# Step 2:
+
 @dataclass(frozen=True)
 class Finding:
     # number (MF-1, MF-2, ...) is how the report names a finding, so nobody has to type its source again.
@@ -117,15 +115,13 @@ def read_paper(client, paper: Paper, questions: dict[str, str], first: int = 1, 
     message = f"QUESTIONS\n{asked}\n\nPAPER: {paper.name}\n{text}"
     for _ in range(2):
         answer = ask_in_shape(client, READ, message, findings_shape(questions))
-        # Step 3: Check the relevant excerpts: each quote must stand in its paper word for word, with its figure.
-        #
-        #   A reader can copy a sentence wrongly, or give a figure that the paper doesn't have: here the first loan quote from Market Study MS-26 is not in the paper word for word. A figure is only as good as the excerpt behind it, so the excerpt is checked against the paper itself.
-        #
+
         #   Good practice: check in code that every quote Claude gives is in the source word for word and holds its figure; send a failing answer back once with the reason.
+
         #   Bad practice: trusting a quote because it looks right: Claude can misquote a source or give a figure it doesn't hold, and the report cites words nobody wrote.
-        #
-        #   So code looks for every quote in the paper and the figure in the quote, and an answer with a problem goes back once with the reason: problems(answer, paper, text) lists what is wrong.
-        # problems(answer, paper, text) checks each finding: one per question, the quote in the paper, the value in the quote, a real month, a real name.
+
+        # Step 3:
+
         wrong = problems(answer, paper, text)
         if not wrong:
             break

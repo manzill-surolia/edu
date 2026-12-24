@@ -19,17 +19,14 @@ def size_of(request: dict, shop: dict[str, str]) -> int:
     return len(affected(shop) if request["finds"] is None else files_with(shop, request["finds"]))
 
 
+#   Good practice: use plan mode when a change spans many files or has more than one valid approach; edit directly for a small fix whose cause is clear.
+
+#   Bad practice: letting Claude edit a large migration directly (demo/direct/): it picks an approach on its own, and a missing user now gets a 500 instead of a 404.
+
 def choose(request: dict, files: int) -> tuple[str, list[str]]:
     """(plan or direct, the reasons)"""
-    # Step 2: Choose plan mode for large-scale changes or multiple valid approaches, and direct execution for the rest.
-    #
-    #   With 47 files and an open choice between wrapping Express and replacing it, a wrong start throws away work; a one-file fix with a clear cause, such as SHOP-141, is just edited again if it is wrong.
-    #
-    #   Good practice: use plan mode when a change spans many files or has more than one valid approach; edit directly for a small fix whose cause is clear.
-    #   Bad practice: letting Claude edit a large migration directly (demo/direct/): it picks an approach on its own, and a missing user now gets a 500 instead of a 404.
-    #
-    #   So the mode follows from those two signs, and either one is enough: choose(request, files) returns plan or direct, with its reasons.
-    # A large-scale change is MANY files or more that change together; MANY is this team's number, 5, not a rule of Claude Code.
+    # Step 2:
+
     reasons = [f"{files} files change together"] if files >= MANY else []
     # Every question in the request's undecided list is a choice between valid approaches that a person still has to make.
     reasons += [f"undecided: {question}" for question in request["undecided"]]

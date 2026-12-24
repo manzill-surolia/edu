@@ -41,16 +41,13 @@ def read_post(client, system: str) -> dict[str, dict]:
     return records
 
 
+#   Good practice: send any record with an empty or badly formed required field to a person, and let only complete records go on automatically.
+
+#   Bad practice: filling an empty field with a default or a guess to keep work moving: the made-up value looks real, so the record gets through unchecked.
+
 def file_record(document: str, record: dict) -> None:
-    # Step 2: Hand an empty/null extraction of required fields to a person; put only complete records on the pay list.
-    #
-    #   When Claude can't read a field, like the date of the scanned HP-4417, it leaves it null, and a person has to type it in. Worse is a wrong date that looks fine: the record is complete, so it goes on the pay list and nobody checks it.
-    #
-    #   Good practice: send any record with an empty or badly formed required field to a person, and let only complete records go on automatically.
-    #   Bad practice: filling an empty field with a default or a guess to keep work moving: the made-up value looks real, so the record gets through unchecked.
-    #
-    #   So a record with a gap never reaches the pay list, and one invoice is never listed twice: file_record(document, record) files each record of the day.
-    # gap(record) names an empty field, or a date that is not YYYY-MM-DD; such a record goes to a person with store.hand_over(document, reason).
+    # Step 2:
+
     if reason := gap(record):
         store.hand_over(document, reason)
     # store.put_on_list(record) adds an invoice once; "differs" means the same invoice with another value, which a person must settle.
@@ -69,16 +66,13 @@ def gap(record: dict) -> str:
     return "" if written == record["invoice_date"] else f"{record['invoice_date']} is no date in the form YYYY-MM-DD"
 
 
+#   Good practice: before adding examples to a prompt, count Claude's mistakes field by field and layout by layout, so you know which example is missing.
+
+#   Bad practice: judging the prompt by one overall score: it hides that the date is wrong only on scans and mails, so you add examples where none are needed.
+
 def wrong_fields(records: dict[str, dict]) -> list[tuple[str, str]]:
-    # Step 1: Before you try to improve output consistency, count the wrong fields one by one.
-    #
-    #   The same invoice, HP-4417, came as a PDF, a scan and a mail, and the words "give each date as YYYY-MM-DD" got three different answers for its date: right, null and a wrong day. One score for the whole prompt hides that; "the date, in the scan and in the mail" says which example is missing.
-    #
-    #   Good practice: before adding examples to a prompt, count Claude's mistakes field by field and layout by layout, so you know which example is missing.
-    #   Bad practice: judging the prompt by one overall score: it hides that the date is wrong only on scans and mails, so you add examples where none are needed.
-    #
-    #   So each field of each record is held against what a person read on the same document: wrong_fields(records) lists every (document, field) that differs.
-    # store.as_compared(value) ignores capitals and extra spaces, so only a real difference from INVOICES[document]["right"] counts as wrong.
+    # Step 1:
+
     wrong = []
     for document, record in records.items():
         for field in FIELDS:
@@ -87,17 +81,14 @@ def wrong_fields(records: dict[str, dict]) -> list[tuple[str, str]]:
     return wrong
 
 
+#   Good practice: prove the examples help: rerun with the same words and schema plus the examples, and include a layout no example covers, to see if Claude generalizes.
+
+#   Bad practice: testing only on the documents the examples were copied from: Claude may just copy the answers, and you learn nothing about new layouts.
+
 def compare(before: dict[str, dict], after: dict[str, dict]) -> list[tuple[str, str, list[str], list[str]]]:
     """[(document, its layout, wrong fields before, wrong fields after)]"""
-    # Step 5: Send the same words and schema plus the examples, and count if they improve output consistency and quality.
-    #
-    #   Few-shot examples are the most effective fix when detailed instructions alone produce inconsistent results, but only a fair test shows it. A layout with no example of its own, like the PDF or QC-77, shows if Claude can generalize judgment to novel patterns: use the examples' reasons on a page it was never shown.
-    #
-    #   Good practice: prove the examples help: rerun with the same words and schema plus the examples, and include a layout no example covers, to see if Claude generalizes.
-    #   Bad practice: testing only on the documents the examples were copied from: Claude may just copy the answers, and you learn nothing about new layouts.
-    #
-    #   So only the examples are new, both runs are counted the same way, and a document one run didn't read is left out of both: compare(before, after) gives each document's wrong fields before and after.
-    # wrong_fields(before) and wrong_fields(after) count alike; INVOICES[d]["layout"] lets the run say if that layout had an example.
+    # Step 5:
+
     old, new = wrong_fields(before), wrong_fields(after)
     return [(d, INVOICES[d]["layout"], [f for x, f in old if x == d], [f for x, f in new if x == d]) for d in TODAY if d in before and d in after]
 

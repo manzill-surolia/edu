@@ -64,15 +64,13 @@ def read_decision(args: object, sections: dict[str, Section]) -> tuple[Section, 
 def no_use(section: Section, source: str, years: list[int]) -> str:
     """Why this new search can't help. "" means: go ahead."""
     before = [s for s in section.searches if s.source == source]
-    # Step 6: Do not retry as-is: hold the limits in code, whatever Claude decides.
-    #
-    #   After the register refused the expired key, the coordinator asked it again; that search could only fail the same way, like one for the same years after a timeout, one for years that are there, or a fifth for one section.
-    #
+
     #   Good practice: enforce retry limits in code and tell Claude why a retry was refused, so it picks another way; a rule in the prompt alone doesn't stop it repeating a call.
+
     #   Bad practice: retrying a search with an expired key unchanged: it fails the same way every time, and with no cap the loop spends turns until a limit stops it.
-    #
-    #   The fix refuses such a search and tells Claude why, so that it chooses again: no_use(section, source, years) returns the reason, or "" to go ahead.
-    # A source whose error says is_retryable false, such as access_denied, gets no second search for this section.
+
+    # Step 6:
+
     if refused := next((s.error for s in before if s.error and not s.error["is_retryable"]), None):
         return f"is_retryable is false for the {source}: {refused['error_type']}"
     # A search that failed is not repeated for the same years or more: only for fewer years, or at another source.

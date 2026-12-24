@@ -72,16 +72,13 @@ def research(client, manifest: Manifest, kind: str, prompt: str, domains: list[s
             return save(args.get("findings"))
         return {"isError": True, "error": f"Use save_findings, or search with one of these domains: {', '.join(domains)}"}
 
+    #   Good practice: give the subagent a tool that saves its findings to a file as it works, and pass on only where they are, so the detail is kept without filling the coordinator.
+
+    #   Bad practice: returning every finding in the hand-over: each one rides along in all the coordinator's later requests, though only synthesis needs them.
+
     def save(new: object) -> dict:
-        # Step 2: Keep findings preserved externally for synthesis to access: save them to a file while the subagent works.
-        #
-        #   web-search-1 read pages with 24 findings in them; if all 24 went to the coordinator they would ride along in each of its requests, and only synthesis ever needs them all.
-        #
-        #   Good practice: give the subagent a tool that saves its findings to a file as it works, and pass on only where they are, so the detail is kept without filling the coordinator.
-        #   Bad practice: returning every finding in the hand-over: each one rides along in all the coordinator's later requests, though only synthesis needs them.
-        #
-        #   The fix is the tool save_findings, which writes each finding to the subagent's own file: save(new) inside research(client, manifest, kind, prompt, domains, log).
-        # ids lists the findings this call saved; refused says why the others were not, so Claude can correct them.
+        # Step 2:
+
         ids, refused = [], []
         # Each item needs a claim of at most MAX_CLAIM characters and the url of a page that this subagent's search returned.
         for item in new if isinstance(new, list) else [None]:

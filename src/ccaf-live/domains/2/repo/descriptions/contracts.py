@@ -27,15 +27,13 @@ def schema(**fields: dict) -> dict:
 DOCUMENT_ID = {"type": "string", "pattern": r"^(DOC|LT)-\d+$", "description": "A document number such as DOC-31, or a policy number such as LT-204"}
 
 TOOLS = [
-    # Step 2: Write tool descriptions that clearly differentiate each tool's purpose, with input formats and example queries.
-    #
-    #   Three of these tools read the same policy, so a vague text can't tell them apart: extract_coverage_terms gives the figures (a limit, a deductible), analyze_document says only what a text is about, and verify_claim_against_policy checks one claim. The old analyze_content promised "findings" on any content, which sounds like it answers everything. Now each is one of three purpose-specific tools, and its text must say which questions are its own and which belong to similar alternatives.
-    #
+
     #   Good practice: Give each tool's description its purpose, its inputs with examples, what it returns, when to use it, and when not, naming the tool to use instead.
+
     #   Bad practice: A description that promises results on anything, like the old "returns findings": it seems to fit every question, so Claude picks it for the wrong ones.
-    #
-    #   So every description is a contract in six parts, defined input/output contracts: PURPOSE, INPUT with its input formats, RETURNS with every field, USE WHEN, NOT FOR with boundary explanations that name the rival tool, and EXAMPLE, a question with its input; schema(**fields) makes every INPUT field required.
-    # extract_coverage_terms is for the figures of a policy; its NOT FOR sends one claim to verify_claim_against_policy and an overview to analyze_document.
+
+    # Step 2:
+
     {"name": "extract_coverage_terms",
      "description": """PURPOSE: Reads from a policy what it pays for one kind of cover.
 INPUT: policy_id, such as LT-204. cover: medical, baggage, cancellation or delay.
@@ -65,15 +63,12 @@ NOT FOR: a policy in general, as in "What does LT-204 pay for baggage?": use ext
 EXAMPLE: "Can we accept TC-125?" -> {"claim_id": "TC-125"}""",
      "input_schema": schema(claim_id={"type": "string", "pattern": r"^TC-\d+$", "description": "A claim number such as TC-118"})},
 
-    # Step 3: Eliminate functional overlap: rename the three look-ups after what they take, one input form each.
-    #
-    #   The old look-ups were fetch_url, load_document and search_documents: three words for "get", and each took any text. In Claude's eyes their jobs overlapped, so in the scripted run "Load https://status.ternair.example/TA214" went to load_document, and "the full text of document DOC-32 out of the database" went to search_documents.
-    #
     #   Good practice: Name look-alike tools after the input each one takes, and check each input's form in code, so Claude can tell them apart and a wrong input is refused.
+
     #   Bad practice: Three tools named for "get" that take any text: to Claude their jobs look the same, and in the run a web address went to load_document.
-    #
-    #   Renaming tools after what they take fixes it, with descriptions updated to match: retrieve_external_url takes a url, retrieve_internal_document a document_id, query_document_index a query, and schema(**fields) gives each input one form.
-    # retrieve_external_url: only an address that starts with https://, so a document number such as DOC-32 is refused.
+
+    # Step 3:
+
     {"name": "retrieve_external_url",
      "description": """PURPOSE: Opens one public web page of another company, such as an airline's flight status.
 INPUT: url, the full address, starting with https://. Take it from the question, never make one up.

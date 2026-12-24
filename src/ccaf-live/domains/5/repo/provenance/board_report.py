@@ -50,17 +50,14 @@ class BoardReport:
     def write(self) -> None:
         self.entries = write_entries(self.client, self.questions, self.found, self.not_read, self.log)
 
+    #   Good practice: write each figure's source and date in code from the structured findings, not Claude's draft; give people cited text and programs data rows.
+
+    #   Bad practice: copying citations from Claude's draft: a source or a date can be dropped or mixed up, and the reader can't tell where a figure came from.
+
     def as_text(self) -> list[str]:
         """The report. It is complete without Claude's words too: every figure, every conflict and every gap is there."""
-        # Step 7: Annotate conflicts with source attribution: code writes source and dates next to every figure.
-        #
-        #   The board will ask where 2.4% comes from. When conflicting statistics from credible sources stand side by side, each needs its source and date, rather than arbitrarily selecting one value. Rendering different content types appropriately matters too: cited text lines for the board, data rows for the planning table, not one uniform format.
-        #
-        #   Good practice: write each figure's source and date in code from the structured findings, not Claude's draft; give people cited text and programs data rows.
-        #   Bad practice: copying citations from Claude's draft: a source or a date can be dropped or mixed up, and the reader can't tell where a figure came from.
-        #
-        #   So code writes the report from the same Finding records the readers made, and the same records go on as data: BoardReport.as_text() writes the text, as_data() the rows.
-        # The report goes through PARTS in order, so each part that has a question gets its own heading.
+        # Step 7:
+
         lines = []
         for part, meaning in PARTS.items():
             # part_of(findings) decides each question's part from its findings again, not from Claude's draft.

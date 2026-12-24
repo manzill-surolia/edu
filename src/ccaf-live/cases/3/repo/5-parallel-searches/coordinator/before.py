@@ -20,28 +20,22 @@ class Before(Research):
     def instructions(self) -> str:
         return OLD_INSTRUCTIONS
 
+    #   Good practice: ask Claude to start independent subagents in one reply, because Agent calls sent in the same message can run at the same time.
+
+    #   Bad practice: Before.held_back in coordinator/before.py accepts one search per reply, so four independent searches run one after another: 8 minutes instead of 2:30.
+
     def held_back(self, calls: list) -> dict[str, str]:
-        # Step 1: Show the first problem: the coordinator spawns its four search subagents one per turn, and code accepts it.
-        #
-        #   Devices, patient data, liability and daily use each wait for the search before them, although none of the searches depends on another, so 8 minutes of searching pass one after another.
-        #
-        #   Good practice: ask Claude to start independent subagents in one reply, because Agent calls sent in the same message can run at the same time.
-        #   Bad practice: Before.held_back in coordinator/before.py accepts one search per reply, so four independent searches run one after another: 8 minutes instead of 2:30.
-        #
-        #   This is the team before the fix, kept to compare with it: Before.held_back(calls) holds nothing back, so every reply runs as Claude sent it.
-        # An empty dict means that no call is held back: a reply with one search runs, and the next search waits for the next reply.
+        # Step 1:
+
         return {}
 
+    #   Good practice: read the gaps that synthesis reports before publishing, and turn each one into work, because a note in the draft does nothing by itself.
+
+    #   Bad practice: Before.not_yet in coordinator/before.py never waits, so the report goes out as soon as synthesis returns, with its own note about missing sources unread.
+
     def not_yet(self) -> str:
-        # Step 2: Show the second problem: the coordinator publishes the report as soon as synthesis returns.
-        #
-        #   The synthesis subagent's report notes that it found no EU sources, but nothing turns that note into a search, so the report goes out at 9:00 without the EU.
-        #
-        #   Good practice: read the gaps that synthesis reports before publishing, and turn each one into work, because a note in the draft does nothing by itself.
-        #   Bad practice: Before.not_yet in coordinator/before.py never waits, so the report goes out as soon as synthesis returns, with its own note about missing sources unread.
-        #
-        #   This is the old check before publishing: Before.not_yet() never has a reason to wait, so publish_report goes through at once.
-        # An empty reason means "publish it": the gap that synthesis named is never read.
+        # Step 2:
+
         return ""
 
     def report_start(self, calls: list, reasons: dict[str, str]) -> None:

@@ -54,15 +54,12 @@ jobs:
           git -c core.quotePath=false diff "origin/$BASE...HEAD" > pr.diff
           python3 -m ci.diff_lines pr.diff > numbered.diff
 
-      # Step 3: Run Claude Code in CI with the -p flag to prevent interactive input hangs, and get data, not prose.
-      #
-      #   Without -p, Claude Code waits for a person to type, and nobody sits at a GitHub runner; with it, the review runs once, prints its result and exits, so the job goes on.
-      #
       #   Good practice: run Claude Code in CI with -p, plus --output-format json and --json-schema, so it runs once, exits and prints data the next step can read.
+
       #   Bad practice: running claude without -p in a CI job: it waits for a person to type, nobody does, and the job hangs until it times out.
-      #
-      #   --output-format json with --json-schema makes that result data checked by the schema, which ci/post_comments.py reads with read_result(stdout).
-      # The key is in this step only; the step that posts the comments has GitHub's token and no key.
+
+      # Step 3:
+
       - name: Run Claude Code
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

@@ -28,14 +28,12 @@ class Role:
     tools: tuple[str, ...]
 
 
-# Step 2: Scoped tool access: give each agent only the tools needed for their role.
-#
-#   The researcher finds out what happened at an event, the claims checker says what the policy pays for each claim, and the writer turns their findings into a report. A tool that is never sent can't be chosen, so restricting each subagent's tool set is the surest way of preventing cross-specialization misuse: the prompt doesn't have to forbid anything, and every call has less to choose from.
-#
 #   Good practice: Send each subagent only the tools its role needs, because Claude can't call a tool it was never given, so no prompt has to forbid it.
+
 #   Bad practice: Giving every agent the full list and writing "don't search" in its prompt: the tools are still there, and an agent may use them anyway.
-#
-#   So each Role has a job, its system prompt, and one short tuple of tool names, four for the researcher, two for the claims checker and three for the writer, and tools_for(role) sends only those.
+
+# Step 2:
+
 TEAM = {role.name: role for role in [
     # The researcher: record_event and the three look-ups, to find out what happened and where it is written.
     Role("researcher", """You are the researcher of a small team at Larkway Travel Insurance. You find out what happened at an \

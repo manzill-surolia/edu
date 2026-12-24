@@ -39,15 +39,13 @@ def chunks(source: str, of: int) -> list[Chunk]:
     top, public = take_apart(source)
     if not 1 <= of <= len(public):
         raise ValueError(f"{len(public)} functions can't make {of} chunks")
-    # Step 5: Chunk Large Files for Retry: cut each file between two functions, never after so many lines.
-    #
-    #   In the pretend run, prices/france_freight.py of pr-1064 has 4,496 tokens, and the window holds 4,000. Cutting it after a number of lines, as split -l does, can cut a function in two, and then no chunk holds it whole and no test can call it. Cut between functions, it becomes three chunks of about 1,700 tokens, area_01 to area_32 and so on, and each still has the imports and constants at the top.
-    #
+
     #   Good practice: Split input that is too long at natural boundaries (functions, sections), and repeat the shared context, such as imports, in every chunk.
+
     #   Bad practice: Cutting a file every N lines (split -l) splits functions in half, and Claude can't write a test for code it never sees whole.
-    #
-    #   So take_apart(source) splits the file into its top and its public functions, and chunks(source, of) puts the functions into "of" chunks of about the same size.
-    # groups holds the chunks being filled; total and done measure the functions' text, so the chunks come out about equal.
+
+    # Step 5:
+
     groups, total, done = [[]], sum(len(text) for _, text in public), 0
     for i, piece in enumerate(public):
         # The chunks that are still empty: each one needs a function.

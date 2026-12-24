@@ -58,16 +58,13 @@ def judge(finding: dict, labels: list[dict]) -> dict | None:
     return bug or next((label for label in here if not label["bug"]), None)
 
 
+#   Good practice: Grade Claude's reviews against what people decided on past pull requests, and count the missed bugs next to the false positives.
+
+#   Bad practice: Counting only "fewer comments" as success can hide a review that now also misses real bugs.
+
 def score(reviews: dict[str, list[dict]], labels: dict[str, list[dict]] = LABELS) -> Score:
-    # Step 7: Test on past PRs to verify the false positive rate: compare every finding with what people decided.
-    #
-    #   A review can't grade itself: only the team knows that no try/catch around User.create() is fine in a route and a bug in a nightly job. evals/labels.json holds their decision for the lines of each pull request. And "fewer comments" alone could also mean fewer bugs found, so the missed bugs are counted next to the false positives.
-    #
-    #   Good practice: Grade Claude's reviews against what people decided on past pull requests, and count the missed bugs next to the false positives.
-    #   Bad practice: Counting only "fewer comments" as success can hide a review that now also misses real bugs.
-    #
-    #   So every finding gets the label of its line, and the reviews are added up into bugs found, bugs missed and findings that are no bug, in score(reviews, labels).
-    # One Score adds up all the reviews it gets: what was posted, the bugs found and missed, and the findings that are no bug.
+    # Step 7:
+
     total = Score()
     for name, issues in reviews.items():
         found = set()
@@ -166,15 +163,12 @@ def main() -> None:
     say(f"[7] BEFORE: {in_words(score(before))}")
     say(f"[7] AFTER:  {in_words(score(after))}")
 
-    # Step 8: Keep up False Positive Prevention: read what is still posted and is no bug, and write that rule.
-    #
-    #   With the new standards a finding can still be no bug, for example an ORDER BY taken from a fixed list in the code, read as SQL injection. Each one is a pattern without a rule, or with a rule Claude reads another way. Writing or rewording that rule and comparing again is how the standards get better, as long as the real bugs are still found.
-    #
     #   Good practice: After each prompt change, read every false positive that is left, write or reword the rule it needs, and measure again.
+
     #   Bad practice: Calling the prompt finished after one good comparison: the false positives left, like a safe ORDER BY read as SQL injection, keep coming back.
-    #
-    #   So the run ends with every false positive that is left, next to the team's reason, from score(reviews, labels) of the new reviews.
-    # score(after) counts the reviews with the standards; done.false holds each finding that is no bug, with the team's reason.
+
+    # Step 8:
+
     done = score(after)
     say(f"[8] still posted, and no bug: {len(done.false) or 'none'}")
     for issue, why in done.false:

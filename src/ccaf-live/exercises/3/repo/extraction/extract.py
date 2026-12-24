@@ -24,16 +24,13 @@ def ask(document: str) -> str:
     return f"<document>\n{document}\n</document>\n\nCall record_study once with what this document states."
 
 
+#   Good practice: force the call with tool_choice "any" or a named tool when you always need structured output; with "auto", handle a reply that is plain text.
+
+#   Bad practice: using "auto" and assuming a tool call always comes back: Claude may answer in words, and code that reads the tool input finds nothing.
+
 def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_tokens: int = 16000) -> dict:
-    # Step 4: Ask for one strict tool call with tool_choice: "auto", where the model may return text instead of calling a tool.
-    #
-    #   tool_choice says how free Claude is to call a tool: "any" or a named tool forces a call, while "auto" only allows one, so Claude may answer in plain words instead. Here SYSTEM and ask(document) both ask for record_study once, and the tool's strict flag holds its arguments to the schema, so a call that comes back has the record's shape.
-    #
-    #   Good practice: force the call with tool_choice "any" or a named tool when you always need structured output; with "auto", handle a reply that is plain text.
-    #   Bad practice: using "auto" and assuming a tool call always comes back: Claude may answer in words, and code that reads the tool input finds nothing.
-    #
-    #   So every request carries the record_study tool and "auto", and extract(client, content) asks a second time when no tool call comes back: request_for(content, system, tool, max_tokens) builds each request.
-    # One tool, TOOL from schemas/study_record.py, whose input_schema is the record and whose strict flag holds Claude to it.
+    # Step 4:
+
     return {"model": MODEL, "max_tokens": max_tokens, "system": system, "tools": [tool],
             # auto allows a tool call without forcing it; disable_parallel_tool_use keeps it to one record per paper.
             "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
@@ -41,16 +38,13 @@ def request_for(content: str, system: str = SYSTEM, tool: dict = TOOL, max_token
             "messages": [{"role": "user", "content": content}]}
 
 
+#   Good practice: read the tool input only when stop_reason is "tool_use", and treat every other stop (max_tokens, refusal, end_turn) as no record.
+
+#   Bad practice: taking the tool input whatever the stop_reason: a reply cut off at max_tokens can put a half-written record in your database.
+
 def read_record(message) -> dict | None:
-    # Step 5: Take the structured data from the tool_use response, only when stop_reason is "tool_use".
-    #
-    #   A reply can end in several ways. When it stops with "tool_use", Claude finished its call to record_study and the arguments are the whole record. When it stops at max_tokens the arguments may be cut off halfway, and after a refusal there is no record at all: reading those would put broken data in the database.
-    #
-    #   Good practice: read the tool input only when stop_reason is "tool_use", and treat every other stop (max_tokens, refusal, end_turn) as no record.
-    #   Bad practice: taking the tool input whatever the stop_reason: a reply cut off at max_tokens can put a half-written record in your database.
-    #
-    #   So the reason the reply stopped is checked first, and only then is the tool call's input taken as the record: read_record(message) does both.
-    # Any other stop (max_tokens, refusal, or a plain-text end_turn) gives no record: None.
+    # Step 5:
+
     if message.stop_reason != "tool_use":
         return None
     # The record is the input of the first tool_use block in message.content, or None if there is none.

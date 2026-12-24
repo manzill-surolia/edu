@@ -23,15 +23,12 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
         response = ask(client, messages)
         run.rounds, run.answer = round_no, words(response)
 
-        # Step 1: Show bug 1, checking natural language for completion: the word "summary" decides when to stop.
-        #
-        #   In round 4 Claude writes "Summary so far: login.py calls sign_in.py." while the same reply still asks to read three more files. The old loop sees the word and stops, so it returns incomplete answers before all tools finish executing: half a trace goes out as the answer.
-        #
         #   Good practice: End an agent loop on stop_reason, never on words in Claude's text, because a reply can say "Summary" and still ask for tools.
+
         #   Bad practice: Stopping when "summary" appears (waits_for_a_word) skips the calls of that reply and returns half a trace as the answer.
-        #
-        #   This is the loop as it was: waits_for_a_word(client, question, log) looks for the word in Claude's text and returns as soon as it finds it.
-        # words(response) is all of Claude's text in the reply; one "summary" in it is enough to stop the loop.
+
+        # Step 1:
+
         if "summary" in run.answer.lower():
             log(f'[1] round {round_no}: "summary" is in the text, so it returns')
             # calls_in(response) still holds the tool calls of that reply: none of them ever runs.
@@ -40,15 +37,12 @@ def waits_for_a_word(client, question: str, log=quiet) -> Exploration:
             run.stopped_by, run.finished = "the word", True
             return run
 
-        # Step 2: Show bug 2, not checking stop_reason at all: it keeps calling Grep even after finding all results.
-        #
-        #   In another run Claude ends its turn with the full answer but never writes "summary". The loop doesn't read stop_reason, so it can't see that Claude is done: it sends "Continue.", and Claude, with nothing left to find, keeps calling Grep repeatedly with slight query variations until the cap of 10.
-        #
         #   Good practice: Read stop_reason on every reply: "end_turn" means Claude has finished, so return its answer instead of asking it to go on.
+
         #   Bad practice: Sending "Continue." after a finished answer, as the old loop does, makes Claude repeat its searches with small changes until the cap is hit.
-        #
-        #   This is the same old loop on replies without the word: waits_for_a_word(client, question, log) runs the calls with run_calls(response, run) and answers a reply without calls with "Continue.".
-        # run_calls(response, run) runs whatever calls the reply has; the reply with the answer has none.
+
+        # Step 2:
+
         results = run_calls(response, run)
         messages.append({"role": "assistant", "content": response.content})
         # With no results to send, "Continue." takes their place, and the finished answer is passed over.

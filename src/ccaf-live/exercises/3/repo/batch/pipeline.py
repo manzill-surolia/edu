@@ -46,15 +46,12 @@ def process(client, papers: list[dict], log=lambda line: None) -> SimpleNamespac
             log(f"[3]   {cid}: {step}")
             failed[-1].add(paper_of(cid))
 
-            # Step 4: Resubmit failed documents with modifications (e.g., chunking oversized documents), and only those.
-            #
-            #   Sending all 100 papers again because 5 failed would pay twice for the 95 that worked. And a failure sent back unchanged can fail again: paper-007 is longer than MAX_CHARS, so it is cut into parts that each fit, and each part gets an id made from the paper's (paper-007_part1), so its result finds its way back to be merged.
-            #
             #   Good practice: resubmit only the requests that failed, each changed so it can succeed (split, more max_tokens), under an id that leads back to its document.
+
             #   Bad practice: sending the whole batch again because a few failed: you pay twice for the ones that worked, and an unchanged failure can fail again.
-            #
-            #   So the next round is built from the failures only, each changed the way next_step() said, and its route is chosen from the hours left: this runs inside process(client, papers, log).
-            # split(document) cuts a long paper into parts; each gets its own custom_id, and parts_of remembers them for merge(parts).
+
+            # Step 4:
+
             if step == "split":
                 pieces = {f"{cid}_part{n}": piece for n, piece in enumerate(split(text[cid]), 1)}
                 text |= pieces

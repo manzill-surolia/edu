@@ -32,15 +32,13 @@ def load_shop() -> dict[str, str]:
     return {f.relative_to(PROJECT).as_posix(): f.read_text(encoding="utf-8") for f in files}
 
 
+#   Good practice: before you choose how to work with Claude on a request, measure how many files it touches; a short title can hide a change to most of the code.
+
+#   Bad practice: judging the size from the title: 'migrate to Fastify' sounds like one job, and Claude starts editing a 47-file change directly.
+
 def affected(shop: dict[str, str]) -> dict[str, str]:
-    # Step 1: Check the request in the code: the migration affects 47 files, 12 API routes, middleware stack, error handling.
-    #
-    #   The title "Migrate our codebase from Express.js to Fastify" says nothing about size; only the code shows that 47 of the shop's 54 files are tied to Express: 8 route files, 6 shared handlers, 4 set-up files and 29 tests.
-    #
-    #   Good practice: before you choose how to work with Claude on a request, measure how many files it touches; a short title can hide a change to most of the code.
-    #   Bad practice: judging the size from the title: 'migrate to Fastify' sounds like one job, and Claude starts editing a 47-file change directly.
-    #
-    #   So the size is measured, not guessed, by reading every file for what ties it to Express: affected(shop) returns each such file with its kind.
+    # Step 1:
+
     found = {}
     # code_of(text) leaves out the comments; the first pattern of EXPRESS that matches gives the kind: tests, set-up, route files or shared handlers.
     for name, text in shop.items():

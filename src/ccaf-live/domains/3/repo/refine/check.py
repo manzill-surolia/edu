@@ -122,15 +122,13 @@ def failures(job: Job, results: list[Result]) -> str:
         return ""
     if isinstance(wrong[0].got, NotRun):
         return f"I could not run {job.path}: {wrong[0].got}."
-    # Step 4: Send specific test cases with example input and expected output back: each failing case, with what came out.
-    #
-    #   When some cases fail, "it still gets some titles wrong" leaves Claude with the same guess. In the scripted run, slug turns "What's for Dinner?" into what-s-for-dinner and "Café Crème" into caf-cr-me: the failing case itself, with its input, what was expected and what came out, shows exactly which edge case handling is missing.
-    #
+
     #   Good practice: send back each failing case with its input, expected and actual output, and ask Claude to fix the rule behind them, not only those inputs.
+
     #   Bad practice: replying "it still gets some titles wrong": Claude can't see which cases fail or how, so it guesses again.
-    #
-    #   So the next message is the failing cases themselves, iterating by sharing test failures, and it asks to keep the other cases right: failures(job, results) writes it, and until_right(work, say) sends it until no case fails.
-    # One block per failing case: what it shows, the input, the expected result, and what the code gave, plain(result.got).
+
+    # Step 4:
+
     blocks = [f"{job.name}: {result.case.shows}\n  input:    {result.case.given!r}\n  expected: {result.case.want!r}\n  got:      {plain(result.got)}"
               for result in wrong]
     # The count comes first, and the message asks for the rule behind the cases, not a patch for these inputs only.

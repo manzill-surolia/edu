@@ -22,15 +22,12 @@ def route(claim_type: str, record: dict, limits: dict[str, float | None]) -> tup
     if not record:
         return DETAILED, "no record"
 
-    # Step 8: Call with calibrated thresholds: route each claim to auto-process, routine review or detailed review.
-    #
-    #   A claim whose weakest field is under its type's threshold may well be wrong, and a null has no value to process, so they need a person; sending only those keeps the limited reviewer capacity for the claims that need it.
-    #
     #   Good practice: let output skip a person only when its least-sure field clears its type's measured threshold, and send nulls, flags and unknown types to review.
+
     #   Bad practice: routing on a record's average confidence: one very sure field hides a doubtful amount, and the wrong claim goes through with no person looking.
-    #
-    #   So a null or a field under 0.80 gets a detailed review, a field under the threshold or a flag a routine one, and the rest goes on alone: route(claim_type, record, limits) returns where the claim goes and why.
-    # The flags Claude raised, such as amount_is_range, go along as the reason a person reads.
+
+    # Step 8:
+
     flags = ", ".join(map(str, record.get("flags") or []))
     # gaps(record, fields): a null has no value to work with, so a person looks in detail, however sure Claude was.
     if missing := gaps(record, fields):

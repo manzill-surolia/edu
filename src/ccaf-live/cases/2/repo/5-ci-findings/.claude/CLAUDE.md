@@ -22,15 +22,9 @@ pull request (`.github/workflows/pr-review.yml`, `ci/`).
 
 These rules are for a review of a pull request, in GitHub Actions (`claude -p`) or on a developer's computer.
 
-<!-- Step 2: Update CLAUDE.md with CI/CD-specific instructions: say what each severity level means for this team.
-
-The schema lets a review say CRITICAL, HIGH, MEDIUM or LOW but not what they mean, so one run could call a 500 that should be a 404 HIGH, and the next run LOW; written here, the levels mean the same in every review.
-
-Good practice: write in CLAUDE.md what each severity level means for your team; a schema only lists the names, so without the meanings Claude has to guess them.
-Bad practice: leaving the levels undefined: the same bug can be HIGH in one run and LOW in the next, so nobody can sort or block on them.
-
-The claude -p run of the workflow loads this file like any session in this folder, so the reviewer gets the rules with no word in the prompt, and levels() in ci/review_pr.py reads both lists, so the run can show that these levels are the schema's.
--->
+<!-- Good practice: write in CLAUDE.md what each severity level means for your team; a schema only lists the names, so without the meanings Claude has to guess them. -->
+<!-- Bad practice: leaving the levels undefined: the same bug can be HIGH in one run and LOW in the next, so nobody can sort or block on them. -->
+<!-- Step 2: -->
 <!-- Each level is one line that starts with its name, the same four names as in .claude/schemas/pr-review-schema.json. -->
 ### Severity levels
 - CRITICAL: a security hole that somebody can use, lost data, or an app that is down

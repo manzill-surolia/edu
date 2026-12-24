@@ -57,15 +57,13 @@ class MarketReport:
             return fail(f"Use start_subagent with a task, subagent {' or '.join(TEAM)}, and area {' or '.join(self.areas)}.")
         if self.starts[where] == MOST_STARTS:
             return fail(f"{where} has had {MOST_STARTS} subagents. Go on with what there is.")
-        # Step 6: Enable coordinator recovery: the coordinator decides what to try again.
-        #
-        #   Only the coordinator sees the whole question, so only it can judge what is worth trying again, and how. A subagent knows its own task; it doesn't know whether another source would do, or which chapters of a long text matter.
-        #
+
         #   Good practice: let the coordinator, which sees the whole question, choose how to recover from an error, and cap its tries in code so it can't loop forever.
+
         #   Bad practice: having each subagent decide alone to switch source or drop its area: it can't see the whole question, so it may give up on what matters.
-        #
-        #   So every error carries its alternatives, and the coordinator chooses: a subagent again with a narrower task, another source, or going on without that area. call_tool(name, args) carries out that choice; code only limits how often, with MOST_STARTS (3) starts per area, checked just above.
-        # Count this start of the area: a second start means the coordinator is trying again.
+
+        # Step 6:
+
         area, self.starts[where] = self.areas[where], self.starts[where] + 1
         if self.starts[where] > 1:
             self.log(f"[6] coordinator, again {where}: {task}")
@@ -73,15 +71,13 @@ class MarketReport:
         run_subagent(self.client, who, task, area, self.given_up, self.log, self.wait)
 
         self.tell_a_person(area)
-        # Step 4: Return structured error context with the results, so the coordinator can make appropriate decisions.
-        #
-        #   There are two easy ways to get this wrong. One is silently suppressing errors: a failed area comes back as an empty list, which looks exactly like success with nothing found. The other is terminating entire workflows because one call failed, so every other area's good results are thrown away too.
-        #
+
         #   Good practice: send the coordinator each subagent's findings, status and errors together, so it can tell "nothing found" from "partial" and "failed".
+
         #   Bad practice: hiding a failure as an empty result, or stopping the whole run when one call fails: either way the coordinator decides on a wrong picture.
-        #
-        #   Instead, each area goes up to the coordinator as one piece: its findings, its status and its errors side by side. In error reporting, the status keeps "nothing found" apart from "partial" and "failed", and every error says what was attempted, its partial results and the alternatives. call_tool(name, args) sends that piece back.
-        # Area.as_result() in coverage.py builds the piece from the calls the subagents made.
+
+        # Step 4:
+
         result = area.as_result()
         self.log(f"[4] result for {where}: {area.status}" + "".join(f", {e['person']} is with a person" for e in result["errors"] if "person" in e))
         # The log shows what each error gives the coordinator: what was attempted, its category, is_retryable, partial results and alternatives.
@@ -96,15 +92,12 @@ class MarketReport:
     def tell_a_person(self, area: Area) -> None:
         for call, error in area.errors.items():
             if CATEGORIES[error["category"]].needs_person:
-                # Step 5: Errors they cannot resolve go to a person, at once.
-                #
-                #   Some errors no subagent can fix, however often it tries. The bank may have no right to read a source, or a source may reply in a way nobody understands. Waiting won't help, and neither will Claude guessing.
-                #
                 #   Good practice: send errors no retry can fix (no right to read, a reply nobody understands) to a person in code at once, instead of letting Claude retry or guess.
+
                 #   Bad practice: letting the agent keep retrying or working around an access error: it can't succeed, and Claude may fill the gap with a guess.
-                #
-                #   So code writes a note for a person straight away, one note per failed call, and the error says who has it: tell_a_person(area) does it for each error whose CATEGORIES[category].needs_person is True.
-                # self.notes remembers the note for each call, so the same problem is never handed over twice.
+
+                # Step 5:
+
                 if call not in self.notes:
                     # customers.hand_over({...}) gives the note to a person: the date, the reason, the call, what it is needed for and what to do.
                     self.notes[call] = customers.hand_over({

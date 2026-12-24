@@ -35,15 +35,12 @@ def check(record: dict, text: str) -> list[Found]:
     if record["kind"].casefold() != "invoice":
         return []
 
-    # Step 3: Identify when retries will be ineffective: look in the document before asking again about an empty field.
-    #
-    #   A retry helps when the value is there and was misread or overlooked, like the line amounts of BF-61. It can't help when the information is simply absent from the source document, like a tax number that was never printed: asking again would only invite a made-up value.
-    #
     #   Good practice: before retrying on an empty field, check that the document shows a value is there; when it is simply missing, empty is the right answer.
+
     #   Bad practice: asking Claude again about every empty field: for a value that was never printed, the only new answer it can give is a made-up one.
-    #
-    #   So an empty field becomes an error only when the document points to a value for it; everywhere else empty is the right answer: check(record, text) does this first.
-    # empty(record) lists the fields with no value; evidence(field, record, text) keeps those the document points to, and says why.
+
+    # Step 3:
+
     found = [Found("overlooked", field, f"{field} is {'empty' if field == 'lines' else 'null'}, but {why}")
              for field in empty(record) if (why := evidence(field, record, text))]
 
@@ -51,15 +48,12 @@ def check(record: dict, text: str) -> list[Found]:
     # was misread, made up, or changed to end an error.
     found += [Found("not_printed", field, f"{field}: {value} is not in the document") for field, value in unprinted(record, text)]
 
-    # Step 2: Catch semantic validation errors by holding the record's values against each other.
-    #
-    #   Tool use eliminates schema syntax errors: every value has the right type. But semantic validation errors remain, like an invoice dated after the day it is due, or a total that isn't the sum of its lines. A schema looks at one value at a time, so it can't see them.
-    #
     #   Good practice: check Claude's record in code by comparing its values with each other (dates, sums), and name both values in every finding.
+
     #   Bad practice: stopping at schema validation, or reporting only "invalid record": a due date before the invoice date passes, or Claude can't tell what to fix.
-    #
-    #   So code compares the values, and each finding names both of them, never just "invalid record": check(record, text) returns the Found list.
-    # dates_disagree(record) finds an invoice written after its due date, like NL-0912 read as April 3 from 04.03.2026.
+
+    # Step 2:
+
     if why := dates_disagree(record):
         found.append(Found("date_order", "invoice_date", f"invoice_date and due_date can't both be right: {why}"))
     # sums_disagree(record) holds stated_total against the lines added up; unread(record, text) adds the amounts the record left out.

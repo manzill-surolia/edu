@@ -78,17 +78,14 @@ class Sources:
         self.room -= data.get("tokens", 0) if isinstance(data, dict) else 0
         return result
 
+    #   Good practice: retry only transient failures (timeouts, busy servers) in code, with a short wait, and pass any other error up to Claude with what was tried.
+
+    #   Bad practice: retrying every error the same way: a wrong input or a missing right to read fails again each time, and only wastes time and tokens.
+
     def ask(self, name: str, args: dict) -> dict:
         """One call, made again only when that can help."""
-        # Step 3: Implement local recovery for transient failures.
-        #
-        #   Some failures go away on their own: a timeout or a busy server may answer if we simply ask again a moment later. These are transient failures. Other failures won't change by waiting: a wrong input, a missing right to read, a text that is too long. Retrying those only wastes time.
-        #
-        #   Good practice: retry only transient failures (timeouts, busy servers) in code, with a short wait, and pass any other error up to Claude with what was tried.
-        #   Bad practice: retrying every error the same way: a wrong input or a missing right to read fails again each time, and only wastes time and tokens.
-        #
-        #   So the subagent repairs what it can by itself, and will only propagate errors it cannot resolve, with what was attempted and its partial results: Subagent.ask(name, args) makes the call, and again only when that can help.
-        # Up to TRIES (3) tries of the very same call.
+        # Step 3:
+
         for attempt in range(1, TRIES + 1):
             try:
                 raw = ask_source(name, args, self.room)

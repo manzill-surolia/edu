@@ -20,14 +20,12 @@ def obj(**fields: dict) -> dict:
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
 
-# Step 2: Design schema fields as optional (nullable), with enum values like "unclear" for ambiguous cases and "other" + detail.
-#
-#   Claude needs a true answer for every document, gaps included. A till slip has no due date, a pro forma is neither an invoice nor a receipt, and a bare "$" doesn't say which dollar: null, "other" and "unclear" let Claude say exactly that instead of making something up.
-#
 #   Good practice: write "may be missing" as a type that allows null, ["string", "null"], and add "other" and "unclear" to lists, so Claude can say what is really there.
+
 #   Bad practice: a list with no "other" or "unclear", such as only GBP, EUR and USD: Claude must force a bare "$" into one of them, and the guess looks certain.
-#
-#   So a field the document may not state can be null, doc_type has "other" with a doc_type_detail string, and currency has "other" and "unclear": FIELDS holds them, and obj(**fields) still puts every key in required.
+
+# Step 2:
+
 FIELDS = {
     # doc_type has "other" for a kind nobody listed, and doc_type_detail (null otherwise) says what it is, such as "pro forma invoice".
     "doc_type": {"type": "string", "enum": ["invoice", "receipt", "credit_note", "other"]},

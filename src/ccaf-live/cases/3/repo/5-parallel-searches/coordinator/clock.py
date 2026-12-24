@@ -37,17 +37,14 @@ class PretendClock:
         self.now = 0.0
         self.rows: list[Row] = []
 
+    #   Good practice: run the tool calls of one reply concurrently in your loop, so the total time is the slowest subagent, not the sum of all of them.
+
+    #   Bad practice: running a reply's calls one after another in your own loop: Claude asked for them together, yet the time adds up as if it had sent one per turn.
+
     def together(self, jobs: list[tuple]) -> list:
         """Run the subagents of ONE reply. A job is a name and a function; the function returns a result with .seconds."""
-        # Step 4: Run the parallel subagents of one reply side by side: move the clock on by the slowest of them.
-        #
-        #   Searches of 2:00, 2:30, 1:30 and 2:00 take 8:00 one after another, but started together they take 2:30, the time of the slowest; with one search per reply that saving is lost.
-        #
-        #   Good practice: run the tool calls of one reply concurrently in your loop, so the total time is the slowest subagent, not the sum of all of them.
-        #   Bad practice: running a reply's calls one after another in your own loop: Claude asked for them together, yet the time adds up as if it had sent one per turn.
-        #
-        #   The fix counts a reply's subagents as started together, since a browser has no threads to run them side by side: PretendClock.together(jobs).
-        # Each job is a name and its work(); here they run one by one, and each Result carries its pretend seconds from the library.
+        # Step 4:
+
         results = [work() for _, work in jobs]
         # Every Row starts at self.now, the moment that the reply's subagents start together.
         rows = [Row(name, self.now, result.seconds) for (name, _), result in zip(jobs, results)]

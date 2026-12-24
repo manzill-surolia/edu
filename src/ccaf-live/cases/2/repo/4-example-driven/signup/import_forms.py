@@ -63,15 +63,13 @@ def doubts(form: dict, record: object) -> list[str]:
     return found
 
 
+#   Good practice: try Claude's code on real data too, and add each wrong result as a new test case, so every later version is checked against it.
+
+#   Bad practice: trusting the code because the few examples pass: real input such as 31/02/2010 was never tested, and the same bug can come back in a later version.
+
 def import_forms(function, forms: list[dict]) -> dict[str, list[str]]:
-    # Step 7: Try the function on real forms; a wrong one is the next test case, for future regression testing.
-    #
-    #   The four cases hold what somebody thought of, the club's 8 forms hold more, such as 31/02/2010 and 1979-08-30; a form whose result can't be right is the next case to write down in examples/cases.json.
-    #
-    #   Good practice: try Claude's code on real data too, and add each wrong result as a new test case, so every later version is checked against it.
-    #   Bad practice: trusting the code because the few examples pass: real input such as 31/02/2010 was never tested, and the same bug can come back in a later version.
-    #
-    #   No result is written down for these forms, so any result is checked for what can't be right: import_forms(function, forms) sorts them into clean, ask again and wrong.
+    # Step 7:
+
     done: dict[str, list[str]] = {"clean": [], "ask again": [], "wrong": []}
     # call(function, form) runs the function on one form, and doubts(form, record) finds what can't be right in the result.
     for form in forms:

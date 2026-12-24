@@ -41,16 +41,13 @@ RESOURCES = [{"uri": CATALOG, "name": "All policies", "mimeType": "application/j
                              "from the day in as_of: for one payout use the tool verify_claim_against_policy."}]
 
 
+#   Good practice: Say in an MCP tool's description what it finds that built-in tools such as Grep can't, because Claude picks among all its tools by their descriptions.
+
+#   Bad practice: Leaving the search tool's text plain: Claude uses Grep on data that isn't in files, gets "No matches", and reports it as a true answer.
+
 def beside_grep(tool: dict) -> dict:
-    # Step 8: Stop Claude preferring built-in tools: say in the search tool's text what it finds that Grep can't.
-    #
-    #   In Claude Code, Grep is on the same list as our tools, and it reads files. Our documents are not files, so asked where a document says that bags left unattended are not covered, Grep finds "No matches", which looks just like a true answer. query_document_index is one of the more capable MCP tools here, but its old text never said so.
-    #
-    #   Good practice: Say in an MCP tool's description what it finds that built-in tools such as Grep can't, because Claude picks among all its tools by their descriptions.
-    #   Bad practice: Leaving the search tool's text plain: Claude uses Grep on data that isn't in files, gets "No matches", and reports it as a true answer.
-    #
-    #   The fix is enhancing MCP tool descriptions: BEYOND_GREP adds a sentence each to the search tool's PURPOSE, USE WHEN and RETURNS, and beside_grep(tool) writes them into the text that tools/list sends.
-    # BEYOND_GREP has the three sentences for query_document_index only; any other tool gets three empty ones and stays as it is.
+    # Step 8:
+
     purpose, use_when, returns = BEYOND_GREP.get(tool["name"], ("", "", ""))
     # Each sentence goes at the end of its own line; the one for RETURNS stands in brackets, so check.py still reads just the fields.
     lines = [line + (f" {purpose}" if line.startswith("PURPOSE: ") and purpose else "")
@@ -63,16 +60,13 @@ def beside_grep(tool: dict) -> dict:
 SERVED = [beside_grep(tool) for tool in TOOLS]  # what tools/list sends: the contracts, and what Grep can't see
 
 
+#   Good practice: Offer a short, seldom-changing list as an MCP resource that Claude reads once, instead of making it call a tool for each item just to see what exists.
+
+#   Bad practice: Making Claude call a tool ten times only to see what each of ten policies pays: slow and costly, when one read of a resource would show it all.
+
 def catalog() -> dict:
-    # Step 6: Expose content catalogs as MCP resources: all policies in one policy://catalog to read once.
-    #
-    #   Ten new claims came in, and for each one Claude would ask what its policy pays: ten tool calls, one after another, only to see what there is. A resource gives Claude visibility into available data without them: the list of all policies is short, seldom changes, and reading it changes nothing.
-    #
-    #   Good practice: Offer a short, seldom-changing list as an MCP resource that Claude reads once, instead of making it call a tool for each item just to see what exists.
-    #   Bad practice: Making Claude call a tool ten times only to see what each of ten policies pays: slow and costly, when one read of a resource would show it all.
-    #
-    #   So the claims server offers policy://catalog in RESOURCES, exposing content catalogs to reduce exploratory tool calls, while a payout still asks the tool, as the copy can be old: catalog() builds it from the policies' own texts.
-    # documents.policy_terms(policy_id) reads each policy's own text, for every policy in store.POLICIES.
+    # Step 6:
+
     policies = [documents.policy_terms(policy_id) for policy_id in store.POLICIES]
     # For each kind of cover in policy["covers"], the copy keeps only the limit, the deductible and what is not covered.
     result = []

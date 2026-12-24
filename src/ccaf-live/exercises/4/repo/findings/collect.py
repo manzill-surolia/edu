@@ -41,15 +41,12 @@ class Research:
         """Take over one subagent's output. Returns what was wrong with it."""
         problems = []
         for finding in output["findings"]:
-            # Step 2: Check each finding's evidence excerpt against the source it names, before keeping it.
-            #
-            #   A schema makes sure every finding has an excerpt, not that the excerpt is real. In the scripted run the document analyst reports "Mentors prefer to meet in person." from mentoring-review.pdf, with an excerpt that the review does not contain.
-            #
             #   Good practice: check in code that every quote Claude returns is really in the source it names; a schema guarantees the field exists, not that its text is true.
+
             #   Bad practice: trusting any finding that matches the schema: Claude can return a plausible quote the source never had, and it reaches the report as fact.
-            #
-            #   So code looks for each excerpt in the source the finding names, and compares its date too, a plain text check with no call to Claude; not_in_source(finding) says what is wrong, or nothing.
-            # not_in_source(finding) gives a reason, such as "the excerpt is not in the source", or an empty string when the finding matches.
+
+            # Step 2:
+
             if reason := not_in_source(finding):
                 # A finding that fails is kept apart in self.rejected, with its reason, and never gets an id.
                 self.rejected.append((finding, reason))
@@ -57,15 +54,12 @@ class Research:
                 problems.append(f"{reason}: {finding['content']['claim']}")
                 continue
 
-            # Step 3: Keep structured claim-source mappings: give each finding an id in code.
-            #
-            #   A claim-source mapping ties each claim to where it came from. If every agent retyped "https://example.org/studies/hybrid-trial, 2025-03-10" each time, one wrong digit would move a claim to another source or date, and nobody would see it.
-            #
             #   Good practice: give each checked finding a short id in code and have agents cite the id, because Claude can mistype a URL or a date when it copies one.
+
             #   Bad practice: passing sources between agents as text they rewrite: each copy is a chance to alter a link or a date, and no check catches it.
-            #
-            #   So code gives each checked finding a short id, F1, F2 and so on, and keeps the finding, address and date included, where no agent can change them; Research.add(output) does it.
-            # self.findings maps each id to its whole finding. From here on, agents name a finding by its id alone, in finding_ids.
+
+            # Step 3:
+
             self.findings[f"F{len(self.findings) + 1}"] = finding
 
         self.conflicts += output["conflicts"]

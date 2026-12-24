@@ -62,15 +62,12 @@ def run_night(client, documents: list[str], needed_in: timedelta, sleep, log=lam
     night, left = Night({document: [document] for document in documents}), needed_in
     waiting = {document: document_request(document) for document in night.made_of}
     for tries in range(1, MAX_ROUNDS + 1):
-        # Step 6: Handle batch failures round by round: send only what failed, and keep every answer that came.
-        #
-        #   An answer that came is paid for, so sending the whole batch again would pay for it twice. And the next batch can take 24 hours again: if the promise doesn't leave that much, the few that failed go out as ordinary calls.
-        #
         #   Good practice: keep every batch answer that came back and resend only what failed, by batch or normal calls depending on the time left before the deadline.
+
         #   Bad practice: resubmitting the whole batch: you pay twice for answers you already have, and the new batch may take another 24 hours.
-        #
-        #   So each round sends only the requests still waiting, the way the hours left allow: run_night(client, documents, needed_in, sleep, log) runs up to MAX_ROUNDS (3) rounds.
-        # way(left) decides again with the hours left: a batch while 25 hours or more remain, else ordinary calls.
+
+        # Step 6:
+
         go, begin = way(left), "[4]" if tries == 1 else f"[6] {hours(left)} hours left:"
         # send(client, waiting, go, sleep, log) sends only `waiting`; after the first round read_round() has left just what failed in it.
         sent = send(client, waiting, go, sleep, lambda line: log(f"{begin} {line}"))

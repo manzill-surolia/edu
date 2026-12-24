@@ -27,16 +27,13 @@ from policies.escalation import StuckCheck
 class Conversation:
     """One customer's case, over as many messages as it takes."""
 
+    #   Good practice: create new state (the hooks' memory, the facts, the history) for each customer or task, so nothing one case verified or learned can leak into the next.
+
+    #   Bad practice: keeping one guard or facts object for the whole app: the previous customer stays verified, so the next one can reach that customer's orders.
+
     def __init__(self, client, log=quiet):
-        # Step 1: Start each customer's case with fresh shared context: a new guard, new case facts, an empty recap.
-        #
-        #   When Asha asks about her chair A-1002 and her hub A-1004 in one case, every look-up and every message of it shares one context: the same guard and the same case facts. None of it may carry over, or the next customer could act on her case.
-        #
-        #   Good practice: create new state (the hooks' memory, the facts, the history) for each customer or task, so nothing one case verified or learned can leak into the next.
-        #   Bad practice: keeping one guard or facts object for the whole app: the previous customer stays verified, so the next one can reach that customer's orders.
-        #
-        #   The fix is to make RefundGuard(), CaseFacts(log) and StuckCheck(self.call) inside Conversation(client, log), one set per customer.
-        # RefundGuard() holds this case's hard rules and CaseFacts(log) its exact values; the system prompt keeps the judgement calls.
+        # Step 1:
+
         self.client, self.guard, self.facts = client, RefundGuard(), CaseFacts(log)
         # StuckCheck(self.call) counts the failed calls of this case only, in front of Conversation.call(name, args).
         self.tools = StuckCheck(self.call)

@@ -40,16 +40,13 @@ class SavedSessions:
     def __init__(self) -> None:
         self.texts: dict[str, str] = {}
 
+    #   Good practice: save a long task's full message history together with the version of each document it read, so you can tell later which of its results have gone stale.
+
+    #   Bad practice: saving only the messages: when a document is replaced, nothing shows that the conversation still works from its old numbers.
+
     def save(self, session: Session) -> None:
-        # Step 1: Save the session under its name, for named session resumption: every message, and each document's version.
-        #
-        #   The API keeps nothing between calls, and CL-313 goes on for four days. To pick it up on Wednesday, the desk needs Monday's whole conversation, and it must know which version of each document that conversation read: without the versions, nobody could tell later that the quote it used has been replaced.
-        #
-        #   Good practice: save a long task's full message history together with the version of each document it read, so you can tell later which of its results have gone stale.
-        #   Bad practice: saving only the messages: when a document is replaced, nothing shows that the conversation still works from its old numbers.
-        #
-        #   So each session is saved as one JSON text under its name, messages, versions, findings and parent together: save(session) of SavedSessions writes it.
-        # json.dumps(vars(session), default=as_data) turns Claude's reply blocks into plain data, so load(name) can rebuild the session.
+        # Step 1:
+
         self.texts[session.name] = json.dumps(vars(session), default=as_data)
 
     def load(self, name: str) -> Session:
@@ -62,18 +59,15 @@ class SavedSessions:
         """This name, or one with a number behind it when there is such a session already: a new one never replaces it."""
         return next(n for n in (name, *(f"{name}-{i}" for i in range(2, len(self.texts) + 3))) if n not in self.texts)
 
+    #   Good practice: fork a session (--fork-session, or fork_session in the Agent SDK) to compare options, so each branch starts from the same work and neither sees the other.
+
+    #   Bad practice: working out two options one after the other in one conversation: the second borrows from the first, as the third old version gave replacing the repair's 30 days.
+
     # Called as self.saved.fork(session.name, f"{session.name}-{way}") in sessions/long_claim.py,
     # once for each way to settle; in Claude Code: claude --resume cl-313 --fork-session.
     def fork(self, name: str, new_name: str) -> Session:
-        # Step 6: Use fork_session to create parallel exploration branches: copy the session under a name of its own.
-        #
-        #   On Thursday afternoon Dana wants two settlements: repair the press, or replace it. Worked out one after the other in one session, the second borrows from the first: the third old version gave replacing the 30 days of the repair, $17,000 instead of $14,500. Two forks of one session both start from all it read and found, and neither sees the other.
-        #
-        #   Good practice: fork a session (--fork-session, or fork_session in the Agent SDK) to compare options, so each branch starts from the same work and neither sees the other.
-        #   Bad practice: working out two options one after the other in one conversation: the second borrows from the first, as the third old version gave replacing the repair's 30 days.
-        #
-        #   So a fork is the saved session loaded again and saved under a new name, with its parent noted, while the original stays as it is: fork(name, new_name) does it, like claude --resume cl-313 --fork-session.
-        # load(name) makes a new copy from the saved text, so nothing done with the fork changes the original.
+        # Step 6:
+
         branch = self.load(name)
         # free_name(new_name) gives the fork a name that no session has yet, and parent records where it came from.
         branch.name, branch.parent = self.free_name(new_name), name

@@ -21,16 +21,13 @@ from extraction.tools import NUMBER, TEXT, misfits, strict_tool
 IN_WORDS = INVOICE_TASK + "\nAnswer only with JSON: supplier, invoice_number, invoice_date and total, a number."
 
 
+#   Good practice: get structured data through a strict tool or the structured outputs format, so the API holds Claude to the schema; a line in the prompt holds nothing.
+
+#   Bad practice: relying on "answer only with JSON", as read_by_words does: nothing enforces it, so some replies fail json.loads or give a number as text.
+
 def read_by_words(client, document: str) -> tuple[dict | None, str]:
-    # Step 1: Don't ask for JSON in the prompt alone: it comes back with JSON syntax errors.
-    #
-    #   "Answer only with JSON" is a wish, not a rule. One reply starts with a friendly sentence, one loses a comma, one writes the total as the text "$60.00", and each time the program behind it stops. Repairing such texts in code never ends.
-    #
-    #   Good practice: get structured data through a strict tool or the structured outputs format, so the API holds Claude to the schema; a line in the prompt holds nothing.
-    #   Bad practice: relying on "answer only with JSON", as read_by_words does: nothing enforces it, so some replies fail json.loads or give a number as text.
-    #
-    #   So the old desk shows what that costs: the same words with nothing to hold Claude to them, parsed and checked by hand in read_by_words(client, document).
-    # record_request(document, IN_WORDS) without its output_config: the JSON form is asked for in words only, and nothing enforces it.
+    # Step 1:
+
     request = {k: v for k, v in record_request(document, IN_WORDS).items() if k != "output_config"}
     response = client.messages.create(**request)
     if response.stop_reason != "end_turn":
@@ -45,15 +42,12 @@ def read_by_words(client, document: str) -> tuple[dict | None, str]:
     return (None, wrong[0]) if wrong else (record, "")
 
 
-# Step 3: Don't close the schema: with no room for the truth, Claude ends up fabricating values to satisfy required fields.
-#
-#   A strict tool always fits its schema, so the schema decides what Claude can write. If po_number must be a text and the invoice has none, the only answers that fit are made up, like "PO-310" or "N/A", and "never guess" in the prompt can't change that.
-#
 #   Good practice: leave room in a strict schema for the truth (null for "not there", "other" for a new kind), since Claude's answer must fit it even when nothing true does.
+
 #   Bad practice: closing the schema, as CLOSED_TOOL does: missing order numbers come back invented, a statement is filed as an invoice, and every record still passes.
-#
-#   So the old desk keeps this closed tool to compare with: every field a plain TEXT or NUMBER and a kind enum of only two values, built with strict_tool(name, description, **fields).
-# The kind enum knows invoice and credit_note only, so a receipt or a statement must be called one of them; po_number and tax_id can't be null.
+
+# Step 3:
+
 CLOSED_TOOL = strict_tool(
     "record_invoice", "Records an invoice of a supplier.", kind={"type": "string", "enum": ["invoice", "credit_note"]},
     supplier=TEXT, invoice_number=TEXT, invoice_date=TEXT, total=NUMBER, po_number=TEXT, tax_id=TEXT)

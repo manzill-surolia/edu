@@ -28,17 +28,14 @@ class Session:
         self.blocked: list[str] = []  # writes that the mode stopped
         self.plan: dict | None = None  # the approved plan
 
+    #   Good practice: explore a large change in plan mode first: Claude Code blocks file edits there, so Claude can read and search freely without touching the code.
+
+    #   Bad practice: writing 'don't change anything yet' in the prompt instead: that is a request Claude can lose track of, while plan mode actually stops the edit.
+
     def use(self, block, mode: str) -> tuple[str, bool]:
         """One tool call: (what goes back to Claude, is it an error?). `mode` is the one Claude's message started in."""
-        # Step 3: Let the investigation phase run: plan mode explores the codebase safely, so every file change is blocked.
-        #
-        #   In plan mode Claude may Glob, Grep and Read the shop, but if it tries to Write users.js, the call is stopped before it runs, whatever reason Claude gives.
-        #
-        #   Good practice: explore a large change in plan mode first: Claude Code blocks file edits there, so Claude can read and search freely without touching the code.
-        #   Bad practice: writing 'don't change anything yet' in the prompt instead: that is a request Claude can lose track of, while plan mode actually stops the edit.
-        #
-        #   The mode is a value in our code, not a line in the prompt, so Claude can't talk its way around it: Session.use(block, mode) checks it on every tool call.
-        # A call to a tool in CHANGES, here Write, while the mode is plan never runs.
+        # Step 3:
+
         if mode == "plan" and block.name in CHANGES:
             # Its file_path is kept in self.blocked, and Claude gets an error that says what to do instead: show the plan with present_plan.
             self.blocked.append(str((block.input or {}).get("file_path")))
@@ -51,15 +48,13 @@ class Session:
         approved, answer = self.review(block.input)
         if not approved:
             return answer, True
-        # Step 7: Switch to direct execution for implementation: approving the plan changes the mode, and nothing else.
-        #
-        #   Once the developer approves a plan, Claude may write files without a question for each, and it goes on in the same conversation, so it still knows the code it read while planning.
-        #
+
         #   Good practice: carry out an approved plan in the same session, switching to auto-accept edits, so Claude keeps everything it read while planning.
+
         #   Bad practice: starting a fresh session to implement the plan: Claude no longer has the files it read or the reasons behind the plan, and must read it all again.
-        #
-        #   So approval keeps the messages and changes one value: Session.use(block, mode) stores the plan and sets self.mode to acceptEdits.
-        # The approved plan is kept for the check after phase 1, and the next round of Session.send(text) runs in acceptEdits.
+
+        # Step 7:
+
         self.plan, self.mode = block.input, "acceptEdits"
         return answer, False
 

@@ -73,17 +73,14 @@ class Area:
                 "errors": [*self.errors.values()], "repaired": self.repaired}
 
 
+#   Good practice: add coverage notes (what was answered, what has gaps) to a report in code, so a missing area never depends on Claude remembering to say so.
+
+#   Bad practice: letting Claude write the whole report from its findings: an area with no findings can simply be left out, and the report looks complete.
+
 def write_report(client, areas: list[Area], log=quiet) -> list[dict]:
     """One section for each area of the question."""
-    # Step 7: Structure synthesis output with coverage annotations.
-    #
-    #   A report that only says what was found can look complete when it isn't. The reader must see which findings are well-supported, and which topic areas have gaps due to unavailable sources.
-    #
-    #   Good practice: add coverage notes (what was answered, what has gaps) to a report in code, so a missing area never depends on Claude remembering to say so.
-    #   Bad practice: letting Claude write the whole report from its findings: an area with no findings can simply be left out, and the report looks complete.
-    #
-    #   So Claude writes the text only for areas where something was found, and code adds the coverage annotations to every area itself, so no gap depends on Claude remembering to mention it: write_report(client, areas, log) builds the report.
-    # Only the areas with findings get a text from Claude.
+    # Step 7:
+
     found = [area for area in areas if area.findings]
     wanted = shape(**{area.name: TEXT for area in found})
     # ask_in_shape(client, SYNTHESIS, ..., wanted) asks Claude for one text per area with findings, and shows it every area's status and gaps.

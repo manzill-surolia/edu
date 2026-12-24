@@ -31,16 +31,13 @@ def build_command(prompt: str, schema: str) -> list[str]:
             "--output-format", "json", "--json-schema", json.dumps(shape)]
 
 
+#   Good practice: Mark a file whose Claude run did not finish as "Not reviewed", never as clean: a failed run and a clean file both come back with no findings.
+
+#   Bad practice: Reading a pass that ran out of turns (error_max_turns) as zero issues shows a file that nobody read as clean in the comment.
+
 def why_unfinished(envelope: object) -> str | None:
-    # Step 4: Use a pass's structured_output only when its run finished: a failed pass must not look like a clean file.
-    #
-    #   Pass 1 makes 14 runs, one per file, and any one of them can fail, for example by running out of turns, and then it has no structured_output, the JSON answer that follows the schema. A failed run finds nothing, just like a run over a file with no bugs. If we read both the same way, a file that nobody read would look clean in the comment.
-    #
-    #   Good practice: Mark a file whose Claude run did not finish as "Not reviewed", never as clean: a failed run and a clean file both come back with no findings.
-    #   Bad practice: Reading a pass that ran out of turns (error_max_turns) as zero issues shows a file that nobody read as clean in the comment.
-    #
-    #   So each answer is checked before it is used, and a run that didn't finish gets a reason, which goes on the comment as "Not reviewed", from why_unfinished(envelope).
-    # No JSON at all: claude didn't start, or printed something else.
+    # Step 4:
+
     if not isinstance(envelope, dict):
         return "no output"
     # Any subtype other than "success" means the run stopped early, for example error_max_turns.

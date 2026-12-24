@@ -39,17 +39,13 @@ def write_a_new_test(setup: Setup, file: str, create_first: bool) -> tuple[str, 
     """Claude writes a test file that doesn't exist yet. Returns the conventions it had in context while it wrote the
     tests, and the rules that arrived too late for that."""
     session = Session(setup)
-    # Step 5: Make /generate-test create the test file first, so it uses loaded rules when it writes the tests.
-    #
-    #   A rule arrives with the result of the first tool call on its file. For a test file that doesn't exist yet, such as src/components/Card.test.tsx, that first call is the Write that holds all the tests, so they are written before testing-frontend.md is there.
-    #
+
     #   Good practice: Get a path rule into context before Claude writes what it governs: have your slash command create the file first, then fill it, so the rule arrives in time.
+
     #   Bad practice: Writing a new test file in one go (create_first=False here): its rule arrives with that Write, after the tests are already written.
-    #
-    #   So /generate-test first creates the file with one comment line, which brings the rule in, and then writes the tests: write_a_new_test(setup, file, create_first) plays both ways.
-    # With create_first, a Write with only a comment line comes first: session.use("Write", file) brings the rule in.
-    # The memory docs say a Write on a matching file loads its rule, without singling out a new file;
-    # a Read of the file right after creating it is a safe extra step.
+
+    # Step 5:
+
     if create_first:
         session.use("Write", file)
     # names(session) is what Claude had while it wrote the tests; session.use() for the tests' own call returns the rules that came too late.
@@ -78,15 +74,13 @@ def main() -> None:
     say("[1] sets of conventions when a session starts:")
     for area, text in conventions(Session(before).context).items():
         print(f"      {area:<9}{len(text):>4} characters")
-    # Step 2: Show why it sometimes applies the wrong convention set: open one test file with the old CLAUDE.md.
-    #
-    #   With the old file, all three sets are already in front of Claude when it opens src/models/User.test.js, a database test. Claude must infer whether it's frontend/API/DB from little more than the path, and the sets disagree: the API set says "Mock the models", the database set "Never mock a model".
-    #
+
     #   Good practice: Load only the conventions that apply to the file at hand, so Claude never has to choose between rule sets that contradict each other.
+
     #   Bad practice: With "Mock the models" and "Never mock a model" both in context, Claude has to guess from the file name which one applies, and can guess wrong.
-    #
-    #   The code opens that one file in a new session with the old setup and lists the sets then in context: after_opening(before, MODEL_TEST) does it.
-    # after_opening(setup, *files) starts a Session and reads each file with session.use("Read", file).
+
+    # Step 2:
+
     session = after_opening(before, MODEL_TEST)
     # names(session) lists the areas whose test conventions are in session.context: all three.
     say(f"\n[2] Claude opens {MODEL_TEST}\n      in context: {names(session)}")
@@ -124,15 +118,12 @@ def main() -> None:
         found = ", ".join(conventions(after_opening(after, file).context))
         say(f"[6] {file} -> {found or 'NO RULE'}")
 
-    # Step 7: Count what CLAUDE.md saves with its removed test conventions, reducing irrelevant context and token usage.
-    #
-    #   The old CLAUDE.md came whole into every session, so even a task that touches no test carried all three sets. The new one is short, and a test file adds only the one set it needs. Less in context is the smaller gain: the bigger one is that Claude gets the right set.
-    #
     #   Good practice: Measure what each setup puts in Claude's context: every loaded line costs tokens in each request and is one more instruction Claude may misapply.
+
     #   Bad practice: Keeping every area's rules in CLAUDE.md pays for them in every session, even one that touches no test at all.
-    #
-    #   Code counts the characters of every instruction file in context, with the old setup and the new: after_opening(setup, *opened) loads them for each piece of work.
-    # One row per piece of work: the start of a session, then one test file of each area from ONE_PER_AREA.
+
+    # Step 7:
+
     say("\n[7] characters in context      before   after")
     for work, opened in {"start of a session": [], **ONE_PER_AREA}.items():
         # The lengths of all the texts in after_opening(setup, *opened).context add up to what each setup puts in context.

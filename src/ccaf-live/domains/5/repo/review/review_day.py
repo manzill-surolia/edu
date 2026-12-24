@@ -62,16 +62,13 @@ class FormDesk:
             self.looked_up[key] = self.person(*key)
         return self.looked_up[key]
 
+    #   Good practice: build your labelled test set with the same number of each kind of document, compared field by field, so a rare kind's errors still show.
+
+    #   Bad practice: labelling a plain random sample of all documents: rare kinds get only a few labels, and their errors disappear in the overall score.
+
     def learn(self, forms: list[Form]) -> None:
-        # Step 3: Measure accuracy by document type and field, on forms people have read, the same number of each kind.
-        #
-        #   In a sample of all forms, few would be handwritten (30 of the 500 a day), and their bad incomes would vanish in the average. The labels must show each field on each kind of form, so that consistent performance across all segments is checked before reducing human review.
-        #
-        #   Good practice: build your labelled test set with the same number of each kind of document, compared field by field, so a rare kind's errors still show.
-        #   Bad practice: labelling a plain random sample of all documents: rare kinds get only a few labels, and their errors disappear in the overall score.
-        #
-        #   So people read last month's forms, 50 of each kind, and each value Claude reads is compared with the paper, field by field: FormDesk.learn(forms) adds every comparison to Labels.
-        # Each labelled form is read as today's forms are, by read_form(self.client, form).
+        # Step 3:
+
         for form in forms:
             for value in read_form(self.client, form):
                 # self.labels.add(value, self.look_up(value)) keeps Claude's confidence and whether the value matched the paper, under its segment.
@@ -88,15 +85,12 @@ class FormDesk:
             sampled += self.pick(form_ids, min(SAMPLE, len(form_ids), self.room - len(sampled)))
         self.log(f"[6] sample, before anything goes on: {len(sampled)} forms")
 
-        # Step 6: Use stratified random sampling of high-confidence extractions: check every value on 4 forms of each kind.
-        #
-        #   Last month's labels may no longer describe today's forms, and a value above its threshold goes on with nobody looking. Today, from the new paper form, two handwritten forms have the job's start read wrong (2008-05 for 2003-05 on F-2758) while Claude says 0.93 or more. Only a person who checks a few such sure values every day gives ongoing error rate measurement and novel pattern detection.
-        #
         #   Good practice: keep a person checking a few of Claude's high-confidence answers of each kind every day, to catch new error patterns the old labels can't show.
+
         #   Bad practice: trusting high-confidence values for good once thresholds are set: when the documents change, Claude can be sure and wrong, and nobody sees it.
-        #
-        #   So before anything goes on, people check every value on SAMPLE (4) forms of each kind, picked by self.pick (spread evenly here, so every run is the same; random.sample with real forms): stratified random sampling, for measuring error rates in high-confidence extractions and detecting novel error patterns. FormDesk.check_sample(readings, thresholds) does it.
-        # The sampled values that would go on by themselves, grouped by segment; the doubtful ones go to a person anyway.
+
+        # Step 6:
+
         compared: dict[tuple, list[Value]] = {}
         for value in (v for form_id in sampled for v in readings[form_id] if v not in doubtful(readings[form_id], thresholds)):
             compared.setdefault(value.segment, []).append(value)

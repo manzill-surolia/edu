@@ -25,16 +25,13 @@ class Before(Coordinator):
         super().__init__(client, manifest)
         self.report, self.read_again = log, 0
 
+    #   Good practice: have each subagent return a short summary, not its whole conversation, because everything in a tool result is sent again with every later request.
+
+    #   Bad practice: Before.hand_over in coordinator/before.py returns the subagent's full conversation, pages and thoughts, so the coordinator's context nearly fills up.
+
     def hand_over(self, done: HandOver) -> dict:
-        # Step 1: Show the problem: the coordinator's context fills with intermediate reasoning chains from all subagents.
-        #
-        #   A token is a short piece of text, a word or part of one, and the coordinator's context is all the text it is sent with each request, up to a fixed limit. In the scripted run web-search-1 hands over its whole conversation, some 4,345 tokens of pages with menus and cookie notices, thoughts and findings; it all stays in the context, which reaches 96% of this demo's small limit. The scripted coordinator then acts out what a crowded context leads to (recall drops as the context grows): it tells synthesis that fraud detection and risk analysis are uncovered, though both have findings, and never says that nobody searched hybrid protocols.
-        #
-        #   Good practice: have each subagent return a short summary, not its whole conversation, because everything in a tool result is sent again with every later request.
-        #   Bad practice: Before.hand_over in coordinator/before.py returns the subagent's full conversation, pages and thoughts, so the coordinator's context nearly fills up.
-        #
-        #   This is the team before the fix, kept to compare with it; the fix hands over a summary instead: Before.hand_over(done) is the old hand-over.
-        # done.conversation.messages is every request and reply of the subagent, whole pages and thoughts included, made into plain JSON.
+        # Step 1:
+
         everything = {"output": json.loads(json.dumps(done.conversation.messages, default=vars))}
         # tokens(everything) estimates its size; library.read_again() counts pages read a second time, as when a search is repeated.
         self.report(f"[1] {done.who} hands over {tokens(everything):,} tokens")

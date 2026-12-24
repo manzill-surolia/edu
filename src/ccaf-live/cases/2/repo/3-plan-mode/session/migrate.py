@@ -41,15 +41,12 @@ class Review:
         self.say(f"[4] plan {self.plans}: {in_short(plan)}")
         self.say("\n".join(f"[4]   - {finding}" for finding in findings) or "[4]   the check finds nothing wrong")
 
-        # Step 5: Developer reviews plan, provides feedback, while no file has changed yet.
-        #
-        #   In the scripted run, the first plan forgets package.json and moves error-handler.js after the routes that need it; said now, that costs a sentence, while after the edits it would cost many files.
-        #
         #   Good practice: correct Claude's plan at the approval step, while no file has changed yet: one sentence now replaces fixing many files later.
+
         #   Bad practice: approving the first plan as it is (demo/plan-1.json): it forgets package.json and moves the error handler too late, and both surface mid-migration.
-        #
-        #   So the developer answers at the approval prompt, and the session stays in plan mode until a plan is clean: Review.__call__(plan) runs for each plan Claude presents.
-        # The first plan always gets the developer's three answers; a plan with findings is never approved.
+
+        # Step 5:
+
         if findings or self.plans == 1:
             self.say(f"[5] not approved: {count(len(findings), 'finding')} back to Claude" + (", and 3 answers" if self.plans == 1 else ""))
             # The answers and the findings of check_plan(plan, shop) go back to Claude as the result of its call, with a request for a better plan, or to stop after MAX_PLANS.

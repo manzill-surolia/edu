@@ -65,16 +65,13 @@ def move(repo: dict[str, str], part: str, rule: str, paths: list[str]) -> dict[s
     return repo | {CLAUDE_MD: repo[CLAUDE_MD].replace("\n" + part, ""), rule: f"---\npaths:\n{front}---\n{part}"}
 
 
+#   Good practice: move one part of CLAUDE.md into a rule with paths: at a time, then check which files load it, so a wrong pattern shows before Claude misses a standard.
+
+#   Bad practice: moving every part at once: when a pattern such as src/api/*.py misses subfolders, nobody can tell which rule left which files without their standards.
+
 def move_and_check(repo: dict[str, str], part: str, rule: str, paths: list[str], files: list[str]) -> tuple[dict, Check]:
-    # Step 3: Create .claude/rules/ files with YAML frontmatter path scoping, so rules load only when editing matching files.
-    #
-    #   Tomas moves the long CLAUDE.md into rules, one part at a time. A wrong pattern is easy to write: src/api/*.py misses the files in src/api/handlers/ and every other folder below src/api/. If he moved all parts at once, nobody would see which pattern left which file without its standards, until somebody's Claude lacked one.
-    #
-    #   Good practice: move one part of CLAUDE.md into a rule with paths: at a time, then check which files load it, so a wrong pattern shows before Claude misses a standard.
-    #   Bad practice: moving every part at once: when a pattern such as src/api/*.py misses subfolders, nobody can tell which rule left which files without their standards.
-    #
-    #   So each part leaves CLAUDE.md in the same moment it becomes a rule with paths, and then every file of the project is opened in a new session: move_and_check(repo, part, rule, paths, files) keeps the move only when that check is clean.
-    # move(repo, part, rule, paths) takes the part out of .claude/CLAUDE.md and writes it as a new rule, with a paths: list in its frontmatter.
+    # Step 3:
+
     moved = move(repo, part, rule, paths)
     # check(moved, rule, files) opens every file in a new session: which ones bring the rule in, which lack it, which get it for nothing.
     result = check(moved, rule, files)
@@ -94,16 +91,13 @@ def load_together(repo: dict[str, str], files: list[str]) -> dict[tuple[str, ...
     return meet
 
 
+#   Good practice: count, for a sample file, how many loaded standards are meant for it, so you can see that path-scoped rules keep Claude's context to what applies.
+
+#   Bad practice: judging a set-up only by whether the standards load: one long CLAUDE.md gives every file all of them, here 18 for a Terraform file that needs 6.
+
 def carries(repo: dict[str, str], path: str) -> tuple[int, int]:
-    # Step 7: Path-scoped rules load only when editing matching files: count what a file brings, and what is meant for it.
-    #
-    #   With one long CLAUDE.md, a session that opens infra/database/main.tf carries 18 of the team's standards, though only 6 of them are for that file. Now a session starts with what every file needs, and the file Claude opens brings its own rules on top, reducing irrelevant context and token usage. A test in the new folder src/gift-cards/ gets its standards on the day it is written.
-    #
-    #   Good practice: count, for a sample file, how many loaded standards are meant for it, so you can see that path-scoped rules keep Claude's context to what applies.
-    #   Bad practice: judging a set-up only by whether the standards load: one long CLAUDE.md gives every file all of them, here 18 for a Terraform file that needs 6.
-    #
-    #   So the run counts, for each file, the agreed standards that are in context and how many of them are meant for that file: carries(repo, path) returns the two numbers.
-    # A new Session(repo) starts with what every file needs; open_file(path) adds what this one file brings.
+    # Step 7:
+
     session = Session(repo)
     session.open_file(path)
     # store.STANDARDS are the team's standards; the ones in session.lines() are in context now.

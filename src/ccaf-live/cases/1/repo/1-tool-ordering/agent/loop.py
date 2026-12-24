@@ -58,15 +58,12 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
         response = client.messages.create(model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages)
         messages.append({"role": "assistant", "content": response.content})
 
-        # Step 2: Check stop reason: on tool_use, execute tools, applying hook enforcement.
-        #
-        #   Claude never runs a tool itself. When it wants one, it ends its reply with stop_reason "tool_use" and a tool_use block, for example process_refund for order A-2002, and then waits. Asking is not running: until our code makes the call, nothing has been paid, so this is the moment a rule in code can still say no.
-        #
         #   Good practice: Read stop_reason after every reply, and on "tool_use" run the requested tools in your own code: Claude only asks, so that is where a check can still say no.
+
         #   Bad practice: Running every tool Claude asks for at once, with no check in between: a wrong process_refund call is paid the moment Claude asks for it.
-        #
-        #   So the loop reads stop_reason after every reply and, on "tool_use", hands each requested call to use_tool(block, call_tool, hooks), which runs the hooks around the tool.
-        # The run prints every round's stop_reason, so you can follow the loop.
+
+        # Step 2:
+
         log(f"[2] round {round_no}: stop_reason = {response.stop_reason}")
         # Only "tool_use" means Claude is waiting for tool results; every other stop_reason goes on to Step 7.
         if response.stop_reason == "tool_use":
@@ -77,15 +74,13 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
                 # use_tool(block, call_tool, hooks) runs the PreToolUse hooks, the tool, then, if it worked, the PostToolUse hooks; no hooks, no checks.
                 result, blocked = use_tool(block, call_tool, hooks or {})
                 run.calls.append(block.name)
-                # Step 5: Return the blocked call to the model as an error result.
-                #
-                #   Every tool_use block must get a tool_result back, even when the tool never ran. If the hook stopped process_refund because nobody is verified, Claude still has to hear that, and why, or it could tell the customer the refund went through. The reason ("Call get_customer with the email the customer wrote from") says which call to make first.
-                #
+
                 #   Good practice: Answer every denied call with a tool_result, is_error true and a reason that names the call to make first, because the API needs a result for every tool_use.
+
                 #   Bad practice: Dropping a denied call with no tool_result: the API refuses the next request; a bare "error" with no reason leaves Claude guessing what to do next.
-                #
-                #   So a denied call goes back like any failed tool: a tool_result with the call's tool_use_id, the hook's reason as content and is_error true, in run_agent(client, request, ...).
-                # The same tool_use_id ties this result to Claude's call, and is_error says the call did not succeed.
+
+                # Step 5:
+
                 results.append({"type": "tool_result", "tool_use_id": block.id,
                                 "content": result["content"], "is_error": result["isError"]})
                 # run.blocked keeps the names of the calls a hook stopped, so main() can show them at the end.
@@ -96,15 +91,12 @@ def run_agent(client, request: str, *, system: str, tools: list[dict], call_tool
             messages.append({"role": "user", "content": results})
             continue
 
-        # Step 7: Count the run as done only when the agent finished without needing more tools: stop_reason "end_turn".
-        #
-        #   Any other stop_reason, such as "max_tokens" (the reply hit its length limit), means Claude did not finish its turn, so its text is not a finished answer. And even a finished answer like "The blender is refunded" is only words: main() calls paid(), which reads the refunds in backend/store.py, to see who was really paid.
-        #
         #   Good practice: Count a run as finished only on stop_reason "end_turn", and check what really happened in your own system, not in Claude's final words.
+
         #   Bad practice: Taking any reply without a tool call as the answer: a "max_tokens" stop is cut off, and "The refund is done" proves nothing until the backend shows it.
-        #
-        #   So the loop stops on any reply that asks for no tool, but sets run.finished True only on "end_turn" and saves any other reason as "[stopped early: ...]", in run_agent(client, request, ...).
-        # Only "end_turn" means Claude ended its turn by itself.
+
+        # Step 7:
+
         run.finished = response.stop_reason == "end_turn"
         # A finished turn's text is the answer; otherwise the answer says why the loop stopped.
         run.answer = ("".join(b.text for b in response.content if b.type == "text") if run.finished

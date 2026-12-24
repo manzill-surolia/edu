@@ -18,15 +18,12 @@ def listing(items: dict) -> dict:
     return {"type": "array", "items": items}
 
 
-# Step 1: Design structured output for subagents that separates content from metadata, and require it.
-#
-#   Each finding should include a claim, evidence excerpt, source URL/document name, and publication date, in two parts: the content, what was found, and the metadata, where it came from. Kept apart, a later agent can reword the claim "Two days a week at home cut resignations by 28%." without touching example.org/studies/hybrid-trial or 2025-03-10.
-#
 #   Good practice: ask subagents for structured output that keeps each claim apart from its source and date, so rewording the claim later can't change where it came from.
+
 #   Bad practice: one free-text line that mixes claim, link and date: when Claude later rewords or merges it, the link or date can be changed or dropped unnoticed.
-#
-#   So FINDINGS_SCHEMA puts content and metadata in two separate objects, every field required and no others allowed, and ask_for_findings(client, name, brief) makes each research subagent's reply match it.
-# obj(**props) makes an object whose fields are all required, and listing(items) a list of them: here, the list of findings.
+
+# Step 1:
+
 FINDINGS_SCHEMA = obj(findings=listing(obj(
     # content is what was found: the claim in the subagent's own words, and the evidence copied word for word.
     content=obj(claim={"type": "string", "description": "One claim, in your own words"},

@@ -66,15 +66,12 @@ def settle(record: dict, form: str) -> tuple[str | None, str]:
     if not lines:
         return None, f'"{raw}" is not printed in the form'
 
-    # Step 5: Never hallucinate when information is ambiguous: read the printed date again in code before keeping Claude's.
-    #
-    #   CLM-3002 prints 05/06/2024 with no order beside it, so it can be May 6 or June 5; Claude may still call its reading certain, and a date that nobody can settle must not go on as if it were known.
-    #
     #   Good practice: re-check in code every value Claude converted that matters, against the source text, because Claude can call an ambiguous reading "certain".
+
     #   Bad practice: keeping Claude's date because it said "certain": a date such as 05/06/2024, which can mean two days, is stored as if somebody knew it.
-    #
-    #   So code reads the same few characters again by fixed rules, and keeps a date only when there is one reading and Claude gave that same date: settle(record, form) returns the date, or None and the reason.
-    # readings(raw, order) lists every date the text can mean; printed_order(raw, lines) finds an MM/DD/YYYY or DD/MM/YYYY printed beside it.
+
+    # Step 5:
+
     possible = readings(raw, printed_order(raw, lines))
     # Two readings, such as 03/04/2024 with no order printed: nobody can tell the day, so no date is kept.
     if len(possible) == 2:

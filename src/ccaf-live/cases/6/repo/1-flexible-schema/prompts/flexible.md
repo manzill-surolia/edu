@@ -20,15 +20,9 @@ that. An incident date, a date of birth or a received stamp is another date: nev
 Copy the claim date into claimDateRaw exactly as printed, without any text around it. Then fill claimDateNormalized
 and dateConfidence by these rules:
 
-<!-- Step 3: Include explicit normalization rules in the prompt when handling multi-format input, each with its reason.
-
-The same day can come as 2023-11-28, 11/28/2023, 28/11/2023 or Nov 28, 2023, and 07/08/2023 can be July 8 or August 7: a table that says what each format becomes, and why, lets Claude convert every date the same way, and the reasons help it with a format the table doesn't list.
-
-Good practice: put conversion rules in the prompt as a table: each input format, what it becomes and why, and when the answer is null, so every input is converted alike.
-Bad practice: writing only "convert dates to ISO": Claude settles each ambiguous date on its own, and 07/08/2023 can become July 8 on one form and August 7 on another.
-
-So each row gives a format its ISO date, its dateConfidence and the reason, and the last three rows say when the right answer is null: load(name) gives this file, without its comments, as the system prompt, and date_rules(prompt) reads the rows.
--->
+<!-- Good practice: put conversion rules in the prompt as a table: each input format, what it becomes and why, and when the answer is null, so every input is converted alike. -->
+<!-- Bad practice: writing only "convert dates to ISO": Claude settles each ambiguous date on its own, and 07/08/2023 can become July 8 on one form and August 7 on another. -->
+<!-- Step 3: -->
 <!-- load("flexible") cuts these comments off, so Claude gets the table as it is; tests/test_dates.py checks that validation/dates.py reads each row the same way. -->
 <!-- The two 07/08/2023 rows differ only in the order printed beside the date: with it the date is certain, without it null and unclear. -->
 | The form prints | claimDateNormalized | dateConfidence | Why |

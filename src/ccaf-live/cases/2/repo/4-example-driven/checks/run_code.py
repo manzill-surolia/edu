@@ -137,15 +137,13 @@ def compare(got: object, want: dict) -> list[str]:
     return differs + [f"{plain(k)} should not be there" for k in got if k not in want]
 
 
+#   Good practice: rerun every example on each new version, the ones that passed too, because a fix in one place can break another.
+
+#   Bad practice: testing only the case you just asked Claude to fix: an earlier case that now fails goes unnoticed until real data hits it.
+
 def run_cases(function, cases: list[dict]) -> list[Result]:
-    # Step 4: Test against examples: run every case for every version, also the ones that passed.
-    #
-    #   A repair in one place can break another, as "please fix it" did to the addresses, so the cases that passed with version 1 run again with version 2.
-    #
-    #   Good practice: rerun every example on each new version, the ones that passed too, because a fix in one place can break another.
-    #   Bad practice: testing only the case you just asked Claude to fix: an earlier case that now fails goes unnoticed until real data hits it.
-    #
-    #   "Looks right" is no result, the exact values are: run_cases(function, cases) returns a Result for every case.
+    # Step 4:
+
     results = []
     # call(function, form) runs the version on a copy of the case's input, and gives back the exception if it stops.
     for number, case in enumerate(cases, 1):

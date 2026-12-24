@@ -12,17 +12,14 @@ from extraction.extract import read_record
 MAX_CHARS = 12_000  # a rejected paper longer than this is split. Set low for the demo: real Claude takes these whole
 
 
+#   Good practice: choose each retry from why the request failed: resend server errors and expired requests, raise max_tokens when cut off, split what is too long.
+
+#   Bad practice: resending every failure unchanged: a document that is too long fails the same way every round, until the retries run out.
+
 def next_step(result, document: str) -> str:
     """"done", "split", "more room", "same again", or "review" for a person."""
-    # Step 3: Handle failures by custom_id: pick the next move for each paper from the kind of outcome.
-    #
-    #   Requests fail for very different reasons. A server error or an expired request is not the paper's fault, and the same request may work next time. paper-033 ran out of room (max_tokens) before its record was done, so it needs more; paper-007 is too long, and sent whole again it would fail every time. A refusal is a case for a person.
-    #
-    #   Good practice: choose each retry from why the request failed: resend server errors and expired requests, raise max_tokens when cut off, split what is too long.
-    #   Bad practice: resending every failure unchanged: a document that is too long fails the same way every round, until the retries run out.
-    #
-    #   So each paper's result is sorted into "done", "same again", "more room", "split" or "review": next_step(result, document) decides, and process() asks it for every custom_id.
-    # A result that succeeded is done only when read_record(message) finds a record in it.
+    # Step 3:
+
     if result.type == "succeeded":
         if read_record(result.message) is not None:
             return "done"

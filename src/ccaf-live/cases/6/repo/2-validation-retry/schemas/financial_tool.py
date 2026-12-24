@@ -28,14 +28,12 @@ FIELDS = {
                              "description": "How sure you are of the three figures."},
 }
 
-# Step 1: Define the record as a strict tool: strict JSON schemas via tool use eliminate syntax errors, not wrong sums.
-#
-#   In FR-101 Claude wrote a net income of 1,500,000 where the report prints 2,000,000: the record has every field and each figure is a number, so it passed schema validation, yet revenue minus expenses is 2,000,000 and the values don't sum.
-#
 #   Good practice: use a strict tool to guarantee the record's shape, then check its meaning in code, because a schema can't tell a misread number from the right one.
+
 #   Bad practice: treating "fits the schema" as "correct": a net income misread as 1,500,000 is still a number, so it passes and is saved.
-#
-#   So the tool fixes the shape of the record and nothing more, and the meaning is left to code: TOOL is the extract_financial_data tool, and schema_errors(record) is the shape check that check(record, report) runs first.
+
+# Step 1:
+
 TOOL = {
     "name": "extract_financial_data",
     "description": "Record the three figures of one financial report. Use null for a figure the report doesn't give.",

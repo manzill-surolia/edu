@@ -45,15 +45,13 @@ def held_back(calls: list, coverage: Coverage) -> dict[str, str]:
     good = [c for c in calls if c.id not in reasons]
     searches = [c for c in good if c.input["subagent_type"] == SEARCH]
     names = [c.input["covers"] for c in searches]
-    # Step 3: Insist on emitting multiple Task tool calls in a single coordinator response: hold back a reply that lacks one.
-    #
-    #   In the scripted run the coordinator's first reply starts only devices; if code let it run, patient data, liability and daily use would each wait a turn, though none needs another's result.
-    #
+
     #   Good practice: hold back a coordinator reply that leaves out an independent task, and say which tasks to add, so Claude sends them all in one reply.
+
     #   Bad practice: only asking for parallel calls in the prompt: Claude may still start one subagent per reply, and each later one waits a full turn for no reason.
-    #
-    #   The fix holds back every call of a reply that leaves out a search still in coverage.open (the Task tool is now Agent): held_back(calls, coverage).
-    # missing is every area or region in coverage.open that no search call of this reply covers.
+
+    # Step 3:
+
     missing = [name for name in coverage.open if name not in names]
     # If one is missing, none of the reply's usable calls starts, and the reason asks for all of them in one reply.
     if searches and missing:

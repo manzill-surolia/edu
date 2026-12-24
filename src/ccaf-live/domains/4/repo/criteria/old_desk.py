@@ -25,14 +25,11 @@ def review(client, pr: str) -> list[dict]:
     return read_findings(response)
 
 
+#   Good practice: tell Claude which kinds of problem to report and which to skip, with an example of each, instead of general words like "be conservative".
+
+#   Bad practice: dropping findings below a confidence cut-off, as cut_off does: Claude can be very sure of a comment the team doesn't want, so the noise stays.
+
 def cut_off(reviews: dict[str, list[dict]], least: float) -> dict[str, list[dict]]:
-    # Step 2: Don't "only report high-confidence findings": general instructions like that fail to improve precision.
-    #
-    #   "Be conservative" and a confidence cut-off sound careful, but they don't tell Claude where a problem starts. Claude can be 0.95 sure that dueInvoices should be due_invoices, and be right, while the team simply doesn't care about names here.
-    #
-    #   Good practice: tell Claude which kinds of problem to report and which to skip, with an example of each, instead of general words like "be conservative".
-    #   Bad practice: dropping findings below a confidence cut-off, as cut_off does: Claude can be very sure of a comment the team doesn't want, so the noise stays.
-    #
-    #   So the old desk keeps its vague prompt and only drops findings below a confidence number, which is the general instruction in code: cut_off(reviews, least) keeps what Claude was sure of.
-    # Each finding keeps its place only if its own "confidence" is at least `least` (0.8 in this run); what it is about is never asked.
+    # Step 2:
+
     return {pr: [f for f in findings if f["confidence"] >= least] for pr, findings in reviews.items()}

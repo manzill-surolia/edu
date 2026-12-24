@@ -18,15 +18,12 @@ from extraction.extract import NoRecord, as_document, extract
 from schemas.fields import TEXT
 from schemas.tools import RECORD_TOOL, strict_tool
 
-# Step 1: Show the old way: a closed schema leaves Claude fabricating values to satisfy required fields.
-#
-#   Brightwell Signs' pro forma BS-440 has no due date and no purchase order, and it is neither an invoice nor a receipt. A schema where every field must hold a string, and each list holds only the kinds we knew, gives Claude no true answer to put there, so it has to put something, true or not.
-#
 #   Good practice: give every field the source may not state a way to say so (null, "other", "unclear"), because a field that must hold a value always gets one.
+
 #   Bad practice: a schema like CLOSED_TOOL, where every field must hold text or a value from a short list: Claude has to fill a due date the document never gave.
-#
-#   There is no fix in this step: it is kept only to compare with, and refused_fields(tool, record) shows which true values it turns away. strict_tool(name, description, **fields) builds it.
-# CLOSED_TOOL wants text in due_date and po_number, and allows only invoice or receipt, and only GBP, EUR or USD.
+
+# Step 1:
+
 CLOSED_TOOL = strict_tool("record_document", "Record one purchase document.",
                           doc_type={"type": "string", "enum": ["invoice", "receipt"]}, due_date=TEXT, po_number=TEXT,
                           currency={"type": "string", "enum": ["GBP", "EUR", "USD"]})
@@ -41,16 +38,13 @@ def refused_fields(tool: dict, record: dict) -> list[str]:
     return sorted(str(e.path[0]) for e in Draft202012Validator(schema).iter_errors(known))
 
 
+#   Good practice: give each kind of gap Claude reports (null, "other", "unclear") its own next step in code, such as leave it blank or ask a person.
+
+#   Bad practice: treating every record the same once it fits the schema: a currency marked "unclear" goes on to the ledger as if it were known.
+
 def next_actions(record: dict) -> list[str]:
-    # Step 4: Turn each kind of gap into its own next step, so the system can handle edge cases gracefully.
-    #
-    #   A gap that is said out loud can be dealt with; an invented value looks like a normal one and goes straight through to the ledger. A null due date on a receipt is fine, but a bare "$" on the Harbour Hardware till slip could be US or Canadian dollars, and only a person can settle it.
-    #
-    #   Good practice: give each kind of gap Claude reports (null, "other", "unclear") its own next step in code, such as leave it blank or ask a person.
-    #   Bad practice: treating every record the same once it fits the schema: a currency marked "unclear" goes on to the ledger as if it were known.
-    #
-    #   So each kind of answer leads to its own action: leave it blank, a person adds it, don't pay it, or ask a person. next_actions(record) gives that list for one record.
-    # A null due_date just stays blank: plenty of documents, such as a paid receipt, have none.
+    # Step 4:
+
     actions = ["due_date: null, leave it blank"] if record["due_date"] is None else []
     # A missing po_number matters only on an invoice (validation/rules.py asks for one there), so only then does a person add it.
     if record["po_number"] is None:
@@ -87,14 +81,13 @@ def main() -> None:
     client = get_client(SCRIPT)
     for doc_id in DOCS:
         say(f"\n[3] {doc_id}")
-        # Step 3: Extract with the open schema, where the source documents may not contain the information.
-        #
-        #   BS-440 is a good test: it says "Offer valid until 2026-12-31", which is a date but not a due date, so the right answer for due_date is null. With the open schema Claude can give that answer instead of copying the wrong date.
-        #
+
         #   Good practice: test your extraction on documents that lack a field, and check that the answer there is null, not a nearby value such as another date.
+
         #   Bad practice: testing only on complete documents: you never see Claude copy an "offer valid until" date into the due date when the schema has no null.
-        #
-        #   So Claude now extracts each document with the open RECORD_TOOL, whose fields come from schemas/fields.py: extract(client, content) sends it and returns the record.
+
+        # Step 3:
+
         try:
             # extract(client, content) uses RECORD_TOOL when no tools are given; as_document(text) wraps the document and asks for the call.
             record = extract(client, as_document(read_document(doc_id)))

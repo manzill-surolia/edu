@@ -43,30 +43,24 @@ def review_all(client, reviewer=review) -> tuple[dict[str, list[dict]], list[dic
     return dict(store.COMMENTS), list(store.HANDOVERS)
 
 
+#   Good practice: switch off a category whose comments are mostly dismissed while you write better rules for it, so people keep reading the comments that matter.
+
+#   Bad practice: switching a noisy category off and forgetting it: its real problems stay hidden too, so turn it back on once its rules are written.
+
 def switch_off(reviews: dict[str, list[dict]]) -> list[str]:
-    # Step 3: Temporarily disable high false-positive categories to restore developer trust.
-    #
-    #   When most comments of one kind are noise, people stop reading all of them: high false positive categories undermine confidence in accurate categories, so a real security finding gets skipped along with five remarks about style.
-    #
-    #   Good practice: switch off a category whose comments are mostly dismissed while you write better rules for it, so people keep reading the comments that matter.
-    #   Bad practice: switching a noisy category off and forgetting it: its real problems stay hidden too, so turn it back on once its rules are written.
-    #
-    #   So a category whose findings were mostly dismissed goes off for now, while its rules are written, knowing its real problems are hidden too: switch_off(reviews) lists the categories to turn off.
-    # by_category(reviews) gives each category (posted, dismissed); one goes off with at least MIN_JUDGED (3) findings, when more than half were no problem.
+    # Step 3:
+
     return [category for category, (posted, noise) in by_category(reviews).items() if posted >= MIN_JUDGED and noise * 2 > posted]
 
 
+#   Good practice: test a prompt change on the same inputs, scored the same way, before and after, and leave out anything one of the runs didn't finish.
+
+#   Bad practice: comparing runs on different pull requests, or with some categories still off: the numbers change for reasons other than the prompt.
+
 def compare(before: dict[str, list[dict]], after: dict[str, list[dict]]) -> list[tuple[str, Score, Score]]:
     """[(pull request, its score before, its score after)]"""
-    # Step 7: Review the same pull requests again with the rules, and count if they reduce false positives.
-    #
-    #   A better number means something only when the same work is counted the same way: the same six pull requests, every category switched on again, and the missed problems counted as much as the false positives.
-    #
-    #   Good practice: test a prompt change on the same inputs, scored the same way, before and after, and leave out anything one of the runs didn't finish.
-    #   Bad practice: comparing runs on different pull requests, or with some categories still off: the numbers change for reasons other than the prompt.
-    #
-    #   So both runs are scored pull request by pull request with the same score(), and one that a run didn't finish is left out of both: compare(before, after) gives the pairs.
-    # score({pr: before[pr]}) and score({pr: after[pr]}) count one pull request each way; `pr in before and pr in after` drops the ones not reviewed twice.
+    # Step 7:
+
     return [(pr, score({pr: before[pr]}), score({pr: after[pr]})) for pr in QUEUE if pr in before and pr in after]
 
 

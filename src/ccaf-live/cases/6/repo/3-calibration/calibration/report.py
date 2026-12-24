@@ -27,16 +27,13 @@ from review.routing import AUTOMATIC, DETAILED, ROUTINE, route
 OLD_THRESHOLD = 0.90  # the old rule: from here on a claim is automatic, whatever its type
 
 
+#   Good practice: report Claude's accuracy for each document type, not only one overall number, because the biggest type decides the average and hides a weak one.
+
+#   Bad practice: trusting one 96% overall score, as overall() reports it: vehicle claims wrong one time in five stay hidden behind the many medical claims.
+
 def overall(month: dict[str, list[str]], scores: dict[str, Score]) -> float:
-    # Step 1: Report the 96% accuracy overall as before: aggregate accuracy metrics may mask poor performance.
-    #
-    #   Last month 4,400 of the 5,000 automatic claims were medical and only 350 were vehicle claims, so an average over all claims is mostly the medical number: vehicle claims can be wrong one time in five and the total still reads 96%.
-    #
-    #   Good practice: report Claude's accuracy for each document type, not only one overall number, because the biggest type decides the average and hides a weak one.
-    #   Bad practice: trusting one 96% overall score, as overall() reports it: vehicle claims wrong one time in five stay hidden behind the many medical claims.
-    #
-    #   We keep that number as it was reported, to show what it hides: overall(month, scores) weights each type's accuracy by its claims in the month.
-    # Each type's Score.accuracy counts as many times as the type has claims in month, so the big medical type decides the average.
+    # Step 1:
+
     return sum(len(ids) * scores[kind].accuracy for kind, ids in month.items()) / sum(map(len, month.values()))
 
 
